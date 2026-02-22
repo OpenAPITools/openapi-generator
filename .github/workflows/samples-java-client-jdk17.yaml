@@ -24,6 +24,7 @@ on:
       - samples/client/petstore/java/microprofile-oneof-sealed/**
       - samples/client/petstore/java/rest-assured-jackson3/**
       - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
+      - samples/client/petstore/java/vertx5-dataobject/
   pull_request:
     paths:
       - samples/client/petstore/java/resttemplate-jakarta/**
@@ -47,6 +48,7 @@ on:
       - samples/client/petstore/java/microprofile-oneof-sealed/**
       - samples/client/petstore/java/rest-assured-jackson3/**
       - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
+      - samples/client/petstore/java/vertx5-dataobject/
 jobs:
   build:
     name: Build Java Client JDK17
@@ -83,6 +85,7 @@ jobs:
           - samples/client/petstore/java/microprofile-oneof-sealed
           - samples/client/petstore/java/rest-assured-jackson3
           - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3
+          - samples/client/petstore/java/vertx5-dataobject/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
