@@ -30,6 +30,7 @@ on:
       - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
       - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
       - '.github/workflows/samples-jdk17.yaml'
+      - samples/server/petstore/java-vertx-web-server-dataobject/**
   pull_request:
     paths:
       # clients
@@ -60,6 +61,7 @@ on:
       - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
       - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
       - '.github/workflows/samples-jdk17.yaml'
+      - samples/server/petstore/java-vertx-web-server-dataobject/**
 jobs:
   build:
     name: Build with JDK17
@@ -95,6 +97,7 @@ jobs:
           - samples/server/petstore/jaxrs-spec-quarkus-jspecify
           - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations
           - samples/server/petstore/jaxrs-spec-quarkus-mutiny
+          - samples/server/petstore/java-vertx-web-server-dataobject/**
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
