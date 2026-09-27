@@ -268,19 +268,19 @@
 
         <!-- JSON processing: jackson -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>${jackson-version}</version>
+          <groupId>{{jacksonPackage}}.core</groupId>
+          <artifactId>jackson-core</artifactId>
+          <version>${jackson-version}</version>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-annotations</artifactId>
-            <version>${jackson-annotations-version}</version>
+          <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>jackson-annotations</artifactId>
+          <version>${jackson-annotations-version}</version>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>${jackson-databind}</version>
+          <groupId>{{jacksonPackage}}.core</groupId>
+          <artifactId>jackson-databind</artifactId>
+          <version>${jackson-version}</version>
         </dependency>
         {{#openApiNullable}}
         <dependency>
@@ -289,18 +289,20 @@
             <version>${jackson-databind-nullable-version}</version>
         </dependency>
         {{/openApiNullable}}
+        {{^useJackson3}}
+          <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>${jackson-version}</version>
+          </dependency>
+        {{/useJackson3}}
         {{#joda}}
             <dependency>
-                <groupId>com.fasterxml.jackson.datatype</groupId>
+                <groupId>{{jacksonPackage}}.datatype</groupId>
                 <artifactId>jackson-datatype-joda</artifactId>
                 <version>${jackson-version}</version>
             </dependency>
         {{/joda}}
-            <dependency>
-                <groupId>com.fasterxml.jackson.datatype</groupId>
-                <artifactId>jackson-datatype-jsr310</artifactId>
-                <version>${jackson-version}</version>
-            </dependency>
         <dependency>
             <groupId>jakarta.annotation</groupId>
             <artifactId>jakarta.annotation-api</artifactId>
@@ -332,9 +334,19 @@
         {{#swagger2AnnotationLibrary}}
         <swagger-annotations-version>2.2.15</swagger-annotations-version>
         {{/swagger2AnnotationLibrary}}
+        {{#useJackson3}}
+        <jackson-version>3.1.5</jackson-version>
+        {{/useJackson3}}
+        {{^useJackson3}}
         <jackson-version>2.21.8</jackson-version>
+        {{/useJackson3}}
         <jackson-annotations-version>2.21</jackson-annotations-version>
+        {{#useJackson3}}
+        <jackson-databind>3.1.5</jackson-databind>
+        {{/useJackson3}}
+        {{^useJackson3}}
         <jackson-databind>2.21.8</jackson-databind>
+        {{/useJackson3}}
         <jackson-databind-nullable-version>0.2.13</jackson-databind-nullable-version>
         {{#useJakartaEe}}
         <jakarta-annotation-version>2.1.1</jakarta-annotation-version>
