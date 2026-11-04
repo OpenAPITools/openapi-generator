@@ -1511,7 +1511,6 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                         || (v.datatypeWithEnum != null && type.matcher(v.datatypeWithEnum).find()));
     }
 
-
     /** Preserve object oneOf variants that share a required single-value string tag. */
     private void configureJacksonTaggedOneOf(Map<String, ModelsMap> models) {
         Map<String, CodegenModel> allModels = getAllModels(models);
