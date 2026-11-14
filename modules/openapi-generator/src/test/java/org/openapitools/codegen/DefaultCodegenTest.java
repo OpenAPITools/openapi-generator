@@ -920,6 +920,47 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testAnyOfEnum() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
+        final DefaultCodegen codegen = new DefaultCodegen();
+        String modelName = "CatOrDog";
+
+        final Schema schema = openAPI.getComponents().getSchemas().get(modelName);
+        codegen.setOpenAPI(openAPI);
+        CodegenModel catOrDog = codegen.fromModel(modelName, schema);
+
+        Set<String> anyOf = new TreeSet<>();
+        anyOf.add("Dog");
+        anyOf.add("Cat");
+        assertEquals(catOrDog.anyOf, anyOf);
+        hasEnum(catOrDog, "type", List.of("cat", "dog"));
+        hasEnum(catOrDog, "breed", List.of("siamese", "persian", "labrador", "beagle"));
+
+        hasEnum(openAPI.getComponents().getSchemas().get("Dog"), "type", List.of("dog"));
+        hasEnum(openAPI.getComponents().getSchemas().get("Dog"), "breed", List.of("labrador", "beagle"));
+        hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "type", List.of("cat"));
+        hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "breed", List.of("siamese", "persian"));
+    }
+
+    @Test
+    public void testAnyOfUnconstrainedPropertyDoesNotBecomeEnum() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
+        final DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+
+        for (String modelName : List.of("LizardOrCatOrDog", "CatOrDogOrLizard")) {
+            CodegenModel model = codegen.fromModel(modelName, openAPI.getComponents().getSchemas().get(modelName));
+            CodegenProperty breed = varNamed(model, "breed");
+            assertTrue(breed.isString);
+            assertFalse(breed.isEnum, "breed must remain unconstrained on " + modelName);
+            assertNull(breed.allowableValues);
+        }
+
+        hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "breed", List.of("siamese", "persian"));
+        hasEnum(openAPI.getComponents().getSchemas().get("Dog"), "breed", List.of("labrador", "beagle"));
+    }
+
+    @Test
     public void testOneOfMergeKeepsExistingPlainTypeWhenNewTypeIsEnum() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
         final DefaultCodegen codegen = new DefaultCodegen();
@@ -933,7 +974,7 @@ public class DefaultCodegenTest {
         oneOf.add("Type");
         oneOf.add("Cat");
         assertEquals(catOrType.oneOf, oneOf);
-        assertFalse(catOrType.hasEnums);
+        assertFalse(varNamed(catOrType, "type").isEnum);
 
         hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "type", List.of("cat"));
     }
