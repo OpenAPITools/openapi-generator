@@ -1296,7 +1296,7 @@
         <generex.version>1.0.2</generex.version>
         <git-commit-id-plugin.version>4.9.10</git-commit-id-plugin.version>
         <groovy.version>3.0.9</groovy.version>
-        <guava.version>32.1.3-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <handlebars-java.version>4.3.1</handlebars-java.version>
         <jackson-threetenbp.version>2.18.2</jackson-threetenbp.version>
         <jackson.version>2.21.8</jackson.version>
