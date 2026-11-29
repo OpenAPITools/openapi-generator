@@ -12,6 +12,9 @@
     <artifactId>openapi-generator</artifactId>
     <packaging>jar</packaging>
     <name>openapi-generator (core library)</name>
+    <properties>
+        <slf4j.version>2.0.16</slf4j.version>
+    </properties>
     <build>
         <sourceDirectory>src/main/java</sourceDirectory>
         <defaultGoal>install</defaultGoal>
@@ -343,8 +346,7 @@
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>2.0.16</version>
-            <scope>test</scope>
+            <version>${slf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
