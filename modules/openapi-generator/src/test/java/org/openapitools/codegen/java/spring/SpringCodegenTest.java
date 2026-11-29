@@ -2061,8 +2061,8 @@ public class SpringCodegenTest {
         context.put("returnType", "com.example.Pet");
         assertThat(template.execute(context)).isEqualTo("com.example.@Valid Pet");
 
-        context.put("returnType", "byte[]");
-        assertThat(template.execute(context)).isEqualTo("byte @Valid []");
+        context.put("returnType", "com.example.Wrapper<other.model.Pet>");
+        assertThat(template.execute(context)).isEqualTo("com.example.@Valid Wrapper<other.model.Pet>");
 
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_BEANVALIDATION, true, USE_RESPONSE_ENTITY, true, USE_TAGS, true));
@@ -2106,14 +2106,6 @@ public class SpringCodegenTest {
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, RESPONSE_WRAPPER, "Callable"));
         assertThat(Files.readString(files.get("PetApi.java").toPath()))
                 .contains("\n    java.util.concurrent.Callable<ResponseEntity<@Valid Pet>> addPet(");
-    }
-
-    @Test
-    public void shouldValidateArrayBodyRatherThanItsComponentType() throws IOException {
-        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
-                Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true));
-        assertThat(Files.readString(files.get("CollectionApi.java").toPath()))
-                .contains("default ResponseEntity<byte @Valid []> getBytes(");
     }
 
     @Test

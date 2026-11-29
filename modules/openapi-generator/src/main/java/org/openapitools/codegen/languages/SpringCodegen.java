@@ -951,7 +951,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         additionalProperties.put("lambdaSplitString", new SplitStringLambda());
 
         additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
-                writer.write(annotateWithValid(fragment.execute())));
+                writer.write(applyBeanValidation(fragment.execute(), "@Valid ")));
 
         // apiController: hide implementation behind undocumented flag to temporarily preserve code
         additionalProperties.put("_api_controller_impl_", false);
@@ -964,21 +964,6 @@ public class SpringCodegen extends AbstractJavaCodegen
         if (useJspecify) {
             applyJspecify();
         }
-    }
-
-    private static String annotateWithValid(String type) {
-        int arrayStart = type.length();
-        while (arrayStart >= 2 && type.startsWith("[]", arrayStart - 2)) {
-            arrayStart -= 2;
-        }
-        // An annotation before the element type would annotate the component, not the array.
-        if (arrayStart < type.length()) {
-            return type.substring(0, arrayStart) + " @Valid " + type.substring(arrayStart);
-        }
-        int genericStart = type.indexOf('<');
-        int qualifierEnd = (genericStart < 0 ? type : type.substring(0, genericStart)).lastIndexOf('.');
-        // Type-use annotations belong after the package qualifier, before the simple type name.
-        return type.substring(0, qualifierEnd + 1) + "@Valid " + type.substring(qualifierEnd + 1);
     }
 
     protected void applyJackson2Package() {
