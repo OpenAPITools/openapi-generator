@@ -950,19 +950,8 @@ public class SpringCodegen extends AbstractJavaCodegen
 
         additionalProperties.put("lambdaSplitString", new SplitStringLambda());
 
-        additionalProperties.put("lambdaBeanValidationType", (Mustache.Lambda) (fragment, writer) ->
+        additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
                 writer.write(annotateWithValid(fragment.execute())));
-        additionalProperties.put("lambdaValidateResponseEntityBody", (Mustache.Lambda) (fragment, writer) -> {
-            String type = fragment.execute();
-            int arrayStart = type.length();
-            while (arrayStart >= 2 && type.startsWith("[]", arrayStart - 2)) {
-                arrayStart -= 2;
-            }
-            // An annotation before the element type would annotate the component, not the array.
-            writer.write(arrayStart < type.length()
-                    ? type.substring(0, arrayStart) + " @Valid " + type.substring(arrayStart)
-                    : annotateWithValid(type));
-        });
 
         // apiController: hide implementation behind undocumented flag to temporarily preserve code
         additionalProperties.put("_api_controller_impl_", false);
@@ -978,6 +967,14 @@ public class SpringCodegen extends AbstractJavaCodegen
     }
 
     private static String annotateWithValid(String type) {
+        int arrayStart = type.length();
+        while (arrayStart >= 2 && type.startsWith("[]", arrayStart - 2)) {
+            arrayStart -= 2;
+        }
+        // An annotation before the element type would annotate the component, not the array.
+        if (arrayStart < type.length()) {
+            return type.substring(0, arrayStart) + " @Valid " + type.substring(arrayStart);
+        }
         int genericStart = type.indexOf('<');
         int qualifierEnd = (genericStart < 0 ? type : type.substring(0, genericStart)).lastIndexOf('.');
         // Type-use annotations belong after the package qualifier, before the simple type name.
@@ -1222,9 +1219,6 @@ public class SpringCodegen extends AbstractJavaCodegen
                         operation.isVoid = isVoid;
                     }
                 });
-
-                operation.vendorExtensions.put("x-validate-response-entity",
-                        validateResponseEntity && useResponseEntity && useBeanValidation && !operation.isVoid);
 
                 prepareVersioningParameters(ops);
                 handleImplicitHeaders(operation);

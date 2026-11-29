@@ -26,6 +26,7 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.google.common.collect.ImmutableMap;
+import com.samskivert.mustache.Mustache;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -2049,6 +2050,27 @@ public class SpringCodegenTest {
                 .assertMethod("deletePet").hasReturnType("Mono<ResponseEntity<Void>>");
     }
 
+    @Test
+    public void shouldPlaceReturnTypeValidationAnnotationWithoutContextOrMarker() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.processOpts();
+        var template = Mustache.compiler().compile(
+                "{{#lambdaValidateReturnType}}{{{returnType}}}{{/lambdaValidateReturnType}}");
+        Map<String, Object> context = new HashMap<>(codegen.additionalProperties());
+
+        context.put("returnType", "com.example.Pet");
+        assertThat(template.execute(context)).isEqualTo("com.example.@Valid Pet");
+
+        context.put("returnType", "byte[]");
+        assertThat(template.execute(context)).isEqualTo("byte @Valid []");
+
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_BEANVALIDATION, true, USE_RESPONSE_ENTITY, true, USE_TAGS, true));
+        assertThat(Files.readString(files.get("CollectionApi.java").toPath()))
+                .contains("default ResponseEntity<Void> getNothing(")
+                .doesNotContain("@Valid Void");
+    }
+
     @DataProvider
     public Object[][] responseEntityValidationOptions() {
         return new Object[][]{
@@ -2112,7 +2134,8 @@ public class SpringCodegenTest {
                 "default Mono<ResponseEntity<@Valid Flux<Pet>>> getPets(",
                 "default Mono<ResponseEntity<@Valid List<String>>> getNames(",
                 "default Mono<ResponseEntity<Void>> getNothing(",
-                "default @Valid Flux<Pet> getEvents(");
+                "default @Valid Flux<Pet> getEvents(")
+                .doesNotContain("@Valid Void");
     }
 
     @Test

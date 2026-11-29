@@ -1,4 +1,16 @@
-{{#vendorExtensions.x-sse}}{{>beanValidatedReturnType}}{{/vendorExtensions.x-sse}}{{!
-}}{{^vendorExtensions.x-sse}}{{^useResponseEntity}}{{>beanValidatedReturnType}}{{/useResponseEntity}}{{!
-}}{{#useResponseEntity}}{{#vendorExtensions.x-validate-response-entity}}{{>beanValidatedReturnType}}{{/vendorExtensions.x-validate-response-entity}}{{!
-}}{{^vendorExtensions.x-validate-response-entity}}{{{returnType}}}{{/vendorExtensions.x-validate-response-entity}}{{/useResponseEntity}}{{/vendorExtensions.x-sse}}
+{{#vendorExtensions.x-sse}}{{!
+  }}{{>beanValidatedReturnType}}{{!
+}}{{/vendorExtensions.x-sse}}{{!
+}}{{^vendorExtensions.x-sse}}{{!
+  }}{{^useResponseEntity}}{{!
+    }}{{>beanValidatedReturnType}}{{!
+  }}{{/useResponseEntity}}{{!
+  }}{{#useResponseEntity}}{{!
+    }}{{#validateResponseEntity}}{{!
+      }}{{>beanValidatedReturnType}}{{!
+    }}{{/validateResponseEntity}}{{!
+    }}{{^validateResponseEntity}}{{!
+      }}{{{returnType}}}{{!
+    }}{{/validateResponseEntity}}{{!
+  }}{{/useResponseEntity}}{{!
+}}{{/vendorExtensions.x-sse}}
