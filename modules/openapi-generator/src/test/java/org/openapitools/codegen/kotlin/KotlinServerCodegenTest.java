@@ -887,6 +887,48 @@ public class KotlinServerCodegenTest {
     }
 
     @Test
+    public void jaxrsSpec_optionalAndNullableParamsDefaultToNull() throws IOException {
+        // Regression test for https://github.com/OpenAPITools/openapi-generator/issues/24958
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, JAXRS_SPEC);
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/kotlin-server-jaxrs-spec-optional-params.yaml"))
+                        .config(codegen))
+                .generate();
+
+        Path api = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/server/apis/DefaultApi.kt");
+        assertFileContains(
+                api,
+                "optionalQuery: kotlin.String? = null",
+                "nullableQuery: kotlin.String? = null",
+                "optionalHeader: kotlin.String? = null",
+                "nullableHeader: kotlin.String? = null",
+                "optionalCookie: kotlin.String? = null",
+                "nullableCookie: kotlin.String? = null"
+        );
+        // required parameters and parameters with a @DefaultValue must not get "= null"
+        assertFileContains(
+                api,
+                "requiredQuery: kotlin.String,",
+                "requiredHeader: kotlin.String,",
+                "requiredCookie: kotlin.String,",
+                "@DefaultValue(\"available\") defaultQuery: kotlin.String,"
+        );
+        assertFileNotContains(
+                api,
+                "requiredQuery: kotlin.String? = null",
+                "requiredHeader: kotlin.String? = null",
+                "requiredCookie: kotlin.String? = null",
+                "defaultQuery: kotlin.String? = null"
+        );
+    }
+
+    @Test
     public void ktorResources_keepsOriginalParameterNames() throws IOException {
         // Ktor binds @Resource properties by (serial) name, so the spec's wire name
         // (e.g. page_size) must be preserved even though the Kotlin property is camelized.
