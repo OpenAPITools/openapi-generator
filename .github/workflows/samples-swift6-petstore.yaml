@@ -19,10 +19,18 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
-      - name: Select Xcode 26
+      - name: Select Xcode 26 and an iPhone 17 simulator
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
+          if ! xcrun simctl list runtimes available | grep -q "^iOS 26"; then
+            xcodebuild -downloadPlatform iOS
+          fi
+          if ! xcrun simctl list devices available | grep -q "iPhone 17 ("; then
+            runtime=$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | sort -V | tail -1)
+            xcrun simctl create "iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime"
+          fi
+          xcrun simctl list devices available | grep "iPhone 17"
       - name: Setup Docker on macOS
         uses: douglascamata/setup-docker-macos-action@v1
       - name: Run Petstore
