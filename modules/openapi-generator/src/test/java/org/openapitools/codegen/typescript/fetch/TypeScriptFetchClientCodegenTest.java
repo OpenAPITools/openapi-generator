@@ -72,6 +72,24 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
+    }
+
+    @Test
     public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
         TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
         File first = Files.createTempDirectory("typescript-json-header-first").toFile();
@@ -1607,6 +1625,7 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
     private static File generate(
         Map<String, Object> properties,
