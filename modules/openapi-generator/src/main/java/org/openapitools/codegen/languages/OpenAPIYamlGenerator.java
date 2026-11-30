@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache.Lambda;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.SpecVersion;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.serializer.SerializerUtils;
@@ -87,6 +88,8 @@ public class OpenAPIYamlGenerator extends DefaultCodegen implements CodegenConfi
     @Override
     public void processOpts() {
         super.processOpts();
+        // Preserve OpenAPI 3.1 schema semantics when exporting the contract.
+        openapiNormalizer().putIfAbsent("NORMALIZE_31SPEC", "false");
         if (additionalProperties.containsKey(OUTPUT_NAME)) {
             outputFile = additionalProperties.get(OUTPUT_NAME).toString();
         }
@@ -126,7 +129,7 @@ public class OpenAPIYamlGenerator extends DefaultCodegen implements CodegenConfi
     @Override
     public void generateYAMLSpecFile(Map<String, Object> objs) {
         OpenAPI openAPI = (OpenAPI) objs.get("openAPI");
-        String yaml = SerializerUtils.toYamlString(openAPI, sortOutput);
+        String yaml = SerializerUtils.toYamlString(openAPI, sortOutput, openAPI.getSpecVersion() == SpecVersion.V31);
         if (yaml != null) {
             objs.put("openapi-yaml", yaml);
         }

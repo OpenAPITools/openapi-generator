@@ -17,6 +17,9 @@
 
 package org.openapitools.codegen.yaml;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.core.util.Yaml31;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
@@ -37,6 +40,42 @@ import java.util.List;
 import java.util.Map;
 
 public class YamlGeneratorTest {
+
+    @Test
+    public void preservesOpenApi30NullableProperty() throws Exception {
+        Path output = Files.createTempDirectory("openapi30-nullable");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("openapi-yaml")
+                .setInputSpec("src/test/resources/3_0/nullable-bundle.yaml")
+                .setOutputDir(output.toString());
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        JsonNode bundle = Yaml.mapper().readTree(output.resolve("openapi/openapi.yaml").toFile());
+        Assert.assertEquals(bundle.path("openapi").asText(), "3.0.3");
+        JsonNode property = bundle.at("/components/schemas/InlineRecord/properties/name");
+        Assert.assertEquals(property.path("type").asText(), "string");
+        Assert.assertTrue(property.path("nullable").asBoolean());
+    }
+
+    @Test
+    public void preservesOpenApi31NullableTypes() throws Exception {
+        Path output = Files.createTempDirectory("openapi31-nullable");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("openapi-yaml")
+                .setInputSpec("src/test/resources/3_1/nullable-bundle.yaml")
+                .setOutputDir(output.toString());
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        JsonNode bundle = Yaml31.mapper().readTree(output.resolve("openapi/openapi.yaml").toFile());
+        Assert.assertEquals(bundle.path("openapi").asText(), "3.1.0");
+        for (String schema : List.of("InlineRecord", "ExternalRecord")) {
+            JsonNode property = bundle.at("/components/schemas/" + schema + "/properties/name");
+            Assert.assertEquals(property.path("type"), Yaml31.mapper().readTree("[string, 'null']"));
+            Assert.assertFalse(property.has("nullable"));
+        }
+    }
 
     @Test
     public void testGeneratePing() throws Exception {
