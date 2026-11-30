@@ -57,7 +57,7 @@
         <dependency>
             <groupId>org.scalatest</groupId>
             <artifactId>scalatest_3</artifactId>
-            <version>3.2.19</version>
+            <version>3.2.20</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -70,7 +70,7 @@
         <dependency>
             <groupId>org.virtuslab.scala-cli</groupId>
             <artifactId>config_3</artifactId>
-            <version>1.11.0</version>
+            <version>1.17.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>
