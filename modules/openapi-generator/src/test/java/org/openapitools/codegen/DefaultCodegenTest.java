@@ -1462,6 +1462,11 @@ public class DefaultCodegenTest {
         Schema shape = openAPI.getComponents().getSchemas().get("Shape");
         RuntimeException e = assertThrows(RuntimeException.class, () -> codegen.fromModel("Shape", shape));
         assertTrue(e.getMessage().contains("infinite loop"));
+
+        // Cat and Lion are first reached through different parents
+        Schema pet = openAPI.getComponents().getSchemas().get("Pet");
+        e = assertThrows(RuntimeException.class, () -> codegen.fromModel("Pet", pet));
+        assertTrue(e.getMessage().contains("infinite loop"));
     }
 
     @Test

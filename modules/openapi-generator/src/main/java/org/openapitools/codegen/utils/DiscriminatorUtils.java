@@ -237,8 +237,6 @@ public class DiscriminatorUtils {
                                                         String thisSchemaName) {
         ArrayList<String> queue = new ArrayList<>();
         List<MappedModel> descendentSchemas = new ArrayList<>();
-        // schema through which each descendant was first reached
-        Map<String, String> reachedFrom = new HashMap<>();
         Map<String, Schema> schemas = ModelUtils.getSchemas(openAPI);
         String currentSchemaName = thisSchemaName;
         Set<String> keys = schemas.keySet();
@@ -265,13 +263,12 @@ public class DiscriminatorUtils {
                             String parentName = ModelUtils.getSimpleRef(ref);
                             if (parentName != null && parentName.equals(currentSchemaName)) {
                                 if (queue.contains(childName) || descendentSchemas.stream().anyMatch(i -> childName.equals(i.getSchemaName()))) {
-                                    if (isSelfOrAncestor(reachedFrom, currentSchemaName, childName)) {
+                                    if (isAllOfAncestorOrSelf(schemas, currentSchemaName, childName)) {
                                         throw new RuntimeException(String.format(Locale.ROOT, STACK_OVERFLOW_ERROR, thisSchemaName, childName));
                                     }
                                     // already reached through another parent (diamond)
                                     break;
                                 }
-                                reachedFrom.put(childName, currentSchemaName);
                                 queue.add(childName);
                                 break;
                             }
@@ -292,10 +289,25 @@ public class DiscriminatorUtils {
         return descendentSchemas;
     }
 
-    private static boolean isSelfOrAncestor(Map<String, String> reachedFrom, String schemaName, String candidate) {
-        for (String name = schemaName; name != null; name = reachedFrom.get(name)) {
+    private static boolean isAllOfAncestorOrSelf(Map<String, Schema> schemas, String schemaName, String candidate) {
+        Set<String> seen = new HashSet<>();
+        Deque<String> pending = new ArrayDeque<>();
+        pending.push(schemaName);
+        while (!pending.isEmpty()) {
+            String name = pending.pop();
             if (name.equals(candidate)) {
                 return true;
+            }
+            Schema schema = schemas.get(name);
+            if (!seen.add(name) || schema == null || schema.getAllOf() == null) {
+                continue;
+            }
+            List<Schema> parents = schema.getAllOf();
+            for (Schema parent : parents) {
+                String parentName = parent.get$ref() == null ? null : ModelUtils.getSimpleRef(parent.get$ref());
+                if (parentName != null) {
+                    pending.push(parentName);
+                }
             }
         }
         return false;

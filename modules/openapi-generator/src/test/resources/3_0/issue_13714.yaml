@@ -38,3 +38,21 @@ components:
     CycleB:
       allOf:
         - $ref: '#/components/schemas/CycleA'
+    Pet:
+      type: object
+      properties:
+        petType:
+          type: string
+      discriminator:
+        propertyName: petType
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+    Cat:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+        - $ref: '#/components/schemas/Lion'
+    Lion:
+      allOf:
+        - $ref: '#/components/schemas/Dog'
+        - $ref: '#/components/schemas/Cat'
