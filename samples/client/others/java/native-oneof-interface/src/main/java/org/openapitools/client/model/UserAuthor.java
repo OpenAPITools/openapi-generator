@@ -36,7 +36,7 @@ import org.openapitools.client.ApiClient;
   UserAuthor.JSON_PROPERTY_ID,
   UserAuthor.JSON_PROPERTY_DOMAIN_ID
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class UserAuthor implements Author {
   public static final String JSON_PROPERTY_ID = "id";
   @javax.annotation.Nonnull

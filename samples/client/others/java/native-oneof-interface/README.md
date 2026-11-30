@@ -4,7 +4,7 @@ oneOf without discriminator
 
 - API version: 1.0.0
 
-- Generator version: 7.28.0-SNAPSHOT
+- Generator version: 7.29.0-SNAPSHOT
 
 oneOf of two object schemas without a discriminator. The variants are told apart by their (disjoint) sets of properties, which is what useDeductionForOneOfInterfaces relies on.
 
@@ -86,7 +86,7 @@ public class DefaultApiExample {
         // Configure clients using the `defaultClient` object, such as
         // overriding the host and port, timeout, etc.
         DefaultApi apiInstance = new DefaultApi(defaultClient);
-        Author author = new Author(); // Author | 
+        Author author = new ServiceAuthor(); // Author | 
         try {
             apiInstance.createAuthor(author);
         } catch (ApiException e) {

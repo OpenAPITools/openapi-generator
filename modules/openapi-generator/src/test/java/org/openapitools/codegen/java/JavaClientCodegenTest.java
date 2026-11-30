@@ -6190,6 +6190,35 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNativeIgnoresUseSealedOneOfInterfaces() {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/oneof-interface-deduction.yaml",
+                JavaClientCodegen.NATIVE,
+                Map.of(USE_ONE_OF_INTERFACES, "true", JavaClientCodegen.USE_SEALED_ONE_OF_INTERFACES, "true"));
+
+        // the implementations are not final and the library targets Java 11, so sealed would not compile
+        JavaFileAssert.assertThat(files.get("Author.java"))
+                .isInterface()
+                .fileContains("public interface Author")
+                .fileDoesNotContain("sealed", "permits");
+    }
+
+    @Test
+    public void testNativeExamplesInstantiateAnImplementationOfOneOfInterfaces() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/oneof-interface-examples.yaml",
+                JavaClientCodegen.NATIVE, Map.of(USE_ONE_OF_INTERFACES, "true"));
+
+        for (String doc : List.of("README.md", "DefaultApi.md")) {
+            assertThat(Files.readString(files.get(doc).toPath()))
+                    .doesNotContain("new Outer()", "new PostInlineRequest()");
+        }
+        assertThat(Files.readString(files.get("DefaultApi.md").toPath())).contains(
+                // Outer is implemented through the nested interface AInner
+                "Outer outer = new Cat();",
+                // an interface for an inline oneOf
+                "PostInlineRequest postInlineRequest = new Cat();");
+    }
+
+    @Test
     public void testNativeOneOfWithoutUseOneOfInterfacesStillGeneratesWrapperClass() {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/oneof-interface-deduction.yaml",
                 JavaClientCodegen.NATIVE, Map.of());

@@ -33,7 +33,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost");
 
         DefaultApi apiInstance = new DefaultApi(defaultClient);
-        Author author = new Author(); // Author | 
+        Author author = new ServiceAuthor(); // Author | 
         try {
             apiInstance.createAuthor(author);
         } catch (ApiException e) {
@@ -96,7 +96,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost");
 
         DefaultApi apiInstance = new DefaultApi(defaultClient);
-        Author author = new Author(); // Author | 
+        Author author = new ServiceAuthor(); // Author | 
         try {
             ApiResponse<Void> response = apiInstance.createAuthorWithHttpInfo(author);
             System.out.println("Status code: " + response.getStatusCode());
