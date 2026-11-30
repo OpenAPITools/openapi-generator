@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.TestUtils.assertFileContains;
@@ -209,152 +210,6 @@ public class KotlinClientCodegenApiTest {
         assertFileContains(documentApiFile.toPath(), "disposition: " + expectedEnumName + "? = DispositionDocumentDownload.`inline`");
     }
 
-    @Test
-    public void testJvmOkHttp4ApiClientUsesExplicitDateTypeArgumentsForQuerySerialization() throws IOException {
-        OpenAPI openAPI = readOpenAPI("3_0/kotlin/petstore.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
-        String outputPath = codegen.getOutputDir().replace('\\', '/');
-
-        DefaultGenerator generator = new DefaultGenerator();
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.API_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.API_DOCS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
-
-        generator.opts(createClientOptInput(openAPI, codegen)).generate();
-
-        String apiClientPath = outputPath + "/src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt";
-        assertFileContains(Paths.get(apiClientPath), "is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)");
-        assertFileContains(Paths.get(apiClientPath), "is OffsetTime -> parseDateToQueryString<OffsetTime>(value)");
-        assertFileContains(Paths.get(apiClientPath), "is LocalDateTime -> parseDateToQueryString<LocalDateTime>(value)");
-        assertFileContains(Paths.get(apiClientPath), "is LocalDate -> parseDateToQueryString<LocalDate>(value)");
-        assertFileContains(Paths.get(apiClientPath), "is LocalTime -> parseDateToQueryString<LocalTime>(value)");
-        assertFileNotContains(Paths.get(apiClientPath), "is OffsetDateTime -> parseDateToQueryString(value)");
-    }
-
-    @Test(dataProvider = "librariesWithDateQueryHelper")
-    public void testGeneratedApisUseExplicitDateTypeArgumentsForQuerySerialization(ClientLibrary library) throws IOException {
-        OpenAPI openAPI = readOpenAPI("3_0/kotlin/echo_api.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(library);
-        DefaultGenerator generator = new DefaultGenerator();
-
-        enableOnlyApiGeneration(generator);
-
-        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
-        File queryApi = files.stream().filter(file -> file.getName().equals("QueryApi.kt")).findAny().orElseThrow();
-
-        assertFileContains(queryApi.toPath(), "parseDateToQueryString<kotlin.time.Instant>(");
-        assertFileContains(queryApi.toPath(), "parseDateToQueryString<kotlinx.datetime.LocalDate>(");
-        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(datetimeQuery)");
-        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(dateQuery)");
-        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(it)");
-    }
-
-    @Test
-    public void testJvmKtorQueryParamWithTypeObject() throws IOException {
-        OpenAPI openAPI = readOpenAPI("3_0/kotlin/jvm-ktor-type-object-query.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_KTOR);
-        DefaultGenerator generator = new DefaultGenerator();
-        enableOnlyApiGeneration(generator);
-
-        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
-        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
-
-        assertFileContains(defaultApi.toPath(), "mapFormExplode?.forEach { (key, value) -> localVariableQuery[key]");
-        assertFileContains(defaultApi.toPath(), "mapFormNoexplode?.takeIf");
-        assertFileContains(defaultApi.toPath(), "localVariableQuery[\"map_deep[$key]\"]");
-
-        assertFileContains(defaultApi.toPath(), "modelFormExplode?.a?.let { localVariableQuery[\"a\"]");
-        assertFileContains(defaultApi.toPath(), "modelFormNoexplode?.let { _model -> listOfNotNull(_model.a?.let { \"a,$it\" }, _model.b?.let { \"b,$it\" })");
-        assertFileContains(defaultApi.toPath(), "localVariableQuery[\"model_deep[a]\"]");
-
-        assertFileNotContains(defaultApi.toPath(), "mapDeep?.apply {");
-    }
-
-    @Test(description = "Verify a form style, exploded map query parameter goes on the wire one entry per parameter")
-    public void testExplodedObjectQueryParameterJvmOkhttp() throws IOException {
-        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/exploded-object-query-param.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
-        DefaultGenerator generator = new DefaultGenerator();
-        enableOnlyApiGeneration(generator);
-
-        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
-        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
-
-        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
-
-        // form style with explode - the default - puts every entry on the wire under its own
-        // property name. Serializing the whole map with toString() is what used to happen.
-        assertFileContains(defaultApi.toPath(), "(filter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
-        assertFileNotContains(defaultApi.toPath(), "put(\"filter\", listOf(filter.toString()))");
-
-        // a declared map behaves the same way
-        assertFileContains(defaultApi.toPath(), "(typedFilter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
-        assertFileNotContains(defaultApi.toPath(), "put(\"typedFilter\"");
-
-        // a null entry is left out rather than sent as "null", a collection repeats the key
-        // once per element rather than going out as its toString(), and an entry is appended
-        // rather than replacing a query parameter of the same name
-        assertFileContains(defaultApi.toPath(),
-                "is kotlin.collections.Iterable<*> -> value.toList()",
-                "}.filterNotNull().map { parameterToString(it) }",
-                "put(name, getOrElse(name) { emptyList() } + values)");
-
-        // deepObject and form without explode both keep a single parameter
-        assertFileContains(defaultApi.toPath(),
-                "put(\"deepFilter\", listOf(deepFilter.toString()))",
-                "put(\"flatFilter\", listOf(flatFilter.toString()))");
-
-        // the exploded entries are added after every declared parameter, so a declared
-        // parameter's put cannot overwrite an entry that happens to share its name
-        Assert.assertTrue(content.indexOf("(filter as? kotlin.collections.Map") > content.indexOf("put(\"flatFilter\""),
-                "exploded entries must be added after the declared query parameters");
-    }
-
-    @DataProvider(name = "librariesWithDeepObjectWireKeys")
-    public static Object[][] librariesWithDeepObjectWireKeys() {
-        return new Object[][]{
-                {ClientLibrary.JVM_KTOR},
-                {ClientLibrary.JVM_OKHTTP4}
-        };
-    }
-
-    // Two deepObject query parameters share the property instances of the same
-    // $ref'd schema (fromProperty cache). The per-parameter wire-key prefix must
-    // stay parameter-local: filter-a[...] must not be overwritten by filter-b's
-    // propagation. jvm-okhttp prefixes keys with the spec baseName (via
-    // x-kotlin-param-base-name), not the camelized paramName.
-    @Test(dataProvider = "librariesWithDeepObjectWireKeys")
-    public void testDeepObjectParamsKeepOwnWireKeyPrefix(ClientLibrary library) throws IOException {
-        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-deepobject-shared-vars.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(library);
-        DefaultGenerator generator = new DefaultGenerator();
-        enableOnlyApiGeneration(generator);
-
-        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
-        File searchApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
-
-        // the wire key must be paired with the value of the parameter it names:
-        // filter-a[status] must read filterA's property, filter-b[status] filterB's
-        if (library == ClientLibrary.JVM_KTOR) {
-            assertFileContains(searchApi.toPath(),
-                    "filterA?.status?.let { localVariableQuery[\"filter-a[status]\"] = listOf(\"$it\") }",
-                    "filterB?.status?.let { localVariableQuery[\"filter-b[status]\"] = listOf(\"$it\") }");
-        } else {
-            assertFileContains(searchApi.toPath(),
-                    "put(\"filter-a[status]\", listOf(filterA.status.toString()))",
-                    "put(\"filter-b[status]\", listOf(filterB.status.toString()))");
-        }
-    }
-
     // clientLibraries plus jvm-microprofile, kept separate since the clientLibraries tests do not cover microprofile
     @DataProvider(name = "allClientLibraries")
     public static Object[][] allClientLibraries() {
@@ -534,6 +389,192 @@ public class KotlinClientCodegenApiTest {
 
         assertFileContainsLine(lines, "paramLocalVariableQuery?.apply { append(paramLocalVariableQuery) }");
         assertFileContainsLine(lines, "uploadFile?.apply { append(uploadFile) }");
+    }
+
+    @Test
+    public void testJvmOkHttp4ApiClientUsesExplicitDateTypeArgumentsForQuerySerialization() throws IOException {
+        OpenAPI openAPI = readOpenAPI("3_0/kotlin/petstore.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        String outputPath = codegen.getOutputDir().replace('\\', '/');
+
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.API_TESTS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.API_DOCS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+
+        generator.opts(createClientOptInput(openAPI, codegen)).generate();
+
+        String apiClientPath = outputPath + "/src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt";
+        assertFileContains(Paths.get(apiClientPath), "is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)");
+        assertFileContains(Paths.get(apiClientPath), "is OffsetTime -> parseDateToQueryString<OffsetTime>(value)");
+        assertFileContains(Paths.get(apiClientPath), "is LocalDateTime -> parseDateToQueryString<LocalDateTime>(value)");
+        assertFileContains(Paths.get(apiClientPath), "is LocalDate -> parseDateToQueryString<LocalDate>(value)");
+        assertFileContains(Paths.get(apiClientPath), "is LocalTime -> parseDateToQueryString<LocalTime>(value)");
+        assertFileNotContains(Paths.get(apiClientPath), "is OffsetDateTime -> parseDateToQueryString(value)");
+    }
+
+    @Test(dataProvider = "librariesWithDateQueryHelper")
+    public void testGeneratedApisUseExplicitDateTypeArgumentsForQuerySerialization(ClientLibrary library) throws IOException {
+        OpenAPI openAPI = readOpenAPI("3_0/kotlin/echo_api.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(library);
+        DefaultGenerator generator = new DefaultGenerator();
+
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File queryApi = files.stream().filter(file -> file.getName().equals("QueryApi.kt")).findAny().orElseThrow();
+
+        assertFileContains(queryApi.toPath(), "parseDateToQueryString<kotlin.time.Instant>(");
+        assertFileContains(queryApi.toPath(), "parseDateToQueryString<kotlinx.datetime.LocalDate>(");
+        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(datetimeQuery)");
+        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(dateQuery)");
+        assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(it)");
+    }
+
+    @Test
+    public void testJvmKtorQueryParamWithTypeObject() throws IOException {
+        OpenAPI openAPI = readOpenAPI("3_0/kotlin/jvm-ktor-type-object-query.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_KTOR);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        assertFileContains(defaultApi.toPath(), "mapFormExplode?.forEach { (key, value) -> localVariableQuery[key]");
+        assertFileContains(defaultApi.toPath(), "mapFormNoexplode?.takeIf");
+        assertFileContains(defaultApi.toPath(), "localVariableQuery[\"map_deep[$key]\"]");
+
+        assertFileContains(defaultApi.toPath(), "modelFormExplode?.a?.let { localVariableQuery[\"a\"]");
+        assertFileContains(defaultApi.toPath(), "modelFormNoexplode?.let { _model -> listOfNotNull(_model.a?.let { \"a,$it\" }, _model.b?.let { \"b,$it\" })");
+        assertFileContains(defaultApi.toPath(), "localVariableQuery[\"model_deep[a]\"]");
+
+        assertFileNotContains(defaultApi.toPath(), "mapDeep?.apply {");
+    }
+
+    @Test(description = "Verify a form style, exploded map query parameter goes on the wire one entry per parameter")
+    public void testExplodedObjectQueryParameterJvmOkhttp() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/exploded-object-query-param.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
+
+        // form style with explode - the default - puts every entry on the wire under its own
+        // property name. Serializing the whole map with toString() is what used to happen.
+        assertFileContains(defaultApi.toPath(), "(filter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
+        assertFileNotContains(defaultApi.toPath(), "put(\"filter\", listOf(filter.toString()))");
+
+        // a declared map behaves the same way
+        assertFileContains(defaultApi.toPath(), "(typedFilter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
+        assertFileNotContains(defaultApi.toPath(), "put(\"typedFilter\"");
+
+        // a null entry is left out rather than sent as "null", a collection repeats the key
+        // once per element rather than going out as its toString(), and an entry is appended
+        // rather than replacing a query parameter of the same name
+        assertFileContains(defaultApi.toPath(),
+                "is kotlin.collections.Iterable<*> -> value.toList()",
+                "}.filterNotNull().map { parameterToString(it) }",
+                "put(name, getOrElse(name) { emptyList() } + values)");
+
+        // deepObject and form without explode both keep a single parameter
+        assertFileContains(defaultApi.toPath(),
+                "put(\"deepFilter\", listOf(deepFilter.toString()))",
+                "put(\"flatFilter\", listOf(flatFilter.toString()))");
+
+        // the exploded entries are added after every declared parameter, so a declared
+        // parameter's put cannot overwrite an entry that happens to share its name
+        Assert.assertTrue(content.indexOf("(filter as? kotlin.collections.Map") > content.indexOf("put(\"flatFilter\""),
+                "exploded entries must be added after the declared query parameters");
+    }
+
+    @DataProvider(name = "librariesWithDeepObjectWireKeys")
+    public static Object[][] librariesWithDeepObjectWireKeys() {
+        return new Object[][]{
+                {ClientLibrary.JVM_KTOR},
+                {ClientLibrary.JVM_OKHTTP4}
+        };
+    }
+
+    // Two deepObject query parameters share the property instances of the same
+    // $ref'd schema (fromProperty cache). The per-parameter wire-key prefix must
+    // stay parameter-local: filter-a[...] must not be overwritten by filter-b's
+    // propagation. jvm-okhttp prefixes keys with the spec baseName (via
+    // x-kotlin-param-base-name), not the camelized paramName.
+    @Test(dataProvider = "librariesWithDeepObjectWireKeys")
+    public void testDeepObjectParamsKeepOwnWireKeyPrefix(ClientLibrary library) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-deepobject-shared-vars.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(library);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File searchApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        // the wire key must be paired with the value of the parameter it names:
+        // filter-a[status] must read filterA's property, filter-b[status] filterB's
+        if (library == ClientLibrary.JVM_KTOR) {
+            assertFileContains(searchApi.toPath(),
+                    "filterA?.status?.let { localVariableQuery[\"filter-a[status]\"] = listOf(\"$it\") }",
+                    "filterB?.status?.let { localVariableQuery[\"filter-b[status]\"] = listOf(\"$it\") }");
+        } else {
+            assertFileContains(searchApi.toPath(),
+                    "put(\"filter-a[status]\", listOf(filterA.status.toString()))",
+                    "put(\"filter-b[status]\", listOf(filterB.status.toString()))");
+        }
+    }
+
+    // In jvm-volley the API class properties requestFactory, basePath,
+    // postProcessors and requestQueue must be read through `this.` inside the
+    // suspendCoroutine block, or an operation parameter with the same name
+    // shadows them: basePath silently replaces the configured URL and the
+    // others do not even compile. Unqualified member access has one of these
+    // shapes; spec-parameter uses (parameterToString arguments, the class
+    // constructor) never match them.
+    private static final Pattern UNQUALIFIED_VOLLEY_MEMBER_ACCESS = Pattern.compile(
+            "(?<!this\\.)requestFactory\\.build\\(" +
+            "|\"\\$basePath" +
+            "|(?<!this\\.)postProcessors\\.forEach" +
+            "|(?<!this\\.)requestQueue\\.value");
+
+    @Test
+    public void testJvmVolleyApiClassMembersAreThisQualified() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-volley-member-collision.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VOLLEY);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+        List<String> lines = Files.readAllLines(defaultApi.toPath()).stream().map(String::trim).collect(Collectors.toList());
+
+        assertFileContainsLine(lines, "val request: Request<Unit> = this.requestFactory.build(");
+        assertFileContainsLine(lines, "\"${this.basePath}$path\",");
+        assertFileContainsLine(lines, "this.postProcessors.forEach { it.invoke(request) }");
+        assertFileContainsLine(lines, "this.requestQueue.value.add(request)");
+
+        // the spec's own parameters still reach the wire unqualified
+        assertFileContainsLine(lines, "\"basePath\" to IRequestFactory.parameterToString(basePath)");
+        assertFileContainsLine(lines, "\"requestQueue\" to IRequestFactory.parameterToString(requestQueue),");
+
+        // the four property reads this test pins must not appear without `this.`
+        for (String line : lines) {
+            Assert.assertFalse(UNQUALIFIED_VOLLEY_MEMBER_ACCESS.matcher(line).find(), "unqualified member reference: " + line);
+        }
     }
 
     private static void assertFileContainsLine(List<String> lines, String line) {
