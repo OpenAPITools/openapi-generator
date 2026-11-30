@@ -19,6 +19,10 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
       - name: Setup Docker on macOS
         uses: douglascamata/setup-docker-macos-action@v1
       - name: Run Petstore
