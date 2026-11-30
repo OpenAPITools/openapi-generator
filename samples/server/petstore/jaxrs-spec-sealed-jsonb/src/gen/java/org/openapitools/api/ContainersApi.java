@@ -18,7 +18,7 @@ import jakarta.validation.Valid;
 */
 @Path("/containers")
 @Api(description = "the containers API")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ContainersApi {
 
     @POST

@@ -72,6 +72,24 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
+    }
+
+    @Test
     public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
         TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
         File first = Files.createTempDirectory("typescript-json-header-first").toFile();
@@ -1536,7 +1554,78 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Verify enum values of an anyOf parameter are not imported as models")
+    public void testAnyOfEnumParameterDoesNotImportLiterals() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
+        Path api = Paths.get(output + "/apis/DefaultApi.ts");
+
+        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum;");
+        TestUtils.assertFileNotContains(api, "from '../models/");
+    }
+
+    @Test(description = "Verify a model next to a literal in a union is still imported")
+    public void testLiteralUnionMembersAreNotImported() {
+        class Codegen extends TypeScriptFetchClientCodegen {
+            boolean imports(String type) {
+                return needToImport(type);
+            }
+        }
+        Codegen codegen = new Codegen();
+
+        Assert.assertFalse(codegen.imports("'a' | 'b'"));
+        Assert.assertFalse(codegen.imports("1 | -2"));
+        Assert.assertTrue(codegen.imports("Foo | 'a'"));
+        Assert.assertTrue(codegen.imports("Foo"));
+    }
+
+    @Test(description = "Verify models inside nested arrays and maps are converted from and to JSON")
+    public void testNestedContainersOfModels() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/nested-containers.yaml");
+        Path model = Paths.get(output + "/models/FooResponse.ts");
+
+        TestUtils.assertFileContains(model,
+                "'mapOfArrays': json['mapOfArrays'] == null ? undefined : (mapValues(json['mapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'requiredMapOfArrays': (json['requiredMapOfArrays'] == null ? null : mapValues(json['requiredMapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'arrayOfArrays': json['arrayOfArrays'] == null ? undefined : ((json['arrayOfArrays'] as Array<any>).map((v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'arrayOfMaps': json['arrayOfMaps'] == null ? undefined : ((json['arrayOfMaps'] as Array<any>).map((v0: any) => v0 == null ? v0 : mapValues(v0, BarFromJSON))),",
+                "'mapOfMaps': json['mapOfMaps'] == null ? undefined : (mapValues(json['mapOfMaps'], (v0: any) => v0 == null ? v0 : mapValues(v0, BarFromJSON))),");
+        TestUtils.assertFileContains(model,
+                "'mapOfArrays': value['mapOfArrays'] == null ? undefined : (mapValues(value['mapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'requiredMapOfArrays': (value['requiredMapOfArrays'] == null ? null : mapValues(value['requiredMapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'arrayOfArrays': value['arrayOfArrays'] == null ? undefined : ((value['arrayOfArrays'] as Array<any>).map((v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'arrayOfMaps': value['arrayOfMaps'] == null ? undefined : ((value['arrayOfMaps'] as Array<any>).map((v0: any) => v0 == null ? v0 : mapValues(v0, BarToJSON))),",
+                "'mapOfMaps': value['mapOfMaps'] == null ? undefined : (mapValues(value['mapOfMaps'], (v0: any) => v0 == null ? v0 : mapValues(v0, BarToJSON))),");
+        // an enum leaf goes through its FromJSON/ToJSON, as in a plain array of enums
+        TestUtils.assertFileContains(model,
+                "'mapOfArraysOfColors': json['mapOfArraysOfColors'] == null ? undefined : (mapValues(json['mapOfArraysOfColors'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(ColorFromJSON))),",
+                "'mapOfArraysOfColors': value['mapOfArraysOfColors'] == null ? undefined : (mapValues(value['mapOfArraysOfColors'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(ColorToJSON))),");
+        // a nested container of primitives is still copied as is
+        TestUtils.assertFileContains(model,
+                "'mapOfArraysOfStrings': json['mapOfArraysOfStrings'] == null ? undefined : json['mapOfArraysOfStrings'],",
+                "'mapOfArraysOfStrings': value['mapOfArraysOfStrings'],");
+    }
+
+    @Test(description = "Verify array alias models convert their model items with generateAliasAsModel")
+    public void testArrayAliasModelConvertsItems() throws IOException {
+        try {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(CodegenConstants.GENERATE_ALIAS_AS_MODEL, true);
+            File output = generate(properties, "src/test/resources/3_0/typescript-fetch/issue_17533.yaml");
+
+            Path carList = Paths.get(output + "/models/CarList.ts");
+            TestUtils.assertFileContains(carList,
+                    "return (json as Array<any>).map(CarFromJSON);",
+                    "return (value as Array<any>).map(CarToJSON);");
+            // primitive items are still returned as is
+            Path names = Paths.get(output + "/models/Names.ts");
+            TestUtils.assertFileNotContains(names, ".map(");
+        } finally {
+            ModelUtils.setGenerateAliasAsModel(false);
+        }
+    }
+
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
     private static File generate(
         Map<String, Object> properties,

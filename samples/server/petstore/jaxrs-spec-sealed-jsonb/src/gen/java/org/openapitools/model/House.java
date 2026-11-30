@@ -17,7 +17,7 @@ import jakarta.json.bind.annotation.JsonbProperty;
 
 
 @jakarta.json.bind.annotation.JsonbTypeDeserializer(org.openapitools.model.House.JsonbPolymorphicDeserializer.class)
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public sealed class House  implements Serializable permits Shelter {
   private String houseType;
   private Map<String, @Valid Pet> residents = new HashMap<>();

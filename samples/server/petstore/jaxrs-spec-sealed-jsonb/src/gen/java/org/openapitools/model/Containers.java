@@ -25,7 +25,7 @@ import jakarta.json.bind.annotation.JsonbProperty;
 
 
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public final class Containers  implements Serializable {
   private List<@Valid Pet> petList = new ArrayList<>();
   private Set<@Valid Pet> petSet = new LinkedHashSet<>();

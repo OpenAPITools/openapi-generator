@@ -17,7 +17,7 @@ import jakarta.json.bind.annotation.JsonbProperty;
 
 
 @jakarta.json.bind.annotation.JsonbTypeDeserializer(org.openapitools.model.Vehicle.JsonbPolymorphicDeserializer.class)
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public sealed class Vehicle  implements Serializable permits Car {
   private String kind;
   private Integer wheels;

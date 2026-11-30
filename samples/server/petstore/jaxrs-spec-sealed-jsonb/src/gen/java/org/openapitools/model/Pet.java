@@ -14,7 +14,7 @@ import jakarta.json.bind.annotation.JsonbProperty;
 
 
 @jakarta.json.bind.annotation.JsonbTypeDeserializer(org.openapitools.model.Pet.JsonbPolymorphicDeserializer.class)
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public abstract sealed class Pet  implements Serializable permits Cat, Dog {
   private String petType;
   private String name;

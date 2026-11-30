@@ -19,7 +19,7 @@ import jakarta.json.bind.annotation.JsonbProperty;
 
 
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public final class Dog extends Pet implements Serializable {
   private Integer barks;
   private List<@Valid Pet> pack = new ArrayList<>();
