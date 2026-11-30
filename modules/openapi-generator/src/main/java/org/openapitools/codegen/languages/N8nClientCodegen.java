@@ -71,20 +71,26 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
 
     private static final String N8N_NODES_PREFIX = "n8n-nodes-";
 
-    /** Tracks which raw OpenAPI tag first claimed each sanitized Resource name, so a second,
+    /**
+     * Tracks which raw OpenAPI tag first claimed each sanitized Resource name, so a second,
      * different raw tag that happens to sanitize to the same value can be disambiguated
-     * instead of silently merging into the first tag's Resource. See {@link #sanitizeTag}. */
+     * instead of silently merging into the first tag's Resource. See {@link #sanitizeTag}.
+     */
     private final Map<String, String> sanitizedTagOwners = new HashMap<>();
 
-    /** Resolves node.mustache/genericFunctions.mustache/credentials.mustache content, honoring
+    /**
+     * Resolves node.mustache/genericFunctions.mustache/credentials.mustache content, honoring
      * a user-supplied {@code -t}/{@code --template-dir} override the same way the framework's
-     * own SupportingFile pipeline does - see {@link #processOpts()}. */
+     * own SupportingFile pipeline does - see {@link #processOpts()}.
+     */
     private TemplateManager templateManager;
 
-    /** Relative (forward-slash) paths of files written by {@link #writeGeneratedFile} during the
+    /**
+     * Relative (forward-slash) paths of files written by {@link #writeGeneratedFile} during the
      * current {@code generate()} run, so {@link #postProcess()} can fold them into the
      * {@code .openapi-generator/FILES} manifest the framework already wrote for the files it
-     * knows about (package.json/README.md/tsconfig.json) - see that method's own Javadoc. */
+     * knows about (package.json/README.md/tsconfig.json) - see that method's own Javadoc.
+     */
     private final List<String> dynamicallyGeneratedFiles = new ArrayList<>();
 
     @Override
@@ -770,10 +776,12 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
         return (rawDefaultValue == null || "null".equals(rawDefaultValue)) ? null : rawDefaultValue;
     }
 
-    /** True when an array's items are a shape {@code collection}'s single-scalar-value
+    /**
+     * True when an array's items are a shape {@code collection}'s single-scalar-value
      * per-entry sub-field can actually represent (T069): no items at all (nothing to check),
      * an enum, or a primitive boolean/integer/number/string. False for a complex object/model
-     * reference item type. */
+     * reference item type.
+     */
     private static boolean isPrimitiveOrEnumItemType(CodegenProperty items) {
         if (items == null) {
             return true;
@@ -896,8 +904,10 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
         return "API";
     }
 
-    /** Joins an OAuth2 scheme's declared scopes into a single space-separated string, the
-     * format n8n's generic {@code oAuth2Api} credential's {@code scope} field expects. */
+    /**
+     * Joins an OAuth2 scheme's declared scopes into a single space-separated string, the
+     * format n8n's generic {@code oAuth2Api} credential's {@code scope} field expects.
+     */
     private static String joinScopeNames(List<Map<String, Object>> scopes) {
         if (scopes == null || scopes.isEmpty()) {
             return "";
@@ -948,7 +958,7 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
      * {@code dryRun} flag itself (confirmed by actually running {@code generate ... --dry-run}:
      * without this check, these files were written to disk for real despite dry-run, and
      * didn't even appear in the dry-run report).
-     *
+     * <p>
      * Also honors {@code --global-property supportingFiles=...} (matched against the file's own
      * basename, the same granularity a user would use to select e.g. {@code package.json}) and
      * {@code --skip-overwrite}/{@link #shouldOverwrite}, the same two SupportingFile-pipeline
@@ -961,7 +971,7 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
      * way) - see {@link #postProcess()}.
      *
      * @param relativePath path under the output folder, e.g. {@code "credentials/X.credentials.ts"}
-     *                      or {@code "nodes/Y/Y.node.ts"}
+     *                     or {@code "nodes/Y/Y.node.ts"}
      */
     private void writeGeneratedFile(String relativePath, String content) {
         String fileName = Paths.get(relativePath).getFileName().toString();
@@ -985,10 +995,12 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
         }
     }
 
-    /** Mirrors {@code DefaultGenerator}'s own {@code supportingFilesToGenerate} selection
+    /**
+     * Mirrors {@code DefaultGenerator}'s own {@code supportingFilesToGenerate} selection
      * (comma-separated {@code CodegenConstants.SUPPORTING_FILES} property): when the user
      * restricted generation to specific supporting files, a dynamically-written file not named
-     * in that set is skipped, same as a regular SupportingFile would be. */
+     * in that set is skipped, same as a regular SupportingFile would be.
+     */
     private static boolean shouldGenerateDynamicFile(String fileName) {
         String propertyRaw = GlobalSettings.getProperty(CodegenConstants.SUPPORTING_FILES);
         if (propertyRaw == null || propertyRaw.isEmpty()) {
@@ -1085,11 +1097,13 @@ public class N8nClientCodegen extends DefaultCodegen implements CodegenConfig {
         return sanitized.isEmpty() ? "n8n-api-client" : sanitized;
     }
 
-    /** n8n's community-node registry/installer requires a package name to start with
+    /**
+     * n8n's community-node registry/installer requires a package name to start with
      * {@code n8n-nodes-} (not optional - a package without this prefix is never recognized as
      * an installable community node), so the auto-derived default npmName must carry it. An
      * explicit user-supplied {@code npmName} (handled by the caller before this is ever
-     * reached) is left exactly as given, trusting the user already knows the convention. */
+     * reached) is left exactly as given, trusting the user already knows the convention.
+     */
     private static String ensureN8nNodesPrefix(String npmName) {
         return npmName.startsWith(N8N_NODES_PREFIX) ? npmName : N8N_NODES_PREFIX + npmName;
     }
