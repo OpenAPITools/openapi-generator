@@ -72,6 +72,24 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
+    }
+
+    @Test
     public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
         TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
         File first = Files.createTempDirectory("typescript-json-header-first").toFile();
@@ -1536,6 +1554,15 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Verify FetchError compiles with noImplicitOverride when lib includes es2022 Error.cause")
+    public void testFetchErrorCauseIsNotParameterProperty() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/petstore.yaml");
+
+        Path runtime = Paths.get(output + "/runtime.ts");
+        TestUtils.assertFileContains(runtime, "constructor(cause: Error, msg?: string) {", "this.cause = cause;", "export interface FetchError {\n    cause: Error;\n}");
+        TestUtils.assertFileNotContains(runtime, "constructor(public cause: Error");
+    }
+
     @Test(description = "Verify enum values of an anyOf parameter are not imported as models")
     public void testAnyOfEnumParameterDoesNotImportLiterals() throws IOException {
         File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
@@ -1607,6 +1634,7 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
     private static File generate(
         Map<String, Object> properties,
