@@ -395,12 +395,7 @@ public class DefaultGenerator implements Generator {
                     this.templateProcessor.skip(modelTestFile.toPath(), "Test files never overwrite an existing file of the same name.");
                 } else {
                     File written = processTemplateToFile(models, templateName, filename, generateModelTests, CodegenConstants.MODEL_TESTS, config.modelTestFileFolder());
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "model-test");
-                        }
-                    }
+                    addGeneratedFile(files, written, "model-test");
                 }
             } else if (dryRun) {
                 Path skippedPath = java.nio.file.Paths.get(filename);
@@ -416,12 +411,7 @@ public class DefaultGenerator implements Generator {
             String filename = config.modelDocFileFolder() + File.separator + config.toModelDocFilename(modelName) + suffix;
 
             File written = processTemplateToFile(models, templateName, filename, generateModelDocumentation, CodegenConstants.MODEL_DOCS);
-            if (written != null) {
-                files.add(written);
-                if (config.isEnablePostProcessFile() && !dryRun) {
-                    config.postProcessFile(written, "model-doc");
-                }
-            }
+            addGeneratedFile(files, written, "model-doc");
         }
     }
 
@@ -436,12 +426,7 @@ public class DefaultGenerator implements Generator {
                 String filename = config.modelFilename(templateName, modelName);
                 written = processTemplateToFile(models, templateName, filename, generateModels, CodegenConstants.MODELS);
             }
-            if (written != null) {
-                files.add(written);
-                if (config.isEnablePostProcessFile() && !dryRun) {
-                    config.postProcessFile(written, "model");
-                }
-            }
+            addGeneratedFile(files, written, "model");
         }
     }
 
@@ -797,12 +782,7 @@ public class DefaultGenerator implements Generator {
                             LOGGER.info("Implementation file {} is not overwritten", filename);
                         }
                     }
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "api");
-                        }
-                    }
+                    addGeneratedFile(files, written, "api");
                 }
 
                 // to generate api test files
@@ -814,12 +794,7 @@ public class DefaultGenerator implements Generator {
                         this.templateProcessor.skip(apiTestFile.toPath(), "Test files never overwrite an existing file of the same name.");
                     } else {
                         File written = processTemplateToFile(operation, templateName, filename, generateApiTests, CodegenConstants.API_TESTS, config.apiTestFileFolder());
-                        if (written != null) {
-                            files.add(written);
-                            if (config.isEnablePostProcessFile() && !dryRun) {
-                                config.postProcessFile(written, "api-test");
-                            }
-                        }
+                        addGeneratedFile(files, written, "api-test");
                     }
                 }
 
@@ -827,12 +802,7 @@ public class DefaultGenerator implements Generator {
                 for (String templateName : config.apiDocTemplateFiles().keySet()) {
                     String filename = config.apiDocFilename(templateName, tag);
                     File written = processTemplateToFile(operation, templateName, filename, generateApiDocumentation, CodegenConstants.API_DOCS);
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "api-doc");
-                        }
-                    }
+                    addGeneratedFile(files, written, "api-doc");
                 }
 
             } catch (Exception e) {
@@ -956,12 +926,7 @@ public class DefaultGenerator implements Generator {
                             LOGGER.info("Implementation file {} is not overwritten", filename);
                         }
                     }
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "api");
-                        }
-                    }
+                    addGeneratedFile(files, written, "api");
                 }
 
                 // to generate api test files
@@ -973,12 +938,7 @@ public class DefaultGenerator implements Generator {
                         this.templateProcessor.skip(apiTestFile.toPath(), "Test files never overwrite an existing file of the same name.");
                     } else {
                         File written = processTemplateToFile(operation, templateName, filename, generateApiTests, CodegenConstants.API_TESTS, config.apiTestFileFolder());
-                        if (written != null) {
-                            files.add(written);
-                            if (config.isEnablePostProcessFile() && !dryRun) {
-                                config.postProcessFile(written, "api-test");
-                            }
-                        }
+                        addGeneratedFile(files, written, "api-test");
                     }
                 }
 
@@ -986,12 +946,7 @@ public class DefaultGenerator implements Generator {
                 for (String templateName : config.apiDocTemplateFiles().keySet()) {
                     String filename = config.apiDocFilename(templateName, tag);
                     File written = processTemplateToFile(operation, templateName, filename, generateApiDocumentation, CodegenConstants.API_DOCS);
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "api-doc");
-                        }
-                    }
+                    addGeneratedFile(files, written, "api-doc");
                 }
 
             } catch (Exception e) {
@@ -1112,12 +1067,7 @@ public class DefaultGenerator implements Generator {
                 }
 
                 File written = processTemplateToFile(bundle, support.getTemplateFile(), outputFilename, shouldGenerate, CodegenConstants.SUPPORTING_FILES);
-                if (written != null) {
-                    files.add(written);
-                    if (config.isEnablePostProcessFile() && !dryRun) {
-                        config.postProcessFile(written, "supporting-file");
-                    }
-                }
+                addGeneratedFile(files, written, "supporting-file");
             } catch (Exception e) {
                 throw new RuntimeException("Could not generate supporting file '" + support + "'", e);
             }
@@ -1137,12 +1087,7 @@ public class DefaultGenerator implements Generator {
                         shouldGenerate = supportingFilesToGenerate.contains(openapiGeneratorIgnore);
                     }
                     File written = processTemplateToFile(bundle, openapiGeneratorIgnore, ignoreFileNameTarget, shouldGenerate, CodegenConstants.SUPPORTING_FILES);
-                    if (written != null) {
-                        files.add(written);
-                        if (config.isEnablePostProcessFile() && !dryRun) {
-                            config.postProcessFile(written, "openapi-generator-ignore");
-                        }
-                    }
+                    addGeneratedFile(files, written, "openapi-generator-ignore");
                 } catch (Exception e) {
                     throw new RuntimeException("Could not generate supporting file '" + ignoreFileNameTarget + "'", e);
                 }
@@ -1274,6 +1219,18 @@ public class DefaultGenerator implements Generator {
         if (config == null) {
             throw new RuntimeException("missing config!");
         }
+
+        // Exposed via GlobalSettings (the existing, established mechanism for cross-cutting
+        // flags - see the generateApis/generateModels/etc. reads just below) so that a
+        // CodegenConfig which needs to write a file outside the standard SupportingFile/
+        // templateProcessor pipeline (e.g. one file per dynamically-discovered item, which
+        // SupportingFile's fixed-destination model can't express) can still honor dry-run,
+        // without DefaultGenerator needing to know about that generator's custom file writes.
+        // Set here, at the start of generate(), rather than in the constructor: generate()
+        // clears GlobalSettings at its end (so "the running thread can be reused for another
+        // generator-run"), which would otherwise leave this property stale/missing if the same
+        // DefaultGenerator instance's generate() were ever invoked a second time.
+        GlobalSettings.setProperty("dryRun", String.valueOf(this.dryRun));
 
         if (config.getGeneratorMetadata() == null) {
             LOGGER.warn("Generator '{}' is missing generator metadata!", config.getName());
@@ -1444,6 +1401,22 @@ public class DefaultGenerator implements Generator {
         }
     }
 
+    /**
+     * Tracks a generated file and post-processes it if enabled (never on a dry run).
+     *
+     * @param files    The list tracking generated files
+     * @param written  The file that was written, or null if no file was written
+     * @param fileType The file type passed to {@link CodegenConfig#postProcessFile(File, String)}
+     */
+    private void addGeneratedFile(List<File> files, File written, String fileType) {
+        if (written != null) {
+            files.add(written);
+            if (config.isEnablePostProcessFile() && !dryRun) {
+                config.postProcessFile(written, fileType);
+            }
+        }
+    }
+
     protected File processTemplateToFile(Map<String, Object> templateData, String templateName, String outputFilename, boolean shouldGenerate, String skippedByOption) throws IOException {
         return processTemplateToFile(templateData, templateName, outputFilename, shouldGenerate, skippedByOption, this.config.getOutputDir());
     }
@@ -1482,14 +1455,28 @@ public class DefaultGenerator implements Generator {
     }
 
     public Map<String, List<CodegenOperation>> processPaths(Paths paths) {
+        return processPathItems(paths);
+    }
+
+    public Map<String, List<CodegenOperation>> processWebhooks(Map<String, PathItem> webhooks) {
+        return processPathItems(webhooks);
+    }
+
+    /**
+     * Collects the operations of the given path items (paths or webhooks), grouped by tag.
+     *
+     * @param pathItems The path items by path or webhook name, may be null
+     * @return The operations by tag
+     */
+    private Map<String, List<CodegenOperation>> processPathItems(Map<String, PathItem> pathItems) {
         Map<String, List<CodegenOperation>> ops = new TreeMap<>();
-        // when input file is not valid and doesn't contain any paths
-        if (paths == null) {
+        // no paths (the input file is not valid) or no webhooks
+        if (pathItems == null) {
             return ops;
         }
-        for (Map.Entry<String, PathItem> pathsEntry : paths.entrySet()) {
-            String resourcePath = pathsEntry.getKey();
-            PathItem path = pathsEntry.getValue();
+        for (Map.Entry<String, PathItem> pathItemEntry : pathItems.entrySet()) {
+            String resourcePath = pathItemEntry.getKey();
+            PathItem path = pathItemEntry.getValue();
             processOperation(resourcePath, "get", path.getGet(), ops, path);
             processOperation(resourcePath, "head", path.getHead(), ops, path);
             processOperation(resourcePath, "put", path.getPut(), ops, path);
@@ -1498,27 +1485,6 @@ public class DefaultGenerator implements Generator {
             processOperation(resourcePath, "patch", path.getPatch(), ops, path);
             processOperation(resourcePath, "options", path.getOptions(), ops, path);
             processOperation(resourcePath, "trace", path.getTrace(), ops, path);
-        }
-        return ops;
-    }
-
-    public Map<String, List<CodegenOperation>> processWebhooks(Map<String, PathItem> webhooks) {
-        Map<String, List<CodegenOperation>> ops = new TreeMap<>();
-        // when input file is not valid and doesn't contain any paths
-        if (webhooks == null) {
-            return ops;
-        }
-        for (Map.Entry<String, PathItem> webhooksEntry : webhooks.entrySet()) {
-            String resourceKey = webhooksEntry.getKey();
-            PathItem path = webhooksEntry.getValue();
-            processOperation(resourceKey, "get", path.getGet(), ops, path);
-            processOperation(resourceKey, "head", path.getHead(), ops, path);
-            processOperation(resourceKey, "put", path.getPut(), ops, path);
-            processOperation(resourceKey, "post", path.getPost(), ops, path);
-            processOperation(resourceKey, "delete", path.getDelete(), ops, path);
-            processOperation(resourceKey, "patch", path.getPatch(), ops, path);
-            processOperation(resourceKey, "options", path.getOptions(), ops, path);
-            processOperation(resourceKey, "trace", path.getTrace(), ops, path);
         }
         return ops;
     }
@@ -1647,26 +1613,7 @@ public class DefaultGenerator implements Generator {
 
     private OperationsMap processOperations(CodegenConfig config, String tag, List<CodegenOperation> ops, List<ModelMap> allModels) {
         OperationsMap operations = new OperationsMap();
-        OperationMap objs = new OperationMap();
-        objs.setClassname(config.toApiName(tag));
-        objs.setPathPrefix(config.toApiVarName(tag));
-
-        // check for nickname uniqueness
-        if (config.getAddSuffixToDuplicateOperationNicknames()) {
-            Set<String> opIds = new HashSet<>();
-            int counter = 0;
-            for (CodegenOperation op : ops) {
-                String opId = op.nickname;
-                if (opIds.contains(opId)) {
-                    counter++;
-                    op.nickname += "_" + counter;
-                }
-                opIds.add(opId);
-            }
-        }
-        objs.setOperation(ops);
-
-        operations.setOperation(objs);
+        operations.setOperation(toOperationMap(config, tag, ops));
         operations.put("package", config.apiPackage());
 
         Set<String> allImports = new ConcurrentSkipListSet<>();
@@ -1691,26 +1638,7 @@ public class DefaultGenerator implements Generator {
 
     private WebhooksMap processWebhooks(CodegenConfig config, String tag, List<CodegenOperation> wks, List<ModelMap> allModels) {
         WebhooksMap operations = new WebhooksMap();
-        OperationMap objs = new OperationMap();
-        objs.setClassname(config.toApiName(tag));
-        objs.setPathPrefix(config.toApiVarName(tag));
-
-        // check for nickname uniqueness
-        if (config.getAddSuffixToDuplicateOperationNicknames()) {
-            Set<String> opIds = new HashSet<>();
-            int counter = 0;
-            for (CodegenOperation op : wks) {
-                String opId = op.nickname;
-                if (opIds.contains(opId)) {
-                    counter++;
-                    op.nickname += "_" + counter;
-                }
-                opIds.add(opId);
-            }
-        }
-        objs.setOperation(wks);
-
-        operations.setWebhooks(objs);
+        operations.setWebhooks(toOperationMap(config, tag, wks));
         operations.put("package", config.apiPackage());
 
         Set<String> allImports = new ConcurrentSkipListSet<>();
@@ -1731,6 +1659,38 @@ public class DefaultGenerator implements Generator {
 
         config.postProcessWebhooksWithModels(operations, allModels);
         return operations;
+    }
+
+    /**
+     * Builds the operation map of a tag, making duplicate nicknames unique if the generator asks
+     * for it.
+     *
+     * @param config The generator configuration
+     * @param tag    The tag the operations belong to
+     * @param ops    The operations of the tag
+     * @return The operation map
+     */
+    private OperationMap toOperationMap(
+            CodegenConfig config, String tag, List<CodegenOperation> ops) {
+        OperationMap objs = new OperationMap();
+        objs.setClassname(config.toApiName(tag));
+        objs.setPathPrefix(config.toApiVarName(tag));
+
+        // check for nickname uniqueness
+        if (config.getAddSuffixToDuplicateOperationNicknames()) {
+            Set<String> opIds = new HashSet<>();
+            int counter = 0;
+            for (CodegenOperation op : ops) {
+                String opId = op.nickname;
+                if (opIds.contains(opId)) {
+                    counter++;
+                    op.nickname += "_" + counter;
+                }
+                opIds.add(opId);
+            }
+        }
+        objs.setOperation(ops);
+        return objs;
     }
 
     /**

@@ -67,6 +67,7 @@ import static org.openapitools.codegen.languages.features.DocumentationProviderF
 public class KotlinSpringServerCodegenTest {
 
     private static final String MULTIPART_SPEC = "src/test/resources/3_0/form-multipart-binary-array.yaml";
+    private static final String UUID_VALIDATION_SPEC = "src/test/resources/3_0/kotlin/uuid-validation.yaml";
 
     @Test(description = "test embedded enum array")
     public void embeddedEnumArrayTest() throws Exception {
@@ -1287,6 +1288,43 @@ public class KotlinSpringServerCodegenTest {
                 ") : Pet, java.io.Serializable {",
                 "private const val serialVersionUID: kotlin.Long = 1"
         );
+    }
+
+    @Test(description = "generic interfaces are emitted verbatim via x-kotlin-implements and schemaImplements")
+    public void generateModelsImplementingGenericInterfaces() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        String outputPath = output.getAbsolutePath().replace('\\', '/');
+
+        KotlinSpringServerCodegen codegen = new KotlinSpringServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(KotlinSpringServerCodegen.SCHEMA_IMPLEMENTS, Map.of(
+                "Dog", "com.some.pack.Repo<Cat>",
+                "Bird", List.of("com.some.pack.Pair<kotlin.String, com.other.pack.Bar>", "com.some.pack.Plain"),
+                "Fish", List.of("com.some.pack.Outer<kotlin.collections.List<com.other.pack.Bar>>", "com.some.pack.Nullable<Dog?>")
+        ));
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/generic-interfaces-implements.yaml"))
+                .config(codegen);
+        DefaultGenerator generator = new DefaultGenerator();
+
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "false");
+
+        generator.opts(input).generate();
+
+        String modelDir = outputPath + "/src/main/kotlin/org/openapitools/model/";
+        assertFileContains(Paths.get(modelDir + "Cat.kt"),
+                ") : com.some.pack.Pair<kotlin.String, com.other.pack.Bar>, com.some.pack.Repo<Dog> {");
+        assertFileContains(Paths.get(modelDir + "Dog.kt"), ") : com.some.pack.Repo<Cat> {");
+        assertFileContains(Paths.get(modelDir + "Bird.kt"),
+                ") : com.some.pack.Pair<kotlin.String, com.other.pack.Bar>, com.some.pack.Plain {");
+        assertFileContains(Paths.get(modelDir + "Fish.kt"),
+                ") : com.some.pack.Nullable<Dog?>, com.some.pack.Outer<kotlin.collections.List<com.other.pack.Bar>> {");
     }
 
     @Test
@@ -3737,6 +3775,32 @@ public class KotlinSpringServerCodegenTest {
                 "@Pattern(regexp=\"^[a-zA-Z0-9]+[a-zA-Z0-9\\\\.\\\\-_]*[a-zA-Z0-9]+$\")",
                 "@Parameter(description = \"The user name for login\", required = true)",
                 "@Parameter(description = \"The password for login in clear text\", required = true)");
+    }
+
+    @Test
+    public void uuidSkipsStringValidation_issue9256() throws IOException {
+        Map<String, File> files = generateFromContract(UUID_VALIDATION_SPEC, Map.of(INTERFACE_ONLY, true), Map.of(),
+                config -> config.addTypeMapping("string+custom-uuid", "UUID"));
+        Path api = files.get("ItemsApi.kt").toPath();
+        Path model = files.get("Item.kt").toPath();
+
+        assertFileContains(api, "@PathVariable(\"id\") id: java.util.UUID");
+        assertFileNotContains(api, "@Size(", "@Pattern(");
+        assertFileContains(model, "val id: java.util.UUID", "@get:Size(max=8)", "@get:Size(min=2)");
+        assertFileNotContains(model, "@get:Size(min=36)", "@get:Pattern(");
+        assertFileContains(model, "val relatedIds: kotlin.collections.List<java.util.UUID>",
+                "val customIds: kotlin.collections.List<java.util.UUID>", "@get:Size(min=1,max=4)");
+    }
+
+    @Test
+    public void uuidMappedToStringKeepsStringValidation_issue9256() throws IOException {
+        Map<String, File> files = generateFromContract(UUID_VALIDATION_SPEC, Map.of(INTERFACE_ONLY, true), Map.of(),
+                config -> config.addTypeMapping("UUID", "kotlin.String"));
+
+        assertFileContains(files.get("ItemsApi.kt").toPath(),
+                "@PathVariable(\"id\") id: kotlin.String", "@Pattern(regexp=\"[0-9a-f-]+\")", "@Size(min=36)");
+        assertFileContains(files.get("Item.kt").toPath(),
+                "val id: kotlin.String", "@get:Pattern(regexp=\"[0-9a-f-]+\")", "@get:Size(min=36)");
     }
 
     @Test
@@ -8874,6 +8938,43 @@ public class KotlinSpringServerCodegenTest {
         assertFileContains(Paths.get(outputPath + "/Pet.kt"),
                 "sealed interface Pet : com.some.pack.Named"
         );
+    }
+
+    @Test(description = "x-kotlin-implements and sealed response interfaces are each listed once")
+    public void testSealedInterfaceWithExternalSupertypesAndSealedResponseInterface() throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(new OpenAPIParser().readLocation("src/test/resources/3_0/kotlin/petstore-with-x-kotlin-implements.yaml", null, new ParseOptions()).getOpenAPI())
+                        .config(new KotlinSpringServerCodegen() {{
+                            setOutputDir(output.getAbsolutePath());
+                            additionalProperties().put(USE_SEALED_RESPONSE_INTERFACES, "true");
+                        }}))
+                .generate();
+
+        assertFileContains(Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/model/Pet.kt"),
+                "sealed interface Pet : com.some.pack.Named, com.some.pack.WithCategory, com.some.pack.WithDefaultMethods, "
+                        + "com.some.pack.WithPhotoUrls, GetPetByIdResponse {"
+        );
+    }
+
+    @Test(description = "enum and oneOf response models implement their sealed response interfaces")
+    public void testSealedResponseInterfacesOnEnumAndOneOfModels() throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(new OpenAPIParser().readLocation("src/test/resources/3_0/kotlin/sealed-response-interfaces-enum-oneof.yaml", null, new ParseOptions()).getOpenAPI())
+                        .config(new KotlinSpringServerCodegen() {{
+                            setOutputDir(output.getAbsolutePath());
+                            additionalProperties().put(USE_SEALED_RESPONSE_INTERFACES, "true");
+                        }}))
+                .generate();
+
+        String outputPath = output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/model";
+        assertFileContains(Paths.get(outputPath + "/Color.kt"), "val value: kotlin.String) : GetColorResponse {");
+        assertFileContains(Paths.get(outputPath + "/Shape.kt"), "sealed interface Shape : GetShapeResponse {");
     }
 
     @Test(description = "oneOf sealed interface stays sealed when useSealedDiscriminatorInterfaces=false (different template path)")

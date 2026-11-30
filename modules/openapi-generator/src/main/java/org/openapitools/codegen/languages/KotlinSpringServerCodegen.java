@@ -1033,6 +1033,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1083,6 +1084,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1122,6 +1124,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradle-sb3-Kts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1631,7 +1634,8 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     private String getItemsStringBeanValidation(Schema<?> items) {
         if (ModelUtils.shouldIgnoreBeanValidation(items)
                 || ModelUtils.isDateSchema(items)
-                || ModelUtils.isDateTimeSchema(items)) {
+                || ModelUtils.isDateTimeSchema(items)
+                || isJavaUuid(getTypeDeclaration(items))) {
             return "";
         }
         List<String> annotations = new ArrayList<>();
@@ -1698,9 +1702,13 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     @Override
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
+        if (property == null) {
+            return null;
+        }
+        markJavaUuid(property.dataType, property.vendorExtensions);
         // Model templates render arrays of inline enums as `{{baseType}}<{{classname}}.{{nameInPascalCase}}>`
         // instead of `{{dataType}}`, so expose the element annotations separately for that branch.
-        if (property != null && property.isArray && property.isEnum && p != null) {
+        if (property.isArray && property.isEnum && p != null) {
             Schema<?> schema = ModelUtils.getReferencedSchema(openAPI, p);
             Schema<?> items = ModelUtils.getSchemaItems(schema);
             if (items != null) {
@@ -1711,6 +1719,23 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
             }
         }
         return property;
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        markJavaUuid(parameter.dataType, parameter.vendorExtensions);
+    }
+
+    private void markJavaUuid(String dataType, Map<String, Object> vendorExtensions) {
+        // A UUID schema mapped to kotlin.String still supports string validation.
+        if (isJavaUuid(dataType)) {
+            vendorExtensions.put("x-is-java-uuid", true);
+        }
+    }
+
+    private boolean isJavaUuid(String dataType) {
+        return UUID.class.getName().equals(importMapping.getOrDefault(dataType, dataType));
     }
 
     @Override
@@ -2112,6 +2137,14 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                         if (modelToSealedInterfaces.containsKey(modelName)) {
                             List<String> sealedInterfaces = modelToSealedInterfaces.get(modelName);
                             cm.vendorExtensions.put("x-implements-sealed-interfaces", sealedInterfaces);
+                            // Templates render all supertypes from x-kotlin-implements, so the sealed interfaces are
+                            // appended there as well. x-implements-sealed-interfaces is kept for custom templates.
+                            List<String> kotlinImplements = new ArrayList<>(
+                                    (List<String>) cm.vendorExtensions.getOrDefault(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), List.of()));
+                            sealedInterfaces.stream()
+                                    .filter(sealedInterface -> !kotlinImplements.contains(sealedInterface))
+                                    .forEach(kotlinImplements::add);
+                            cm.vendorExtensions.put(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), kotlinImplements);
 
                             // Add imports for each sealed interface
                             for (String sealedInterface : sealedInterfaces) {
