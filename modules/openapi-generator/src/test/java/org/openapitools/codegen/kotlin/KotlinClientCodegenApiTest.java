@@ -256,6 +256,63 @@ public class KotlinClientCodegenApiTest {
         assertFileNotContains(queryApi.toPath(), "parseDateToQueryString(it)");
     }
 
+    // ApiClient properties (basePath, accessToken, apiKey, apiKeyPrefix, username,
+    // password, vertx) must be referenced through `this.` in jvm-vertx APIs, or an
+    // operation parameter with the same name shadows them. Unqualified member
+    // access has one of these shapes; spec-parameter uses (queryParams().add,
+    // the class constructor, lambda arguments) never match them.
+    private static final Pattern UNQUALIFIED_MEMBER_ACCESS = Pattern.compile(
+            "(?<!this\\.)apiKey(?:Prefix)?\\[" +
+            "|(?<!this\\.)(username|password|accessToken)\\?\\.let \\{ \\1 ->");
+
+    @Test
+    public void testJvmVertxApiClientMembersAreThisQualified() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-vertx-member-collision.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VERTX);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+        List<String> lines = Files.readAllLines(defaultApi.toPath()).stream().map(String::trim).collect(Collectors.toList());
+
+        assertFileContainsLine(lines, "val vertxClient = WebClient.create(this.vertx)");
+        assertFileContainsLine(lines, "val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of(\"${this.basePath}/base\"))");
+
+        // basic auth
+        assertFileContainsLine(lines, "this.username?.let { username ->");
+        assertFileContainsLine(lines, "this.password?.let { password ->");
+
+        // bearer and oauth both emit a qualified accessToken block
+        long accessTokenBlocks = lines.stream().filter("this.accessToken?.let { accessToken ->"::equals).count();
+        Assert.assertTrue(accessTokenBlocks >= 2,
+                "expected at least 2 'this.accessToken?.let { accessToken ->' lines (bearer + oauth), found " + accessTokenBlocks);
+
+        // api key sent in the header: the apiKey and apiKeyPrefix branches
+        assertFileContainsLine(lines, "if (this.apiKey[\"X-API-KEY\"] != null) {");
+        assertFileContainsLine(lines, "if (this.apiKeyPrefix[\"X-API-KEY\"] != null) {");
+        assertFileContainsLine(lines, "request.putHeader(\"X-API-KEY\", this.apiKeyPrefix[\"X-API-KEY\"]!! + \" \" + this.apiKey[\"X-API-KEY\"]!!)");
+        assertFileContainsLine(lines, "request.putHeader(\"X-API-KEY\", this.apiKey[\"X-API-KEY\"]!!)");
+
+        // api key sent in the query: the same two branches
+        assertFileContainsLine(lines, "if (this.apiKey[\"api_key_q\"] != null) {");
+        assertFileContainsLine(lines, "if (this.apiKeyPrefix[\"api_key_q\"] != null) {");
+        assertFileContainsLine(lines, "request.queryParams().add(\"api_key_q\", this.apiKeyPrefix[\"api_key_q\"]!! + \" \" + this.apiKey[\"api_key_q\"]!!)");
+        assertFileContainsLine(lines, "request.queryParams().add(\"api_key_q\", this.apiKey[\"api_key_q\"]!!)");
+
+        // the spec's own parameters still reach the wire unqualified
+        assertFileContainsLine(lines, "username?.let { request.queryParams().add(\"username\", listOf(it.toString())) }");
+        assertFileContainsLine(lines, "accessToken?.let { request.queryParams().add(\"accessToken\", listOf(it.toString())) }");
+
+        // no unqualified member reference survives anywhere in the file
+        for (String line : lines) {
+            Assert.assertFalse(line.contains("WebClient.create(vertx)"), "unqualified member reference: " + line);
+            Assert.assertFalse(line.contains("\"$basePath"), "unqualified member reference: " + line);
+            Assert.assertFalse(UNQUALIFIED_MEMBER_ACCESS.matcher(line).find(), "unqualified member reference: " + line);
+        }
+    }
+
     @Test
     public void testJvmKtorQueryParamWithTypeObject() throws IOException {
         OpenAPI openAPI = readOpenAPI("3_0/kotlin/jvm-ktor-type-object-query.yaml");
@@ -356,20 +413,24 @@ public class KotlinClientCodegenApiTest {
         }
     }
 
-    // ApiClient properties (basePath, accessToken, apiKey, apiKeyPrefix, username,
-    // password, vertx) must be referenced through `this.` in jvm-vertx APIs, or an
-    // operation parameter with the same name shadows them. Unqualified member
-    // access has one of these shapes; spec-parameter uses (queryParams().add,
-    // the class constructor, lambda arguments) never match them.
-    private static final Pattern UNQUALIFIED_MEMBER_ACCESS = Pattern.compile(
-            "(?<!this\\.)apiKey(?:Prefix)?\\[" +
-            "|(?<!this\\.)(username|password|accessToken)\\?\\.let \\{ \\1 ->");
+    // In jvm-volley the API class properties requestFactory, basePath,
+    // postProcessors and requestQueue must be read through `this.` inside the
+    // suspendCoroutine block, or an operation parameter with the same name
+    // shadows them: basePath silently replaces the configured URL and the
+    // others do not even compile. Unqualified member access has one of these
+    // shapes; spec-parameter uses (parameterToString arguments, the class
+    // constructor) never match them.
+    private static final Pattern UNQUALIFIED_VOLLEY_MEMBER_ACCESS = Pattern.compile(
+            "(?<!this\\.)requestFactory\\.build\\(" +
+            "|\"\\$basePath" +
+            "|(?<!this\\.)postProcessors\\.forEach" +
+            "|(?<!this\\.)requestQueue\\.value");
 
     @Test
-    public void testJvmVertxApiClientMembersAreThisQualified() throws IOException {
-        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-vertx-member-collision.yaml");
+    public void testJvmVolleyApiClassMembersAreThisQualified() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-volley-member-collision.yaml");
 
-        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VERTX);
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VOLLEY);
         DefaultGenerator generator = new DefaultGenerator();
         enableOnlyApiGeneration(generator);
 
@@ -377,39 +438,18 @@ public class KotlinClientCodegenApiTest {
         File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
         List<String> lines = Files.readAllLines(defaultApi.toPath()).stream().map(String::trim).collect(Collectors.toList());
 
-        assertFileContainsLine(lines, "val vertxClient = WebClient.create(this.vertx)");
-        assertFileContainsLine(lines, "val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of(\"${this.basePath}/base\"))");
-
-        // basic auth
-        assertFileContainsLine(lines, "this.username?.let { username ->");
-        assertFileContainsLine(lines, "this.password?.let { password ->");
-
-        // bearer and oauth both emit a qualified accessToken block
-        long accessTokenBlocks = lines.stream().filter("this.accessToken?.let { accessToken ->"::equals).count();
-        Assert.assertTrue(accessTokenBlocks >= 2,
-                "expected at least 2 'this.accessToken?.let { accessToken ->' lines (bearer + oauth), found " + accessTokenBlocks);
-
-        // api key sent in the header: the apiKey and apiKeyPrefix branches
-        assertFileContainsLine(lines, "if (this.apiKey[\"X-API-KEY\"] != null) {");
-        assertFileContainsLine(lines, "if (this.apiKeyPrefix[\"X-API-KEY\"] != null) {");
-        assertFileContainsLine(lines, "request.putHeader(\"X-API-KEY\", this.apiKeyPrefix[\"X-API-KEY\"]!! + \" \" + this.apiKey[\"X-API-KEY\"]!!)");
-        assertFileContainsLine(lines, "request.putHeader(\"X-API-KEY\", this.apiKey[\"X-API-KEY\"]!!)");
-
-        // api key sent in the query: the same two branches
-        assertFileContainsLine(lines, "if (this.apiKey[\"api_key_q\"] != null) {");
-        assertFileContainsLine(lines, "if (this.apiKeyPrefix[\"api_key_q\"] != null) {");
-        assertFileContainsLine(lines, "request.queryParams().add(\"api_key_q\", this.apiKeyPrefix[\"api_key_q\"]!! + \" \" + this.apiKey[\"api_key_q\"]!!)");
-        assertFileContainsLine(lines, "request.queryParams().add(\"api_key_q\", this.apiKey[\"api_key_q\"]!!)");
+        assertFileContainsLine(lines, "val request: Request<Unit> = this.requestFactory.build(");
+        assertFileContainsLine(lines, "\"${this.basePath}$path\",");
+        assertFileContainsLine(lines, "this.postProcessors.forEach { it.invoke(request) }");
+        assertFileContainsLine(lines, "this.requestQueue.value.add(request)");
 
         // the spec's own parameters still reach the wire unqualified
-        assertFileContainsLine(lines, "username?.let { request.queryParams().add(\"username\", listOf(it.toString())) }");
-        assertFileContainsLine(lines, "accessToken?.let { request.queryParams().add(\"accessToken\", listOf(it.toString())) }");
+        assertFileContainsLine(lines, "\"basePath\" to IRequestFactory.parameterToString(basePath)");
+        assertFileContainsLine(lines, "\"requestQueue\" to IRequestFactory.parameterToString(requestQueue),");
 
-        // no unqualified member reference survives anywhere in the file
+        // the four property reads this test pins must not appear without `this.`
         for (String line : lines) {
-            Assert.assertFalse(line.contains("WebClient.create(vertx)"), "unqualified member reference: " + line);
-            Assert.assertFalse(line.contains("\"$basePath"), "unqualified member reference: " + line);
-            Assert.assertFalse(UNQUALIFIED_MEMBER_ACCESS.matcher(line).find(), "unqualified member reference: " + line);
+            Assert.assertFalse(UNQUALIFIED_VOLLEY_MEMBER_ACCESS.matcher(line).find(), "unqualified member reference: " + line);
         }
     }
 

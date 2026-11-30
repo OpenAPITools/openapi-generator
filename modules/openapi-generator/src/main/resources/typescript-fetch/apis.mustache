@@ -193,6 +193,13 @@ export class {{classname}} extends runtime.BaseAPI {
         const queryParameters: any = {};
 
         {{#queryParams}}
+        {{#queryIsJsonMimeType}}
+        if (requestParameters['{{paramName}}'] != null) {
+            queryParameters['{{baseName}}'] = JSON.stringify({{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}{{dataType}}ToJSON({{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}}{{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}{{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}){{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}});
+        }
+
+        {{/queryIsJsonMimeType}}
+        {{^queryIsJsonMimeType}}
         {{#isArray}}
         if (requestParameters['{{paramName}}'] != null) {
             {{#isCollectionFormatMulti}}
@@ -231,6 +238,7 @@ export class {{classname}} extends runtime.BaseAPI {
         }
 
         {{/isArray}}
+        {{/queryIsJsonMimeType}}
         {{/queryParams}}
         const headerParameters: runtime.HTTPHeaders = {};
 
@@ -477,7 +485,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/isArray}}
         {{#returnSimpleType}}
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<{{returnType}}>(response);
+            return new runtime.JSONApiResponse<{{{returnType}}}>(response);
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
