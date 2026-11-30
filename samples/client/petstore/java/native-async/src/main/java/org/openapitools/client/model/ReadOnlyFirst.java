@@ -49,16 +49,11 @@ public class ReadOnlyFirst {
   public ReadOnlyFirst() { 
   }
 
-  /**
-   * Constructor with required and read-only properties
-   */
-  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  @JsonCreator
   public ReadOnlyFirst(
-    @JsonProperty(value = JSON_PROPERTY_BAR, required = false)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-    @javax.annotation.Nullable String bar
+    @JsonProperty(JSON_PROPERTY_BAR) String bar
   ) {
-    this();
+  this();
     this.bar = bar;
   }
 

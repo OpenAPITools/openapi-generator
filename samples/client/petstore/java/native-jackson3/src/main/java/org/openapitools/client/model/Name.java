@@ -77,8 +77,12 @@ public class Name {
   ) {
     this();
     this.name = name;
-    this.snakeCase = snakeCase;
-    this._123number = _123number;
+    if (snakeCase != null) {
+      this.snakeCase = snakeCase;
+    }
+    if (_123number != null) {
+      this._123number = _123number;
+    }
   }
 
   public Name name(@javax.annotation.Nonnull Integer name) {

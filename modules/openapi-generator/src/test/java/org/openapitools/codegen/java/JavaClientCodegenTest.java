@@ -1065,6 +1065,108 @@ public class JavaClientCodegenTest {
                 .doesNotContain("@JsonCreator");
     }
 
+    private static Map<String, File> generateNativeJsonCreatorModels(boolean generateJsonCreator, boolean withXml) {
+        return generateFromContract("src/test/resources/3_0/java/native/json-creator.yaml", JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, generateJsonCreator, CodegenConstants.WITH_XML, withXml));
+    }
+
+    private static String creatorOf(File model) throws IOException {
+        final String source = Files.readString(model.toPath()).replace("\r\n", "\n");
+        final int start = source.indexOf("@JsonCreator");
+        assertThat(start).as("%s has a @JsonCreator", model.getName()).isNotNegative();
+        return source.substring(start, source.indexOf("\n  }\n", start));
+    }
+
+    @Test
+    public void testNativeJsonCreatorKeepsInheritedPropertiesRequired() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        // redeclared without being listed as required
+        for (String model : List.of("RedeclareChild.java", "RedeclareGrandChild.java")) {
+            assertThat(creatorOf(files.get(model))).contains("@JsonProperty(value = JSON_PROPERTY_NAME, required = true)");
+            assertThat(files.get(model)).content().doesNotContain("JSON_PROPERTY_NAME, required = false");
+        }
+
+        // made required without being redeclared: the child assigns them through the inherited setters
+        assertThat(creatorOf(files.get("TightenChild.java"))).contains(
+                "@JsonProperty(value = JSON_PROPERTY_NOTE, required = true)",
+                "super(kind);",
+                "super.setNote(note);",
+                "super.setComment(comment);")
+                // required only applies to requests for writeOnly properties
+                .doesNotContain("JSON_PROPERTY_SECRET");
+        // and passes them on to its own children
+        assertThat(creatorOf(files.get("TightenGrandChild.java"))).contains("super(kind, note, comment);")
+                .doesNotContain("super.set");
+        // the property instances shared with the parent are not changed
+        assertThat(creatorOf(files.get("TightenBase.java"))).doesNotContain("JSON_PROPERTY_NOTE", "JSON_PROPERTY_COMMENT");
+    }
+
+    @Test
+    public void testNativeJsonCreatorDoesNotEnforceWhatOnlyOneChoiceRequires() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        assertThat(creatorOf(files.get("ChoiceChild.java")))
+                .contains("JSON_PROPERTY_KIND, required = true", "JSON_PROPERTY_ID, required = true")
+                .doesNotContain("JSON_PROPERTY_PHONE", "JSON_PROPERTY_EMAIL");
+        assertThat(creatorOf(files.get("ChoiceRedeclare.java")))
+                .doesNotContain("JSON_PROPERTY_PHONE", "JSON_PROPERTY_EMAIL");
+    }
+
+    @Test
+    public void testNativeJsonCreatorWithOneOfWrapperAsParent() throws IOException {
+        final Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/native/json-creator-wrapper-parent.yaml", JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, true, JavaClientCodegen.SUPPORT_URL_QUERY, false));
+
+        // the wrapper class has no constructor to pass its properties to
+        assertThat(creatorOf(files.get("WrapperChild.java")))
+                .contains("JSON_PROPERTY_OWN, required = true", "super();")
+                .doesNotContain("JSON_PROPERTY_KIND");
+    }
+
+    @Test
+    public void testNativeJsonCreatorValuesAndDefaults() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        assertThat(creatorOf(files.get("Account.java")))
+                .contains("JSON_PROPERTY_LOGIN, required = true")
+                .doesNotContain("JSON_PROPERTY_PASSWORD");
+        assertThat(creatorOf(files.get("Paint.java"))).contains("!COLOR_VALUES.contains(color)");
+        assertThat(creatorOf(files.get("ReadOnlyDefault.java")))
+                .containsPattern("if \\(state != null\\) \\{\\s+this\\.state = state;");
+    }
+
+    @Test
+    public void testNativeJsonCreatorLeavesOutWrappedListsWhichJacksonXmlCannotBind() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, true);
+
+        assertThat(creatorOf(files.get("WrappedEntries.java")))
+                .contains("JSON_PROPERTY_ID, required = true")
+                .doesNotContain("JSON_PROPERTY_ENTRIES", "JSON_PROPERTY_TAGS");
+        assertThat(creatorOf(files.get("WrappedSameName.java"))).contains("JSON_PROPERTY_ENTRY, required = true");
+        assertThat(creatorOf(files.get("WrappedOtherJsonName.java"))).contains("JSON_PROPERTY_VALUES, required = true");
+        assertThat(creatorOf(files.get("WrappedChild.java")))
+                .contains("JSON_PROPERTY_EXTRA, required = true", "super(kind);")
+                .doesNotContain("JSON_PROPERTY_ENTRIES");
+
+        // without XML the lists are parameters like any other property
+        assertThat(creatorOf(generateNativeJsonCreatorModels(true, false).get("WrappedEntries.java")))
+                .contains("JSON_PROPERTY_ENTRIES, required = true");
+    }
+
+    @Test
+    public void testNativeWithoutGenerateJsonCreatorKeepsTheReadOnlyConstructor() {
+        assertThat(generateNativeJsonCreatorModels(false, false).get("ReadOnlyDefault.java")).content()
+                .contains("  @JsonCreator\n  public ReadOnlyDefault(\n    @JsonProperty(JSON_PROPERTY_STATE) String state, \n"
+                        + "    @JsonProperty(JSON_PROPERTY_ORIGIN) String origin\n  ) {\n  this();\n")
+                .doesNotContain("JsonCreator.Mode.PROPERTIES");
+
+        final Map<String, File> withXml = generateNativeJsonCreatorModels(false, true);
+        assertThat(withXml.get("ReadOnlyDefault.java")).content().doesNotContain("@JsonCreator");
+        assertThat(withXml.get("ReadOnlyWrappedEntries.java")).content().doesNotContain("@JsonCreator");
+    }
+
     @Test
     public void testGenerateJsonCreatorIsIgnoredOutsideNativeLibrary() {
         final JavaClientCodegen codegen = new JavaClientCodegen();

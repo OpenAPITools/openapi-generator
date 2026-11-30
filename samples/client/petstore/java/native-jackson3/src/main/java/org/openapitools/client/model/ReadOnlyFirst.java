@@ -60,7 +60,9 @@ public class ReadOnlyFirst {
     @javax.annotation.Nullable String bar
   ) {
     this();
-    this.bar = bar;
+    if (bar != null) {
+      this.bar = bar;
+    }
   }
 
   /**

@@ -64,8 +64,12 @@ public class HasOnlyReadOnly {
     @javax.annotation.Nullable String foo
   ) {
     this();
-    this.bar = bar;
-    this.foo = foo;
+    if (bar != null) {
+      this.bar = bar;
+    }
+    if (foo != null) {
+      this.foo = foo;
+    }
   }
 
   /**

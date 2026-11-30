@@ -57,7 +57,7 @@ public class ChildCat extends ParentPet {
   private String name;
 
   public static final String JSON_PROPERTY_PET_TYPE = "pet_type";
-  @javax.annotation.Nullable
+  @javax.annotation.Nonnull
   private String petType = "ChildCat";
 
   public ChildCat() { 
@@ -68,11 +68,14 @@ public class ChildCat extends ParentPet {
    */
   @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
   public ChildCat(
-    @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = false)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-    @javax.annotation.Nullable String petType
+    @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = true)
+    @JsonInclude(value = JsonInclude.Include.ALWAYS)
+    @javax.annotation.Nonnull String petType
   ) {
     super(petType);
+    if (!PET_TYPE_VALUES.contains(petType)) {
+      throw new IllegalArgumentException(petType + " is invalid. Possible values for petType: " + String.join(", ", PET_TYPE_VALUES));
+    }
     this.petType = petType;
   }
 
@@ -104,7 +107,7 @@ public class ChildCat extends ParentPet {
     "ChildCat"
   ));
 
-  public ChildCat petType(@javax.annotation.Nullable String petType) {
+  public ChildCat petType(@javax.annotation.Nonnull String petType) {
     if (!PET_TYPE_VALUES.contains(petType)) {
       throw new IllegalArgumentException(petType + " is invalid. Possible values for petType: " + String.join(", ", PET_TYPE_VALUES));
     }
@@ -117,17 +120,17 @@ public class ChildCat extends ParentPet {
    * Get petType
    * @return petType
    */
-  @javax.annotation.Nullable
-  @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @javax.annotation.Nonnull
+  @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = true)
+  @JsonInclude(value = JsonInclude.Include.ALWAYS)
   public String getPetType() {
     return petType;
   }
 
 
-  @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public void setPetType(@javax.annotation.Nullable String petType) {
+  @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = true)
+  @JsonInclude(value = JsonInclude.Include.ALWAYS)
+  public void setPetType(@javax.annotation.Nonnull String petType) {
     if (!PET_TYPE_VALUES.contains(petType)) {
       throw new IllegalArgumentException(petType + " is invalid. Possible values for petType: " + String.join(", ", PET_TYPE_VALUES));
     }

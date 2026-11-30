@@ -59,19 +59,12 @@ public class Name {
   public Name() { 
   }
 
-  /**
-   * Constructor with required and read-only properties
-   */
-  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  @JsonCreator
   public Name(
-    @JsonProperty(value = JSON_PROPERTY_SNAKE_CASE, required = false)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-    @javax.annotation.Nullable Integer snakeCase,
-    @JsonProperty(value = JSON_PROPERTY_123NUMBER, required = false)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-    @javax.annotation.Nullable Integer _123number
+    @JsonProperty(JSON_PROPERTY_SNAKE_CASE) Integer snakeCase, 
+    @JsonProperty(JSON_PROPERTY_123NUMBER) Integer _123number
   ) {
-    this();
+  this();
     this.snakeCase = snakeCase;
     this._123number = _123number;
   }
