@@ -15,7 +15,7 @@
     <packaging>pom</packaging>
     <name>openapi-generator-project</name>
     <!-- RELEASE_VERSION -->
-    <version>7.28.0-SNAPSHOT</version>
+    <version>7.29.0-SNAPSHOT</version>
     <!-- /RELEASE_VERSION -->
     <url>https://github.com/openapitools/openapi-generator</url>
     <scm>
@@ -218,7 +218,7 @@
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.source}</target>
                     <annotationProcessors>
-                        lombok.launch.AnnotationProcessorHider$AnnotationProcessor,lombok.launch.AnnotationProcessorHider$ClaimingProcessor,javaslang.match.PatternsProcessor
+                        lombok.launch.AnnotationProcessorHider$AnnotationProcessor,lombok.launch.AnnotationProcessorHider$ClaimingProcessor
                     </annotationProcessors>
                     <annotationProcessorPaths>
                         <processorPath>
@@ -1296,7 +1296,7 @@
         <generex.version>1.0.2</generex.version>
         <git-commit-id-plugin.version>4.9.10</git-commit-id-plugin.version>
         <groovy.version>3.0.9</groovy.version>
-        <guava.version>32.1.3-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <handlebars-java.version>4.3.1</handlebars-java.version>
         <jackson-threetenbp.version>2.18.2</jackson-threetenbp.version>
         <jackson.version>2.21.8</jackson.version>
@@ -1304,8 +1304,8 @@
         <jacoco.version>0.8.12</jacoco.version>
         <jmustache.version>1.16</jmustache.version>
         <junit.version>5.10.2</junit.version>
-        <kotlin.version>1.6.21</kotlin.version>
-        <kotlin-compiler-embeddable.version>1.6.21</kotlin-compiler-embeddable.version>
+        <kotlin.version>2.4.20</kotlin.version>
+        <kotlin-compiler-embeddable.version>${kotlin.version}</kotlin-compiler-embeddable.version>
         <lombok.version>1.18.38</lombok.version>
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
