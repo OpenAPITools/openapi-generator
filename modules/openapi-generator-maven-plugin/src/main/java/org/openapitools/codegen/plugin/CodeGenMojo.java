@@ -48,6 +48,7 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.config.MergedSpecBuilder;
 import org.openapitools.codegen.config.SpecLoader;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonatype.plexus.build.incremental.BuildContext;
@@ -1256,8 +1257,21 @@ public class CodeGenMojo extends AbstractMojo {
         parseOptions.setResolve(true);
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-        final var openApiMerged = new OpenAPIResolver(SpecLoader.forInputSpec(inputSpec)
-            .load(inputSpec, authorizationValues, parseOptions).getOpenAPI()).resolve();
+        final var parsed = SpecLoader.forInputSpec(inputSpec)
+            .load(inputSpec, authorizationValues, parseOptions).getOpenAPI();
+        final Object versionRecord = parsed == null || parsed.getExtensions() == null
+                ? null : parsed.getExtensions().get(Oas32Extensions.OPENAPI_VERSION_EXT);
+        if (versionRecord instanceof String
+                && ("3.2".equals(versionRecord) || ((String) versionRecord).startsWith("3.2."))) {
+            // a document read through the 3.2 compatibility loader keeps
+            // its 3.2-only members in x-oas32-* extensions on a 3.1 model,
+            // so the collapsed file would be a 3.1 document rather than
+            // the input document
+            throw new MojoExecutionException(new MessageFormat(
+                "collapsedSpec is not supported for the OpenAPI 3.2 input spec {0}: the compatibility reader holds 3.2-only members in x-oas32-* extensions on a 3.1 model, so the collapsed file would be a 3.1 document rather than the input document",
+                Locale.ROOT).format(new Object[]{inputSpec}));
+        }
+        final var openApiMerged = new OpenAPIResolver(parsed).resolve();
 
         // Switch based on JSON or YAML.
         final var extension = inputSpec.toLowerCase(Locale.ROOT).endsWith(".json") ? ".json" : ".yaml";
@@ -1269,7 +1283,7 @@ public class CodeGenMojo extends AbstractMojo {
             final var openApiString = mapper.writeValueAsString(openApiMerged);
             FileUtils.writeStringToFile(collapsedSpecPath.toFile(), openApiString, StandardCharsets.UTF_8);
         } catch (final IOException e) {
-            throw new MojoExecutionException(new MessageFormat("Failed to write collapsed spec {0}", Locale.ROOT).format(collapsedSpecPath), e);
+            throw new MojoExecutionException(new MessageFormat("Failed to write collapsed spec {0}", Locale.ROOT).format(new Object[]{collapsedSpecPath}), e);
         }
 
         // Return the path to the collapsed spec file.

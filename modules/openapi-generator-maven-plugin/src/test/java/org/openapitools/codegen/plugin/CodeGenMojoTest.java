@@ -308,6 +308,68 @@ public class CodeGenMojoTest extends BaseTestCase {
         assertTrue(Files.exists(hashFolder.resolve("_merged_spec.yaml-executionId.sha256")));
     }
 
+    public void testCollapsedSpecFailsForOas32InputSpec() throws Exception {
+        // a spec read through the 3.2 compatibility loader keeps its
+        // 3.2-only members in x-oas32-* extensions on a 3.1 model: writing
+        // it out as the collapsed spec would silently produce a 3.1
+        // document rather than the input document, so the mojo fails fast
+        final Path tempDir = newTempFolder();
+        final Path spec = tempDir.resolve("oas32.yaml");
+        Files.writeString(spec,
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    query:\n"
+                + "      operationId: queryThings\n"
+                + "      responses: {'200': {description: ok}}\n");
+
+        CodeGenMojo mojo = new CodeGenMojo();
+        mojo.inputSpec = spec.toString();
+        setVariableValueToObject(mojo, "collapsedSpec", "collapsed-spec");
+        setVariableValueToObject(mojo, "output", tempDir.toFile());
+
+        java.lang.reflect.Method createCollapsedSpec =
+                CodeGenMojo.class.getDeclaredMethod("createCollapsedSpec");
+        createCollapsedSpec.setAccessible(true);
+        java.lang.reflect.InvocationTargetException thrown = assertThrows(
+                java.lang.reflect.InvocationTargetException.class,
+                () -> createCollapsedSpec.invoke(mojo));
+        assertTrue("expected MojoExecutionException, got " + thrown.getCause(),
+                thrown.getCause() instanceof MojoExecutionException);
+        assertTrue("the error must name the unsupported input version: "
+                        + thrown.getCause().getMessage(),
+                thrown.getCause().getMessage().contains("3.2"));
+    }
+
+    public void testCollapsedSpecStillWrittenForOas31InputSpec() throws Exception {
+        // pre-3.2 input is collapsed exactly as before: the resolved
+        // document is written to <output>/<collapsedSpec>.<ext>
+        final Path tempDir = newTempFolder();
+        final Path spec = tempDir.resolve("oas31.yaml");
+        Files.writeString(spec,
+                "openapi: 3.1.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: getThings\n"
+                + "      responses: {'200': {description: ok}}\n");
+
+        CodeGenMojo mojo = new CodeGenMojo();
+        mojo.inputSpec = spec.toString();
+        setVariableValueToObject(mojo, "collapsedSpec", "collapsed-spec");
+        setVariableValueToObject(mojo, "output", tempDir.toFile());
+
+        java.lang.reflect.Method createCollapsedSpec =
+                CodeGenMojo.class.getDeclaredMethod("createCollapsedSpec");
+        createCollapsedSpec.setAccessible(true);
+        Path collapsed = (Path) createCollapsedSpec.invoke(mojo);
+        assertTrue("the collapsed spec file is written", Files.exists(collapsed));
+        assertTrue("a 3.1 input collapses to a 3.1 document",
+                Files.readString(collapsed).contains("openapi: 3.1"));
+    }
+
     /**
      * Regression test for <a href="https://github.com/OpenAPITools/openapi-generator/issues/16489">#16489</a>
      */
