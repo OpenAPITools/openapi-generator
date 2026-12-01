@@ -128,6 +128,41 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void containerItemHelpersUseConfiguredInstantiationTypes() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_25642.yaml", SPRING_BOOT,
+                new HashMap<>(), configurator -> configurator
+                        .addInstantiationType("map", "LinkedHashMap")
+                        .addInstantiationType("array", "LinkedList")
+                        .addInstantiationType("set", "TreeSet"));
+
+        JavaFileAssert.assertThat(files.get("Basket.java"))
+                .hasImports("java.util.LinkedHashMap", "java.util.LinkedList", "java.util.TreeSet")
+                .assertMethod("putEntriesItem", "String", "String")
+                .bodyContainsLines("this.entries = new LinkedHashMap<>();")
+                .toFileAssert()
+                .assertMethod("addTagsItem", "String")
+                .bodyContainsLines("this.tags = new LinkedList<>();")
+                .toFileAssert()
+                .assertMethod("addLabelsItem", "String")
+                .bodyContainsLines("this.labels = new TreeSet<>();");
+    }
+
+    @Test
+    public void containerItemHelpersDefaultToArrayListLinkedHashSetAndHashMap() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_25642.yaml", SPRING_BOOT);
+
+        JavaFileAssert.assertThat(files.get("Basket.java"))
+                .assertMethod("putEntriesItem", "String", "String")
+                .bodyContainsLines("this.entries = new HashMap<>();")
+                .toFileAssert()
+                .assertMethod("addTagsItem", "String")
+                .bodyContainsLines("this.tags = new ArrayList<>();")
+                .toFileAssert()
+                .assertMethod("addLabelsItem", "String")
+                .bodyContainsLines("this.labels = new LinkedHashSet<>();");
+    }
+
+    @Test
     public void doAnnotateDatesOnModelParameters() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
@@ -6415,6 +6450,47 @@ public class SpringCodegenTest {
                 .fileDoesNotContain("SimpleObject.Builder nullableObject(JsonNullable<String> nullableObject) {");
     }
 
+    /**
+     * The copy path of the nested Builder (copyOf, reached from toBuilder()) carries the additionalProperties map of the
+     * model, for a plain model, an allOf model whose member declares the map and an allOf model under a discriminator
+     * parent.
+     */
+    @Test
+    void testBuilderJavaSpringCopiesAdditionalProperties() throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/allof-member-additional-properties.yaml",
+                SPRING_BOOT,
+                Map.of(
+                        GENERATE_BUILDERS, true,
+                        SpringCodegen.OPENAPI_NULLABLE, false,
+                        INTERFACE_ONLY, "true"
+                )
+        );
+
+        for (String model : List.of("PlainStr", "FlatInlineStr", "FlatRefStr", "ChildInlineStr", "ChildRefStr")) {
+            String source = Files.readString(files.get(model + ".java").toPath());
+            assertThat(methodBody(source, "protected Builder copyOf(" + model + " value)"))
+                    .as("%s.Builder.copyOf", model)
+                    .contains("dditionalProperties");
+        }
+    }
+
+    /** The text of the method whose declaration starts with the signature, braces balanced. */
+    private static String methodBody(String source, String signature) {
+        int start = source.indexOf(signature);
+        assertThat(start).as("%s is generated", signature).isNotNegative();
+        int open = source.indexOf('{', start);
+        int depth = 0;
+        for (int i = open; i < source.length(); i++) {
+            if (source.charAt(i) == '{') {
+                depth++;
+            } else if (source.charAt(i) == '}' && --depth == 0) {
+                return source.substring(start, i + 1);
+            }
+        }
+        throw new AssertionError("unbalanced braces after " + signature);
+    }
+
     @Test
     void testBuilderJavaSpring_useOptional() throws IOException {
         Map<String, File> files = generateFromContract(
@@ -8096,6 +8172,7 @@ public class SpringCodegenTest {
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
+        boolean useJakarta = springBootVersion >2;
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/jspecify.yaml", library,
                 Map.of(USE_JSPECIFY, true,
                         CONTAINER_DEFAULT_TO_NULL, true,
@@ -8105,7 +8182,8 @@ public class SpringCodegenTest {
                         GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS, true,
                         INTERFACE_ONLY, false,
                         GENERATE_BUILDERS, true,
-                        springVersionProperty, springBootVersion > 2
+                        springVersionProperty, springBootVersion > 2,
+                        USE_JAKARTA_EE, useJakarta
                 ),
                 codegenConfigurator ->
                         codegenConfigurator
@@ -8161,6 +8239,9 @@ public class SpringCodegenTest {
                         "RequiredAndNullable str(@Nullable String str)",
                         "RequiredAndNullable.Builder str(@Nullable String str)"
                 )
+                .fileDoesNotContain(
+                        ".validation.valueextraction.Unwrapping",
+                        "Present")
                 .assertMethod("getStr").assertMethodAnnotations().doesNotContainWithName("NotNull");
         if (!library.equals(SPRING_HTTP_INTERFACE)) {
             // SPRING_HTTP_INTERFACE does not support @Schema generation (yet)
@@ -8187,16 +8268,20 @@ public class SpringCodegenTest {
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
+        boolean useJakarta = springBootVersion >2;
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/jspecify.yaml", library,
-                Map.of(USE_JSPECIFY, true,
-                        CONTAINER_DEFAULT_TO_NULL, true,
-                        USE_BEANVALIDATION, true,
-                        GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, true,
-                        GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS, true,
-                        CodegenConstants.OPENAPI_NULLABLE, true,
-                        INTERFACE_ONLY, false,
-                        GENERATE_BUILDERS, true,
-                        springVersionProperty, springBootVersion > 2
+                Map.ofEntries(
+                        Map.entry(USE_JSPECIFY, true),
+                        Map.entry(CONTAINER_DEFAULT_TO_NULL, true),
+                        Map.entry(USE_BEANVALIDATION, true),
+                        Map.entry(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, true),
+                        Map.entry(GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS, true),
+                        Map.entry(CodegenConstants.OPENAPI_NULLABLE, true),
+                        Map.entry(INTERFACE_ONLY, false),
+                        Map.entry(GENERATE_BUILDERS, true),
+                        Map.entry(springVersionProperty, springBootVersion > 2),
+                        Map.entry(USE_JAKARTA_EE, useJakarta),
+                        Map.entry(OPENAPI_NULLABLE_USE_PRESENT, true)
                 ),
                 codegenConfigurator ->
                         codegenConfigurator
@@ -8249,8 +8334,19 @@ public class SpringCodegenTest {
                         "void setStr(JsonNullable<String> str)",
                         "RequiredAndNullable str(@Nullable String str)",
                         "RequiredAndNullable.Builder str(@Nullable String str)",
-                        " /* @Present */"
+                        "@Present(payload = Unwrapping.Skip.class)"
                 ).assertMethod("getStr").assertMethodAnnotations().doesNotContainWithName("NotNull");
+        if (useJakarta) {
+            JavaFileAssert.assertThat(files.get("RequiredAndNullable.java"))
+                    .fileContains(
+                            "import jakarta.validation.valueextraction.Unwrapping;",
+                            "import org.openapitools.jackson.nullable.jakarta.Present;");
+        } else {
+            JavaFileAssert.assertThat(files.get("RequiredAndNullable.java"))
+                    .fileContains(
+                            "import javax.validation.valueextraction.Unwrapping;",
+                            "import org.openapitools.jackson.nullable.javax.Present;");
+        }
         JavaFileAssert.assertThat(files.get("api/package-info.java"))
                 .fileContains("@org.jspecify.annotations.NullMarked");
         JavaFileAssert.assertThat(files.get("model/package-info.java"))
@@ -8802,6 +8898,69 @@ public class SpringCodegenTest {
                 .fileContains("\"id,desc\"")
                 .fileContains("\"name,asc\"")
                 .fileContains("\"name,desc\"");
+    }
+
+    @Test
+    public void generateSortValidationEmitsItemCountBounds() throws IOException {
+        Map<String, Object> props = new HashMap<>();
+        props.put(INTERFACE_ONLY, "true");
+        props.put(SpringCodegen.SKIP_DEFAULT_INTERFACE, "true");
+        props.put(SpringCodegen.USE_TAGS, "true");
+        props.put(SpringCodegen.USE_SPRING_BOOT3, "true");
+        props.put(SpringCodegen.GENERATE_SORT_VALIDATION, "true");
+
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/petstore-sort-validation.yaml", SPRING_BOOT, props);
+
+        String content = Files.readString(files.get("PetApi.java").toPath());
+        String petSortValues = "{\"id,asc\", \"id,desc\", \"createdAt,asc\", \"createdAt,desc\"}";
+        String inlineValues = "{\"id,asc\", \"id,desc\", \"name,asc\", \"name,desc\"}";
+
+        // scalar enum sort → at most one sort order
+        assertThat(sortMethodSignature(content, "findPetsWithSortEnum"))
+                .contains("@ValidSort(allowedValues = " + inlineValues + ", maxItems = 1)");
+        // scalar $ref enum sort → at most one sort order
+        assertThat(sortMethodSignature(content, "findPetsWithRefSort"))
+                .contains("@ValidSort(allowedValues = " + petSortValues + ", maxItems = 1)");
+        // array sort with minItems/maxItems → both emitted
+        assertThat(sortMethodSignature(content, "findPetsWithArraySortBounds"))
+                .contains("@ValidSort(allowedValues = " + inlineValues + ", minItems = 1, maxItems = 2)");
+        // array sort without bounds → no bound attributes
+        assertThat(sortMethodSignature(content, "findPetsWithArraySortEnum"))
+                .contains("@ValidSort(allowedValues = " + inlineValues + ")");
+        // sort schema $ref-ing an array component with bounds
+        assertThat(sortMethodSignature(content, "findPetsWithRefSortBounds"))
+                .contains("@ValidSort(allowedValues = " + petSortValues + ", minItems = 1, maxItems = 3)");
+        // array sort with only minItems → no maxItems attribute
+        assertThat(sortMethodSignature(content, "findPetsWithMinSortBounds"))
+                .contains("@ValidSort(allowedValues = " + inlineValues + ", minItems = 2)");
+    }
+
+    @Test
+    public void generateSortValidationValidatorChecksItemCount() throws IOException {
+        Map<String, Object> props = new HashMap<>();
+        props.put(INTERFACE_ONLY, "true");
+        props.put(SpringCodegen.SKIP_DEFAULT_INTERFACE, "true");
+        props.put(SpringCodegen.USE_TAGS, "true");
+        props.put(SpringCodegen.USE_SPRING_BOOT3, "true");
+        props.put(SpringCodegen.GENERATE_SORT_VALIDATION, "true");
+
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/petstore-sort-validation.yaml", SPRING_BOOT, props);
+
+        JavaFileAssert.assertThat(files.get("ValidSort.java"))
+                .fileContains("int minItems() default 0;")
+                .fileContains("int maxItems() default Integer.MAX_VALUE;")
+                .fileContains("count >= minItems && count <= maxItems")
+                .fileContains("pageable == null || pageable.getSort().isUnsorted()")
+                .fileContains("? \"at least \" + minItems", ": minItems == 0 ? \"at most \" + maxItems")
+                .fileContains("+ \" [\" + escapeMessageTemplate(property) + \"]\"");
+    }
+
+    private static String sortMethodSignature(String content, String methodName) {
+        int start = content.indexOf(" " + methodName + "(");
+        assertThat(start).as(methodName + " should exist").isGreaterThanOrEqualTo(0);
+        return content.substring(start, Math.min(content.length(), start + 800));
     }
 
     @Test
@@ -9599,6 +9758,19 @@ public class SpringCodegenTest {
         JavaFileAssert.assertThat(files.get("CarDto.java"))
                 .isNormalClass()
                 .extendsClass("VehicleDto");
+    }
+
+    @Test
+    void oneOf_single_alternative_with_description_is_removed_with_default_normalization() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/oneOf_single_alternative_normalization.yaml", SPRING_BOOT,
+                Map.of(GENERATE_MODEL_DOCS, false, GENERATE_APIS, false, INTERFACE_ONLY, true));
+
+        assertThat(files).doesNotContainKey("Shape.java");
+        assertThat(files).containsKeys("Circle.java");
+        JavaFileAssert.assertThat(files.get("Circle.java")).fileContains("class Circle", "kind", "radius")
+                .fileDoesNotContain("description = \"A shape to draw.\"");
+        assertThat(files).containsKeys("NullableShape.java");
+        JavaFileAssert.assertThat(files.get("NullableShape.java")).fileContains("description = \"A shape to draw.\"");
     }
 
     @Test
@@ -11098,6 +11270,73 @@ public class SpringCodegenTest {
                 GENERATE_JSON_SETTER_NULLS_ANNOTATIONS, "true",
                 OPTIONAL_NON_NULL_PROPERTY_JSON_SETTER_NULLS, "SKIP"));
         assertThat(sourceOf(skip.get("Defaults.java"))).contains("public record Defaults(", "@JsonSetter(nulls = Nulls.SKIP)");
+    }
+
+    private static final String RECORDS_ANNOTATION_CLASH_SPEC = "src/test/resources/3_0/spring/records-annotation-clash.yaml";
+
+    @Test
+    public void useRecordsKeepsModelsWhoseAnnotationsWouldClashOnAComponentAsClasses() throws IOException {
+        // a class spreads the annotations over a field, a getter and a setter; a record has one component
+        List<String> messages = TestUtils.captureLogMessages(SpringCodegen.class, () -> {
+            try {
+                Map<String, File> files = generateRecords(RECORDS_ANNOTATION_CLASH_SPEC, Map.of());
+                for (String name : List.of("ClashViews", "ClashJsonProperty", "ClashSchema", "ClashDeserialize",
+                        "ClashDeprecated", "ClashValidation", "NullableOptional", "ClashListAndQualified", "ClashParam", "ClashInner",
+                        "Argument", "NestedArgument")) {
+                    JavaFileAssert.assertThat(files.get(name + ".java")).isNormalClass();
+                }
+                // an annotation that clashes with nothing and text that is no annotation at all leave the model
+                // a record; a name inside an argument or a string counts as written, which keeps the model a class
+                assertThat(sourceOf(files.get("Quiet.java"))).contains("public record Quiet(");
+                // an @ inside a string argument is read as a name too; no clash here, and the text stays as written
+                assertThat(sourceOf(files.get("Literal.java"))).contains("public record Literal(", "@Tagged(\"a@b.c\")", "@Mailed(to = \"x@y.z\")");
+                assertThat(sourceOf(files.get("Odd.java"))).contains("public record Odd(");
+                // a repeatable constraint written twice compiles; @Nullable is written on an optional property only
+                assertThat(sourceOf(files.get("Repeatable.java"))).contains("public record Repeatable(");
+                assertThat(sourceOf(files.get("NullableRequired.java"))).contains("public record NullableRequired(");
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertThat(messages).contains(
+                "useRecords: model 'ClashViews' is generated as a class: property 'p': x-setter-extra-annotation repeats @JsonView on one record component",
+                "useRecords: model 'ClashJsonProperty' is generated as a class: property 'p': x-field-extra-annotation repeats @JsonProperty on one record component",
+                "useRecords: model 'ClashSchema' is generated as a class: property 'p': x-field-extra-annotation repeats @Schema on one record component",
+                "useRecords: model 'ClashDeserialize' is generated as a class: property 'p': x-setter-extra-annotation repeats @JsonDeserialize on one record component",
+                "useRecords: model 'ClashDeprecated' is generated as a class: property 'p': x-field-extra-annotation repeats @Deprecated on one record component",
+                "useRecords: model 'ClashValidation' is generated as a class: property 'p': x-field-extra-annotation repeats @Valid on one record component",
+                "useRecords: model 'ClashListAndQualified' is generated as a class: property 'p': x-extra-annotation repeats @Masked on one record component",
+                "useRecords: model 'ClashParam' is generated as a class: property 'p': x-setter-extra-annotation repeats @JsonView on one record component",
+                "useRecords: model 'NullableOptional' is generated as a class: property 'p': x-field-extra-annotation repeats @Nullable on one record component",
+                "useRecords: model 'ClashInner' is generated as a class: it is nested in 'ClashParam', a parameter object that is a class",
+                "useRecords: model 'Argument' is generated as a class: property 'q': x-extra-annotation repeats @Masked on one record component",
+                "useRecords: model 'NestedArgument' is generated as a class: property 's': x-extra-annotation repeats @Masked on one record component");
+        assertThat(messages).noneMatch(m -> m.contains("model 'Quiet'") || m.contains("model 'Odd'") || m.contains("model 'Literal'")
+                || m.contains("model 'Repeatable'") || m.contains("model 'NullableRequired'"));
+    }
+
+    @Test
+    public void useRecordsReadsAVeryLongAnnotationNameWithoutOverflowingTheStack() throws IOException {
+        // the first pattern recursed once per dotted segment: about 3000 segments overflowed the stack
+        File spec = Files.createTempFile("long-annotation-name", ".yaml").toFile();
+        Files.writeString(spec.toPath(), "openapi: 3.0.3\ninfo:\n  title: t\n  version: 1.0.0\npaths: {}\ncomponents:\n  schemas:\n    Dotted:\n"
+                + "      type: object\n      properties:\n        p:\n          type: string\n"
+                + "          x-extra-annotation: '@" + "a.".repeat(5000) + "b'\n");
+        Map<String, File> files = generateRecords(spec.getAbsolutePath(), Map.of());
+        assertThat(sourceOf(files.get("Dotted.java"))).contains("public record Dotted(");
+    }
+
+    @Test
+    public void useRecordsComparesAnnotationsOnlyWithWhatTheOptionsWrite() throws IOException {
+        // the bean validation annotations and @Schema are written only when their options are on
+        Map<String, File> files = generateRecords(RECORDS_ANNOTATION_CLASH_SPEC, Map.of(
+                SpringCodegen.USE_BEANVALIDATION, "false",
+                DocumentationProviderFeatures.ANNOTATION_LIBRARY, "none",
+                DocumentationProviderFeatures.DOCUMENTATION_PROVIDER, "none"));
+        assertThat(sourceOf(files.get("ClashValidation.java"))).contains("public record ClashValidation(");
+        assertThat(sourceOf(files.get("ClashSchema.java"))).contains("public record ClashSchema(");
+        // the annotations of two extensions clash whatever the options are
+        JavaFileAssert.assertThat(files.get("ClashViews.java")).isNormalClass();
     }
 
     @Test
@@ -12695,5 +12934,33 @@ public class SpringCodegenTest {
 
         JavaFileAssert.assertThat(files.get("PetApi.java"))
                 .assertMethod("deletePet", "Long", "String");
+    }
+
+    @Test
+    public void allOfMemberAdditionalPropertiesAreRenderedAsMapOnSpringClass() throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/allof-member-additional-properties.yaml", SPRING_BOOT, Map.of(USE_RECORDS, "false"));
+
+        JavaFileAssert.assertThat(files.get("FlatInlineTrue.java"))
+                .isNormalClass()
+                .fileContains(
+                        "private Map<String, Object> additionalProperties;",
+                        "@JsonAnySetter",
+                        "public FlatInlineTrue putAdditionalProperty(String key, Object value)");
+    }
+
+    @Test
+    public void allOfChildDoesNotRedeclareAdditionalPropertiesOfItsParent() throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/allof-member-additional-properties.yaml", SPRING_BOOT, Map.of(USE_RECORDS, "false"));
+
+        JavaFileAssert.assertThat(files.get("MapParent.java"))
+                .fileContains("private Map<String, String> additionalProperties;");
+        // the child inherits the map of its parent whatever value type its own member declares (none, integer, string)
+        for (String child : List.of("MapChild", "MapChildInt", "MapChildStr")) {
+            JavaFileAssert.assertThat(files.get(child + ".java"))
+                    .fileContains("public class " + child + " extends MapParent")
+                    .fileDoesNotContain("additionalProperties", "@JsonAnySetter");
+        }
     }
 }

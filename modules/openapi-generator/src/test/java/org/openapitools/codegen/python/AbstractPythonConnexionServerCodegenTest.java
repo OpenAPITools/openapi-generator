@@ -2,7 +2,6 @@ package org.openapitools.codegen.python;
 
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
-import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -15,13 +14,11 @@ import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.AbstractPythonConnexionServerCodegen;
 import org.openapitools.codegen.languages.PythonAiohttpConnexionServerCodegen;
-import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -32,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -361,6 +357,109 @@ public class AbstractPythonConnexionServerCodegenTest {
         }
     }
 
+    @Test(description = "property, parameter, and apiKey names must be emitted losslessly (not HTML-escaped) inside generated Python string literals")
+    public void testEscapedNamesInAttributeMapAndApiKeyHeaders() throws IOException {
+        String specPath = "src/test/resources/3_0/python-flask/escaped-names.yaml";
+
+        Path flaskDir = generateOutputDir("python-flask", Collections.emptyMap(), specPath);
+        Path flaskModel = flaskDir.resolve(Paths.get("openapi_server", "models", "escaped_names.py"));
+        assertFileExists(flaskModel);
+        assertFileContains(flaskModel,
+                "'ab': 'a&b'",
+                "'ok': 'o\\'k'",
+                "'back_slash': 'back\\\\slash'",
+                "'dqx': 'dq\"x'",
+                "'unicode': 'unicodeé'");
+        assertFileNotContains(flaskModel, "&amp;", "&#39;", "&quot;");
+        Path flaskTest = flaskDir.resolve(Paths.get("openapi_server", "test", "test_default_controller.py"));
+        assertFileExists(flaskTest);
+        // an apiKey-in-header must send its keyParamName (X-A&B'Key), not the security
+        // scheme name (apiKeyAuth); an apiKey-in-query must not be added to headers at
+        // all; a query parameter must send its original name (q&we's), not the
+        // sanitized Python parameter name (qwes)
+        assertFileContains(flaskTest,
+                "'X-A&B\\'Key': 'special-key'",
+                "('q&we\\'s',",
+                "('api_query_token', 'special-key')");
+        assertFileNotContains(flaskTest,
+                "'apiKeyAuth'", "'apiQueryAuth'", "('qwes',");
+        // the 'X-A&amp;B&#39;Head' headerParam line emitted here stays HTML-escaped on
+        // purpose: flask/aiohttp test and controller headerParam names are owned by the
+        // object-params work (x-python-connexion-quoted-name), not by this change
+
+        Path aiohttpDir = generateOutputDir("python-aiohttp", Collections.emptyMap(), specPath);
+        Path aiohttpModel = aiohttpDir.resolve(Paths.get("openapi_server", "models", "escaped_names.py"));
+        assertFileExists(aiohttpModel);
+        assertFileContains(aiohttpModel,
+                "'ab': 'a&b'",
+                "'ok': 'o\\'k'",
+                "'back_slash': 'back\\\\slash'",
+                "'dqx': 'dq\"x'",
+                "'unicode': 'unicodeé'");
+        assertFileNotContains(aiohttpModel, "&amp;", "&#39;", "&quot;");
+        Path aiohttpTest = aiohttpDir.resolve(Paths.get("tests", "test_default_controller.py"));
+        assertFileExists(aiohttpTest);
+        assertFileContains(aiohttpTest,
+                "'X-A&B\\'Key': 'special-key'",
+                "('q&we\\'s',",
+                "('api_query_token', 'special-key')");
+        assertFileNotContains(aiohttpTest,
+                "'apiKeyAuth'", "'apiQueryAuth'", "('qwes',");
+
+        Path blueplanetDir = generateOutputDir("python-blueplanet", Collections.emptyMap(), specPath);
+        Path blueplanetModel = blueplanetDir.resolve(Paths.get("app", "openapi_server", "models", "escaped_names.py"));
+        assertFileExists(blueplanetModel);
+        assertFileContains(blueplanetModel,
+                "'ab': 'a&b'",
+                "'ok': 'o\\'k'",
+                "'back_slash': 'back\\\\slash'",
+                "'dqx': 'dq\"x'",
+                "'unicode': 'unicodeé'");
+        assertFileNotContains(blueplanetModel, "&amp;", "&#39;", "&quot;");
+        Path blueplanetTest = blueplanetDir.resolve(Paths.get("app", "openapi_server", "test", "test_default_controller.py"));
+        assertFileExists(blueplanetTest);
+        // blueplanet's test header list must send the original header name, escaped for
+        // a single-quoted Python literal
+        assertFileContainsTrimmedLine(blueplanetTest, "headers = [('X-A&B\\'Head', 'x_ab_head_example')]");
+        assertFileContainsTrimmedLine(blueplanetTest,
+                "headers += [('Cookie', '; '.join(['X-C&oo\\'kie=' + str('x_cookie_example')]))]");
+        assertFileNotContains(blueplanetTest, "('x_ab_head',", "&amp;", "&#39;");
+        // the query parameter must be sent under its wire name too, not the sanitized
+        // Python parameter name
+        assertFileContainsTrimmedLine(blueplanetTest, "query_string = [('q&we\\'s', 'qwes_example')]");
+        assertFileNotContains(blueplanetTest, "('qwes',");
+        Path blueplanetController = blueplanetDir.resolve(Paths.get("app", "openapi_server", "controllers", "default_controller.py"));
+        assertFileExists(blueplanetController);
+        // the controller must read header and cookie parameters under their original
+        // names, escaped for a single-quoted Python literal rather than HTML-escaped
+        assertFileContainsTrimmedLine(blueplanetController,
+                "x_ab_head = connexion.request.headers.get('X-A&B\\'Head')");
+        assertFileContainsTrimmedLine(blueplanetController,
+                "x_cookie = connexion.request.cookies.get('X-C&oo\\'kie')");
+        assertFileNotContains(blueplanetController, "&amp;", "&#39;");
+        // an unescaped quote would leave a broken literal like 'X-A&B'Head' in the
+        // file; pin that no such unterminated form is emitted (replaces the former
+        // `python3 -m py_compile` syntax check, which must not be required by the
+        // unit tests — see #25556)
+        assertFileNotContains(blueplanetTest, "'X-A&B'Head'", "'q&we's'", "'X-C&oo'kie'");
+        assertFileNotContains(blueplanetController, "'X-A&B'Head'", "'X-C&oo'kie'");
+    }
+
+    @Test(description = "escapeForPythonSingleQuotedLiteral is lossless: it escapes backslash, single quote, and control characters so the literal evaluates back to the original name")
+    public void testEscapeForPythonSingleQuotedLiteralIsLossless() {
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("a&b")).isEqualTo("a&b");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("o'k")).isEqualTo("o\\'k");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("back\\slash")).isEqualTo("back\\\\slash");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("dq\"x")).isEqualTo("dq\"x");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("unicode\u00e9")).isEqualTo("unicode\u00e9");
+        // escapeTextInSingleQuotes folds \t, \n, \r to a space and rewrites "'''"; this conversion must not
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("a\tb\nc\rd")).isEqualTo("a\\tb\\nc\\rd");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("x'''y")).isEqualTo("x\\'\\'\\'y");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("a\u000bb")).isEqualTo("a\\x0bb");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral("a\u007fb")).isEqualTo("a\\x7fb");
+        assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral(null)).isNull();
+    }
+
     @Test(description = "pythonic_params generators get Connexion-style argument names (id_, filter_) while python-blueplanet keeps the parent naming")
     public void testPythonicParamsArgumentNamesPerGenerator() throws IOException {
         String specPath = "src/test/resources/3_0/python-flask/builtin-param-names.yaml";
@@ -621,6 +720,226 @@ public class AbstractPythonConnexionServerCodegenTest {
         }
     }
 
+    @Test(description = "OpenAPI 3 form request bodies are received as a single dict argument "
+            + "the way Connexion passes them (x-body-name or 'body'), with file fields staying "
+            + "separate arguments")
+    public void testFormBodyCollapsedIntoBodyArgument() throws IOException {
+        final String specPath = "src/test/resources/3_0/python-flask/form-body.yaml";
+
+        Path aiohttpController = generateOutputDir("python-aiohttp", Collections.emptyMap(), specPath)
+                .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+        assertFileExists(aiohttpController);
+        assertFileContains(
+                aiohttpController,
+                "async def update_pet_with_form(request: web.Request, pet_id, body=None) -> web.Response:",
+                "_form_body = body or {}",
+                "name = _form_body.get('name')",
+                "size = _form_body.get('size')",
+                "tag = _form_body.get('tag')",
+                "tag = util.deserialize_date(tag)",
+                "async def upload_pet_image(request: web.Request, pet_id, file, body=None) -> web.Response:",
+                "note = _form_body.get('note')",
+                "async def create_thing(request: web.Request, verbose=None, form=None) -> web.Response:",
+                "_form_body = form or {}",
+                "payload = _form_body.get('payload')",
+                "async def create_order(request: web.Request, body, coupon=None) -> web.Response:",
+                "amount = _form_body.get('amount')",
+                "async def replace_pet_form(request: web.Request, pet_id, body) -> web.Response:",
+                "async def create_gadget(request: web.Request, body=None) -> web.Response:",
+                "body = _form_body.get('body')",
+                "async def upload_mixed_case(request: web.Request, body=None, file=None) -> web.Response:",
+                // an escaped-backslash spec path loses the direct paths lookup after
+                // DefaultCodegen strips the backslashes; the collapse must still fire
+                "async def post_escaped_backslash_form(request: web.Request, body=None) -> web.Response:",
+                "token = _form_body.get('token')",
+                // an operation without operationId gets a generated one; the request-body
+                // lookup is path-based so the collapse still fires (assert on the field,
+                // which only this operation has, rather than guessing the generated name)
+                "flag = _form_body.get('flag')",
+                "async def submit_pet_survey(request: web.Request, pet_id, body=None) -> web.Response:",
+                "scores = _form_body.get('scores')",
+                ":param body: Form fields: name (str): Updated name of the pet; "
+                        + "size (int): Updated size of the pet; tag (str): Tag date",
+                ":param body: Survey answers submitted by the owner. "
+                        + "Form fields: scores (List[int]): Rating scores; "
+                        + "labels (Dict[str, str]); comment (str); metadata (dict | bytes)",
+                ":param form: Form fields: payload (str)",
+                ":param file: file to upload",
+                ":type body: dict",
+                // a non-file argument colliding with the body name never reaches the
+                // handler (Connexion overwrites it with the dict), so the signature and
+                // docstring describe the dict that actually arrives
+                "async def create_collision_thing(request: web.Request, body=None) -> web.Response:",
+                "_form_body = body if isinstance(body, dict) else {}",
+                // a same-named file field is passed after the dict and wins instead
+                "async def upload_file_collision(request: web.Request, body=None) -> web.Response:",
+                "note = _form_body.get('note')",
+                // wire names are emitted as escaped Python string literals
+                "async def create_quoted(request: web.Request, body=None) -> web.Response:",
+                "its = _form_body.get('it\\'s')",
+                "back_slash = _form_body.get('back\\\\slash')",
+                "weird = _form_body.get('we\\x01ird')",
+                "delimited = _form_body.get('de\\x7flimited')",
+                // control characters in wire names are escaped in the docstring
+                // too, so the generated source stays loadable Python
+                ":param body: Form fields: it's (str); back\\\\slash (str); "
+                        + "we\\x01ird (str); de\\x7flimited (str)");
+        assertFileNotContains(aiohttpController, "def update_pet_with_form(request: web.Request, pet_id, name");
+        // no raw control bytes are left in the generated source
+        assertFileNotContains(aiohttpController, "we\u0001ird");
+        assertFileNotContains(aiohttpController, "de\u007flimited");
+        // the collapsed fields are no longer handler arguments, so they must not
+        // keep their own :param entries; their names, types and descriptions move
+        // into the dict argument's :param line
+        assertFileNotContains(aiohttpController, ":param name:");
+        assertFileNotContains(aiohttpController, ":param size:");
+        assertFileNotContains(aiohttpController, ":param tag:");
+        assertFileNotContains(aiohttpController, ":param scores:");
+        assertFileNotContains(aiohttpController, ":param payload:");
+        assertFileNotContains(aiohttpController, ":param amount:");
+        assertFileNotContains(aiohttpController, ":type body: dict | bytes");
+        assertFileNotContains(aiohttpController, "shadowed query parameter");
+        assertFileNotContains(aiohttpController, "&#39;");
+        // python-aiohttp always runs on Connexion 2.x, which prefers the requestBody-level
+        // x-body-name its own codegen injects ('body'), not the schema-level one
+        assertFileContains(
+                aiohttpController,
+                "async def create_widget(request: web.Request, body=None) -> web.Response:");
+        assertFileNotContains(aiohttpController, "schbody");
+
+        for (Map<String, Object> props : new Map[]{Collections.emptyMap(), ImmutableMap.of("useConnexion3", "true")}) {
+            Path flaskController = generateOutputDir("python-flask", props, specPath)
+                    .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+            assertFileExists(flaskController);
+            assertFileContains(
+                    flaskController,
+                    "def update_pet_with_form(pet_id, body=None):  # noqa: E501",
+                    "_form_body = body or {}",
+                    "name = _form_body.get('name')",
+                    "size = _form_body.get('size')",
+                    "tag = _form_body.get('tag')",
+                    "tag = util.deserialize_date(tag)",
+                    "def upload_pet_image(pet_id, file, body=None):  # noqa: E501",
+                    "note = _form_body.get('note')",
+                    "def create_thing(verbose=None, form=None):  # noqa: E501",
+                    "_form_body = form or {}",
+                    "payload = _form_body.get('payload')",
+                    "def create_order(body, coupon=None):  # noqa: E501",
+                    "amount = _form_body.get('amount')",
+                    "def replace_pet_form(pet_id, body):  # noqa: E501",
+                    "def create_gadget(body=None):  # noqa: E501",
+                    "body = _form_body.get('body')",
+                    "def upload_mixed_case(body=None, file=None):  # noqa: E501",
+                    "def submit_pet_survey(pet_id, body=None):  # noqa: E501",
+                    "scores = _form_body.get('scores')",
+                    ":param body: Form fields: name (str): Updated name of the pet; "
+                            + "size (int): Updated size of the pet; tag (str): Tag date",
+                    ":param body: Survey answers submitted by the owner. "
+                            + "Form fields: scores (List[int]): Rating scores; "
+                            + "labels (Dict[str, str]); comment (str); metadata (dict | bytes)",
+                    ":param form: Form fields: payload (str)",
+                    ":param file: file to upload",
+                    ":type body: dict",
+                    "def create_collision_thing(body=None):  # noqa: E501",
+                    "_form_body = body if isinstance(body, dict) else {}",
+                    "def upload_file_collision(body=None):  # noqa: E501",
+                    "note = _form_body.get('note')",
+                    "def create_quoted(body=None):  # noqa: E501",
+                    "its = _form_body.get('it\\'s')",
+                    "back_slash = _form_body.get('back\\\\slash')",
+                    "weird = _form_body.get('we\\x01ird')",
+                    "delimited = _form_body.get('de\\x7flimited')",
+                    ":param body: Form fields: it's (str); back\\\\slash (str); "
+                            + "we\\x01ird (str); de\\x7flimited (str)");
+            assertFileNotContains(flaskController, "def update_pet_with_form(pet_id, name");
+            assertFileNotContains(flaskController, "we\u0001ird");
+            assertFileNotContains(flaskController, "de\u007flimited");
+            assertFileNotContains(flaskController, ":param name:");
+            assertFileNotContains(flaskController, ":param size:");
+            assertFileNotContains(flaskController, ":param tag:");
+            assertFileNotContains(flaskController, ":param scores:");
+            assertFileNotContains(flaskController, ":param payload:");
+            assertFileNotContains(flaskController, ":param amount:");
+            assertFileNotContains(flaskController, ":type body: dict | bytes");
+            assertFileNotContains(flaskController, "shadowed query parameter");
+            assertFileNotContains(flaskController, "&#39;");
+        }
+
+        Path flaskCx2Controller = generateOutputDir("python-flask", Collections.emptyMap(), specPath)
+                .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+        // Connexion 2.x still reads the deprecated schema-level x-body-name as a fallback
+        assertFileContains(
+                flaskCx2Controller,
+                "def create_widget(schbody=None):  # noqa: E501",
+                "_form_body = schbody or {}",
+                ":param schbody:",
+                ":type schbody: dict");
+        Path flaskCx3Controller = generateOutputDir("python-flask", ImmutableMap.of("useConnexion3", "true"), specPath)
+                .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+        // Connexion 3.x only reads x-body-name on the requestBody, so the schema-level
+        // extension is ignored and the argument falls back to 'body'
+        assertFileContains(
+                flaskCx3Controller,
+                "def create_widget(body=None):  # noqa: E501",
+                "note = _form_body.get('note')");
+        assertFileNotContains(flaskCx3Controller, "schbody");
+    }
+
+    @Test(description = "webhook operations get their form body argument name and "
+            + "required flag from the webhook PathItem's requestBody, the same way "
+            + "path operations do (x-body-name or 'body')")
+    public void testFormBodyCollapsedForWebhook() throws IOException {
+        final String specPath = "src/test/resources/3_0/python-flask/form-webhook.yaml";
+
+        Path aiohttpController = generateOutputDir("python-aiohttp", Collections.emptyMap(), specPath)
+                .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+        assertFileExists(aiohttpController);
+        assertFileContains(
+                aiohttpController,
+                "async def on_new_thing(request: web.Request, payload) -> web.Response:",
+                "_form_body = payload or {}",
+                "name = _form_body.get('name')",
+                ":param payload: Form fields: name (str)");
+        assertFileNotContains(aiohttpController, ":param name:");
+
+        for (Map<String, Object> props : new Map[]{Collections.emptyMap(), ImmutableMap.of("useConnexion3", "true")}) {
+            Path flaskController = generateOutputDir("python-flask", props, specPath)
+                    .resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
+            assertFileExists(flaskController);
+            assertFileContains(
+                    flaskController,
+                    "def on_new_thing(payload):  # noqa: E501",
+                    "_form_body = payload or {}",
+                    "name = _form_body.get('name')",
+                    ":param payload: Form fields: name (str)");
+            assertFileNotContains(flaskController, ":param name:");
+        }
+    }
+
+    @Test(description = "python-blueplanet targets Connexion 1.x, which passes form fields "
+            + "individually, so its handlers keep one argument per form field")
+    public void testBlueplanetKeepsIndividualFormFieldArguments() throws IOException {
+        final String specPath = "src/test/resources/3_0/python-flask/form-body.yaml";
+
+        Path blueplanetController = generateOutputDir("python-blueplanet", Collections.emptyMap(), specPath)
+                .resolve(Paths.get("app", "openapi_server", "controllers", "default_controller.py"));
+        assertFileExists(blueplanetController);
+        assertFileContains(
+                blueplanetController,
+                "def update_pet_with_form(pet_id, name, size=None, tag=None):  # noqa: E501",
+                "def upload_pet_image(pet_id, file, note=None):  # noqa: E501",
+                "def create_thing(verbose=None, payload=None):  # noqa: E501",
+                "def submit_pet_survey(pet_id, scores=None, labels=None, comment=None, metadata=None):  # noqa: E501",
+                ":param name: Updated name of the pet",
+                "def create_order(coupon=None, amount=None):  # noqa: E501",
+                "def replace_pet_form(pet_id, amount=None):  # noqa: E501",
+                "def create_widget(note=None):  # noqa: E501",
+                "def create_gadget(body=None, name=None):  # noqa: E501",
+                "def upload_mixed_case(name=None, file=None):  # noqa: E501");
+        assertFileNotContains(blueplanetController, "_form_body");
+        assertFileNotContains(blueplanetController, "def update_pet_with_form(pet_id, body");
+    }
+
     @Test(description = "a parameter named 'request' must not collide with the aiohttp request context passed via pass_context_arg_name")
     public void testAiohttpConnexionContextArgNameAvoidsParameterNamedRequest() throws IOException {
         // a query parameter named "request" renames the context argument to request_context
@@ -687,7 +1006,8 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileNotContains(duplicateController, "request_context2: web.Request");
         assertFileContains(duplicateInit, "pass_context_arg_name='request_context3'");
 
-        // a form field declared inside an allOf schema becomes a handler argument too
+        // a form field declared inside an allOf schema is extracted into a local
+        // variable in the handler, which must not shadow the context argument either
         Path formDir = generateOutputDir("python-aiohttp",
                 "src/test/resources/3_0/python/request-form-allof-param-name.yaml", Collections.emptyMap());
         Path formController = formDir.resolve(Paths.get("openapi_server", "controllers", "default_controller.py"));
@@ -696,7 +1016,8 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileExists(formInit);
         assertFileContains(
                 formController,
-                "async def create_thing(request_context: web.Request, request=None) -> web.Response:");
+                "async def create_thing(request_context: web.Request, body=None) -> web.Response:",
+                "request = _form_body.get('request')");
         assertFileNotContains(formController, "request: web.Request, request");
         assertFileContains(formInit, "pass_context_arg_name='request_context'");
     }
@@ -1004,14 +1325,48 @@ public class AbstractPythonConnexionServerCodegenTest {
         }
     }
 
-    @Test(description = "generated tests for content (application/json) header params are valid Python syntax; kept in a separate test so a missing python3 toolchain skips only this check", enabled = false)
-    public void testJsonContentHeaderParamsGeneratedTestsCompile() throws IOException, InterruptedException {
-        String specPath = "src/test/resources/3_0/python/connexion-json-header-test-values.yaml";
-
-        for (Map.Entry<String, Path> variant : generateConnexionVariants(specPath).entrySet()) {
+    @Test(description = "statements in generated tests keep their 8-column indent whether or not the operation declares cookie params (an empty {{#cookieParams}} section must not leak the open line's indent into the next statement)")
+    public void testGeneratedTestsStatementIndentWithAndWithoutCookieParams() throws IOException {
+        // /ping declares no parameters at all: the empty cookieParams section
+        // must render nothing, so `response = ...` stays at the same indent as
+        // the statements around it — a mid-line {{#cookieParams}} tag used to
+        // leave its 8 leading spaces behind, which merged into the next
+        // statement and produced an unexpected-indent IndentationError
+        for (Map.Entry<String, Path> variant : generateConnexionVariants(
+                "src/test/resources/3_0/python/info-title-special-chars.yaml").entrySet()) {
+            if (variant.getKey().startsWith("python-aiohttp")) {
+                // aiohttp's cookie block already opens the section on its own
+                // line and emits a `cookies = {...}` dict instead of a header
+                continue;
+            }
             Path testFile = generatedTestPath(variant.getKey(), variant.getValue());
             assertFileExists(testFile);
-            assertPythonSyntaxValid(testFile);
+            String ping = generatedTestMethodBody(testFile, "test_ping");
+            assertStatementIndent(ping, "response = self.client.open(", 8);
+            assertStatementIndent(ping, "self.assert200(response,", 8);
+        }
+
+        // get_cookie_only declares only cookie params: the Cookie statement
+        // must render at statement level too — flask mutates the headers dict,
+        // blueplanet appends a ('Cookie', ...) tuple (creating the list first
+        // when the operation has no header params to initialize it)
+        for (Map.Entry<String, Path> variant : generateConnexionVariants(
+                "src/test/resources/3_0/python/connexion-json-header-test-values.yaml").entrySet()) {
+            String variantKey = variant.getKey();
+            if (variantKey.startsWith("python-aiohttp")) {
+                continue;
+            }
+            Path testFile = generatedTestPath(variantKey, variant.getValue());
+            assertFileExists(testFile);
+            String cookieOnly = generatedTestMethodBody(testFile, "test_get_cookie_only");
+            if (isBlueplanetVariant(variantKey)) {
+                assertStatementIndent(cookieOnly, "headers = []", 8);
+                assertStatementIndent(cookieOnly, "headers += [('Cookie',", 8);
+            } else {
+                assertStatementIndent(cookieOnly, "headers['Cookie'] = '; '.join([", 8);
+            }
+            assertStatementIndent(cookieOnly, "response = self.client.open(", 8);
+            assertStatementIndent(cookieOnly, "self.assert200(response,", 8);
         }
     }
 
@@ -1121,14 +1476,10 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileContains(aiohttpSetupPy, "python_dateutil>=2.6.0");
     }
 
-    @Test(description = "info.title is embedded in generated Python source as a Python string literal, not HTML-escaped", enabled = false)
-    public void testInfoTitleEmbeddedAsPythonStringLiteral() throws IOException, InterruptedException {
+    @Test(description = "info.title is embedded in generated Python source as a Python string literal, not HTML-escaped")
+    public void testInfoTitleEmbeddedAsPythonStringLiteral() throws IOException {
         // spec title: Tom & Jerry <Service> 'quoted' "dquoted" \path
         String specPath = "src/test/resources/3_0/python/info-title-special-chars.yaml";
-        OpenAPI spec = new OpenAPIParser().readLocation(specPath, null, new ParseOptions()).getOpenAPI();
-        String expectedTitle = spec.getInfo().getTitle();
-        String expectedDescription = spec.getInfo().getDescription();
-        String expectedEmail = spec.getInfo().getContact().getEmail();
         String singleQuotedTitle = "'Tom & Jerry <Service> \\'quoted\\' \"dquoted\" \\\\path'";
         String doubleQuotedTitle = "\"Tom & Jerry <Service> 'quoted' \\\"dquoted\\\" \\\\path\"";
         String[] htmlEscaped = {"&amp;", "&lt;", "&gt;", "&#39;", "&quot;"};
@@ -1140,23 +1491,38 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileExists(flaskSetup);
         assertFileContains(flaskMain, "arguments={'title': " + singleQuotedTitle + "},");
         assertFileNotContains(flaskMain, htmlEscaped);
+        // the setup() kwargs must be complete Python literals evaluating to the
+        // raw spec values — pinned as whole lines so a truncated literal cannot
+        // pass; evaluating the setup() kwarg values is out of scope for this
+        // unit test
+        assertFileContainsTrimmedLine(flaskSetup, "description=" + doubleQuotedTitle + ",");
+        assertFileContainsTrimmedLine(flaskSetup, "keywords=[\"OpenAPI\", " + doubleQuotedTitle + "],");
+        assertFileContainsTrimmedLine(flaskSetup, "author_email=\"\\\"weird\\\" <api@example.com>\",");
+        assertFileContainsTrimmedLine(flaskSetup, "long_description=\"\"\"\\");
+        assertFileContainsTrimmedLine(flaskSetup, "\"\"\"");
         assertFileContains(flaskSetup,
-                "description=" + doubleQuotedTitle + ",",
-                "keywords=[\"OpenAPI\", " + doubleQuotedTitle + "]",
-                "author_email=\"\\\"weird\\\" <api@example.com>\"",
                 "He said \\\"\\\"\\\"triple quotes\\\"\\\"\\\" end.",
                 "Windows path C:\\\\tmp\\\\dir",
                 "null\\x00byte\\x01end");
         assertFileNotContains(flaskSetup, htmlEscaped);
-        assertSetupPyValuesMatchSpec(flaskSetup, expectedTitle, expectedDescription, expectedEmail);
 
         Path flask3Dir = generateOutputDir("python-flask", specPath, ImmutableMap.of("useConnexion3", "true"));
         Path flask3Main = flask3Dir.resolve(Paths.get("openapi_server", "__main__.py"));
         Path flask3Setup = flask3Dir.resolve("setup.py");
         assertFileExists(flask3Main);
+        assertFileExists(flask3Setup);
         assertFileContains(flask3Main, "arguments={'title': " + singleQuotedTitle + "},");
         assertFileNotContains(flask3Main, htmlEscaped);
-        assertSetupPyValuesMatchSpec(flask3Setup, expectedTitle, expectedDescription, expectedEmail);
+        assertFileContainsTrimmedLine(flask3Setup, "description=" + doubleQuotedTitle + ",");
+        assertFileContainsTrimmedLine(flask3Setup, "keywords=[\"OpenAPI\", " + doubleQuotedTitle + "],");
+        assertFileContainsTrimmedLine(flask3Setup, "author_email=\"\\\"weird\\\" <api@example.com>\",");
+        assertFileContainsTrimmedLine(flask3Setup, "long_description=\"\"\"\\");
+        assertFileContainsTrimmedLine(flask3Setup, "\"\"\"");
+        assertFileContains(flask3Setup,
+                "He said \\\"\\\"\\\"triple quotes\\\"\\\"\\\" end.",
+                "Windows path C:\\\\tmp\\\\dir",
+                "null\\x00byte\\x01end");
+        assertFileNotContains(flask3Setup, htmlEscaped);
 
         Path aiohttpDir = generateOutputDir("python-aiohttp", specPath, Collections.emptyMap());
         Path aiohttpMain = aiohttpDir.resolve(Paths.get("openapi_server", "__init__.py"));
@@ -1165,12 +1531,16 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileExists(aiohttpSetup);
         assertFileContains(aiohttpMain, "arguments={'title': " + singleQuotedTitle + "},");
         assertFileNotContains(aiohttpMain, htmlEscaped);
+        assertFileContainsTrimmedLine(aiohttpSetup, "description=" + doubleQuotedTitle + ",");
+        assertFileContainsTrimmedLine(aiohttpSetup, "keywords=[\"OpenAPI\", " + doubleQuotedTitle + "],");
+        assertFileContainsTrimmedLine(aiohttpSetup, "author_email=\"\\\"weird\\\" <api@example.com>\",");
+        assertFileContainsTrimmedLine(aiohttpSetup, "long_description=\"\"\"\\");
+        assertFileContainsTrimmedLine(aiohttpSetup, "\"\"\"");
         assertFileContains(aiohttpSetup,
-                "description=" + doubleQuotedTitle + ",",
-                "keywords=[\"OpenAPI\", " + doubleQuotedTitle + "]",
-                "author_email=\"\\\"weird\\\" <api@example.com>\"");
+                "He said \\\"\\\"\\\"triple quotes\\\"\\\"\\\" end.",
+                "Windows path C:\\\\tmp\\\\dir",
+                "null\\x00byte\\x01end");
         assertFileNotContains(aiohttpSetup, htmlEscaped);
-        assertSetupPyValuesMatchSpec(aiohttpSetup, expectedTitle, expectedDescription, expectedEmail);
 
         Path blueplanetDir = generateOutputDir("python-blueplanet", specPath, Collections.emptyMap());
         Path blueplanetMain = blueplanetDir.resolve(Paths.get("app", "openapi_server", "__main__.py"));
@@ -1179,12 +1549,16 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertFileExists(blueplanetSetup);
         assertFileContains(blueplanetMain, "arguments={'title': " + singleQuotedTitle + "})");
         assertFileNotContains(blueplanetMain, htmlEscaped);
+        assertFileContainsTrimmedLine(blueplanetSetup, "description=" + doubleQuotedTitle + ",");
+        assertFileContainsTrimmedLine(blueplanetSetup, "keywords=[\"Swagger\", " + doubleQuotedTitle + "],");
+        assertFileContainsTrimmedLine(blueplanetSetup, "author_email=\"\\\"weird\\\" <api@example.com>\",");
+        assertFileContainsTrimmedLine(blueplanetSetup, "long_description=\"\"\"\\");
+        assertFileContainsTrimmedLine(blueplanetSetup, "\"\"\"");
         assertFileContains(blueplanetSetup,
-                "description=" + doubleQuotedTitle + ",",
-                "keywords=[\"Swagger\", " + doubleQuotedTitle + "]",
-                "author_email=\"\\\"weird\\\" <api@example.com>\"");
+                "He said \\\"\\\"\\\"triple quotes\\\"\\\"\\\" end.",
+                "Windows path C:\\\\tmp\\\\dir",
+                "null\\x00byte\\x01end");
         assertFileNotContains(blueplanetSetup, htmlEscaped);
-        assertSetupPyValuesMatchSpec(blueplanetSetup, expectedTitle, expectedDescription, expectedEmail);
     }
 
     @Test(description = "a caller-provided infoEmail is rendered as the setup.py author_email literal when the spec declares no contact email")
@@ -1200,48 +1574,6 @@ public class AbstractPythonConnexionServerCodegenTest {
             assertFileExists(setupPy);
             assertFileContains(setupPy, "author_email=\"caller@example.com\"");
         }
-    }
-
-    /**
-     * Parses the generated setup.py with python's ast and asserts that the
-     * description/long_description/author_email kwargs evaluate to the raw
-     * spec values (the long_description template wraps the description in
-     * "    " + ... + "\n    " inside its """...""" literal).
-     */
-    private static void assertSetupPyValuesMatchSpec(Path setupPy, String expectedTitle,
-                                                     String expectedDescription, String expectedEmail)
-            throws IOException, InterruptedException {
-        Map<String, String> expected = new LinkedHashMap<>();
-        expected.put("description", expectedTitle);
-        expected.put("author_email", expectedEmail);
-        expected.put("long_description", "    " + expectedDescription + "\n    ");
-        File expectedJson = File.createTempFile("expected-setup-kwargs", ".json");
-        expectedJson.deleteOnExit();
-        Json.mapper().writeValue(expectedJson, expected);
-
-        String script = "import ast, json, sys\n"
-                + "tree = ast.parse(open(sys.argv[1]).read())\n"
-                + "call = next(n for n in ast.walk(tree)\n"
-                + "            if isinstance(n, ast.Call) and getattr(n.func, 'id', None) == 'setup')\n"
-                + "kwargs = {k.arg: ast.literal_eval(k.value) for k in call.keywords\n"
-                + "          if isinstance(k.value, ast.Constant)}\n"
-                + "expected = json.load(open(sys.argv[2]))\n"
-                + "for key, want in expected.items():\n"
-                + "    got = kwargs.get(key)\n"
-                + "    assert got == want, '%s mismatch: got %r want %r' % (key, got, want)\n"
-                + "print('setup() kwargs match:', sys.argv[1])\n";
-        Process process;
-        try {
-            process = new ProcessBuilder("python3", "-c", script,
-                    setupPy.toAbsolutePath().toString(), expectedJson.getAbsolutePath())
-                    .redirectErrorStream(true).start();
-        } catch (IOException e) {
-            throw new SkipException("python3 is not available to evaluate generated setup.py", e);
-        }
-        boolean finished = process.waitFor(30, TimeUnit.SECONDS);
-        assertThat(finished).as("python3 assertion timed out for " + setupPy).isTrue();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertThat(process.exitValue()).as(output).isEqualTo(0);
     }
 
     @Test(description = "python-blueplanet generated swagger.yaml is not empty and contains the OpenAPI spec")
@@ -1277,6 +1609,28 @@ public class AbstractPythonConnexionServerCodegenTest {
     }
 
     /**
+     * Asserts every line in {@code text} containing {@code marker} starts
+     * with exactly {@code expectedIndent} spaces — a substring check cannot
+     * pin indentation, since a line indented too deeply still contains the
+     * marker.
+     */
+    private static void assertStatementIndent(String text, String marker, int expectedIndent) {
+        List<String> matching = text.lines()
+                .filter(line -> line.contains(marker))
+                .collect(Collectors.toList());
+        assertThat(matching).as("no generated line contains: %s", marker).isNotEmpty();
+        for (String line : matching) {
+            int indent = 0;
+            while (indent < line.length() && line.charAt(indent) == ' ') {
+                indent++;
+            }
+            assertThat(indent)
+                    .as("line must start at column %d: %s", expectedIndent, line.trim())
+                    .isEqualTo(expectedIndent);
+        }
+    }
+
+    /**
      * Asserts the file contains a physical line equal to {@code expected}
      * after trimming — a stronger check than substring containment, used to
      * pin the exact closing brackets of the generated Cookie statement.
@@ -1288,25 +1642,5 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertThat(trimmed)
                 .as("generated file %s must contain the line: %s", file, expected)
                 .contains(expected);
-    }
-
-    /**
-     * Runs {@code python3 -m py_compile} on the generated file. Skips if
-     * {@code python3} is not available (optional toolchain).
-     */
-    private static void assertPythonSyntaxValid(Path pythonFile) throws IOException, InterruptedException {
-        ProcessBuilder pb = new ProcessBuilder("python3", "-m", "py_compile", pythonFile.toString());
-        pb.redirectErrorStream(true);
-        final Process p;
-        try {
-            p = pb.start();
-        } catch (IOException e) {
-            throw new SkipException("python3 not available on PATH, skipping syntax check: " + e.getMessage());
-        }
-        assertThat(p.waitFor(30, TimeUnit.SECONDS)).as("python3 -m py_compile timed out").isTrue();
-        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-        assertThat(p.exitValue())
-                .as("python3 -m py_compile must accept generated test %s: %s", pythonFile, out)
-                .isEqualTo(0);
     }
 }
