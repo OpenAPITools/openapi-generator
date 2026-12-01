@@ -1316,6 +1316,31 @@ public class Oas32CompatSpecLoaderTest {
     }
 
     @Test
+    public void movedMemberDoesNotOverwriteAuthoredAuthoredExtension() {
+        // a document that authored x-oas32-<key>, x-oas32-authored-<key>
+        // AND uses the real 3.2 member: the authored- stash chains to the
+        // next free authored- slot so neither authored value is lost
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        doc.putObject("paths");
+        ObjectNode response = doc.putObject("components").putObject("responses")
+                .putObject("R");
+        response.put("summary", "the 3.2 summary member");
+        response.put("x-oas32-summary", "authored extension value");
+        response.put("x-oas32-authored-summary", "authored authored- value");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertEquals(response.get("x-oas32-summary").asText(),
+                "the 3.2 summary member");
+        Assert.assertEquals(response.get("x-oas32-authored-summary").asText(),
+                "authored authored- value");
+        Assert.assertEquals(response.get("x-oas32-authored-authored-summary").asText(),
+                "authored extension value");
+        Assert.assertFalse(response.has("summary"));
+    }
+
+    @Test
     public void authoredOperationExtensionsAreNotTreatedAsMovedOperations() throws Exception {
         // an authored x-oas32-query / x-oas32-additionalOperations on a path
         // item or webhook without the 3.2 member is user data, not a moved

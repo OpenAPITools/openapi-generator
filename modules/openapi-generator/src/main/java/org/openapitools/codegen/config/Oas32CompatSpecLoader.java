@@ -369,8 +369,10 @@ class Oas32CompatSpecLoader implements SpecLoader {
             if (object.has(extKey)) {
                 // The document authored an extension that occupies the slot
                 // the moved member needs: keep the authored value under a
-                // further prefix rather than discarding it silently.
-                String authoredKey = EXT_PREFIX + "authored-" + key;
+                // further prefix rather than discarding it silently. The
+                // first free authored- name is used so an authored
+                // x-oas32-authored-<key> is not overwritten either.
+                String authoredKey = firstFreeAuthoredSlot(object, key);
                 object.set(authoredKey, object.get(extKey));
                 LOGGER.warn("authored extension {} moved aside to {}: the "
                         + "compat slot now holds the document's 3.2 member {}",
