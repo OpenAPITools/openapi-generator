@@ -23,6 +23,9 @@ jobs:
           - java: 17
             gradle: '9.9.3'
             os: ubuntu-latest
+          - java: 21
+            gradle: '9.9.3'
+            os: ubuntu-latest
           - java: 25
             gradle: '9.9.3'
             os: ubuntu-latest
