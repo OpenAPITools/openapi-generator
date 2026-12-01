@@ -21,7 +21,9 @@ class GenerateTaskConfigurationCacheTest : TestBase() {
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProviderWithConfigurationCache(): Array<Array<String>> = arrayOf(
         arrayOf(getCompatibleGradleVersion(), "STRING"),
-        arrayOf(getCompatibleGradleVersion(), "FILE")
+        arrayOf(getCompatibleGradleVersion(), "FILE"),
+        arrayOf("8.5", "STRING"),
+        arrayOf("8.5", "FILE")
     )
 
     // inputSpec tests

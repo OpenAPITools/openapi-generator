@@ -10,8 +10,10 @@ class GenerateTaskUpToDateTest : TestBase() {
 
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf("9.9.3", "STRING"),
-        arrayOf("9.9.3", "FILE")
+        arrayOf(getCompatibleGradleVersion(), "STRING"),
+        arrayOf(getCompatibleGradleVersion(), "FILE"),
+        arrayOf("8.5", "STRING"),
+        arrayOf("8.5", "FILE")
     )
 
     // inputSpec tests

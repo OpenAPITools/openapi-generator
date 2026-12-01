@@ -25,6 +25,8 @@ class GenerateTaskFromCacheTest : TestBase() {
     private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
         arrayOf(getCompatibleGradleVersion(), "STRING"),
         arrayOf(getCompatibleGradleVersion(), "FILE")
+        arrayOf("8.5", "STRING"),
+        arrayOf("8.5", "FILE")
     )
 
     // inputSpec tests

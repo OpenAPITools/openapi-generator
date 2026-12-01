@@ -689,7 +689,8 @@ class GenerateTaskDslTest : TestBase() {
 
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf(getCompatibleGradleVersion())
+        arrayOf(getCompatibleGradleVersion()),
+        arrayOf("8.5")
     )
 
     @Test(dataProvider = "gradle_version_provider")
