@@ -377,9 +377,17 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 
             if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
-                value = String(value.dropFirst().dropLast())
-                    .replacingOccurrences(of: "\\\"", with: "\"")
-                    .replacingOccurrences(of: "\\\\", with: "\\")
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
             }
 
             if parameters[name] == nil {
