@@ -43,9 +43,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -980,6 +983,103 @@ public class Oas32CompatSpecLoaderTest {
                 petstore.getPaths().get("/pet").getPost().getExtensions()
                         .get("x-content-type"),
                 "fixed operations on a non-compat document are stamped as before");
+    }
+
+    private static final String ONE_OF_BODY =
+            "requestBody:\n"
+            + "        content:\n"
+            + "          application/json:\n"
+            + "            schema:\n"
+            + "              oneOf:\n"
+            + "              - {$ref: '#/components/schemas/Pet'}\n"
+            + "              - {$ref: '#/components/schemas/Cat'}\n";
+
+    private static final String ONE_OF_INDENTED_BODY =
+            "requestBody:\n"
+            + "          content:\n"
+            + "            application/json:\n"
+            + "              schema:\n"
+            + "                oneOf:\n"
+            + "                - {$ref: '#/components/schemas/Pet'}\n"
+            + "                - {$ref: '#/components/schemas/Cat'}\n";
+
+    private Schema requestSchemaOf(OpenAPI openAPI, String path, String method) {
+        return Oas32Extensions.allOperations(openAPI, openAPI.getPaths().get(path))
+                .get(method).getRequestBody()
+                .getContent().get("application/json").getSchema();
+    }
+
+    @Test
+    public void caseDistinctMethodsKeepDistinctSyntheticSchemaKeys() throws Exception {
+        // useOneOfInterfaces gathers each operation's inline schemas under
+        // a synthetic key derived from the generated id: methods that
+        // differ only in case ("GET" and "get" share one path) must not
+        // collapse onto one key or the later schema silently overwrites
+        // the earlier one
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "components:\n"
+                + "  schemas: {Pet: {type: object}, Cat: {type: object}}\n"
+                + "paths:\n"
+                + "  /pets:\n"
+                + "    get:\n"
+                + "      " + ONE_OF_BODY
+                + "      responses: {'200': {description: ok}}\n"
+                + "    additionalOperations:\n"
+                + "      get:\n"
+                + "        " + ONE_OF_INDENTED_BODY
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+        codegen.setUseOneOfInterfaces(true);
+        codegen.preprocessOpenAPI(openAPI);
+
+        Assert.assertEquals(
+                requestSchemaOf(openAPI, "/pets", "GET").getExtensions().get("x-one-of-name"),
+                "PetsGET", "the fixed GET's schema is keyed by its declared wire name");
+        Assert.assertEquals(
+                requestSchemaOf(openAPI, "/pets", "get").getExtensions().get("x-one-of-name"),
+                "PetsGet", "the lowercase get's schema keeps its own key");
+    }
+
+    @Test
+    public void caseCollidingSyntheticSchemaKeysAreDisambiguated() throws Exception {
+        // "get" and "Get" fold onto the same generated id even when the
+        // wire names stay verbatim (the first letter is capitalized):
+        // a colliding key takes a counter suffix instead of overwriting
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "components:\n"
+                + "  schemas: {Pet: {type: object}, Cat: {type: object}}\n"
+                + "paths:\n"
+                + "  /pets:\n"
+                + "    additionalOperations:\n"
+                + "      get:\n"
+                + "        " + ONE_OF_INDENTED_BODY
+                + "        responses: {'200': {description: ok}}\n"
+                + "      Get:\n"
+                + "        " + ONE_OF_INDENTED_BODY
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+        codegen.setUseOneOfInterfaces(true);
+        codegen.preprocessOpenAPI(openAPI);
+
+        Set<Object> names = new HashSet<>();
+        for (String method : Arrays.asList("get", "Get")) {
+            Object name = requestSchemaOf(openAPI, "/pets", method)
+                    .getExtensions().get("x-one-of-name");
+            Assert.assertNotNull(name, method + " keeps its own schema key");
+            names.add(name);
+        }
+        Assert.assertEquals(names.size(), 2,
+                "each case-distinct method names its own schema");
     }
 
     @Test

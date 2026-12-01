@@ -1418,11 +1418,21 @@ public class DefaultCodegen implements CodegenConfig {
             // we need to add all request and response bodies to processed schemas
             if (pathItems != null) {
                 for (Map.Entry<String, PathItem> e : pathItems.entrySet()) {
+                    // synthetic ids fold each segment's first letter, so
+                    // wire methods that differ only in case ("get" and
+                    // "Get") can share one id: a colliding synthetic id
+                    // takes a counter suffix rather than overwriting the
+                    // earlier method's schemas
+                    Set<String> pathSyntheticIds = new HashSet<>();
                     for (Map.Entry<String, Operation> op : Oas32Extensions.allOperations(openAPI, e.getValue()).entrySet()) {
-                        // the generated id must not depend on the declared case of
-                        // the wire method name, so it is built from the lowercase form
-                        String opId = getOrGenerateOperationId(op.getValue(), e.getKey(),
-                                op.getKey().toLowerCase(Locale.ROOT));
+                        String opId = getOrGenerateOperationId(op.getValue(), e.getKey(), op.getKey());
+                        if (StringUtils.isBlank(op.getValue().getOperationId()) && !pathSyntheticIds.add(opId)) {
+                            int suffix = 2;
+                            while (!pathSyntheticIds.add(opId + "_" + suffix)) {
+                                suffix++;
+                            }
+                            opId = opId + "_" + suffix;
+                        }
                         // process request body
                         RequestBody b = ModelUtils.getReferencedRequestBody(openAPI, op.getValue().getRequestBody());
                         Schema requestSchema = null;
