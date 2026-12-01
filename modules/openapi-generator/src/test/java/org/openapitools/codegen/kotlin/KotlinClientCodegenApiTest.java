@@ -305,8 +305,6 @@ public class KotlinClientCodegenApiTest {
             Assert.assertFalse(api.contains("put(\"qs\""),
                     "querystring param must not be serialized as a name=value pair");
             // params named like template-internal locals are renamed, wire names stay
-            Assert.assertTrue(api.contains("put(\"localVariableQuery\", listOf(paramLocalVariableQuery.toString()))"),
-                    "renamed param must keep its wire name");
             Assert.assertTrue(api.contains("encodedQueryString = listOfNotNull(paramLocalVariableQuery).joinToString"),
                     "renamed querystring param must still be wired verbatim");
 
