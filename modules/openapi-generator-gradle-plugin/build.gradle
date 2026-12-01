@@ -7,9 +7,9 @@ plugins {
     id("io.github.gradle-nexus.publish-plugin") version "2.0.0"
     id("java-gradle-plugin")
     id("maven-publish")
-    id("org.gradle.kotlin.kotlin-dsl") version "5.2.0"
+    id("org.gradle.kotlin.kotlin-dsl")
     id("org.jetbrains.dokka-javadoc") version "2.2.0"
-    id("org.jetbrains.kotlin.jvm") version "2.0.21"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("signing")
 }
 
@@ -41,7 +41,7 @@ repositories {
 
 dependencies {
     implementation("org.openapitools:openapi-generator:$openApiGeneratorVersion")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-testng:1.9.0")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-testng:2.4.20")
 }
 
 tasks.named("test", Test).configure {
@@ -61,9 +61,10 @@ tasks.named("test", Test).configure {
     }
 }
 
+
 tasks.withType(KotlinCompile).configureEach {
-    kotlinOptions {
-        jvmTarget = "11"
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
 }
 
