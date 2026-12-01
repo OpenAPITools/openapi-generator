@@ -25,10 +25,17 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.DefaultCodegen;
+import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
+import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.StaticHtmlGenerator;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 public class StaticHtmlGeneratorTest {
 
@@ -69,5 +76,27 @@ public class StaticHtmlGeneratorTest {
 
         Assert.assertEquals(property.baseName, "favorite_food");
         Assert.assertEquals(property.name, "favorite_food");
+    }
+
+    @Test(description = "enum values are listed for scalar enum properties and for arrays of enums")
+    public void testEnumValuesRendered() throws Exception {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("html")
+                .setInputSpec("src/test/resources/3_0/html/enum-values.yaml")
+                .setOutputDir(output.getAbsolutePath());
+
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.setGenerateMetadata(false);
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        TestUtils.ensureContainsFile(files, output, "index.html");
+
+        Path index = output.toPath().resolve("index.html");
+        TestUtils.assertFileContains(index,
+                "<div class=\"param-enum\">available</div><div class=\"param-enum\">pending</div><div class=\"param-enum\">sold</div>",
+                "<div class=\"param-enum\">1</div><div class=\"param-enum\">2</div><div class=\"param-enum\">3</div>",
+                "<div class=\"param-enum\">FLUFFY</div><div class=\"param-enum\">SMALL</div><div class=\"param-enum\">LOUD</div>");
     }
 }
