@@ -26,6 +26,12 @@ paths:
           schema:
             type: string
             nullable: true
+        - name: required_nullable_query
+          in: query
+          required: true
+          schema:
+            type: string
+            nullable: true
         - name: default_query
           in: query
           schema:
@@ -51,6 +57,12 @@ paths:
           schema:
             type: string
             nullable: true
+        - name: required_nullable_header
+          in: header
+          required: true
+          schema:
+            type: string
+            nullable: true
         - name: default_nullable_header
           in: header
           schema:
@@ -68,6 +80,12 @@ paths:
             type: string
         - name: nullable_cookie
           in: cookie
+          schema:
+            type: string
+            nullable: true
+        - name: required_nullable_cookie
+          in: cookie
+          required: true
           schema:
             type: string
             nullable: true

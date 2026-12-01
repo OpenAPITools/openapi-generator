@@ -906,10 +906,13 @@ public class KotlinServerCodegenTest {
                 api,
                 "optionalQuery: kotlin.String? = null",
                 "nullableQuery: kotlin.String? = null",
+                "requiredNullableQuery: kotlin.String? = null",
                 "optionalHeader: kotlin.String? = null",
                 "nullableHeader: kotlin.String? = null",
+                "requiredNullableHeader: kotlin.String? = null",
                 "optionalCookie: kotlin.String? = null",
-                "nullableCookie: kotlin.String? = null"
+                "nullableCookie: kotlin.String? = null",
+                "requiredNullableCookie: kotlin.String? = null"
         );
         // Required parameters and parameters with a @DefaultValue must not get "= null".
         assertFileContains(
