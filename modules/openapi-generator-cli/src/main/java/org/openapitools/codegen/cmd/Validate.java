@@ -54,13 +54,29 @@ public class Validate extends OpenApiGeneratorCommand {
 
     @Override
     public void execute() {
+        // the process exit stays at this outermost edge: the whole
+        // parse-evaluate-report path lives in validate(), callable
+        // without taking the JVM down (tests, embedded runs)
+        int exitCode = validate(spec, auth, recommend).exitCode();
+        if (exitCode != 0) {
+            System.exit(exitCode);
+        }
+    }
+
+    /**
+     * Validates {@code spec} and prints the report. Specs read through
+     * {@link SpecLoader} — the same loader generate uses — so an OpenAPI
+     * 3.2 document validates through the compatibility read instead of
+     * failing the released parser's version check.
+     *
+     * @return the collected errors and warnings, with the exit code a
+     *         CLI caller maps them to
+     */
+    static ValidationOutcome validate(String spec, String auth, Boolean recommend) {
         System.out.println("Validating spec (" + spec + ")");
         ParseOptions options = new ParseOptions();
         options.setResolve(true);
-        final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
-        // the same loader generate uses (CodegenConfigurator): an OpenAPI
-        // 3.2 document validates through the compatibility read instead of
-        // failing the released parser's version check
+        final List<AuthorizationValue> authorizationValues = AuthParser.parse(auth);
         SwaggerParseResult result = SpecLoader.forInputSpec(spec)
                 .load(spec, authorizationValues, options);
         List<String> messageList = result.getMessages();
@@ -101,15 +117,41 @@ public class Validate extends OpenApiGeneratorCommand {
             sb.append(System.lineSeparator());
             sb.append("[error] Spec has ").append(errors.size()).append(" errors.");
             System.err.println(sb.toString());
-            System.exit(1);
-        } else if (!warnings.isEmpty()) {
-            sb.append(System.lineSeparator());
-            sb.append("[info] Spec has ").append(warnings.size()).append(" recommendation(s).");
         } else {
-            // we say "issues" here rather than "errors" to account for both errors and issues.
-            sb.append("No validation issues detected.");
+            if (!warnings.isEmpty()) {
+                sb.append(System.lineSeparator());
+                sb.append("[info] Spec has ").append(warnings.size()).append(" recommendation(s).");
+            } else {
+                // we say "issues" here rather than "errors" to account for both errors and issues.
+                sb.append("No validation issues detected.");
+            }
+            System.out.println(sb.toString());
         }
 
-        System.out.println(sb.toString());
+        return new ValidationOutcome(errors, warnings);
+    }
+
+    /** The outcome of {@link #validate}: what the CLI exit encodes. */
+    static final class ValidationOutcome {
+        private final Set<String> errors;
+        private final Set<String> warnings;
+
+        ValidationOutcome(Set<String> errors, Set<String> warnings) {
+            this.errors = errors;
+            this.warnings = warnings;
+        }
+
+        /** @return the exit code {@link #execute()} maps this outcome to */
+        int exitCode() {
+            return errors.isEmpty() ? 0 : 1;
+        }
+
+        Set<String> errors() {
+            return errors;
+        }
+
+        Set<String> warnings() {
+            return warnings;
+        }
     }
 }
