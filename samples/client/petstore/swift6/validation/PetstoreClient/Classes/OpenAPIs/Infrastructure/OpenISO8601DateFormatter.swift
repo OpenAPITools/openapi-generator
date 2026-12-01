@@ -57,7 +57,8 @@ public nonisolated class OpenISO8601DateFormatter: DateFormatter, @unchecked Sen
     }
 
     private static func dateWithFractionalSeconds(from string: String) -> Date? {
-        guard let separator = string.lastIndex(of: ".") else {
+        guard let separator = string.firstIndex(of: "."),
+              string[..<separator].range(of: #"T\d{2}:\d{2}:\d{2}$"#, options: .regularExpression) != nil else {
             return nil
         }
 
