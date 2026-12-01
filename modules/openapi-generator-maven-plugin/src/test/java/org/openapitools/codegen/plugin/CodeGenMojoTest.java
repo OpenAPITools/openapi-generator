@@ -329,17 +329,12 @@ public class CodeGenMojoTest extends BaseTestCase {
         setVariableValueToObject(mojo, "collapsedSpec", "collapsed-spec");
         setVariableValueToObject(mojo, "output", tempDir.toFile());
 
-        java.lang.reflect.Method createCollapsedSpec =
-                CodeGenMojo.class.getDeclaredMethod("createCollapsedSpec");
-        createCollapsedSpec.setAccessible(true);
-        java.lang.reflect.InvocationTargetException thrown = assertThrows(
-                java.lang.reflect.InvocationTargetException.class,
-                () -> createCollapsedSpec.invoke(mojo));
-        assertTrue("expected MojoExecutionException, got " + thrown.getCause(),
-                thrown.getCause() instanceof MojoExecutionException);
+        MojoExecutionException thrown = assertThrows(
+                MojoExecutionException.class,
+                mojo::createCollapsedSpec);
         assertTrue("the error must name the unsupported input version: "
-                        + thrown.getCause().getMessage(),
-                thrown.getCause().getMessage().contains("3.2"));
+                        + thrown.getMessage(),
+                thrown.getMessage().contains("3.2"));
     }
 
     public void testCollapsedSpecStillWrittenForOas31InputSpec() throws Exception {
@@ -361,10 +356,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         setVariableValueToObject(mojo, "collapsedSpec", "collapsed-spec");
         setVariableValueToObject(mojo, "output", tempDir.toFile());
 
-        java.lang.reflect.Method createCollapsedSpec =
-                CodeGenMojo.class.getDeclaredMethod("createCollapsedSpec");
-        createCollapsedSpec.setAccessible(true);
-        Path collapsed = (Path) createCollapsedSpec.invoke(mojo);
+        Path collapsed = mojo.createCollapsedSpec();
         assertTrue("the collapsed spec file is written", Files.exists(collapsed));
         assertTrue("a 3.1 input collapses to a 3.1 document",
                 Files.readString(collapsed).contains("openapi: 3.1"));

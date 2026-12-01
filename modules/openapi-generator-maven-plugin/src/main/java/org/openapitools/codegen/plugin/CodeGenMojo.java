@@ -1251,7 +1251,11 @@ public class CodeGenMojo extends AbstractMojo {
         }
     }
 
-    private Path createCollapsedSpec() throws MojoExecutionException {
+    // Package-visible for tests: the plugin's test sources run under
+    // forbiddenapis' jdk-reflection signature, which bans setAccessible,
+    // so the tests call this method directly instead of through
+    // reflection.
+    Path createCollapsedSpec() throws MojoExecutionException {
         // Merge the OpenAPI spec file.
         final var parseOptions = new ParseOptions();
         parseOptions.setResolve(true);
