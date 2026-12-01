@@ -1608,8 +1608,10 @@ public class DefaultGenerator implements Generator {
                         // a restored 3.2 operation declares its wire
                         // method's capitalization: the REST predicates on
                         // CodegenOperation match it exactly rather than
-                        // case-insensitively
-                        codegenOperation.vendorExtensions.put(Oas32Extensions.DECLARED_METHOD_EXT, true);
+                        // case-insensitively. The mark is an internal
+                        // field — a vendor extension could be declared by
+                        // an authored document and would reach templates
+                        codegenOperation.setDeclaredWireMethod(true);
                     }
                     codegenOperation.tags = new ArrayList<>(tags);
                     config.addOperationToGroup(config.sanitizeTag(tag.getName()), resourcePath, operation, codegenOperation, operations);

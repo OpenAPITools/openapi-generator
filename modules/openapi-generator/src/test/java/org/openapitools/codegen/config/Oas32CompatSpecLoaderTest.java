@@ -1550,9 +1550,9 @@ public class Oas32CompatSpecLoaderTest {
     public void unmarkedOperationsKeepCaseInsensitiveRestfulPredicates() {
         // generators rewrite httpMethod's case after generation (Erlang
         // lowercases every operation's): only operations restored from a
-        // 3.2 member — marked x-oas32-declared-method — are classified on
-        // the declared case; everything else matches case-insensitively
-        // as it always did
+        // 3.2 member — marked through the internal declaredWireMethod
+        // field — are classified on the declared case; everything else
+        // matches case-insensitively as it always did
         CodegenOperation op = new CodegenOperation();
         op.httpMethod = "put";
         op.path = "/{id}";
@@ -1564,7 +1564,15 @@ public class Oas32CompatSpecLoaderTest {
         Assert.assertTrue(op.isRestfulUpdate(),
                 "an unmarked lowercase 'put' keeps the restful-update classification");
 
-        op.vendorExtensions.put(Oas32Extensions.DECLARED_METHOD_EXT, true);
+        // an authored extension naming what used to be the marker is a
+        // plain vendor extension: fromOperation passes it through, and
+        // it must not flip the classification to exact-case matching
+        op.vendorExtensions.put("x-oas32-declared-method", true);
+        Assert.assertTrue(op.isBodyAllowed(),
+                "an authored x-oas32-declared-method must not change the classification");
+        Assert.assertTrue(op.isRestfulUpdate());
+
+        op.setDeclaredWireMethod(true);
         Assert.assertFalse(op.isBodyAllowed(),
                 "a marked operation is classified on the declared case only");
         Assert.assertFalse(op.isRestfulUpdate());

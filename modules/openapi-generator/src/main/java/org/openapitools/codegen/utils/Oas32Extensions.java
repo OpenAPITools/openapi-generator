@@ -61,18 +61,6 @@ public final class Oas32Extensions {
      * vendor extensions when the source parameter was {@code in: "querystring"}.
      */
     public static final String QUERYSTRING_PARAMETER_EXT = "x-oas32-querystring";
-    /**
-     * Marker placed on a {@link org.openapitools.codegen.CodegenOperation}'s
-     * vendor extensions when the source operation was restored from a 3.2
-     * member (the {@code query} method or an {@code additionalOperations}
-     * entry). Its wire method name keeps the declared capitalization, and
-     * wire method names are case-sensitive, so the REST-style predicates
-     * on {@link org.openapitools.codegen.CodegenOperation} match it
-     * exactly — unlike unmarked operations, which generators may rewrite
-     * in any case (e.g. Erlang lowercases the method for its own output)
-     * and which therefore keep master's case-insensitive classification.
-     */
-    public static final String DECLARED_METHOD_EXT = "x-oas32-declared-method";
 
     /**
      * The {@link OpenAPI} instances {@link #markCompatDocument} registered,

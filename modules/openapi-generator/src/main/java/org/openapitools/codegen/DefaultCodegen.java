@@ -5566,8 +5566,11 @@ public class DefaultCodegen implements CodegenConfig {
                                 // a restored 3.2 operation declares its wire
                                 // method's capitalization: the REST
                                 // predicates match it exactly rather than
-                                // case-insensitively
-                                co.vendorExtensions.put(Oas32Extensions.DECLARED_METHOD_EXT, true);
+                                // case-insensitively. The mark is an internal
+                                // field — a vendor extension could be
+                                // declared by an authored document and would
+                                // reach templates
+                                co.setDeclaredWireMethod(true);
                             }
                             if (genId) {
                                 co.operationIdOriginal = null;
