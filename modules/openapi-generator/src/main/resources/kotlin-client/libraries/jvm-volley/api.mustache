@@ -48,14 +48,14 @@ import {{packageName}}.infrastructure.CollectionFormats.*
     {{/isDeprecated}}
     {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}suspend fun {{operationId}}({{^allParams}}){{/allParams}}{{#allParams}}{{>queryParams}}{{>pathParams}}{{>headerParams}}{{>bodyParams}}{{>formParams}}{{^-last}}, {{/-last}}{{#-last}}{{#operationAuthMethod}}, opAuthHeaderFactory = () -> map<String, String>{{/operationAuthMethod}}){{/-last}}{{/allParams}}: {{#returnType}}{{{returnType}}}?{{/returnType}}{{^returnType}}Unit{{/returnType}} {
         {{#bodyParam}}
-        val localVariableBody: Any? = {{paramName}}
+        val body: Any? = {{paramName}}
         {{/bodyParam}}
         {{^bodyParam}}
-        val localVariableBody: Any? = null
+        val body: Any? = null
         {{/bodyParam}}
 
-        val localVariableContentTypes : Array<String> = arrayOf({{#consumes}}"{{{mediaType}}}"{{^-last}},{{/-last}}{{/consumes}})
-        val localVariableContentType: String = if (localVariableContentTypes.isNotEmpty()) { localVariableContentTypes.first() } else { "application/json" }
+        val contentTypes : Array<String> = arrayOf({{#consumes}}"{{{mediaType}}}"{{^-last}},{{/-last}}{{/consumes}})
+        val contentType: String = if (contentTypes.isNotEmpty()) { contentTypes.first() } else { "application/json" }
 
         // Do some work or avoid some work based on what we know about the model,
         // before we delegate to a pluggable request factory template
@@ -63,53 +63,53 @@ import {{packageName}}.infrastructure.CollectionFormats.*
         // to make it easy to override with your own.
 
         // create path and map variables
-        val localVariablePath = "{{#lambda.escapeDollar}}{{{path}}}{{/lambda.escapeDollar}}"{{#pathParams}}.replace("{" + "{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}" + "}", {{#isContainer}}{{paramName}}.joinToString(","){{/isContainer}}{{^isContainer}}IRequestFactory.escapeString({{{paramName}}}.toString()){{/isContainer}}){{/pathParams}}
+        val path = "{{{path}}}"{{#pathParams}}.replace("{" + "{{baseName}}" + "}", {{#isContainer}}{{paramName}}.joinToString(","){{/isContainer}}{{^isContainer}}IRequestFactory.escapeString({{{paramName}}}.toString()){{/isContainer}}){{/pathParams}}
 
-        val localVariableFormParams = mapOf<String, String>({{^formParams}}){{/formParams}}{{#formParams}}
-            "{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
+        val formParams = mapOf<String, String>({{^formParams}}){{/formParams}}{{#formParams}}
+            "{{baseName}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
         ){{/-last}}{{/formParams}}
 
 
         // TODO: Cater for allowing empty values
         // TODO, if its apikey auth, then add the header names here and the hardcoded auth key
         // Only support hard coded apikey in query param auth for when we do this first path
-        val localVariableQueryParams = mapOf<String, String>({{^queryParams}}){{/queryParams}}{{#queryParams}}
-                "{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
+        val queryParams = mapOf<String, String>({{^queryParams}}){{/queryParams}}{{#queryParams}}
+                "{{baseName}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
             ){{/-last}}{{/queryParams}}
             .filter { it.value.isNotEmpty() }
 
-        val localVariableHeaderParams: Map<String, String> = mapOf({{^headerParams}}){{/headerParams}}{{#headerParams}}
-            "{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
+        val headerParams: Map<String, String> = mapOf({{^headerParams}}){{/headerParams}}{{#headerParams}}
+            "{{baseName}}" to IRequestFactory.parameterToString({{paramName}}){{^-last}},{{/-last}}{{#-last}}
         ){{/-last}}{{/headerParams}}
 
         return suspendCoroutine { continuation ->
-            val localVariableResponseListener = Response.Listener<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}> { response ->
+            val responseListener = Response.Listener<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}> { response ->
                 continuation.resume(response)
             }
 
-            val localVariableErrorListener = Response.ErrorListener { error ->
+            val errorListener = Response.ErrorListener { error ->
                 continuation.resumeWithException(error)
             }
 
-            val localVariableResponseType = object : TypeToken<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}>() {}.type
+            val responseType = object : TypeToken<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}>() {}.type
 
             // Call the correct request builder based on whether we have a return type or a body.
             // All other switching on types must be done in code inside the builder
-            val localVariableRequest: Request<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}> = this.requestFactory.build(
+            val request: Request<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Unit{{/returnType}}> = requestFactory.build(
                     Request.Method.{{httpMethod}},
-                    "${this.basePath}$localVariablePath",
-                    localVariableBody,
-                    localVariableHeaderParams,
-                    localVariableQueryParams,
-                    localVariableFormParams,
-                    localVariableContentType,
-                    localVariableResponseType,
-                    localVariableResponseListener,
-                    localVariableErrorListener)
+                    "$basePath$path",
+                    body,
+                    headerParams,
+                    queryParams,
+                    formParams,
+                    contentType,
+                    responseType,
+                    responseListener,
+                    errorListener)
 
-            this.postProcessors.forEach { it.invoke(localVariableRequest) }
+            postProcessors.forEach { it.invoke(request) }
 
-            this.requestQueue.value.add(localVariableRequest)
+            requestQueue.value.add(request)
         }
     }
     {{/operation}}

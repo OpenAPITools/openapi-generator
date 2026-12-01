@@ -730,22 +730,12 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private Set<String> getOperationInputModels() {
         Set<String> operationInputModels = new HashSet<>();
         Set<String> visitedModels = new HashSet<>();
-        if (openAPI == null) {
+        if (openAPI == null || openAPI.getPaths() == null) {
             return operationInputModels;
         }
 
-        List<PathItem> pathItems = new ArrayList<>();
-        if (openAPI.getPaths() != null) {
-            pathItems.addAll(openAPI.getPaths().values());
-        }
-        // OpenAPI 3.2: top-level webhooks are PathItems and may reference models
-        if (openAPI.getWebhooks() != null) {
-            pathItems.addAll(openAPI.getWebhooks().values());
-        }
-
-        for (PathItem pathItem : pathItems) {
+        for (PathItem pathItem : openAPI.getPaths().values()) {
             collectOperationInputModels(pathItem.getParameters(), operationInputModels, visitedModels);
-            // readOperations() covers `query` and OpenAPI 3.2 additionalOperations
             for (Operation operation : pathItem.readOperations()) {
                 collectOperationInputModels(operation.getParameters(), operationInputModels, visitedModels);
                 RequestBody requestBody = ModelUtils.getReferencedRequestBody(openAPI, operation.getRequestBody());

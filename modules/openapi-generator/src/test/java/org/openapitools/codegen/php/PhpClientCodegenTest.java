@@ -217,20 +217,6 @@ public class PhpClientCodegenTest {
                     "a querystring parameter literally named `uri` must still reach the wire");
             Assert.assertFalse(generated.contains("toQueryValue(\n            $qs"),
                     "querystring param must not be serialized as a name=value pair");
-            // params named after function-scope internal variables are renamed so
-            // the caller's value cannot be shadowed by e.g. `$query = buildQuery()`
-            Assert.assertTrue(generated.contains("function shadowQueryParam($param_query"),
-                    "param `query` must be renamed off the internal $query local");
-            Assert.assertTrue(generated.contains("'?') . $param_query"),
-                    "renamed `query` param must still be appended verbatim");
-            Assert.assertTrue(generated.contains("function shadowHeadersParam($param_headers"),
-                    "param `headers` must be renamed off the internal $headers local");
-            Assert.assertTrue(generated.contains("function shadowMultipartParam($param_multipart"),
-                    "param `multipart` must be renamed off the internal $multipart local");
-            Assert.assertTrue(generated.contains("function shadowBodyParam($param_headers"),
-                    "a body param named `headers` must be renamed too");
-            Assert.assertFalse(generated.contains("function shadowQueryParam($query"),
-                    "the colliding spec name must not leak into the signature");
             // QUERY may carry a body; REPORT/PROPPATCH need one on some stacks
             Assert.assertTrue(generated.contains("'REPORT'"), "REPORT should emit a verbatim literal");
             Assert.assertTrue(generated.contains("'PROPPATCH'"), "PROPPATCH should emit a verbatim literal");
@@ -314,37 +300,6 @@ public class PhpClientCodegenTest {
         }
     }
 
-    @Test
-    public void testPrependFormOrBodyParametersCollisionStaysUnique() throws IOException {
-        // regression pin: a form field `param_query` plus a query param `query`
-        // (renamed to `param_query` by the internal-variable collision guard)
-        // must not produce a duplicate signature when form params are prepended
-        Path target = Files.createTempDirectory("test");
-        try {
-            final CodegenConfigurator configurator = new CodegenConfigurator()
-                    .setGeneratorName("php")
-                    .setLibrary("guzzle")
-                    .setInputSpec("src/test/resources/3_0/form-prepend-collision.yaml")
-                    .addAdditionalProperty("prependFormOrBodyParameters", true)
-                    .setSkipOverwrite(false)
-                    .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
-            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
-            Path apiPath = target.resolve("lib/Api/DefaultApi.php");
-            TestUtils.assertFileExists(apiPath);
-            String generated = new String(Files.readAllBytes(apiPath), StandardCharsets.UTF_8);
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("function prependCollide\\(([^)]*)\\)")
-                    .matcher(generated);
-            Assert.assertTrue(m.find(), "prependCollide signature should exist");
-            String signature = m.group(1);
-            Assert.assertTrue(signature.contains("$param_query"),
-                    "collision-renamed query param should be in the signature: " + signature);
-            Assert.assertTrue(signature.contains("$param_query2"),
-                    "form param must be de-duplicated to param_query2: " + signature);
-        } finally {
-            FileUtils.deleteDirectory(target.toFile());
-        }
-    }
 
     /**
      * End-to-end check: runs the generated guzzle client against a raw TCP

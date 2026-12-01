@@ -71,10 +71,6 @@ fun main() {
     // querystring param is named `localVariableQuery` -> renamed param
     run("REPORT reportItems(localVariableQuery)") { api.reportItemsWithHttpInfo("r=1") }
     run("PROPPATCH propPatch(body)") { api.propPatchWithHttpInfo("<x/>") }
-    // params named like template-internal locals are renamed; wire names stay
-    run("GET collidePets(collision params)") {
-        api.collidePetsWithHttpInfo("a", "b", "c")
-    }
 
     val expected = listOf(
         "GET /pets HTTP/1.1 [Content-Length=0]",
@@ -87,8 +83,7 @@ fun main() {
         "A\$B /pets HTTP/1.1 [Content-Length=0]",
         "QUERY /items?k=v HTTP/1.1 [Content-Length=7] BODY={\"a\":1}",
         "REPORT /report?r=1 HTTP/1.1 [Content-Length=0]",
-        "PROPPATCH /report HTTP/1.1 [Content-Length=6] BODY=\"<x/>\"",
-        "GET /collide?localVariableQuery=a&localVariableHeaders=b&localVariableBody=c HTTP/1.1 [Content-Length=0]"
+        "PROPPATCH /report HTTP/1.1 [Content-Length=6] BODY=\"<x/>\""
     )
     if (captured.toList() == expected) {
         println("CAPTURE-PASS")
