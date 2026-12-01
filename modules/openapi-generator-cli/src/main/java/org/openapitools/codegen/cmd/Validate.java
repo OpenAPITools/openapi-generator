@@ -19,13 +19,13 @@ package org.openapitools.codegen.cmd;
 
 import io.airlift.airline.Command;
 import io.airlift.airline.Option;
-import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import org.apache.commons.text.WordUtils;
 import org.openapitools.codegen.auth.AuthParser;
+import org.openapitools.codegen.config.SpecLoader;
 import org.openapitools.codegen.validation.ValidationResult;
 import org.openapitools.codegen.validations.oas.OpenApiEvaluator;
 import org.openapitools.codegen.validations.oas.RuleConfiguration;
@@ -58,7 +58,11 @@ public class Validate extends OpenApiGeneratorCommand {
         ParseOptions options = new ParseOptions();
         options.setResolve(true);
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
-        SwaggerParseResult result = new OpenAPIParser().readLocation(spec, authorizationValues, options);
+        // the same loader generate uses (CodegenConfigurator): an OpenAPI
+        // 3.2 document validates through the compatibility read instead of
+        // failing the released parser's version check
+        SwaggerParseResult result = SpecLoader.forInputSpec(spec)
+                .load(spec, authorizationValues, options);
         List<String> messageList = result.getMessages();
         Set<String> errors = new HashSet<>(messageList);
         Set<String> warnings = new HashSet<>();
