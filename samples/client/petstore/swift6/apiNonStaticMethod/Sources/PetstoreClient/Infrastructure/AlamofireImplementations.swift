@@ -240,28 +240,66 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        for contentItem in items {
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        var parameters: [String: String] = [:]
+
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            let filename = contentItem
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-            guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
-                return nil
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                value = String(value.dropFirst().dropLast())
+                    .replacingOccurrences(of: "\\\"", with: "\"")
+                    .replacingOccurrences(of: "\\\\", with: "\\")
             }
-            return lastPathComponent
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return nil
+        var filename = parameters["filename"]
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filename = decodedValue
+            }
+        }
+
+        guard let filename = filename else {
+            return nil
+        }
+
+        let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+        guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
+            return nil
+        }
+        return lastPathComponent
 
     }
 
