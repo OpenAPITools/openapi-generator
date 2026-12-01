@@ -12,7 +12,7 @@ on:
 
 jobs:
   build:
-    name: Build
+    name: 'Build: JDK ${{ matrix.java }} (Gradle ${{ matrix.gradle }})'
     runs-on: windows-latest
     strategy:
       matrix:

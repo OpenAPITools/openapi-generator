@@ -12,7 +12,7 @@ on:
 
 jobs:
   build:
-    name: 'Build: JDK ${{ matrix.java }} (${{ matrix.os }})'
+    name: 'Build: JDK ${{ matrix.java }} (${{ matrix.os }}) (Gradle ${{ matrix.gradle }})'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
