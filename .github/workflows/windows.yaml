@@ -48,6 +48,7 @@ jobs:
         run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet install
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+          MAVEN_OPTS: ${{ matrix.java == 25 && '--enable-native-access=ALL-UNNAMED' || '' }}
       - name: Test Template Retrieval
         run: |
           cd modules/openapi-generator-cli/target

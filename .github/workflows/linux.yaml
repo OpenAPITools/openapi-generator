@@ -61,6 +61,7 @@ jobs:
         run: ./mvnw clean -nsu -B --quiet -Dorg.slf4j.simpleLogger.defaultLogLevel=error --no-transfer-progress install --file pom.xml
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+          MAVEN_OPTS: ${{ matrix.java == 25 && '--enable-native-access=ALL-UNNAMED' || '' }}
 
       - name: Upload Maven build artifact
         uses: actions/upload-artifact@v7
