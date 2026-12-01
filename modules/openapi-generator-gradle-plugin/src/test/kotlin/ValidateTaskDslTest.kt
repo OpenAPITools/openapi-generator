@@ -25,7 +25,7 @@ class ValidateTaskDslTest : TestBase() {
     @DataProvider(name = "gradle_version_only_provider")
     fun gradleVersionOnlyProvider(): Array<Array<String?>> = arrayOf(
         arrayOf(null), // uses the version of Gradle used to build the plugin itself
-        arrayOf("8.14.4")
+        arrayOf("9.1.0")
     )
 
     private fun getGradleRunner(gradleVersion: String?): GradleRunner {
