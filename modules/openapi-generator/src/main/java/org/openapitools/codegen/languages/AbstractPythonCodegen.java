@@ -421,6 +421,10 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
     }
 
     private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation) {
+        return toExampleValueRecursive(schema, includedSchemas, indentation, null);
+    }
+
+    private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation, String referencedSchemaName) {
         boolean cycleFound = includedSchemas.stream().filter(s -> schema.equals(s)).count() > 1;
         if (cycleFound) {
             return "";
@@ -481,7 +485,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                     if (StringUtils.isNotBlank(schema.getTitle()) && !"null".equals(schema.getTitle())) {
                         includedSchemas.add(schema);
                     }
-                    return toExampleValueRecursive(refSchema, includedSchemas, indentation);
+                    // The component key identifies the generated model; its title is descriptive metadata.
+                    return toExampleValueRecursive(refSchema, includedSchemas, indentation, ref);
                 }
             } else {
                 LOGGER.warn("allDefinitions not defined in toExampleValue!\n");
@@ -581,7 +586,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 toExclude = schema.getDiscriminator().getPropertyName();
             }
 
-            example = packageName + ".models." + toModelFilename(schema.getTitle()) + "." + toModelName(schema.getTitle()) + "(";
+            String modelName = StringUtils.isNotBlank(referencedSchemaName) ? referencedSchemaName : schema.getTitle();
+            example = packageName + ".models." + toModelFilename(modelName) + "." + toModelName(modelName) + "(";
 
             // if required only:
             // List<String> reqs = schema.getRequired();
@@ -1585,10 +1591,25 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 }
             }
 
-            vendorExtensions.put(X_REGEX, regex.replace("\"", "\\\""));
-            vendorExtensions.put(X_PATTERN, pattern.replace("\"", "\\\""));
+            vendorExtensions.put(X_REGEX, escapeUnescapedDoubleQuotes(regex));
+            vendorExtensions.put(X_PATTERN, escapeUnescapedDoubleQuotes(pattern));
             vendorExtensions.put(X_MODIFIERS, modifiers);
         }
+    }
+
+    private static String escapeUnescapedDoubleQuotes(String value) {
+        StringBuilder escaped = new StringBuilder(value.length());
+        int backslashes = 0;
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            // A quote after an odd number of backslashes is already escaped in a raw Python string.
+            if (current == '"' && backslashes % 2 == 0) {
+                escaped.append('\\');
+            }
+            escaped.append(current);
+            backslashes = current == '\\' ? backslashes + 1 : 0;
+        }
+        return escaped.toString();
     }
 
     @Override
