@@ -1447,6 +1447,69 @@ public class Oas32CompatSpecLoaderTest {
     }
 
     @Test
+    public void caseVariantMethodsAreNotClassifiedByRestfulPredicates() throws Exception {
+        // a lowercase "get"/"post"/"put"/"delete" is a distinct wire
+        // method: the verb-derived classifications must match the exact
+        // wire name, not a case-insensitive form of it
+        String pathParam =
+                "      parameters:\n"
+                + "      - {name: petId, in: path, required: true, schema: {type: string}}\n";
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /{petId}:\n"
+                + "    get:\n"
+                + "      operationId: standardGet\n"
+                + pathParam
+                + "      responses: {'200': {description: ok}}\n"
+                + "    additionalOperations:\n"
+                + "      get:\n"
+                + "        operationId: lowerGet\n"
+                + "        parameters:\n"
+                + "        - {name: petId, in: path, required: true, schema: {type: string}}\n"
+                + "        responses: {'200': {description: ok}}\n"
+                + "      post:\n"
+                + "        operationId: lowerPost\n"
+                + "        parameters:\n"
+                + "        - {name: petId, in: path, required: true, schema: {type: string}}\n"
+                + "        responses: {'200': {description: ok}}\n"
+                + "      put:\n"
+                + "        operationId: lowerPut\n"
+                + "        parameters:\n"
+                + "        - {name: petId, in: path, required: true, schema: {type: string}}\n"
+                + "        responses: {'200': {description: ok}}\n"
+                + "      delete:\n"
+                + "        operationId: lowerDelete\n"
+                + "        parameters:\n"
+                + "        - {name: petId, in: path, required: true, schema: {type: string}}\n"
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+        CodegenOperation standard = findOperation(ops, "/{petId}", "GET");
+        Assert.assertTrue(standard.isRestfulShow(),
+                "the fixed GET on a member path is a RESTful show");
+
+        CodegenOperation lowerGet = findOperation(ops, "/{petId}", "get");
+        Assert.assertFalse(lowerGet.isRestfulShow(),
+                "\"get\" is a distinct wire method, not the fixed GET");
+        Assert.assertFalse(lowerGet.isRestful(),
+                "no RESTful classification applies to a case-variant method");
+
+        CodegenOperation lowerPost = findOperation(ops, "/{petId}", "post");
+        Assert.assertFalse(lowerPost.isBodyAllowed(),
+                "\"post\" is a distinct wire method: body-allowed stays false");
+
+        CodegenOperation lowerPut = findOperation(ops, "/{petId}", "put");
+        Assert.assertFalse(lowerPut.isBodyAllowed());
+        Assert.assertFalse(lowerPut.isRestfulUpdate());
+
+        CodegenOperation lowerDelete = findOperation(ops, "/{petId}", "delete");
+        Assert.assertFalse(lowerDelete.isRestfulDestroy());
+    }
+
+    @Test
     public void convertedOperationsAreCachedBackIntoTheExtensionMap() {
         // an ungrafted extension value (the loosely-typed map the extension
         // deserializer produced) is converted once and stored back: later
