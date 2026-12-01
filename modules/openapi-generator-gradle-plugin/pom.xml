@@ -17,8 +17,8 @@
 
     <properties>
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
-        <gradleVersion>9.1.0</gradleVersion>
-        <gradle-tooling.version>9.1.0</gradle-tooling.version>
+        <gradleVersion>9.9.3</gradleVersion>
+        <gradle-tooling.version>9.9.3</gradle-tooling.version>
     </properties>
 
     <pluginRepositories>
