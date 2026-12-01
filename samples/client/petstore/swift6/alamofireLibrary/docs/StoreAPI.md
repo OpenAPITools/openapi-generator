@@ -12,7 +12,7 @@ Method | HTTP request | Description
 
 # **deleteOrder**
 ```swift
-    open class func deleteOrder(orderId: String, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func deleteOrder(orderId: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Delete purchase order by ID
@@ -27,14 +27,10 @@ import PetstoreClient
 let orderId = "orderId_example" // String | ID of the order that needs to be deleted
 
 // Delete purchase order by ID
-StoreAPI.deleteOrder(orderId: orderId) { (response, error) in
-    guard error == nil else {
+StoreAPI.deleteOrder(orderId: orderId) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -62,7 +58,7 @@ No authorization required
 
 # **getInventory**
 ```swift
-    open class func getInventory(completion: @escaping (_ data: [String: Int]?, _ error: Error?) -> Void)
+    open class func getInventory(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: [String: Int]?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Returns pet inventories by status
@@ -76,15 +72,13 @@ import PetstoreClient
 
 
 // Returns pet inventories by status
-StoreAPI.getInventory() { (response, error) in
-    guard error == nil else {
+StoreAPI.getInventory() { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 
@@ -108,7 +102,7 @@ This endpoint does not need any parameter.
 
 # **getOrderById**
 ```swift
-    open class func getOrderById(orderId: Int64, completion: @escaping (_ data: Order?, _ error: Error?) -> Void)
+    open class func getOrderById(orderId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Order?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Find purchase order by ID
@@ -123,15 +117,13 @@ import PetstoreClient
 let orderId = 987 // Int64 | ID of pet that needs to be fetched
 
 // Find purchase order by ID
-StoreAPI.getOrderById(orderId: orderId) { (response, error) in
-    guard error == nil else {
+StoreAPI.getOrderById(orderId: orderId) { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 
@@ -158,7 +150,7 @@ No authorization required
 
 # **placeOrder**
 ```swift
-    open class func placeOrder(body: Order, completion: @escaping (_ data: Order?, _ error: Error?) -> Void)
+    open class func placeOrder(body: Order, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Order?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Place an order for a pet
@@ -171,15 +163,13 @@ import PetstoreClient
 let body = Order(id: 123, petId: 123, quantity: 123, shipDate: Date(), status: "status_example", complete: false) // Order | order placed for purchasing the pet
 
 // Place an order for a pet
-StoreAPI.placeOrder(body: body) { (response, error) in
-    guard error == nil else {
+StoreAPI.placeOrder(body: body) { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 
