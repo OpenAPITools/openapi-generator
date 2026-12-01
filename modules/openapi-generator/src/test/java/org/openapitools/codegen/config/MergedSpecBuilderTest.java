@@ -669,6 +669,7 @@ public class MergedSpecBuilderTest {
                         + "    query: {operationId: queryPets, responses: {'200': {description: ok}}}\n"
                         + "    additionalOperations:\n"
                         + "      get: {operationId: fetchPets, responses: {'200': {description: ok}}}\n");
+        spec.toFile().deleteOnExit();
 
         String mergedSpec = new MergedSpecBuilder(
                 Collections.singletonList(spec.toAbsolutePath().toString()),
