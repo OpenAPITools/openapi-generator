@@ -38,13 +38,23 @@ import java.util.Set;
  */
 public final class Oas32Extensions {
 
-    /** Root extension keeping the document's original {@code openapi} value. */
+    /**
+     * Root extension keeping the document's original {@code openapi}
+     * value. Written by the loader only — an authored extension of the
+     * same name is moved aside to {@code x-oas32-authored-openapi}, so a
+     * present value is always the loader's record.
+     */
     public static final String OPENAPI_VERSION_EXT = "x-oas32-openapi";
     /** Path-item extension holding the 3.2 {@code query} operation. */
     public static final String QUERY_OPERATION_EXT = "x-oas32-query";
     /** Path-item extension holding the 3.2 {@code additionalOperations} map. */
     public static final String ADDITIONAL_OPERATIONS_EXT = "x-oas32-additionalOperations";
-    /** Parameter extension keeping the original {@code in} value. */
+    /**
+     * Parameter extension keeping the original {@code in} value. Written
+     * by the loader only — an authored extension of the same name is
+     * moved aside to {@code x-oas32-authored-in}, so a present value is
+     * always the loader's mark.
+     */
     public static final String PARAMETER_IN_EXT = "x-oas32-in";
     /**
      * Marker placed on a {@link org.openapitools.codegen.CodegenParameter}'s

@@ -342,6 +342,10 @@ class Oas32CompatSpecLoader implements SpecLoader {
     static void rewriteForCompatibility(JsonNode document) {
         ObjectNode root = (ObjectNode) document;
         // isOas32Document() guarantees the openapi field is a value node.
+        // x-oas32-openapi records the original version: an authored
+        // extension of the same name moves aside so it is neither
+        // overwritten nor read as the record
+        stashAuthoredExtension(root, "openapi");
         root.put(EXT_PREFIX + "openapi", root.get("openapi").asText());
         root.put("openapi", COMPAT_VERSION);
         moveKey(root, "$self");
@@ -405,6 +409,29 @@ class Oas32CompatSpecLoader implements SpecLoader {
     }
 
     /**
+     * Moves an authored {@code x-oas32-<key>} extension aside so the slot
+     * reads only what this loader writes there — the marks the rewrite
+     * stamps on value-rewritten members ({@code x-oas32-in},
+     * {@code x-oas32-style}, {@code x-oas32-openapi}). Left in place an
+     * authored extension would either overwrite the mark or be mistaken
+     * for it (a user-written {@code x-oas32-in: "querystring"} would make
+     * {@code Oas32Extensions#isQueryStringParam} treat an ordinary
+     * {@code in: "query"} parameter as querystring). The authored value is
+     * kept under the first free {@code x-oas32-authored-<key>} slot, the
+     * same convention {@link #moveKey} uses for moved members.
+     */
+    private static void stashAuthoredExtension(ObjectNode object, String key) {
+        String extKey = EXT_PREFIX + key;
+        if (!object.has(extKey)) {
+            return;
+        }
+        String slot = firstFreeAuthoredSlot(object, key);
+        object.set(slot, object.remove(extKey));
+        LOGGER.warn("authored extension {} moved aside to {}: the slot is "
+                + "reserved for the loader's record of {}", extKey, slot, key);
+    }
+
+    /**
      * The first free {@code x-oas32-authored-<key>} slot on {@code object}:
      * {@code x-oas32-authored-<key>} itself when free, otherwise the
      * {@code authored-} prefix is chained until a free name is found, so an
@@ -431,11 +458,14 @@ class Oas32CompatSpecLoader implements SpecLoader {
 
     /**
      * Records the {@code x-oas32-*} members a document authored in the
-     * slots {@link #rewriteForCompatibility} fills with moved members —
-     * keyed by the object holding them, matched by identity so it must run
-     * on the tree before the rewrite mutates it. {@link #absolutizeRefs}
-     * descends into an {@link #STRUCTURAL_EXTENSIONS} member only when
-     * this map does not prove it authored.
+     * slots {@link #rewriteForCompatibility} fills with moved members and
+     * marks — keyed by the object holding them, matched by identity so it
+     * must run on the tree before the rewrite mutates it. {@link
+     * #absolutizeRefs} descends into an {@link #STRUCTURAL_EXTENSIONS}
+     * member only when this map does not prove it authored. Authored
+     * {@code x-oas32-authored-*} names are recorded too: they let the
+     * descent check tell a stash the rewrite created (a name absent from
+     * this map) from an authored extension at the same name.
      */
     static Map<JsonNode, Set<String>> authoredStructuralExtensions(ObjectNode root) {
         Map<JsonNode, Set<String>> authored = new IdentityHashMap<>();
@@ -450,7 +480,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
             Iterator<String> names = object.fieldNames();
             while (names.hasNext()) {
                 String name = names.next();
-                if (STRUCTURAL_EXTENSIONS.contains(name)) {
+                if (name.startsWith(EXT_PREFIX)) {
                     authored.computeIfAbsent(object, k -> new HashSet<>()).add(name);
                 }
             }
@@ -581,6 +611,11 @@ class Oas32CompatSpecLoader implements SpecLoader {
             return;
         }
         ObjectNode parameter = (ObjectNode) node;
+        // the x-oas32-in / x-oas32-style marks below are loader-only
+        // records: an authored extension of the same name moves aside so
+        // it is neither overwritten nor read as the mark
+        stashAuthoredExtension(parameter, "in");
+        stashAuthoredExtension(parameter, "style");
         JsonNode in = parameter.get("in");
         if (in != null && in.isValueNode() && "querystring".equals(in.asText())) {
             parameter.put("in", "query");
@@ -1445,9 +1480,14 @@ class Oas32CompatSpecLoader implements SpecLoader {
          * Whether {@code key} on {@code node} is a structural extension the
          * loader created, as opposed to one the document authored. The
          * pre-rewrite record says the document authored it; that stays true
-         * after the rewrite unless {@code moveKey} pushed the authored
-         * value aside to {@code x-oas32-authored-<key>}, in which case the
-         * {@code x-oas32-<key>} now present is the moved member.
+         * after the rewrite unless the rewrite moved the authored value
+         * aside to an {@code x-oas32-authored-…-<member>} slot — a name the
+         * document did not author. Consulting only the first
+         * {@code x-oas32-authored-<member>} slot mistakes an extension the
+         * document authored at that name for the loader's stash: an
+         * authored {@code x-oas32-<member>} that survived (its member was
+         * never declared) then looks loader-created and its refs get
+         * rewritten. The whole chain is consulted instead.
          */
         private boolean isLoaderCreated(ObjectNode node, String key) {
             if (authoredStructural == null) {
@@ -1457,8 +1497,23 @@ class Oas32CompatSpecLoader implements SpecLoader {
             if (authored == null || !authored.contains(key)) {
                 return true;
             }
-            return node.has(EXT_PREFIX + "authored-"
-                    + key.substring(EXT_PREFIX.length()));
+            String member = key.substring(EXT_PREFIX.length());
+            Iterator<String> names = node.fieldNames();
+            while (names.hasNext()) {
+                String name = names.next();
+                if (!name.startsWith(EXT_PREFIX + "authored-")
+                        || authored.contains(name)) {
+                    continue;
+                }
+                String rest = name.substring(EXT_PREFIX.length());
+                while (rest.startsWith("authored-")) {
+                    rest = rest.substring("authored-".length());
+                }
+                if (rest.equals(member)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void walk(JsonNode node, boolean insideLink,

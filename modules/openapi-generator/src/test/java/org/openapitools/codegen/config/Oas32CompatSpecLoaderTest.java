@@ -1807,6 +1807,157 @@ public class Oas32CompatSpecLoaderTest {
                 "the loader-moved member's refs are absolutized");
     }
 
+    @Test
+    public void authoredParameterMarksAreKeptAside() {
+        // authored x-oas32-in / x-oas32-style extensions are user data:
+        // the loader's marks keep the original member values beside them,
+        // while the authored values move to authored- slots instead of
+        // being overwritten
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode param = doc.putObject("paths").putObject("/t").putObject("get")
+                .putArray("parameters").addObject();
+        param.put("name", "q").put("in", "querystring")
+                .put("x-oas32-in", "memo")
+                .put("style", "cookie")
+                .put("x-oas32-style", "memo");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertEquals(param.get("in").asText(), "query");
+        Assert.assertEquals(param.get("x-oas32-in").asText(), "querystring",
+                "the mark keeps the original in value");
+        Assert.assertEquals(param.get("x-oas32-authored-in").asText(), "memo",
+                "the authored extension moved aside, not overwritten");
+        Assert.assertEquals(param.get("style").asText(), "form");
+        Assert.assertEquals(param.get("x-oas32-style").asText(), "cookie");
+        Assert.assertEquals(param.get("x-oas32-authored-style").asText(), "memo");
+    }
+
+    @Test
+    public void authoredMarkOnUnrewrittenParameterMovesAside() {
+        // a normal parameter's authored x-oas32-in must still move aside:
+        // left in place its content would be read as the loader's mark —
+        // an authored "querystring" would make a plain query parameter
+        // look querystring to Oas32Extensions.isQueryStringParam
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode param = doc.putObject("paths").putObject("/t").putObject("get")
+                .putArray("parameters").addObject();
+        param.put("name", "q").put("in", "query")
+                .put("x-oas32-in", "querystring");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertFalse(param.has("x-oas32-in"),
+                "the authored extension must not stay at the mark slot");
+        Assert.assertEquals(param.get("x-oas32-authored-in").asText(), "querystring",
+                "the authored value is preserved under the authored- name");
+        Assert.assertEquals(param.get("in").asText(), "query");
+    }
+
+    @Test
+    public void authoredMarkChainKeepsEveryValue() {
+        // x-oas32-in and x-oas32-authored-in both authored on a querystring
+        // parameter: the mark, the authored extension and the authored
+        // authored- extension each land in a distinct slot
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode param = doc.putObject("paths").putObject("/t").putObject("get")
+                .putArray("parameters").addObject();
+        param.put("name", "q").put("in", "querystring")
+                .put("x-oas32-in", "memo")
+                .put("x-oas32-authored-in", "note");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertEquals(param.get("x-oas32-in").asText(), "querystring",
+                "the mark keeps the original in value");
+        Assert.assertEquals(param.get("x-oas32-authored-authored-in").asText(), "memo",
+                "the authored extension chains past the occupied authored- slot");
+        Assert.assertEquals(param.get("x-oas32-authored-in").asText(), "note",
+                "the authored authored- extension keeps its slot");
+    }
+
+    @Test
+    public void authoredOpenapiExtensionIsKeptAside() {
+        // the root x-oas32-openapi record is loader-only: an authored
+        // extension of the same name moves aside instead of being
+        // overwritten by the version record
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        doc.put("x-oas32-openapi", "note");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertEquals(doc.get("x-oas32-openapi").asText(), "3.2.0",
+                "the record keeps the original openapi version");
+        Assert.assertEquals(doc.get("x-oas32-authored-openapi").asText(), "note",
+                "the authored extension moved aside, not overwritten");
+        Assert.assertEquals(doc.get("openapi").asText(), "3.1.0");
+    }
+
+    @Test
+    public void authoredStructuralExtensionChainStaysOpaque() {
+        // authored x-oas32-itemSchema beside an authored
+        // x-oas32-authored-itemSchema, with no itemSchema member: nothing
+        // was moved, so the authored extension is still authored content —
+        // the authored- name must not be mistaken for the loader's stash
+        URI base = URI.create("file:///specs/api.yaml");
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode pathItem = doc.putObject("paths").putObject("/t");
+        pathItem.putObject("x-oas32-itemSchema").put("$ref", "./schemas/Authored.yaml");
+        pathItem.putObject("x-oas32-authored-itemSchema").put("$ref", "./schemas/Also.yaml");
+
+        Map<JsonNode, java.util.Set<String>> authored =
+                Oas32CompatSpecLoader.authoredStructuralExtensions(doc);
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+        Oas32CompatSpecLoader.absolutizeRefs(doc, base, authored);
+
+        Assert.assertEquals(
+                doc.at("/paths/~1t/x-oas32-itemSchema/$ref").asText(),
+                "./schemas/Authored.yaml",
+                "the surviving authored member stays opaque");
+        Assert.assertEquals(
+                doc.at("/paths/~1t/x-oas32-authored-itemSchema/$ref").asText(),
+                "./schemas/Also.yaml",
+                "the authored authored- extension stays opaque too");
+    }
+
+    @Test
+    public void movedMemberBesideAuthoredChainIsStillAbsolutized() {
+        // an itemSchema member beside authored x-oas32-itemSchema and
+        // x-oas32-authored-itemSchema: the authored extension chains to
+        // x-oas32-authored-authored-itemSchema, the moved member keeps the
+        // x-oas32-itemSchema slot and its refs are still absolutized
+        URI base = URI.create("file:///specs/api.yaml");
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode mediaType = doc.putObject("paths").putObject("/t")
+                .putObject("get").putObject("responses").putObject("200")
+                .putObject("content").putObject("application/x-seq");
+        mediaType.putObject("itemSchema").put("$ref", "./schemas/Real.yaml");
+        mediaType.putObject("x-oas32-itemSchema").put("$ref", "./schemas/Authored.yaml");
+        mediaType.putObject("x-oas32-authored-itemSchema").put("$ref", "./schemas/Also.yaml");
+
+        Map<JsonNode, java.util.Set<String>> authored =
+                Oas32CompatSpecLoader.authoredStructuralExtensions(doc);
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+        Oas32CompatSpecLoader.absolutizeRefs(doc, base, authored);
+
+        String prefix = "/paths/~1t/get/responses/200/content/application~1x-seq";
+        Assert.assertEquals(doc.at(prefix + "/x-oas32-itemSchema/$ref").asText(),
+                "/specs/schemas/Real.yaml",
+                "the moved member's refs are absolutized");
+        Assert.assertEquals(doc.at(prefix + "/x-oas32-authored-authored-itemSchema/$ref").asText(),
+                "./schemas/Authored.yaml",
+                "the stashed authored value stays opaque");
+        Assert.assertEquals(doc.at(prefix + "/x-oas32-authored-itemSchema/$ref").asText(),
+                "./schemas/Also.yaml",
+                "the authored authored- extension stays opaque too");
+    }
+
     private Map<String, List<CodegenOperation>> processPaths(OpenAPI openAPI) throws Exception {
         ClientOptInput opts = new ClientOptInput();
         opts.openAPI(openAPI);
