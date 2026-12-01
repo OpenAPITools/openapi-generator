@@ -5,11 +5,13 @@ import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.openapitools.codegen.utils.SpecUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The {@link SpecLoader} used for every input: delegates to
@@ -41,8 +43,29 @@ class DefaultSpecLoader implements SpecLoader {
                                    ParseOptions options) {
         SwaggerParseResult result =
                 new OpenAPIParser().readLocation(inputSpec, authorizationValues, options);
-        if (result.getOpenAPI() != null
-                || !hasUnexpectedVersionMessage(result.getMessages())) {
+        if (result.getOpenAPI() != null) {
+            // A document written in compat shape — merged or collapsed
+            // output keeps the restored 3.2 members under x-oas32-*
+            // extensions plus the loader's x-oas32-openapi version record —
+            // parses as a plain 3.1 document. Marking the instance restores
+            // the compatibility accessors for it, so a re-read returns the
+            // same members the original 3.2 read did instead of dropping
+            // them as opaque extension values. The record only counts when
+            // it holds a 3.2 version string: an authored extension of the
+            // same name (e.g. x-oas32-openapi: memo) stays an ordinary
+            // extension and its document passes through untouched.
+            Map<String, Object> extensions = result.getOpenAPI().getExtensions();
+            if (extensions != null) {
+                Object versionRecord = extensions.get(Oas32Extensions.OPENAPI_VERSION_EXT);
+                if (versionRecord instanceof String
+                        && ("3.2".equals(versionRecord)
+                                || ((String) versionRecord).startsWith("3.2."))) {
+                    Oas32Extensions.markCompatDocument(result.getOpenAPI());
+                }
+            }
+            return result;
+        }
+        if (!hasUnexpectedVersionMessage(result.getMessages())) {
             return result;
         }
         JsonNode rawDocument;

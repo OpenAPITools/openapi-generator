@@ -653,6 +653,54 @@ public class MergedSpecBuilderTest {
                 "x-path-ext path-level extension from incoming spec must be merged");
     }
 
+    @Test
+    public void shouldRoundTripRestoredOas32OperationsThroughDeepMerge() throws IOException {
+        File inputDir = Files.createTempDirectory("deep-oas32-in").toFile().getCanonicalFile();
+        inputDir.deleteOnExit();
+        File outputDir = Files.createTempDirectory("deep-oas32-out").toFile().getCanonicalFile();
+        outputDir.deleteOnExit();
+        java.nio.file.Path spec = inputDir.toPath().resolve("oas32.yaml");
+        Files.writeString(spec,
+                "openapi: 3.2.0\n"
+                        + "info: {title: t, version: '1.0'}\n"
+                        + "paths:\n"
+                        + "  /pets:\n"
+                        + "    get: {operationId: listPets, responses: {'200': {description: ok}}}\n"
+                        + "    query: {operationId: queryPets, responses: {'200': {description: ok}}}\n"
+                        + "    additionalOperations:\n"
+                        + "      get: {operationId: fetchPets, responses: {'200': {description: ok}}}\n");
+
+        String mergedSpec = new MergedSpecBuilder(
+                Collections.singletonList(spec.toAbsolutePath().toString()),
+                outputDir.getAbsolutePath(), "_merged"
+        ).withMergeMode(MergedSpecBuilder.MergeMode.DEEP).buildMergedSpec();
+        // the DEEP output is a compat-shaped 3.1 document: the restored 3.2
+        // members stay under x-oas32-* extensions with the original version
+        // recorded in x-oas32-openapi
+        String mergedContent = new String(Files.readAllBytes(Paths.get(mergedSpec)),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(mergedContent.contains("x-oas32-openapi"),
+                "merged file must keep the loader's version record");
+        assertTrue(mergedContent.contains("x-oas32-query"),
+                "merged file must keep the restored query operation under its extension");
+
+        // reading the merged file back must restore the 3.2 operations; a
+        // plain parse would leave them as opaque x-oas32-* extension values
+        // and they would drop out of generation
+        OpenAPI reread = SpecLoader.forInputSpec(mergedSpec)
+                .load(mergedSpec, null, new ParseOptions()).getOpenAPI();
+        assertNotNull(reread, "merged spec must parse");
+        PathItem pets = reread.getPaths().get("/pets");
+        assertNotNull(pets, "/pets must be present");
+        Map<String, io.swagger.v3.oas.models.Operation> ops =
+                org.openapitools.codegen.utils.Oas32Extensions.allOperations(reread, pets);
+        assertNotNull(ops.get("GET"), "fixed GET operation must be present");
+        assertNotNull(ops.get("QUERY"), "restored QUERY operation must survive the round trip");
+        assertEquals(ops.get("QUERY").getOperationId(), "queryPets");
+        assertNotNull(ops.get("get"), "restored lowercase additionalOperations entry must survive");
+        assertEquals(ops.get("get").getOperationId(), "fetchPets");
+    }
+
     // ========================================================================
     // Explicit file list constructor tests
     // ========================================================================
