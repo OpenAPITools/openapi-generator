@@ -446,6 +446,27 @@ public class PythonClientCodegenTest {
         Assert.assertEquals(codegen.patternCorrection("/^image_\\d{1,3}$/i"), "^image_\\d{1,3}$");
     }
 
+    @Test(description = "large regex patterns do not overflow generation (#25855)")
+    public void testLargeRegexPatternGeneration() throws IOException {
+        final String specPath = "src/test/resources/3_1/python/issue_25855.json";
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec(specPath);
+        final Schema brandingSchema = openAPI.getComponents().getSchemas().get("Branding");
+        final Schema logoUrlSchema = (Schema) brandingSchema.getProperties().get("logo_url");
+        final String pattern = logoUrlSchema.getPattern();
+
+        final String output = generateFiles(new PythonClientCodegen(), specPath);
+        final Path model = Paths.get(output, "openapi_client", "models", "branding.py");
+        final String modelContent = Files.readString(model);
+
+        Assert.assertTrue(modelContent.contains(pattern.replace("/", "\\/")),
+                "generated model preserves the large regex pattern");
+    }
+
+    @Test(description = "invalid regex patterns fall back to a plain example")
+    public void testInvalidRegexPatternExampleFallback() {
+        final PythonClientCodegen codegen = new PythonClientCodegen();
+        Assert.assertEquals(codegen.toExampleValue(new StringSchema().pattern("[")), "''");
+    }
 
     @Test(description = "test generated example values for string properties")
     public void testGeneratedExampleValues() {
