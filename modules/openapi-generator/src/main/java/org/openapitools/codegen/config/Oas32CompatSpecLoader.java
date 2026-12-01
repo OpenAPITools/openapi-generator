@@ -388,6 +388,42 @@ class Oas32CompatSpecLoader implements SpecLoader {
         }
     }
 
+    /**
+     * Moves an authored {@code x-oas32-<key>} extension aside when the path
+     * item declares no {@code key} member to move into that slot: left in
+     * place it would be mistaken for a moved 3.2 operation — staged under a
+     * synthetic path by {@link #collectMovedOperations} and returned as one
+     * by {@code Oas32Extensions#operations} (or fail Operation conversion
+     * outright for a non-object value). The extension is kept under
+     * {@code x-oas32-authored-<key>}, the same slot {@link #moveKey} uses
+     * when the member exists, so the authored value is preserved but never
+     * interpreted as an operation.
+     */
+    private static void stashAuthoredOperationExtension(ObjectNode pathItem, String key) {
+        String extKey = EXT_PREFIX + key;
+        if (pathItem.has(key) || !pathItem.has(extKey)) {
+            return;
+        }
+        String slot = firstFreeAuthoredSlot(pathItem, key);
+        pathItem.set(slot, pathItem.remove(extKey));
+        LOGGER.warn("authored extension {} moved aside to {}: the path item "
+                + "declares no {} member", extKey, slot, key);
+    }
+
+    /**
+     * The first free {@code x-oas32-authored-<key>} slot on {@code object}:
+     * {@code x-oas32-authored-<key>} itself when free, otherwise the
+     * {@code authored-} prefix is chained until a free name is found, so an
+     * authored value never silently overwrites another.
+     */
+    private static String firstFreeAuthoredSlot(ObjectNode object, String key) {
+        String slot = EXT_PREFIX + "authored-" + key;
+        while (object.has(slot)) {
+            slot = EXT_PREFIX + "authored-" + slot.substring(EXT_PREFIX.length());
+        }
+        return slot;
+    }
+
     private static void forEach(JsonNode node, Consumer<JsonNode> consumer) {
         if (node instanceof ObjectNode) {
             Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
@@ -509,6 +545,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
         rewriteOperation(pathItem.get("query"));
         forEach(pathItem.get("additionalOperations"), Oas32CompatSpecLoader::rewriteOperation);
         for (String key : PATH_ITEM_32_OPERATION_KEYS) {
+            stashAuthoredOperationExtension(pathItem, key);
             moveKey(pathItem, key);
         }
     }

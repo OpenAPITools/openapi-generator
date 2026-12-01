@@ -1306,6 +1306,84 @@ public class Oas32CompatSpecLoaderTest {
     }
 
     @Test
+    public void authoredOperationExtensionsAreNotTreatedAsMovedOperations() throws Exception {
+        // an authored x-oas32-query / x-oas32-additionalOperations on a path
+        // item or webhook without the 3.2 member is user data, not a moved
+        // operation: the loader moves it aside to x-oas32-authored-<key>
+        // itself (moveKey only does so when the member claims the slot), so
+        // it is never staged, restored or generated as an operation
+        String spec = "openapi: 3.2.0\n"
+                + "info:\n  title: t\n  version: '1'\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: g\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: ok\n"
+                + "    x-oas32-query:\n"
+                + "      operationId: memo\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: authored\n"
+                + "    x-oas32-additionalOperations:\n"
+                + "      PURGE:\n"
+                + "        operationId: authoredPurge\n"
+                + "        responses:\n"
+                + "          '204':\n"
+                + "            description: authored\n"
+                + "  /s:\n"
+                + "    get:\n"
+                + "      operationId: gs\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: ok\n"
+                + "    x-oas32-query: memo\n"
+                + "webhooks:\n"
+                + "  ping:\n"
+                + "    x-oas32-query:\n"
+                + "      operationId: authoredPing\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: authored\n";
+        java.nio.file.Path file = Files.createTempFile("oas32-authored-ext", ".yaml");
+        Files.write(file, spec.getBytes(StandardCharsets.UTF_8));
+        try {
+            OpenAPI openAPI = contextFor(file.toString()).getSpecDocument();
+            Assert.assertNotNull(openAPI);
+
+            PathItem t = openAPI.getPaths().get("/t");
+            Assert.assertTrue(Oas32Extensions.operations(openAPI, t).isEmpty(),
+                    "authored x-oas32-* extensions are not restored operations");
+            Assert.assertNotNull(t.getExtensions().get("x-oas32-authored-query"),
+                    "the authored extension is preserved under the authored- slot");
+            Assert.assertNull(t.getExtensions().get("x-oas32-query"));
+            Assert.assertNotNull(t.getExtensions().get("x-oas32-authored-additionalOperations"));
+
+            // a string-valued authored extension used to fail Operation
+            // conversion inside Oas32Extensions.operations
+            PathItem s = openAPI.getPaths().get("/s");
+            Assert.assertTrue(Oas32Extensions.operations(openAPI, s).isEmpty(),
+                    "a string x-oas32-query must not be read as an Operation");
+            Assert.assertEquals(s.getExtensions().get("x-oas32-authored-query"), "memo");
+
+            PathItem ping = openAPI.getWebhooks().get("ping");
+            Assert.assertTrue(Oas32Extensions.operations(openAPI, ping).isEmpty(),
+                    "the same rule applies to webhooks");
+
+            Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+            Assert.assertNull(findOperation(ops, "/t", "QUERY"),
+                    "no QUERY operation may be generated for the authored extension");
+            Assert.assertNotNull(findOperation(ops, "/t", "GET"));
+            Assert.assertNull(findOperation(ops, "/t", "PURGE"));
+            Map<String, List<CodegenOperation>> webhookOps = processWebhooks(openAPI);
+            Assert.assertNull(findOperation(webhookOps, "/ping", "QUERY"));
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
     public void querystringParameterEmitsSerializationWarning() throws Exception {
         // P1 review follow-up: no generator serializes in:querystring yet,
         // so stamping the marker warns instead of failing silently
