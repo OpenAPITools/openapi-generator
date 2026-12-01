@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.TestUtils.assertFileContains;
@@ -101,6 +102,97 @@ public class KotlinClientCodegenApiTest {
         List<String> lines = Files.readAllLines(petApi.toPath()).stream().map(String::trim).collect(Collectors.toList());
         assertFileContainsLine(lines, "suspend fun addPet(@Body pet: Pet): " + expectedResponse);
         assertFileContainsLine(lines, "suspend fun deletePet(@Path(\"petId\") petId: kotlin.Long, @Header(\"api_key\") apiKey: kotlin.String? = null)" + expectedUnitResponse);
+    }
+
+    // jvm-vertx populated a `form` MultiMap for form params but dispatched the
+    // request via `.send()` only -- the form body was silently dropped. The
+    // form must be sent: sendForm for urlencoded, sendMultipartForm (with a
+    // MultipartForm + binaryFileUpload for file params) for multipart.
+    @Test
+    public void testJvmVertxFormBodyIsSent() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-vertx-form-send.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VERTX);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
+        String submitForm = generatedMethod(content, "submitFormWithHttpInfo");
+        String submitCharsetForm = generatedMethod(content, "submitCharsetFormWithHttpInfo");
+        String uploadFile = generatedMethod(content, "uploadFileWithHttpInfo");
+
+        // the populated form must reach the wire, each dispatch inside its own
+        // operation: urlencoded via sendForm, multipart via sendMultipartForm
+        Assert.assertTrue(submitForm.contains(".sendForm(form)"), "submitForm must send the urlencoded form");
+        Assert.assertFalse(submitForm.contains(".sendMultipartForm(form)"), "submitForm must not send a multipart form");
+        Assert.assertTrue(submitCharsetForm.contains(".sendForm(form)"), "submitCharsetForm must send the urlencoded form");
+        Assert.assertFalse(submitCharsetForm.contains(".sendMultipartForm(form)"), "submitCharsetForm must not send a multipart form");
+        Assert.assertTrue(uploadFile.contains(".sendMultipartForm(form)"), "uploadFile must send the multipart form");
+        Assert.assertFalse(uploadFile.contains(".sendForm(form)"), "uploadFile must not send a urlencoded form");
+
+        // multipart: a MultipartForm, file content (not a path string), and
+        // urlencoded arrays as individual entries rather than a toString blob
+        Assert.assertTrue(uploadFile.contains("io.vertx.ext.web.multipart.MultipartForm.create()"));
+        Assert.assertTrue(uploadFile.contains("form.binaryFileUpload(\"myFile\", it.name, it.absolutePath, \"image/jpeg\")"),
+                "the encoding-declared contentType must reach binaryFileUpload");
+        Assert.assertFalse(uploadFile.contains("form.add(\"myFile\""));
+
+        // sendForm()/sendMultipartForm() set Content-Type themselves; emitting
+        // putHeader("Content-Type", ...) on a form operation makes Vert.x 5.1.5
+        // throw IllegalStateException for media types with parameters such as
+        // "application/x-www-form-urlencoded; charset=UTF-8"
+        Assert.assertFalse(submitForm.contains("putHeader(\"Content-Type\""));
+        Assert.assertFalse(submitCharsetForm.contains("putHeader(\"Content-Type\""));
+        Assert.assertFalse(uploadFile.contains("putHeader(\"Content-Type\""));
+        // the charset-parametrized operation is still generated as a form
+        Assert.assertTrue(submitCharsetForm.contains("form.add(\"token\""));
+
+        // urlencoded array: serialized via toMultiValue per collectionFormat
+        // (the default "csv" joins into a single entry)
+        Assert.assertTrue(submitForm.contains("form.add(\"tags\", toMultiValue(it.toList(), \"csv\"))"));
+        // urlencoded enum array: the enum .value goes on the wire, not the
+        // enum constant's toString()
+        Assert.assertTrue(submitForm.contains("form.add(\"statuses\", toMultiValue(it.map { e -> e.value }, \"csv\"))"));
+        // multipart array: each item from toMultiValue becomes a form attribute
+        Assert.assertTrue(uploadFile.contains("toMultiValue(it.toList(), \"csv\").forEach { form.attribute(\"labels\", it) }"));
+        // multipart enum array: same .value handling as the urlencoded array
+        Assert.assertTrue(uploadFile.contains("toMultiValue(it.map { e -> e.value }, \"csv\").forEach { form.attribute(\"priorities\", it) }"));
+    }
+
+    // With mapFileBinaryToByteArray=true a file form parameter arrives as a
+    // ByteArray -- it.name/it.absolutePath do not exist. The bytes go into the
+    // multipart body via the Buffer-based binaryFileUpload overload.
+    @Test
+    public void testJvmVertxFormFileByteArray() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-vertx-form-send.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VERTX);
+        codegen.additionalProperties().put(KotlinClientCodegen.MAP_FILE_BINARY_TO_BYTE_ARRAY, true);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
+        String uploadFile = generatedMethod(content, "uploadFileWithHttpInfo");
+        Assert.assertTrue(uploadFile.contains("myFile: kotlin.ByteArray"));
+        Assert.assertTrue(uploadFile.contains("form.binaryFileUpload(\"myFile\", \"myFile\", Buffer.buffer(it), \"image/jpeg\")"),
+                "ByteArray file params must be uploaded via the Buffer-based binaryFileUpload");
+        Assert.assertFalse(uploadFile.contains("it.absolutePath"));
+    }
+
+    // returns the source of `fun <methodName>(...)` up to its closing brace so
+    // assertions can be scoped to a single generated operation
+    private static String generatedMethod(String fileContent, String methodName) {
+        int start = fileContent.indexOf("fun " + methodName + "(");
+        Assert.assertTrue(start >= 0, "generated method not found: " + methodName);
+        int end = fileContent.indexOf("\n    }", start);
+        Assert.assertTrue(end > start, "generated method body not terminated: " + methodName);
+        return fileContent.substring(start, end);
     }
 
     @Test
@@ -316,6 +408,83 @@ public class KotlinClientCodegenApiTest {
         // parameter's put cannot overwrite an entry that happens to share its name
         Assert.assertTrue(content.indexOf("(filter as? kotlin.collections.Map") > content.indexOf("put(\"flatFilter\""),
                 "exploded entries must be added after the declared query parameters");
+    }
+
+    @DataProvider(name = "librariesWithDeepObjectWireKeys")
+    public static Object[][] librariesWithDeepObjectWireKeys() {
+        return new Object[][]{
+                {ClientLibrary.JVM_KTOR},
+                {ClientLibrary.JVM_OKHTTP4}
+        };
+    }
+
+    // Two deepObject query parameters share the property instances of the same
+    // $ref'd schema (fromProperty cache). The per-parameter wire-key prefix must
+    // stay parameter-local: filter-a[...] must not be overwritten by filter-b's
+    // propagation. jvm-okhttp prefixes keys with the spec baseName (via
+    // x-kotlin-param-base-name), not the camelized paramName.
+    @Test(dataProvider = "librariesWithDeepObjectWireKeys")
+    public void testDeepObjectParamsKeepOwnWireKeyPrefix(ClientLibrary library) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-deepobject-shared-vars.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(library);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File searchApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        // the wire key must be paired with the value of the parameter it names:
+        // filter-a[status] must read filterA's property, filter-b[status] filterB's
+        if (library == ClientLibrary.JVM_KTOR) {
+            assertFileContains(searchApi.toPath(),
+                    "filterA?.status?.let { localVariableQuery[\"filter-a[status]\"] = listOf(\"$it\") }",
+                    "filterB?.status?.let { localVariableQuery[\"filter-b[status]\"] = listOf(\"$it\") }");
+        } else {
+            assertFileContains(searchApi.toPath(),
+                    "put(\"filter-a[status]\", listOf(filterA.status.toString()))",
+                    "put(\"filter-b[status]\", listOf(filterB.status.toString()))");
+        }
+    }
+
+    // In jvm-volley the API class properties requestFactory, basePath,
+    // postProcessors and requestQueue must be read through `this.` inside the
+    // suspendCoroutine block, or an operation parameter with the same name
+    // shadows them: basePath silently replaces the configured URL and the
+    // others do not even compile. Unqualified member access has one of these
+    // shapes; spec-parameter uses (parameterToString arguments, the class
+    // constructor) never match them.
+    private static final Pattern UNQUALIFIED_VOLLEY_MEMBER_ACCESS = Pattern.compile(
+            "(?<!this\\.)requestFactory\\.build\\(" +
+            "|\"\\$basePath" +
+            "|(?<!this\\.)postProcessors\\.forEach" +
+            "|(?<!this\\.)requestQueue\\.value");
+
+    @Test
+    public void testJvmVolleyApiClassMembersAreThisQualified() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/kotlin-volley-member-collision.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_VOLLEY);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+        List<String> lines = Files.readAllLines(defaultApi.toPath()).stream().map(String::trim).collect(Collectors.toList());
+
+        assertFileContainsLine(lines, "val request: Request<Unit> = this.requestFactory.build(");
+        assertFileContainsLine(lines, "\"${this.basePath}$path\",");
+        assertFileContainsLine(lines, "this.postProcessors.forEach { it.invoke(request) }");
+        assertFileContainsLine(lines, "this.requestQueue.value.add(request)");
+
+        // the spec's own parameters still reach the wire unqualified
+        assertFileContainsLine(lines, "\"basePath\" to IRequestFactory.parameterToString(basePath)");
+        assertFileContainsLine(lines, "\"requestQueue\" to IRequestFactory.parameterToString(requestQueue),");
+
+        // the four property reads this test pins must not appear without `this.`
+        for (String line : lines) {
+            Assert.assertFalse(UNQUALIFIED_VOLLEY_MEMBER_ACCESS.matcher(line).find(), "unqualified member reference: " + line);
+        }
     }
 
     private static void assertFileContainsLine(List<String> lines, String line) {
