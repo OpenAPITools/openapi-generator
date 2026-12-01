@@ -724,6 +724,7 @@ private class FormDataEncoding: ParameterEncoding {
 
 private func escapedMultipartHeaderValue(_ value: String) -> String {
     value
+        .replacingOccurrences(of: "\\", with: "%5C")
         .replacingOccurrences(of: "\"", with: "%22")
         .replacingOccurrences(of: "\r", with: "%0D")
         .replacingOccurrences(of: "\n", with: "%0A")
