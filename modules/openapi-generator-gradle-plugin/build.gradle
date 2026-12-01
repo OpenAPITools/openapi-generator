@@ -62,9 +62,9 @@ tasks.named("test", Test).configure {
 }
 
 
-tasks.withType<KotlinCompile>().configureEach {
+tasks.withType(KotlinCompile).configureEach {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
 }
 
