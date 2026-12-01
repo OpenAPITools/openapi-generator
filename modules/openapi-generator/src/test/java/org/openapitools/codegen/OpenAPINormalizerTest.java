@@ -969,15 +969,18 @@ public class OpenAPINormalizerTest {
         assertEquals(restored.get("QUERY").getExtensions().get(X_INTERNAL), false,
                 "method:query must match the restored QUERY operation");
         assertEquals(restored.get("PURGE").getExtensions().get(X_INTERNAL), true);
-        assertEquals(restored.get("get").getExtensions().get(X_INTERNAL), true);
+        assertEquals(restored.get("GET").getExtensions().get(X_INTERNAL), true,
+                "the additionalOperations member keyed \"GET\" does not "
+                        + "match method:query either");
         assertEquals(t.getGet().getExtensions().get(X_INTERNAL), true);
     }
 
     @Test
     public void testFilterWithAdditionalOperationSharingFixedMethodName() {
-        // Regression: an additionalOperations member keyed "get" used to
-        // overwrite the fixed GET's methodMap entry, so the fixed GET was
-        // never filtered at all (its x-internal stayed unset).
+        // Regression: an additionalOperations member naming the fixed
+        // GET's wire name ("GET") used to overwrite the fixed GET's
+        // methodMap entry, so the fixed GET was never filtered at all
+        // (its x-internal stayed unset).
         String spec = "src/test/resources/3_2/oas32-filter.yaml";
 
         OpenAPI openAPI = SpecLoader.forInputSpec(spec)
@@ -988,13 +991,14 @@ public class OpenAPINormalizerTest {
         Map<String, Operation> restored = Oas32Extensions.operations(openAPI, t);
         assertEquals(t.getGet().getExtensions().get(X_INTERNAL), true,
                 "the fixed GET must be filtered even when an additional "
-                        + "operation is named 'get'");
-        assertEquals(restored.get("get").getExtensions().get(X_INTERNAL), true);
+                        + "operation is named 'GET'");
+        assertEquals(restored.get("GET").getExtensions().get(X_INTERNAL), true);
         assertEquals(restored.get("QUERY").getExtensions().get(X_INTERNAL), false);
         assertEquals(restored.get("PURGE").getExtensions().get(X_INTERNAL), true);
 
         // method:get matches both the fixed GET and the additional
-        // operation literally named "get"
+        // operation literally named "GET" (method filters compare the
+        // lowercase name)
         OpenAPI openAPI2 = SpecLoader.forInputSpec(spec)
                 .load(spec, null, new ParseOptions()).getOpenAPI();
         new OpenAPINormalizer(openAPI2, Map.of("FILTER", "method:get")).normalize();
@@ -1003,8 +1007,8 @@ public class OpenAPINormalizerTest {
         Map<String, Operation> restored2 = Oas32Extensions.operations(openAPI2, t2);
         assertEquals(t2.getGet().getExtensions().get(X_INTERNAL), false,
                 "method:get must match the fixed GET");
-        assertEquals(restored2.get("get").getExtensions().get(X_INTERNAL), false,
-                "method:get must also match the additional operation named 'get'");
+        assertEquals(restored2.get("GET").getExtensions().get(X_INTERNAL), false,
+                "method:get must also match the additional operation named 'GET'");
         assertEquals(restored2.get("QUERY").getExtensions().get(X_INTERNAL), true);
         assertEquals(restored2.get("PURGE").getExtensions().get(X_INTERNAL), true);
     }
