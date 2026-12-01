@@ -45,7 +45,7 @@ class ApiExceptionTests(unittest.TestCase):
         self.pet.tags = [self.tag]
 
     def test_404_error(self):
-        # self.pet_api.add_pet(self.pet)
+        self.pet_api.add_pet(self.pet)
         assert self.pet.id is not None
         self.pet_api.delete_pet(pet_id=self.pet.id)
 

@@ -71,7 +71,7 @@ class ApiExceptionTests(unittest.TestCase):
         #        file=None
         #    )
 
-       try:
+        try:
             self.pet_api.upload_file(
                 pet_id=self.pet.id,
                 additional_metadata="special",
