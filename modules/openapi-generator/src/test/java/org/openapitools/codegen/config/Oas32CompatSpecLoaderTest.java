@@ -491,7 +491,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void responsesWithoutDescriptionPassValidation() {
-        // C1: a Response Object without a description is legal in 3.2, so
+        // a Response Object without a description is legal in 3.2, so
         // the loader supplies an empty description and the document
         // validates. Nothing distinguishes the injected one from an
         // authored empty description: no marker is written into the
@@ -567,7 +567,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void cookieStyleIsLoweredToFormKeepingTheOriginal() {
-        // C2: style: "cookie" (3.2, in:"cookie" only) fails the released
+        // style: "cookie" (3.2, in:"cookie" only) fails the released
         // parser's StyleEnum; the loader lowers it to "form" — the 3.1
         // default for cookie parameters — keeping the original value in
         // x-oas32-style.
@@ -582,7 +582,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void absolutizeRefsLeavesPayloadAndExtensionRefsUntouched() {
-        // C3: $ref-looking strings inside payload data are document
+        // $ref-looking strings inside payload data are document
         // content, not references. The walk runs after the compatibility
         // rewrite, so moved example values already sit under
         // x-oas32-dataValue; link parameters/requestBody and user x-*
@@ -631,7 +631,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void refsInsideSchemaIdScopeResolveAgainstDocumentLocation() {
-        // E1: the released parser does not use a schema $id as the ref
+        // the released parser does not use a schema $id as the ref
         // base for 3.1 documents — it tries the $id base and falls back
         // to the document location — so the loader resolves relative
         // $refs inside an $id scope against the document location like
@@ -696,7 +696,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void selfDeclaresTheBaseUriForRelativeRefs() throws Exception {
-        // E1: the root $self is the document's self-declared base URI
+        // the root $self is the document's self-declared base URI
         // (spec 3.2.1). Resolved against the input location it becomes the
         // base relative $refs use — the referenced file only exists under
         // the $self directory, so resolving against the input location
@@ -742,7 +742,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void refsIntoMovedMembersWarnOnceEach() {
-        // E2: a JSON Pointer naming a member the rewrite moved to an
+        // a JSON Pointer naming a member the rewrite moved to an
         // x-oas32-* extension can no longer resolve; each distinct such ref
         // is warned about once. Pointers that still resolve — including
         // ones through members merely sharing a moved name — are quiet.
@@ -810,7 +810,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void sameNamedExtensionsOnNonCompatDocumentsPassThroughUntouched() throws Exception {
-        // A2: extensions happen to share the x-oas32-* names; without the
+        // extensions happen to share the x-oas32-* names; without the
         // loader's root marker they are passed through verbatim instead of
         // being interpreted (x-oas32-query: memo previously crashed
         // generation trying to read it as an Operation).
@@ -859,7 +859,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void restoredOperationsAreParsedLikeFixedOperations() {
-        // B2/B3: the moved operations are staged under synthetic paths so the
+        // the moved operations are staged under synthetic paths so the
         // single parser read applies parameter defaults and $ref resolution
         // to them exactly as it does for fixed-method operations.
         OpenAPI openAPI = contextFor("src/test/resources/3_2/oas32-cb-query.yaml")
@@ -917,7 +917,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void queryParametersSerializeLikeGetParameters() throws Exception {
-        // B2 end to end: the codegen parameter derived from the restored
+        // the codegen parameter derived from the restored
         // QUERY operation carries the same style/explode serialization as the
         // identical GET parameter.
         OpenAPI openAPI = contextFor("src/test/resources/3_2/oas32-cb-query.yaml")
@@ -975,7 +975,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void callbackQueryOperationReachesFromCallback() {
-        // B4: a query operation inside a callback path item is restored and
+        // a query operation inside a callback path item is restored and
         // reaches fromCallback instead of being dropped.
         OpenAPI openAPI = contextFor("src/test/resources/3_2/oas32-cb-query.yaml")
                 .getSpecDocument();
@@ -1395,7 +1395,7 @@ public class Oas32CompatSpecLoaderTest {
 
     @Test
     public void querystringParameterEmitsSerializationWarning() throws Exception {
-        // P1 review follow-up: no generator serializes in:querystring yet,
+        // no generator serializes in:querystring yet,
         // so stamping the marker warns instead of failing silently
         OpenAPI openAPI = contextFor(SPEC).getSpecDocument();
         ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger)
