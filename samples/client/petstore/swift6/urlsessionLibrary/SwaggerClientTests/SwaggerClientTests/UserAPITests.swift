@@ -66,8 +66,8 @@ class UserAPITests: XCTestCase {
     }
 
     func testPathParamSlashesAreEscaped() throws {
-        let requestBuilder = PetstoreClientAPI.UserAPI.getUserByNameWithRequestBuilder(username: "../a/b")
+        let requestBuilder = PetstoreClientAPI.UserAPI.getUserByNameWithRequestBuilder(username: "../a/b:c")
         let path = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedPath)
-        XCTAssertTrue(path.hasSuffix("/user/..%2Fa%2Fb"), path)
+        XCTAssertTrue(path.hasSuffix("/user/..%2Fa%2Fb%3Ac"), path)
     }
 }
