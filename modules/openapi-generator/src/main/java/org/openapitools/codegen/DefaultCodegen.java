@@ -5562,6 +5562,13 @@ public class DefaultCodegen implements CodegenConfig {
                             op.getExtensions().put("x-callback-request", true);
 
                             CodegenOperation co = fromOperation(expression, method, op, servers);
+                            if (!fixedMethodNames.contains(method)) {
+                                // a restored 3.2 operation declares its wire
+                                // method's capitalization: the REST
+                                // predicates match it exactly rather than
+                                // case-insensitively
+                                co.vendorExtensions.put(Oas32Extensions.DECLARED_METHOD_EXT, true);
+                            }
                             if (genId) {
                                 co.operationIdOriginal = null;
                                 // legacy (see `fromOperation()`)

@@ -1513,12 +1513,16 @@ public class DefaultGenerator implements Generator {
         Set<String> fixedNames = Oas32Extensions.fixedMethodNames(pathItem);
         Oas32Extensions.operations(openAPI, pathItem).forEach((method, operation) -> {
             if (!fixedNames.contains(method)) {
-                processOperation(resourceKey, method, operation, ops, pathItem);
+                processOperation(resourceKey, method, operation, ops, pathItem, true);
             }
         });
     }
 
     private void processOperation(String resourcePath, String httpMethod, Operation operation, Map<String, List<CodegenOperation>> operations, PathItem path) {
+        processOperation(resourcePath, httpMethod, operation, operations, path, false);
+    }
+
+    private void processOperation(String resourcePath, String httpMethod, Operation operation, Map<String, List<CodegenOperation>> operations, PathItem path, boolean declaredWireMethod) {
         if (operation == null) {
             return;
         }
@@ -1529,7 +1533,7 @@ public class DefaultGenerator implements Generator {
         List<Operation> contentTypeVariants = config.divideOperationsByContentType(openAPI, resourcePath, httpMethod, operation);
         if (contentTypeVariants.size() > 1) {
             for (Operation variant : contentTypeVariants) {
-                processOperation(resourcePath, httpMethod, variant, operations, path);
+                processOperation(resourcePath, httpMethod, variant, operations, path, declaredWireMethod);
             }
             return;
         }
@@ -1600,6 +1604,13 @@ public class DefaultGenerator implements Generator {
                             httpMethod, resourcePath, operation.getOperationId());
                 } else {
                     CodegenOperation codegenOperation = config.fromOperation(resourcePath, httpMethod, operation, path.getServers());
+                    if (declaredWireMethod) {
+                        // a restored 3.2 operation declares its wire
+                        // method's capitalization: the REST predicates on
+                        // CodegenOperation match it exactly rather than
+                        // case-insensitively
+                        codegenOperation.vendorExtensions.put(Oas32Extensions.DECLARED_METHOD_EXT, true);
+                    }
                     codegenOperation.tags = new ArrayList<>(tags);
                     config.addOperationToGroup(config.sanitizeTag(tag.getName()), resourcePath, operation, codegenOperation, operations);
 

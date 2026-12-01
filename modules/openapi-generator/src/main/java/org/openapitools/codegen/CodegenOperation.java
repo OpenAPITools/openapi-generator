@@ -20,6 +20,8 @@ package org.openapitools.codegen;
 import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.tags.Tag;
 
+import org.openapitools.codegen.utils.Oas32Extensions;
+
 import java.util.*;
 
 public class CodegenOperation {
@@ -298,15 +300,31 @@ public class CodegenOperation {
     }
 
     /**
+     * Whether {@link #httpMethod} is the given canonical method name. An
+     * operation restored from an OpenAPI 3.2 member (marked with
+     * {@link Oas32Extensions#DECLARED_METHOD_EXT}) declares its wire
+     * method's capitalization, and wire method names are case-sensitive,
+     * so the name must match exactly — a differently cased wire method
+     * ("get") is a distinct method. Every other operation is matched
+     * case-insensitively as it always was: generators rewrite
+     * {@link #httpMethod}'s case for their own output (e.g. Erlang
+     * lowercases it), and the REST predicates must keep classifying those
+     * operations the way master did.
+     */
+    private boolean wireMethodIs(String method) {
+        if (Boolean.TRUE.equals(vendorExtensions.get(Oas32Extensions.DECLARED_METHOD_EXT))) {
+            return method.equals(httpMethod);
+        }
+        return method.equalsIgnoreCase(httpMethod);
+    }
+
+    /**
      * Check if act as Restful index method
      *
      * @return true if act as Restful index method, false otherwise
      */
     public boolean isRestfulIndex() {
-        // httpMethod is the declared wire name: the canonical uppercase
-        // constants of the fixed fields must match exactly, since a
-        // differently cased wire method ("get") is a distinct method
-        return "GET".equals(httpMethod) && "".equals(pathWithoutBaseName());
+        return wireMethodIs("GET") && "".equals(pathWithoutBaseName());
     }
 
     /**
@@ -315,7 +333,7 @@ public class CodegenOperation {
      * @return true if act as Restful show method, false otherwise
      */
     public boolean isRestfulShow() {
-        return "GET".equals(httpMethod) && isMemberPath();
+        return wireMethodIs("GET") && isMemberPath();
     }
 
     /**
@@ -324,7 +342,7 @@ public class CodegenOperation {
      * @return true if act as Restful create method, false otherwise
      */
     public boolean isRestfulCreate() {
-        return "POST".equals(httpMethod) && "".equals(pathWithoutBaseName());
+        return wireMethodIs("POST") && "".equals(pathWithoutBaseName());
     }
 
     /**
@@ -333,7 +351,7 @@ public class CodegenOperation {
      * @return true if act as Restful update method, false otherwise
      */
     public boolean isRestfulUpdate() {
-        return Arrays.asList("PUT", "PATCH").contains(httpMethod) && isMemberPath();
+        return (wireMethodIs("PUT") || wireMethodIs("PATCH")) && isMemberPath();
     }
 
     /**
@@ -342,7 +360,7 @@ public class CodegenOperation {
      * @return true request method is PUT, PATCH or POST; false otherwise
      */
     public boolean isBodyAllowed() {
-        return Arrays.asList("PUT", "PATCH", "POST").contains(httpMethod);
+        return wireMethodIs("PUT") || wireMethodIs("PATCH") || wireMethodIs("POST");
     }
 
     /**
@@ -351,7 +369,7 @@ public class CodegenOperation {
      * @return true if act as Restful destroy method, false otherwise
      */
     public boolean isRestfulDestroy() {
-        return "DELETE".equals(httpMethod) && isMemberPath();
+        return wireMethodIs("DELETE") && isMemberPath();
     }
 
     /**
