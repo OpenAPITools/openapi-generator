@@ -78,7 +78,7 @@ public class StaticHtmlGeneratorTest {
         Assert.assertEquals(property.name, "favorite_food");
     }
 
-    @Test(description = "enum values are listed for scalar enum properties and for arrays of enums")
+    @Test(description = "enum values are listed for scalar enums and for arrays and maps of enums, without null entries")
     public void testEnumValuesRendered() throws Exception {
         File output = Files.createTempDirectory("test").toFile();
         output.deleteOnExit();
@@ -97,6 +97,11 @@ public class StaticHtmlGeneratorTest {
         TestUtils.assertFileContains(index,
                 "<div class=\"param-enum\">available</div><div class=\"param-enum\">pending</div><div class=\"param-enum\">sold</div>",
                 "<div class=\"param-enum\">1</div><div class=\"param-enum\">2</div><div class=\"param-enum\">3</div>",
-                "<div class=\"param-enum\">FLUFFY</div><div class=\"param-enum\">SMALL</div><div class=\"param-enum\">LOUD</div>");
+                "<div class=\"param-enum\">FLUFFY</div><div class=\"param-enum\">SMALL</div><div class=\"param-enum\">LOUD</div>",
+                "<div class=\"param-enum\">open</div><div class=\"param-enum\">closed</div>",
+                "<div class=\"param-enum\">RED</div><div class=\"param-enum\">GREEN</div>",
+                "<div class=\"param-enum\">hot</div><div class=\"param-enum\">cold</div>");
+        // null in an enum marks the property nullable; it is not a value to list
+        TestUtils.assertFileNotContains(index, "<div class=\"param-enum\"></div>");
     }
 }
