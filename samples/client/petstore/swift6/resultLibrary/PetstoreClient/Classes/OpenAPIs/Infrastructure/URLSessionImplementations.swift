@@ -391,6 +391,13 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard response.mimeType?.lowercased().contains("json") == true else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 internal class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
     override fileprivate var supportsResponseType: Bool {
         return true
@@ -400,7 +407,7 @@ internal class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSe
 
         switch T.self {
         case is String.Type:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let body = data.flatMap { decodedJSONString(from: $0, response: httpResponse, codableHelper: apiConfiguration.codableHelper) ?? String(data: $0, encoding: .utf8) } ?? ""
             apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(body as! T))
             completion(.success(Response<T>(response: httpResponse, body: body as! T, bodyData: data)))
 
