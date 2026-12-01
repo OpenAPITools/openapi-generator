@@ -288,7 +288,7 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 }
 
 private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
-    guard response.mimeType?.lowercased().contains("json") == true else {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
         return nil
     }
     return try? codableHelper.decode(String.self, from: data).get()
