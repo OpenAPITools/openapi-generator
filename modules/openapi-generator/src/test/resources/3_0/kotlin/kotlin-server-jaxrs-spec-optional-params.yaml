@@ -1,0 +1,82 @@
+openapi: 3.0.3
+info:
+  title: Optional parameters
+  version: 1.0.0
+paths:
+  /items/{id}:
+    get:
+      operationId: getItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: required_query
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: optional_query
+          in: query
+          schema:
+            type: string
+        - name: nullable_query
+          in: query
+          schema:
+            type: string
+            nullable: true
+        - name: default_query
+          in: query
+          schema:
+            type: string
+            default: available
+        - name: default_nullable_query
+          in: query
+          schema:
+            type: string
+            nullable: true
+            default: available
+        - name: required_header
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: optional_header
+          in: header
+          schema:
+            type: string
+        - name: nullable_header
+          in: header
+          schema:
+            type: string
+            nullable: true
+        - name: default_nullable_header
+          in: header
+          schema:
+            type: string
+            nullable: true
+            default: available
+        - name: required_cookie
+          in: cookie
+          required: true
+          schema:
+            type: string
+        - name: optional_cookie
+          in: cookie
+          schema:
+            type: string
+        - name: nullable_cookie
+          in: cookie
+          schema:
+            type: string
+            nullable: true
+        - name: default_nullable_cookie
+          in: cookie
+          schema:
+            type: string
+            nullable: true
+            default: available
+      responses:
+        '200':
+          description: OK
