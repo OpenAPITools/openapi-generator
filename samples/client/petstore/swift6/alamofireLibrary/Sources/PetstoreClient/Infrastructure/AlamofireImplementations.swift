@@ -6,6 +6,12 @@
 
 import Foundation
 import Alamofire
+#if canImport(MobileCoreServices)
+import MobileCoreServices
+#endif
+#if canImport(UniformTypeIdentifiers)
+import UniformTypeIdentifiers
+#endif
 
 public final class AlamofireRequestBuilderFactory: RequestBuilderFactory, Sendable {
     public init() {}
@@ -121,31 +127,29 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
                 let mpForm = MultipartFormData()
                 for (k, v) in self.parameters ?? [:] {
+                    let name = escapedMultipartHeaderValue(k)
                     for v in (v as? Array ?? [v]) {
                         switch v {
                         case let fileURL as URL:
-                            if let mimeType = self.contentTypeForFormPart(fileURL: fileURL) {
-                                mpForm.append(fileURL, withName: k, fileName: fileURL.lastPathComponent, mimeType: mimeType)
-                            } else {
-                                mpForm.append(fileURL, withName: k)
-                            }
+                            let contentType = self.contentTypeForFormPart(fileURL: fileURL) ?? mimeType(for: fileURL)
+                            mpForm.append(fileURL, withName: name, fileName: escapedMultipartHeaderValue(fileURL.lastPathComponent), mimeType: contentType)
                         case let string as String:
                             guard let stringData = string.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(stringData, withName: k)
+                            mpForm.append(stringData, withName: name)
                         case let number as NSNumber:
                             guard let numberData = number.stringValue.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(numberData, withName: k)
+                            mpForm.append(numberData, withName: name)
                         case let data as Data:
-                            mpForm.append(data, withName: k, fileName: k, mimeType: "application/octet-stream")
+                            mpForm.append(data, withName: name, fileName: name, mimeType: "application/octet-stream")
                         case let uuid as UUID:
                             guard let uuidData = uuid.uuidString.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(uuidData, withName: k)
+                            mpForm.append(uuidData, withName: name)
                         default:
                             return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                         }
@@ -481,4 +485,31 @@ extension JSONDataEncoding: ParameterEncoding {
 
         return encode(request: urlRequest, with: parameters)
     }
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
+}
+
+private func mimeType(for url: URL) -> String {
+    let pathExtension = url.pathExtension
+
+    if #available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *) {
+        #if canImport(UniformTypeIdentifiers)
+        if let utType = UTType(filenameExtension: pathExtension) {
+            return utType.preferredMIMEType ?? "application/octet-stream"
+        }
+        #endif
+    } else {
+        #if canImport(MobileCoreServices)
+        if let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, pathExtension as NSString, nil)?.takeRetainedValue(),
+                let mimetype = UTTypeCopyPreferredTagWithClass(uti, kUTTagClassMIMEType)?.takeRetainedValue() {
+            return mimetype as String
+        }
+        #endif
+    }
+    return "application/octet-stream"
 }
