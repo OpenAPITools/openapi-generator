@@ -188,34 +188,6 @@ public class PhpClientCodegenTest {
         Assert.assertListNotContains(serializerContent, a -> a.equals("return constant(\"$class::UNKNOWN_DEFAULT_OPEN_API\");"), "");
     }
     @Test
-    public void testDateTimeLengthValidationIsNotGenerated() throws Exception {
-        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
-        output.deleteOnExit();
-
-        ObjectSchema model = new ObjectSchema();
-        model.addProperties("startsAt", new DateTimeSchema().minLength(20).maxLength(25));
-        model.addProperties("title", new StringSchema().minLength(2).maxLength(10));
-
-        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("ProductDeal", model);
-        codegen.setOutputDir(output.getAbsolutePath());
-
-        ClientOptInput input = new ClientOptInput()
-                .openAPI(openAPI)
-                .config(codegen);
-
-        DefaultGenerator generator = new DefaultGenerator();
-        Map<String, File> files = generator.opts(input).generate().stream()
-                .collect(Collectors.toMap(File::getName, Function.identity()));
-
-        String modelPhp = String.join("\n", Files.readAllLines(files.get("ProductDeal.php").toPath()));
-
-        Assert.assertFalse(modelPhp.contains("mb_strlen($this->container['starts_at'])"), modelPhp);
-        Assert.assertFalse(modelPhp.contains("mb_strlen($starts_at)"), modelPhp);
-        Assert.assertTrue(modelPhp.contains("mb_strlen($this->container['title']) > 10"), modelPhp);
-        Assert.assertTrue(modelPhp.contains("mb_strlen($title) > 10"), modelPhp);
-    }
-
-    @Test
     public void testGuzzleOpenApi32OperationsAndQueryStringParam() throws IOException {
         Path target = Files.createTempDirectory("test");
         try {
@@ -463,5 +435,33 @@ public class PhpClientCodegenTest {
         } catch (IOException | InterruptedException e) {
             return false;
         }
+    }
+
+    @Test
+    public void testDateTimeLengthValidationIsNotGenerated() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        ObjectSchema model = new ObjectSchema();
+        model.addProperties("startsAt", new DateTimeSchema().minLength(20).maxLength(25));
+        model.addProperties("title", new StringSchema().minLength(2).maxLength(10));
+
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("ProductDeal", model);
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String modelPhp = String.join("\n", Files.readAllLines(files.get("ProductDeal.php").toPath()));
+
+        Assert.assertFalse(modelPhp.contains("mb_strlen($this->container['starts_at'])"), modelPhp);
+        Assert.assertFalse(modelPhp.contains("mb_strlen($starts_at)"), modelPhp);
+        Assert.assertTrue(modelPhp.contains("mb_strlen($this->container['title']) > 10"), modelPhp);
+        Assert.assertTrue(modelPhp.contains("mb_strlen($title) > 10"), modelPhp);
     }
 }

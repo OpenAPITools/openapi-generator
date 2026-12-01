@@ -287,87 +287,6 @@ public class KotlinClientCodegenApiTest {
         assertFileNotContains(defaultApi.toPath(), "mapDeep?.apply {");
     }
 
-    @Test(description = "Verify a form style, exploded map query parameter goes on the wire one entry per parameter")
-    public void testExplodedObjectQueryParameterJvmOkhttp() throws IOException {
-        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/exploded-object-query-param.yaml");
-
-        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
-        DefaultGenerator generator = new DefaultGenerator();
-        enableOnlyApiGeneration(generator);
-
-        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
-        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
-
-        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
-
-        // form style with explode - the default - puts every entry on the wire under its own
-        // property name. Serializing the whole map with toString() is what used to happen.
-        assertFileContains(defaultApi.toPath(), "(filter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
-        assertFileNotContains(defaultApi.toPath(), "put(\"filter\", listOf(filter.toString()))");
-
-        // a declared map behaves the same way
-        assertFileContains(defaultApi.toPath(), "(typedFilter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
-        assertFileNotContains(defaultApi.toPath(), "put(\"typedFilter\"");
-
-        // a null entry is left out rather than sent as "null", a collection repeats the key
-        // once per element rather than going out as its toString(), and an entry is appended
-        // rather than replacing a query parameter of the same name
-        assertFileContains(defaultApi.toPath(),
-                "is kotlin.collections.Iterable<*> -> value.toList()",
-                "}.filterNotNull().map { this@DefaultApi.parameterToString(it) }",
-                "put(localVariableName, getOrElse(localVariableName) { emptyList() } + localVariableValues)");
-
-        // deepObject and form without explode both keep a single parameter
-        assertFileContains(defaultApi.toPath(),
-                "put(\"deepFilter\", listOf(deepFilter.toString()))",
-                "put(\"flatFilter\", listOf(flatFilter.toString()))");
-
-        // the exploded entries are added after every declared parameter, so a declared
-        // parameter's put cannot overwrite an entry that happens to share its name
-        Assert.assertTrue(content.indexOf("(filter as? kotlin.collections.Map") > content.indexOf("put(\"flatFilter\""),
-                "exploded entries must be added after the declared query parameters");
-    }
-
-    private static void assertFileContainsLine(List<String> lines, String line) {
-        Assert.assertListContains(lines, s -> s.equals(line), line);
-    }
-
-    private static void enableOnlyApiGeneration(DefaultGenerator generator) {
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
-        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.API_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.API_DOCS, "false");
-    }
-
-    @NotNull
-    private static ClientOptInput createClientOptInput(OpenAPI openAPI, KotlinClientCodegen codegen) {
-        ClientOptInput input = new ClientOptInput();
-        input.openAPI(openAPI);
-        input.config(codegen);
-        return input;
-    }
-
-    private static OpenAPI readOpenAPI(String url) {
-        return new OpenAPIParser()
-                .readLocation(url, null, new ParseOptions()).getOpenAPI();
-    }
-
-    private KotlinClientCodegen createCodegen(ClientLibrary library) throws IOException {
-        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
-        output.deleteOnExit();
-        KotlinClientCodegen codegen = new KotlinClientCodegen();
-        codegen.setLibrary(library.getLibraryName());
-        codegen.setOutputDir(output.getAbsolutePath());
-        codegen.setSerializationLibrary(library.getSerializationLibrary());
-        codegen.additionalProperties().put(CXFServerFeatures.LOAD_TEST_DATA_FROM_FILE, "true");
-        codegen.additionalProperties().put(KotlinClientCodegen.USE_SPRING_BOOT3, "true");
-        codegen.additionalProperties().put(KotlinClientCodegen.DATE_LIBRARY, "kotlinx-datetime");
-        return codegen;
-    }
-
     @Test
     void testJvmOkhttp4OpenApi32OperationsAndQueryStringParam() throws IOException {
         Path target = Files.createTempDirectory("kotlin32");
@@ -1310,5 +1229,86 @@ public class KotlinClientCodegenApiTest {
                         .forEach(p -> p.toFile().delete());
             }
         }
+    }
+
+    @Test(description = "Verify a form style, exploded map query parameter goes on the wire one entry per parameter")
+    public void testExplodedObjectQueryParameterJvmOkhttp() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/exploded-object-query-param.yaml");
+
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        String content = new String(Files.readAllBytes(defaultApi.toPath()), StandardCharsets.UTF_8);
+
+        // form style with explode - the default - puts every entry on the wire under its own
+        // property name. Serializing the whole map with toString() is what used to happen.
+        assertFileContains(defaultApi.toPath(), "(filter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
+        assertFileNotContains(defaultApi.toPath(), "put(\"filter\", listOf(filter.toString()))");
+
+        // a declared map behaves the same way
+        assertFileContains(defaultApi.toPath(), "(typedFilter as? kotlin.collections.Map<*, *>)?.forEach { (key, value) ->");
+        assertFileNotContains(defaultApi.toPath(), "put(\"typedFilter\"");
+
+        // a null entry is left out rather than sent as "null", a collection repeats the key
+        // once per element rather than going out as its toString(), and an entry is appended
+        // rather than replacing a query parameter of the same name
+        assertFileContains(defaultApi.toPath(),
+                "is kotlin.collections.Iterable<*> -> value.toList()",
+                "}.filterNotNull().map { this@DefaultApi.parameterToString(it) }",
+                "put(localVariableName, getOrElse(localVariableName) { emptyList() } + localVariableValues)");
+
+        // deepObject and form without explode both keep a single parameter
+        assertFileContains(defaultApi.toPath(),
+                "put(\"deepFilter\", listOf(deepFilter.toString()))",
+                "put(\"flatFilter\", listOf(flatFilter.toString()))");
+
+        // the exploded entries are added after every declared parameter, so a declared
+        // parameter's put cannot overwrite an entry that happens to share its name
+        Assert.assertTrue(content.indexOf("(filter as? kotlin.collections.Map") > content.indexOf("put(\"flatFilter\""),
+                "exploded entries must be added after the declared query parameters");
+    }
+
+    private static void assertFileContainsLine(List<String> lines, String line) {
+        Assert.assertListContains(lines, s -> s.equals(line), line);
+    }
+
+    private static void enableOnlyApiGeneration(DefaultGenerator generator) {
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
+        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.API_TESTS, "false");
+        generator.setGeneratorPropertyDefault(CodegenConstants.API_DOCS, "false");
+    }
+
+    @NotNull
+    private static ClientOptInput createClientOptInput(OpenAPI openAPI, KotlinClientCodegen codegen) {
+        ClientOptInput input = new ClientOptInput();
+        input.openAPI(openAPI);
+        input.config(codegen);
+        return input;
+    }
+
+    private static OpenAPI readOpenAPI(String url) {
+        return new OpenAPIParser()
+                .readLocation(url, null, new ParseOptions()).getOpenAPI();
+    }
+
+    private KotlinClientCodegen createCodegen(ClientLibrary library) throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        KotlinClientCodegen codegen = new KotlinClientCodegen();
+        codegen.setLibrary(library.getLibraryName());
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.setSerializationLibrary(library.getSerializationLibrary());
+        codegen.additionalProperties().put(CXFServerFeatures.LOAD_TEST_DATA_FROM_FILE, "true");
+        codegen.additionalProperties().put(KotlinClientCodegen.USE_SPRING_BOOT3, "true");
+        codegen.additionalProperties().put(KotlinClientCodegen.DATE_LIBRARY, "kotlinx-datetime");
+        return codegen;
     }
 }
