@@ -63,14 +63,15 @@ class ApiExceptionTests(unittest.TestCase):
         self.pet_api.add_pet(self.pet)
         assert self.pet.id is not None
 
-#        with self.checkRaiseRegex(ApiException, "Internal Server Error"):
-#            self.pet_api.upload_file(
-#                pet_id=self.pet.id,
-#                additional_metadata="special",
-#                file=None
-#            )
-#
-        try:
+        # TODO uncomment below which starts failing in 11/2026
+        #with self.checkRaiseRegex(ApiException, "Internal Server Error"):
+        #    self.pet_api.upload_file(
+        #        pet_id=self.pet.id,
+        #        additional_metadata="special",
+        #        file=None
+        #    )
+
+       try:
             self.pet_api.upload_file(
                 pet_id=self.pet.id,
                 additional_metadata="special",
