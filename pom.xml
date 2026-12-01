@@ -1303,7 +1303,7 @@
         <jackson-annotations.version>2.22</jackson-annotations.version>
         <jacoco.version>0.8.12</jacoco.version>
         <jmustache.version>1.16</jmustache.version>
-        <junit.version>5.11.4</junit.version>
+        <junit.version>5.14.5</junit.version>
         <kotlin.version>2.4.20</kotlin.version>
         <kotlin-compiler-embeddable.version>${kotlin.version}</kotlin-compiler-embeddable.version>
         <lombok.version>1.18.38</lombok.version>
