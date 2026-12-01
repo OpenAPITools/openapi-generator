@@ -66,6 +66,15 @@ public class Oas32CompatSpecLoaderTest {
                 .toContext();
     }
 
+    private String specFile(String yaml) throws IOException {
+        java.nio.file.Path dir = Files.createTempDirectory("oas32");
+        java.nio.file.Path file = dir.resolve("spec.yaml");
+        Files.writeString(file, yaml);
+        file.toFile().deleteOnExit();
+        dir.toFile().deleteOnExit();
+        return file.toString();
+    }
+
     @Test
     public void forInputSpecNeverPreReadsTheDocument() {
         // The loader is chosen inside load(): first the plain parser read,
@@ -1218,15 +1227,17 @@ public class Oas32CompatSpecLoaderTest {
         // method, but a document can carry one: Oas32Extensions.operations
         // still returns it verbatim (the FILTER normalizer must be able to
         // see and mark it), while processPaths skips it so the same wire
-        // method is not generated twice
+        // method is not generated twice. Wire method names are
+        // case-sensitive, so the duplicate is the key spelling the fixed
+        // method's wire name exactly ("GET").
         OpenAPI openAPI = contextFor("src/test/resources/3_2/oas32-filter.yaml")
                 .getSpecDocument();
         PathItem t = openAPI.getPaths().get("/t");
 
         Map<String, Operation> restored = Oas32Extensions.operations(openAPI, t);
-        Assert.assertNotNull(restored.get("get"),
-                "the declared additionalOperations.get must be restored verbatim");
-        Assert.assertEquals(restored.get("get").getOperationId(), "additionalGet");
+        Assert.assertNotNull(restored.get("GET"),
+                "the declared additionalOperations.GET must be restored verbatim");
+        Assert.assertEquals(restored.get("GET").getOperationId(), "additionalGet");
         Assert.assertNotNull(restored.get("QUERY"));
         Assert.assertNotNull(restored.get("PURGE"));
 
@@ -1235,7 +1246,7 @@ public class Oas32CompatSpecLoaderTest {
         Map<String, Operation> all = Oas32Extensions.allOperations(openAPI, t);
         Assert.assertEquals(all.size(), 3, "GET, QUERY and PURGE only");
         Assert.assertSame(all.get("GET"), t.getGet(),
-                "the fixed GET must win over additionalOperations.get");
+                "the fixed GET must win over additionalOperations.GET");
         Assert.assertEquals(
                 Oas32Extensions.allOperationsList(openAPI, t).size(), 3);
 
@@ -1246,10 +1257,123 @@ public class Oas32CompatSpecLoaderTest {
         Assert.assertNotNull(findOperation(ops, "/t", "QUERY"));
         Assert.assertNotNull(findOperation(ops, "/t", "PURGE"));
         long getOps = ops.values().stream().flatMap(List::stream)
-                .filter(o -> "/t".equals(o.path) && "get".equalsIgnoreCase(o.httpMethod))
+                .filter(o -> "/t".equals(o.path) && "GET".equals(o.httpMethod))
                 .count();
         Assert.assertEquals(getOps, 1,
-                "additionalOperations.get must not produce a second get operation");
+                "additionalOperations.GET must not produce a second GET operation");
+    }
+
+    @Test
+    public void additionalOperationsLowercaseMethodNameIsGeneratedAsDeclared() throws Exception {
+        // wire method names are case-sensitive (spec 3.2.0: the key is
+        // "the HTTP method with the same capitalization that is to be
+        // sent in the request"), so a lowercase "get" key is a distinct
+        // wire method — not a duplicate of the fixed get field — and is
+        // generated with its declared capitalization
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    additionalOperations:\n"
+                + "      get:\n"
+                + "        operationId: lowerGet\n"
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        Map<String, Operation> restored =
+                Oas32Extensions.operations(openAPI, openAPI.getPaths().get("/t"));
+        Assert.assertNotNull(restored.get("get"),
+                "the lowercase key must be restored verbatim");
+        Assert.assertEquals(Oas32Extensions
+                .allOperations(openAPI, openAPI.getPaths().get("/t")).size(), 1);
+
+        Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+        CodegenOperation get = findOperation(ops, "/t", "get");
+        Assert.assertNotNull(get, "the lowercase get must be generated");
+        Assert.assertEquals(get.httpMethod, "get",
+                "the declared capitalization is the wire method");
+        Assert.assertEquals(get.operationId, "lowerGet");
+    }
+
+    @Test
+    public void additionalOperationsLowercaseGetAlongsideFixedGetAreBothGenerated() throws Exception {
+        // "get" and "GET" are different wire methods: a path item
+        // declaring both the fixed get field and a lowercase "get"
+        // additionalOperations entry generates both, side by side
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: standardGet\n"
+                + "      responses: {'200': {description: ok}}\n"
+                + "    additionalOperations:\n"
+                + "      get:\n"
+                + "        operationId: lowerGet\n"
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        Map<String, Operation> all =
+                Oas32Extensions.allOperations(openAPI, openAPI.getPaths().get("/t"));
+        Assert.assertEquals(all.size(), 2, "\"GET\" and \"get\" are distinct wire methods");
+
+        Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+        Assert.assertEquals(findOperation(ops, "/t", "GET").operationId, "standardGet");
+        Assert.assertEquals(findOperation(ops, "/t", "get").operationId, "lowerGet");
+    }
+
+    @Test
+    public void additionalOperationsMixedCaseMethodNameIsGeneratedAsDeclared() throws Exception {
+        // a mixed-case key such as "GeT" is likewise a distinct wire
+        // method, kept as declared — only the exact wire name of a fixed
+        // field is a duplicate
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: standardGet\n"
+                + "      responses: {'200': {description: ok}}\n"
+                + "    additionalOperations:\n"
+                + "      GeT:\n"
+                + "        operationId: wildGet\n"
+                + "        responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+        Assert.assertEquals(findOperation(ops, "/t", "GET").operationId, "standardGet");
+        CodegenOperation wild = findOperation(ops, "/t", "GeT");
+        Assert.assertNotNull(wild, "the mixed-case GeT must be generated");
+        Assert.assertEquals(wild.httpMethod, "GeT");
+        Assert.assertEquals(wild.operationId, "wildGet");
+    }
+
+    @Test
+    public void fixedOperationsKeepUppercaseHttpMethod() throws Exception {
+        // fixed-field operations are enumerated by their wire name: the
+        // CodegenOperation httpMethod stays the uppercase name templates
+        // and language codegens compare against ("GET", not "get")
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: standardGet\n"
+                + "      responses: {'200': {description: ok}}\n"
+                + "    post:\n"
+                + "      operationId: standardPost\n"
+                + "      responses: {'200': {description: ok}}\n"))
+                .getSpecDocument();
+
+        Map<String, List<CodegenOperation>> ops = processPaths(openAPI);
+        Assert.assertEquals(findOperation(ops, "/t", "GET").operationId, "standardGet");
+        Assert.assertEquals(findOperation(ops, "/t", "POST").operationId, "standardPost");
+        Assert.assertNull(findOperation(ops, "/t", "get"),
+                "no lowercase variant may appear");
     }
 
     @Test
@@ -1620,8 +1744,8 @@ public class Oas32CompatSpecLoaderTest {
     @Test
     public void callbackRestoredDuplicateOfFixedMethodIsNotGenerated() {
         // a callback path item whose additionalOperations names a fixed
-        // method in any letter case must not produce two requests for one
-        // wire method — the fixed operation wins, as in paths and webhooks
+        // method's wire name must not produce two requests for one wire
+        // method — the fixed operation wins, as in paths and webhooks
         OpenAPI openAPI = new OpenAPI();
         Oas32Extensions.markCompatDocument(openAPI);
         PathItem callbackItem = new PathItem();

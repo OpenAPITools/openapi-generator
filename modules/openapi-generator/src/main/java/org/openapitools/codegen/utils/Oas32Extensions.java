@@ -14,7 +14,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -124,11 +123,14 @@ public final class Oas32Extensions {
      * (spec 3.2.1 forbids it, but a document can carry one): consumers that
      * must not process the same wire method twice (code generation) skip it,
      * while consumers operating on the declared operations (the FILTER
-     * normalizer) can still see and mark it. An {@code additionalOperations}
-     * key spelling "query" in any letter case is skipped when the path item
-     * also has a {@code query} member, because both restore the same QUERY
-     * operation. Empty unless {@code openAPI} is a document read through the
-     * 3.2 compatibility loader (see class javadoc).
+     * normalizer) can still see and mark it. Wire method names are
+     * case-sensitive, so an {@code additionalOperations} key is a duplicate
+     * only when it is the same name — {@code "QUERY"} beside the restored
+     * QUERY operation keeps the member's operation via
+     * {@link Map#putIfAbsent}; {@code "get"} or {@code "GeT"} are distinct
+     * wire methods from the fixed {@code get} field's {@code "GET"} and are
+     * all returned. Empty unless {@code openAPI} is a document read through
+     * the 3.2 compatibility loader (see class javadoc).
      */
     public static Map<String, Operation> operations(OpenAPI openAPI, PathItem pathItem) {
         Map<String, Operation> operations = new LinkedHashMap<>();
@@ -155,10 +157,7 @@ public final class Oas32Extensions {
             ((Map<?, ?>) additional).forEach((method, operation) -> {
                 Operation parsed = toOperation(operation,
                         "'additionalOperations' member '" + method + "'");
-                // a key spelling "query" in any case duplicates the restored
-                // QUERY operation rather than naming a distinct method
-                if (method instanceof String && parsed != null
-                        && !(query != null && "query".equalsIgnoreCase((String) method))) {
+                if (method instanceof String && parsed != null) {
                     // putIfAbsent: a contradictory additionalOperations entry
                     // keyed "QUERY" must not replace the real query operation
                     operations.putIfAbsent((String) method, parsed);
@@ -178,12 +177,16 @@ public final class Oas32Extensions {
      * order, keyed by the enum name such as {@code "GET"}), then the 3.2
      * operations restored from the {@code x-oas32-*} extensions
      * ({@code "QUERY"}, then the {@code additionalOperations} keys). A
-     * restored key naming a fixed method in any letter case is the same
-     * wire method and is skipped — the fixed operation wins; the verbatim
-     * set stays available through {@link #operations}. For a document
-     * that never went through the compatibility loader the result is
-     * exactly the {@code readOperationsMap()} enumeration under string
-     * keys — nothing is added or reordered.
+     * restored key equal to a fixed method's wire name (a {@code "GET"}
+     * additionalOperations entry beside the fixed {@code get} field) is the
+     * same wire method and is skipped — the fixed operation wins; the
+     * verbatim set stays available through {@link #operations}. Wire method
+     * names are case-sensitive, so keys that merely spell a fixed name in a
+     * different case ({@code "get"}, {@code "GeT"}) are distinct wire
+     * methods and are all returned. For a document that never went through
+     * the compatibility loader the result is exactly the
+     * {@code readOperationsMap()} enumeration under string keys — nothing
+     * is added or reordered.
      */
     public static Map<String, Operation> allOperations(OpenAPI openAPI, PathItem pathItem) {
         Map<String, Operation> operations = new LinkedHashMap<>();
@@ -195,12 +198,12 @@ public final class Oas32Extensions {
             fixed.forEach((method, operation) -> operations.put(method.name(), operation));
         }
         // the fixed methods win over a contradictory additionalOperations
-        // key naming the same wire method in any letter case ("get" beside
-        // GET): the duplicate stays visible through operations(), whose
+        // key naming the same wire method ("GET" beside the fixed get
+        // field): the duplicate stays visible through operations(), whose
         // verbatim view serves consumers inspecting the declared set
         Set<String> fixedNames = fixedMethodNames(pathItem);
         operations(openAPI, pathItem).forEach((method, operation) -> {
-            if (!fixedNames.contains(method.toLowerCase(Locale.ROOT))) {
+            if (!fixedNames.contains(method)) {
                 operations.putIfAbsent(method, operation);
             }
         });
@@ -212,8 +215,8 @@ public final class Oas32Extensions {
      * HTTP methods first in {@link PathItem#readOperations()} order, then
      * the 3.2 operations restored from the {@code x-oas32-*} extensions
      * ({@code QUERY}, then the {@code additionalOperations} values in
-     * declaration order, except keys duplicating a fixed method in any
-     * letter case — see {@link #allOperations}). For a document that
+     * declaration order, except keys equal to a fixed method's wire name
+     * — see {@link #allOperations}). For a document that
      * never went through the compatibility loader the result is the
      * {@code readOperations()} enumeration — nothing is added or
      * reordered. Use this variant wherever the replaced code iterated
@@ -229,12 +232,12 @@ public final class Oas32Extensions {
         if (fixed != null) {
             operations.addAll(fixed);
         }
-        // same duplicate rule as allOperations: a restored key matching a
-        // fixed method in any letter case is the same wire method and the
-        // fixed operation wins
+        // same duplicate rule as allOperations: a restored key equal to a
+        // fixed method's wire name is the same wire method and the fixed
+        // operation wins
         Set<String> fixedNames = fixedMethodNames(pathItem);
         operations(openAPI, pathItem).forEach((method, operation) -> {
-            if (!fixedNames.contains(method.toLowerCase(Locale.ROOT))) {
+            if (!fixedNames.contains(method)) {
                 operations.add(operation);
             }
         });
@@ -242,13 +245,16 @@ public final class Oas32Extensions {
     }
 
     /**
-     * The lowercased names of the HTTP methods a path item declares
-     * through its fixed fields ({@code "get"}, {@code "post"}, ...). A
-     * restored 3.2 operation whose key appears here in any letter case
-     * names a wire method the path item already defines — consumers that
-     * must not process the same method twice skip it (the verbatim
-     * {@link #operations} view keeps it for consumers inspecting the
-     * declared set). Empty for {@code null} or fixed-operation-free items.
+     * The wire names of the HTTP methods a path item declares through its
+     * fixed fields ({@code "GET"}, {@code "POST"}, ...). A restored 3.2
+     * operation whose key equals one of these names names a wire method
+     * the path item already defines — consumers that must not process the
+     * same method twice skip it (the verbatim {@link #operations} view
+     * keeps it for consumers inspecting the declared set). Wire method
+     * names are case-sensitive, so a key that merely spells a fixed name
+     * in a different case ({@code "get"} beside {@code "GET"}) is a
+     * distinct method, not a duplicate. Empty for {@code null} or
+     * fixed-operation-free items.
      */
     public static Set<String> fixedMethodNames(PathItem pathItem) {
         Map<PathItem.HttpMethod, Operation> fixed =
@@ -257,7 +263,7 @@ public final class Oas32Extensions {
             return Collections.emptySet();
         }
         Set<String> names = new HashSet<>();
-        fixed.keySet().forEach(method -> names.add(method.name().toLowerCase(Locale.ROOT)));
+        fixed.keySet().forEach(method -> names.add(method.name()));
         return names;
     }
 

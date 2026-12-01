@@ -21,8 +21,9 @@ paths:
       # method ("The map MUST NOT contain any entry for the methods that
       # can be defined by other fixed fields"), but nothing stops a
       # document from carrying one: the FILTER must not let it shadow the
-      # fixed GET.
-      get:
+      # fixed GET. Wire method names are case-sensitive, so the duplicate
+      # is the key spelling the wire name exactly ("GET").
+      GET:
         operationId: additionalGet
         responses:
           '200': {description: ok}
