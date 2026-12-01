@@ -134,14 +134,6 @@ class Oas32CompatSpecLoader implements SpecLoader {
     private static final String OPERATION_MARKER_EXT = EXT_PREFIX + "op-id";
 
     /**
-     * The slot an authored {@code x-oas32-op-id} extension is preserved
-     * under while {@link #OPERATION_MARKER_EXT} is borrowed for staging —
-     * the same {@code authored-} convention {@link #moveKey} uses. Grafting
-     * moves it back once the staging marker is removed.
-     */
-    private static final String AUTHORED_MARKER_EXT = EXT_PREFIX + "authored-op-id";
-
-    /**
      * Keys whose values are payload data, not structural objects: a
      * {@code "$ref"} member inside them is document content (for example an
      * example value that happens to contain a property named {@code "$ref"})
@@ -809,13 +801,18 @@ class Oas32CompatSpecLoader implements SpecLoader {
             } while (paths.has(name));
             if (operation.node.has(OPERATION_MARKER_EXT)) {
                 // an authored x-oas32-op-id extension occupies the marker
-                // slot: keep it under the authored- key so grafting can
-                // restore it instead of losing it with the marker
-                operation.node.set(AUTHORED_MARKER_EXT,
+                // slot: keep it under the first free authored- key and
+                // remember which slot, so grafting restores only the
+                // extension this loader stashed — an x-oas32-authored-op-id
+                // the document itself wrote is left where the document
+                // put it
+                String stashSlot = firstFreeAuthoredSlot(operation.node, "op-id");
+                operation.node.set(stashSlot,
                         operation.node.get(OPERATION_MARKER_EXT));
+                operation.authoredMarkerSlot = stashSlot;
                 LOGGER.warn("authored extension {} moved aside to {}: the "
                         + "slot is needed to stage a 3.2 operation",
-                        OPERATION_MARKER_EXT, AUTHORED_MARKER_EXT);
+                        OPERATION_MARKER_EXT, stashSlot);
             }
             operation.node.put(OPERATION_MARKER_EXT, name);
             operation.name = name;
@@ -836,6 +833,13 @@ class Oas32CompatSpecLoader implements SpecLoader {
         private final ObjectNode node;
         private final String location;
         private String name;
+        /**
+         * The {@code authored-} slot an authored {@code x-oas32-op-id} was
+         * stashed under during staging, or {@code null} when the operation
+         * authored no such extension. Recorded so grafting restores only
+         * what this loader stashed.
+         */
+        private String authoredMarkerSlot;
 
         private StagedOperation(ObjectNode node, String location) {
             this.node = node;
@@ -989,7 +993,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
                     continue;
                 }
                 Object marker = parsed.getExtensions().remove(OPERATION_MARKER_EXT);
-                restoreAuthoredMarker(parsed.getExtensions());
+                restoreAuthoredMarker(parsed.getExtensions(), operation.authoredMarkerSlot);
                 if (marker != null) {
                     parsedByName.put(String.valueOf(marker), parsed);
                 }
@@ -1000,28 +1004,40 @@ class Oas32CompatSpecLoader implements SpecLoader {
                 openAPI.setPaths(null);
             }
         }
+        // synthetic name -> the authored- slot staging used, so the loosely
+        // typed extension maps restore only what the loader stashed
+        Map<String, String> authoredSlots = new HashMap<>();
+        for (StagedOperation operation : staged) {
+            if (operation.authoredMarkerSlot != null) {
+                authoredSlots.put(operation.name, operation.authoredMarkerSlot);
+            }
+        }
         // The walk below still runs when parsedByName is empty: it strips the
         // OPERATION_MARKER_EXT markers from the loosely-typed extension maps
         // even when no parsed counterpart was produced.
         Set<PathItem> visited =
                 Collections.newSetFromMap(new IdentityHashMap<>());
         if (paths != null) {
-            paths.values().forEach(pathItem -> graftPathItem(pathItem, parsedByName, visited));
+            paths.values().forEach(pathItem ->
+                    graftPathItem(pathItem, parsedByName, authoredSlots, visited));
         }
         if (openAPI.getWebhooks() != null) {
             openAPI.getWebhooks().values()
-                    .forEach(pathItem -> graftPathItem(pathItem, parsedByName, visited));
+                    .forEach(pathItem ->
+                            graftPathItem(pathItem, parsedByName, authoredSlots, visited));
         }
         Components components = openAPI.getComponents();
         if (components != null) {
             if (components.getPathItems() != null) {
                 components.getPathItems().values()
-                        .forEach(pathItem -> graftPathItem(pathItem, parsedByName, visited));
+                        .forEach(pathItem ->
+                                graftPathItem(pathItem, parsedByName, authoredSlots, visited));
             }
             if (components.getCallbacks() != null) {
                 components.getCallbacks().values().forEach(
                         callback -> callback.values().forEach(
-                                pathItem -> graftPathItem(pathItem, parsedByName, visited)));
+                                pathItem -> graftPathItem(pathItem, parsedByName,
+                                        authoredSlots, visited)));
             }
         }
     }
@@ -1033,7 +1049,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
      * moved operations themselves.
      */
     private static void graftPathItem(PathItem pathItem, Map<String, Operation> parsedByName,
-                                      Set<PathItem> visited) {
+                                      Map<String, String> authoredSlots, Set<PathItem> visited) {
         if (pathItem == null || !visited.add(pathItem)) {
             return;
         }
@@ -1041,7 +1057,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
         if (extensions != null) {
             Object query = extensions.get(Oas32Extensions.QUERY_OPERATION_EXT);
             if (query instanceof Map) {
-                Operation parsed = parsedOperation(query, parsedByName);
+                Operation parsed = parsedOperation(query, parsedByName, authoredSlots);
                 if (parsed != null) {
                     extensions.put(Oas32Extensions.QUERY_OPERATION_EXT, parsed);
                 }
@@ -1051,7 +1067,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> additionalOperations = (Map<String, Object>) additional;
                 additionalOperations.forEach((method, value) -> {
-                    Operation parsed = parsedOperation(value, parsedByName);
+                    Operation parsed = parsedOperation(value, parsedByName, authoredSlots);
                     if (parsed != null) {
                         additionalOperations.put(method, parsed);
                     }
@@ -1081,7 +1097,7 @@ class Oas32CompatSpecLoader implements SpecLoader {
             if (callbacks != null) {
                 for (Callback callback : callbacks.values()) {
                     for (PathItem callbackPathItem : callback.values()) {
-                        graftPathItem(callbackPathItem, parsedByName, visited);
+                        graftPathItem(callbackPathItem, parsedByName, authoredSlots, visited);
                     }
                 }
             }
@@ -1095,24 +1111,33 @@ class Oas32CompatSpecLoader implements SpecLoader {
      * no parsed counterpart exists.
      */
     private static Operation parsedOperation(Object extensionValue,
-                                             Map<String, Operation> parsedByName) {
+                                             Map<String, Operation> parsedByName,
+                                             Map<String, String> authoredSlots) {
         if (!(extensionValue instanceof Map)) {
             return null;
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> value = (Map<String, Object>) extensionValue;
         Object marker = value.remove(OPERATION_MARKER_EXT);
-        restoreAuthoredMarker(value);
+        if (marker != null) {
+            restoreAuthoredMarker(value, authoredSlots.get(String.valueOf(marker)));
+        }
         return marker == null ? null : parsedByName.get(String.valueOf(marker));
     }
 
     /**
-     * Moves a preserved authored extension back into the slot the staging
-     * marker occupied (see {@link #AUTHORED_MARKER_EXT}): after the marker
-     * is removed the extension looks exactly as the document authored it.
+     * Moves the authored extension staging preserved at {@code stashSlot}
+     * back into the marker slot it was moved from, so after the marker is
+     * removed the operation looks exactly as the document authored it.
+     * Extensions the loader never stashed — an
+     * {@code x-oas32-authored-op-id} the document itself wrote — are left
+     * untouched: a {@code null} slot restores nothing.
      */
-    private static void restoreAuthoredMarker(Map<String, Object> extensions) {
-        Object authored = extensions.remove(AUTHORED_MARKER_EXT);
+    private static void restoreAuthoredMarker(Map<String, Object> extensions, String stashSlot) {
+        if (stashSlot == null) {
+            return;
+        }
+        Object authored = extensions.remove(stashSlot);
         if (authored != null) {
             extensions.put(OPERATION_MARKER_EXT, authored);
         }

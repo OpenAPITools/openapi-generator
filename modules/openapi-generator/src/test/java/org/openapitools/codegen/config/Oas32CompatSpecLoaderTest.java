@@ -1517,6 +1517,59 @@ public class Oas32CompatSpecLoaderTest {
     }
 
     @Test
+    public void authoredOpIdIsRestoredOnlyWhenLoaderStashedIt() throws Exception {
+        // an x-oas32-authored-op-id the document itself wrote is not the
+        // loader's stash: it must keep its name instead of being renamed to
+        // x-oas32-op-id. When the document authored BOTH the marker name and
+        // the authored- name, the stash chains to the next free authored-
+        // slot so neither value is overwritten
+        String spec = "openapi: 3.2.0\n"
+                + "info:\n  title: t\n  version: '1'\n"
+                + "paths:\n"
+                + "  /only:\n"
+                + "    query:\n"
+                + "      operationId: onlyQ\n"
+                + "      x-oas32-authored-op-id: note\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: ok\n"
+                + "  /both:\n"
+                + "    query:\n"
+                + "      operationId: bothQ\n"
+                + "      x-oas32-op-id: mine\n"
+                + "      x-oas32-authored-op-id: note\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: ok\n";
+        java.nio.file.Path file = Files.createTempFile("oas32-op-id", ".yaml");
+        Files.write(file, spec.getBytes(StandardCharsets.UTF_8));
+        try {
+            OpenAPI openAPI = contextFor(file.toString()).getSpecDocument();
+            Assert.assertNotNull(openAPI);
+
+            Operation only = Oas32Extensions.operations(
+                    openAPI, openAPI.getPaths().get("/only")).get("QUERY");
+            Assert.assertNotNull(only);
+            Assert.assertEquals(only.getExtensions().get("x-oas32-authored-op-id"), "note",
+                    "an authored x-oas32-authored-op-id must keep its name");
+            Assert.assertFalse(only.getExtensions().containsKey("x-oas32-op-id"),
+                    "no x-oas32-op-id may appear when the loader stashed nothing");
+
+            Operation both = Oas32Extensions.operations(
+                    openAPI, openAPI.getPaths().get("/both")).get("QUERY");
+            Assert.assertNotNull(both);
+            Assert.assertEquals(both.getExtensions().get("x-oas32-op-id"), "mine",
+                    "the stashed authored x-oas32-op-id must be restored");
+            Assert.assertEquals(both.getExtensions().get("x-oas32-authored-op-id"), "note",
+                    "the authored x-oas32-authored-op-id must not be overwritten");
+            Assert.assertFalse(both.getExtensions().containsKey("x-oas32-authored-authored-op-id"),
+                    "the chained stash slot must not be left behind");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
     public void refResponseKeepsItsSummaryOverride() {
         // a "summary" beside $ref is the override spec 3.1 defines on a
         // Reference Object — not a 3.2 member, so it is neither moved nor
