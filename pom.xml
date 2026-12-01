@@ -1226,9 +1226,9 @@
                 <module>modules/openapi-generator-online</module>
             </modules>
         </profile>
-        <!-- Build against a swagger-core / swagger-parser build that already has OpenAPI 3.2 support
-             (the khayashi4337 forks' oas32-integration branches). Use `-Pswagger-fork`; the default build
-             uses the released swagger-parser. -->
+        <!-- OpenAPI 3.2 support needs swagger-core / swagger-parser builds that are not released yet.
+             Build them first and pass their Maven repository with -Pswagger-fork
+             -Dswagger.fork.repo.url=<url>; the default build uses the released swagger-parser. -->
         <profile>
             <id>swagger-fork</id>
             <properties>
@@ -1346,7 +1346,6 @@
         <spotbugs-plugin.version>3.1.12.2</spotbugs-plugin.version>
         <swagger-parser-groupid.version>io.swagger.parser.v3</swagger-parser-groupid.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
-        <swagger.fork.repo.url>file:///mnt/dev-env/swagger-fork-repo</swagger.fork.repo.url>
         <testng.version>7.10.2</testng.version>
         <violations-maven-plugin.version>1.34</violations-maven-plugin.version>
         <wagon-ssh-external.version>3.4.3</wagon-ssh-external.version>
