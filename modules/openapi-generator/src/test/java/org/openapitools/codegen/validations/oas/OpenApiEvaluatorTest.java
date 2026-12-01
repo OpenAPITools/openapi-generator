@@ -10,15 +10,18 @@ import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.openapitools.codegen.validation.Invalid;
 import org.openapitools.codegen.validation.ValidationResult;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -282,5 +285,40 @@ public class OpenApiEvaluatorTest {
         List<Invalid> warnings = getDefaultNotInEnumWarnings(result);
         Assert.assertEquals(warnings.size(), 1);
         Assert.assertTrue(warnings.get(0).getMessage().contains("'http'"));
+    }
+
+    @Test(description = "restored OpenAPI 3.2 operations are validated like fixed ones")
+    public void testRestoredOperationParametersAreValidated() {
+        RuleConfiguration config = new RuleConfiguration();
+        config.setEnableRecommendations(true);
+        OpenApiEvaluator evaluator = new OpenApiEvaluator(config);
+
+        OpenAPI openAPI = new OpenAPI();
+        openAPI.openapi("3.1.0");
+        // the compat loader's mark: the x-oas32-* extensions on the path
+        // item below are restored 3.2 members, not authored extensions
+        Oas32Extensions.markCompatDocument(openAPI);
+
+        Parameter header = new Parameter();
+        header.setIn("header");
+        header.setName("X_Test");
+        Operation query = new Operation();
+        query.setParameters(Collections.singletonList(header));
+        query.setResponses(new ApiResponses());
+
+        PathItem pathItem = new PathItem();
+        pathItem.addExtension(Oas32Extensions.QUERY_OPERATION_EXT, query);
+        Paths paths = new Paths();
+        paths.addPathItem("/test", pathItem);
+        openAPI.setPaths(paths);
+
+        ValidationResult result = evaluator.validate(openAPI);
+
+        List<Invalid> warnings = result.getWarnings().stream()
+                .filter(i -> i.getMessage().contains("X_Test"))
+                .collect(Collectors.toList());
+        Assert.assertEquals(warnings.size(), 1,
+                "the restored QUERY operation's header parameter must be validated");
+        Assert.assertTrue(warnings.get(0).getMessage().contains("underscore"));
     }
 }

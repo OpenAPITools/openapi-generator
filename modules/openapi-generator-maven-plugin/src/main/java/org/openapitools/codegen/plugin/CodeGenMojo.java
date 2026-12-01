@@ -21,14 +21,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.hash.Hashing;
 import com.google.common.io.Files;
-import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.parser.OpenAPIResolver;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import lombok.Setter;
@@ -49,6 +47,7 @@ import org.openapitools.codegen.auth.AuthParser;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.config.MergedSpecBuilder;
+import org.openapitools.codegen.config.SpecLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonatype.plexus.build.incremental.BuildContext;
@@ -1153,8 +1152,9 @@ public class CodeGenMojo extends AbstractMojo {
         final URL remoteUrl = inputSpecRemoteUrl();
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-        final OpenAPI spec = new OpenAPIParser()
-                .readLocation(remoteUrl == null ? inputSpec : remoteUrl.toString(), authorizationValues, parseOptions)
+        final String specLocation = remoteUrl == null ? inputSpec : remoteUrl.toString();
+        final OpenAPI spec = SpecLoader.forInputSpec(specLocation)
+                .load(specLocation, authorizationValues, parseOptions)
                 .getOpenAPI();
 
         // If the specification is not parsable, a unique string is returned so the subsequent steps are not skipped.
@@ -1256,7 +1256,8 @@ public class CodeGenMojo extends AbstractMojo {
         parseOptions.setResolve(true);
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-        final var openApiMerged = new OpenAPIResolver(new OpenAPIV3Parser().readLocation(inputSpec, authorizationValues, parseOptions).getOpenAPI()).resolve();
+        final var openApiMerged = new OpenAPIResolver(SpecLoader.forInputSpec(inputSpec)
+            .load(inputSpec, authorizationValues, parseOptions).getOpenAPI()).resolve();
 
         // Switch based on JSON or YAML.
         final var extension = inputSpec.toLowerCase(Locale.ROOT).endsWith(".json") ? ".json" : ".yaml";

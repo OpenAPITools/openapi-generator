@@ -21,12 +21,10 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.isNotEmpty;
 
-import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.parser.OpenAPIResolver;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
@@ -59,6 +57,7 @@ import org.jspecify.annotations.NonNull;
 import org.openapitools.codegen.auth.AuthParser;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.config.MergedSpecBuilder;
+import org.openapitools.codegen.config.SpecLoader;
 import org.openapitools.codegen.validation.Invalid;
 import org.openapitools.codegen.validation.Severity;
 import org.openapitools.codegen.validation.ValidationResult;
@@ -364,7 +363,8 @@ public class ValidateMojo extends AbstractMojo {
     ParseOptions options = new ParseOptions();
     options.setResolve(true);
     final List<AuthorizationValue> authorizationValues = AuthParser.parse(auth);
-    SwaggerParseResult result = new OpenAPIParser().readLocation(theInputSpec, authorizationValues, options);
+    SwaggerParseResult result = SpecLoader.forInputSpec(theInputSpec)
+        .load(theInputSpec, authorizationValues, options);
 
     Set<String> parseErrors = new HashSet<>(result.getMessages());
     Set<Invalid> errors = new HashSet<>();
@@ -452,7 +452,8 @@ public class ValidateMojo extends AbstractMojo {
     final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
     final var openApiMerged = new OpenAPIResolver(
-        new OpenAPIV3Parser().readLocation(inputFile, authorizationValues, parseOptions).getOpenAPI()).resolve();
+        SpecLoader.forInputSpec(inputFile)
+            .load(inputFile, authorizationValues, parseOptions).getOpenAPI()).resolve();
 
     // Switch based on JSON or YAML.
     final var extension = inputFile.toLowerCase(Locale.ROOT).endsWith(".json") ? ".json" : ".yaml";
