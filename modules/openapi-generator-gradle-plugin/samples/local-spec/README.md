@@ -1,6 +1,6 @@
 # Local Spec Sample
 
-This example assumes you have Gradle 7.6.0+ installed and JDK 17 or later available. The Gradle wrapper (./gradlew) is pinned to Gradle 9.1.0, which requires JDK 17 or later to run. No Gradle wrapper is provided in samples, so use your locally installed Gradle version (`gradle`) when running the commands below.
+This example assumes JDK 17 or later is available. The included Gradle wrapper (`./gradlew`) is pinned to Gradle 9.1.0; use it when running the commands below.
 
 First, publish the openapi-generator-gradle-plugin locally via `./gradlew assemble publishToMavenLocal` in the module directory.
 
