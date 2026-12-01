@@ -5,8 +5,6 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import lombok.Getter;
 
-import java.util.Locale;
-
 /**
  * Encapsulates an operation with its HTTP Method. In OAS, the {@link PathItem} structure contains more than what we'd
  * want to evaluate for operation-only checks.
@@ -52,11 +50,11 @@ public class OperationWrapper {
 
     /**
      * Constructs a new instance of {@link OperationWrapper} from a wire
-     * method name. The name resolves to the matching {@link
-     * PathItem.HttpMethod} constant when there is one; a name without a
-     * constant (an OpenAPI 3.2 method restored by the compatibility
-     * loader) leaves {@link #getHttpMethod()} {@code null} while {@link
-     * #getHttpMethodName()} still reports the declared name.
+     * method name. The name resolves to the {@link PathItem.HttpMethod}
+     * constant of the same spelling; a differently cased name or a name
+     * without a constant (an OpenAPI 3.2 method restored by the
+     * compatibility loader) leaves {@link #getHttpMethod()} {@code null}
+     * while {@link #getHttpMethodName()} still reports the declared name.
      *
      * @param operation  The operation instances to wrap
      * @param httpMethod The wire method name to wrap
@@ -68,7 +66,10 @@ public class OperationWrapper {
         PathItem.HttpMethod method = null;
         if (httpMethod != null) {
             try {
-                method = PathItem.HttpMethod.valueOf(httpMethod.toUpperCase(Locale.ROOT));
+                // wire method names are case-sensitive, so only the exact
+                // enum spelling resolves: an additionalOperations key like
+                // "get" is a distinct wire method, not the fixed GET field
+                method = PathItem.HttpMethod.valueOf(httpMethod);
             } catch (IllegalArgumentException ignored) {
                 // a wire method name without an enum constant
             }
