@@ -2621,6 +2621,23 @@ public class ModelUtils {
     }
 
     /**
+     * Returns schema types.
+     *
+     * @param schema the schema
+     * @return schema types
+     */
+    public static Set<String> getTypes(Schema<?> schema) {
+        Set<String> types = new HashSet<>();
+        if (schema.getType() != null) {
+            types.add(schema.getType());
+        }
+        if (schema.getTypes() != null) {
+            types.addAll(schema.getTypes());
+        }
+        return types;
+    }
+
+    /**
      * Sets the schema type.
      * For the 3.1 spec, sets {@code types}; for 3.0, sets {@code type}.
      *
@@ -2772,6 +2789,17 @@ public class ModelUtils {
     public static Schema simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(OpenAPI openAPI, Schema schema, List<Schema> subSchemas) {
         if (subSchemas.removeIf(subSchema -> isNullTypeSchema(openAPI, subSchema))) {
             schema.setNullable(true);
+        }
+
+        // nothing left to compose, an empty list would still be treated as a composed schema
+        if (subSchemas.isEmpty()) {
+            if (schema.getOneOf() != null && schema.getOneOf().isEmpty()) {
+                schema.setOneOf(null);
+            }
+            if (schema.getAnyOf() != null && schema.getAnyOf().isEmpty()) {
+                schema.setAnyOf(null);
+            }
+            return schema;
         }
 
         // if only one element left, simplify to just the element (schema)
