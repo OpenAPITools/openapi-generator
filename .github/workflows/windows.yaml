@@ -57,10 +57,7 @@ jobs:
           maven-version: 3.8.8
       - name: Run maven
         run: |
-          ./mvnw clean --no-snapshot-updates --batch-mode --quiet `
-            -DgradleVersion=${{ matrix.gradle }} `
-            -Dgradle-tooling.version=${{ matrix.gradle }} `
-            install
+          ./mvnw clean install --no-snapshot-updates --batch-mode --quiet -DgradleVersion=${{ matrix.gradle }} -Dgradle-tooling.version=${{ matrix.gradle }}
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
           MAVEN_OPTS: ${{ matrix.java == 25 && '--enable-native-access=ALL-UNNAMED' || '' }}
