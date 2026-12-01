@@ -16,8 +16,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        java: [11, 17, 25]
-        os: [ubuntu-latest]
+        include:
+          - java: 11
+            gradle: '8.14.8'
+            os: ubuntu-latest
+          - java: 17
+            gradle: '9.1.0'
+            os: ubuntu-latest
+          - java: 25
+            gradle: '9.1.0'
+            os: ubuntu-latest
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -32,8 +40,10 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('pom.xml', 'modules/**/pom.xml') }}
+          key: ${{ runner.os }}-maven-${{ matrix.java }}-${{ matrix.gradle }}-${{ hashFiles('pom.xml', 'modules/**/pom.xml') }}
           restore-keys: |
+            ${{ runner.os }}-maven-${{ matrix.java }}-${{ matrix.gradle }}-
+            ${{ runner.os }}-maven-${{ matrix.java }}-
             ${{ runner.os }}-maven-
 
       - uses: actions/cache@v6
@@ -48,7 +58,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.4.1
         with:
           cache-disabled: true
-          gradle-version: '9.1.0'
+          gradle-version: ${{ matrix.gradle }}
 
       - name: Setup Maven
         uses: s4u/setup-maven-action@v1.22.0
@@ -58,7 +68,13 @@ jobs:
 
       - name: Build with Maven
         shell: bash
-        run: ./mvnw clean -nsu -B --quiet -Dorg.slf4j.simpleLogger.defaultLogLevel=error --no-transfer-progress install --file pom.xml
+        run: |
+          ./mvnw clean -nsu -B --quiet \
+            -Dorg.slf4j.simpleLogger.defaultLogLevel=error \
+            --no-transfer-progress \
+            -DgradleVersion=${{ matrix.gradle }} \
+            -Dgradle-tooling.version=${{ matrix.gradle }} \
+            install --file pom.xml
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
           MAVEN_OPTS: ${{ matrix.java == 25 && '--enable-native-access=ALL-UNNAMED' || '' }}
