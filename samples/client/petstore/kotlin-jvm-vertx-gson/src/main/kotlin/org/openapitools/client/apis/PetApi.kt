@@ -59,18 +59,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun addPet(pet: Pet) : Future<Pet> {
-        return addPetWithHttpInfo(pet = pet).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as Pet
+        return addPetWithHttpInfo(pet = pet).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -88,28 +88,28 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun addPetWithHttpInfo(pet: Pet) : Future<ApiResponse<Pet?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.POST, UriTemplate.of("${this.basePath}/pet"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.POST, UriTemplate.of("$basePath/pet"))
 
         
         
         
-                    localVariableRequest.putHeader("Content-Type", "application/json")
-                    localVariableRequest.putHeader("Content-Type", "application/xml")
+                    request.putHeader("Content-Type", "application/json")
+                    request.putHeader("Content-Type", "application/xml")
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
-            .sendBuffer(this.responseBody(pet))
+        return request
+            .sendBuffer(responseBody(pet))
             .map {
-                val localVariableApiResponse: ApiResponse<Pet?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Pet?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -128,18 +128,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun deletePet(petId: kotlin.Long, apiKey: kotlin.String? = null) : Future<Unit> {
-        return deletePetWithHttpInfo(petId = petId, apiKey = apiKey).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
+        return deletePetWithHttpInfo(petId = petId, apiKey = apiKey).map { localVarResponse ->
+            when (localVarResponse.responseType) {
                 ResponseType.Success -> Unit
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -157,25 +157,25 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
      */
     @Throws(IllegalStateException::class, IOException::class)
     fun deletePetWithHttpInfo(petId: kotlin.Long, apiKey: kotlin.String?) : Future<ApiResponse<Unit?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.DELETE, UriTemplate.of("${this.basePath}/pet/{petId}".replace("{"+"petId"+"}", this.encodeURIComponent(petId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.DELETE, UriTemplate.of("$basePath/pet/{petId}".replace("{"+"petId"+"}", encodeURIComponent(petId.toString()))))
 
         
-        apiKey?.apply { localVariableRequest.putHeader("api_key", this.toString())}
+        apiKey?.apply { request.putHeader("api_key", this.toString())}
         
         
 
 
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<Unit?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Unit?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -203,18 +203,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun findPetsByStatus(status: kotlin.collections.List<StatusFindPetsByStatus>) : Future<kotlin.collections.List<Pet>> {
-        return findPetsByStatusWithHttpInfo(status = status).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as kotlin.collections.List<Pet>
+        return findPetsByStatusWithHttpInfo(status = status).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -232,26 +232,26 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun findPetsByStatusWithHttpInfo(status: kotlin.collections.List<StatusFindPetsByStatus>) : Future<ApiResponse<kotlin.collections.List<Pet>?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.GET, UriTemplate.of("${this.basePath}/pet/findByStatus"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of("$basePath/pet/findByStatus"))
 
         
         
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
-        status.let { localVariableRequest.queryParams().add("status", toMultiValue(it.toList(), "csv")) }
+        status.let { request.queryParams().add("status", toMultiValue(it.toList(), "csv")) }
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<kotlin.collections.List<Pet>?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<kotlin.collections.List<Pet>?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -271,18 +271,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     @Deprecated(message = "This operation is deprecated.")
     fun findPetsByTags(tags: kotlin.collections.List<kotlin.String>) : Future<kotlin.collections.List<Pet>> {
-        return findPetsByTagsWithHttpInfo(tags = tags).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as kotlin.collections.List<Pet>
+        return findPetsByTagsWithHttpInfo(tags = tags).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -301,26 +301,26 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Throws(IllegalStateException::class, IOException::class)
     @Deprecated(message = "This operation is deprecated.")
     fun findPetsByTagsWithHttpInfo(tags: kotlin.collections.List<kotlin.String>) : Future<ApiResponse<kotlin.collections.List<Pet>?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.GET, UriTemplate.of("${this.basePath}/pet/findByTags"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of("$basePath/pet/findByTags"))
 
         
         
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
-        tags.let { localVariableRequest.queryParams().add("tags", toMultiValue(it.toList(), "csv")) }
+        tags.let { request.queryParams().add("tags", toMultiValue(it.toList(), "csv")) }
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<kotlin.collections.List<Pet>?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<kotlin.collections.List<Pet>?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -339,18 +339,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun getPetById(petId: kotlin.Long) : Future<Pet> {
-        return getPetByIdWithHttpInfo(petId = petId).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as Pet
+        return getPetByIdWithHttpInfo(petId = petId).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -368,29 +368,29 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun getPetByIdWithHttpInfo(petId: kotlin.Long) : Future<ApiResponse<Pet?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.GET, UriTemplate.of("${this.basePath}/pet/{petId}".replace("{"+"petId"+"}", this.encodeURIComponent(petId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of("$basePath/pet/{petId}".replace("{"+"petId"+"}", encodeURIComponent(petId.toString()))))
 
         
         
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
 
-        if (this.apiKey["api_key"] != null) {
-            if (this.apiKeyPrefix["api_key"] != null) {
-                localVariableRequest.putHeader("api_key", this.apiKeyPrefix["api_key"]!! + " " + this.apiKey["api_key"]!!)
+        if (apiKey["api_key"] != null) {
+            if (apiKeyPrefix["api_key"] != null) {
+                request.putHeader("api_key", apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!)
             } else {
-                localVariableRequest.putHeader("api_key", this.apiKey["api_key"]!!)
+                request.putHeader("api_key", apiKey["api_key"]!!)
             }
         }
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<Pet?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Pet?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -409,18 +409,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun updatePet(pet: Pet) : Future<Pet> {
-        return updatePetWithHttpInfo(pet = pet).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as Pet
+        return updatePetWithHttpInfo(pet = pet).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -438,28 +438,28 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun updatePetWithHttpInfo(pet: Pet) : Future<ApiResponse<Pet?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.PUT, UriTemplate.of("${this.basePath}/pet"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.PUT, UriTemplate.of("$basePath/pet"))
 
         
         
         
-                    localVariableRequest.putHeader("Content-Type", "application/json")
-                    localVariableRequest.putHeader("Content-Type", "application/xml")
+                    request.putHeader("Content-Type", "application/json")
+                    request.putHeader("Content-Type", "application/xml")
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
-            .sendBuffer(this.responseBody(pet))
+        return request
+            .sendBuffer(responseBody(pet))
             .map {
-                val localVariableApiResponse: ApiResponse<Pet?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Pet?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -479,18 +479,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun updatePetWithForm(petId: kotlin.Long, name: kotlin.String? = null, status: kotlin.String? = null) : Future<Unit> {
-        return updatePetWithFormWithHttpInfo(petId = petId, name = name, status = status).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
+        return updatePetWithFormWithHttpInfo(petId = petId, name = name, status = status).map { localVarResponse ->
+            when (localVarResponse.responseType) {
                 ResponseType.Success -> Unit
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -509,28 +509,28 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
      */
     @Throws(IllegalStateException::class, IOException::class)
     fun updatePetWithFormWithHttpInfo(petId: kotlin.Long, name: kotlin.String?, status: kotlin.String?) : Future<ApiResponse<Unit?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.POST, UriTemplate.of("${this.basePath}/pet/{petId}".replace("{"+"petId"+"}", this.encodeURIComponent(petId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.POST, UriTemplate.of("$basePath/pet/{petId}".replace("{"+"petId"+"}", encodeURIComponent(petId.toString()))))
 
-        localVariableRequest.putHeader("Content-Type", "application/x-www-form-urlencoded")
+        request.putHeader("Content-Type", "application/x-www-form-urlencoded")
         
         
         
 
-        val localVariableForm = io.vertx.core.MultiMap.caseInsensitiveMultiMap()
-        name?.let { localVariableForm.add("name", name) }
-        status?.let { localVariableForm.add("status", status) }
+        val form = io.vertx.core.MultiMap.caseInsensitiveMultiMap();
+        name?.let { form.add("name", name) }
+        status?.let { form.add("status", status) }
 
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
-            .sendForm(localVariableForm)
+        return request
+            .send()
             .map {
-                val localVariableApiResponse: ApiResponse<Unit?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Unit?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -551,18 +551,18 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: java.io.File? = null) : Future<ModelApiResponse> {
-        return uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as ModelApiResponse
+        return uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as ModelApiResponse
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -582,28 +582,28 @@ open class PetApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessTok
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun uploadFileWithHttpInfo(petId: kotlin.Long, additionalMetadata: kotlin.String?, file: java.io.File?) : Future<ApiResponse<ModelApiResponse?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.POST, UriTemplate.of("${this.basePath}/pet/{petId}/uploadImage".replace("{"+"petId"+"}", this.encodeURIComponent(petId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.POST, UriTemplate.of("$basePath/pet/{petId}/uploadImage".replace("{"+"petId"+"}", encodeURIComponent(petId.toString()))))
 
-        localVariableRequest.putHeader("Content-Type", "multipart/form-data")
+        request.putHeader("Content-Type", "multipart/form-data")
         
         
-        localVariableRequest.putHeader("Accept", "application/json")
+        request.putHeader("Accept", "application/json")
 
-        val localVariableForm = io.vertx.ext.web.multipart.MultipartForm.create()
-        additionalMetadata?.let { localVariableForm.attribute("additionalMetadata", additionalMetadata) }
-        file?.let { localVariableForm.binaryFileUpload("file", it.name, it.absolutePath, "application/octet-stream") }
+        val form = io.vertx.core.MultiMap.caseInsensitiveMultiMap();
+        additionalMetadata?.let { form.add("additionalMetadata", additionalMetadata) }
+        file?.let { form.add("file", file.toString()) }
 
 
-        this.accessToken?.let { localVariableAccessToken ->
-            localVariableRequest.bearerTokenAuthentication(localVariableAccessToken)
+        accessToken?.let { accessToken ->
+            request.bearerTokenAuthentication(accessToken)
         }
 
-        return localVariableRequest
-            .sendMultipartForm(localVariableForm)
+        return request
+            .send()
             .map {
-                val localVariableApiResponse: ApiResponse<ModelApiResponse?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<ModelApiResponse?> = handleResponse(it)
+                apiResponse
             }
     }
 

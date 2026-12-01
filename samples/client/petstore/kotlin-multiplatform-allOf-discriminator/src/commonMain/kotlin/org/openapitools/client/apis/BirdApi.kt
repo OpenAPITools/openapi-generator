@@ -79,7 +79,7 @@ open class BirdApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -116,7 +116,7 @@ open class BirdApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.multipartFormRequest(
+        return multipartFormRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

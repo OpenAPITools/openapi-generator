@@ -78,7 +78,7 @@ open class StoreApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -110,11 +110,11 @@ open class StoreApi : ApiClient {
             requiresAuthentication = true,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
-        ).wrap<GetInventoryResponse>().map { this.value }
+        ).wrap<GetInventoryResponse>().map { value }
     }
 
     @Serializable(GetInventoryResponse.Companion::class)
@@ -152,7 +152,7 @@ open class StoreApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -184,7 +184,7 @@ open class StoreApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

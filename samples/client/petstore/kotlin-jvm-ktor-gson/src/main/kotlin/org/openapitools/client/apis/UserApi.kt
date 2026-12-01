@@ -71,7 +71,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -103,7 +103,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -135,7 +135,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -168,7 +168,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -202,7 +202,7 @@ import java.text.DateFormat
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -239,7 +239,7 @@ import java.text.DateFormat
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -271,7 +271,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -304,7 +304,7 @@ import java.text.DateFormat
             requiresAuthentication = true,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

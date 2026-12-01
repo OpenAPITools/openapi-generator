@@ -54,7 +54,7 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
     @Throws(RestClientResponseException::class)
     fun deleteOrderWithHttpInfo(orderId: kotlin.String): ResponseEntity<Unit> {
         val localVariableConfig = deleteOrderRequestConfig(orderId = orderId)
-        return this.request<Unit, Unit>(
+        return request<Unit, Unit>(
             localVariableConfig
         )
     }
@@ -65,14 +65,14 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "orderId" to orderId,
         )
 
         return RequestConfig(
             method = RequestMethod.DELETE,
             path = "/store/order/{orderId}",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -83,14 +83,14 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun getInventory(): kotlin.collections.Map<kotlin.String, kotlin.Int> {
-        val localVariableResult = getInventoryWithHttpInfo()
-        return localVariableResult.body!!
+        val result = getInventoryWithHttpInfo()
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun getInventoryWithHttpInfo(): ResponseEntity<kotlin.collections.Map<kotlin.String, kotlin.Int>> {
         val localVariableConfig = getInventoryRequestConfig()
-        return this.request<Unit, kotlin.collections.Map<kotlin.String, kotlin.Int>>(
+        return request<Unit, kotlin.collections.Map<kotlin.String, kotlin.Int>>(
             localVariableConfig
         )
     }
@@ -101,13 +101,13 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         localVariableHeaders["Accept"] = "application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/store/inventory",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -118,14 +118,14 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun getOrderById(orderId: kotlin.Long): Order {
-        val localVariableResult = getOrderByIdWithHttpInfo(orderId = orderId)
-        return localVariableResult.body!!
+        val result = getOrderByIdWithHttpInfo(orderId = orderId)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun getOrderByIdWithHttpInfo(orderId: kotlin.Long): ResponseEntity<Order> {
         val localVariableConfig = getOrderByIdRequestConfig(orderId = orderId)
-        return this.request<Unit, Order>(
+        return request<Unit, Order>(
             localVariableConfig
         )
     }
@@ -136,14 +136,14 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "orderId" to orderId,
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/store/order/{orderId}",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -154,14 +154,14 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun placeOrder(order: Order): Order {
-        val localVariableResult = placeOrderWithHttpInfo(order = order)
-        return localVariableResult.body!!
+        val result = placeOrderWithHttpInfo(order = order)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun placeOrderWithHttpInfo(order: Order): ResponseEntity<Order> {
         val localVariableConfig = placeOrderRequestConfig(order = order)
-        return this.request<Order, Order>(
+        return request<Order, Order>(
             localVariableConfig
         )
     }
@@ -173,13 +173,13 @@ open class StoreApi(client: RestClient) : ApiClient(client) {
         localVariableHeaders["Content-Type"] = "application/json"
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.POST,
             path = "/store/order",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,

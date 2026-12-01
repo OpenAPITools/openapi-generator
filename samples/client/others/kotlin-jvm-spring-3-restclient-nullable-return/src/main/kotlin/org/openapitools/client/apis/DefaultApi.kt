@@ -53,7 +53,7 @@ open class DefaultApi(client: RestClient) : ApiClient(client) {
     @Throws(RestClientResponseException::class)
     fun returnNothingWithHttpInfo(): ResponseEntity<Unit> {
         val localVariableConfig = returnNothingRequestConfig()
-        return this.request<Unit, Unit>(
+        return request<Unit, Unit>(
             localVariableConfig
         )
     }
@@ -64,13 +64,13 @@ open class DefaultApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/always-empty",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -81,14 +81,14 @@ open class DefaultApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun returnNullableString(pingRequest: PingRequest): kotlin.String? {
-        val localVariableResult = returnNullableStringWithHttpInfo(pingRequest = pingRequest)
-        return localVariableResult.body
+        val result = returnNullableStringWithHttpInfo(pingRequest = pingRequest)
+        return result.body
     }
 
     @Throws(RestClientResponseException::class)
     fun returnNullableStringWithHttpInfo(pingRequest: PingRequest): ResponseEntity<kotlin.String?> {
         val localVariableConfig = returnNullableStringRequestConfig(pingRequest = pingRequest)
-        return this.request<PingRequest, kotlin.String?>(
+        return request<PingRequest, kotlin.String?>(
             localVariableConfig
         )
     }
@@ -100,13 +100,13 @@ open class DefaultApi(client: RestClient) : ApiClient(client) {
         localVariableHeaders["Content-Type"] = "application/json"
         localVariableHeaders["Accept"] = "text/html"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.POST,
             path = "/nullable-string",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,

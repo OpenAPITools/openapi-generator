@@ -77,7 +77,7 @@ open class DefaultApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

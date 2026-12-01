@@ -70,7 +70,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -103,7 +103,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
             requiresAuthentication = true,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -137,7 +137,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -170,7 +170,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
             requiresAuthentication = false,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

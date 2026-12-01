@@ -49,14 +49,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun addPet(pet: Pet): Pet {
-        val localVariableResult = addPetWithHttpInfo(pet = pet)
-        return localVariableResult.body!!
+        val result = addPetWithHttpInfo(pet = pet)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun addPetWithHttpInfo(pet: Pet): ResponseEntity<Pet> {
         val localVariableConfig = addPetRequestConfig(pet = pet)
-        return this.request<Pet, Pet>(
+        return request<Pet, Pet>(
             localVariableConfig
         )
     }
@@ -69,13 +69,13 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         localVariableHeaders["Content-Type"] = "application/xml"
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.POST,
             path = "/pet",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -92,7 +92,7 @@ open class PetApi(client: RestClient) : ApiClient(client) {
     @Throws(RestClientResponseException::class)
     fun deletePetWithHttpInfo(petId: kotlin.Long, apiKey: kotlin.String? = null): ResponseEntity<Unit> {
         val localVariableConfig = deletePetRequestConfig(petId = petId, apiKey = apiKey)
-        return this.request<Unit, Unit>(
+        return request<Unit, Unit>(
             localVariableConfig
         )
     }
@@ -104,14 +104,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         
         apiKey?.apply { localVariableHeaders["api_key"] = this.toString() }
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "petId" to petId,
         )
 
         return RequestConfig(
             method = RequestMethod.DELETE,
             path = "/pet/{petId}",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -131,14 +131,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun findPetsByStatus(status: kotlin.collections.List<StatusFindPetsByStatus>): kotlin.collections.List<Pet> {
-        val localVariableResult = findPetsByStatusWithHttpInfo(status = status)
-        return localVariableResult.body!!
+        val result = findPetsByStatusWithHttpInfo(status = status)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun findPetsByStatusWithHttpInfo(status: kotlin.collections.List<StatusFindPetsByStatus>): ResponseEntity<kotlin.collections.List<Pet>> {
         val localVariableConfig = findPetsByStatusRequestConfig(status = status)
-        return this.request<Unit, kotlin.collections.List<Pet>>(
+        return request<Unit, kotlin.collections.List<Pet>>(
             localVariableConfig
         )
     }
@@ -152,13 +152,13 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/pet/findByStatus",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -170,15 +170,15 @@ open class PetApi(client: RestClient) : ApiClient(client) {
     @Throws(RestClientResponseException::class)
     @Deprecated(message = "This operation is deprecated.")
     fun findPetsByTags(tags: kotlin.collections.List<kotlin.String>): kotlin.collections.List<Pet> {
-        val localVariableResult = findPetsByTagsWithHttpInfo(tags = tags)
-        return localVariableResult.body!!
+        val result = findPetsByTagsWithHttpInfo(tags = tags)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     @Deprecated(message = "This operation is deprecated.")
     fun findPetsByTagsWithHttpInfo(tags: kotlin.collections.List<kotlin.String>): ResponseEntity<kotlin.collections.List<Pet>> {
         val localVariableConfig = findPetsByTagsRequestConfig(tags = tags)
-        return this.request<Unit, kotlin.collections.List<Pet>>(
+        return request<Unit, kotlin.collections.List<Pet>>(
             localVariableConfig
         )
     }
@@ -193,13 +193,13 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/pet/findByTags",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -210,14 +210,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun getPetById(petId: kotlin.Long): Pet {
-        val localVariableResult = getPetByIdWithHttpInfo(petId = petId)
-        return localVariableResult.body!!
+        val result = getPetByIdWithHttpInfo(petId = petId)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun getPetByIdWithHttpInfo(petId: kotlin.Long): ResponseEntity<Pet> {
         val localVariableConfig = getPetByIdRequestConfig(petId = petId)
-        return this.request<Unit, Pet>(
+        return request<Unit, Pet>(
             localVariableConfig
         )
     }
@@ -228,14 +228,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "petId" to petId,
         )
 
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/pet/{petId}",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -246,14 +246,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun updatePet(pet: Pet): Pet {
-        val localVariableResult = updatePetWithHttpInfo(pet = pet)
-        return localVariableResult.body!!
+        val result = updatePetWithHttpInfo(pet = pet)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun updatePetWithHttpInfo(pet: Pet): ResponseEntity<Pet> {
         val localVariableConfig = updatePetRequestConfig(pet = pet)
-        return this.request<Pet, Pet>(
+        return request<Pet, Pet>(
             localVariableConfig
         )
     }
@@ -266,13 +266,13 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         localVariableHeaders["Content-Type"] = "application/xml"
         localVariableHeaders["Accept"] = "application/xml, application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
         )
 
         return RequestConfig(
             method = RequestMethod.PUT,
             path = "/pet",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -289,7 +289,7 @@ open class PetApi(client: RestClient) : ApiClient(client) {
     @Throws(RestClientResponseException::class)
     fun updatePetWithFormWithHttpInfo(petId: kotlin.Long, name: kotlin.String? = null, status: kotlin.String? = null): ResponseEntity<Unit> {
         val localVariableConfig = updatePetWithFormRequestConfig(petId = petId, name = name, status = status)
-        return this.request<Map<String, PartConfig<*>>, Unit>(
+        return request<Map<String, PartConfig<*>>, Unit>(
             localVariableConfig
         )
     }
@@ -302,14 +302,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf("Content-Type" to "application/x-www-form-urlencoded")
         
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "petId" to petId,
         )
 
         return RequestConfig(
             method = RequestMethod.POST,
             path = "/pet/{petId}",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -320,14 +320,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
 
     @Throws(RestClientResponseException::class)
     fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: java.io.File? = null): ModelApiResponse {
-        val localVariableResult = uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file)
-        return localVariableResult.body!!
+        val result = uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file)
+        return result.body!!
     }
 
     @Throws(RestClientResponseException::class)
     fun uploadFileWithHttpInfo(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: java.io.File? = null): ResponseEntity<ModelApiResponse> {
         val localVariableConfig = uploadFileRequestConfig(petId = petId, additionalMetadata = additionalMetadata, file = file)
-        return this.request<Map<String, PartConfig<*>>, ModelApiResponse>(
+        return request<Map<String, PartConfig<*>>, ModelApiResponse>(
             localVariableConfig
         )
     }
@@ -340,14 +340,14 @@ open class PetApi(client: RestClient) : ApiClient(client) {
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf("Content-Type" to "multipart/form-data")
         localVariableHeaders["Accept"] = "application/json"
 
-        val localVariableParams = mutableMapOf<String, Any>(
+        val params = mutableMapOf<String, Any>(
             "petId" to petId,
         )
 
         return RequestConfig(
             method = RequestMethod.POST,
             path = "/pet/{petId}/uploadImage",
-            params = localVariableParams,
+            params = params,
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

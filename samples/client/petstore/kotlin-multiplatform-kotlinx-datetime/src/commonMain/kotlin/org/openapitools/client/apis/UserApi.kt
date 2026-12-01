@@ -77,7 +77,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -109,7 +109,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -149,7 +149,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -190,7 +190,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -223,7 +223,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -259,7 +259,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -290,7 +290,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.request(
+        return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -322,7 +322,7 @@ open class UserApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.jsonRequest(
+        return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

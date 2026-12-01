@@ -57,18 +57,18 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun deleteOrder(orderId: kotlin.String) : Future<Unit> {
-        return deleteOrderWithHttpInfo(orderId = orderId).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
+        return deleteOrderWithHttpInfo(orderId = orderId).map { localVarResponse ->
+            when (localVarResponse.responseType) {
                 ResponseType.Success -> Unit
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -85,8 +85,8 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
      */
     @Throws(IllegalStateException::class, IOException::class)
     fun deleteOrderWithHttpInfo(orderId: kotlin.String) : Future<ApiResponse<Unit?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.DELETE, UriTemplate.of("${this.basePath}/store/order/{orderId}".replace("{"+"orderId"+"}", this.encodeURIComponent(orderId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.DELETE, UriTemplate.of("$basePath/store/order/{orderId}".replace("{"+"orderId"+"}", encodeURIComponent(orderId.toString()))))
 
         
         
@@ -96,11 +96,11 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
 
 
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<Unit?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Unit?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -118,18 +118,18 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun getInventory() : Future<kotlin.collections.Map<kotlin.String, kotlin.Int>> {
-        return getInventoryWithHttpInfo().map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as kotlin.collections.Map<kotlin.String, kotlin.Int>
+        return getInventoryWithHttpInfo().map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.Map<kotlin.String, kotlin.Int>
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -146,29 +146,29 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun getInventoryWithHttpInfo() : Future<ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.GET, UriTemplate.of("${this.basePath}/store/inventory"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of("$basePath/store/inventory"))
 
         
         
         
-        localVariableRequest.putHeader("Accept", "application/json")
+        request.putHeader("Accept", "application/json")
 
 
 
-        if (this.apiKey["api_key"] != null) {
-            if (this.apiKeyPrefix["api_key"] != null) {
-                localVariableRequest.putHeader("api_key", this.apiKeyPrefix["api_key"]!! + " " + this.apiKey["api_key"]!!)
+        if (apiKey["api_key"] != null) {
+            if (apiKeyPrefix["api_key"] != null) {
+                request.putHeader("api_key", apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!)
             } else {
-                localVariableRequest.putHeader("api_key", this.apiKey["api_key"]!!)
+                request.putHeader("api_key", apiKey["api_key"]!!)
             }
         }
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -187,18 +187,18 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun getOrderById(orderId: kotlin.Long) : Future<Order> {
-        return getOrderByIdWithHttpInfo(orderId = orderId).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as Order
+        return getOrderByIdWithHttpInfo(orderId = orderId).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as Order
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -216,22 +216,22 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun getOrderByIdWithHttpInfo(orderId: kotlin.Long) : Future<ApiResponse<Order?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.GET, UriTemplate.of("${this.basePath}/store/order/{orderId}".replace("{"+"orderId"+"}", this.encodeURIComponent(orderId.toString()))))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.GET, UriTemplate.of("$basePath/store/order/{orderId}".replace("{"+"orderId"+"}", encodeURIComponent(orderId.toString()))))
 
         
         
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
 
 
-        return localVariableRequest
+        return request
             .send()
             .map {
-                val localVariableApiResponse: ApiResponse<Order?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Order?> = handleResponse(it)
+                apiResponse
             }
     }
 
@@ -250,18 +250,18 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     fun placeOrder(order: Order) : Future<Order> {
-        return placeOrderWithHttpInfo(order = order).map { localVariableResponse ->
-            when (localVariableResponse.responseType) {
-                ResponseType.Success -> (localVariableResponse as Success<*>).data as Order
+        return placeOrderWithHttpInfo(order = order).map { localVarResponse ->
+            when (localVarResponse.responseType) {
+                ResponseType.Success -> (localVarResponse as Success<*>).data as Order
                 ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
                 ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
                 ResponseType.ClientError -> {
-                    val localVariableError = localVariableResponse as ClientError<*>
-                    throw ClientException("Client error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ClientError<*>
+                    throw ClientException("Client error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
                 ResponseType.ServerError -> {
-                    val localVariableError = localVariableResponse as ServerError<*>
-                    throw ServerException("Server error : ${localVariableError.statusCode} ${localVariableError.message.orEmpty()}", localVariableError.statusCode, localVariableResponse)
+                    val localVarError = localVarResponse as ServerError<*>
+                    throw ServerException("Server error : ${localVarError.statusCode} ${localVarError.message.orEmpty()}", localVarError.statusCode, localVarResponse)
                 }
             }
         }
@@ -279,24 +279,24 @@ open class StoreApi(basePath: kotlin.String = ApiClient.defaultBasePath, accessT
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     fun placeOrderWithHttpInfo(order: Order) : Future<ApiResponse<Order?>> {
-        val localVariableClient = WebClient.create(this.vertx)
-        val localVariableRequest = localVariableClient.requestAbs(HttpMethod.POST, UriTemplate.of("${this.basePath}/store/order"))
+        val vertxClient = WebClient.create(vertx)
+        val request = vertxClient.requestAbs(HttpMethod.POST, UriTemplate.of("$basePath/store/order"))
 
         
         
         
-                    localVariableRequest.putHeader("Content-Type", "application/json")
+                    request.putHeader("Content-Type", "application/json")
         
-        localVariableRequest.putHeader("Accept", "application/xml, application/json")
+        request.putHeader("Accept", "application/xml, application/json")
 
 
 
 
-        return localVariableRequest
-            .sendBuffer(this.responseBody(order))
+        return request
+            .sendBuffer(responseBody(order))
             .map {
-                val localVariableApiResponse: ApiResponse<Order?> = this.handleResponse(it)
-                localVariableApiResponse
+                val apiResponse: ApiResponse<Order?> = handleResponse(it)
+                apiResponse
             }
     }
 

@@ -67,7 +67,7 @@ import io.ktor.http.ParametersBuilder
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -100,7 +100,7 @@ import io.ktor.http.ParametersBuilder
             requiresAuthentication = true,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -134,7 +134,7 @@ import io.ktor.http.ParametersBuilder
             requiresAuthentication = false,
             )
 
-            return this.request(
+            return request(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
@@ -167,7 +167,7 @@ import io.ktor.http.ParametersBuilder
             requiresAuthentication = false,
             )
 
-            return this.jsonRequest(
+            return jsonRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames

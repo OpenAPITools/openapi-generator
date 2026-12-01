@@ -133,7 +133,7 @@ open class DefaultApi : ApiClient {
             requiresAuthentication = false,
         )
 
-        return this.multipartFormRequest(
+        return multipartFormRequest(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
