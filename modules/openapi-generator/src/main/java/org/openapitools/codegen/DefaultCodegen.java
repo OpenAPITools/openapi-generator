@@ -116,6 +116,17 @@ public class DefaultCodegen implements CodegenConfig {
     private static final Cache<SanitizeNameOptions, String> sanitizedNameCache;
     private static final String xSchemaTestExamplesKey = "x-schema-test-examples";
     private static final String xSchemaTestExamplesRefPrefix = "#/components/x-schema-test-examples/";
+    /**
+     * The lowercased names of the HTTP methods a path item can define
+     * through fixed fields (the eight 3.1 methods plus 3.2's {@code query}).
+     * {@link #fromOperation} uppercases only these; any other method name
+     * arrives verbatim from an OpenAPI 3.2 {@code additionalOperations}
+     * member, whose key is "the HTTP method with the same capitalization
+     * that is to be sent in the request" (spec 3.2.0) — it is kept as
+     * declared.
+     */
+    private static final Set<String> FIXED_WIRE_METHODS = Set.of(
+            "get", "put", "post", "delete", "options", "head", "patch", "trace", "query");
     protected static Schema falseSchema;
     protected static Schema trueSchema = new Schema();
 
@@ -5221,7 +5232,9 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         op.bodyParam = bodyParam;
-        op.httpMethod = httpMethod.toUpperCase(Locale.ROOT);
+        op.httpMethod = FIXED_WIRE_METHODS.contains(httpMethod.toLowerCase(Locale.ROOT))
+                ? httpMethod.toUpperCase(Locale.ROOT)
+                : httpMethod;
 
         // move "required" parameters in front of "optional" parameters
         if (sortParamsByRequiredFlag) {

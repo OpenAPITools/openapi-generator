@@ -299,6 +299,16 @@ public class Oas32CompatSpecLoaderTest {
         Assert.assertEquals(purge.operationId, "purgeThings");
         Assert.assertEquals(purge.httpMethod, "PURGE");
 
+        // a mixed-case additionalOperations key keeps its declared
+        // capitalization ("the HTTP method with the same capitalization
+        // that is to be sent in the request", spec 3.2.0)
+        CodegenOperation purgeMixedCase = findOperation(ops, "/things", "Purge");
+        Assert.assertNotNull(purgeMixedCase,
+                "additionalOperations.Purge must reach CodegenOperation");
+        Assert.assertEquals(purgeMixedCase.operationId, "purgeThingsMixedCase");
+        Assert.assertEquals(purgeMixedCase.httpMethod, "Purge",
+                "an additionalOperations method keeps its declared case");
+
         // the querystring parameter of the QUERY operation carries the marker
         CodegenParameter filter = query.allParams.stream()
                 .filter(p -> "filter".equals(p.baseName))

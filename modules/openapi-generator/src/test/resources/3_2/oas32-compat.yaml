@@ -62,6 +62,14 @@ paths:
         responses:
           '204':
             description: purged
+      # the key is "the HTTP method with the same capitalization that is to
+      # be sent in the request" (spec 3.2.0): a mixed-case name must reach
+      # codegen verbatim, not normalized to upper case
+      Purge:
+        operationId: purgeThingsMixedCase
+        responses:
+          '204':
+            description: purged, declared case
 webhooks:
   thingChanged:
     query:
