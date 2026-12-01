@@ -347,7 +347,7 @@ public class TypeScriptFetchClientCodegenTest {
         // in: querystring appends the already-encoded value to the path verbatim
         // rather than serialising a name=value pair
         TestUtils.assertFileContains(api,
-                "urlPath += (urlPath.split('#')[0].includes('?') ? '&' : '?') + requestParameters['qs']");
+                "urlPath += (urlPath.replace(/#[\\s\\S]*$/, '').includes('?') ? '&' : '?') + requestParameters['qs']");
         TestUtils.assertFileNotContains(api, "queryParameters['qs']");
 
         // the HTTPMethod type admits arbitrary method strings
@@ -355,7 +355,7 @@ public class TypeScriptFetchClientCodegenTest {
         // an existing query string is detected only before the fragment: a '?'
         // inside '#...' must not make the runtime append with '&'
         TestUtils.assertFileContains(Paths.get(output + "/runtime.ts"),
-                "url += (url.split('#')[0].includes('?') ? '&' : '?')");
+                "url += (url.replace(/#[\\s\\S]*$/, '').includes('?') ? '&' : '?')");
     }
 
     @Test

@@ -146,7 +146,7 @@ export class BaseAPI {
             // do not handle correctly sometimes.
             // the '?' check must only consider the part before the fragment: a '?' inside
             // '#...' is fragment content, not an existing query string.
-            url += (url.split('#')[0].includes('?') ? '&' : '?') + this.configuration.queryParamsStringify(context.query);
+            url += (url.replace(/#[\s\S]*$/, '').includes('?') ? '&' : '?') + this.configuration.queryParamsStringify(context.query);
         }
 
         const headers = Object.assign({}, this.configuration.headers, context.headers);

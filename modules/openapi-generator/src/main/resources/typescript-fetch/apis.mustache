@@ -383,7 +383,7 @@ export class {{classname}} extends runtime.BaseAPI {
         // ('?' is only searched before any '#': a '?' inside the fragment is
         // fragment content, not an existing query string)
         if (requestParameters['{{paramName}}'] != null && requestParameters['{{paramName}}'] !== '') {
-            urlPath += (urlPath.split('#')[0].includes('?') ? '&' : '?') + requestParameters['{{paramName}}'];
+            urlPath += (urlPath.replace(/#[\s\S]*$/, '').includes('?') ? '&' : '?') + requestParameters['{{paramName}}'];
         }
         {{/isQueryStringParam}}
         {{/queryParams}}
