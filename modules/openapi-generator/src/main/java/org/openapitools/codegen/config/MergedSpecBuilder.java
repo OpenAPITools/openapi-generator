@@ -279,7 +279,7 @@ public class MergedSpecBuilder {
                 specs.add(result);
                 parsedPaths.add(absolutePath);
             } catch (Exception e) {
-                LOGGER.error("Failed to read file: {}. It would be ignored", absolutePath);
+                LOGGER.error("Failed to read file: {}. It would be ignored", absolutePath, e);
             }
         }
 
