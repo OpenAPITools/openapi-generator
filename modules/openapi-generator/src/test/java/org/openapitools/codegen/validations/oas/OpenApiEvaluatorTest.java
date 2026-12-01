@@ -314,11 +314,14 @@ public class OpenApiEvaluatorTest {
 
         ValidationResult result = evaluator.validate(openAPI);
 
+        // the warning's message is the rule's failure text (which names no
+        // parameter); the offending header name is in the details
+        // ("X_Test contains an underscore.")
         List<Invalid> warnings = result.getWarnings().stream()
-                .filter(i -> i.getMessage().contains("X_Test"))
+                .filter(i -> i.getDetails() != null && i.getDetails().contains("X_Test"))
                 .collect(Collectors.toList());
         Assert.assertEquals(warnings.size(), 1,
                 "the restored QUERY operation's header parameter must be validated");
-        Assert.assertTrue(warnings.get(0).getMessage().contains("underscore"));
+        Assert.assertTrue(warnings.get(0).getDetails().contains("underscore"));
     }
 }
