@@ -235,7 +235,8 @@ public class ValidateMojoTest extends BaseTestCase {
    * Test 8b: A 3.2 input read through the compatibility loader must not
    * collapse: serializing it would silently write a 3.1 document rather
    * than the input document, so the mojo refuses it exactly like
-   * CodeGenMojo does.
+   * CodeGenMojo does — and since the spec then went unvalidated, the
+   * goal fails rather than letting the build pass.
    */
   public void testExecute_WithCollapsedSpecOnOas32Input_ShouldRefuseAndWriteNothing() throws Exception {
     // GIVEN
@@ -260,15 +261,18 @@ public class ValidateMojoTest extends BaseTestCase {
         thrown.getMessage().contains(spec.getFileName().toString()));
 
     // WHEN the same input runs through execute(), no collapsed file is
-    // written either
+    // written either — and the goal fails: an input whose processing
+    // threw went unvalidated, so the build must not succeed
     mojo.inputSpec = new String[]{ spec.toString() };
     setVariableValueToObject(mojo, "collapsedSpec", "flattened-oas32");
     String mockOutputDir = tempDir.resolve("target/classes").toString();
     Files.createDirectories(Paths.get(mockOutputDir));
     mojo.project.getBuild().setOutputDirectory(mockOutputDir);
 
-    mojo.execute();
+    assertThrows(MojoExecutionException.class, mojo::execute,
+        "the goal must fail: the spec was refused and never validated");
 
+    assertTrue("the refusal is an error outcome, not a log-only event", mojo.hasError);
     assertFalse("a 3.2 input must not produce a collapsed spec file",
         Files.exists(Paths.get(mockOutputDir, "flattened-oas32.yaml")));
   }

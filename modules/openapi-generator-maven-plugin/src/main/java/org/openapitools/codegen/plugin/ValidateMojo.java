@@ -233,6 +233,10 @@ public class ValidateMojo extends AbstractMojo {
           }
           execute(oneInputSpec);
         } catch (Exception e) {
+          // an input whose processing threw went unvalidated: fail the
+          // goal like CodeGenMojo does rather than letting the build
+          // pass with only the logged message
+          hasError = true;
           if (isNotEmpty(e.getMessage())) {
             getLog().error(e.getMessage());
             if (buildContext != null) {
