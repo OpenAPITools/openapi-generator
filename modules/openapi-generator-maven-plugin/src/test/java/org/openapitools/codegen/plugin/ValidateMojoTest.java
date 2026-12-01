@@ -232,6 +232,48 @@ public class ValidateMojoTest extends BaseTestCase {
   }
 
   /**
+   * Test 8b: A 3.2 input read through the compatibility loader must not
+   * collapse: serializing it would silently write a 3.1 document rather
+   * than the input document, so the mojo refuses it exactly like
+   * CodeGenMojo does.
+   */
+  public void testExecute_WithCollapsedSpecOnOas32Input_ShouldRefuseAndWriteNothing() throws Exception {
+    // GIVEN
+    final Path tempDir = newTempFolder();
+    ValidateMojo mojo = loadMojo(tempDir, "default");
+
+    Path spec = tempDir.resolve("oas32.yaml");
+    Files.writeString(spec,
+        "openapi: 3.2.0\n"
+            + "info: {title: t, version: '1'}\n"
+            + "paths:\n"
+            + "  /t:\n"
+            + "    query:\n"
+            + "      operationId: queryThings\n"
+            + "      responses: {'200': {description: ok}}\n");
+
+    // the unit-level guard mirrors CodeGenMojo: the exception names the
+    // rejected input spec
+    MojoExecutionException thrown = assertThrows(MojoExecutionException.class,
+        () -> mojo.createCollapsedSpec(spec.toString()));
+    assertTrue("the error must name the rejected input spec: " + thrown.getMessage(),
+        thrown.getMessage().contains(spec.getFileName().toString()));
+
+    // WHEN the same input runs through execute(), no collapsed file is
+    // written either
+    mojo.inputSpec = new String[]{ spec.toString() };
+    setVariableValueToObject(mojo, "collapsedSpec", "flattened-oas32");
+    String mockOutputDir = tempDir.resolve("target/classes").toString();
+    Files.createDirectories(Paths.get(mockOutputDir));
+    mojo.project.getBuild().setOutputDirectory(mockOutputDir);
+
+    mojo.execute();
+
+    assertFalse("a 3.2 input must not produce a collapsed spec file",
+        Files.exists(Paths.get(mockOutputDir, "flattened-oas32.yaml")));
+  }
+
+  /**
    * Test 9: Collapsed Spec Attached to Maven Artifact Matrix. Verifies that when
    * includeCollapsedSpecInArtifacts is flagged true, the plugin cleanly calls Maven's ProjectHelper
    * to bind the new file to the lifecycle deployment queue.

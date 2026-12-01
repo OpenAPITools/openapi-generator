@@ -1263,10 +1263,7 @@ public class CodeGenMojo extends AbstractMojo {
 
         final var parsed = SpecLoader.forInputSpec(inputSpec)
             .load(inputSpec, authorizationValues, parseOptions).getOpenAPI();
-        final Object versionRecord = parsed == null || parsed.getExtensions() == null
-                ? null : parsed.getExtensions().get(Oas32Extensions.OPENAPI_VERSION_EXT);
-        if (versionRecord instanceof String
-                && ("3.2".equals(versionRecord) || ((String) versionRecord).startsWith("3.2."))) {
+        if (Oas32Extensions.isCompatShaped(parsed)) {
             // a document read through the 3.2 compatibility loader keeps
             // its 3.2-only members in x-oas32-* extensions on a 3.1 model,
             // so the collapsed file would be a 3.1 document rather than

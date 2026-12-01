@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * The {@link SpecLoader} used for every input: delegates to
@@ -54,14 +53,8 @@ class DefaultSpecLoader implements SpecLoader {
             // it holds a 3.2 version string: an authored extension of the
             // same name (e.g. x-oas32-openapi: memo) stays an ordinary
             // extension and its document passes through untouched.
-            Map<String, Object> extensions = result.getOpenAPI().getExtensions();
-            if (extensions != null) {
-                Object versionRecord = extensions.get(Oas32Extensions.OPENAPI_VERSION_EXT);
-                if (versionRecord instanceof String
-                        && ("3.2".equals(versionRecord)
-                                || ((String) versionRecord).startsWith("3.2."))) {
-                    Oas32Extensions.markCompatDocument(result.getOpenAPI());
-                }
+            if (Oas32Extensions.isCompatShaped(result.getOpenAPI())) {
+                Oas32Extensions.markCompatDocument(result.getOpenAPI());
             }
             return result;
         }

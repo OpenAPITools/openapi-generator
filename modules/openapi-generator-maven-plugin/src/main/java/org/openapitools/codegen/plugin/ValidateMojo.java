@@ -58,6 +58,7 @@ import org.openapitools.codegen.auth.AuthParser;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.config.MergedSpecBuilder;
 import org.openapitools.codegen.config.SpecLoader;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.openapitools.codegen.validation.Invalid;
 import org.openapitools.codegen.validation.Severity;
 import org.openapitools.codegen.validation.ValidationResult;
@@ -445,15 +446,29 @@ public class ValidateMojo extends AbstractMojo {
     }
   }
 
-  private Path createCollapsedSpec(String inputFile) throws MojoExecutionException {
+  // Package-visible for tests: the plugin's test sources run under
+  // forbiddenapis' jdk-reflection signature, which bans setAccessible,
+  // so the tests call this method directly instead of through
+  // reflection.
+  Path createCollapsedSpec(String inputFile) throws MojoExecutionException {
     // Merge the OpenAPI spec file.
     final var parseOptions = new ParseOptions();
     parseOptions.setResolve(true);
     final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-    final var openApiMerged = new OpenAPIResolver(
-        SpecLoader.forInputSpec(inputFile)
-            .load(inputFile, authorizationValues, parseOptions).getOpenAPI()).resolve();
+    final var parsed = SpecLoader.forInputSpec(inputFile)
+        .load(inputFile, authorizationValues, parseOptions).getOpenAPI();
+    if (Oas32Extensions.isCompatShaped(parsed)) {
+      // same guard as CodeGenMojo: a document read through the 3.2
+      // compatibility loader keeps its 3.2-only members in x-oas32-*
+      // extensions on a 3.1 model, so the collapsed file would be a 3.1
+      // document rather than the input document
+      throw new MojoExecutionException(new MessageFormat(
+          "collapsedSpec is not supported for the OpenAPI 3.2 input spec {0}: the compatibility reader holds 3.2-only members in x-oas32-* extensions on a 3.1 model, so the collapsed file would be a 3.1 document rather than the input document",
+          Locale.ROOT).format(new Object[]{inputFile}));
+    }
+
+    final var openApiMerged = new OpenAPIResolver(parsed).resolve();
 
     // Switch based on JSON or YAML.
     final var extension = inputFile.toLowerCase(Locale.ROOT).endsWith(".json") ? ".json" : ".yaml";

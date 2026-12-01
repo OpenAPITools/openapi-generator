@@ -290,6 +290,23 @@ public final class Oas32Extensions {
     }
 
     /**
+     * Whether the parsed document is in the shape the 3.2 compatibility
+     * loader produces: its {@link #OPENAPI_VERSION_EXT} record holds a
+     * {@code "3.2"} version string. Serializing such a document (a merged
+     * or collapsed spec file) yields a 3.1 document rather than the input
+     * document, which is why outputs refuse it; a plain document that
+     * merely authors an {@code x-oas32-openapi} extension of another value
+     * passes through.
+     */
+    public static boolean isCompatShaped(OpenAPI openAPI) {
+        Map<String, Object> extensions = openAPI == null ? null : openAPI.getExtensions();
+        Object versionRecord = extensions == null ? null : extensions.get(OPENAPI_VERSION_EXT);
+        return versionRecord instanceof String
+                && ("3.2".equals(versionRecord)
+                        || ((String) versionRecord).startsWith("3.2."));
+    }
+
+    /**
      * Whether the parameter was declared {@code in: "querystring"} in the
      * source document (the loader keeps the original value in
      * {@link #PARAMETER_IN_EXT} after lowering {@code in} to {@code query}).
