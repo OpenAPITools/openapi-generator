@@ -332,9 +332,12 @@ public class CodeGenMojoTest extends BaseTestCase {
         MojoExecutionException thrown = assertThrows(
                 MojoExecutionException.class,
                 mojo::createCollapsedSpec);
-        assertTrue("the error must name the unsupported input version: "
+        // any thrown message contains "3.2" (the guard fires on the 3.2
+        // version record), so assert what distinguishes a right rejection:
+        // the message names the rejected input file
+        assertTrue("the error must name the rejected input spec: "
                         + thrown.getMessage(),
-                thrown.getMessage().contains("3.2"));
+                thrown.getMessage().contains(spec.getFileName().toString()));
     }
 
     public void testCollapsedSpecStillWrittenForOas31InputSpec() throws Exception {
