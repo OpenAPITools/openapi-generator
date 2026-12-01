@@ -531,6 +531,7 @@ private class URLEncoding: ParameterEncoding {
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
             urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            urlComponents.percentEncodedQuery = urlComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
             urlRequest.url = urlComponents.url
         }
 
