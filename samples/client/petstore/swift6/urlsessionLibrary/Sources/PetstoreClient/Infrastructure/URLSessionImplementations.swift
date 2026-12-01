@@ -429,8 +429,8 @@ open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessio
                     requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                 }
 
-                let filePath = cachesDirectory.appendingPathComponent(requestPath)
-                guard filePath.standardizedFileURL.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
+                guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
                     throw DownloadException.invalidFilePath
                 }
                 let directoryPath = filePath.deletingLastPathComponent().path
