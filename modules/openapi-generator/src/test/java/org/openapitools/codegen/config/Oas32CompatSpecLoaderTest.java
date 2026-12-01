@@ -70,8 +70,8 @@ public class Oas32CompatSpecLoaderTest {
         java.nio.file.Path dir = Files.createTempDirectory("oas32");
         java.nio.file.Path file = dir.resolve("spec.yaml");
         Files.writeString(file, yaml);
-        file.toFile().deleteOnExit();
         dir.toFile().deleteOnExit();
+        file.toFile().deleteOnExit();
         return file.toString();
     }
 
