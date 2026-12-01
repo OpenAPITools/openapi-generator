@@ -386,24 +386,27 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
             }
         }
 
-        var filename = parameters["filename"]
+        var filenames: [String] = []
 
         if let extendedValue = parameters["filename*"] {
             let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
             if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
-                filename = decodedValue
+                filenames.append(decodedValue)
             }
         }
 
-        guard let filename = filename else {
-            return nil
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
         }
 
-        let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-        guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
-            return nil
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
         }
-        return lastPathComponent
+
+        return nil
 
     }
 
