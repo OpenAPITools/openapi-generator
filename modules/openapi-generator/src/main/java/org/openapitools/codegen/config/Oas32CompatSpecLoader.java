@@ -1145,9 +1145,9 @@ class Oas32CompatSpecLoader implements SpecLoader {
      * Looks up the parsed operation for a loosely-typed extension value: a
      * map holding the {@link #OPERATION_MARKER_EXT} marker. The marker is
      * always stripped so it cannot leak into downstream processing, even when
-     * no parsed counterpart exists.
+     * no parsed counterpart exists. Package-visible for tests.
      */
-    private static Operation parsedOperation(Object extensionValue,
+    static Operation parsedOperation(Object extensionValue,
                                              Map<String, Operation> parsedByName,
                                              Map<String, String> authoredSlots) {
         if (!(extensionValue instanceof Map)) {

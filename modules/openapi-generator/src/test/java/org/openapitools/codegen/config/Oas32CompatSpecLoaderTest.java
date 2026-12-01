@@ -1214,6 +1214,76 @@ public class Oas32CompatSpecLoaderTest {
         Assert.assertEquals(query.getOperationId(), "pingQuery");
     }
 
+    @Test
+    public void componentsPathItemsOperationsAreRestored() throws Exception {
+        // components.pathItems is a plain name -> Path Item map: a 3.2
+        // operation member inside a reusable path item is rewritten,
+        // staged and grafted back the same as one under paths
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "components:\n"
+                + "  pathItems:\n"
+                + "    reusable:\n"
+                + "      query:\n"
+                + "        operationId: reusableQuery\n"
+                + "        responses:\n"
+                + "          '200':\n"
+                + "            description: ok\n"
+                + "      additionalOperations:\n"
+                + "        PURGE:\n"
+                + "          operationId: reusablePurge\n"
+                + "          responses:\n"
+                + "            '204':\n"
+                + "              description: ok\n")).getSpecDocument();
+        Assert.assertNotNull(openAPI);
+
+        PathItem item = openAPI.getComponents().getPathItems().get("reusable");
+        Assert.assertNotNull(item, "the reusable path item must parse");
+        Map<String, Operation> ops = Oas32Extensions.operations(openAPI, item);
+        Assert.assertNotNull(ops.get("QUERY"),
+                "components.pathItems.query must be restored");
+        Assert.assertEquals(ops.get("QUERY").getOperationId(), "reusableQuery");
+        Assert.assertNotNull(ops.get("PURGE"),
+                "components.pathItems additionalOperations must be restored");
+        Assert.assertEquals(ops.get("PURGE").getOperationId(), "reusablePurge");
+    }
+
+    @Test
+    public void callbackPathItemOperationsAreRestored() throws Exception {
+        // a path item inside an operation's callbacks may declare 3.2
+        // operation members itself: the walk descends through the
+        // callback map so its query operation is restored too
+        OpenAPI openAPI = contextFor(specFile(
+                "openapi: 3.2.0\n"
+                + "info: {title: t, version: '1'}\n"
+                + "paths:\n"
+                + "  /t:\n"
+                + "    get:\n"
+                + "      operationId: g\n"
+                + "      callbacks:\n"
+                + "        onData:\n"
+                + "          '{$request.body#/callbackUrl}':\n"
+                + "            query:\n"
+                + "              operationId: cbQuery\n"
+                + "              responses:\n"
+                + "                '200':\n"
+                + "                  description: ok\n"
+                + "      responses:\n"
+                + "        '200':\n"
+                + "          description: ok\n")).getSpecDocument();
+        Assert.assertNotNull(openAPI);
+
+        PathItem callbackItem = openAPI.getPaths().get("/t").getGet()
+                .getCallbacks().get("onData").get("{$request.body#/callbackUrl}");
+        Assert.assertNotNull(callbackItem, "the callback path item must parse");
+        Operation query = Oas32Extensions.operations(openAPI, callbackItem)
+                .get("QUERY");
+        Assert.assertNotNull(query,
+                "the callback path item's query operation must be restored");
+        Assert.assertEquals(query.getOperationId(), "cbQuery");
+    }
+
     private CodegenParameter parameterNamed(CodegenOperation operation, String name) {
         return operation.allParams.stream()
                 .filter(p -> name.equals(p.baseName))
@@ -1543,6 +1613,29 @@ public class Oas32CompatSpecLoaderTest {
     }
 
     @Test
+    public void authoredOperationExtensionChainKeepsEveryValue() {
+        // authored x-oas32-query beside an authored x-oas32-authored-query,
+        // with no query member: the authored- name is user data too, so the
+        // stash chains past the occupied slot instead of overwriting it
+        ObjectNode doc = Json31.mapper().createObjectNode();
+        doc.put("openapi", "3.2.0");
+        ObjectNode pathItem = doc.putObject("paths").putObject("/t");
+        pathItem.putObject("x-oas32-query").put("operationId", "memo");
+        pathItem.putObject("x-oas32-authored-query").put("operationId", "note");
+
+        Oas32CompatSpecLoader.rewriteForCompatibility(doc);
+
+        Assert.assertFalse(pathItem.has("x-oas32-query"),
+                "no member was moved: the slot stays empty");
+        Assert.assertEquals(
+                pathItem.at("/x-oas32-authored-query/operationId").asText(),
+                "note", "the authored authored- extension keeps its slot");
+        Assert.assertEquals(
+                pathItem.at("/x-oas32-authored-authored-query/operationId").asText(),
+                "memo", "the authored extension chains to the next free slot");
+    }
+
+    @Test
     public void querystringParameterEmitsSerializationWarning() throws Exception {
         // no generator serializes in:querystring yet,
         // so stamping the marker warns instead of failing silently
@@ -1716,6 +1809,45 @@ public class Oas32CompatSpecLoaderTest {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    @Test
+    public void parsedOperationRestoresTheMarkerSlotWithoutAParsedResult() {
+        // the loosely-typed extension map keeps the staging marker until
+        // grafting: when no parsed counterpart exists the marker is still
+        // stripped and the authored extension it displaced is put back —
+        // the restore runs on the map, driven by authoredSlots
+        Map<String, Object> value = new LinkedHashMap<>();
+        value.put("x-oas32-op-id", "oas32-op-0");
+        value.put("x-oas32-authored-op-id", "authored");
+        Map<String, String> authoredSlots = new LinkedHashMap<>();
+        authoredSlots.put("oas32-op-0", "x-oas32-authored-op-id");
+
+        Assert.assertNull(Oas32CompatSpecLoader.parsedOperation(
+                        value, java.util.Collections.emptyMap(), authoredSlots),
+                "no parsed counterpart exists for the marker");
+        Assert.assertEquals(value.get("x-oas32-op-id"), "authored",
+                "the authored extension returns to the marker slot");
+        Assert.assertFalse(value.containsKey("x-oas32-authored-op-id"),
+                "the stash slot is consumed");
+    }
+
+    @Test
+    public void parsedOperationLeavesAnAuthoredAuthoredSlotAlone() {
+        // authoredSlots is what tells an authored x-oas32-authored-op-id
+        // apart from the loader's stash: with no slot recorded for the
+        // marker only the marker is stripped — the authored extension
+        // keeps its name
+        Map<String, Object> value = new LinkedHashMap<>();
+        value.put("x-oas32-op-id", "oas32-op-1");
+        value.put("x-oas32-authored-op-id", "note");
+
+        Assert.assertNull(Oas32CompatSpecLoader.parsedOperation(value,
+                java.util.Collections.emptyMap(), java.util.Collections.emptyMap()));
+        Assert.assertFalse(value.containsKey("x-oas32-op-id"),
+                "the marker is stripped");
+        Assert.assertEquals(value.get("x-oas32-authored-op-id"), "note",
+                "an authored authored- extension keeps its slot");
     }
 
     @Test
