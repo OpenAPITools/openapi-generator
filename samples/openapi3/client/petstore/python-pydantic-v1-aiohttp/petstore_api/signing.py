@@ -20,6 +20,8 @@ import json
 import os
 import re
 from time import time
+from typing import cast
+from typing_extensions import Literal
 from urllib.parse import urlencode, urlparse
 
 # The constants below define a subset of HTTP headers that can be included in the
@@ -374,7 +376,9 @@ class HttpSigningConfiguration:
             if sig_alg in ALGORITHM_ECDSA_KEY_SIGNING_ALGORITHMS:
                 # draft-ietf-httpbis-message-signatures-00 does not specify the ECDSA encoding.
                 # Issue: https://github.com/w3c-ccg/http-signatures/issues/107
-                signature = DSS.new(key=self.private_key, mode=sig_alg,
+                signature = DSS.new(key=self.private_key,
+                                    mode=cast(Literal['fips-186-3', 'deterministic-rfc6979'],
+                                              sig_alg),
                                     encoding='der').sign(digest)
             else:
                 raise Exception("Unsupported signature algorithm: {0}".format(sig_alg))
