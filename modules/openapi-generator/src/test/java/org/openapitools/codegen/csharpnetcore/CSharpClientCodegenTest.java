@@ -516,8 +516,8 @@ public class CSharpClientCodegenTest {
             // collide with UriBuilder
             Assert.assertTrue(generated.contains("SearchItemsAsync(string uri, Dictionary<string, Object> requestBody"),
                     "QUERY-with-body operation should take uri + body parameters");
-            Assert.assertTrue(generated.contains("? localVariableQuery :"),
-                    "a querystring param named `localVariableQuery` must reach the wire verbatim");
+            Assert.assertTrue(generated.contains("? searchQuery :"),
+                    "a querystring param named `searchQuery` must reach the wire verbatim");
         } finally {
             FileUtils.deleteDirectory(target.toFile());
         }

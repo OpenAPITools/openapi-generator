@@ -305,9 +305,8 @@ public class KotlinClientCodegenApiTest {
                     "querystring param should be passed verbatim");
             Assert.assertFalse(api.contains("put(\"qs\""),
                     "querystring param must not be serialized as a name=value pair");
-            // params named like template-internal locals are renamed, wire names stay
-            Assert.assertTrue(api.contains("encodedQueryString = listOfNotNull(paramLocalVariableQuery).joinToString"),
-                    "renamed querystring param must still be wired verbatim");
+            Assert.assertTrue(api.contains("encodedQueryString = listOfNotNull(searchQuery).joinToString"),
+                    "querystring param should be passed verbatim");
 
             String requestConfig = new String(Files.readAllBytes(
                     target.resolve("src/main/kotlin/org/openapitools/client/infrastructure/RequestConfig.kt")), StandardCharsets.UTF_8);

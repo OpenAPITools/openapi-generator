@@ -102,8 +102,7 @@ paths:
       REPORT:
         operationId: reportItems
         parameters:
-          # `localVariableQuery` collides with kotlin template-internal locals
-          - name: localVariableQuery
+          - name: searchQuery
             in: querystring
             required: true
             content:

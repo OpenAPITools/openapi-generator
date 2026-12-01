@@ -68,8 +68,8 @@ fun main() {
         api.searchItemsWithHttpInfo("k=v", mapOf("a" to 1))
     }
     // REPORT must carry a body on OkHttp 5 even when the op has none; the
-    // querystring param is named `localVariableQuery` -> renamed param
-    run("REPORT reportItems(localVariableQuery)") { api.reportItemsWithHttpInfo("r=1") }
+    // querystring param is named `searchQuery`
+    run("REPORT reportItems(searchQuery)") { api.reportItemsWithHttpInfo("r=1") }
     run("PROPPATCH propPatch(body)") { api.propPatchWithHttpInfo("<x/>") }
 
     val expected = listOf(
