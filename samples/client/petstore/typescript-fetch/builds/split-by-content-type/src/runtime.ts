@@ -271,8 +271,9 @@ export class ResponseError extends Error {
 
 export class FetchError extends Error {
     override name: "FetchError" = "FetchError";
-    constructor(public cause: Error, msg?: string) {
+    constructor(cause: Error, msg?: string) {
         super(msg);
+        this.cause = cause;
 
         // restore prototype chain
         const actualProto = new.target.prototype;
@@ -280,6 +281,12 @@ export class FetchError extends Error {
             Object.setPrototypeOf(this, actualProto);
         }
     }
+}
+
+// Merged into the class to type `cause`: a class field would need `override` with lib es2022 but must not have it
+// with older libs, and Babel 7 rejects `declare cause` unless allowDeclareFields is set
+export interface FetchError {
+    cause: Error;
 }
 
 export class RequiredError extends Error {
@@ -550,7 +557,7 @@ export function parseContentDispositionFilename(headers: Headers): string | unde
 function decodeExtValue(value: string | undefined): string | undefined {
     const match = value === undefined ? null : /^utf-8'[^']*'(.*)$/i.exec(value);
     try {
-        return match ? decodeURIComponent(match[1]) : undefined;
+        return match?.[1] !== undefined ? decodeURIComponent(match[1]) : undefined;
     } catch {
         return undefined;
     }
@@ -566,9 +573,9 @@ function parseHeaderParameters(value: string): Map<string, string> {
     const parameter = /(?:^|;)\s*([^=;]+?)\s*=\s*(?:"((?:[^"\\]|\\.)*)"?|([^;]*))/g;
     let match: RegExpExecArray | null;
     while ((match = parameter.exec(value)) !== null) {
-        const name = match[1].toLowerCase();
+        const name = (match[1] ?? '').toLowerCase();
         if (!params.has(name)) {
-            params.set(name, match[2] !== undefined ? match[2].replace(/\\(.)/g, '$1') : match[3].trim());
+            params.set(name, match[2] !== undefined ? match[2].replace(/\\(.)/g, '$1') : (match[3] ?? '').trim());
         }
     }
     return params;

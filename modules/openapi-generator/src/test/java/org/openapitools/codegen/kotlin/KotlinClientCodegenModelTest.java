@@ -1339,7 +1339,7 @@ public class KotlinClientCodegenModelTest {
                 () -> generator.opts(configurator.toClientOptInput()).generate());
     }
 
-    @Test(description = "useJackson3 is only wired up for jvm-okhttp4 and jvm-spring-restclient so far")
+    @Test(description = "useJackson3 is only wired up for jvm-okhttp4, jvm-spring-restclient and jvm-spring-webclient so far")
     public void shouldRefuseJackson3WithUnsupportedLibrary() throws IOException {
         File output = Files.createTempDirectory("test").toFile();
         output.deleteOnExit();
@@ -1525,6 +1525,100 @@ public class KotlinClientCodegenModelTest {
                 () -> generator.opts(configurator.toClientOptInput()).generate());
     }
 
+    private File generateWebClient(Map<String, Object> properties) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("kotlin")
+                .setLibrary("jvm-spring-webclient")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty(CodegenConstants.SERIALIZATION_LIBRARY, "jackson");
+        properties.forEach(configurator::addAdditionalProperty);
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        return output;
+    }
+
+    @Test(description = "useSpringBoot4 auto-enables useJackson3 for jvm-spring-webclient")
+    public void shouldAutoEnableJackson3WithSpringBoot4OnWebClient() throws IOException {
+        File output = generateWebClient(Map.of(KotlinClientCodegen.USE_SPRING_BOOT4, true));
+
+        Path apiPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/apis/PetApi.kt");
+        TestUtils.assertFileContains(apiPath, "JacksonJsonDecoder", "JacksonJsonEncoder",
+                "jacksonJsonEncoder(JacksonJsonEncoder(", "jacksonJsonDecoder(JacksonJsonDecoder(");
+        TestUtils.assertFileNotContains(apiPath, "Jackson2JsonDecoder", "Jackson2JsonEncoder");
+
+        Path serializerPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/infrastructure/Serializer.kt");
+        TestUtils.assertFileContains(serializerPath, "import tools.jackson");
+        TestUtils.assertFileNotContains(serializerPath, "com.fasterxml.jackson.databind");
+
+        Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"",
+                "tools.jackson.module:jackson-module-kotlin", "JavaLanguageVersion.of(17)");
+        TestUtils.assertFileNotContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin");
+    }
+
+    @Test(description = "an explicit useJackson3=false is honored with useSpringBoot4 on jvm-spring-webclient")
+    public void shouldRespectExplicitJackson3FalseWithSpringBoot4OnWebClient() throws IOException {
+        File output = generateWebClient(Map.of(
+                KotlinClientCodegen.USE_SPRING_BOOT4, true,
+                KotlinClientCodegen.USE_JACKSON_3, false));
+
+        Path apiPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/apis/PetApi.kt");
+        TestUtils.assertFileContains(apiPath, "Jackson2JsonDecoder", "Jackson2JsonEncoder");
+        TestUtils.assertFileNotContains(apiPath, "JacksonJsonDecoder", "JacksonJsonEncoder");
+
+        Path serializerPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/infrastructure/Serializer.kt");
+        TestUtils.assertFileContains(serializerPath, "import com.fasterxml.jackson.databind.ObjectMapper");
+        TestUtils.assertFileNotContains(serializerPath, "tools.jackson");
+
+        Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
+        TestUtils.assertFileContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin",
+                "JavaLanguageVersion.of(17)");
+        TestUtils.assertFileNotContains(buildGradlePath, "tools.jackson.module:jackson-module-kotlin");
+    }
+
+    @Test(description = "regression test: useSpringBoot4=false must not silently enable Jackson 3 on jvm-spring-webclient "
+            + "(the additionalProperties key merely being *present* is not the same as it being true)")
+    public void shouldNotEnableJackson3WhenSpringBoot4ExplicitlyFalseOnWebClient() throws IOException {
+        File output = generateWebClient(Map.of(
+                KotlinClientCodegen.USE_SPRING_BOOT3, true,
+                KotlinClientCodegen.USE_SPRING_BOOT4, false));
+
+        Path apiPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/apis/PetApi.kt");
+        TestUtils.assertFileContains(apiPath, "Jackson2JsonDecoder", "Jackson2JsonEncoder");
+        TestUtils.assertFileNotContains(apiPath, "JacksonJsonDecoder", "JacksonJsonEncoder");
+
+        Path serializerPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/infrastructure/Serializer.kt");
+        TestUtils.assertFileContains(serializerPath, "import com.fasterxml.jackson.databind.ObjectMapper");
+        TestUtils.assertFileNotContains(serializerPath, "tools.jackson");
+    }
+
+    @Test(description = "useJackson3=true without useSpringBoot4 must be refused on jvm-spring-webclient")
+    public void shouldRefuseJackson3WithoutSpringBoot4OnWebClient() {
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> generateWebClient(Map.of(KotlinClientCodegen.USE_JACKSON_3, true)));
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> generateWebClient(Map.of(
+                        KotlinClientCodegen.USE_SPRING_BOOT3, true,
+                        KotlinClientCodegen.USE_JACKSON_3, true)));
+    }
+
+    @Test(description = "jvm-spring-webclient with useSpringBoot3 keeps generating Jackson 2 code")
+    public void shouldKeepJackson2WithSpringBoot3OnWebClient() throws IOException {
+        File output = generateWebClient(Map.of(KotlinClientCodegen.USE_SPRING_BOOT3, true));
+
+        Path apiPath = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/client/apis/PetApi.kt");
+        TestUtils.assertFileContains(apiPath, "Jackson2JsonDecoder", "Jackson2JsonEncoder");
+        TestUtils.assertFileNotContains(apiPath, "JacksonJsonDecoder", "JacksonJsonEncoder");
+
+        Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
+        TestUtils.assertFileContains(buildGradlePath, "JavaLanguageVersion.of(17)");
+        TestUtils.assertFileNotContains(buildGradlePath, "tools.jackson");
+    }
+
     private static class ModelNameTest {
         private final String expectedName;
         private final String expectedClassName;
@@ -1659,7 +1753,7 @@ public class KotlinClientCodegenModelTest {
             // kotlinx.serialization has no serializer for java.math.BigDecimal, so this call cannot compile
             TestUtils.assertFileNotContains(modelPath(output, model), "java.math.BigDecimal.serializer()");
             TestUtils.assertFileContains(modelPath(output, model),
-                    "is " + model + ".BigDecimalValue -> jsonEncoder.encodeJsonElement(JsonPrimitive(value.value))");
+                    "is " + model + ".BigDecimalValue -> jsonEncoder.encodeJsonElement(JsonUnquotedLiteral(value.value.toPlainString()))");
             // the number is a JsonPrimitive and a plain Json has no BigDecimal serializer, so it is read from the content
             TestUtils.assertFileNotContains(modelPath(output, model), "decodeFromJsonElement<java.math.BigDecimal>");
             TestUtils.assertFileContains(modelPath(output, model),
@@ -1756,5 +1850,72 @@ public class KotlinClientCodegenModelTest {
                 "enum class Plays(val value: kotlin.Int)");
         // String enums stay on their @SerialName values.
         TestUtils.assertFileNotContains(recordingKt, "ModeSerializer");
+    }
+
+    private Path generateMultiplatformEnumUnknownDefaultCaseModels(boolean enumUnknownDefaultCase) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(KOTLIN_GENERATOR)
+                .setLibrary("multiplatform")
+                .addAdditionalProperty("dateLibrary", "kotlinx-datetime")
+                .addAdditionalProperty(ENUM_UNKNOWN_DEFAULT_CASE, enumUnknownDefaultCase)
+                .setInputSpec("src/test/resources/3_0/kotlin/multiplatform-enum-unknown-default-case.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(configurator.toClientOptInput()).generate();
+
+        return Paths.get(output.getAbsolutePath(), "src/commonMain/kotlin/org/openapitools/client/models");
+    }
+
+    @Test(description = "Issue #12970: multiplatform decodes unrecognized enum values to unknown_default_open_api")
+    public void testMultiplatformEnumUnknownDefaultCaseUsesFallbackSerializer() throws IOException {
+        Path models = generateMultiplatformEnumUnknownDefaultCaseModels(true);
+        Path petKt = models.resolve("Pet.kt");
+        Path colorKt = models.resolve("Color.kt");
+
+        // top-level string enum
+        TestUtils.assertFileContains(colorKt,
+                "@Serializable(with = ColorSerializer::class)",
+                "internal object ColorSerializer : KSerializer<Color>",
+                "decoder.decodeSerializableValue(kotlin.String.serializer())",
+                "?: Color.unknown_default_open_api",
+                "encoder.encodeSerializableValue(kotlin.String.serializer(), value.value)");
+        // inline string enum
+        TestUtils.assertFileContains(petKt,
+                "import kotlinx.serialization.builtins.serializer",
+                "@Serializable(with = StatusSerializer::class)",
+                "internal object StatusSerializer : KSerializer<Status>",
+                "?: Status.unknown_default_open_api");
+        // inline non-string enums also fall back, as they do with kotlinx_serialization
+        TestUtils.assertFileContains(petKt,
+                "@Serializable(with = PropertySizeSerializer::class)",
+                "?: PropertySize.unknown_default_open_api");
+        // container enums are serialized with the item type, not the container type
+        TestUtils.assertFileContains(petKt,
+                "internal object CodesSerializer : KSerializer<Codes>",
+                "override val descriptor = kotlin.Int.serializer().descriptor",
+                "?: Codes.unknown_default_open_api");
+        // top-level non-string enums keep rejecting unrecognized values, as they do with kotlinx_serialization
+        TestUtils.assertFileContains(models.resolve("Priority.kt"),
+                "@Serializable(with = PrioritySerializer::class)",
+                "?: throw IllegalArgumentException(\"Unknown enum value: $value\")");
+        TestUtils.assertFileNotContains(models.resolve("Priority.kt"), "?: Priority.unknown_default_open_api");
+    }
+
+    @Test
+    public void testMultiplatformEnumWithoutUnknownDefaultCaseHasNoFallbackSerializer() throws IOException {
+        Path models = generateMultiplatformEnumUnknownDefaultCaseModels(false);
+        Path petKt = models.resolve("Pet.kt");
+        Path colorKt = models.resolve("Color.kt");
+
+        TestUtils.assertFileContains(colorKt, "@Serializable\nenum class Color(val value: kotlin.String)");
+        TestUtils.assertFileNotContains(colorKt, "ColorSerializer", "unknown_default_open_api");
+        TestUtils.assertFileNotContains(petKt,
+                "Serializer",
+                "import kotlinx.serialization.builtins.serializer",
+                "unknown_default_open_api");
     }
 }
