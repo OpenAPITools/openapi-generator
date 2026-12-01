@@ -62,8 +62,8 @@
         </dependency>
         <dependency>
             <groupId>org.scalatestplus</groupId>
-            <artifactId>testng-7-10_3</artifactId>
-            <version>3.2.19.0</version>
+            <artifactId>testng-7-12_3</artifactId>
+            <version>3.2.20.0</version>
             <scope>test</scope>
         </dependency>
         <!-- The following dependencies are needed to run Mill in a Unit-Test -->
