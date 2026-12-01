@@ -29,6 +29,13 @@ fileprivate class AlamofireRequestBuilderConfiguration: @unchecked Sendable {
     let managerStore = SynchronizedDictionary<String, Alamofire.Session>()
 }
 
+private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, emptyValue: Value) -> Result<Value, AFError> {
+    if case let .failure(error) = result, case .responseSerializationFailed(reason: .inputDataNilOrZeroLength) = error {
+        return .success(emptyValue)
+    }
+    return result
+}
+
 open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
     required public init(method: String, URLString: String, parameters: [String: any Sendable]?, headers: [String: String] = [:], requiresAuthentication: Bool, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) {
         super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, apiConfiguration: apiConfiguration)
@@ -200,7 +207,7 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
                       completionHandler: { voidResponse in
             cleanupRequest()
 
-            switch voidResponse.result {
+            switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
             case .success:
                 if let httpResponse = voidResponse.response {
                     completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
@@ -311,7 +318,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { stringResponse in
                 cleanupRequest()
 
-                switch stringResponse.result {
+                switch resultAllowingEmptyBody(stringResponse.result, emptyValue: "") {
                 case let .success(value):
                     if let httpResponse = stringResponse.response {
                         completion(.success(Response(response: httpResponse, body: value as! T, bodyData: stringResponse.data)))
@@ -388,7 +395,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { voidResponse in
                 cleanupRequest()
 
-                switch voidResponse.result {
+                switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
                 case .success:
                     if let httpResponse = voidResponse.response {
                         completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
@@ -406,7 +413,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { dataResponse in
                 cleanupRequest()
 
-                switch dataResponse.result {
+                switch resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
                 case .success:
                     if let httpResponse = dataResponse.response {
                         completion(.success(Response(response: httpResponse, body: (dataResponse.data ?? Data()) as! T, bodyData: dataResponse.data)))
@@ -429,7 +436,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                 }
                 cleanupRequest()
 
-                if case let .failure(error) = dataResponse.result {
+                if case let .failure(error) = resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
                     completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? -1, dataResponse.data, dataResponse.response, error)))
                     return
                 }
