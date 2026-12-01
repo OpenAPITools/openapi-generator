@@ -21,10 +21,10 @@ jobs:
             gradle: '8.14.8'
             os: ubuntu-latest
           - java: 17
-            gradle: '9.1.0'
+            gradle: '9.9.3'
             os: ubuntu-latest
           - java: 25
-            gradle: '9.1.0'
+            gradle: '9.9.3'
             os: ubuntu-latest
     steps:
       - name: Check out code

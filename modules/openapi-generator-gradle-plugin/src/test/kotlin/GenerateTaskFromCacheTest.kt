@@ -23,8 +23,8 @@ class GenerateTaskFromCacheTest : TestBase() {
 
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf("9.1.0", "STRING"),
-        arrayOf("9.1.0", "FILE")
+        arrayOf("9.9.3", "STRING"),
+        arrayOf("9.9.3", "FILE")
     )
 
     // inputSpec tests
