@@ -130,6 +130,7 @@ public class Generator {
 
         if (opts.getOptions() != null) {
             codegenConfig.additionalProperties().putAll(opts.getOptions());
+            codegenConfig.additionalProperties().remove(CodegenConstants.TEMPLATE_DIR);
             codegenConfig.additionalProperties().put("openAPI", openapi);
         }
 
