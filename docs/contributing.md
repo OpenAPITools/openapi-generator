@@ -122,7 +122,7 @@ To test the templates, please perform the following:
 
 To start the CI tests, you can:
 - Run `mvn verify -Psamples`, assuming you have all the required tools installed to run tests for different languages.
-- Open a pull request against `master` and review the results of the CI checks.
+- Open a pull request against `master` and review the results of the GitHub Actions checks.
 - Run some of the CI tests in your local workspace.
 
 See [OpenAPI Tools wiki](https://github.com/OpenAPITools/openapi-generator/wiki/Integration-Tests) for more information about the integration tests.
