@@ -3088,6 +3088,124 @@ public class JavaClientCodegenTest {
         );
     }
 
+    @Test
+    public void testDeprecatedPropertyApacheHttpClient() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.APACHE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated setter
+                "@Deprecated\n @Override\n public BigDog color(@javax.annotation.Nullable String color) {", // deprecated inherited property, fluent setter override
+                "@Override\n public BigDog className(@javax.annotation.Nonnull String className) {" // inherited non-deprecated property, fluent setter override
+        );
+        // the fluent setter override of an inherited non-deprecated property stays unannotated
+        assertFileNotContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @Override\n public BigDog className(@javax.annotation.Nonnull String className) {"
+        );
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/Dog.java"),
+                "@Deprecated\n @Override\n public Dog color(@javax.annotation.Nullable String color) {" // deprecated inherited property, fluent setter override
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyFeign() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.FEIGN)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {" // deprecated setter
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyNative() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated setter
+                "@Deprecated\n @Override\n public BigDog color(@javax.annotation.Nullable String color) {", // deprecated inherited property, fluent setter override
+                "@Override\n public BigDog className(@javax.annotation.Nonnull String className) {" // inherited non-deprecated property, fluent setter override
+        );
+        // the fluent setter override of an inherited non-deprecated property stays unannotated
+        assertFileNotContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @Override\n public BigDog className(@javax.annotation.Nonnull String className) {"
+        );
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/Dog.java"),
+                "@Deprecated\n @Override\n public Dog color(@javax.annotation.Nullable String color) {" // deprecated inherited property, fluent setter override
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyMicroprofile() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.MICROPROFILE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @JsonbProperty(\"declawed\")\n protected Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n public void setDeclawed(Boolean declawed) {" // deprecated setter
+        );
+    }
+
     @DataProvider
     public static Object[][] librariesToRegressionTestForIssue15684() {
         return new Object[][]{{"okhttp-gson"}, {"jersey2"}, {"jersey3"}, {"native"}};
@@ -3925,6 +4043,73 @@ public class JavaClientCodegenTest {
                         ".name(getName())",
                         "hasLegs(getHasLegs())"
                 );
+    }
+
+    /**
+     * The shallow copy made by toBuilder() carries the additionalProperties map of the model, for a plain model, an
+     * allOf model whose member declares the map and an allOf model under a discriminator parent.
+     */
+    @Test
+    void testToBuilderCopiesAdditionalProperties() throws IOException {
+        for (String library : List.of(JavaClientCodegen.NATIVE, JavaClientCodegen.RESTTEMPLATE,
+                JavaClientCodegen.WEBCLIENT, JavaClientCodegen.RESTCLIENT)) {
+            Map<String, File> files = generateFromContract(
+                    "src/test/resources/3_0/allof-member-additional-properties.yaml",
+                    library,
+                    Map.of(AbstractJavaCodegen.GENERATE_BUILDERS, Boolean.TRUE)
+            );
+
+            for (String model : List.of("PlainStr", "FlatInlineStr", "FlatRefStr", "ChildInlineStr", "ChildRefStr")) {
+                String source = Files.readString(files.get(model + ".java").toPath());
+                assertThat(methodBody(source, model + ".Builder toBuilder()"))
+                        .as("%s.toBuilder() in %s", model, library)
+                        .contains("dditionalProperties");
+            }
+        }
+    }
+
+    /**
+     * A model that inherits the additionalProperties map from a parent or a grandparent keeps it through
+     * toBuilder().build(), and the parent's builder setters stay in the generated chain.
+     */
+    @Test
+    void testToBuilderCopiesInheritedAdditionalProperties() throws IOException {
+        for (String library : List.of(JavaClientCodegen.NATIVE, JavaClientCodegen.RESTTEMPLATE,
+                JavaClientCodegen.WEBCLIENT, JavaClientCodegen.RESTCLIENT)) {
+            Map<String, File> files = generateFromContract(
+                    "src/test/resources/3_0/allof-inherited-additional-properties.yaml",
+                    library,
+                    Map.of(AbstractJavaCodegen.GENERATE_BUILDERS, Boolean.TRUE)
+            );
+
+            for (String model : List.of("Child", "GrandChild")) {
+                String source = Files.readString(files.get(model + ".java").toPath());
+                assertThat(methodBody(source, model + ".Builder toBuilder()"))
+                        .as("%s.toBuilder() in %s", model, library)
+                        .contains("dditionalProperties");
+            }
+
+            String chain = Files.readString(files.get("Parent.java").toPath())
+                    + Files.readString(files.get("Child.java").toPath())
+                    + Files.readString(files.get("GrandChild.java").toPath());
+            assertThat(chain).as("parent builder setter in %s", library).contains("Builder a(String a)");
+        }
+    }
+
+    /** The text of the method whose declaration starts with the signature, braces balanced. */
+    private static String methodBody(String source, String signature) {
+        int start = source.indexOf(signature);
+        assertThat(start).as("%s is generated", signature).isNotNegative();
+        int open = source.indexOf('{', start);
+        int depth = 0;
+        for (int i = open; i < source.length(); i++) {
+            if (source.charAt(i) == '{') {
+                depth++;
+            } else if (source.charAt(i) == '}' && --depth == 0) {
+                return source.substring(start, i + 1);
+            }
+        }
+        throw new AssertionError("unbalanced braces after " + signature);
     }
 
     @DataProvider
