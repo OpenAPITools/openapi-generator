@@ -135,18 +135,21 @@ public enum APIAuthCredential: Sendable {
 /// Refreshes expired credentials, e.g. by exchanging a refresh token for a new access token.
 ///
 /// The handler stores the new credentials in the configuration (or wherever its `.provider` credentials read from)
-/// and reports whether it succeeded. Requests that are rejected at the same time share one refresh.
+/// and must always report whether it succeeded. A refresh that has not reported within `timeout` seconds counts
+/// as failed. Requests that are rejected at the same time share one refresh.
 public final class APIAuthRefresh: @unchecked Sendable {
     private let handler: @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void
+    private let timeout: TimeInterval
     private let waiting = OpenAPIMutex<[@Sendable (Bool) -> Void]?>(nil)
 
-    public init(_ handler: @escaping @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void) {
+    public init(timeout: TimeInterval = 30, _ handler: @escaping @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void) {
+        self.timeout = timeout
         self.handler = handler
     }
 
     /// Refreshes the credentials with an async function; throwing means the refresh failed.
-    public convenience init(_ refresh: @escaping @Sendable () async throws -> Void) {
-        self.init { completion in
+    public convenience init(timeout: TimeInterval = 30, _ refresh: @escaping @Sendable () async throws -> Void) {
+        self.init(timeout: timeout) { completion in
             Task {
                 do {
                     try await refresh()
@@ -168,13 +171,21 @@ public final class APIAuthRefresh: @unchecked Sendable {
             return false
         }
         guard isFirst else { return }
-        handler { [self] refreshed in
+        let isFinished = OpenAPIMutex(false)
+        let finish: @Sendable (Bool) -> Void = { [self] refreshed in
+            let isNew = isFinished.withValue { isFinished -> Bool in
+                defer { isFinished = true }
+                return !isFinished
+            }
+            guard isNew else { return }
             let callbacks = waiting.withValue { callbacks -> [@Sendable (Bool) -> Void] in
                 defer { callbacks = nil }
                 return callbacks ?? []
             }
             callbacks.forEach { $0(refreshed) }
         }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { finish(false) }
+        handler(finish)
     }
 }
 
@@ -445,6 +456,11 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
             state.appliedAuthHeaders = applied
             return state.headers != before
         }
+    }
+
+    /// Allows a new execution of this builder to refresh the credentials again.
+    internal func resetAuthenticationRefresh() {
+        _state.withValue { $0.authRefreshAttempted = false }
     }
 
     /// Whether the operation uses credentials, and a refresh of them has not been tried for this request yet.

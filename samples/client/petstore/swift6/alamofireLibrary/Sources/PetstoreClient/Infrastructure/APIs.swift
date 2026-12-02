@@ -364,6 +364,11 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         }
     }
 
+    /// Allows a new execution of this builder to refresh the credentials again.
+    internal func resetAuthenticationRefresh() {
+        _state.withValue { $0.authRefreshAttempted = false }
+    }
+
     /// Whether the operation uses credentials, and a refresh of them has not been tried for this request yet.
     /// Marks the refresh as tried.
     internal func beginAuthenticationRefresh() -> Bool {
