@@ -293,6 +293,22 @@ public class KotlinClientCodegenApiTest {
         assertFileContains(defaultApi.toPath(), "status: Status? = Status.ACTIVE");
     }
 
+    @Test
+    public void testInlineEnumScalarDefaultUsesEnumMemberJvmOkhttp4() throws IOException {
+        OpenAPI openAPI = readOpenAPI("3_0/kotlin/inline-enum-default-parameter.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File defaultApi = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        assertFileContains(defaultApi.toPath(), "color: ColorGetItems? = ColorGetItems.red");
+        assertFileContains(defaultApi.toPath(), "priority: PriorityGetItems? = PriorityGetItems._2");
+        assertFileContains(defaultApi.toPath(), "acceptLanguage: AcceptLanguageGetItems? = AcceptLanguageGetItems.enMinusUS");
+        assertFileContains(defaultApi.toPath(), "currency: CurrencyGetItems? = CurrencyGetItems.costDollarQuote");
+        assertFileContains(defaultApi.toPath(), "status: Status? = Status.ACTIVE");
+    }
+
     @Test(dataProvider = "clientLibraries")
     void testEnumReservedDefaultNotHtmlEscaped(ClientLibrary library) throws IOException {
         OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/enum-default-query-reserved-word.json");
