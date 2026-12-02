@@ -303,7 +303,8 @@ extension {{projectName}}API {
         let localVariableParameters: [String: any Sendable]? = nil
             {{/hasFormParams}}
 {{/bodyParam}}{{#hasAuthMethods}}
-        let localVariableAuthentication = APIAuthParameters(requirements: [{{#vendorExtensions.x-swift-auth-requirements}}[{{#schemes}}{{{.}}}, {{/schemes}}], {{/vendorExtensions.x-swift-auth-requirements}}], credentials: apiConfiguration.authentication){{/hasAuthMethods}}{{#hasQueryParams}}
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [{{#vendorExtensions.x-swift-auth-requirements}}[{{#schemes}}{{{.}}}, {{/schemes}}], {{/vendorExtensions.x-swift-auth-requirements}}]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication){{/hasAuthMethods}}{{#hasQueryParams}}
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [{{^queryParams}}:{{/queryParams}}
             {{#queryParams}}
@@ -324,11 +325,13 @@ extension {{projectName}}API {
             {{> _param}},{{/headerParams}}
         ]
 
-        {{#hasAuthMethods}}let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders)){{/hasAuthMethods}}{{^hasAuthMethods}}let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders){{/hasAuthMethods}}
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
 
         let localVariableRequestBuilder: RequestBuilder<{{{returnType}}}{{#returnType}}{{#isResponseOptional}}?{{/isResponseOptional}}{{/returnType}}{{^returnType}}Void{{/returnType}}>.Type = apiConfiguration.requestBuilderFactory.{{#returnType}}getBuilder(){{/returnType}}{{^returnType}}getNonDecodableBuilder(){{/returnType}}
 
-        return localVariableRequestBuilder.init(method: "{{httpMethod}}", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: {{#hasAuthMethods}}true{{/hasAuthMethods}}{{^hasAuthMethods}}false{{/hasAuthMethods}}, apiConfiguration: apiConfiguration)
+{{#hasAuthMethods}}        let localVariableBuilder = localVariableRequestBuilder.init(method: "{{httpMethod}}", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: {{#hasAuthMethods}}true{{/hasAuthMethods}}{{^hasAuthMethods}}false{{/hasAuthMethods}}, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder{{/hasAuthMethods}}{{^hasAuthMethods}}        return localVariableRequestBuilder.init(method: "{{httpMethod}}", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: {{#hasAuthMethods}}true{{/hasAuthMethods}}{{^hasAuthMethods}}false{{/hasAuthMethods}}, apiConfiguration: apiConfiguration){{/hasAuthMethods}}
     }
 {{/useVapor}}
 {{#useVapor}}

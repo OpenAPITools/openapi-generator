@@ -89,6 +89,9 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
     @discardableResult
     override open func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // credentials are resolved when the request is sent
+        updateAuthenticationHeaders()
+
         let managerId = UUID().uuidString
 
         guard supportsResponseType else {

@@ -139,8 +139,8 @@ public enum APIAuthCredential: Sendable {
     case token(String)
     /// A username and password for HTTP basic authentication.
     case basic(username: String, password: String)
-    /// Resolves the credential each time a request is created, e.g. to read a refreshed token.
-    /// It is not called again when an interceptor retries the request, so refresh the header there.
+    /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
+    /// e.g. to read a refreshed token. It may be called more than once per request.
     case provider(@Sendable () -> APIAuthCredential?)
 }
 
@@ -179,15 +179,6 @@ internal struct APIAuthParameters: Sendable {
                 return
             }
         }
-    }
-
-    /// Adds the authentication headers to `headers`, except those already set there under any capitalization.
-    internal func merged(into headers: [String: String]) -> [String: String] {
-        var result = headers
-        for (name, value) in self.headers where !result.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
-            result[name] = value
-        }
-        return result
     }
 
     private static func credential(for scheme: APIAuthScheme, in credentials: [String: APIAuthCredential]) -> APIAuthCredential? {
@@ -270,6 +261,9 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         var credential: URLCredential? = nil
         var headers: [String: String]
         var onProgressReady: ((Progress) -> Void)? = nil
+        var authRequirements: [[APIAuthScheme]] = []
+        var appliedAuthHeaders: [String: String] = [:]
+        var authRefreshAttempted = false
     }
 
     private let _state: OpenAPIMutex<MutableState>
@@ -337,6 +331,47 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
             _state.withValue { $0.headers[name] = value }
         }
         return self
+    }
+
+    /// Sets the security requirements of the operation and adds the matching credential headers.
+    internal func setAuthentication(requirements: [[APIAuthScheme]]) {
+        _state.withValue { $0.authRequirements = requirements }
+        updateAuthenticationHeaders()
+    }
+
+    /// Resolves the credentials again and replaces the headers an earlier call added, so that a request sent
+    /// later (or sent again) carries the current credentials. Headers set explicitly are never replaced.
+    /// Returns whether the headers changed.
+    @discardableResult
+    internal func updateAuthenticationHeaders() -> Bool {
+        let requirements = _state.value.authRequirements
+        guard !requirements.isEmpty else { return false }
+        let resolved = APIAuthParameters(requirements: requirements, credentials: apiConfiguration.authentication)
+        return _state.withValue { state in
+            let before = state.headers
+            for (name, value) in state.appliedAuthHeaders {
+                if let key = state.headers.keys.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }), state.headers[key] == value {
+                    state.headers.removeValue(forKey: key)
+                }
+            }
+            var applied: [String: String] = [:]
+            for (name, value) in resolved.headers where !state.headers.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+                state.headers[name] = value
+                applied[name] = value
+            }
+            state.appliedAuthHeaders = applied
+            return state.headers != before
+        }
+    }
+
+    /// Whether the operation uses credentials, and a refresh of them has not been tried for this request yet.
+    /// Marks the refresh as tried.
+    internal func beginAuthenticationRefresh() -> Bool {
+        _state.withValue { state in
+            guard !state.authRequirements.isEmpty, !state.authRefreshAttempted else { return false }
+            state.authRefreshAttempted = true
+            return true
+        }
     }
 
     open func addCredential() {

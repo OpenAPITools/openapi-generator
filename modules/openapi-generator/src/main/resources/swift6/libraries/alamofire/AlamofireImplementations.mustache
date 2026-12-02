@@ -89,6 +89,9 @@ fileprivate class AlamofireRequestBuilderConfiguration: @unchecked Sendable {
 
     @discardableResult
     override {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // credentials are resolved when the request is sent
+        updateAuthenticationHeaders()
+
         let managerId = UUID().uuidString
 
         guard supportsResponseType else {

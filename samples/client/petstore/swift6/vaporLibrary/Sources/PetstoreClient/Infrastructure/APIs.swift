@@ -90,8 +90,8 @@ public enum APIAuthCredential: Sendable {
     case token(String)
     /// A username and password for HTTP basic authentication.
     case basic(username: String, password: String)
-    /// Resolves the credential each time a request is created, e.g. to read a refreshed token.
-    /// It is not called again when an interceptor retries the request, so refresh the header there.
+    /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
+    /// e.g. to read a refreshed token. It may be called more than once per request.
     case provider(@Sendable () -> APIAuthCredential?)
 }
 
@@ -130,15 +130,6 @@ internal struct APIAuthParameters: Sendable {
                 return
             }
         }
-    }
-
-    /// Adds the authentication headers to `headers`, except those already set there under any capitalization.
-    internal func merged(into headers: [String: String]) -> [String: String] {
-        var result = headers
-        for (name, value) in self.headers where !result.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
-            result[name] = value
-        }
-        return result
     }
 
     private static func credential(for scheme: APIAuthScheme, in credentials: [String: APIAuthCredential]) -> APIAuthCredential? {
