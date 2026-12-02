@@ -151,7 +151,8 @@ public enum APIAuthCredential: Sendable {
     /// A username and password for HTTP basic authentication.
     case basic(username: String, password: String)
     /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
-    /// e.g. to read a refreshed token. It may be called more than once per request.
+    /// e.g. to read a refreshed token. It may be called more than once per request, possibly on a queue used by
+    /// the networking library, so it must be fast and must not block (read from memory, not from a slow store).
     case provider(@Sendable () -> APIAuthCredential?)
 }
 
@@ -331,6 +332,7 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         var onProgressReady: ((Progress) -> Void)? = nil
         var authRequirements: [[APIAuthScheme]] = []
         var appliedAuthHeaders: [String: String] = [:]
+        var droppedAuthHeaders: [String: String] = [:]
         var authRefreshAttempted = false
     }
 
@@ -476,6 +478,12 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
                 state.headers[name] = value
                 applied[name] = value
             }
+            // remember (by lowercased name) the headers an earlier call added and this one did not, e.g. after a log out
+            let appliedNames = Set(applied.keys.map { $0.lowercased() })
+            for (name, value) in state.appliedAuthHeaders where !appliedNames.contains(name.lowercased()) {
+                state.droppedAuthHeaders[name.lowercased()] = value
+            }
+            for name in appliedNames { state.droppedAuthHeaders.removeValue(forKey: name) }
             state.appliedAuthHeaders = applied
             return state.headers != before
         }
@@ -486,6 +494,10 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         _state.value.appliedAuthHeaders
     }
 
+    /// Credential headers an earlier call added and that are no longer current: lowercased name and the value that was sent.
+    internal var droppedAuthenticationHeaders: [String: String] {
+        _state.value.droppedAuthHeaders
+    }
     /// Allows a new execution of this builder to refresh the credentials again.
     internal func resetAuthenticationRefresh() {
         _state.withValue { $0.authRefreshAttempted = false }

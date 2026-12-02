@@ -196,7 +196,8 @@ import Alamofire{{/useAlamofire}}
     /// A username and password for HTTP basic authentication.
     case basic(username: String, password: String)
     /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
-    /// e.g. to read a refreshed token. It may be called more than once per request.
+    /// e.g. to read a refreshed token. It may be called more than once per request, possibly on a queue used by
+    /// the networking library, so it must be fast and must not block (read from memory, not from a slow store).
     case provider(@Sendable () -> APIAuthCredential?)
 }
 
@@ -379,7 +380,8 @@ internal struct APIAuthParameters: Sendable {
         var onProgressReady: ((Progress) -> Void)? = nil
         var authRequirements: [[APIAuthScheme]] = []
         var appliedAuthHeaders: [String: String] = [:]
-        var authRefreshAttempted = false
+{{#useAlamofire}}        var droppedAuthHeaders: [String: String] = [:]
+{{/useAlamofire}}        var authRefreshAttempted = false
     }
 
     private let _state: OpenAPIMutex<MutableState>
@@ -526,7 +528,13 @@ internal struct APIAuthParameters: Sendable {
                 state.headers[name] = value
                 applied[name] = value
             }
-            state.appliedAuthHeaders = applied
+{{#useAlamofire}}            // remember (by lowercased name) the headers an earlier call added and this one did not, e.g. after a log out
+            let appliedNames = Set(applied.keys.map { $0.lowercased() })
+            for (name, value) in state.appliedAuthHeaders where !appliedNames.contains(name.lowercased()) {
+                state.droppedAuthHeaders[name.lowercased()] = value
+            }
+            for name in appliedNames { state.droppedAuthHeaders.removeValue(forKey: name) }
+{{/useAlamofire}}            state.appliedAuthHeaders = applied
             return state.headers != before
         }
     }
@@ -536,6 +544,11 @@ internal struct APIAuthParameters: Sendable {
         _state.value.appliedAuthHeaders
     }
 
+{{#useAlamofire}}    /// Credential headers an earlier call added and that are no longer current: lowercased name and the value that was sent.
+    internal var droppedAuthenticationHeaders: [String: String] {
+        _state.value.droppedAuthHeaders
+    }
+{{/useAlamofire}}
     /// Allows a new execution of this builder to refresh the credentials again.
     internal func resetAuthenticationRefresh() {
         _state.withValue { $0.authRefreshAttempted = false }

@@ -40,6 +40,10 @@ fileprivate final class APIAuthRequestInterceptor<T: Sendable>: RequestIntercept
     func adapt(_ urlRequest: URLRequest, for session: Session, completion: @escaping @Sendable (Result<URLRequest, any Error>) -> Void) {
         builder.updateAuthenticationHeaders()
         var request = urlRequest
+        // remove only a stale credential, never a header that was set explicitly to another value
+        for (name, value) in builder.droppedAuthenticationHeaders where request.value(forHTTPHeaderField: name) == value {
+            request.setValue(nil, forHTTPHeaderField: name)
+        }
         for (name, value) in builder.authenticationHeaders {
             request.setValue(value, forHTTPHeaderField: name)
         }
@@ -71,11 +75,16 @@ fileprivate final class APIAuthRequestInterceptor<T: Sendable>: RequestIntercept
 
     /**
      May be overridden by a subclass if you want to control the session
-     configuration.
+     configuration. Call `super` and adjust the returned session's configuration where possible: a session
+     built from scratch lacks the interceptor that adds the current credentials and refreshes them after a 401.
      */
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func createAlamofireSession() -> Alamofire.Session {
         let configuration = URLSessionConfiguration.default
-        configuration.httpAdditionalHeaders = buildHeaders()
+        // credential headers are added to every attempt by the interceptor, not fixed in the session
+        let credentialHeaders = authenticationHeaders
+        configuration.httpAdditionalHeaders = buildHeaders().filter { name, value in
+            !credentialHeaders.contains { $0.key.caseInsensitiveCompare(name) == .orderedSame && $0.value == value }
+        }
         // The authentication interceptor goes first: it adds the current credentials to every attempt and,
         // when `authenticationRefresh` is set, refreshes them after a 401. The configured interceptor follows.
         let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)
