@@ -88,7 +88,7 @@ let configuration = {{projectName}}APIConfiguration.shared
 {{/isHttpSignature}}{{/authMethods}}// or resolve the credential for every request: configuration.authentication["{{#authMethods}}{{#-first}}{{{name}}}{{/-first}}{{/authMethods}}"] = .provider { .token(TokenStore.current) }
 ```
 
-A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials in headers and cookies are resolved when a request is sent{{#useURLSession}} and again for every retry{{/useURLSession}}{{#useAlamofire}} (Alamofire's own retries send the request again as it was){{/useAlamofire}}; an API key in the query string is resolved when the request is created.{{#useURLSession}}
+A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials in headers and cookies are resolved when a request is sent{{#useURLSession}} and again for every retry{{/useURLSession}}{{#useAlamofire}} and for every attempt, including Alamofire's own retries{{/useAlamofire}}; an API key in the query string is resolved when the request is created.{{^useVapor}}
 
 #### Refreshing expired credentials
 
@@ -105,7 +105,7 @@ configuration.authenticationRefresh = APIAuthRefresh { completion in
 // configuration.authenticationRefresh = APIAuthRefresh { try await TokenStore.refresh() }
 {{/useAsyncAwait}}```
 
-If the refresh fails, or the request is rejected again, the 401 is returned to the caller (after the interceptor's `retry`).{{/useURLSession}}
+If the refresh fails, or the request is rejected again, the 401 is returned to the caller (after the interceptor's `retry`).{{#useAlamofire}} The refresh runs before the retry logic of your own `interceptor`, which is used as before.{{/useAlamofire}}{{/useVapor}}
 
 {{/hasAuthMethods}}
 

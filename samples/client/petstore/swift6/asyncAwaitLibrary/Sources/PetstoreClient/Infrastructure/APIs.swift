@@ -22,8 +22,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         var codableHelper: CodableHelper
         var successfulStatusCodeRange: Range<Int>
         var interceptor: OpenAPIInterceptor
-        var authenticationRefresh: APIAuthRefresh?
         var authentication: [String: APIAuthCredential]
+        var authenticationRefresh: APIAuthRefresh?
     }
 
     private let _state: OpenAPIMutex<State>
@@ -73,14 +73,6 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         set { _state.withValue { $0.interceptor = newValue } }
     }
 
-    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
-    ///
-    /// The request is sent again once, with the credentials as they are after the refresh.
-    public var authenticationRefresh: APIAuthRefresh? {
-        get { _state.value.authenticationRefresh }
-        set { _state.withValue { $0.authenticationRefresh = newValue } }
-    }
-
     /// Credentials for the security schemes of the API, keyed by the name of the scheme in the OpenAPI document.
     ///
     /// Credentials are applied to every operation that declares the matching scheme, e.g.
@@ -88,6 +80,14 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
     public var authentication: [String: APIAuthCredential] {
         get { _state.value.authentication }
         set { _state.withValue { $0.authentication = newValue } }
+    }
+
+    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
+    ///
+    /// The request is sent again once, with the credentials as they are after the refresh.
+    public var authenticationRefresh: APIAuthRefresh? {
+        get { _state.value.authenticationRefresh }
+        set { _state.withValue { $0.authenticationRefresh = newValue } }
     }
 
     // MARK: - Init
@@ -113,8 +113,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
             codableHelper: codableHelper,
             successfulStatusCodeRange: successfulStatusCodeRange,
             interceptor: interceptor,
-            authenticationRefresh: authenticationRefresh,
-            authentication: authentication
+            authentication: authentication,
+            authenticationRefresh: authenticationRefresh
         ))
     }
 
@@ -456,6 +456,11 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
             state.appliedAuthHeaders = applied
             return state.headers != before
         }
+    }
+
+    /// The credential headers the last `updateAuthenticationHeaders()` added.
+    internal var authenticationHeaders: [String: String] {
+        _state.value.appliedAuthHeaders
     }
 
     /// Allows a new execution of this builder to refresh the credentials again.

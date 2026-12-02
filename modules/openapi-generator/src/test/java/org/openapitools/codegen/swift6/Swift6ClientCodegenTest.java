@@ -726,4 +726,25 @@ public class Swift6ClientCodegenTest {
         Assert.assertTrue(getC > 0);
         Assert.assertFalse(content.substring(getC).contains("APIAuthParameters"));
     }
+
+    @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")
+    public void testAuthenticationRefreshWithAlamofire() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setLibrary("alamofire")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path infrastructure = target.resolve("Sources/OpenAPIClient/Infrastructure");
+        TestUtils.assertFileContains(infrastructure.resolve("APIs.swift"),
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
+        TestUtils.assertFileContains(infrastructure.resolve("AlamofireImplementations.swift"),
+                "final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor",
+                "request.response?.statusCode == 401",
+                "let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)");
+    }
 }
