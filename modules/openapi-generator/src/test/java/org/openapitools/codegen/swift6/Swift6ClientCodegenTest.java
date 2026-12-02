@@ -746,8 +746,9 @@ public class Swift6ClientCodegenTest {
         // getC declares no security: its builder must not touch the credentials
         String content = Files.readString(api);
         int getC = content.indexOf("func getCWithRequestBuilder");
-        Assert.assertTrue(getC > 0);
-        Assert.assertFalse(content.substring(getC).contains("APIAuthParameters"));
+        int getD = content.indexOf("func getD(");
+        Assert.assertTrue(getC > 0 && getD > getC);
+        Assert.assertFalse(content.substring(getC, getD).contains("APIAuthParameters"));
     }
 
     @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")
