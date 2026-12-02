@@ -694,7 +694,7 @@ public class Swift6ClientCodegenTest {
         Assert.assertEquals(modelRefNullableItems.getDataType(), "[NullablePet?]");
     }
 
-    @Test(description = "the generator declares only the features its templates implement")
+    @Test(description = "the generator declares the documented feature additions and removals")
     public void testDeclaredFeatureSet() {
         final FeatureSet features = new Swift6ClientCodegen().getGeneratorMetadata().getFeatureSet();
 
