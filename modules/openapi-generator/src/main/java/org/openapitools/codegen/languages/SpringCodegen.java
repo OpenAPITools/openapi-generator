@@ -30,6 +30,7 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -89,6 +90,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     public static final String USE_FEIGN_CLIENT_CONTEXT_ID = "useFeignClientContextId";
     public static final String DELEGATE_PATTERN = "delegatePattern";
     public static final String SINGLE_CONTENT_TYPES = "singleContentTypes";
+    public static final String PRODUCES_SUCCESS_RESPONSES_ONLY = "producesSuccessResponsesOnly";
     public static final String VIRTUAL_SERVICE = "virtualService";
     public static final String SKIP_DEFAULT_INTERFACE = "skipDefaultInterface";
     public static final String GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS = "generatedConstructorWithRequiredArgs";
@@ -166,6 +168,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Setter protected boolean delegatePattern = false;
     protected boolean delegateMethod = false;
     @Setter protected boolean singleContentTypes = false;
+    @Setter protected boolean producesSuccessResponsesOnly = false;
     @Setter protected boolean async = false;
     @Setter protected boolean reactive = false;
     @Setter protected boolean sse = false;
@@ -307,6 +310,13 @@ public class SpringCodegen extends AbstractJavaCodegen
                 "Whether to generate the server files using the delegate pattern", delegatePattern));
         cliOptions.add(CliOption.newBoolean(SINGLE_CONTENT_TYPES,
                 "Whether to select only one produces/consumes content-type by operation.", singleContentTypes));
+        cliOptions.add(CliOption.newBoolean(PRODUCES_SUCCESS_RESPONSES_ONLY,
+                "Whether produces lists only the media types of the success (2xx) responses, leaving out media"
+                        + " types that only error responses declare (e.g. application/problem+json). Spring matches"
+                        + " Accept against produces before it selects the handler, so with the default an operation"
+                        + " whose success has no content (e.g. a 204 DELETE) produces only its error media type and"
+                        + " answers 406 to a client that accepts only application/json; exception handlers still"
+                        + " negotiate error bodies on their own.", producesSuccessResponsesOnly));
         cliOptions.add(CliOption.newBoolean(SKIP_DEFAULT_INTERFACE,
                 "Whether to skip generation of default implementations for java8 interfaces", skipDefaultInterface));
         cliOptions.add(CliOption.newBoolean(ASYNC, "use async Callable controllers", async));
@@ -613,6 +623,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         convertPropertyToBooleanAndWriteBack(USE_FEIGN_CLIENT_CONTEXT_ID, this::setUseFeignClientContextId);
         convertPropertyToBooleanAndWriteBack(DELEGATE_PATTERN, this::setDelegatePattern);
         convertPropertyToBooleanAndWriteBack(SINGLE_CONTENT_TYPES, this::setSingleContentTypes);
+        convertPropertyToBooleanAndWriteBack(PRODUCES_SUCCESS_RESPONSES_ONLY, this::setProducesSuccessResponsesOnly);
         convertPropertyToBooleanAndWriteBack(SKIP_DEFAULT_INTERFACE, this::setSkipDefaultInterface);
         convertPropertyToBooleanAndWriteBack(ASYNC, this::setAsync);
         if (additionalProperties.containsKey(REACTIVE)) {
@@ -1539,6 +1550,34 @@ public class SpringCodegen extends AbstractJavaCodegen
      *
      * #8315 Also handles removing 'size', 'page' and 'sort' query parameters if using 'x-spring-paginated'.
      */
+    /**
+     * Narrows produces, and the x-accepts it is rendered from with singleContentTypes, to the media types of the
+     * operation's success (2xx) responses: no produces at all when none of them has content.
+     */
+    private void keepSuccessResponseMediaTypes(CodegenOperation codegenOperation, Operation operation) {
+        Set<String> successMediaTypes = new LinkedHashSet<>();
+        if (operation.getResponses() != null) {
+            operation.getResponses().forEach((code, response) -> {
+                ApiResponse referenced = ModelUtils.getReferencedApiResponse(openAPI, response);
+                if (code.startsWith("2") && referenced != null && referenced.getContent() != null) {
+                    successMediaTypes.addAll(referenced.getContent().keySet());
+                }
+            });
+        }
+        if (codegenOperation.produces != null) {
+            codegenOperation.produces.removeIf(mediaType -> !successMediaTypes.contains(mediaType.get("rawMediaType")));
+            if (codegenOperation.produces.isEmpty()) {
+                codegenOperation.produces = null;
+            }
+        }
+        codegenOperation.hasProduces = codegenOperation.produces != null;
+        Object accepts = codegenOperation.vendorExtensions.get(VendorExtension.X_ACCEPTS.getName());
+        if (accepts instanceof String[]) {
+            codegenOperation.vendorExtensions.put(VendorExtension.X_ACCEPTS.getName(),
+                    Arrays.stream((String[]) accepts).filter(successMediaTypes::contains).toArray(String[]::new));
+        }
+    }
+
     @Override
     public CodegenOperation fromOperation(String path, String httpMethod, Operation operation, List<Server> servers) {
 
@@ -1563,6 +1602,9 @@ public class SpringCodegen extends AbstractJavaCodegen
         ProvideArgsParams provideArgsParams = reformatProvideArgsParams(operation);
 
         CodegenOperation codegenOperation = super.fromOperation(path, httpMethod, operation, servers);
+        if (producesSuccessResponsesOnly) {
+            keepSuccessResponseMediaTypes(codegenOperation, operation);
+        }
         if (!provideArgsParams.names.isEmpty()) {
             codegenOperation.vendorExtensions.put("springProvideArgsNames", provideArgsParams.names);
         }

@@ -2979,6 +2979,64 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void producesListsEveryResponseMediaTypeByDefault_issue20742() throws IOException {
+        Map<String, Object> additionalProperties = new HashMap<>();
+        additionalProperties.put(DOCUMENTATION_PROVIDER, "none");
+        additionalProperties.put(ANNOTATION_LIBRARY, "none");
+        additionalProperties.put(INTERFACE_ONLY, "true");
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/issue20742-problem-json-error-responses.yaml", SPRING_BOOT, additionalProperties);
+
+        JavaFileAssert.assertThat(files.get("WidgetsApi.java"))
+                .assertMethod("deleteWidget")
+                .assertMethodAnnotations()
+                .containsWithNameAndAttributes("RequestMapping", ImmutableMap.of("produces", "{ \"application/problem+json\" }"));
+    }
+
+    @Test
+    public void producesSuccessResponsesOnlyLeavesOutErrorMediaTypes_issue20742() throws IOException {
+        // Spring matches Accept against produces before it selects the handler: a 204 DELETE that produced only
+        // the media type of its error responses would answer 406 to a client accepting only application/json
+        Map<String, Object> additionalProperties = new HashMap<>();
+        additionalProperties.put(DOCUMENTATION_PROVIDER, "none");
+        additionalProperties.put(ANNOTATION_LIBRARY, "none");
+        additionalProperties.put(INTERFACE_ONLY, "true");
+        additionalProperties.put(SpringCodegen.PRODUCES_SUCCESS_RESPONSES_ONLY, "true");
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/issue20742-problem-json-error-responses.yaml", SPRING_BOOT, additionalProperties);
+
+        JavaFileAssert.assertThat(files.get("WidgetsApi.java"))
+                .assertMethod("deleteWidget")
+                .assertMethodAnnotations()
+                .containsWithNameAndDoesNotContainAttributes("RequestMapping", List.of("produces"))
+                .toMethod().toFileAssert()
+                .assertMethod("getWidget")
+                .assertMethodAnnotations()
+                .containsWithNameAndAttributes("RequestMapping", ImmutableMap.of("produces", "{ \"application/json\" }"))
+                .toMethod().toFileAssert()
+                .assertMethod("getWidgetImage")
+                .assertMethodAnnotations()
+                .containsWithNameAndAttributes("RequestMapping", ImmutableMap.of("produces", "{ \"image/png\" }"));
+    }
+
+    @Test
+    public void producesSuccessResponsesOnlyNarrowsSingleContentTypes_issue20742() throws IOException {
+        // spring-cloud renders produces from x-accepts and sends its first media type as Accept
+        Map<String, Object> additionalProperties = new HashMap<>();
+        additionalProperties.put(DOCUMENTATION_PROVIDER, "none");
+        additionalProperties.put(ANNOTATION_LIBRARY, "none");
+        additionalProperties.put(SpringCodegen.PRODUCES_SUCCESS_RESPONSES_ONLY, "true");
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/issue20742-problem-json-error-responses.yaml", SPRING_CLOUD_LIBRARY, additionalProperties);
+
+        JavaFileAssert.assertThat(files.get("WidgetsApi.java"))
+                .assertMethod("getWidget")
+                .assertMethodAnnotations()
+                .containsWithNameAndAttributes("RequestMapping", ImmutableMap.of("produces", "{ \"application/json\" }"))
+                .toMethod().toFileAssert()
+                .assertMethod("deleteWidget")
+                .assertMethodAnnotations()
+                .containsWithNameAndDoesNotContainAttributes("RequestMapping", List.of("produces"));
+    }
+
+    @Test
     public void testResponseWithArray_issue12524() throws Exception {
         GlobalSettings.setProperty("skipFormModel", "true");
 
