@@ -71,7 +71,7 @@ fileprivate final class APIAuthRequestInterceptor<T: Sendable>: RequestIntercept
             return
         }
         // another request may have refreshed the credentials already: then only sending again is needed
-        if builder.updateAuthenticationHeaders() {
+        if builder.hasNewAuthenticationHeaders() {
             completion(.retry)
             return
         }

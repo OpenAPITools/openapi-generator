@@ -92,10 +92,10 @@ A header set explicitly on a request, or in `customHeaders`, takes precedence ov
 
 #### Refreshing expired credentials
 
-Set `authenticationRefresh` to renew the credentials when the server answers 401 Unauthorized. The request is then sent once more with the refreshed credentials. Requests rejected at the same time share one refresh. The handler must always call its completion; a refresh that takes longer than `timeout` seconds (30 by default) counts as failed.
+Set `authenticationRefresh` to renew the credentials when the server answers 401 Unauthorized. The request is then sent once more with the refreshed credentials. Only credentials sent in a header or a cookie are renewed: an API key in the query string stays as it was when the request was created, so operations that use only such a key are not refreshed. Requests rejected at the same time share one refresh. The handler must always call its completion; a refresh that takes longer than `timeout` seconds (30 by default) counts as failed.
 
 ```swift
-configuration.authentication["bearer"] = .provider { .token(TokenStore.accessToken) }
+configuration.authentication["{{#authMethods}}{{#-first}}{{{name}}}{{/-first}}{{/authMethods}}"] = .provider { .token(TokenStore.accessToken) }
 configuration.authenticationRefresh = APIAuthRefresh { completion in
     TokenStore.refresh { success in   // exchange the refresh token for a new access token
         completion(success)

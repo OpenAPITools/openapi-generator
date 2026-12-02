@@ -294,7 +294,7 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
 
         if statusCode == 401, let refresh = apiConfiguration.authenticationRefresh, beginAuthenticationRefresh() {
             // another request may have refreshed the credentials already: then only sending again is needed
-            if updateAuthenticationHeaders() {
+            if hasNewAuthenticationHeaders() {
                 resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
             } else {
                 refresh.refresh { refreshed in
