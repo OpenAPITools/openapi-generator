@@ -243,7 +243,7 @@ public class PythonFlaskConnexionServerCodegenTest {
         assertFileContains(controller, "composed = Composed.from_dict(composed)");
     }
 
-    @Test(description = "handler argument names append trailing underscore for Python builtins and keywords to match Connexion pythonic_params", enabled = false)
+    @Test(description = "handler argument names append trailing underscore for Python builtins and keywords to match Connexion pythonic_params")
     public void testBuiltinAndKeywordParameterNames() throws IOException {
         final DefaultCodegen codegen = new PythonFlaskConnexionServerCodegen();
         Assert.assertEquals(codegen.toParamName("id"), "id_");
@@ -279,9 +279,13 @@ public class PythonFlaskConnexionServerCodegenTest {
                 // used by the template for JSON content headers
                 "_json = flask.request.headers.get('json')",
                 "_json = json.loads(_json)",
-                // form fields keep Connexion's pythonic names in the signature
-                "def post_thing_form(filter_, type_=None):",
-                "def post_thing_multipart(filter_=None):");
+                // form fields are collapsed into the single body argument the way
+                // Connexion passes them, and unpacked into locals that keep the
+                // pythonic trailing-underscore names
+                "def post_thing_form(body):",
+                "def post_thing_multipart(body):",
+                "filter_ = _form_body.get('filter')",
+                "type_ = _form_body.get('type')");
 
         final Path openapiYaml = Paths.get(outputPath, "openapi_server/openapi/openapi.yaml");
         assertFileExists(openapiYaml);
