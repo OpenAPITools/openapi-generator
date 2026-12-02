@@ -93,13 +93,18 @@ open class StoreAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             :
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
 
         let localVariableRequestBuilder: RequestBuilder<[String: Int]>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 

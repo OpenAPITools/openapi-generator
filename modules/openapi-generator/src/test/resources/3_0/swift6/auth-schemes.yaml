@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      operationId: getA
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+      security: [{keyQ: []}, {keyC: []}, {basic: []}, {bearer: []}, {oauth: [read]}]
+      responses: {"200": {description: ok}}
+  /b:
+    get:
+      operationId: getB
+      security: [{keyQ: []}]
+      responses: {"200": {description: ok}}
+  /c:
+    get:
+      operationId: getC
+      responses: {"200": {description: ok}}
+components:
+  securitySchemes:
+    keyQ: {type: apiKey, in: query, name: key}
+    keyC: {type: apiKey, in: cookie, name: sid}
+    basic: {type: http, scheme: basic}
+    bearer: {type: http, scheme: bearer}
+    oauth: {type: oauth2, flows: {implicit: {authorizationUrl: "http://x", scopes: {read: r}}}}

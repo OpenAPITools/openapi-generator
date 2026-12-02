@@ -708,4 +708,35 @@ public class Swift6ClientCodegenTest {
         Assert.assertFalse(features.getParameterFeatures().contains(ParameterFeature.Cookie));
         Assert.assertFalse(features.getWireFormatFeatures().contains(WireFormatFeature.XML));
     }
+
+    @Test(description = "security schemes of an operation are turned into credentials of the API configuration")
+    public void testAuthenticationSupport() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path sources = target.resolve("Sources/OpenAPIClient");
+        TestUtils.assertFileContains(sources.resolve("Infrastructure/APIs.swift"),
+                "public var authentication: [String: APIAuthCredential]",
+                "authentication: [String: APIAuthCredential] = [:]");
+
+        Path api = sources.resolve("APIs/DefaultAPI.swift");
+        TestUtils.assertFileContains(api,
+                "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\"))",
+                "APIAuthScheme(name: \"keyC\", kind: .apiKeyInCookie(\"sid\"))",
+                "APIAuthScheme(name: \"basic\", kind: .basic)",
+                "APIAuthScheme(name: \"bearer\", kind: .bearer)",
+                "APIAuthScheme(name: \"oauth\", kind: .bearer)",
+                "credentials: apiConfiguration.authentication");
+
+        // getC declares no security: its builder must not touch the credentials
+        String content = Files.readString(api);
+        int getC = content.indexOf("func getCWithRequestBuilder");
+        Assert.assertTrue(getC > 0);
+        Assert.assertFalse(content.substring(getC).contains("APIAuthParameters"));
+    }
 }

@@ -77,6 +77,20 @@ Class | Method | HTTP request | Description
 {{/isOAuth}}
 
 {{/authMethods}}
+{{#hasAuthMethods}}
+### Setting credentials
+
+Set a credential for each scheme above, keyed by the scheme name, on the API configuration. It is applied to every operation that declares the scheme:
+
+```swift
+let configuration = {{projectName}}APIConfiguration.shared
+{{#authMethods}}{{^isHttpSignature}}configuration.authentication["{{{name}}}"] = {{#isBasicBasic}}.basic(username: "user", password: "pass"){{/isBasicBasic}}{{^isBasicBasic}}.token("secret"){{/isBasicBasic}}
+{{/isHttpSignature}}{{/authMethods}}// or resolve the credential for every request: configuration.authentication["name"] = .provider { .token(TokenStore.current) }
+```
+
+A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. If an operation accepts several schemes that all use the `Authorization` header, the first one with a credential wins. Credentials are read when a request is created, so an interceptor that retries a request has to refresh the header itself.
+
+{{/hasAuthMethods}}
 
 # How do I migrate from the Swift 5 generator to the swift 6 generator?
 
