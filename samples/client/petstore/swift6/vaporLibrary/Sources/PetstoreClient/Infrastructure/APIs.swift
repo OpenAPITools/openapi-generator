@@ -91,7 +91,8 @@ public enum APIAuthCredential: Sendable {
     /// A username and password for HTTP basic authentication.
     case basic(username: String, password: String)
     /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
-    /// e.g. to read a refreshed token. It may be called more than once per request.
+    /// e.g. to read a refreshed token. It may be called more than once per request, possibly on a queue used by
+    /// the networking library, so it must be fast and must not block (read from memory, not from a slow store).
     case provider(@Sendable () -> APIAuthCredential?)
 }
 

@@ -768,6 +768,7 @@ public class Swift6ClientCodegenTest {
         TestUtils.assertFileContains(infrastructure.resolve("AlamofireImplementations.swift"),
                 "final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor",
                 "request.response?.statusCode == 401",
+                "for (name, value) in builder.droppedAuthenticationHeaders",
                 "let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)");
     }
 }
