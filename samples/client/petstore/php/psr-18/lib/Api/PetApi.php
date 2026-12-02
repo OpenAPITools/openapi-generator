@@ -3141,13 +3141,14 @@ class PetApi
             ->withScheme($scheme)
             ->withPort($port);
 
-        // support (constant) query string in the path, e.g. "/index.php?action=list"
         $query = ObjectSerializer::buildQuery($queryParams);
-        $pathQuery = $uri->getQuery();
-        if ($pathQuery !== '') {
-            $query = $query === '' ? $pathQuery : $pathQuery . '&' . $query;
+        if ($query !== '') {
+            // support (constant) query string in the path, e.g. "/index.php?action=list"
+            if ($uri->getQuery() !== '') {
+                $query = $uri->getQuery() . '&' . $query;
+            }
+            $uri = $uri->withQuery($query);
         }
-        $uri = $uri->withQuery($query);
 
         if ($user) {
             $uri = $uri->withUserInfo($user, $password);

@@ -276,7 +276,7 @@ public class PhpClientCodegenTest {
                 a -> a.equals("->withQuery(ObjectSerializer::buildQuery($queryParams));"),
                 "API must not replace the query string in the path with the query parameters");
         Assert.assertListContains(apiContent,
-                a -> a.equals("$query = $query === '' ? $pathQuery : $pathQuery . '&' . $query;"),
+                a -> a.equals("$query = $uri->getQuery() . '&' . $query;"),
                 "API must append query parameters to the query string in the path");
     }
 }
