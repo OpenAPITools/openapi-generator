@@ -722,7 +722,10 @@ public class Swift6ClientCodegenTest {
         Path sources = target.resolve("Sources/OpenAPIClient");
         TestUtils.assertFileContains(sources.resolve("Infrastructure/APIs.swift"),
                 "public var authentication: [String: APIAuthCredential]",
-                "authentication: [String: APIAuthCredential] = [:]");
+                "authentication: [String: APIAuthCredential] = [:]",
+                // the URLSession library can refresh credentials when the server answers 401
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
 
         Path api = sources.resolve("APIs/DefaultAPI.swift");
         TestUtils.assertFileContains(api,
@@ -736,7 +739,9 @@ public class Swift6ClientCodegenTest {
                 "APIAuthParameters(requirements: [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
                         + "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\")), ], "
                         + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ], credentials: apiConfiguration.authentication)",
-                "credentials: apiConfiguration.authentication");
+                "credentials: apiConfiguration.authentication",
+                // credentials are applied by the builder, so they are resolved when the request is sent
+                "localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)");
 
         // getC declares no security: its builder must not touch the credentials
         String content = Files.readString(api);

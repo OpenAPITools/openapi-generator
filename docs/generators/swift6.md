@@ -118,6 +118,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <li>#sourceLocation</li>
 <li>APIAuthCredential</li>
 <li>APIAuthParameters</li>
+<li>APIAuthRefresh</li>
 <li>APIAuthScheme</li>
 <li>APIHelper</li>
 <li>AlamofireDecodableRequestBuilder</li>

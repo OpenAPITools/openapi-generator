@@ -150,7 +150,8 @@ open class FakeClassnameTags123API {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ], credentials: apiConfiguration.authentication)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -161,10 +162,12 @@ open class FakeClassnameTags123API {
             "Content-Type": "application/json",
         ]
 
-        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
+        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders)
 
         let localVariableRequestBuilder: RequestBuilder<Client>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "PATCH", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "PATCH", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 }

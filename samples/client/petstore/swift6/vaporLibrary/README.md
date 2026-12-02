@@ -159,7 +159,7 @@ configuration.authentication["http_basic_test"] = .basic(username: "user", passw
 // or resolve the credential for every request: configuration.authentication["petstore_auth"] = .provider { .token(TokenStore.current) }
 ```
 
-A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials are read when a request is created, so an interceptor that retries a request has to refresh the header itself.
+A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials in headers and cookies are resolved when a request is sent and again for every retry; an API key in the query string is resolved when the request is created.
 
 
 # How do I migrate from the Swift 5 generator to the swift 6 generator?
