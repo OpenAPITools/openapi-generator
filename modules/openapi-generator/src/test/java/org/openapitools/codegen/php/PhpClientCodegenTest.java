@@ -209,4 +209,74 @@ public class PhpClientCodegenTest {
         Assert.assertTrue(modelPhp.contains("mb_strlen($this->container['title']) > 10"), modelPhp);
         Assert.assertTrue(modelPhp.contains("mb_strlen($title) > 10"), modelPhp);
     }
+
+    @Test
+    public void testQueryParametersAreAppendedToQueryStringInPath() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/query-string-in-path.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        List<String> apiContent = Files
+                .readAllLines(files.get("DefaultApi.php").toPath())
+                .stream()
+                .map(String::trim)
+                .collect(Collectors.toList());
+
+        // "/index.php?action=listResources" already has a query string, so further parameters must be appended with "&"
+        Assert.assertListContains(apiContent,
+                a -> a.equals("$querySeparator = str_contains($resourcePath, '?') ? '&' : '?';"),
+                "API must append query parameters with \"&\" if the path already contains a query string");
+        Assert.assertListContains(apiContent,
+                a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
+                "API must use the query separator to build the URI");
+        Assert.assertListNotContains(apiContent,
+                a -> a.contains("\"?{$query}\""),
+                "API must not always append query parameters with \"?\"");
+    }
+
+    @Test
+    public void testQueryParametersAreAppendedToQueryStringInPathWithPsr18() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/query-string-in-path.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.setLibrary("psr-18");
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        List<String> apiContent = Files
+                .readAllLines(files.get("DefaultApi.php").toPath())
+                .stream()
+                .map(String::trim)
+                .collect(Collectors.toList());
+
+        // the query string of "/index.php?action=listResources" must be kept instead of being replaced by the query parameters
+        Assert.assertListNotContains(apiContent,
+                a -> a.equals("->withQuery(ObjectSerializer::buildQuery($queryParams));"),
+                "API must not replace the query string in the path with the query parameters");
+        Assert.assertListContains(apiContent,
+                a -> a.equals("$query = $query === '' ? $pathQuery : $pathQuery . '&' . $query;"),
+                "API must append query parameters to the query string in the path");
+    }
 }

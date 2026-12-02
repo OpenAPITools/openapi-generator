@@ -1,0 +1,32 @@
+openapi: 3.0.0
+info:
+  title: Query string in path
+  description: Legacy API that selects the operation with a constant query string in the path
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /index.php?action=listResources:
+    get:
+      operationId: listResources
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+  /resources:
+    get:
+      operationId: getResources
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK

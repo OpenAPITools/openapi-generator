@@ -2027,8 +2027,15 @@ class UserApi
         $uri = $this->uriFactory->createUri($basePath . $resourcePath)
             ->withHost($host)
             ->withScheme($scheme)
-            ->withPort($port)
-            ->withQuery(ObjectSerializer::buildQuery($queryParams));
+            ->withPort($port);
+
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $query = ObjectSerializer::buildQuery($queryParams);
+        $pathQuery = $uri->getQuery();
+        if ($pathQuery !== '') {
+            $query = $query === '' ? $pathQuery : $pathQuery . '&' . $query;
+        }
+        $uri = $uri->withQuery($query);
 
         if ($user) {
             $uri = $uri->withUserInfo($user, $password);
