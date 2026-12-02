@@ -188,6 +188,12 @@ internal struct APIAuthScheme: Sendable {
 
     internal let name: String
     internal let kind: Kind
+
+    /// Whether the credential travels in a header (a cookie is a header too), unlike an API key in the query string.
+    internal var sendsInHeader: Bool {
+        if case .apiKeyInQuery = kind { return false }
+        return true
+    }
 }
 
 /// The headers and query items an operation gets from the credentials set in the configuration.
@@ -406,14 +412,29 @@ internal class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         _state.withValue { $0.authRefreshAttempted = false }
     }
 
-    /// Whether the operation uses credentials, and a refresh of them has not been tried for this request yet.
-    /// Marks the refresh as tried.
+    /// Whether the operation has a configured credential that a refresh can renew, and a refresh has not been
+    /// tried for this request yet. Marks the refresh as tried. Only credentials sent in a header or a cookie can
+    /// be renewed: an API key in the query string is part of the URL and stays as it was created.
     internal func beginAuthenticationRefresh() -> Bool {
-        _state.withValue { state in
-            guard !state.authRequirements.isEmpty, !state.authRefreshAttempted else { return false }
+        let credentials = apiConfiguration.authentication
+        return _state.withValue { state in
+            let hasRefreshableCredential = state.authRequirements.contains { requirement in
+                requirement.contains { $0.sendsInHeader && credentials[$0.name] != nil }
+            }
+            guard hasRefreshableCredential, !state.authRefreshAttempted else { return false }
             state.authRefreshAttempted = true
             return true
         }
+    }
+
+    /// Resolves the credentials again and returns whether that produced credential headers that differ from the
+    /// ones the rejected attempt sent, e.g. because another request has refreshed them in the meantime. A
+    /// credential that disappeared does not count: it still needs a refresh.
+    internal func hasNewAuthenticationHeaders() -> Bool {
+        let sent = _state.value.appliedAuthHeaders
+        updateAuthenticationHeaders()
+        let current = _state.value.appliedAuthHeaders
+        return !current.isEmpty && current != sent
     }
 
     internal func addCredential() {

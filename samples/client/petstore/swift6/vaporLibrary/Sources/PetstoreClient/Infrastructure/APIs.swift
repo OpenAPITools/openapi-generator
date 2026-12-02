@@ -108,6 +108,12 @@ internal struct APIAuthScheme: Sendable {
 
     internal let name: String
     internal let kind: Kind
+
+    /// Whether the credential travels in a header (a cookie is a header too), unlike an API key in the query string.
+    internal var sendsInHeader: Bool {
+        if case .apiKeyInQuery = kind { return false }
+        return true
+    }
 }
 
 /// The headers and query items an operation gets from the credentials set in the configuration.

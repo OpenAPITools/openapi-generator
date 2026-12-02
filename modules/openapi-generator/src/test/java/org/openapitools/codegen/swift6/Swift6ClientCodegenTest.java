@@ -746,6 +746,7 @@ public class Swift6ClientCodegenTest {
                 "final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor",
                 "request.response?.statusCode == 401",
                 "for (name, value) in builder.droppedAuthenticationHeaders",
+                "builder.hasNewAuthenticationHeaders()",
                 "let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)");
     }
 }
