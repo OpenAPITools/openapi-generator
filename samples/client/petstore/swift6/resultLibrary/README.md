@@ -141,7 +141,7 @@ Authentication schemes defined for the API:
 
 ### Setting credentials
 
-Set a credential for each scheme above (HTTP signature is not supported), keyed by the scheme name, on the API configuration. It is applied to the operations that use the scheme:
+The API is generated with reduced access (`nonPublicApi`), so this code belongs in the module that contains the generated sources. Set a credential for each scheme above (HTTP signature is not supported), keyed by the scheme name, on the API configuration. It is applied to the operations that use the scheme:
 
 ```swift
 let configuration = PetstoreClientAPIConfiguration.shared
