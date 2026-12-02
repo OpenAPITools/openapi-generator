@@ -117,6 +117,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     private static final String X_KEEP_AS_JS_OBJECT = "x-keepAsJSObject";
     private static final String X_TYPESCRIPT_FETCH_API_EXAMPLE = "x-typescriptFetchApiExample";
     private static final String X_HAS_DATE_VARS = "x-hasDateVars";
+    private static final String X_NESTED_FROM_JSON = "x-nestedFromJson";
+    private static final String X_NESTED_TO_JSON = "x-nestedToJson";
     private static final String BLOB_API_EXAMPLE = "new Blob(['example file content'], { type: 'application/octet-stream' })";
     private static final String DATE_TYPE = "date";
     private static final String DATE_TIME_TYPE = "DateTime";
@@ -508,6 +510,12 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     .filter(ExtendedCodegenProperty.class::isInstance)
                     .map(ExtendedCodegenProperty.class::cast)
                     .anyMatch(v -> v.isPrimitiveType && !v.isArray && (v.isDateType() || v.isDateTimeType())));
+            for (CodegenProperty v : cm.vars) {
+                if (isNestedContainerOfModels(v)) {
+                    v.vendorExtensions.put(X_NESTED_FROM_JSON, nestedContainerConversion(v, "json['" + v.baseName + "']", "FromJSON", 0));
+                    v.vendorExtensions.put(X_NESTED_TO_JSON, nestedContainerConversion(v, "value['" + v.name + "']", "ToJSON", 0));
+                }
+            }
         }
 
         // Add supporting file only if we plan to generate files in /models
@@ -749,20 +757,28 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         ExtendedCodegenParameter result = new ExtendedCodegenParameter(cp);
         Parameter resolvedParameter = ModelUtils.getReferencedParameter(openAPI, parameter);
         result.jsonHeaderUsesModelSerializer = cp.headerIsJsonMimeType && cp.isModel
-                && hasGeneratedModelHeaderSchema(openAPI, resolvedParameter);
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
+        result.jsonQueryUsesModelSerializer = cp.queryIsJsonMimeType && cp.isModel
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
         return result;
     }
 
     @Override
     public void processOpenAPI(OpenAPI openAPI) {
         super.processOpenAPI(openAPI);
-        if (!withoutRuntimeChecks) {
-            return;
+        additionalProperties.remove("hasJsonContentModelHeader");
+        boolean hadJsonHeaderSerializers = Boolean.TRUE.equals(additionalProperties.remove("jsonHeaderModelSerializers"));
+        if (withoutRuntimeChecks && hadJsonHeaderSerializers) {
+            modelTemplateFiles.remove("models.mustache");
+            additionalProperties.put("modelSerializersEnabled", false);
         }
         if (openAPI.getPaths() != null) {
             for (PathItem path : openAPI.getPaths().values()) {
                 if (hasJsonContentModelHeader(openAPI, path)) {
-                    enableJsonHeaderModelSerializers();
+                    additionalProperties.put("hasJsonContentModelHeader", true);
+                    if (withoutRuntimeChecks) {
+                        enableJsonHeaderModelSerializers();
+                    }
                     return;
                 }
             }
@@ -770,7 +786,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         if (openAPI.getWebhooks() != null) {
             for (PathItem webhook : openAPI.getWebhooks().values()) {
                 if (hasJsonContentModelHeader(openAPI, webhook)) {
-                    enableJsonHeaderModelSerializers();
+                    additionalProperties.put("hasJsonContentModelHeader", true);
+                    if (withoutRuntimeChecks) {
+                        enableJsonHeaderModelSerializers();
+                    }
                     return;
                 }
             }
@@ -793,7 +812,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return parameters != null && parameters.stream()
                 .map(parameter -> ModelUtils.getReferencedParameter(openAPI, parameter))
                 .anyMatch(parameter -> isJsonContentHeader(parameter)
-                        && hasGeneratedModelHeaderSchema(openAPI, parameter));
+                        && hasGeneratedModelContentSchema(openAPI, parameter));
     }
 
     private boolean isJsonContentHeader(Parameter parameter) {
@@ -808,7 +827,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return isJsonMimeType(contentType) || isJsonVendorMimeType(contentType);
     }
 
-    private boolean hasGeneratedModelHeaderSchema(OpenAPI openAPI, Parameter parameter) {
+    private boolean hasGeneratedModelContentSchema(OpenAPI openAPI, Parameter parameter) {
         if (parameter.getContent() == null || parameter.getContent().isEmpty()) {
             return false;
         }
@@ -1709,6 +1728,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public class ExtendedCodegenParameter extends CodegenParameter {
         public String dataTypeAlternate;
         public boolean jsonHeaderUsesModelSerializer;
+        public boolean jsonQueryUsesModelSerializer;
         public boolean isUniqueId; // this parameter represents a unique id (x-isUniqueId: true)
         public List<CodegenProperty> readOnlyVars; // a list of read-only properties
         public boolean hasReadOnly = false; // indicates the type has at least one read-only property
@@ -1738,6 +1758,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isPathParam = cp.isPathParam;
             this.isHeaderParam = cp.isHeaderParam;
             this.headerIsJsonMimeType = cp.headerIsJsonMimeType;
+            this.queryIsJsonMimeType = cp.queryIsJsonMimeType;
             this.isCookieParam = cp.isCookieParam;
             this.isBodyParam = cp.isBodyParam;
             this.isContainer = cp.isContainer;
@@ -1827,6 +1848,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             ExtendedCodegenParameter output = new ExtendedCodegenParameter(superCopy);
             output.dataTypeAlternate = this.dataTypeAlternate;
             output.jsonHeaderUsesModelSerializer = this.jsonHeaderUsesModelSerializer;
+            output.jsonQueryUsesModelSerializer = this.jsonQueryUsesModelSerializer;
             output.isUniqueId = this.isUniqueId;
             return output;
         }
@@ -2323,6 +2345,33 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     @Override
     protected String getLicenseNameDefaultValue() {
         return null;
+    }
+
+    // The core flags a container of containers as primitive, so the model template would copy it as is.
+    // When the innermost items are models, the conversion is spelled out level by level instead.
+    private static boolean isNestedContainerOfModels(CodegenProperty p) {
+        if (!(p.isArray || p.isMap) || p.items == null || !(p.items.isArray || p.items.isMap)) {
+            return false;
+        }
+        CodegenProperty leaf = p;
+        while (leaf.isArray || leaf.isMap) {
+            if (leaf.getUniqueItems() || leaf.items == null) {
+                return false;
+            }
+            leaf = leaf.items;
+        }
+        return !leaf.isPrimitiveType && !leaf.isFreeFormObject && !leaf.isAnyType && !leaf.isEnum;
+    }
+
+    private static String nestedContainerConversion(CodegenProperty p, String expr, String suffix, int depth) {
+        CodegenProperty items = p.items;
+        String item = "v" + depth;
+        String convertItem = items.isArray || items.isMap
+                ? "(" + item + ": any) => " + item + " == null ? " + item + " : " + nestedContainerConversion(items, item, suffix, depth + 1)
+                : items.dataType + suffix;
+        return p.isArray
+                ? "(" + expr + " as Array<any>).map(" + convertItem + ")"
+                : "mapValues(" + expr + ", " + convertItem + ")";
     }
 
     private static boolean isDateType(String dataType) {

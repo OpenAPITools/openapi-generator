@@ -19,6 +19,7 @@ package org.openapitools.codegen.go;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import org.apache.commons.io.FileUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.GoClientCodegen;
@@ -113,12 +114,14 @@ public class GoClientCodegenTest {
         Assert.assertEquals(codegen.toModelFilename("AnimalTest"), "model_animal_test_");
         Assert.assertEquals(codegen.toModelFilename("AnimalFarm"), "model_animal_farm");
         Assert.assertEquals(codegen.toModelFilename("AnimalFarmTest"), "model_animal_farm_test_");
+        Assert.assertEquals(codegen.toModelFilename("MobileIos"), "model_mobile_ios_");
 
         // API names are generated from tag names
         Assert.assertEquals(codegen.toApiFilename("Animal"), "api_animal");
         Assert.assertEquals(codegen.toApiFilename("Animal Test"), "api_animal_test_");
         Assert.assertEquals(codegen.toApiFilename("Animal Farm"), "api_animal_farm");
         Assert.assertEquals(codegen.toApiFilename("Animal Farm Test"), "api_animal_farm_test_");
+        Assert.assertEquals(codegen.toApiFilename("Mobile Ios"), "api_mobile_ios_");
     }
 
     @Test
@@ -174,6 +177,42 @@ public class GoClientCodegenTest {
     }
 
     @Test
+    public void testJsonContentHeaderIsASCIISafe() throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-json-header-ascii").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .addAdditionalProperty("packageName", "headerrepro")
+                .setInputSpec("src/test/resources/3_1/go/json-header-content.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "client.go"),
+                "func parameterToJSONHeaderValue(obj interface{}) (string, error)",
+                "utf16.EncodeRune(r)");
+
+        try {
+            Process goVersion = new ProcessBuilder("go", "version").start();
+            if (goVersion.waitFor() != 0) {
+                return;
+            }
+            Matcher version = Pattern.compile("go(\\d+)\\.(\\d+)")
+                    .matcher(new String(goVersion.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            if (!version.find() || Integer.parseInt(version.group(1)) < 1
+                    || (Integer.parseInt(version.group(1)) == 1 && Integer.parseInt(version.group(2)) < 23)) {
+                return;
+            }
+        } catch (IOException ignored) {
+            return;
+        }
+        Files.copy(Paths.get("src/test/resources/3_1/go/json-header-ascii_test.go"),
+                Paths.get(output.getAbsolutePath(), "json-header-ascii_test.go")).toFile().deleteOnExit();
+        Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-run", "^TestJSONHeaderASCII", ".")
+                .directory(output).redirectErrorStream(true).start();
+        String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @Test
     public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
         GoClientCodegen codegen = new GoClientCodegen();
         File firstOutput = Files.createTempDirectory("go-json-header-first").toFile();
@@ -200,7 +239,66 @@ public class GoClientCodegenTest {
         codegen.setOutputDir(secondOutput.getAbsolutePath());
         new DefaultGenerator().opts(secondInput).generate().forEach(File::deleteOnExit);
         TestUtils.assertFileNotContains(Paths.get(secondOutput.getAbsolutePath(), "client.go"),
-                "parameterToJSONHeaderValue");
+                "parameterToJSONHeaderValue", "\"unicode/utf16\"");
+    }
+
+    @Test
+    public void testOneOfEnumAndNullablePattern() throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-oneof-enum-pattern").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/oneof-enum-pattern.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "model_metadata.go"),
+                    "valueValidator.Validate", "nullableRegexp");
+            TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "model_nested_union.go"),
+                    "valueValidator.Validate", "nullableRegexp");
+            try {
+                if (new ProcessBuilder("go", "version").start().waitFor() != 0) {
+                    return;
+                }
+            } catch (IOException ignored) {
+                return;
+            }
+            Files.copy(Paths.get("src/test/resources/3_1/go/oneof-enum-pattern_test.go"),
+                    Paths.get(output.getAbsolutePath(), "oneof-enum-pattern_test.go"));
+            Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-run", "^TestOneOf(EnumAndNullablePattern|NestedNullablePattern)$", ".")
+                    .directory(output).redirectErrorStream(true).start();
+            String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+        } finally {
+            FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
+    public void testDiscriminatorNullablePattern() throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-discriminator-pattern").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/oneof-enum-pattern.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty("useOneOfDiscriminatorLookup", true);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            try {
+                if (new ProcessBuilder("go", "version").start().waitFor() != 0) {
+                    return;
+                }
+            } catch (IOException ignored) {
+                return;
+            }
+            Files.copy(Paths.get("src/test/resources/3_1/go/oneof-discriminator-pattern_test.go"),
+                    Paths.get(output.getAbsolutePath(), "oneof-discriminator-pattern_test.go"));
+            Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-run", "^TestDiscriminatorNullablePattern$", ".")
+                    .directory(output).redirectErrorStream(true).start();
+            String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+        } finally {
+            FileUtils.deleteDirectory(output);
+        }
     }
 
     @Test
@@ -215,6 +313,10 @@ public class GoClientCodegenTest {
 
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
 
+        TestUtils.assertFileNotContains(Paths.get(output.getAbsolutePath(), "model_enum_null_union.go"),
+                "nullableRegexp", "valueValidator", "\"regexp\"");
+        TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "model_enum_null_union.go"),
+                "validator.Validate");
         TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "model_known.go"),
                 "if value != \"known\"",
                 "Kind json.RawMessage `json:\"kind\"`",
@@ -621,6 +723,28 @@ public class GoClientCodegenTest {
         TestUtils.assertFileExists(goModFile);
         Path goSumFile = Paths.get(output + "/go.sum");
         TestUtils.assertFileExists(goSumFile);
+    }
+
+    @Test
+    public void testGoModContainsTestifyWithoutOAuth2() throws Exception {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        // echo_api.yaml has no OAuth2 security scheme, so the generated go.mod
+        // used to miss the testify dependency required by the generated tests
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/echo_api.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(Paths.get(output + "/go.mod"),
+                "github.com/stretchr/testify v1.10.0");
+        TestUtils.assertFileContains(Paths.get(output + "/go.sum"),
+                "github.com/stretchr/testify v1.10.0 h1:Xv5erBjTwe/5IxqUQTdXv5kgmIvbHo3QQyRwhJsOfJA=");
     }
 
     @Test
