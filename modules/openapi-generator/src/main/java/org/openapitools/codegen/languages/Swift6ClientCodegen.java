@@ -1586,7 +1586,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                 case '\t': sb.append("\\t"); break;
                 default:
                     if (c < 0x20) {
-                        sb.append(String.format("\\u{%x}", (int) c));
+                        sb.append(String.format(Locale.ROOT, "\\u{%x}", (int) c));
                     } else {
                         sb.append(c);
                     }
