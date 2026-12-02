@@ -36,6 +36,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethodLines;
+
 public class PhpClientCodegenTest {
 
     protected PhpClientCodegen codegen;
@@ -228,22 +230,30 @@ public class PhpClientCodegenTest {
         Map<String, File> files = generator.opts(input).generate().stream()
                 .collect(Collectors.toMap(File::getName, Function.identity()));
 
-        List<String> apiContent = Files
-                .readAllLines(files.get("DefaultApi.php").toPath())
-                .stream()
-                .map(String::trim)
-                .collect(Collectors.toList());
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
 
         // "/index.php?action=listResources" already has a query string, so further parameters must be appended with "&"
-        Assert.assertListContains(apiContent,
-                a -> a.equals("$querySeparator = str_contains($resourcePath, '?') ? '&' : '?';"),
-                "API must append query parameters with \"&\" if the path already contains a query string");
-        Assert.assertListContains(apiContent,
-                a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
-                "API must use the query separator to build the URI");
-        Assert.assertListNotContains(apiContent,
-                a -> a.contains("\"?{$query}\""),
-                "API must not always append query parameters with \"?\"");
+        Map<String, String> resourcePathByRequestMethod = Map.of(
+                "listResourcesRequest", "/index.php?action=listResources",
+                "getResourcesRequest", "/resources");
+        for (Map.Entry<String, String> entry : resourcePathByRequestMethod.entrySet()) {
+            String requestMethod = entry.getKey();
+            String resourcePath = entry.getValue();
+            List<String> requestLines = extractMethodLines(apiContent, requestMethod);
+
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$resourcePath = '" + resourcePath + "';"),
+                    requestMethod + " must keep the resource path " + resourcePath);
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$querySeparator = str_contains($resourcePath, '?') ? '&' : '?';"),
+                    requestMethod + " must append query parameters with \"&\" if the path already contains a query string");
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
+                    requestMethod + " must use the query separator to build the URI");
+            Assert.assertListNotContains(requestLines,
+                    a -> a.contains("\"?{$query}\""),
+                    requestMethod + " must not always append query parameters with \"?\"");
+        }
     }
 
     @Test
@@ -265,18 +275,24 @@ public class PhpClientCodegenTest {
         Map<String, File> files = generator.opts(input).generate().stream()
                 .collect(Collectors.toMap(File::getName, Function.identity()));
 
-        List<String> apiContent = Files
-                .readAllLines(files.get("DefaultApi.php").toPath())
-                .stream()
-                .map(String::trim)
-                .collect(Collectors.toList());
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
+
+        // the request passes the resource path including its query string to createUri()
+        List<String> requestLines = extractMethodLines(apiContent, "listResourcesRequest");
+        Assert.assertListContains(requestLines,
+                a -> a.equals("$resourcePath = '/index.php?action=listResources';"),
+                "listResourcesRequest must keep the resource path /index.php?action=listResources");
+        Assert.assertListContains(requestLines,
+                a -> a.equals("$uri = $this->createUri($operationHost, $resourcePath, $queryParams);"),
+                "listResourcesRequest must build its URI with createUri");
 
         // the query string of "/index.php?action=listResources" must be kept instead of being replaced by the query parameters
-        Assert.assertListNotContains(apiContent,
+        List<String> createUriLines = extractMethodLines(apiContent, "createUri");
+        Assert.assertListNotContains(createUriLines,
                 a -> a.equals("->withQuery(ObjectSerializer::buildQuery($queryParams));"),
-                "API must not replace the query string in the path with the query parameters");
-        Assert.assertListContains(apiContent,
+                "createUri must not replace the query string in the path with the query parameters");
+        Assert.assertListContains(createUriLines,
                 a -> a.equals("$query = $uri->getQuery() . '&' . $query;"),
-                "API must append query parameters to the query string in the path");
+                "createUri must append query parameters to the query string in the path");
     }
 }
