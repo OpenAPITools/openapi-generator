@@ -306,7 +306,7 @@ extension {{projectName}}API {
         let localVariableParameters: [String: any Sendable]? = nil
             {{/hasFormParams}}
 {{/bodyParam}}{{#hasAuthMethods}}
-        let localVariableAuthentication = APIAuthParameters(schemes: [{{#authMethods}}{{#isApiKey}}{{#isKeyInHeader}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInHeader("{{{keyParamName}}}")), {{/isKeyInHeader}}{{#isKeyInQuery}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInQuery("{{{keyParamName}}}")), {{/isKeyInQuery}}{{#isKeyInCookie}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInCookie("{{{keyParamName}}}")), {{/isKeyInCookie}}{{/isApiKey}}{{#isBasicBasic}}APIAuthScheme(name: "{{{name}}}", kind: .basic), {{/isBasicBasic}}{{#isBasicBearer}}APIAuthScheme(name: "{{{name}}}", kind: .bearer), {{/isBasicBearer}}{{#isOAuth}}APIAuthScheme(name: "{{{name}}}", kind: .bearer), {{/isOAuth}}{{/authMethods}}], credentials: apiConfiguration.authentication){{/hasAuthMethods}}{{#hasQueryParams}}
+        let localVariableAuthentication = APIAuthParameters(requirements: [{{#vendorExtensions.x-swift-auth-requirements}}[{{#schemes}}{{{.}}}, {{/schemes}}], {{/vendorExtensions.x-swift-auth-requirements}}], credentials: apiConfiguration.authentication){{/hasAuthMethods}}{{#hasQueryParams}}
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [{{^queryParams}}:{{/queryParams}}
             {{#queryParams}}
@@ -330,7 +330,7 @@ extension {{projectName}}API {
             {{> _param}},{{/headerParams}}
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders){{#hasAuthMethods}}.merging(localVariableAuthentication.headers) { current, _ in current }{{/hasAuthMethods}}
+        {{#hasAuthMethods}}let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders)){{/hasAuthMethods}}{{^hasAuthMethods}}let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders){{/hasAuthMethods}}
 
         let localVariableRequestBuilder: RequestBuilder<{{{returnType}}}{{#returnType}}{{#isResponseOptional}}?{{/isResponseOptional}}{{/returnType}}{{^returnType}}Void{{/returnType}}>.Type = apiConfiguration.requestBuilderFactory.{{#returnType}}getBuilder(){{/returnType}}{{^returnType}}getNonDecodableBuilder(){{/returnType}}
 
@@ -406,7 +406,7 @@ extension {{projectName}}API {
                 {{/formParams}}
             }
             try localVariableRequest.content.encode(FormParams({{#formParams}}{{paramName}}: {{paramName}}{{^-last}}, {{/-last}}{{/formParams}}), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType)){{/hasFormParams}}
-            {{#hasAuthMethods}}let localVariableAuthentication = APIAuthParameters(schemes: [{{#authMethods}}{{#isApiKey}}{{#isKeyInHeader}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInHeader("{{{keyParamName}}}")), {{/isKeyInHeader}}{{#isKeyInQuery}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInQuery("{{{keyParamName}}}")), {{/isKeyInQuery}}{{#isKeyInCookie}}APIAuthScheme(name: "{{{name}}}", kind: .apiKeyInCookie("{{{keyParamName}}}")), {{/isKeyInCookie}}{{/isApiKey}}{{#isBasicBasic}}APIAuthScheme(name: "{{{name}}}", kind: .basic), {{/isBasicBasic}}{{#isBasicBearer}}APIAuthScheme(name: "{{{name}}}", kind: .bearer), {{/isBasicBearer}}{{#isOAuth}}APIAuthScheme(name: "{{{name}}}", kind: .bearer), {{/isOAuth}}{{/authMethods}}], credentials: apiConfiguration.authentication)
+            {{#hasAuthMethods}}let localVariableAuthentication = APIAuthParameters(requirements: [{{#vendorExtensions.x-swift-auth-requirements}}[{{#schemes}}{{{.}}}, {{/schemes}}], {{/vendorExtensions.x-swift-auth-requirements}}], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }

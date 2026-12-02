@@ -152,7 +152,7 @@ Authentication schemes defined for the API:
 
 ### Setting credentials
 
-Set a credential for each scheme above, keyed by the scheme name, on the API configuration. It is applied to every operation that declares the scheme:
+Set a credential for each scheme above (HTTP signature is not supported), keyed by the scheme name, on the API configuration. It is applied to the operations that use the scheme:
 
 ```swift
 let configuration = PetstoreClientAPIConfiguration.shared
@@ -160,10 +160,10 @@ configuration.authentication["petstore_auth"] = .token("secret")
 configuration.authentication["api_key"] = .token("secret")
 configuration.authentication["api_key_query"] = .token("secret")
 configuration.authentication["http_basic_test"] = .basic(username: "user", password: "pass")
-// or resolve the credential for every request: configuration.authentication["name"] = .provider { .token(TokenStore.current) }
+// or resolve the credential for every request: configuration.authentication["petstore_auth"] = .provider { .token(TokenStore.current) }
 ```
 
-A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. If an operation accepts several schemes that all use the `Authorization` header, the first one with a credential wins. Credentials are read when a request is created, so an interceptor that retries a request has to refresh the header itself.
+A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials are read when a request is created, so an interceptor that retries a request has to refresh the header itself.
 
 
 # How do I migrate from the Swift 5 generator to the swift 6 generator?

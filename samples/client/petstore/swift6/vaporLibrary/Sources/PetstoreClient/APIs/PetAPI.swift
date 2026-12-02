@@ -33,7 +33,7 @@ open class PetAPI {
             
             try localVariableRequest.content.encode(body, using: apiConfiguration.contentConfiguration.requireEncoder(for: Pet.defaultContentType))
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -105,7 +105,7 @@ open class PetAPI {
             
             
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -189,7 +189,7 @@ open class PetAPI {
             }
             try localVariableRequest.query.encode(QueryParams(status: status))
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -265,7 +265,7 @@ open class PetAPI {
             }
             try localVariableRequest.query.encode(QueryParams(tags: tags))
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -337,7 +337,7 @@ open class PetAPI {
             
             
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -408,7 +408,7 @@ open class PetAPI {
             
             try localVariableRequest.content.encode(body, using: apiConfiguration.contentConfiguration.requireEncoder(for: Pet.defaultContentType))
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -490,7 +490,7 @@ open class PetAPI {
                 var status: String?
             }
             try localVariableRequest.content.encode(FormParams(name: name, status: status), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -565,7 +565,7 @@ open class PetAPI {
                 var file: Data?
             }
             try localVariableRequest.content.encode(FormParams(additionalMetadata: additionalMetadata, file: file), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }
@@ -640,7 +640,7 @@ open class PetAPI {
                 var requiredFile: Data
             }
             try localVariableRequest.content.encode(FormParams(additionalMetadata: additionalMetadata, requiredFile: requiredFile), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }

@@ -399,7 +399,7 @@ import Foundation
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "http_basic_test", kind: .basic), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "http_basic_test", kind: .basic), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -410,7 +410,7 @@ import Foundation
             "Content-Type": "application/x-www-form-urlencoded",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 

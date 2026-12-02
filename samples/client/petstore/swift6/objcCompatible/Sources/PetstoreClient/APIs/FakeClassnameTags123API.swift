@@ -44,7 +44,7 @@ import Foundation
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -55,7 +55,7 @@ import Foundation
             "Content-Type": "application/json",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Client>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 

@@ -731,6 +731,11 @@ public class Swift6ClientCodegenTest {
                 "APIAuthScheme(name: \"basic\", kind: .basic)",
                 "APIAuthScheme(name: \"bearer\", kind: .bearer)",
                 "APIAuthScheme(name: \"oauth\", kind: .bearer)",
+                // the security array keeps its groups: schemes of one requirement are sent together,
+                // the entries of the array are alternatives
+                "APIAuthParameters(requirements: [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
+                        + "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\")), ], "
+                        + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ], credentials: apiConfiguration.authentication)",
                 "credentials: apiConfiguration.authentication");
 
         // getC declares no security: its builder must not touch the credentials
