@@ -18,9 +18,10 @@ open class FakeClassnameTags123API {
      - returns: AnyPublisher<Client, Error>
      */
     open class func testClassname(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Client, Error> {
-        let requestBuilder = testClassnameWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.testClassnameWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Client, Error> { promise in
+        return Future<Client, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {

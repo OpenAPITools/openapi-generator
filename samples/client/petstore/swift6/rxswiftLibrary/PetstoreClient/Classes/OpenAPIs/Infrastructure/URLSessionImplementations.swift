@@ -298,6 +298,7 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             case .retry:
                 self.isRetrying.withValue { $0 = true }
                 self.execute(completion: completion)
+                self.isRetrying.withValue { $0 = false }
 
             case .dontRetry:
                 self.apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, result: .failure(error))
