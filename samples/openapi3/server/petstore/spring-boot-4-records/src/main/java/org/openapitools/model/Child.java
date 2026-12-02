@@ -1,5 +1,7 @@
 package org.openapitools.model;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -12,15 +14,12 @@ import jakarta.validation.constraints.*;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import org.openapitools.model.Base;
 import org.springframework.lang.Nullable;
 
-import java.util.Map;
-import java.util.HashMap;
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
 /**
  * Child
  */

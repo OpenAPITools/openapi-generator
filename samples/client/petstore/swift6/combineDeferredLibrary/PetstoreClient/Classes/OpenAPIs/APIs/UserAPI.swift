@@ -18,9 +18,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func createUser(body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = createUserWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.createUserWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -73,9 +74,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func createUsersWithArrayInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = createUsersWithArrayInputWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.createUsersWithArrayInputWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -127,9 +129,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func createUsersWithListInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = createUsersWithListInputWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.createUsersWithListInputWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -181,9 +184,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func deleteUser(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = deleteUserWithRequestBuilder(username: username, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.deleteUserWithRequestBuilder(username: username, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -239,9 +243,10 @@ open class UserAPI {
      - returns: AnyPublisher<User, Error>
      */
     open class func getUserByName(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<User, Error> {
-        let requestBuilder = getUserByNameWithRequestBuilder(username: username, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.getUserByNameWithRequestBuilder(username: username, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<User, Error> { promise in
+        return Future<User, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -297,9 +302,10 @@ open class UserAPI {
      - returns: AnyPublisher<String, Error>
      */
     open class func loginUser(username: String, password: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<String, Error> {
-        let requestBuilder = loginUserWithRequestBuilder(username: username, password: password, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.loginUserWithRequestBuilder(username: username, password: password, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<String, Error> { promise in
+        return Future<String, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -357,9 +363,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func logoutUser(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = logoutUserWithRequestBuilder(apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.logoutUserWithRequestBuilder(apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -411,9 +418,10 @@ open class UserAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func updateUser(username: String, body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = updateUserWithRequestBuilder(username: username, body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.updateUserWithRequestBuilder(username: username, body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
