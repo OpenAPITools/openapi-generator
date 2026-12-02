@@ -229,6 +229,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                         // per-library implementations). A model with one of these names
                         // would be an invalid redeclaration of the client's own type.
                         "ErrorResponse", "Response",
+                        "APIAuthCredential", "APIAuthParameters", "APIAuthScheme",
                         "APIHelper", "AlamofireDecodableRequestBuilder", "AlamofireRequestBuilder",
                         "AlamofireRequestBuilderFactory", "AnyResponseSerializer", "ArrayRule",
                         "ArrayValidationErrorKind", "CaseIterableDefaultsLast", "CodableHelper",

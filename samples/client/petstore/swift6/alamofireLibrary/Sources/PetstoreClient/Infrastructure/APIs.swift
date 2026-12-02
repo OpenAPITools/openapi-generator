@@ -25,6 +25,7 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         var interceptor: RequestInterceptor?
         var dataResponseSerializer: AnyResponseSerializer<Data>
         var stringResponseSerializer: AnyResponseSerializer<String>
+        var authentication: [String: APIAuthCredential]
     }
 
     private let _state: OpenAPIMutex<State>
@@ -90,6 +91,15 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         set { _state.withValue { $0.stringResponseSerializer = newValue } }
     }
 
+    /// Credentials for the security schemes of the API, keyed by the name of the scheme in the OpenAPI document.
+    ///
+    /// Credentials are applied to every operation that declares the matching scheme, e.g.
+    /// `configuration.authentication["api_key"] = .token("secret")`.
+    public var authentication: [String: APIAuthCredential] {
+        get { _state.value.authentication }
+        set { _state.withValue { $0.authentication = newValue } }
+    }
+
     // MARK: - Init
 
     public init(
@@ -102,7 +112,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         successfulStatusCodeRange: Range<Int> = 200..<300,
         interceptor: RequestInterceptor? = nil,
         dataResponseSerializer: AnyResponseSerializer<Data> = AnyResponseSerializer(DataResponseSerializer()),
-        stringResponseSerializer: AnyResponseSerializer<String> = AnyResponseSerializer(StringResponseSerializer())
+        stringResponseSerializer: AnyResponseSerializer<String> = AnyResponseSerializer(StringResponseSerializer()),
+        authentication: [String: APIAuthCredential] = [:]
     ) {
         _state = OpenAPIMutex(State(
             basePath: basePath,
@@ -114,11 +125,80 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
             successfulStatusCodeRange: successfulStatusCodeRange,
             interceptor: interceptor,
             dataResponseSerializer: dataResponseSerializer,
-            stringResponseSerializer: stringResponseSerializer
+            stringResponseSerializer: stringResponseSerializer,
+            authentication: authentication
         ))
     }
 
     public static let shared = PetstoreClientAPIConfiguration()
+}
+
+/// A credential for a security scheme of the API.
+public enum APIAuthCredential: Sendable {
+    /// A token: the value of an API key, a bearer token or an OAuth 2 access token.
+    case token(String)
+    /// A username and password for HTTP basic authentication.
+    case basic(username: String, password: String)
+    /// Resolves the credential each time a request is created, e.g. to read a refreshed token.
+    /// It is not called again when an interceptor retries the request, so refresh the header there.
+    case provider(@Sendable () -> APIAuthCredential?)
+}
+
+/// How a security scheme of an operation transmits its credential.
+internal struct APIAuthScheme: Sendable {
+    internal enum Kind: Sendable {
+        case apiKeyInHeader(String)
+        case apiKeyInQuery(String)
+        case apiKeyInCookie(String)
+        case basic
+        case bearer
+    }
+
+    internal let name: String
+    internal let kind: Kind
+}
+
+/// The headers and query items an operation gets from the credentials set in the configuration.
+internal struct APIAuthParameters: Sendable {
+    internal var headers: [String: String] = [:]
+    internal var queryItems: [URLQueryItem] = []
+
+    internal init(schemes: [APIAuthScheme], credentials: [String: APIAuthCredential]) {
+        var cookies: [String] = []
+        for scheme in schemes {
+            var credential = credentials[scheme.name]
+            if case let .provider(provider)? = credential {
+                credential = provider()
+            }
+            switch (scheme.kind, credential) {
+            case let (.apiKeyInHeader(name), .token(value)?):
+                headers[name] = value
+            case let (.apiKeyInQuery(name), .token(value)?):
+                queryItems.append(URLQueryItem(name: name, value: value))
+            case let (.apiKeyInCookie(name), .token(value)?):
+                cookies.append("\(name)=\(value)")
+            case let (.bearer, .token(value)?):
+                // The first scheme with a credential wins when several share the Authorization header.
+                if headers["Authorization"] == nil {
+                    headers["Authorization"] = "Bearer \(value)"
+                }
+            case let (.basic, .basic(username, password)?):
+                if headers["Authorization"] == nil {
+                    let encoded = Data("\(username):\(password)".utf8).base64EncodedString()
+                    headers["Authorization"] = "Basic \(encoded)"
+                }
+            default:
+                #if DEBUG
+                if credential != nil {
+                    print("[OpenAPI] The credential set for the security scheme '\(scheme.name)' does not match its type and was not applied.")
+                }
+                #endif
+            }
+        }
+        if !cookies.isEmpty {
+            headers["Cookie"] = cookies.joined(separator: "; ")
+        }
+    }
 }
 
 open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
