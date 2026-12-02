@@ -209,6 +209,7 @@ import {{packageName}}.infrastructure.Serializer
 {{/hasQueryParams}}{{#hasQueryParams}}mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
                 {{#queryParams}}
+                {{^isQueryStringParam}}
                 {{^vendorExtensions.x-kotlin-explode-form-object}}
                 {{^required}}
                 if ({{{paramName}}} != null) {
@@ -253,6 +254,7 @@ import {{packageName}}.infrastructure.Serializer
                 {{/isNullable}}
                 {{/required}}
                 {{/vendorExtensions.x-kotlin-explode-form-object}}
+                {{/isQueryStringParam}}
                 {{/queryParams}}
                 {{#queryParams}}
                 {{#vendorExtensions.x-kotlin-explode-form-object}}
@@ -280,9 +282,18 @@ import {{packageName}}.infrastructure.Serializer
 {{/headerParams}}
 
         return RequestConfig(
+{{#vendorExtensions.x-kotlin-custom-method}}
+            method = RequestMethod.GET,
+            customMethod = "{{{vendorExtensions.x-kotlin-custom-method}}}",
+{{/vendorExtensions.x-kotlin-custom-method}}
+{{^vendorExtensions.x-kotlin-custom-method}}
             method = RequestMethod.{{httpMethod}},
+{{/vendorExtensions.x-kotlin-custom-method}}
             path = "{{{path}}}"{{#pathParams}}.replace("{"+"{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}"+"}", encodeURIComponent({{#isContainer}}{{paramName}}.joinToString(","){{/isContainer}}{{^isContainer}}{{{paramName}}}{{#isEnum}}{{^required}}?{{/required}}.value{{/isEnum}}.toString(){{/isContainer}})){{/pathParams}},
             query = localVariableQuery,
+{{#vendorExtensions.x-kotlin-querystring-params}}
+            encodedQueryString = listOfNotNull({{{vendorExtensions.x-kotlin-querystring-params}}}).joinToString("&"),
+{{/vendorExtensions.x-kotlin-querystring-params}}
             headers = localVariableHeaders,
             requiresAuthentication = {{#hasAuthMethods}}true{{/hasAuthMethods}}{{^hasAuthMethods}}false{{/hasAuthMethods}},
             body = localVariableBody

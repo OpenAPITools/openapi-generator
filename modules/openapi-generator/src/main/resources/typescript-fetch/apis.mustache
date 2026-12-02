@@ -193,6 +193,7 @@ export class {{classname}} extends runtime.BaseAPI {
         const queryParameters: any = {};
 
         {{#queryParams}}
+        {{^isQueryStringParam}}
         {{#queryIsJsonMimeType}}
         if (requestParameters['{{paramName}}'] != null) {
             queryParameters['{{baseName}}'] = JSON.stringify({{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}{{dataType}}ToJSON({{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}}{{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}{{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}){{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}});
@@ -239,6 +240,7 @@ export class {{classname}} extends runtime.BaseAPI {
 
         {{/isArray}}
         {{/queryIsJsonMimeType}}
+        {{/isQueryStringParam}}
         {{/queryParams}}
         const headerParameters: runtime.HTTPHeaders = {};
 
@@ -373,6 +375,19 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/isDateType}}
         {{/isDateTimeType}}
         {{/pathParams}}
+        {{#vendorExtensions.x-ts-has-querystring-param}}
+        {{#queryParams}}
+        {{#isQueryStringParam}}
+        // OpenAPI 3.2 in: querystring - the value is the whole, already-encoded
+        // query string; append it verbatim instead of a name=value pair
+        // ('?' is only searched before any '#': a '?' inside the fragment is
+        // fragment content, not an existing query string)
+        if (requestParameters['{{paramName}}'] != null && requestParameters['{{paramName}}'] !== '') {
+            urlPath += (urlPath.replace(/#[\s\S]*$/, '').includes('?') ? '&' : '?') + requestParameters['{{paramName}}'];
+        }
+        {{/isQueryStringParam}}
+        {{/queryParams}}
+        {{/vendorExtensions.x-ts-has-querystring-param}}
 
         {{#hasContentTypeRequestVariants}}
         {{! `contentType` selects the body's type, so narrow on it before serialising }}
@@ -397,7 +412,12 @@ export class {{classname}} extends runtime.BaseAPI {
 
         return {
             path: urlPath,
+            {{#vendorExtensions.x-ts-http-method-literal}}
+            method: "{{{httpMethod}}}",{{! OpenAPI 3.2: non-standard method sent verbatim, unescaped }}
+            {{/vendorExtensions.x-ts-http-method-literal}}
+            {{^vendorExtensions.x-ts-http-method-literal}}
             method: '{{httpMethod}}',
+            {{/vendorExtensions.x-ts-http-method-literal}}
             headers: headerParameters,
             query: queryParameters,
             body: body,
@@ -407,7 +427,12 @@ export class {{classname}} extends runtime.BaseAPI {
         {{^hasContentTypeRequestVariants}}
         return {
             path: urlPath,
+            {{#vendorExtensions.x-ts-http-method-literal}}
+            method: "{{{httpMethod}}}",
+            {{/vendorExtensions.x-ts-http-method-literal}}
+            {{^vendorExtensions.x-ts-http-method-literal}}
             method: '{{httpMethod}}',
+            {{/vendorExtensions.x-ts-http-method-literal}}
             headers: headerParameters,
             query: queryParameters,
             {{#hasBodyParam}}

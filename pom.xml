@@ -1226,6 +1226,29 @@
                 <module>modules/openapi-generator-online</module>
             </modules>
         </profile>
+        <!-- OpenAPI 3.2 support needs swagger-core / swagger-parser builds that are not released upstream yet.
+             -Pswagger-fork uses the unofficial builds published at https://khayashi4337.github.io/oas32-maven-repo
+             (built from the oas32-integration branches of khayashi4337/swagger-core and khayashi4337/swagger-parser);
+             pass -Dswagger.fork.repo.url=<url> to use another repository. The default build uses the released swagger-parser. -->
+        <profile>
+            <id>swagger-fork</id>
+            <properties>
+                <swagger-parser.version>2.1.50-oas32.1</swagger-parser.version>
+                <swagger.fork.repo.url>https://khayashi4337.github.io/oas32-maven-repo</swagger.fork.repo.url>
+            </properties>
+            <repositories>
+                <repository>
+                    <id>swagger-fork</id>
+                    <url>${swagger.fork.repo.url}</url>
+                    <releases>
+                        <enabled>true</enabled>
+                    </releases>
+                    <snapshots>
+                        <enabled>false</enabled>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
     </profiles>
     <reporting>
         <outputDirectory>target/site</outputDirectory>
