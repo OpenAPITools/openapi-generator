@@ -31,12 +31,12 @@ import Alamofire{{/useAlamofire}}
         var apiResponseQueue: DispatchQueue
         var codableHelper: CodableHelper
         var successfulStatusCodeRange: Range<Int>{{#useURLSession}}
-        var interceptor: OpenAPIInterceptor
-        var authenticationRefresh: APIAuthRefresh?{{/useURLSession}}{{#useAlamofire}}
+        var interceptor: OpenAPIInterceptor{{/useURLSession}}{{#useAlamofire}}
         var interceptor: RequestInterceptor?
         var dataResponseSerializer: AnyResponseSerializer<Data>
         var stringResponseSerializer: AnyResponseSerializer<String>{{/useAlamofire}}{{/useVapor}}
-        var authentication: [String: APIAuthCredential]
+        var authentication: [String: APIAuthCredential]{{^useVapor}}
+        var authenticationRefresh: APIAuthRefresh?{{/useVapor}}
     }
 
     private let _state: OpenAPIMutex<State>
@@ -104,14 +104,6 @@ import Alamofire{{/useAlamofire}}
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var interceptor: OpenAPIInterceptor {
         get { _state.value.interceptor }
         set { _state.withValue { $0.interceptor = newValue } }
-    }
-
-    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
-    ///
-    /// The request is sent again once, with the credentials as they are after the refresh.
-    {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var authenticationRefresh: APIAuthRefresh? {
-        get { _state.value.authenticationRefresh }
-        set { _state.withValue { $0.authenticationRefresh = newValue } }
     }{{/useURLSession}}{{#useAlamofire}}
 
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var interceptor: RequestInterceptor? {
@@ -142,7 +134,15 @@ import Alamofire{{/useAlamofire}}
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var authentication: [String: APIAuthCredential] {
         get { _state.value.authentication }
         set { _state.withValue { $0.authentication = newValue } }
-    }
+    }{{^useVapor}}
+
+    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
+    ///
+    /// The request is sent again once, with the credentials as they are after the refresh.
+    {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var authenticationRefresh: APIAuthRefresh? {
+        get { _state.value.authenticationRefresh }
+        set { _state.withValue { $0.authenticationRefresh = newValue } }
+    }{{/useVapor}}
 
     // MARK: - Init
 
@@ -162,8 +162,8 @@ import Alamofire{{/useAlamofire}}
         interceptor: RequestInterceptor? = nil,
         dataResponseSerializer: AnyResponseSerializer<Data> = AnyResponseSerializer(DataResponseSerializer()),
         stringResponseSerializer: AnyResponseSerializer<String> = AnyResponseSerializer(StringResponseSerializer()){{/useAlamofire}}{{/useVapor}},
-        authentication: [String: APIAuthCredential] = [:]{{#useURLSession}},
-        authenticationRefresh: APIAuthRefresh? = nil{{/useURLSession}}
+        authentication: [String: APIAuthCredential] = [:]{{^useVapor}},
+        authenticationRefresh: APIAuthRefresh? = nil{{/useVapor}}
     ) {
         _state = OpenAPIMutex(State(
             basePath: basePath,{{#useVapor}}
@@ -177,12 +177,12 @@ import Alamofire{{/useAlamofire}}
             apiResponseQueue: apiResponseQueue,
             codableHelper: codableHelper,
             successfulStatusCodeRange: successfulStatusCodeRange{{#useURLSession}},
-            interceptor: interceptor,
-            authenticationRefresh: authenticationRefresh{{/useURLSession}}{{#useAlamofire}},
+            interceptor: interceptor{{/useURLSession}}{{#useAlamofire}},
             interceptor: interceptor,
             dataResponseSerializer: dataResponseSerializer,
             stringResponseSerializer: stringResponseSerializer{{/useAlamofire}}{{/useVapor}},
-            authentication: authentication
+            authentication: authentication{{^useVapor}},
+            authenticationRefresh: authenticationRefresh{{/useVapor}}
         ))
     }
 
@@ -200,7 +200,7 @@ import Alamofire{{/useAlamofire}}
     case provider(@Sendable () -> APIAuthCredential?)
 }
 
-{{#useURLSession}}/// Refreshes expired credentials, e.g. by exchanging a refresh token for a new access token.
+{{^useVapor}}/// Refreshes expired credentials, e.g. by exchanging a refresh token for a new access token.
 ///
 /// The handler stores the new credentials in the configuration (or wherever its `.provider` credentials read from)
 /// and must always report whether it succeeded. A refresh that has not reported within `timeout` seconds counts
@@ -259,7 +259,7 @@ import Alamofire{{/useAlamofire}}
     }
 }
 
-{{/useURLSession}}/// How a security scheme of an operation transmits its credential.
+{{/useVapor}}/// How a security scheme of an operation transmits its credential.
 internal struct APIAuthScheme: Sendable {
     internal enum Kind: Sendable {
         case apiKeyInHeader(String)
@@ -529,6 +529,11 @@ internal struct APIAuthParameters: Sendable {
             state.appliedAuthHeaders = applied
             return state.headers != before
         }
+    }
+
+    /// The credential headers the last `updateAuthenticationHeaders()` added.
+    internal var authenticationHeaders: [String: String] {
+        _state.value.appliedAuthHeaders
     }
 
     /// Allows a new execution of this builder to refresh the credentials again.

@@ -119,6 +119,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <li>APIAuthCredential</li>
 <li>APIAuthParameters</li>
 <li>APIAuthRefresh</li>
+<li>APIAuthRequestInterceptor</li>
 <li>APIAuthScheme</li>
 <li>APIHelper</li>
 <li>AlamofireDecodableRequestBuilder</li>

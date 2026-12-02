@@ -26,6 +26,7 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         var dataResponseSerializer: AnyResponseSerializer<Data>
         var stringResponseSerializer: AnyResponseSerializer<String>
         var authentication: [String: APIAuthCredential]
+        var authenticationRefresh: APIAuthRefresh?
     }
 
     private let _state: OpenAPIMutex<State>
@@ -100,6 +101,14 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         set { _state.withValue { $0.authentication = newValue } }
     }
 
+    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
+    ///
+    /// The request is sent again once, with the credentials as they are after the refresh.
+    public var authenticationRefresh: APIAuthRefresh? {
+        get { _state.value.authenticationRefresh }
+        set { _state.withValue { $0.authenticationRefresh = newValue } }
+    }
+
     // MARK: - Init
 
     public init(
@@ -113,7 +122,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         interceptor: RequestInterceptor? = nil,
         dataResponseSerializer: AnyResponseSerializer<Data> = AnyResponseSerializer(DataResponseSerializer()),
         stringResponseSerializer: AnyResponseSerializer<String> = AnyResponseSerializer(StringResponseSerializer()),
-        authentication: [String: APIAuthCredential] = [:]
+        authentication: [String: APIAuthCredential] = [:],
+        authenticationRefresh: APIAuthRefresh? = nil
     ) {
         _state = OpenAPIMutex(State(
             basePath: basePath,
@@ -126,7 +136,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
             interceptor: interceptor,
             dataResponseSerializer: dataResponseSerializer,
             stringResponseSerializer: stringResponseSerializer,
-            authentication: authentication
+            authentication: authentication,
+            authenticationRefresh: authenticationRefresh
         ))
     }
 
@@ -142,6 +153,49 @@ public enum APIAuthCredential: Sendable {
     /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
     /// e.g. to read a refreshed token. It may be called more than once per request.
     case provider(@Sendable () -> APIAuthCredential?)
+}
+
+/// Refreshes expired credentials, e.g. by exchanging a refresh token for a new access token.
+///
+/// The handler stores the new credentials in the configuration (or wherever its `.provider` credentials read from)
+/// and must always report whether it succeeded. A refresh that has not reported within `timeout` seconds counts
+/// as failed. Requests that are rejected at the same time share one refresh.
+public final class APIAuthRefresh: @unchecked Sendable {
+    private let handler: @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void
+    private let timeout: TimeInterval
+    private let waiting = OpenAPIMutex<[@Sendable (Bool) -> Void]?>(nil)
+
+    public init(timeout: TimeInterval = 30, _ handler: @escaping @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void) {
+        self.timeout = timeout
+        self.handler = handler
+    }
+
+    internal func refresh(completion: @escaping @Sendable (Bool) -> Void) {
+        let isFirst = waiting.withValue { callbacks -> Bool in
+            if callbacks == nil {
+                callbacks = [completion]
+                return true
+            }
+            callbacks?.append(completion)
+            return false
+        }
+        guard isFirst else { return }
+        let isFinished = OpenAPIMutex(false)
+        let finish: @Sendable (Bool) -> Void = { [self] refreshed in
+            let isNew = isFinished.withValue { isFinished -> Bool in
+                defer { isFinished = true }
+                return !isFinished
+            }
+            guard isNew else { return }
+            let callbacks = waiting.withValue { callbacks -> [@Sendable (Bool) -> Void] in
+                defer { callbacks = nil }
+                return callbacks ?? []
+            }
+            callbacks.forEach { $0(refreshed) }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { finish(false) }
+        handler(finish)
+    }
 }
 
 /// How a security scheme of an operation transmits its credential.
@@ -362,6 +416,11 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
             state.appliedAuthHeaders = applied
             return state.headers != before
         }
+    }
+
+    /// The credential headers the last `updateAuthenticationHeaders()` added.
+    internal var authenticationHeaders: [String: String] {
+        _state.value.appliedAuthHeaders
     }
 
     /// Allows a new execution of this builder to refresh the credentials again.
