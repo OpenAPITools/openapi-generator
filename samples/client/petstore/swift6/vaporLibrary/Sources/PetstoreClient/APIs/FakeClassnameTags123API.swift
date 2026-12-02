@@ -34,7 +34,7 @@ open class FakeClassnameTags123API {
             
             try localVariableRequest.content.encode(body, using: apiConfiguration.contentConfiguration.requireEncoder(for: Client.defaultContentType))
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }

@@ -85,7 +85,7 @@ open class StoreAPI {
             
             
             
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }

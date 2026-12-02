@@ -18,7 +18,9 @@
 package org.openapitools.codegen.languages;
 
 import com.samskivert.mustache.Mustache;
+import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
@@ -1472,8 +1474,114 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             for (CodegenParameter cp : operation.allParams) {
                 cp.vendorExtensions.put("x-swift-example", constructExampleCode(cp, modelMaps, new HashSet<>()));
             }
+            operation.vendorExtensions.put("x-swift-auth-requirements", authRequirements(operation));
         }
         return objs;
+    }
+
+    /**
+     * Describes the security requirements of an operation as Swift expressions: a list of alternatives
+     * (OpenAPI ORs the entries of a security array), each a list of the schemes that are sent together.
+     * Requirements that use a scheme the generated client cannot send (e.g. HTTP signature) are left out.
+     */
+    private List<Map<String, Object>> authRequirements(CodegenOperation operation) {
+        List<Map<String, Object>> requirements = new ArrayList<>();
+        if (operation.authMethods == null || operation.authMethods.isEmpty()) {
+            return requirements;
+        }
+        Map<String, CodegenSecurity> schemesByName = new LinkedHashMap<>();
+        for (CodegenSecurity security : operation.authMethods) {
+            schemesByName.put(security.name, security);
+        }
+
+        List<SecurityRequirement> declared = null;
+        if (openAPI != null && openAPI.getPaths() != null && openAPI.getPaths().get(operation.path) != null) {
+            PathItem pathItem = openAPI.getPaths().get(operation.path);
+            for (Map.Entry<PathItem.HttpMethod, io.swagger.v3.oas.models.Operation> entry : pathItem.readOperationsMap().entrySet()) {
+                if (entry.getKey().name().equalsIgnoreCase(operation.httpMethod)) {
+                    declared = entry.getValue().getSecurity() != null ? entry.getValue().getSecurity() : openAPI.getSecurity();
+                }
+            }
+        }
+
+        if (declared == null) {
+            // the requirement groups are unknown: treat all the schemes as one requirement
+            declared = new ArrayList<>();
+            SecurityRequirement all = new SecurityRequirement();
+            for (String name : schemesByName.keySet()) {
+                all.addList(name);
+            }
+            declared.add(all);
+        }
+
+        for (SecurityRequirement requirement : declared) {
+            List<String> expressions = new ArrayList<>();
+            boolean sendable = true;
+            for (String name : requirement.keySet()) {
+                String expression = authSchemeExpression(schemesByName.get(name));
+                if (expression == null) {
+                    sendable = false;
+                    break;
+                }
+                expressions.add(expression);
+            }
+            if (sendable) {
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("schemes", expressions);
+                requirements.add(entry);
+            }
+        }
+        return requirements;
+    }
+
+    private String authSchemeExpression(CodegenSecurity security) {
+        if (security == null) {
+            return null;
+        }
+        String name = escapeSwiftString(security.name);
+        String kind;
+        if (Boolean.TRUE.equals(security.isApiKey)) {
+            String key = escapeSwiftString(security.keyParamName);
+            if (Boolean.TRUE.equals(security.isKeyInHeader)) {
+                kind = ".apiKeyInHeader(\"" + key + "\")";
+            } else if (Boolean.TRUE.equals(security.isKeyInQuery)) {
+                kind = ".apiKeyInQuery(\"" + key + "\")";
+            } else if (Boolean.TRUE.equals(security.isKeyInCookie)) {
+                kind = ".apiKeyInCookie(\"" + key + "\")";
+            } else {
+                return null;
+            }
+        } else if (Boolean.TRUE.equals(security.isBasicBasic)) {
+            kind = ".basic";
+        } else if (Boolean.TRUE.equals(security.isBasicBearer) || Boolean.TRUE.equals(security.isOAuth)) {
+            kind = ".bearer";
+        } else {
+            return null;
+        }
+        return "APIAuthScheme(name: \"" + name + "\", kind: " + kind + ")";
+    }
+
+    private static String escapeSwiftString(String value) {
+        if (value == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\': sb.append("\\\\"); break;
+                case '"': sb.append("\\\""); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u{%x}", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+            }
+        }
+        return sb.toString();
     }
 
     public String constructExampleCode(CodegenParameter codegenParameter, HashMap<String, CodegenModel> modelMaps, Set<String> visitedModels) {

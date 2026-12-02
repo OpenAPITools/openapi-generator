@@ -110,45 +110,97 @@ internal struct APIAuthScheme: Sendable {
 }
 
 /// The headers and query items an operation gets from the credentials set in the configuration.
+///
+/// An operation lists its security requirements as alternatives (OpenAPI ORs them), each a group of schemes
+/// that are sent together. The first requirement for which every scheme has a matching credential is applied.
 internal struct APIAuthParameters: Sendable {
-    internal var headers: [String: String] = [:]
-    internal var queryItems: [URLQueryItem] = []
+    internal private(set) var headers: [String: String] = [:]
+    internal private(set) var queryItems: [URLQueryItem] = []
 
-    internal init(schemes: [APIAuthScheme], credentials: [String: APIAuthCredential]) {
-        var cookies: [String] = []
-        for scheme in schemes {
-            var credential = credentials[scheme.name]
-            if case let .provider(provider)? = credential {
-                credential = provider()
+    internal init(requirements: [[APIAuthScheme]], credentials: [String: APIAuthCredential]) {
+        for requirement in requirements {
+            var resolved: [(scheme: APIAuthScheme, credential: APIAuthCredential)] = []
+            for scheme in requirement {
+                if let credential = APIAuthParameters.credential(for: scheme, in: credentials) {
+                    resolved.append((scheme, credential))
+                }
             }
+            if resolved.count == requirement.count {
+                apply(resolved)
+                return
+            }
+        }
+    }
+
+    /// Adds the authentication headers to `headers`, except those already set there under any capitalization.
+    internal func merged(into headers: [String: String]) -> [String: String] {
+        var result = headers
+        for (name, value) in self.headers where !result.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+            result[name] = value
+        }
+        return result
+    }
+
+    private static func credential(for scheme: APIAuthScheme, in credentials: [String: APIAuthCredential]) -> APIAuthCredential? {
+        var credential = credentials[scheme.name]
+        if case let .provider(provider)? = credential {
+            credential = provider()
+        }
+        switch (scheme.kind, credential) {
+        case (.basic, .basic?), (.apiKeyInHeader, .token?), (.apiKeyInQuery, .token?), (.apiKeyInCookie, .token?), (.bearer, .token?):
+            return credential
+        default:
+            #if DEBUG
+            if credential != nil {
+                print("[OpenAPI] The credential set for the security scheme '\(scheme.name)' does not match its type and was not applied.")
+            }
+            #endif
+            return nil
+        }
+    }
+
+    private mutating func apply(_ resolved: [(scheme: APIAuthScheme, credential: APIAuthCredential)]) {
+        var cookies: [String] = []
+        for (scheme, credential) in resolved {
             switch (scheme.kind, credential) {
-            case let (.apiKeyInHeader(name), .token(value)?):
-                headers[name] = value
-            case let (.apiKeyInQuery(name), .token(value)?):
+            case let (.apiKeyInHeader(name), .token(value)):
+                setHeader(name, value)
+            case let (.apiKeyInQuery(name), .token(value)):
                 queryItems.append(URLQueryItem(name: name, value: value))
-            case let (.apiKeyInCookie(name), .token(value)?):
-                cookies.append("\(name)=\(value)")
-            case let (.bearer, .token(value)?):
-                // The first scheme with a credential wins when several share the Authorization header.
-                if headers["Authorization"] == nil {
-                    headers["Authorization"] = "Bearer \(value)"
-                }
-            case let (.basic, .basic(username, password)?):
-                if headers["Authorization"] == nil {
-                    let encoded = Data("\(username):\(password)".utf8).base64EncodedString()
-                    headers["Authorization"] = "Basic \(encoded)"
-                }
+            case let (.apiKeyInCookie(name), .token(value)):
+                cookies.append("\(name)=\(APIAuthParameters.cookieEncoded(value))")
+            case let (.bearer, .token(value)):
+                setHeader("Authorization", "Bearer \(value)")
+            case let (.basic, .basic(username, password)):
+                let encoded = Data("\(username):\(password)".utf8).base64EncodedString()
+                setHeader("Authorization", "Basic \(encoded)")
             default:
-                #if DEBUG
-                if credential != nil {
-                    print("[OpenAPI] The credential set for the security scheme '\(scheme.name)' does not match its type and was not applied.")
-                }
-                #endif
+                break
             }
         }
         if !cookies.isEmpty {
-            headers["Cookie"] = cookies.joined(separator: "; ")
+            setHeader("Cookie", cookies.joined(separator: "; "))
         }
+    }
+
+    /// The first value set for a header wins, whatever the capitalization of its name.
+    private mutating func setHeader(_ name: String, _ value: String) {
+        guard !headers.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { return }
+        headers[name] = value
+    }
+
+    /// Percent-encodes the bytes a cookie value may not contain (RFC 6265): controls, whitespace, `"`, `,`, `;` and `\`.
+    private static func cookieEncoded(_ value: String) -> String {
+        var result = ""
+        for byte in value.utf8 {
+            switch byte {
+            case 0x21, 0x23...0x2B, 0x2D...0x3A, 0x3C...0x5B, 0x5D...0x7E:
+                result.append(Character(UnicodeScalar(byte)))
+            default:
+                result.append(String(format: "%%%02X", byte))
+            }
+        }
+        return result
     }
 }
 

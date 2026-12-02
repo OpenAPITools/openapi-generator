@@ -46,7 +46,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], [APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -57,7 +57,7 @@ internal class PetAPI {
             "Content-Type": "application/json",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
@@ -103,7 +103,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -114,7 +114,7 @@ internal class PetAPI {
             "api_key": apiKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
@@ -165,7 +165,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
             "status": (wrappedValue: status.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: false),
@@ -180,7 +180,7 @@ internal class PetAPI {
             :
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<[Pet]>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
@@ -224,7 +224,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
             "tags": (wrappedValue: tags.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: false),
@@ -239,7 +239,7 @@ internal class PetAPI {
             :
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<[Pet]>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
@@ -284,7 +284,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -295,7 +295,7 @@ internal class PetAPI {
             :
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Pet>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
@@ -336,7 +336,7 @@ internal class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -347,7 +347,7 @@ internal class PetAPI {
             "Content-Type": "application/json",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
@@ -401,7 +401,7 @@ internal class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -412,7 +412,7 @@ internal class PetAPI {
             "Content-Type": "application/x-www-form-urlencoded",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
@@ -466,7 +466,7 @@ internal class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -477,7 +477,7 @@ internal class PetAPI {
             "Content-Type": "multipart/form-data",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<ApiResponse>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
@@ -531,7 +531,7 @@ internal class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "petstore_auth", kind: .bearer), ], credentials: apiConfiguration.authentication)
+        let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
             localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
@@ -542,7 +542,7 @@ internal class PetAPI {
             "Content-Type": "multipart/form-data",
         ]
 
-        let localVariableHeaderParameters = APIHelper.rejectNilHeaders(localVariableNillableHeaders).merging(localVariableAuthentication.headers) { current, _ in current }
+        let localVariableHeaderParameters = localVariableAuthentication.merged(into: APIHelper.rejectNilHeaders(localVariableNillableHeaders))
 
         let localVariableRequestBuilder: RequestBuilder<ApiResponse>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 

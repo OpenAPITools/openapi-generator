@@ -450,7 +450,7 @@ open class FakeAPI {
                 var callback: String?
             }
             try localVariableRequest.content.encode(FormParams(integer: integer, int32: int32, int64: int64, number: number, float: float, double: double, string: string, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
-            let localVariableAuthentication = APIAuthParameters(schemes: [APIAuthScheme(name: "http_basic_test", kind: .basic), ], credentials: apiConfiguration.authentication)
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "http_basic_test", kind: .basic), ], ], credentials: apiConfiguration.authentication)
             for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
                 localVariableRequest.headers.add(name: name, value: value)
             }

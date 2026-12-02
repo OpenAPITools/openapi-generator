@@ -17,8 +17,14 @@ paths:
     get:
       operationId: getC
       responses: {"200": {description: ok}}
+  /d:
+    get:
+      operationId: getD
+      security: [{keyH: [], keyQ: []}, {basic: []}]
+      responses: {"200": {description: ok}}
 components:
   securitySchemes:
+    keyH: {type: apiKey, in: header, name: X-Api-Key}
     keyQ: {type: apiKey, in: query, name: key}
     keyC: {type: apiKey, in: cookie, name: sid}
     basic: {type: http, scheme: basic}
