@@ -713,10 +713,10 @@ public class Swift6ClientCodegenTest {
                 "APIAuthScheme(name: \"oauth\", kind: .bearer)",
                 // the security array keeps its groups: schemes of one requirement are sent together,
                 // the entries of the array are alternatives
-                "APIAuthParameters(requirements: [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
+                "let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
                         + "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\")), ], "
-                        + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ], credentials: apiConfiguration.authentication)",
-                "credentials: apiConfiguration.authentication",
+                        + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ]",
+                "APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)",
                 // credentials are applied by the builder, so they are resolved when the request is sent
                 "localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)");
 
