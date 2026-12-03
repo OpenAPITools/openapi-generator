@@ -460,6 +460,12 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
         convertPropertyToStringAndWriteBack(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, this::setUseSingleRequestParameter);
         convertPropertyToBooleanAndWriteBack(USE_SEALED_ONE_OF_INTERFACES, this::setUseSealedOneOfInterfaces);
+        if (libNative && useSealedOneOfInterfaces) {
+            // the models are not final and the library targets Java 11, which has no sealed classes
+            LOGGER.warn("{} is not supported by the 'native' library, ignoring it.", USE_SEALED_ONE_OF_INTERFACES);
+            setUseSealedOneOfInterfaces(false);
+            additionalProperties.put(USE_SEALED_ONE_OF_INTERFACES, false);
+        }
         convertPropertyToBooleanAndWriteBack(USE_UNARY_INTERCEPTOR, this::setUseUnaryInterceptor);
         writePropertyBack(SINGLE_REQUEST_PARAMETER, getSingleRequestParameter());
         writePropertyBack(STATIC_REQUEST, getStaticRequest());
@@ -1009,6 +1015,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
+
+        if (isLibrary(NATIVE) && useOneOfInterfaces && objs.getOperations() != null) {
+            useImplementationsInExamples(objs.getOperations().getOperation(), allModels);
+        }
 
         if (this.getSingleRequestParameter() && (isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP) || isLibrary(NATIVE))) {
             // loop through operations to set x-group-parameters extension to true if useSingleRequestParameter option is enabled
@@ -1713,6 +1723,55 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             apiVarName = escapeReservedWord(apiVarName);
         }
         return apiVarName;
+    }
+
+    /**
+     * A oneOf interface cannot be instantiated, so the examples in the docs create one of its
+     * implementations instead.
+     */
+    private void useImplementationsInExamples(List<CodegenOperation> operations, List<ModelMap> allModels) {
+        Map<String, CodegenModel> models = new HashMap<>();
+        for (ModelMap modelMap : allModels) {
+            models.put(modelMap.getModel().classname, modelMap.getModel());
+        }
+        for (CodegenOperation operation : operations) {
+            for (CodegenParameter parameter : operation.allParams) {
+                CodegenModel model = models.get(parameter.dataType);
+                if (model != null && isOneOfInterface(model)
+                        && ("new " + parameter.dataType + "()").equals(parameter.example)) {
+                    parameter.example = findImplementation(model, models, new HashSet<>())
+                            .map(implementation -> "new " + implementation + "()")
+                            .orElse("null");
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the first class implementing the given oneOf interface, also through nested interfaces.
+     */
+    private Optional<String> findImplementation(CodegenModel oneOfInterface, Map<String, CodegenModel> models,
+                                                Set<CodegenModel> visited) {
+        if (!visited.add(oneOfInterface)) {
+            return Optional.empty();
+        }
+        for (String name : oneOfInterface.oneOf) {
+            CodegenModel member = models.get(name);
+            if (member == null || member.isEnum) {
+                continue;
+            }
+            Optional<String> implementation = isOneOfInterface(member)
+                    ? findImplementation(member, models, visited)
+                    : Optional.of(member.classname);
+            if (implementation.isPresent()) {
+                return implementation;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isOneOfInterface(CodegenModel model) {
+        return Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE));
     }
 
     @Override
