@@ -95,6 +95,10 @@ components:
         nickname:
           type: string
           nullable: true
+        nick:
+          type: string
+          nullable: true
+          default: abc
         tag:
           type: string
     Person:
