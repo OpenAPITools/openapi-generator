@@ -7092,6 +7092,7 @@ public class JavaClientCodegenTest {
         validateJavaSourceFiles(files);
         Path java = output.resolve("src/main/java/org/openapitools/client");
         String fileModel = FEIGN.equals(library) ? "File" : "ModelFile";
+        assertThat(java.resolve("model/FileTag.java")).content().contains("public enum FileTag");
         assertThat(java.resolve("model/Metadata.java")).content()
                 .contains("interface Metadata", "defaultImpl = Metadata.InvalidVariant.class",
                         "class InvalidVariant implements Metadata",

@@ -15,6 +15,9 @@ paths:
                 $ref: '#/components/schemas/Metadata'
 components:
   schemas:
+    FileTag:
+      type: string
+      enum: [file]
     Metadata:
       oneOf:
         - $ref: '#/components/schemas/File'
@@ -25,8 +28,7 @@ components:
           required: [.tag]
           properties:
             .tag:
-              type: string
-              enum: [file]
+              $ref: '#/components/schemas/FileTag'
         - type: object
           properties:
             name:

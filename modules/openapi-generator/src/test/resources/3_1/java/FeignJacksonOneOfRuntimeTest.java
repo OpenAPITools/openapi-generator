@@ -13,7 +13,7 @@ class FeignJacksonOneOfRuntimeTest {
         ObjectMapper mapper = new ApiClient().getObjectMapper();
         assertInstanceOf(org.openapitools.client.model.File.class, mapper.readValue("{\".tag\":\"file\",\"name\":\"x\"}", Metadata.class));
         assertInstanceOf(Folder.class, mapper.readValue("{\".tag\":\"folder\",\"name\":\"x\"}", Metadata.class));
-        assertThrows(Exception.class, () -> mapper.readValue("{\".tag\":\"other\"}", Metadata.class));
+        assertThrows(com.fasterxml.jackson.databind.JsonMappingException.class, () -> mapper.readValue("{\".tag\":\"other\"}", Metadata.class));
         assertInstanceOf(Other.class, mapper.readValue("{\".tag\":\"other\"}", OpenMetadata.class));
         assertInstanceOf(org.openapitools.client.model.File.class, mapper.readValue("{\".tag\":\"file\",\"name\":\"x\"}", OpenMetadata.class));
     }

@@ -1539,7 +1539,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             Map<String, Map<String, String>> candidates = new LinkedHashMap<>();
             Map<String, String> fallbackModels = new HashMap<>();
             for (CodegenProperty first : variants.get(0).allVars) {
-                if (!first.required || !first.isString) continue;
+                if (!first.required || (!first.isString && !first.getIsEnumOrRef())) continue;
                 Map<String, String> valuesByModel = new LinkedHashMap<>();
                 Set<String> excluded = null;
                 String fallback = null;
@@ -1547,11 +1547,11 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 for (CodegenModel variant : variants) {
                     CodegenProperty property = variant.allVars.stream()
                             .filter(p -> first.baseName.equals(p.baseName)).findFirst().orElse(null);
-                    if (property == null || !property.required || !property.isString) {
+                    if (property == null || !property.required || (!property.isString && !property.getIsEnumOrRef())) {
                         valid = false;
                         break;
                     }
-                    Object values = property.isEnum && property.allowableValues != null
+                    Object values = property.getIsEnumOrRef() && property.allowableValues != null
                             ? property.allowableValues.get("values") : null;
                     if (values instanceof List && ((List<?>) values).size() == 1
                             && ((List<?>) values).get(0) instanceof String) {
