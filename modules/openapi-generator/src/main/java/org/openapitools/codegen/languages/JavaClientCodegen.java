@@ -191,6 +191,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     protected Map<String, MpRestClientVersion> mpRestClientVersions = new LinkedHashMap<>();
     @Setter(AccessLevel.PRIVATE) protected String useSingleRequestParameter = "false";
     protected boolean webclientBlockingOperations = false;
+    /** Classnames of the variants of a tagged oneOf interface; they stay classes under useRecords. */
+    private final Set<String> taggedOneOfVariants = new HashSet<>();
     @Setter protected boolean generateClientAsBean = false;
     @Setter protected boolean useEnumCaseInsensitive = false;
 
@@ -271,7 +273,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
-                + "restclient and webclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "restclient, webclient and resttemplate libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
                 + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
                 + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
                 + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery, generateBuilders, or a "
@@ -476,7 +478,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             writePropertyBack(JAVA_17, true);
         }
 
-        if (libRestTemplate && useJakartaEe) {
+        if (libRestTemplate && (useJakartaEe || useRecords)) {
             writePropertyBack(JAVA_17, true);
         }
 
@@ -1017,7 +1019,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected boolean isRecordsSupported() {
-        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT);
+        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE);
     }
 
     private void validateUseRecords() {
@@ -1027,7 +1029,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         String unsupportedReason = unsupportedRecordsReason();
         if (unsupportedReason != null) {
             LOGGER.warn("{} with library '{}'. Ignoring {} (supported library: {}).",
-                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT);
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE);
             setUseRecords(false);
             writePropertyBack(USE_RECORDS, false);
             return;
@@ -1057,13 +1059,21 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    protected String reasonForRecordModel(CodegenModel cm) {
+        if (taggedOneOfVariants.contains(cm.classname)) {
+            return "it is a variant of a tagged oneOf interface";
+        }
+        return null;
+    }
+
+    @Override
     protected String reasonForRecordFamilyMember(CodegenModel cm) {
         return "the " + getLibrary() + " library generates inheritance families as classes";
     }
 
     @Override
     protected String reasonForAdditionalProperties(CodegenModel cm) {
-        return null; // restclient and webclient ship Jackson 2.18 or later
+        return null; // restclient, webclient and resttemplate ship Jackson 2.18 or later
     }
 
     @Override
@@ -1509,6 +1519,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
+        taggedOneOfVariants.clear();
         if ((isLibrary(FEIGN) || isLibrary(RESTTEMPLATE)) && jackson && !useOneOfInterfaces) {
             configureJacksonTaggedOneOf(objs);
         }
@@ -1748,6 +1759,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 }
                 if (!interfaces.contains(union.classname)) interfaces.add(union.classname);
                 variant.vendorExtensions.put(X_IMPLEMENTS, interfaces);
+                taggedOneOfVariants.add(variant.classname);
             }
             if (fallbackModels.containsKey(tagName)) {
                 union.vendorExtensions.put("x-feign-tag-default", fallbackModels.get(tagName));
