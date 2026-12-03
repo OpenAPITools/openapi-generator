@@ -28,12 +28,12 @@ export function HolidaysFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
         return json;
     }
     if (Array.isArray(json)) {
-        if (json.every(item => typeof item === 'string')) {
+        if (json.every(item => typeof item === 'number')) {
             return json;
         }
     }
     if (Array.isArray(json)) {
-        if (json.every(item => typeof item === 'number')) {
+        if (json.every(item => typeof item === 'string')) {
             return json;
         }
     }
@@ -49,12 +49,12 @@ export function HolidaysToJSONTyped(value?: Holidays | null, ignoreDiscriminator
         return value;
     }
     if (Array.isArray(value)) {
-        if (value.every(item => typeof item === 'string')) {
+        if (value.every(item => typeof item === 'number')) {
             return value;
         }
     }
     if (Array.isArray(value)) {
-        if (value.every(item => typeof item === 'number')) {
+        if (value.every(item => typeof item === 'string')) {
             return value;
         }
     }
