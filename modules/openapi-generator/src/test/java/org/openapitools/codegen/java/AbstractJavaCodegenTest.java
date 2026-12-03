@@ -26,12 +26,14 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import org.mockito.Answers;
 import org.mockito.Mockito;
+import org.openapitools.codegen.CodegenConfig;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.CodegenParameter;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.languages.AbstractJavaCodegen;
+import org.openapitools.codegen.languages.SpringCodegen;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
@@ -39,6 +41,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.io.File;
+import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -67,6 +70,21 @@ public class AbstractJavaCodegenTest {
         codegen = Mockito.mock(
                 AbstractJavaCodegen.class, Mockito.withSettings().defaultAnswer(Answers.CALLS_REAL_METHODS).useConstructor()
         );
+    }
+
+    @Test
+    public void useRecordsIsOfferedOnlyBySpringCodegen() {
+        Map<Class<? extends CodegenConfig>, Boolean> useRecordsOptions = ServiceLoader.load(CodegenConfig.class)
+                .stream()
+                .filter(provider -> AbstractJavaCodegen.class.isAssignableFrom(provider.type()))
+                .filter(provider -> !Modifier.isAbstract(provider.type().getModifiers()))
+                .collect(Collectors.toMap(ServiceLoader.Provider::type, provider -> provider.get().cliOptions().stream()
+                        .anyMatch(option -> "useRecords".equals(option.getOpt()))));
+
+        Assert.assertTrue(useRecordsOptions.containsKey(SpringCodegen.class), "SpringCodegen must be registered");
+        useRecordsOptions.forEach((generator, offersUseRecords) ->
+                Assert.assertEquals(offersUseRecords.booleanValue(), generator.equals(SpringCodegen.class),
+                        generator.getSimpleName() + " useRecords CLI option"));
     }
 
     @Test
