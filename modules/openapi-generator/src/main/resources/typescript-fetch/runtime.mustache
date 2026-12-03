@@ -13,6 +13,15 @@ export function jsonStringifyForHeader(value: unknown): string | undefined {
 {{/hasJsonContentModelHeader}}
 export const BASE_PATH: string = "{{{basePath}}}".replace(/\/+$/, "");
 
+export function encodeBasicAuth(username: string, password: string): string {
+    const bytes = new TextEncoder().encode(username + ":" + password);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+}
+
 export interface ConfigurationParameters {
     basePath?: string; // override base path
     fetchApi?: FetchAPI; // override for fetch implementation
