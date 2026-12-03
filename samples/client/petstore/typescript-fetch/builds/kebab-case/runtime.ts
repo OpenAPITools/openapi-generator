@@ -14,6 +14,15 @@
 
 export const BASE_PATH: string = "http://petstore.swagger.io:80/v2".replace(/\/+$/, "");
 
+export function encodeBasicAuth(username: string, password: string): string {
+    const bytes = new TextEncoder().encode(username + ":" + password);
+    let binary = "";
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+    return btoa(binary);
+}
+
 export interface ConfigurationParameters {
     basePath?: string; // override base path
     fetchApi?: FetchAPI; // override for fetch implementation
