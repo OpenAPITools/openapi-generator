@@ -214,7 +214,7 @@ public class TypeScriptFetchClientCodegenTest {
             TestUtils.assertFileContains(output.toPath().resolve("apis/FakeApi.ts"),
                     "headerParameters[\"Authorization\"] = \"Basic \" + runtime.encodeBasicAuth(this.configuration.username || \"\", this.configuration.password || \"\");");
             Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
-                    "--lib", "ES2018,DOM", "--strict", "--outDir", "compiled", "runtime.ts")
+                    "--lib", "ES2018,DOM", "--strict", "--noUncheckedIndexedAccess", "--outDir", "compiled", "runtime.ts")
                     .directory(output).redirectErrorStream(true).start();
             String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(compile.waitFor(), 0, compileOutput);
