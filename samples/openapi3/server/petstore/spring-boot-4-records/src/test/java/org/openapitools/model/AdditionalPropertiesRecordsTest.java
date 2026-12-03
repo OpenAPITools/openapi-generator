@@ -90,12 +90,12 @@ class AdditionalPropertiesRecordsTest {
     }
 
     @Test
-    void theBuilderCopyOfAClassKeepsItsMap() {
-        Child child = new Child("child").putAdditionalProperty("extra", "a");
+    void theBuilderCopyOfAnAllOfMemberKeepsItsMap() {
+        Child child = Child.builder().kind("child").additionalProperties(Map.of("extra", "a")).build();
 
         Child copy = child.toBuilder().build();
 
-        assertThat(copy.getAdditionalProperties()).containsOnly(Map.entry("extra", "a"));
+        assertThat(copy.additionalProperties()).containsOnly(Map.entry("extra", "a"));
         assertThat(copy).isEqualTo(child);
     }
 
