@@ -57,7 +57,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
   NullableClass.JSON_PROPERTY_OBJECT_AND_ITEMS_NULLABLE_PROP,
   NullableClass.JSON_PROPERTY_OBJECT_ITEMS_NULLABLE
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.26.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class NullableClass {
   public static final String JSON_PROPERTY_INTEGER_PROP = "integer_prop";
   @javax.annotation.Nullable
@@ -787,6 +787,11 @@ public class NullableClass {
     }
 
 
+    public NullableClass.Builder additionalProperties(Map<String, Object> additionalProperties) {
+      this.instance.additionalProperties = additionalProperties;
+      return this;
+    }
+
     /**
     * returns a built NullableClass instance.
     *
@@ -830,7 +835,8 @@ public class NullableClass {
       .arrayItemsNullable(getArrayItemsNullable())
       .objectNullableProp(getObjectNullableProp())
       .objectAndItemsNullableProp(getObjectAndItemsNullableProp())
-      .objectItemsNullable(getObjectItemsNullable());
+      .objectItemsNullable(getObjectItemsNullable())
+      .additionalProperties(getAdditionalProperties());
   }
 
 

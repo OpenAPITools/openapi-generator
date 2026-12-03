@@ -41,6 +41,8 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.isNotEmpty;
@@ -56,6 +58,26 @@ import static org.apache.commons.lang3.StringUtils.isNotEmpty;
 public class CodegenConfigurator {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(CodegenConfigurator.class);
+
+    // Matches swagger-parser's OpenAPIDeserializer$ParseResult#extra(...) message format,
+    // e.g. "attribute paths.'/tasks'.query is unexpected". The path name is restricted to a
+    // segment without single quotes so a message with a second quoted segment nested inside
+    // the first (e.g. "attribute paths.'/tasks'.'x-custom'.nested is unexpected", which the
+    // parser produces when the path template itself contains a quote) does NOT match -- such
+    // a nested member is not a dropped operation. The attribute name may contain dots, since
+    // RFC 9110 tchar permits them in custom method names such as "M.FOO". Nested members that
+    // are not dropped operations are still kept out: a typo inside an operation is reported
+    // with a "(method)" segment (e.g. "attribute paths.'/tasks'(get).responsses is unexpected")
+    // and a path-parameter member with a "[name]" segment (e.g.
+    // "attribute paths.'/tasks/{id}'.[id].requried is unexpected"), so the excluded characters
+    // reject them. A typo inside a path-level server's variables map is reported without any
+    // "servers" segment, and the member name always carries a second dot after the variable
+    // name (swagger-parser 2.1.48 reports
+    // "attribute paths.'/tasks'.variables.env.descripton is unexpected"), so the lookahead
+    // rejects a member starting with "variables.<name>.". A custom method such as
+    // "variables.foo" has no second dot after "variables." and still matches.
+    private static final Pattern UNEXPECTED_PATH_ITEM_ATTRIBUTE =
+            Pattern.compile("attribute paths\\.'([^']+)'\\.(?!variables\\.[^.\\[\\]()'\\s]+\\.)([^\\[\\]()'\\s]+) is unexpected");
 
     private GeneratorSettings.Builder generatorSettingsBuilder = GeneratorSettings.newBuilder();
     private WorkflowSettings.Builder workflowSettingsBuilder = WorkflowSettings.newBuilder();
@@ -758,7 +780,40 @@ public class CodegenConfigurator {
                             msg -> sb.append("\t-").append(msg).append(System.lineSeparator()));
                 }
                 LOGGER.warn(sb.toString());
+
+                // The parser silently drops any path-item member it doesn't recognize (e.g. a
+                // future-spec operation like OpenAPI 3.2's 'query'), but still reports it as an
+                // "unexpected attribute" message. With validation disabled that message is easy to
+                // miss among unrelated warnings, so surface it explicitly. Only do this when
+                // generation will actually proceed (specification != null) -- otherwise the
+                // null-check below already reports failure, and claiming specific members will be
+                // "missing" is misleading when nothing at all will be generated.
+                // See https://github.com/OpenAPITools/openapi-generator/issues/24212
+                if (specification != null) {
+                    List<String> droppedPathItemMembers = new ArrayList<>();
+                    for (String msg : validationMessages) {
+                        Matcher matcher = UNEXPECTED_PATH_ITEM_ATTRIBUTE.matcher(msg);
+                        if (matcher.matches()) {
+                            droppedPathItemMembers.add("'" + matcher.group(2) + "' at path '" + matcher.group(1) + "'");
+                        }
+                    }
+                    if (!droppedPathItemMembers.isEmpty()) {
+                        LOGGER.warn("The OpenAPI parser did not recognize the following attribute(s) under these "
+                                + "paths and dropped them; if one of them was meant to be an operation (e.g. using an "
+                                + "HTTP method this parser version doesn't know, such as OpenAPI 3.2's 'query'), it "
+                                + "will be MISSING from the generated output: " + String.join(", ", droppedPathItemMembers));
+                    }
+                }
             }
+        }
+
+        if (specification == null) {
+            String reason = validationMessages.isEmpty()
+                    ? "no additional detail was reported by the OpenAPI parser"
+                    : "the parser reported: " + String.join("; ", validationMessages);
+            throw new RuntimeException("Unable to parse an OpenAPI document from '" + inputSpec + "' (" + reason
+                    + "). This can happen when the spec declares an OpenAPI version newer than what this generator's "
+                    + "parser supports, or when the file is malformed.");
         }
 
         return new Context<>(specification, generatorSettings, workflowSettings);

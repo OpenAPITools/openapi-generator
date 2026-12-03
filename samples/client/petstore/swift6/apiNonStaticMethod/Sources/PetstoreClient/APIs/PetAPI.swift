@@ -85,9 +85,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func addPet(body: Pet) -> AnyPublisher<Void, Error> {
-        let requestBuilder = addPetWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.addPetWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -237,9 +238,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func deletePet(petId: Int64, apiKey: String? = nil) -> AnyPublisher<Void, Error> {
-        let requestBuilder = deletePetWithRequestBuilder(petId: petId, apiKey: apiKey)
+        return Deferred {
+        let requestBuilder = self.deletePetWithRequestBuilder(petId: petId, apiKey: apiKey)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -400,9 +402,10 @@ open class PetAPI {
      - returns: AnyPublisher<[Pet], Error>
      */
     open func findPetsByStatus(status: [Status_findPetsByStatus]) -> AnyPublisher<[Pet], Error> {
-        let requestBuilder = findPetsByStatusWithRequestBuilder(status: status)
+        return Deferred {
+        let requestBuilder = self.findPetsByStatusWithRequestBuilder(status: status)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[Pet], Error> { promise in
+        return Future<[Pet], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -553,9 +556,10 @@ open class PetAPI {
      */
     @available(*, deprecated, message: "This operation is deprecated.")
     open func findPetsByTags(tags: [String]) -> AnyPublisher<[Pet], Error> {
-        let requestBuilder = findPetsByTagsWithRequestBuilder(tags: tags)
+        return Deferred {
+        let requestBuilder = self.findPetsByTagsWithRequestBuilder(tags: tags)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[Pet], Error> { promise in
+        return Future<[Pet], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -706,9 +710,10 @@ open class PetAPI {
      - returns: AnyPublisher<Pet, Error>
      */
     open func getPetById(petId: Int64) -> AnyPublisher<Pet, Error> {
-        let requestBuilder = getPetByIdWithRequestBuilder(petId: petId)
+        return Deferred {
+        let requestBuilder = self.getPetByIdWithRequestBuilder(petId: petId)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Pet, Error> { promise in
+        return Future<Pet, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -855,9 +860,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func updatePet(body: Pet) -> AnyPublisher<Void, Error> {
-        let requestBuilder = updatePetWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.updatePetWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1008,9 +1014,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> AnyPublisher<Void, Error> {
-        let requestBuilder = updatePetWithFormWithRequestBuilder(petId: petId, name: name, status: status)
+        return Deferred {
+        let requestBuilder = self.updatePetWithFormWithRequestBuilder(petId: petId, name: name, status: status)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1176,9 +1183,10 @@ open class PetAPI {
      - returns: AnyPublisher<ApiResponse, Error>
      */
     open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> AnyPublisher<ApiResponse, Error> {
-        let requestBuilder = uploadFileWithRequestBuilder(petId: petId, additionalMetadata: additionalMetadata, file: file)
+        return Deferred {
+        let requestBuilder = self.uploadFileWithRequestBuilder(petId: petId, additionalMetadata: additionalMetadata, file: file)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<ApiResponse, Error> { promise in
+        return Future<ApiResponse, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1248,7 +1256,7 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableFormParams: [String: (any Sendable)?] = [
             "additionalMetadata": additionalMetadata?.asParameter(codableHelper: apiConfiguration.codableHelper),
-            "file": file?.asParameter(codableHelper: apiConfiguration.codableHelper),
+            "file": file,
         ]
 
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
@@ -1344,9 +1352,10 @@ open class PetAPI {
      - returns: AnyPublisher<ApiResponse, Error>
      */
     open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> AnyPublisher<ApiResponse, Error> {
-        let requestBuilder = uploadFileWithRequiredFileWithRequestBuilder(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+        return Deferred {
+        let requestBuilder = self.uploadFileWithRequiredFileWithRequestBuilder(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<ApiResponse, Error> { promise in
+        return Future<ApiResponse, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1416,7 +1425,7 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableFormParams: [String: (any Sendable)?] = [
             "additionalMetadata": additionalMetadata?.asParameter(codableHelper: apiConfiguration.codableHelper),
-            "requiredFile": requiredFile.asParameter(codableHelper: apiConfiguration.codableHelper),
+            "requiredFile": requiredFile,
         ]
 
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)

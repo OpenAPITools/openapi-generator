@@ -17,6 +17,8 @@ import org.openapitools.codegen.languages.TypeScriptFetchClientCodegen;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
+import org.testng.SkipException;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -33,6 +35,236 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Test(groups = {TypeScriptGroups.TYPESCRIPT, TypeScriptGroups.TYPESCRIPT_FETCH})
 public class TypeScriptFetchClientCodegenTest {
+    @Test
+    public void testJsonContentHeaders() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(output.toPath().resolve("runtime.ts"),
+                "export function jsonStringifyForHeader(value: unknown): string | undefined", "char.charCodeAt(0)");
+        Path api = output.toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "if (requestParameters['xOptionalJsonArg'] !== undefined) {",
+                "if (jsonHeaderValue !== undefined) {",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xJsonArg']));",
+                "headerParameters['X-Json-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xOptionalJsonArg']));",
+                "headerParameters['X-Optional-Json-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xVendorArg']));",
+                "headerParameters['X-Vendor-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xReferencedJsonArg']));",
+                "headerParameters['X-Referenced-Json-Arg'] = jsonHeaderValue;",
+                "headerParameters['X-Plain-Arg'] = String(requestParameters['xPlainArg']);");
+        TestUtils.assertFileContains(output.toPath().resolve("models/HeaderArg.ts"),
+                "filePath?: string;",
+                "'file_path': value['filePath'],",
+                "if (value == null) {",
+                "return value;");
+        TestUtils.assertFileNotContains(api,
+                "headerParameters['X-Json-Arg'] = String(",
+                "headerParameters['X-Optional-Json-Arg'] = String(",
+                "headerParameters['X-Vendor-Arg'] = String(");
+    }
+
+    @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
+    }
+
+    @Test
+    public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        File first = Files.createTempDirectory("typescript-json-header-first").toFile();
+        File second = Files.createTempDirectory("typescript-json-header-second").toFile();
+        try {
+            ClientOptInput firstInput = new CodegenConfigurator().setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                    .setOutputDir(first.getAbsolutePath()).toClientOptInput().config(codegen);
+            codegen.setOutputDir(first.getAbsolutePath());
+            new DefaultGenerator().opts(firstInput).generate();
+            TestUtils.assertFileContains(first.toPath().resolve("runtime.ts"), "jsonStringifyForHeader");
+            // The first spec has no license; avoid an unrelated null licenseName on reuse.
+            codegen.additionalProperties().remove(CodegenConstants.LICENSE_NAME);
+
+            ClientOptInput secondInput = new CodegenConfigurator().setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_0/exploded-object-query-param.yaml")
+                    .setOutputDir(second.getAbsolutePath()).toClientOptInput().config(codegen);
+            codegen.setOutputDir(second.getAbsolutePath());
+            new DefaultGenerator().opts(secondInput).generate();
+            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader");
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(first);
+            org.apache.commons.io.FileUtils.deleteDirectory(second);
+        }
+    }
+
+    @Test
+    public void testJsonHeaderSerializersDoNotLeakAcrossGenerations() throws IOException {
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        codegen.additionalProperties().put("withoutRuntimeChecks", true);
+        File first = Files.createTempDirectory("typescript-header-serializers-first").toFile();
+        File second = Files.createTempDirectory("typescript-header-serializers-second").toFile();
+        File fresh = Files.createTempDirectory("typescript-header-serializers-fresh").toFile();
+        String secondSpec = "src/test/resources/3_0/issue6708-split-by-content-type.yaml";
+        try {
+            ClientOptInput firstInput = new CodegenConfigurator().setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                    .setOutputDir(first.getAbsolutePath()).toClientOptInput().config(codegen);
+            codegen.setOutputDir(first.getAbsolutePath());
+            new DefaultGenerator().opts(firstInput).generate();
+            Assert.assertTrue(Files.exists(first.toPath().resolve("models/HeaderArg.ts")));
+            codegen.additionalProperties().remove(CodegenConstants.LICENSE_NAME);
+
+            ClientOptInput secondInput = new CodegenConfigurator().setGeneratorName("typescript-fetch")
+                    .setInputSpec(secondSpec).setOutputDir(second.getAbsolutePath()).toClientOptInput().config(codegen);
+            codegen.setOutputDir(second.getAbsolutePath());
+            new DefaultGenerator().opts(secondInput).generate();
+            Assert.assertFalse(codegen.additionalProperties().containsKey("jsonHeaderModelSerializers"));
+            Assert.assertEquals(codegen.additionalProperties().get("modelSerializersEnabled"), Boolean.FALSE);
+
+            CodegenConfigurator freshConfig = new CodegenConfigurator().setGeneratorName("typescript-fetch")
+                    .setInputSpec(secondSpec).setOutputDir(fresh.getAbsolutePath())
+                    .addAdditionalProperty("withoutRuntimeChecks", true);
+            new DefaultGenerator().opts(freshConfig.toClientOptInput()).generate();
+            Assert.assertEquals(Files.exists(second.toPath().resolve("models/Report.ts")),
+                    Files.exists(fresh.toPath().resolve("models/Report.ts")));
+            TestUtils.assertFileNotContains(fresh.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
+            TestUtils.assertFileNotContains(second.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
+            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader");
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(first);
+            org.apache.commons.io.FileUtils.deleteDirectory(second);
+            org.apache.commons.io.FileUtils.deleteDirectory(fresh);
+        }
+    }
+
+    @DataProvider(name = "runtimeCheckOptions")
+    public Object[][] runtimeCheckOptions() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "runtimeCheckOptions")
+    public void testJsonContentHeaderRuntime(boolean withoutRuntimeChecks) throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("node", "-e", "if (typeof Headers === 'undefined') process.exit(1)").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                throw new SkipException("Node.js with Headers and TypeScript compiler are required");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Node.js with Headers and TypeScript compiler are required");
+        }
+        File output = Files.createTempDirectory("typescript-fetch-json-header-runtime").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty("withoutRuntimeChecks", withoutRuntimeChecks);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
+                    "--lib", "ES2018,DOM", "--strict", "--outDir", "compiled", "index.ts")
+                    .directory(output).redirectErrorStream(true).start();
+            String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(compile.waitFor(), 0, compileOutput);
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch/json-header-runtime.cjs")
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .redirectErrorStream(true).start();
+            String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(test.waitFor(), 0, testOutput);
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
+    public void testJsonContentHeadersWithoutRuntimeChecks() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                .setOutputDir(output.getAbsolutePath())
+                .addAdditionalProperty("withoutRuntimeChecks", true);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "if (requestParameters['xOptionalJsonArg'] !== undefined) {",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xJsonArg']));",
+                "headerParameters['X-Json-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xOptionalJsonArg']));",
+                "headerParameters['X-Optional-Json-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xVendorArg']));",
+                "headerParameters['X-Vendor-Arg'] = jsonHeaderValue;",
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xReferencedJsonArg']));",
+                "headerParameters['X-Referenced-Json-Arg'] = jsonHeaderValue;",
+                "headerParameters['X-Plain-Arg'] = String(requestParameters['xPlainArg']);",
+                "import { HeaderArgToJSON } from '../models/HeaderArg';");
+        TestUtils.assertFileNotContains(api,
+                "JSON.stringify(requestParameters['xJsonArg'])",
+                "JSON.stringify(requestParameters['xOptionalJsonArg'])");
+        TestUtils.assertFileContains(output.toPath().resolve("models/HeaderArg.ts"),
+                "'file_path': value['filePath'],");
+    }
+
+    @Test
+    public void testJsonContentHeaderWebhook() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-json-header-webhook").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_1/typescript-json-header-webhook.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xJsonArg']));",
+                "headerParameters['X-Json-Arg'] = jsonHeaderValue;",
+                "type HeaderArg,",
+                "HeaderArgToJSON,",
+                "} from '../models/HeaderArg';");
+        TestUtils.assertFileNotContains(api, "type ,");
+    }
+
+    @Test
+    public void testJsonContentHeaderWebhookWithoutRuntimeChecks() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-json-header-webhook").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_1/typescript-json-header-webhook.yaml")
+                .setOutputDir(output.getAbsolutePath())
+                .addAdditionalProperty("withoutRuntimeChecks", true);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "const jsonHeaderValue = runtime.jsonStringifyForHeader(HeaderArgToJSON(requestParameters['xJsonArg']));",
+                "headerParameters['X-Json-Arg'] = jsonHeaderValue;",
+                "import { HeaderArgToJSON } from '../models/HeaderArg';");
+        TestUtils.assertFileContains(output.toPath().resolve("models/HeaderArg.ts"),
+                "'file_path': value['filePath'],");
+    }
+
     @Test
     public void testSnapshotVersion() {
         OpenAPI api = TestUtils.createOpenAPI();
@@ -752,6 +984,38 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(testDiscriminatorResponse, "export type TestDiscriminatorResponse = { discriminatorField: 'optionOne' } & OptionOne | { discriminatorField: 'optionTwo' } & OptionTwo");
     }
 
+    @DataProvider
+    public Object[][] nullableOneOfRuntimeCheckModes() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "nullableOneOfRuntimeCheckModes")
+    public void testNullablePrimitiveOneOfTypes(boolean withoutRuntimeChecks) throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, withoutRuntimeChecks);
+        File output = generate(properties,
+                "src/test/resources/3_0/typescript-fetch/oneof-nullable-primitives.yaml");
+
+        for (String model : List.of("InlineNullableValue", "ReferencedNullableValue")) {
+            Path file = Paths.get(output + (withoutRuntimeChecks ? "/models/index.ts" : "/models/" + model + ".ts"));
+            TestUtils.assertFileContains(file, "export type " + model + " = null | number | string;");
+        }
+
+        // Null must match exactly one branch, rather than none or both branches.
+        for (String model : List.of("NonNullableValue", "MultipleNullableValue")) {
+            Path file = Paths.get(output + (withoutRuntimeChecks ? "/models/index.ts" : "/models/" + model + ".ts"));
+            TestUtils.assertFileContains(file, "export type " + model + " = number | string;");
+        }
+
+        Path arrayItems = Paths.get(output + (withoutRuntimeChecks
+                ? "/models/index.ts" : "/models/NullableArrayItems.ts"));
+        TestUtils.assertFileContains(arrayItems, "export type NullableArrayItems = Array<string | null> | number;");
+
+        Path values = Paths.get(output + (withoutRuntimeChecks ? "/models/index.ts" : "/models/Values.ts"));
+        TestUtils.assertFileContains(values, "array: Array<InlineNullableValue>;",
+                "map: { [key: string]: InlineNullableValue; };");
+    }
+
     /**
      * Issue #21587
      * When using oneOf, the Typescript Fetch generator should import modelled types except for
@@ -814,6 +1078,32 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(apiDocs, "metadata: 'metadata_example',");
         TestUtils.assertFileNotContains(apiDocs, "files: /path/to/file.txt");
         TestUtils.assertFileNotContains(apiDocs, "metadata: metadata_example");
+    }
+
+    @Test(description = "Verify instanceOf excludes values from not: enum")
+    public void testNotEnumExclusionInTypeGuard() throws IOException {
+        File output = generate(Collections.emptyMap(), "src/test/resources/3_1/typescript-fetch/oneof-not-enum.yaml");
+
+        TestUtils.assertFileContains(Paths.get(output + "/models/Known.ts"),
+                "if (value['kind'] !== 'known') return false;");
+        TestUtils.assertFileContains(Paths.get(output + "/models/Other.ts"),
+                "if ((value as Record<string, unknown>)[\"kind\"] === \"known\") return false;");
+        TestUtils.assertFileContains(Paths.get(output + "/models/TaggedUnion.ts"),
+                "if (instanceOfOther(json)) {");
+        TestUtils.assertFileContains(Paths.get(output + "/models/MultipleExcluded.ts"),
+                "kind?: string;",
+                "if ((value as Record<string, unknown>)[\"kind\"] === \"known\" || (value as Record<string, unknown>)[\"kind\"] === \"a\\\"b\") return false;");
+        TestUtils.assertFileNotContains(Paths.get(output + "/models/MultipleExcluded.ts"),
+                "if (!('kind' in value)");
+        TestUtils.assertFileContains(Paths.get(output + "/models/SanitizedExcluded.ts"),
+                "if ((value as Record<string, unknown>)[\"filePath\"] === \"known\" || (value as Record<string, unknown>)[\"file-path\"] === \"known\") return false;");
+        TestUtils.assertFileContains(Paths.get(output + "/models/NullableExcluded.ts"),
+                "if ((value as Record<string, unknown>)[\"kind\"] === \"known\" || (value as Record<string, unknown>)[\"kind\"] === null) return false;");
+        TestUtils.assertFileContains(Paths.get(output + "/models/MixedExcluded.ts"),
+                "if ((value as Record<string, unknown>)[\"kind\"] === \"known\") return false;");
+        TestUtils.assertFileNotContains(Paths.get(output + "/models/MixedExcluded.ts"),
+                "[\"kind\"] === 42",
+                "[\"kind\"] === true");
     }
 
     @Test(description = "Verify instanceOf checks discriminator value for single-value enums")
@@ -1264,7 +1554,87 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Verify FetchError compiles with noImplicitOverride when lib includes es2022 Error.cause")
+    public void testFetchErrorCauseIsNotParameterProperty() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/petstore.yaml");
+
+        Path runtime = Paths.get(output + "/runtime.ts");
+        TestUtils.assertFileContains(runtime, "constructor(cause: Error, msg?: string) {", "this.cause = cause;", "export interface FetchError {\n    cause: Error;\n}");
+        TestUtils.assertFileNotContains(runtime, "constructor(public cause: Error");
+    }
+
+    @Test(description = "Verify enum values of an anyOf parameter are not imported as models")
+    public void testAnyOfEnumParameterDoesNotImportLiterals() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
+        Path api = Paths.get(output + "/apis/DefaultApi.ts");
+
+        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum;");
+        TestUtils.assertFileNotContains(api, "from '../models/");
+    }
+
+    @Test(description = "Verify a model next to a literal in a union is still imported")
+    public void testLiteralUnionMembersAreNotImported() {
+        class Codegen extends TypeScriptFetchClientCodegen {
+            boolean imports(String type) {
+                return needToImport(type);
+            }
+        }
+        Codegen codegen = new Codegen();
+
+        Assert.assertFalse(codegen.imports("'a' | 'b'"));
+        Assert.assertFalse(codegen.imports("1 | -2"));
+        Assert.assertTrue(codegen.imports("Foo | 'a'"));
+        Assert.assertTrue(codegen.imports("Foo"));
+    }
+
+    @Test(description = "Verify models inside nested arrays and maps are converted from and to JSON")
+    public void testNestedContainersOfModels() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/nested-containers.yaml");
+        Path model = Paths.get(output + "/models/FooResponse.ts");
+
+        TestUtils.assertFileContains(model,
+                "'mapOfArrays': json['mapOfArrays'] == null ? undefined : (mapValues(json['mapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'requiredMapOfArrays': (json['requiredMapOfArrays'] == null ? null : mapValues(json['requiredMapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'arrayOfArrays': json['arrayOfArrays'] == null ? undefined : ((json['arrayOfArrays'] as Array<any>).map((v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarFromJSON))),",
+                "'arrayOfMaps': json['arrayOfMaps'] == null ? undefined : ((json['arrayOfMaps'] as Array<any>).map((v0: any) => v0 == null ? v0 : mapValues(v0, BarFromJSON))),",
+                "'mapOfMaps': json['mapOfMaps'] == null ? undefined : (mapValues(json['mapOfMaps'], (v0: any) => v0 == null ? v0 : mapValues(v0, BarFromJSON))),");
+        TestUtils.assertFileContains(model,
+                "'mapOfArrays': value['mapOfArrays'] == null ? undefined : (mapValues(value['mapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'requiredMapOfArrays': (value['requiredMapOfArrays'] == null ? null : mapValues(value['requiredMapOfArrays'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'arrayOfArrays': value['arrayOfArrays'] == null ? undefined : ((value['arrayOfArrays'] as Array<any>).map((v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(BarToJSON))),",
+                "'arrayOfMaps': value['arrayOfMaps'] == null ? undefined : ((value['arrayOfMaps'] as Array<any>).map((v0: any) => v0 == null ? v0 : mapValues(v0, BarToJSON))),",
+                "'mapOfMaps': value['mapOfMaps'] == null ? undefined : (mapValues(value['mapOfMaps'], (v0: any) => v0 == null ? v0 : mapValues(v0, BarToJSON))),");
+        // an enum leaf goes through its FromJSON/ToJSON, as in a plain array of enums
+        TestUtils.assertFileContains(model,
+                "'mapOfArraysOfColors': json['mapOfArraysOfColors'] == null ? undefined : (mapValues(json['mapOfArraysOfColors'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(ColorFromJSON))),",
+                "'mapOfArraysOfColors': value['mapOfArraysOfColors'] == null ? undefined : (mapValues(value['mapOfArraysOfColors'], (v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(ColorToJSON))),");
+        // a nested container of primitives is still copied as is
+        TestUtils.assertFileContains(model,
+                "'mapOfArraysOfStrings': json['mapOfArraysOfStrings'] == null ? undefined : json['mapOfArraysOfStrings'],",
+                "'mapOfArraysOfStrings': value['mapOfArraysOfStrings'],");
+    }
+
+    @Test(description = "Verify array alias models convert their model items with generateAliasAsModel")
+    public void testArrayAliasModelConvertsItems() throws IOException {
+        try {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(CodegenConstants.GENERATE_ALIAS_AS_MODEL, true);
+            File output = generate(properties, "src/test/resources/3_0/typescript-fetch/issue_17533.yaml");
+
+            Path carList = Paths.get(output + "/models/CarList.ts");
+            TestUtils.assertFileContains(carList,
+                    "return (json as Array<any>).map(CarFromJSON);",
+                    "return (value as Array<any>).map(CarToJSON);");
+            // primitive items are still returned as is
+            Path names = Paths.get(output + "/models/Names.ts");
+            TestUtils.assertFileNotContains(names, ".map(");
+        } finally {
+            ModelUtils.setGenerateAliasAsModel(false);
+        }
+    }
+
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
     private static File generate(
         Map<String, Object> properties,

@@ -9,6 +9,11 @@ import type {
     {{className}},
 {{/imports}}
 } from '../models/index{{importFileExtension}}';
+{{#jsonHeaderModelSerializers}}
+{{#imports}}
+import { {{className}}ToJSON } from '../models/{{classFileName}}{{importFileExtension}}';
+{{/imports}}
+{{/jsonHeaderModelSerializers}}
 {{/withoutRuntimeChecks}}
 {{^withoutRuntimeChecks}}
 {{#imports}}
@@ -188,6 +193,13 @@ export class {{classname}} extends runtime.BaseAPI {
         const queryParameters: any = {};
 
         {{#queryParams}}
+        {{#queryIsJsonMimeType}}
+        if (requestParameters['{{paramName}}'] != null) {
+            queryParameters['{{baseName}}'] = JSON.stringify({{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}{{dataType}}ToJSON({{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}}{{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}{{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}){{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}});
+        }
+
+        {{/queryIsJsonMimeType}}
+        {{^queryIsJsonMimeType}}
         {{#isArray}}
         if (requestParameters['{{paramName}}'] != null) {
             {{#isCollectionFormatMulti}}
@@ -226,6 +238,7 @@ export class {{classname}} extends runtime.BaseAPI {
         }
 
         {{/isArray}}
+        {{/queryIsJsonMimeType}}
         {{/queryParams}}
         const headerParameters: runtime.HTTPHeaders = {};
 
@@ -250,6 +263,18 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/bodyParam}}
         {{/hasContentTypeRequestVariants}}
         {{#headerParams}}
+        {{#headerIsJsonMimeType}}
+        {{#jsonHeaderUsesModelSerializer}}
+        if (requestParameters['{{paramName}}'] !== undefined) {
+            const jsonHeaderValue = runtime.jsonStringifyForHeader({{dataType}}ToJSON(requestParameters['{{paramName}}']));
+            if (jsonHeaderValue !== undefined) {
+                headerParameters['{{baseName}}'] = jsonHeaderValue;
+            }
+        }
+
+        {{/jsonHeaderUsesModelSerializer}}
+        {{/headerIsJsonMimeType}}
+        {{^jsonHeaderUsesModelSerializer}}
         {{#isArray}}
         if (requestParameters['{{paramName}}'] != null) {
             headerParameters['{{baseName}}'] = {{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}!.join(runtime.COLLECTION_FORMATS["{{collectionFormat}}"]);
@@ -262,12 +287,13 @@ export class {{classname}} extends runtime.BaseAPI {
         }
 
         {{/isArray}}
+        {{/jsonHeaderUsesModelSerializer}}
         {{/headerParams}}
         {{#authMethods}}
         {{#isBasic}}
         {{#isBasicBasic}}
         if (this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
+            headerParameters["Authorization"] = "Basic " + btoa((this.configuration.username || "") + ":" + (this.configuration.password || ""));
         }
         {{/isBasicBasic}}
         {{#isBasicBearer}}
@@ -459,7 +485,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/isArray}}
         {{#returnSimpleType}}
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<{{returnType}}>(response);
+            return new runtime.JSONApiResponse<{{{returnType}}}>(response);
         } else {
             return new runtime.TextApiResponse(response) as any;
         }

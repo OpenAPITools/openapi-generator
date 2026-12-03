@@ -74,6 +74,9 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
 open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
 
+    /// Set by a retry, so that the `execute(completion:)` it calls keeps a cancel of the execution being retried.
+    private let isRetrying = OpenAPIMutex(false)
+
     required public init(method: String, URLString: String, parameters: [String: any Sendable]?, headers: [String: String] = [:], requiresAuthentication: Bool, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) {
         super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, apiConfiguration: apiConfiguration)
     }
@@ -122,10 +125,22 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
 
     @discardableResult
     override open func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        let isRetry = isRetrying.withValue { isRetrying in
+            defer { isRetrying = false }
+            return isRetrying
+        }
+        if !isRetry {
+            requestTask.reset()
+        }
+
         let urlSession = createURLSession()
 
+        guard supportsResponseType else {
+            return failBeforeSending(RequestBuilderError.unsupportedResponseType(String(describing: T.self)), urlSession: urlSession, completion: completion)
+        }
+
         guard let xMethod = HTTPMethod(rawValue: method) else {
-            fatalError("Unsupported Http method - \(method)")
+            return failBeforeSending(RequestBuilderError.unsupportedHTTPMethod(method), urlSession: urlSession, completion: completion)
         }
 
         let encoding: ParameterEncoding
@@ -146,11 +161,15 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             } else if contentType.hasPrefix("application/octet-stream") || contentType.hasPrefix("image/") {
                 encoding = OctetStreamEncoding()
             } else {
-                fatalError("Unsupported Media Type - \(contentType)")
+                return failBeforeSending(RequestBuilderError.unsupportedMediaType(contentType), urlSession: urlSession, completion: completion)
             }
         }
 
         do {
+            if let bodyEncodingError = parameters?[JSONEncodingHelper.encodingErrorParameterKey] as? RequestBuilderError {
+                throw bodyEncodingError
+            }
+
             let request = try createURLRequest(urlSession: urlSession, method: xMethod, encoding: encoding, headers: headers)
 
             apiConfiguration.interceptor.intercept(urlRequest: request, urlSession: urlSession, requestBuilder: self) { result in
@@ -201,18 +220,32 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
                             return
                         }
 
-                        self.processRequestResponse(urlRequest: modifiedRequest, urlSession: urlSession, data: data, httpResponse: httpResponse, error: error, completion: completion)
+                        let responseQueue = self.apiConfiguration.apiResponseQueue
+                        self.processRequestResponse(urlRequest: modifiedRequest, urlSession: urlSession, data: data, httpResponse: httpResponse, error: error) { result in
+                            responseQueue.async {
+                                completion(result)
+                            }
+                        }
+                    }
+
+                    self.requestTask.set(task: dataTask)
+                    // A cancel that came while the interceptor was working found no task to cancel.
+                    // The cancelled task's completion handler reports it.
+                    guard !self.requestTask.isCancelled else {
+                        dataTask.cancel()
+                        return
                     }
 
                     self.onProgressReady?(dataTask.progress)
 
                     URLSessionRequestBuilderConfiguration.shared.credentialStore[dataTask.taskIdentifier] = self.credential
 
-                    self.requestTask.set(task: dataTask)
-
                     self.apiConfiguration.interceptor.willSendRequest(urlRequest: modifiedRequest, urlSession: urlSession, requestBuilder: self)
 
                     dataTask.resume()
+
+                case .failure where self.requestTask.isCancelled:
+                    self.failCancelled(urlRequest: request, urlSession: urlSession, completion: completion)
 
                 case .failure(let error):
                     self.apiConfiguration.interceptor.didComplete(urlRequest: request, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
@@ -222,16 +255,22 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
                 }
             }
         } catch {
-            // Request creation failed - create a minimal request for error reporting
-            let failedURL = URL(string: URLString) ?? URL(string: "about:blank")!
-            var failedRequest = URLRequest(url: failedURL)
-            failedRequest.httpMethod = method
+            return failBeforeSending(error, urlSession: urlSession, completion: completion)
+        }
 
-            self.apiConfiguration.interceptor.didComplete(urlRequest: failedRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+        return requestTask
+    }
 
-            self.apiConfiguration.apiResponseQueue.async {
-                completion(.failure(ErrorResponse.error(415, nil, nil, error)))
-            }
+    private func failBeforeSending(_ error: Error, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // Request creation failed - create a minimal request for error reporting
+        let failedURL = URL(string: URLString) ?? URL(string: "about:blank")!
+        var failedRequest = URLRequest(url: failedURL)
+        failedRequest.httpMethod = method
+
+        self.apiConfiguration.interceptor.didComplete(urlRequest: failedRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+
+        self.apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(415, nil, nil, error)))
         }
 
         return requestTask
@@ -244,10 +283,22 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
     }
 
     private func retryRequest(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            return
+        }
+
         self.apiConfiguration.interceptor.retry(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error) { retry in
+            guard !self.requestTask.isCancelled else {
+                self.failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                return
+            }
+
             switch retry {
             case .retry:
+                self.isRetrying.withValue { $0 = true }
                 self.execute(completion: completion)
+                self.isRetrying.withValue { $0 = false }
 
             case .dontRetry:
                 self.apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, result: .failure(error))
@@ -258,18 +309,23 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
         }
     }
 
-    fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
-
-        switch T.self {
-        case is Void.Type:
-            let result = () as! T
-            apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
-            completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
-
-        default:
-            fatalError("Unsupported Response Body Type - \(String(describing: T.self))")
+    /// Ends a cancelled execution the way a cancelled data task does, whatever stage it was cancelled in.
+    private func failCancelled(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let error = URLError(.cancelled)
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+        apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(-1, nil, nil, error)))
         }
+    }
 
+    fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let result = () as! T
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+        completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
+    }
+
+    fileprivate var supportsResponseType: Bool {
+        return T.self is Void.Type
     }
 
     open func buildHeaders() -> [String: String] {
@@ -337,6 +393,10 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
 }
 
 open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
+    override fileprivate var supportsResponseType: Bool {
+        return true
+    }
+
     override fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
 
         switch T.self {
@@ -539,7 +599,9 @@ private class FormDataEncoding: ParameterEncoding {
                         urlRequest: urlRequest,
                         boundary: boundary,
                         name: key,
-                        data: data
+                        data: data,
+                        fileName: key,
+                        mimeType: "application/octet-stream"
                     )
 
                 case let uuid as UUID:
@@ -554,7 +616,7 @@ private class FormDataEncoding: ParameterEncoding {
                     }
 
                 default:
-                    fatalError("Unprocessable value \(value) with key \(key)")
+                    throw RequestBuilderError.unsupportedParameterValue(key: key)
                 }
             }
         }
@@ -603,7 +665,7 @@ private class FormDataEncoding: ParameterEncoding {
         return urlRequest
     }
 
-    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data) -> URLRequest {
+    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data, fileName: String? = nil, mimeType: String? = nil) -> URLRequest {
 
         var urlRequest = urlRequest
 
@@ -618,7 +680,14 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+        if let fileName {
+            body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        } else {
+            body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+        }
+        if let mimeType {
+            body.append("Content-Type: \(mimeType)\r\n")
+        }
 
         // Separate headers and body.
         body.append("\r\n")
@@ -701,7 +770,7 @@ private class OctetStreamEncoding: ParameterEncoding {
         case let data as Data:
             urlRequest.httpBody = data
         default:
-            fatalError("Unprocessable body \(body)")
+            throw RequestBuilderError.unsupportedParameterValue(key: "body")
         }
 
         return urlRequest

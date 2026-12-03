@@ -755,7 +755,7 @@ public class KotlinServerCodegenTest {
                 statusFile,
                 "companion object {",
                 "fun fromValue(value: kotlin.String): TestEnumStatusParameter =",
-                "values().firstOrNull { it.value == value } ?: throw IllegalArgumentException(\"No enum constant TestEnumStatusParameter.$value\")"
+                "entries.firstOrNull { it.value == value } ?: throw IllegalArgumentException(\"No enum constant TestEnumStatusParameter.$value\")"
         );
 
         // Check parameter extraction
@@ -884,5 +884,83 @@ public class KotlinServerCodegenTest {
         // All operations must still be reachable with their full paths
         assertFileContains(tagOneApi, "@Path(\"/foo/bar/one\")", "@Path(\"/foo/bar/two\")");
         assertFileContains(tagTwoApi, "@Path(\"/foo/bar/three\")", "@Path(\"/baz/bar/four\")");
+    }
+
+    @Test
+    public void jaxrsSpec_optionalAndNullableParamsDefaultToNull() throws IOException {
+        // Regression test for https://github.com/OpenAPITools/openapi-generator/issues/24958
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, JAXRS_SPEC);
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/kotlin-server-jaxrs-spec-optional-params.yaml"))
+                        .config(codegen))
+                .generate();
+
+        Path api = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/server/apis/DefaultApi.kt");
+        assertFileContains(
+                api,
+                "optionalQuery: kotlin.String? = null",
+                "nullableQuery: kotlin.String? = null",
+                "requiredNullableQuery: kotlin.String? = null",
+                "optionalHeader: kotlin.String? = null",
+                "nullableHeader: kotlin.String? = null",
+                "requiredNullableHeader: kotlin.String? = null",
+                "optionalCookie: kotlin.String? = null",
+                "nullableCookie: kotlin.String? = null",
+                "requiredNullableCookie: kotlin.String? = null"
+        );
+        // Required parameters and parameters with a @DefaultValue must not get "= null".
+        assertFileContains(
+                api,
+                "requiredQuery: kotlin.String,",
+                "requiredHeader: kotlin.String,",
+                "requiredCookie: kotlin.String,",
+                "@DefaultValue(\"available\") defaultQuery: kotlin.String,",
+                "@DefaultValue(\"available\") defaultNullableQuery: kotlin.String?,",
+                "@DefaultValue(\"available\") defaultNullableHeader: kotlin.String?,",
+                "@DefaultValue(\"available\") defaultNullableCookie: kotlin.String?"
+        );
+        assertFileNotContains(
+                api,
+                "requiredQuery: kotlin.String? = null",
+                "requiredHeader: kotlin.String? = null",
+                "requiredCookie: kotlin.String? = null",
+                "defaultQuery: kotlin.String? = null",
+                "defaultNullableQuery: kotlin.String? = null",
+                "defaultNullableHeader: kotlin.String? = null",
+                "defaultNullableCookie: kotlin.String? = null"
+        );
+    }
+
+    @Test
+    public void ktorResources_keepsOriginalParameterNames() throws IOException {
+        // Ktor binds @Resource properties by (serial) name, so the spec's wire name
+        // (e.g. page_size) must be preserved even though the Kotlin property is camelized.
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        var codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, KTOR);
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/ktor-resources-snake-case-params.yaml"))
+                        .config(codegen))
+                .generate();
+
+        Path paths = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/server/Paths.kt");
+        assertFileContains(
+                paths,
+                "@Resource(\"/items/{item_id}\") class getItem(@SerialName(\"item_id\") val itemId: kotlin.String, "
+                        + "@SerialName(\"page_size\") val pageSize: kotlin.Int? = null, "
+                        + "@SerialName(\"a&b\") val aAmpersandB: kotlin.String? = null, "
+                        + "@SerialName(\"sortOrder\") val sortOrder: kotlin.String? = null)",
+                "@Resource(\"/ping\") class ping"
+        );
     }
 }

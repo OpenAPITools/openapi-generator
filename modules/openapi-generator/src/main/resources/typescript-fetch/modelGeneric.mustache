@@ -52,6 +52,9 @@ export function instanceOf{{classname}}(value: object): value is {{classname}} {
     {{/isContainer}}
     {{/isEnum}}
     {{/required}}
+    {{#vendorExtensions.x-typescript-fetch-not-enum-comparison}}
+    if ({{{vendorExtensions.x-typescript-fetch-not-enum-comparison}}}) return false;
+    {{/vendorExtensions.x-typescript-fetch-not-enum-comparison}}
     {{/vars}}
     return true;
 }
@@ -86,6 +89,10 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
             ...json,
         {{/additionalPropertiesType}}
         {{#vars}}
+        {{#vendorExtensions.x-nestedFromJson}}
+        '{{name}}': {{^required}}{{#isNullable}}json['{{baseName}}'] === undefined ? undefined : json['{{baseName}}'] === null ? null : {{/isNullable}}{{^isNullable}}json['{{baseName}}'] == null ? undefined : {{/isNullable}}{{/required}}({{#required}}{{#isNullable}}json['{{baseName}}'] == null ? null : {{/isNullable}}{{/required}}{{{.}}}),
+        {{/vendorExtensions.x-nestedFromJson}}
+        {{^vendorExtensions.x-nestedFromJson}}
         {{#isPrimitiveType}}
         {{#isArray}}
         {{#uniqueItems}}
@@ -133,11 +140,25 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
         {{/isMap}}
         {{/isArray}}
         {{/isPrimitiveType}}
+        {{/vendorExtensions.x-nestedFromJson}}
         {{/vars}}
     };
     {{/hasVars}}
     {{^hasVars}}
+    {{#isArray}}
+    {{#items.isModel}}
+    if (json == null) {
+        return json;
+    }
+    return (json as Array<any>).map({{#items}}{{datatype}}{{/items}}FromJSON);
+    {{/items.isModel}}
+    {{^items.isModel}}
     return json;
+    {{/items.isModel}}
+    {{/isArray}}
+    {{^isArray}}
+    return json;
+    {{/isArray}}
     {{/hasVars}}
 }
 
@@ -171,6 +192,10 @@ export function {{classname}}ToJSONTyped(value?: {{#hasReadOnly}}Omit<{{classnam
         {{/additionalPropertiesType}}
         {{#vars}}
         {{^isReadOnly}}
+        {{#vendorExtensions.x-nestedToJson}}
+        '{{baseName}}': {{^required}}value['{{name}}'] == null ? undefined : {{/required}}({{#required}}{{#isNullable}}value['{{name}}'] == null ? null : {{/isNullable}}{{/required}}{{{.}}}),
+        {{/vendorExtensions.x-nestedToJson}}
+        {{^vendorExtensions.x-nestedToJson}}
         {{#isPrimitiveType}}
         {{#isDateType}}
         '{{baseName}}': value['{{name}}'] == null ? value['{{name}}'] : serializeDate(value['{{name}}']),
@@ -212,11 +237,25 @@ export function {{classname}}ToJSONTyped(value?: {{#hasReadOnly}}Omit<{{classnam
         {{/isMap}}
         {{/isArray}}
         {{/isPrimitiveType}}
+        {{/vendorExtensions.x-nestedToJson}}
         {{/isReadOnly}}
         {{/vars}}
     };
     {{/hasVars}}
     {{^hasVars}}
+    {{#isArray}}
+    {{#items.isModel}}
+    if (value == null) {
+        return value;
+    }
+    return (value as Array<any>).map({{#items}}{{datatype}}{{/items}}ToJSON);
+    {{/items.isModel}}
+    {{^items.isModel}}
     return value;
+    {{/items.isModel}}
+    {{/isArray}}
+    {{^isArray}}
+    return value;
+    {{/isArray}}
     {{/hasVars}}
 }

@@ -22,8 +22,11 @@ import com.samskivert.mustache.Mustache.Lambda;
 import com.samskivert.mustache.Template;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.DocumentationProviderFeatures;
@@ -54,6 +57,7 @@ import java.util.stream.Stream;
 
 import static org.openapitools.codegen.CodegenConstants.INTERFACE_ONLY;
 import static org.openapitools.codegen.CodegenConstants.INTERFACE_ONLY_DESC;
+import static org.openapitools.codegen.CodegenConstants.X_IS_JACKSON_OPTIONAL_NULLABLE;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
@@ -100,6 +104,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     public static final String USE_TAGS = "useTags";
     public static final String BEAN_QUALIFIERS = "beanQualifiers";
     public static final String USE_RESPONSE_ENTITY = "useResponseEntity";
+    public static final String GENERATE_GENERIC_RESPONSE_ENTITY = "generateGenericResponseEntity";
     public static final String DECLARATIVE_INTERFACE_REACTIVE_MODE = "declarativeInterfaceReactiveMode";
     public static final String CLIENT_REGISTRATION_ID = "clientRegistrationId";
 
@@ -119,6 +124,8 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     public static final String USE_SEALED_DISCRIMINATOR_INTERFACES = "useSealedDiscriminatorInterfaces";
     public static final String COMPANION_OBJECT = "companionObject";
     public static final String SUSPEND_FUNCTIONS = "suspendFunctions";
+    public static final String ADDITIONAL_ITEMS_ANNOTATIONS = "additionalItemsAnnotations";
+    static final String X_KOTLIN_ITEMS_ANNOTATIONS = "x-kotlin-items-annotations";
 
     @Getter
     public enum DeclarativeInterfaceReactiveMode {
@@ -157,6 +164,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     private String serverPort = "8080";
     private String title = "OpenAPI Kotlin Spring";
     private boolean useBeanValidation = true;
+    @Getter @Setter private List<String> additionalItemsAnnotations = new ArrayList<>();
     @Setter private boolean skipDefaultInterface = false;
     @Setter private boolean skipDefaultApiInterface = false;
     @Setter private boolean skipDefaultDelegateInterface = false;
@@ -178,6 +186,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     @Setter private boolean beanQualifiers = false;
     @Setter private DeclarativeInterfaceReactiveMode declarativeInterfaceReactiveMode = DeclarativeInterfaceReactiveMode.coroutines;
     @Setter private boolean useResponseEntity = true;
+    @Setter private boolean generateGenericResponseEntity = false;
     @Getter private String autoXSpringPaginated = SpringPageableScanUtils.AUTO_PAGINATION_MODE_NONE;
     @Getter private SpringPageableScanUtils.AutoPaginationMode autoXSpringPaginatedMode = SpringPageableScanUtils.AutoPaginationMode.NONE;
     /**
@@ -314,6 +323,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         addSwitch(SERVICE_IMPLEMENTATION, "generate stub service implementations that extends service " +
                 "interfaces. If this is set to true service interfaces will also be generated", serviceImplementation);
         addSwitch(USE_BEANVALIDATION, "Use BeanValidation API annotations to validate data types", useBeanValidation);
+        cliOptions.add(CliOption.newString(ADDITIONAL_ITEMS_ANNOTATIONS, "Additional annotations for the element type of lists/sets, e.g. `List<@com.example.Audited Pet>`. List separated by semicolon(;) or new line (Linux or Windows). Element nullability is expressed by the Kotlin type (`?`) and enforced by the compiler and by Jackson 3 when deserializing; add `@NotNull` here only if Bean Validation itself must reject null items (e.g. with Jackson 2). Annotations must be fully qualified or imported (e.g. via `x-extra-imports`). Note: the Kotlin compiler only writes element-type annotations to bytecode, which runtime validation needs, with the `-Xemit-jvm-type-annotations` flag. The generated Gradle and Maven builds set it when `useBeanValidation` is enabled; add it yourself if you use your own build."));
         addSwitch(SKIP_DEFAULT_INTERFACE, "Whether to skip generation of default implementations for interfaces (Api interfaces or Delegate interfaces depending on the delegatePattern option)", skipDefaultInterface);
         addSwitch(REACTIVE, "use coroutines for reactive behavior", reactive);
         addSwitch(INTERFACE_ONLY, INTERFACE_ONLY_DESC, interfaceOnly);
@@ -332,6 +342,9 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         addSwitch(USE_RESPONSE_ENTITY,
                 "Whether (when false) to return actual type (e.g. List<Fruit>) and handle non-happy path responses via exceptions flow or (when true) return entire ResponseEntity (e.g. ResponseEntity<List<Fruit>>). If disabled, method are annotated using a @ResponseStatus annotation, which has the status of the first response declared in the Api definition",
                 useResponseEntity);
+        addSwitch(GENERATE_GENERIC_RESPONSE_ENTITY,
+                "Whether to use ResponseEntity<*> for generated API methods. Ignored when useResponseEntity=false.",
+                generateGenericResponseEntity);
         addSwitch(USE_SEALED_RESPONSE_INTERFACES,
                 "Generate sealed interfaces for endpoint responses that all possible response types implement. Allows controllers to return any valid response type in a type-safe manner (e.g., sealed interface CreateUserResponse implemented by User, ConflictResponse, ErrorResponse)",
                 useSealedResponseInterfaces);
@@ -353,7 +366,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                 + "false will not be auto-detected. The legacy values 'true' (alias for 'page-size-sort') and "
                 + "'false' (alias for 'none') are deprecated and will be removed in a future release.",
                 autoXSpringPaginated, SpringPageableScanUtils.getAutoPaginationModeEnumValues());
-        addSwitch(GENERATE_SORT_VALIDATION, "Generate a @ValidSort annotation and SortValidator class, and apply @ValidSort to the injected Pageable parameter of operations whose 'sort' parameter has enum values. The annotation validates that sort values in the Pageable object match the allowed enum values from the spec. Requires useBeanValidation=true and library is spring-boot or spring-cloud.", generateSortValidation);
+        addSwitch(GENERATE_SORT_VALIDATION, "Generate a @ValidSort annotation and SortValidator class, and apply @ValidSort to the injected Pageable parameter of operations whose 'sort' parameter has enum values. The annotation validates that sort values in the Pageable object match the allowed enum values from the spec. The number of sort orders is bounded too: a scalar 'sort' allows at most one (maxItems = 1), an array 'sort' uses the minItems/maxItems its schema defines (none defined = unbounded). An unsorted Pageable is always accepted. Requires useBeanValidation=true and library is spring-boot or spring-cloud.", generateSortValidation);
         addSwitch(GENERATE_PAGEABLE_CONSTRAINT_VALIDATION, "Generate a @ValidPageable annotation and PageableConstraintValidator class, and apply @ValidPageable to the injected Pageable parameter of operations whose 'page' or 'size' parameter specifies a maximum constraint. The annotation enforces those constraints on the Pageable object that replaces the individual page/size query parameters. Requires useBeanValidation=true and library is spring-boot or spring-cloud.", generatePageableConstraintValidation);
         addSwitch(SUBSTITUTE_GENERIC_PAGED_MODEL,
                 "Detect schemas that represent paginated responses (an object with a 'content' array property and a 'page' "
@@ -388,6 +401,8 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                         + "deserialization null-handling defers to the global ObjectMapper. When left unset it defaults to "
                         + "false (7.23.0-equivalent output) and logs a warning; set it explicitly to silence the warning.", false);
         cliOptions.add(CliOption.newBoolean(CodegenConstants.USE_DEDUCTION_FOR_ONE_OF_INTERFACES, CodegenConstants.USE_DEDUCTION_FOR_ONE_OF_INTERFACES_DESC, useDeductionForOneOfInterfaces));
+        cliOptions.add(CliOption.newBoolean(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE_DESC).defaultValue("false"));
+
         addOption(CodegenConstants.TYPE_INFO_DEFAULT_IMPLS, CodegenConstants.TYPE_INFO_DEFAULT_IMPLS_DESC, "empty map");
         addSwitch(CodegenConstants.USE_ENUM_VALUE_INTERFACE, CodegenConstants.USE_ENUM_VALUE_INTERFACE_DESC, useEnumValueInterface);
         addSwitch(CodegenConstants.OPENAPI_NULLABLE,
@@ -660,10 +675,14 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
             additionalProperties.put(CodegenConstants.LIBRARY, library);
         }
 
-        if(additionalProperties.containsKey(USE_RESPONSE_ENTITY)) {
+        if (additionalProperties.containsKey(USE_RESPONSE_ENTITY)) {
             this.setUseResponseEntity(Boolean.parseBoolean(additionalProperties.get(USE_RESPONSE_ENTITY).toString()));
         }
         writePropertyBack(USE_RESPONSE_ENTITY, useResponseEntity);
+
+        convertPropertyToBooleanAndWriteBack(GENERATE_GENERIC_RESPONSE_ENTITY, this::setGenerateGenericResponseEntity);
+        writePropertyBack(GENERATE_GENERIC_RESPONSE_ENTITY, generateGenericResponseEntity);
+        writePropertyBack("useGenericResponseEntity", useResponseEntity && generateGenericResponseEntity);
 
         if(additionalProperties.containsKey(USE_SEALED_RESPONSE_INTERFACES)) {
             this.setUseSealedResponseInterfaces(Boolean.parseBoolean(additionalProperties.get(USE_SEALED_RESPONSE_INTERFACES).toString()));
@@ -757,10 +776,26 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         }
         writePropertyBack(USE_BEANVALIDATION, useBeanValidation);
 
+        if (additionalProperties.containsKey(ADDITIONAL_ITEMS_ANNOTATIONS)) {
+            Object value = additionalProperties.get(ADDITIONAL_ITEMS_ANNOTATIONS);
+            List<String> annotations = value instanceof Collection
+                    ? getObjectAsStringList(value)
+                    : Arrays.asList(String.valueOf(value).trim().split("\\s*(;|\\r?\\n)\\s*"));
+            setAdditionalItemsAnnotations(annotations.stream()
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toList()));
+        }
+
         if (additionalProperties.containsKey(SKIP_DEFAULT_INTERFACE)) {
             this.setSkipDefaultInterface(convertPropertyToBoolean(SKIP_DEFAULT_INTERFACE));
         }
         writePropertyBack(SKIP_DEFAULT_INTERFACE, skipDefaultInterface);
+
+        
+        if (additionalProperties.containsKey(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE)) {
+            setEnumUnknownDefaultCase(Boolean.parseBoolean(additionalProperties.get(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE).toString()));
+        }
 
         if (additionalProperties.containsKey(REACTIVE)) {
             if (SPRING_CLOUD_LIBRARY.equals(library)) {
@@ -998,6 +1033,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1048,6 +1084,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1087,6 +1124,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradle-sb3-Kts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1253,6 +1291,53 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     + "Pageable is only supported for spring-boot and spring-cloud. "
                     + "Individual page/size/sort query parameters will be used instead.",
                     codegenOperation.operationId, library);
+        }
+
+        Map<String, Object> extensions = codegenOperation.vendorExtensions;
+        String xAccepts = VendorExtension.X_ACCEPTS.getName();
+        String xContentType = VendorExtension.X_CONTENT_TYPE.getName();
+
+        // A content-type variant is narrowed to one media type on each split axis, which must win over the
+        // x-content-type / x-accepts it inherited from the operation it was split from
+        if (contentTypeVariantMediaType(operation, CodegenConstants.X_CONTENT_TYPE_VARIANT_REQUEST) != null) {
+            extensions.remove(xContentType);
+        }
+        if (contentTypeVariantMediaType(operation, CodegenConstants.X_CONTENT_TYPE_VARIANT_RESPONSE) != null) {
+            extensions.remove(xAccepts);
+        }
+
+        // x-accepts may be authored as a single string or a list; templates iterate it as a list
+        if (extensions.containsKey(xAccepts)) {
+            List<String> accepts = getObjectAsStringList(extensions.get(xAccepts)).stream()
+                    .filter(StringUtils::isNotBlank).collect(Collectors.toList());
+            if (accepts.isEmpty()) {
+                extensions.remove(xAccepts);
+            } else {
+                extensions.put(xAccepts, accepts);
+            }
+        }
+        if (extensions.containsKey(xContentType)
+                && !(extensions.get(xContentType) instanceof String && StringUtils.isNotBlank((String) extensions.get(xContentType)))) {
+            LOGGER.warn("x-content-type on operation '{}' must be a single media type string; ignoring {}",
+                    codegenOperation.operationId, extensions.get(xContentType));
+            extensions.remove(xContentType);
+        }
+
+        // Like the Java clients, the declarative client sends the first consumes media type as Content-Type
+        // and all produces media types as Accept, unless the spec sets x-content-type / x-accepts.
+        // Content-Type cannot be a wildcard such as image/*, so those consumes entries are skipped.
+        if (SPRING_DECLARATIVE_HTTP_INTERFACE_LIBRARY.equals(library)) {
+            if (codegenOperation.hasConsumes) {
+                codegenOperation.consumes.stream()
+                        .map(c -> c.get("rawMediaType"))
+                        .filter(m -> !m.split(";", 2)[0].contains("*"))
+                        .findFirst()
+                        .ifPresent(m -> extensions.putIfAbsent(xContentType, m));
+            }
+            if (codegenOperation.hasProduces) {
+                extensions.putIfAbsent(xAccepts,
+                        codegenOperation.produces.stream().map(p -> p.get("rawMediaType")).collect(Collectors.toList()));
+            }
         }
 
         if (isPageableSupported()
@@ -1437,6 +1522,222 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         // TODO: Handle tags
     }
 
+    /**
+     * Element annotations are left out of response types. Return values are wrapped (ResponseEntity, Mono,
+     * Flow), and once the annotations are in the bytecode Hibernate Validator rejects such signatures
+     * with HV000197 because it has no value extractor for those wrappers.
+     */
+    private boolean renderingResponseType = false;
+
+    @Override
+    protected void handleMethodResponse(Operation operation, Map<String, Schema> schemas, CodegenOperation op,
+                                        ApiResponse methodResponse, Map<String, String> schemaMappings) {
+        boolean previous = renderingResponseType;
+        renderingResponseType = true;
+        try {
+            super.handleMethodResponse(operation, schemas, op, methodResponse, schemaMappings);
+        } finally {
+            renderingResponseType = previous;
+        }
+    }
+
+    @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        boolean previous = renderingResponseType;
+        renderingResponseType = true;
+        try {
+            return super.fromResponse(responseCode, response);
+        } finally {
+            renderingResponseType = previous;
+        }
+    }
+
+    /**
+     * Extra annotations for the element type of a list/set: {@code additionalItemsAnnotations} followed by
+     * {@code x-field-extra-annotation} declared on the items schema (string or list). Applied regardless of
+     * {@code useBeanValidation}, as in the Java generators.
+     */
+    @Override
+    protected String getExtraListAnnotation(Schema<?> items) {
+        if (renderingResponseType) {
+            return "";
+        }
+        List<String> customAnnotations = getObjectAsStringList(
+                VendorExtension.X_FIELD_EXTRA_ANNOTATION.getValue(items.getExtensions()));
+        if (additionalItemsAnnotations.isEmpty() && customAnnotations.isEmpty()) {
+            return "";
+        }
+        Set<String> annotations = new LinkedHashSet<>(additionalItemsAnnotations);
+        annotations.addAll(customAnnotations);
+        return String.join(" ", annotations);
+    }
+
+    @Override
+    protected void updateParameterForString(CodegenParameter codegenParameter, Schema parameterSchema) {
+        super.updateParameterForString(codegenParameter, parameterSchema);
+        if (ModelUtils.isURISchema(parameterSchema)) {
+            codegenParameter.isUri = true;
+        }
+    }
+
+    /**
+     * Bean validation for the element type of a list/set, following the rules of
+     * {@code AbstractJavaCodegen#getBeanValidation} and rendered in the format of {@code beanValidationCore.mustache}.
+     */
+    @Override
+    protected String getItemsBeanValidation(Schema<?> items) {
+        if (!useBeanValidation || items == null || renderingResponseType) {
+            return "";
+        }
+        if (ModelUtils.isTypeObjectSchema(items)) {
+            // free-form or inline object: nothing to cascade into
+            return "";
+        }
+
+        String itemsRef = items.get$ref();
+        if (itemsRef == null && items.getAllOf() != null && items.getAllOf().size() == 1) {
+            // $ref with siblings is wrapped by the normalizer into allOf: [$ref]
+            itemsRef = items.getAllOf().get(0).get$ref();
+        }
+        if (itemsRef != null) {
+            Map<String, Schema> schemas = openAPI != null && openAPI.getComponents() != null
+                    ? openAPI.getComponents().getSchemas() : null;
+            String ref = ModelUtils.getSimpleRef(itemsRef);
+            if (ref != null) {
+                Schema<?> schema = schemas == null ? null : schemas.get(ref);
+                boolean composedModel = ModelUtils.isComposedSchema(schema) && !ModelUtils.isOneOfOfConsts(schema);
+                if (schema == null || ModelUtils.isObjectSchema(schema) || composedModel) {
+                    return "@Valid";
+                }
+                items = schema;
+            }
+        }
+
+        if (ModelUtils.isEnumSchema(items)) {
+            return "";
+        }
+        if (ModelUtils.isStringSchema(items)) {
+            return getItemsStringBeanValidation(items);
+        }
+        if (ModelUtils.isNumberSchema(items)) {
+            return getItemsDecimalBeanValidation(items);
+        }
+        if (ModelUtils.isLongSchema(items)) {
+            return getItemsIntegerBeanValidation(items, "L");
+        }
+        if (ModelUtils.isIntegerSchema(items)) {
+            return getItemsIntegerBeanValidation(items, "");
+        }
+        return "";
+    }
+
+    private String getItemsStringBeanValidation(Schema<?> items) {
+        if (ModelUtils.shouldIgnoreBeanValidation(items)
+                || ModelUtils.isDateSchema(items)
+                || ModelUtils.isDateTimeSchema(items)
+                || isJavaUuid(getTypeDeclaration(items))) {
+            return "";
+        }
+        List<String> annotations = new ArrayList<>();
+        if (ModelUtils.isEmailSchema(items)) {
+            annotations.add("@Email");
+        }
+        if (StringUtils.isNotEmpty(items.getPattern())) {
+            annotations.add("@Pattern(regexp=\"" + toRegularExpression(items.getPattern()) + "\""
+                    + validationMessage(items, "x-pattern-message") + ")");
+        }
+        if (ModelUtils.isDecimalSchema(items)) {
+            annotations.add(getItemsDecimalBeanValidation(items));
+        } else if (items.getMinLength() != null && items.getMaxLength() != null) {
+            annotations.add("@Size(min=" + items.getMinLength() + ",max=" + items.getMaxLength()
+                    + validationMessage(items, "x-size-message") + ")");
+        } else if (items.getMinLength() != null) {
+            annotations.add("@Size(min=" + items.getMinLength() + validationMessage(items, "x-size-message") + ")");
+        } else if (items.getMaxLength() != null) {
+            annotations.add("@Size(max=" + items.getMaxLength() + validationMessage(items, "x-size-message") + ")");
+        }
+        return joinAnnotations(annotations.toArray(new String[0]));
+    }
+
+    private String getItemsIntegerBeanValidation(Schema<?> items, String suffix) {
+        List<String> annotations = new ArrayList<>();
+        if (items.getMinimum() != null) {
+            annotations.add("@Min(value=" + items.getMinimum() + suffix + validationMessage(items, "x-minimum-message") + ")");
+        }
+        if (items.getMaximum() != null) {
+            annotations.add("@Max(value=" + items.getMaximum() + suffix + validationMessage(items, "x-maximum-message") + ")");
+        }
+        return String.join(" ", annotations);
+    }
+
+    private String getItemsDecimalBeanValidation(Schema<?> items) {
+        List<String> annotations = new ArrayList<>();
+        if (items.getMinimum() != null) {
+            annotations.add("@DecimalMin(value=\"" + items.getMinimum() + "\""
+                    + (Boolean.TRUE.equals(items.getExclusiveMinimum()) ? ", inclusive=false" : "")
+                    + validationMessage(items, "x-minimum-message") + ")");
+        }
+        if (items.getMaximum() != null) {
+            annotations.add("@DecimalMax(value=\"" + items.getMaximum() + "\""
+                    + (Boolean.TRUE.equals(items.getExclusiveMaximum()) ? ", inclusive=false" : "")
+                    + validationMessage(items, "x-maximum-message") + ")");
+        }
+        return String.join(" ", annotations);
+    }
+
+    private static String validationMessage(Schema<?> items, String extension) {
+        Object message = items.getExtensions() == null ? null : items.getExtensions().get(extension);
+        return message == null ? "" : ", message=\"" + escapeKotlinString(String.valueOf(message)) + "\"";
+    }
+
+    private static String escapeKotlinString(String value) {
+        return value.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("$", "\\$")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\t", "\\t");
+    }
+
+    @Override
+    public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
+        CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
+        if (property == null) {
+            return null;
+        }
+        markJavaUuid(property.dataType, property.vendorExtensions);
+        // Model templates render arrays of inline enums as `{{baseType}}<{{classname}}.{{nameInPascalCase}}>`
+        // instead of `{{dataType}}`, so expose the element annotations separately for that branch.
+        if (property.isArray && property.isEnum && p != null) {
+            Schema<?> schema = ModelUtils.getReferencedSchema(openAPI, p);
+            Schema<?> items = ModelUtils.getSchemaItems(schema);
+            if (items != null) {
+                String annotations = joinAnnotations(getExtraListAnnotation(items), getItemsBeanValidation(items));
+                if (!annotations.isEmpty()) {
+                    property.vendorExtensions.put(X_KOTLIN_ITEMS_ANNOTATIONS, annotations);
+                }
+            }
+        }
+        return property;
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        markJavaUuid(parameter.dataType, parameter.vendorExtensions);
+    }
+
+    private void markJavaUuid(String dataType, Map<String, Object> vendorExtensions) {
+        // A UUID schema mapped to kotlin.String still supports string validation.
+        if (isJavaUuid(dataType)) {
+            vendorExtensions.put("x-is-java-uuid", true);
+        }
+    }
+
+    private boolean isJavaUuid(String dataType) {
+        return UUID.class.getName().equals(importMapping.getOrDefault(dataType, dataType));
+    }
+
     @Override
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
@@ -1455,7 +1756,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         // Scenario 4: optional + nullable with openApiNullable → use JsonNullable<T> = JsonNullable.undefined()
         // so callers can distinguish between a missing key and an explicitly provided null.
         if (openApiNullable && !property.required && property.isNullable) {
-            property.vendorExtensions.put("x-is-jackson-optional-nullable", true);
+            property.vendorExtensions.put(X_IS_JACKSON_OPTIONAL_NULLABLE, true);
             model.imports.add("JsonNullable");
         }
 
@@ -1793,7 +2094,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                         optionalNonNullPropertyJsonSetterNulls, openApiNullable, true);
                 // Scenario 4: optional + nullable with openApiNullable → use JsonNullable<T>
                 if (openApiNullable && !var.required && var.isNullable) {
-                    var.vendorExtensions.put("x-is-jackson-optional-nullable", true);
+                    var.vendorExtensions.put(X_IS_JACKSON_OPTIONAL_NULLABLE, true);
                 }
                 resolveJsonIncludePolicy(cm, var);
             }
@@ -1836,6 +2137,14 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                         if (modelToSealedInterfaces.containsKey(modelName)) {
                             List<String> sealedInterfaces = modelToSealedInterfaces.get(modelName);
                             cm.vendorExtensions.put("x-implements-sealed-interfaces", sealedInterfaces);
+                            // Templates render all supertypes from x-kotlin-implements, so the sealed interfaces are
+                            // appended there as well. x-implements-sealed-interfaces is kept for custom templates.
+                            List<String> kotlinImplements = new ArrayList<>(
+                                    (List<String>) cm.vendorExtensions.getOrDefault(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), List.of()));
+                            sealedInterfaces.stream()
+                                    .filter(sealedInterface -> !kotlinImplements.contains(sealedInterface))
+                                    .forEach(kotlinImplements::add);
+                            cm.vendorExtensions.put(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), kotlinImplements);
 
                             // Add imports for each sealed interface
                             for (String sealedInterface : sealedInterfaces) {
@@ -2016,8 +2325,12 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         // so the imports are scoped to exactly the API file(s) that render these operations. They are
         // exposed under a dedicated key (not the shared "imports" list) so that only templates which
         // render the related annotations (api.mustache / apiInterface.mustache) emit them, while
-        // delegate, controller-wrapper, service and test templates do not.
+        // delegate, controller-wrapper, service and test templates do not (unless they render custom
+        // element-type annotations, see elementTypeExtraImports).
         if (operations != null) {
+            Set<String> elementAnnotations = operations.getOperation().stream()
+                    .flatMap(operation -> elementAnnotationNames(operation).stream())
+                    .collect(Collectors.toCollection(TreeSet::new));
             Set<String> operationExtraImports = new LinkedHashSet<>();
             for (CodegenOperation operation : operations.getOperation()) {
                 collectExtraImports(operation.vendorExtensions, operationExtraImports);
@@ -2045,10 +2358,48 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     extraImportList.add(item);
                 }
                 objs.put("operationExtraImports", extraImportList);
+                // Element-type annotations (List<@Foo T>) are also rendered in delegate, service and test
+                // signatures; emit the extra imports there only when such a custom annotation is present.
+                if (elementAnnotations.stream().anyMatch(name -> !BEAN_VALIDATION_ANNOTATIONS.contains(name))) {
+                    objs.put("elementTypeExtraImports", true);
+                }
+            }
+            // Delegate, service and test templates import only the validation annotations their element types use.
+            List<Map<String, String>> elementValidationImports = elementAnnotations.stream()
+                    .filter(BEAN_VALIDATION_ANNOTATIONS::contains)
+                    .map(name -> additionalProperties.get(JAVAX_PACKAGE) + ".validation."
+                            + ("Valid".equals(name) ? "" : "constraints.") + name)
+                    .sorted()
+                    .map(fullName -> Map.of("import", fullName))
+                    .collect(Collectors.toList());
+            if (!elementValidationImports.isEmpty()) {
+                objs.put("elementTypeValidationImports", elementValidationImports);
             }
         }
 
         return objs;
+    }
+
+    private static final Set<String> BEAN_VALIDATION_ANNOTATIONS =
+            Set.of("Valid", "Size", "Pattern", "Email", "Min", "Max", "DecimalMin", "DecimalMax", "NotNull");
+    private static final java.util.regex.Pattern ELEMENT_ANNOTATION = java.util.regex.Pattern.compile("[<\\s]@([\\w.]+)");
+
+    /** Names of the annotations rendered on collection element types in an operation's signature. */
+    private static Set<String> elementAnnotationNames(CodegenOperation operation) {
+        List<String> types = new ArrayList<>();
+        types.add(operation.returnType == null ? null : " " + operation.returnType);
+        Stream.of(operation.allParams, operation.implicitHeadersParams)
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .forEach(param -> types.add(param.dataType));
+        Set<String> names = new TreeSet<>();
+        types.stream().filter(Objects::nonNull).forEach(type -> {
+            Matcher matcher = ELEMENT_ANNOTATION.matcher(type);
+            while (matcher.find()) {
+                names.add(matcher.group(1));
+            }
+        });
+        return names;
     }
 
     @Override

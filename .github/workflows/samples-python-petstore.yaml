@@ -32,11 +32,11 @@ jobs:
       fail-fast: false
       matrix:
         python-version:
-          - "3.10"
           - "3.11"
           - "3.12"
           - "3.13"
           - "3.14"
+          - "3.15"
         sample:
           - samples/openapi3/client/petstore/python-aiohttp
           - samples/openapi3/client/petstore/python-httpx2
@@ -47,7 +47,7 @@ jobs:
           - samples/openapi3/client/petstore/python-lazyImports
     services:
       petstore-api:
-        image: swaggerapi/petstore
+        image: swaggerapi/petstore:1.0.7
         ports:
           - 80:8080
         env:

@@ -54,7 +54,7 @@ import org.openapitools.client.ApiClient;
   Drawing.JSON_PROPERTY_NULLABLE_SHAPE,
   Drawing.JSON_PROPERTY_SHAPES
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.26.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class Drawing {
   public static final String JSON_PROPERTY_MAIN_SHAPE = "mainShape";
   @javax.annotation.Nullable
@@ -368,6 +368,11 @@ public class Drawing {
     }
 
 
+    public Drawing.Builder additionalProperties(Map<String, Fruit> additionalProperties) {
+      this.instance.additionalProperties = additionalProperties;
+      return this;
+    }
+
     /**
     * returns a built Drawing instance.
     *
@@ -403,7 +408,8 @@ public class Drawing {
       .mainShape(getMainShape())
       .shapeOrNull(getShapeOrNull())
       .nullableShape(getNullableShape())
-      .shapes(getShapes());
+      .shapes(getShapes())
+      .additionalProperties(getAdditionalProperties());
   }
 
 }

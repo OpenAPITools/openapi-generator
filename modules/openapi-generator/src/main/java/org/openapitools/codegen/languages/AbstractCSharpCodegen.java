@@ -120,7 +120,7 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractCSharpCodegen.class);
 
     // special property keywords not allowed as these are the function names in the model files
-    protected Set<String> propertySpecialKeywords = new HashSet<>(Arrays.asList("ToString", "ToJson", "GetHashCode", "Equals", "ShouldSerializeToString"));
+    protected Set<String> propertySpecialKeywords = new HashSet<>(Arrays.asList("ToString", "ToJson", "GetHashCode", "Equals", "ShouldSerializeToString", "OnDeserializedNotEnum"));
 
     // A cache to efficiently lookup schema `toModelName()` based on the schema Key
     private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
@@ -730,11 +730,20 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private Set<String> getOperationInputModels() {
         Set<String> operationInputModels = new HashSet<>();
         Set<String> visitedModels = new HashSet<>();
-        if (openAPI == null || openAPI.getPaths() == null) {
+        if (openAPI == null) {
             return operationInputModels;
         }
 
-        for (PathItem pathItem : openAPI.getPaths().values()) {
+        List<PathItem> pathItems = new ArrayList<>();
+        if (openAPI.getPaths() != null) {
+            pathItems.addAll(openAPI.getPaths().values());
+        }
+        // top-level webhooks are also PathItems and may reference models
+        if (openAPI.getWebhooks() != null) {
+            pathItems.addAll(openAPI.getWebhooks().values());
+        }
+
+        for (PathItem pathItem : pathItems) {
             collectOperationInputModels(pathItem.getParameters(), operationInputModels, visitedModels);
             for (Operation operation : pathItem.readOperations()) {
                 collectOperationInputModels(operation.getParameters(), operationInputModels, visitedModels);
