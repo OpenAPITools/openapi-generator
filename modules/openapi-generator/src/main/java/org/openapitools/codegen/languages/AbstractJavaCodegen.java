@@ -1048,8 +1048,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             name = camelize(name, LOWERCASE_FIRST_LETTER);
         }
 
-        // for reserved word or word starting with number, append _
-        if (isReservedWord(name) || name.matches("^\\d.*")) {
+        // Escape boolean literals here so that type names such as True and False remain valid.
+        if (isReservedWord(name) || "true".equals(name) || "false".equals(name) || name.matches("^\\d.*")) {
             name = escapeReservedWord(name);
         }
 

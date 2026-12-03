@@ -163,6 +163,18 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void escapesBooleanLiteralsInJavaIdentifiers() {
+        Assert.assertEquals(codegen.toVarName("true"), "_true");
+        Assert.assertEquals(codegen.toVarName("false"), "_false");
+        Assert.assertEquals(codegen.toVarName("null"), "_null");
+        Assert.assertEquals(codegen.toVarName("TRUE"), "TRUE");
+        Assert.assertEquals(codegen.toVarName("true-value"), "trueValue");
+        Assert.assertEquals(codegen.toParamName("false"), "_false");
+        Assert.assertEquals(codegen.toModelName("True"), "True");
+        Assert.assertEquals(codegen.toModelName("False"), "False");
+    }
+
+    @Test
     public void convertVarNameWithCaml() {
         codegen.setCamelCaseDollarSign(true);
 
