@@ -7432,13 +7432,13 @@ public class JavaClientCodegenTest {
         return Files.readString(files.get(name).toPath());
     }
 
-    @Test(description = "useRecords with library restclient: one row per generated shape")
+    @Test(description = "useRecords with library restclient and webclient: one row per generated shape", dataProvider = "springClients")
     @SuppressWarnings("unchecked")
-    public void useRecordsRestclientOutputTable() throws IOException {
+    public void useRecordsOutputTable(String library) throws IOException {
         Map<String, Object> properties = new HashMap<>();
         properties.put("useRecords", true);
         properties.put("openApiNullable", true);
-        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties);
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, properties);
 
         // row: file, strings it must contain, strings it must not contain
         List<Object[]> rows = List.of(
@@ -7462,6 +7462,11 @@ public class JavaClientCodegenTest {
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         );
+        if (JavaClientCodegen.WEBCLIENT.equals(library)) {
+            rows = new ArrayList<>(rows);
+            rows.add(new Object[]{"webclient project is generated with the Java 17 setting", "pom.xml",
+                    List.of("<source>17</source>", "<target>17</target>"), List.of()});
+        }
         for (Object[] row : rows) {
             String source = readGenerated(files, (String) row[1]);
             for (String expected : (List<String>) row[2]) {
@@ -7473,29 +7478,29 @@ public class JavaClientCodegenTest {
         }
     }
 
-    @Test
-    public void restclientApiDocUsesCanonicalConstructorForRecordBody() throws IOException {
-        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", true));
+    @Test(dataProvider = "springClients")
+    public void apiDocUsesCanonicalConstructorForRecordBody(String library) throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
 
         assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null);");
     }
 
-    @Test
-    public void restclientApiDocUsesNoArgConstructorForClassBody() throws IOException {
-        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", false));
+    @Test(dataProvider = "springClients")
+    public void apiDocUsesNoArgConstructorForClassBody(String library) throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", false));
 
         assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet();");
     }
 
-    @Test(description = "useRecords with library restclient refuses what a record cannot carry")
-    public void useRecordsRestclientRefusalTable() {
+    @Test(description = "useRecords with library restclient and webclient refuses what a record cannot carry", dataProvider = "springClients")
+    public void useRecordsRefusalTable(String library) {
         for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",
                 "parcelableModel", "generateBuilders")) {
             Map<String, Object> properties = new HashMap<>();
             properties.put("useRecords", true);
             properties.put(option, true);
-            assertThatThrownBy(() -> generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties))
-                    .as(option)
+            assertThatThrownBy(() -> generateFromContract(RECORDS_RESTCLIENT_SPEC, library, properties))
+                    .as(library + ": " + option)
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining(option);
         }

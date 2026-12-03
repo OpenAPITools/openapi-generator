@@ -270,7 +270,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
-                + "restclient library (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "restclient and webclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
                 + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
                 + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
                 + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery, generateBuilders, or a "
@@ -471,7 +471,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         writePropertyBack(SINGLE_REQUEST_PARAMETER, getSingleRequestParameter());
         writePropertyBack(STATIC_REQUEST, getStaticRequest());
 
-        if (libWebClient && (useSealedOneOfInterfaces || useJakartaEe)) {
+        if (libWebClient && (useSealedOneOfInterfaces || useJakartaEe || useRecords)) {
             writePropertyBack(JAVA_17, true);
         }
 
@@ -1016,7 +1016,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected boolean isRecordsSupported() {
-        return isLibrary(RESTCLIENT);
+        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT);
     }
 
     private void validateUseRecords() {
@@ -1026,7 +1026,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         String unsupportedReason = unsupportedRecordsReason();
         if (unsupportedReason != null) {
             LOGGER.warn("{} with library '{}'. Ignoring {} (supported library: {}).",
-                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT);
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT);
             setUseRecords(false);
             writePropertyBack(USE_RECORDS, false);
             return;
@@ -1057,12 +1057,12 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected String reasonForRecordFamilyMember(CodegenModel cm) {
-        return "the restclient library generates inheritance families as classes";
+        return "the " + getLibrary() + " library generates inheritance families as classes";
     }
 
     @Override
     protected String reasonForAdditionalProperties(CodegenModel cm) {
-        return null; // restclient ships Jackson 2.18 or later
+        return null; // restclient and webclient ship Jackson 2.18 or later
     }
 
     @Override
