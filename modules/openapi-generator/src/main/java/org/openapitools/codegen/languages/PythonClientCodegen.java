@@ -17,7 +17,11 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Setter;
 import org.apache.commons.lang3.Strings;
@@ -30,6 +34,8 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.model.WebhooksMap;
+import org.openapitools.codegen.utils.EnumUtils;
+import org.openapitools.codegen.utils.EnumUtils.EnumMergeOperation;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
 import org.slf4j.Logger;
@@ -40,6 +46,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,6 +62,12 @@ import static org.openapitools.codegen.utils.StringUtils.underscore;
  */
 public class PythonClientCodegen extends AbstractPythonCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(PythonClientCodegen.class);
+
+    private static final Set<String> STRING_ENUM_PROPERTY_FIELDS = Set.of(
+            "type", "allOf", "title", "description", "example", "externalDocs", "deprecated",
+            "readOnly", "writeOnly", "default", "minLength", "maxLength", "pattern");
+    private static final Set<String> STRING_ENUM_MEMBER_FIELDS = Set.of(
+            "type", "enum", "title", "description", "example", "externalDocs", "deprecated");
 
     public static final String PACKAGE_URL = "packageUrl";
     public static final String DEFAULT_LIBRARY = "urllib3";
@@ -530,6 +543,73 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     @Override
     public CodegenType getTag() {
         return CodegenType.CLIENT;
+    }
+
+    @Override
+    public CodegenProperty fromProperty(String name, Schema schema, boolean required,
+                                        boolean schemaIsFromAdditionalProperties) {
+        Schema property = schemaIsFromAdditionalProperties ? schema : narrowStringEnum(schema);
+        return super.fromProperty(name, property, required, schemaIsFromAdditionalProperties);
+    }
+
+    private Schema narrowStringEnum(Schema schema) {
+        if (schema == null || openAPI == null || openAPI.getSpecVersion() != SpecVersion.V30
+                || schema.getAllOf() == null || schema.getAllOf().size() < 2) {
+            return schema;
+        }
+
+        ObjectNode property = Json.mapper().valueToTree(schema);
+        if ((schema.getType() != null && !"string".equals(schema.getType()))
+                || !hasOnlySchemaFields(property, STRING_ENUM_PROPERTY_FIELDS, true)) {
+            return schema;
+        }
+
+        List<Object> values = null;
+        boolean hasStringRef = false;
+        for (Object item : schema.getAllOf()) {
+            if (!(item instanceof Schema)) {
+                return schema;
+            }
+            Schema<?> member = (Schema<?>) item;
+            if (member.get$ref() != null) {
+                if (!hasOnlySchemaFields(Json.mapper().valueToTree(member), Set.of("$ref"), false)) {
+                    return schema;
+                }
+                member = ModelUtils.getReferencedSchema(openAPI, member);
+                if (member == null || !"string".equals(member.getType())) {
+                    return schema;
+                }
+                hasStringRef = true;
+            }
+            if ((member.getType() != null && !"string".equals(member.getType()))
+                    || member.getEnum() == null || member.getEnum().isEmpty()
+                    || !hasOnlySchemaFields(Json.mapper().valueToTree(member), STRING_ENUM_MEMBER_FIELDS, false)
+                    || !member.getEnum().stream().allMatch(String.class::isInstance)) {
+                return schema;
+            }
+            values = values == null ? new ArrayList<>(member.getEnum())
+                    : EnumUtils.mergeEnumValues(values, member.getEnum(), EnumMergeOperation.INTERSECTION);
+        }
+
+        // The inline enum machinery already checks the intersection on both construction and reads.
+        // An empty intersection is unsatisfiable; do not accidentally turn it into an unchecked string.
+        if (!hasStringRef || values == null || values.isEmpty()) {
+            return schema;
+        }
+        property.remove("allOf");
+        property.put("type", "string");
+        property.set("enum", Json.mapper().valueToTree(values));
+        return Json.mapper().convertValue(property, StringSchema.class);
+    }
+
+    private static boolean hasOnlySchemaFields(ObjectNode schema, Set<String> allowed, boolean allowExtensions) {
+        for (Iterator<String> fields = schema.fieldNames(); fields.hasNext(); ) {
+            String field = fields.next();
+            if (!allowed.contains(field) && !(allowExtensions && field.startsWith("x-"))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
