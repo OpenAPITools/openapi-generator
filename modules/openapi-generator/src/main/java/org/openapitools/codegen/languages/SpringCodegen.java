@@ -311,12 +311,12 @@ public class SpringCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(SINGLE_CONTENT_TYPES,
                 "Whether to select only one produces/consumes content-type by operation.", singleContentTypes));
         cliOptions.add(CliOption.newBoolean(PRODUCES_SUCCESS_RESPONSES_ONLY,
-                "Whether produces lists only the media types of the success (2xx) responses, leaving out media"
-                        + " types that only error responses declare (e.g. application/problem+json). Spring matches"
-                        + " Accept against produces before it selects the handler, so with the default an operation"
-                        + " whose success has no content (e.g. a 204 DELETE) produces only its error media type and"
-                        + " answers 406 to a client that accepts only application/json; exception handlers still"
-                        + " negotiate error bodies on their own.", producesSuccessResponsesOnly));
+                "Whether produces (and x-accepts) lists only the media types of the success (2xx) responses,"
+                        + " leaving out media types that only error responses declare (e.g. application/problem+json)."
+                        + " A server that matches Accept against produces before it runs the operation (Spring MVC,"
+                        + " or Camel with camelRestClientRequestValidation) otherwise answers 406 to a client that"
+                        + " accepts only application/json when the success has no content (e.g. a 204 DELETE).",
+                producesSuccessResponsesOnly));
         cliOptions.add(CliOption.newBoolean(SKIP_DEFAULT_INTERFACE,
                 "Whether to skip generation of default implementations for java8 interfaces", skipDefaultInterface));
         cliOptions.add(CliOption.newBoolean(ASYNC, "use async Callable controllers", async));
@@ -1543,13 +1543,6 @@ public class SpringCodegen extends AbstractJavaCodegen
         return false;
     }
 
-    /*
-     * Add dynamic imports based on the parameters and vendor extensions of an operation.
-     * The imports are expanded by the mustache {{import}} tag available to model and api
-     * templates.
-     *
-     * #8315 Also handles removing 'size', 'page' and 'sort' query parameters if using 'x-spring-paginated'.
-     */
     /**
      * Narrows produces, and the x-accepts it is rendered from with singleContentTypes, to the media types of the
      * operation's success (2xx) responses: no produces at all when none of them has content.
@@ -1578,6 +1571,13 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
     }
 
+    /*
+     * Add dynamic imports based on the parameters and vendor extensions of an operation.
+     * The imports are expanded by the mustache {{import}} tag available to model and api
+     * templates.
+     *
+     * #8315 Also handles removing 'size', 'page' and 'sort' query parameters if using 'x-spring-paginated'.
+     */
     @Override
     public CodegenOperation fromOperation(String path, String httpMethod, Operation operation, List<Server> servers) {
 
