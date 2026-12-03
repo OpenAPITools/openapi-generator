@@ -87,6 +87,24 @@ components:
         strictKind:
           type: [string, 'null']
           enum: [public, restricted]
+        oneOfStringParent:
+          type: string
+          oneOf:
+            - type: string
+              enum: [public, restricted]
+            - type: 'null'
+        anyOfStringParent:
+          type: string
+          anyOf:
+            - type: 'null'
+            - type: string
+              enum: [public, restricted]
+        nullableTypeParent:
+          type: [string, 'null']
+          oneOf:
+            - type: string
+              enum: [public, restricted]
+            - type: 'null'
     ComposedNullableEnumUnion:
       oneOf:
         - type: string

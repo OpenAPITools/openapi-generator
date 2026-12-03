@@ -104,6 +104,25 @@ components:
           - restricted
           nullable: true
           type: string
+        oneOfStringParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+        anyOfStringParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+        nullableTypeParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+          x-enum-null-from-composition: true
     ComposedNullableEnumUnion:
       oneOf:
       - type: string

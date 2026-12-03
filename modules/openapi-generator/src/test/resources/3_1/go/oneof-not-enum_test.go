@@ -25,6 +25,13 @@ func TestStringEnumScope(t *testing.T) {
 		{"anyOf enum rejects bogus", &ComposedNullableEnum{}, `{"otherKind":"bogus"}`, false},
 		{"type union enum accepts public", &ComposedNullableEnum{}, `{"strictKind":"public"}`, true},
 		{"type union enum rejects null excluded by enum", &ComposedNullableEnum{}, `{"strictKind":null}`, false},
+		{"oneOf string parent rejects null", &ComposedNullableEnum{}, `{"oneOfStringParent":null}`, false},
+		{"oneOf string parent accepts public", &ComposedNullableEnum{}, `{"oneOfStringParent":"public"}`, true},
+		{"oneOf string parent rejects bogus", &ComposedNullableEnum{}, `{"oneOfStringParent":"bogus"}`, false},
+		{"anyOf string parent rejects null", &ComposedNullableEnum{}, `{"anyOfStringParent":null}`, false},
+		{"anyOf string parent accepts restricted", &ComposedNullableEnum{}, `{"anyOfStringParent":"restricted"}`, true},
+		{"anyOf string parent rejects bogus", &ComposedNullableEnum{}, `{"anyOfStringParent":"bogus"}`, false},
+		{"oneOf nullable type parent accepts null", &ComposedNullableEnum{}, `{"nullableTypeParent":null}`, true},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

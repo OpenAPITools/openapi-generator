@@ -2791,7 +2791,10 @@ public class ModelUtils {
      */
     public static Schema simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(OpenAPI openAPI, Schema schema, List<Schema> subSchemas) {
         boolean openapi31 = openAPI != null && SpecVersion.V31.equals(openAPI.getSpecVersion());
+        Set<String> parentTypes = getTypes(schema);
         boolean hasExplicitNullAlternative = openapi31 && subSchemas.size() == 2
+                // Sibling type constraints still apply to the composition as a whole.
+                && (parentTypes.isEmpty() || parentTypes.contains("null"))
                 && schema.getEnum() == null && schema.getConst() == null && schema.getNot() == null
                 && !hasAllOf(schema) && (schema.getOneOf() == null || schema.getAnyOf() == null)
                 && subSchemas.stream().filter(Objects::nonNull)

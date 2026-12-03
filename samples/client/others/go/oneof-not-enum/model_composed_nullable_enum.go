@@ -23,6 +23,9 @@ type ComposedNullableEnum struct {
 	Kind NullableString `json:"kind,omitempty"`
 	OtherKind NullableString `json:"otherKind,omitempty"`
 	StrictKind NullableString `json:"strictKind,omitempty"`
+	OneOfStringParent NullableString `json:"oneOfStringParent,omitempty"`
+	AnyOfStringParent NullableString `json:"anyOfStringParent,omitempty"`
+	NullableTypeParent NullableString `json:"nullableTypeParent,omitempty"`
 }
 
 func (o *ComposedNullableEnum) validateStringEnumValues(data []byte) error {
@@ -30,6 +33,9 @@ func (o *ComposedNullableEnum) validateStringEnumValues(data []byte) error {
 		Kind json.RawMessage `json:"kind,omitempty"`
 		OtherKind json.RawMessage `json:"otherKind,omitempty"`
 		StrictKind json.RawMessage `json:"strictKind,omitempty"`
+		OneOfStringParent json.RawMessage `json:"oneOfStringParent,omitempty"`
+		AnyOfStringParent json.RawMessage `json:"anyOfStringParent,omitempty"`
+		NullableTypeParent json.RawMessage `json:"nullableTypeParent,omitempty"`
 	}
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return err
@@ -62,6 +68,39 @@ func (o *ComposedNullableEnum) validateStringEnumValues(data []byte) error {
 		}
 		if value != "public" && value != "restricted" {
 			return fmt.Errorf("invalid value %q for property %s", value, "strictKind")
+		}
+	}
+	if raw := fields.OneOfStringParent; raw != nil {
+		if string(raw) == "null" {
+			return fmt.Errorf("invalid null value for property %s", "oneOfStringParent")
+		}
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+		if value != "public" && value != "restricted" {
+			return fmt.Errorf("invalid value %q for property %s", value, "oneOfStringParent")
+		}
+	}
+	if raw := fields.AnyOfStringParent; raw != nil {
+		if string(raw) == "null" {
+			return fmt.Errorf("invalid null value for property %s", "anyOfStringParent")
+		}
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+		if value != "public" && value != "restricted" {
+			return fmt.Errorf("invalid value %q for property %s", value, "anyOfStringParent")
+		}
+	}
+	if raw := fields.NullableTypeParent; raw != nil {
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+		if string(raw) != "null" && (value != "public" && value != "restricted") {
+			return fmt.Errorf("invalid value %q for property %s", value, "nullableTypeParent")
 		}
 	}
 	return nil
@@ -224,6 +263,132 @@ func (o *ComposedNullableEnum) UnsetStrictKind() {
 	o.StrictKind.Unset()
 }
 
+// GetOneOfStringParent returns the OneOfStringParent field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *ComposedNullableEnum) GetOneOfStringParent() string {
+	if o == nil || IsNil(o.OneOfStringParent.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.OneOfStringParent.Get()
+}
+
+// GetOneOfStringParentOk returns a tuple with the OneOfStringParent field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *ComposedNullableEnum) GetOneOfStringParentOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.OneOfStringParent.Get(), o.OneOfStringParent.IsSet()
+}
+
+// HasOneOfStringParent returns a boolean if a field has been set.
+func (o *ComposedNullableEnum) HasOneOfStringParent() bool {
+	if o != nil && o.OneOfStringParent.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetOneOfStringParent gets a reference to the given NullableString and assigns it to the OneOfStringParent field.
+func (o *ComposedNullableEnum) SetOneOfStringParent(v string) {
+	o.OneOfStringParent.Set(&v)
+}
+// SetOneOfStringParentNil sets the value for OneOfStringParent to be an explicit nil
+func (o *ComposedNullableEnum) SetOneOfStringParentNil() {
+	o.OneOfStringParent.Set(nil)
+}
+
+// UnsetOneOfStringParent ensures that no value is present for OneOfStringParent, not even an explicit nil
+func (o *ComposedNullableEnum) UnsetOneOfStringParent() {
+	o.OneOfStringParent.Unset()
+}
+
+// GetAnyOfStringParent returns the AnyOfStringParent field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *ComposedNullableEnum) GetAnyOfStringParent() string {
+	if o == nil || IsNil(o.AnyOfStringParent.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.AnyOfStringParent.Get()
+}
+
+// GetAnyOfStringParentOk returns a tuple with the AnyOfStringParent field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *ComposedNullableEnum) GetAnyOfStringParentOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.AnyOfStringParent.Get(), o.AnyOfStringParent.IsSet()
+}
+
+// HasAnyOfStringParent returns a boolean if a field has been set.
+func (o *ComposedNullableEnum) HasAnyOfStringParent() bool {
+	if o != nil && o.AnyOfStringParent.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetAnyOfStringParent gets a reference to the given NullableString and assigns it to the AnyOfStringParent field.
+func (o *ComposedNullableEnum) SetAnyOfStringParent(v string) {
+	o.AnyOfStringParent.Set(&v)
+}
+// SetAnyOfStringParentNil sets the value for AnyOfStringParent to be an explicit nil
+func (o *ComposedNullableEnum) SetAnyOfStringParentNil() {
+	o.AnyOfStringParent.Set(nil)
+}
+
+// UnsetAnyOfStringParent ensures that no value is present for AnyOfStringParent, not even an explicit nil
+func (o *ComposedNullableEnum) UnsetAnyOfStringParent() {
+	o.AnyOfStringParent.Unset()
+}
+
+// GetNullableTypeParent returns the NullableTypeParent field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *ComposedNullableEnum) GetNullableTypeParent() string {
+	if o == nil || IsNil(o.NullableTypeParent.Get()) {
+		var ret string
+		return ret
+	}
+	return *o.NullableTypeParent.Get()
+}
+
+// GetNullableTypeParentOk returns a tuple with the NullableTypeParent field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *ComposedNullableEnum) GetNullableTypeParentOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.NullableTypeParent.Get(), o.NullableTypeParent.IsSet()
+}
+
+// HasNullableTypeParent returns a boolean if a field has been set.
+func (o *ComposedNullableEnum) HasNullableTypeParent() bool {
+	if o != nil && o.NullableTypeParent.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetNullableTypeParent gets a reference to the given NullableString and assigns it to the NullableTypeParent field.
+func (o *ComposedNullableEnum) SetNullableTypeParent(v string) {
+	o.NullableTypeParent.Set(&v)
+}
+// SetNullableTypeParentNil sets the value for NullableTypeParent to be an explicit nil
+func (o *ComposedNullableEnum) SetNullableTypeParentNil() {
+	o.NullableTypeParent.Set(nil)
+}
+
+// UnsetNullableTypeParent ensures that no value is present for NullableTypeParent, not even an explicit nil
+func (o *ComposedNullableEnum) UnsetNullableTypeParent() {
+	o.NullableTypeParent.Unset()
+}
+
 func (o ComposedNullableEnum) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -242,6 +407,15 @@ func (o ComposedNullableEnum) ToMap() (map[string]interface{}, error) {
 	}
 	if o.StrictKind.IsSet() {
 		toSerialize["strictKind"] = o.StrictKind.Get()
+	}
+	if o.OneOfStringParent.IsSet() {
+		toSerialize["oneOfStringParent"] = o.OneOfStringParent.Get()
+	}
+	if o.AnyOfStringParent.IsSet() {
+		toSerialize["anyOfStringParent"] = o.AnyOfStringParent.Get()
+	}
+	if o.NullableTypeParent.IsSet() {
+		toSerialize["nullableTypeParent"] = o.NullableTypeParent.Get()
 	}
 	return toSerialize, nil
 }

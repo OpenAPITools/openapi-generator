@@ -7,6 +7,9 @@ Name | Type | Description | Notes
 **Kind** | Pointer to **NullableString** |  | [optional] 
 **OtherKind** | Pointer to **NullableString** |  | [optional] 
 **StrictKind** | Pointer to **NullableString** |  | [optional] 
+**OneOfStringParent** | Pointer to **NullableString** |  | [optional] 
+**AnyOfStringParent** | Pointer to **NullableString** |  | [optional] 
+**NullableTypeParent** | Pointer to **NullableString** |  | [optional] 
 
 ## Methods
 
@@ -132,6 +135,111 @@ HasStrictKind returns a boolean if a field has been set.
 `func (o *ComposedNullableEnum) UnsetStrictKind()`
 
 UnsetStrictKind ensures that no value is present for StrictKind, not even an explicit nil
+### GetOneOfStringParent
+
+`func (o *ComposedNullableEnum) GetOneOfStringParent() string`
+
+GetOneOfStringParent returns the OneOfStringParent field if non-nil, zero value otherwise.
+
+### GetOneOfStringParentOk
+
+`func (o *ComposedNullableEnum) GetOneOfStringParentOk() (*string, bool)`
+
+GetOneOfStringParentOk returns a tuple with the OneOfStringParent field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetOneOfStringParent
+
+`func (o *ComposedNullableEnum) SetOneOfStringParent(v string)`
+
+SetOneOfStringParent sets OneOfStringParent field to given value.
+
+### HasOneOfStringParent
+
+`func (o *ComposedNullableEnum) HasOneOfStringParent() bool`
+
+HasOneOfStringParent returns a boolean if a field has been set.
+
+### SetOneOfStringParentNil
+
+`func (o *ComposedNullableEnum) SetOneOfStringParentNil(b bool)`
+
+ SetOneOfStringParentNil sets the value for OneOfStringParent to be an explicit nil
+
+### UnsetOneOfStringParent
+`func (o *ComposedNullableEnum) UnsetOneOfStringParent()`
+
+UnsetOneOfStringParent ensures that no value is present for OneOfStringParent, not even an explicit nil
+### GetAnyOfStringParent
+
+`func (o *ComposedNullableEnum) GetAnyOfStringParent() string`
+
+GetAnyOfStringParent returns the AnyOfStringParent field if non-nil, zero value otherwise.
+
+### GetAnyOfStringParentOk
+
+`func (o *ComposedNullableEnum) GetAnyOfStringParentOk() (*string, bool)`
+
+GetAnyOfStringParentOk returns a tuple with the AnyOfStringParent field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetAnyOfStringParent
+
+`func (o *ComposedNullableEnum) SetAnyOfStringParent(v string)`
+
+SetAnyOfStringParent sets AnyOfStringParent field to given value.
+
+### HasAnyOfStringParent
+
+`func (o *ComposedNullableEnum) HasAnyOfStringParent() bool`
+
+HasAnyOfStringParent returns a boolean if a field has been set.
+
+### SetAnyOfStringParentNil
+
+`func (o *ComposedNullableEnum) SetAnyOfStringParentNil(b bool)`
+
+ SetAnyOfStringParentNil sets the value for AnyOfStringParent to be an explicit nil
+
+### UnsetAnyOfStringParent
+`func (o *ComposedNullableEnum) UnsetAnyOfStringParent()`
+
+UnsetAnyOfStringParent ensures that no value is present for AnyOfStringParent, not even an explicit nil
+### GetNullableTypeParent
+
+`func (o *ComposedNullableEnum) GetNullableTypeParent() string`
+
+GetNullableTypeParent returns the NullableTypeParent field if non-nil, zero value otherwise.
+
+### GetNullableTypeParentOk
+
+`func (o *ComposedNullableEnum) GetNullableTypeParentOk() (*string, bool)`
+
+GetNullableTypeParentOk returns a tuple with the NullableTypeParent field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetNullableTypeParent
+
+`func (o *ComposedNullableEnum) SetNullableTypeParent(v string)`
+
+SetNullableTypeParent sets NullableTypeParent field to given value.
+
+### HasNullableTypeParent
+
+`func (o *ComposedNullableEnum) HasNullableTypeParent() bool`
+
+HasNullableTypeParent returns a boolean if a field has been set.
+
+### SetNullableTypeParentNil
+
+`func (o *ComposedNullableEnum) SetNullableTypeParentNil(b bool)`
+
+ SetNullableTypeParentNil sets the value for NullableTypeParent to be an explicit nil
+
+### UnsetNullableTypeParent
+`func (o *ComposedNullableEnum) UnsetNullableTypeParent()`
+
+UnsetNullableTypeParent ensures that no value is present for NullableTypeParent, not even an explicit nil
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
