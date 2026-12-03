@@ -14,13 +14,26 @@
 
 export const BASE_PATH: string = "http://localhost:3000".replace(/\/+$/, "");
 
-export function encodeBasicAuth(username: string, password: string): string {
-    const bytes = new TextEncoder().encode(username + ":" + password);
-    let binary = "";
-    for (const byte of bytes) {
-        binary += String.fromCharCode(byte);
+function encodeUtf8Binary(value: string): string {
+    if (typeof TextEncoder !== "undefined") {
+        const bytes = new TextEncoder().encode(value);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]!);
+        }
+        return binary;
     }
-    return btoa(binary);
+
+    // Replace unpaired surrogates as TextEncoder does before percent-encoding.
+    const normalizedValue = value.replace(
+        /[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g,
+        chars => chars.length === 1 ? "\ufffd" : chars
+    );
+    return unescape(encodeURIComponent(normalizedValue));
+}
+
+export function encodeBasicAuth(username: string, password: string): string {
+    return btoa(encodeUtf8Binary(username + ":" + password));
 }
 
 export interface ConfigurationParameters {
