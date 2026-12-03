@@ -94,7 +94,8 @@ public record {{classname}}(
   public {{classname}} {
     {{#vars}}
     {{#vendorExtensions.x-record-initial-value}}
-    if ({{name}} == null) {
+    {{! Jackson hands an absent JsonNullable to the constructor as undefined, not null: both take the default }}
+    if ({{name}} == null{{#vendorExtensions.x-is-jackson-optional-nullable}} || !{{name}}.isPresent(){{/vendorExtensions.x-is-jackson-optional-nullable}}) {
       {{name}} = {{{.}}};
     }
     {{/vendorExtensions.x-record-initial-value}}

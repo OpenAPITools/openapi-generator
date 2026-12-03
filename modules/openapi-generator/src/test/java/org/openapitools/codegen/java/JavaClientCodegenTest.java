@@ -7307,6 +7307,8 @@ public class JavaClientCodegenTest {
                         List.of("required =", "public class Pet")},
                 new Object[]{"optional nullable property is a JsonNullable with an undefined default", "Pet.java",
                         List.of("JsonNullable<String> nickname,", "JsonNullable.<String>undefined()"), List.of()},
+                new Object[]{"optional nullable property with a default keeps it when the key is absent", "Pet.java",
+                        List.of("JsonNullable.<String>of(\"abc\")", "nick == null || !nick.isPresent()"), List.of()},
                 new Object[]{"required nullable property stays a plain type", "Person.java",
                         List.of("String middleName"), List.of("JsonNullable<String> middleName", "undefined()")},
                 new Object[]{"additionalProperties is a component fed by JsonAnySetter", "Counters.java",

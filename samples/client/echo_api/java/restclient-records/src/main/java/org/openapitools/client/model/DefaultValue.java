@@ -149,13 +149,13 @@ public record DefaultValue(
     if (arrayString == null) {
       arrayString = new ArrayList<>();
     }
-    if (arrayStringNullable == null) {
+    if (arrayStringNullable == null || !arrayStringNullable.isPresent()) {
       arrayStringNullable = JsonNullable.<List<String>>undefined();
     }
-    if (arrayStringExtensionNullable == null) {
+    if (arrayStringExtensionNullable == null || !arrayStringExtensionNullable.isPresent()) {
       arrayStringExtensionNullable = JsonNullable.<List<String>>undefined();
     }
-    if (stringNullable == null) {
+    if (stringNullable == null || !stringNullable.isPresent()) {
       stringNullable = JsonNullable.<String>undefined();
     }
   }
