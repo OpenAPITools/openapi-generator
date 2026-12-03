@@ -19,6 +19,12 @@ func TestStringEnumScope(t *testing.T) {
 		{"Known accepts KIND", &Known{}, `{"KIND":"known"}`, true},
 		{"Other rejects KIND", &Other{}, `{"KIND":"known"}`, false},
 		{"ordinary enum accepts unknown", &OrdinaryEnum{}, `{"status":"future"}`, true},
+		{"oneOf enum accepts public", &ComposedNullableEnum{}, `{"kind":"public"}`, true},
+		{"oneOf enum rejects bogus", &ComposedNullableEnum{}, `{"kind":"bogus"}`, false},
+		{"anyOf enum accepts restricted", &ComposedNullableEnum{}, `{"otherKind":"restricted"}`, true},
+		{"anyOf enum rejects bogus", &ComposedNullableEnum{}, `{"otherKind":"bogus"}`, false},
+		{"type union enum accepts public", &ComposedNullableEnum{}, `{"strictKind":"public"}`, true},
+		{"type union enum rejects null excluded by enum", &ComposedNullableEnum{}, `{"strictKind":null}`, false},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -27,6 +33,14 @@ func TestStringEnumScope(t *testing.T) {
 				t.Errorf("UnmarshalJSON error = %v, valid = %v", err, test.valid)
 			}
 		})
+	}
+	var nullable ComposedNullableEnum
+	if err := json.Unmarshal([]byte(`{"kind":null,"otherKind":null}`), &nullable); err != nil {
+		t.Fatalf("explicit null branches rejected: %v", err)
+	}
+	if !nullable.Kind.IsSet() || nullable.Kind.Get() != nil ||
+		!nullable.OtherKind.IsSet() || nullable.OtherKind.Get() != nil || nullable.StrictKind.IsSet() {
+		t.Errorf("explicit null must be set and omitted enum must be unset: %+v", nullable)
 	}
 
 	var known TaggedUnion

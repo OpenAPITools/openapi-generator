@@ -706,7 +706,9 @@ public class GoClientCodegen extends AbstractGoCodegen {
                         param.vendorExtensions.put("x-go-enum-property-name", TextNode.valueOf(param.baseName).toString());
                         if (allowed != null) {
                             param.vendorExtensions.put("x-go-allowed-string-enum-comparison", allowed);
-                            if (param.isNullable && (param.isEnumRef || ((List<?>) param.allowableValues.get("values")).contains(null))) {
+                            if (param.isNullable && (param.isEnumRef
+                                    || ((List<?>) param.allowableValues.get("values")).contains(null)
+                                    || Boolean.TRUE.equals(param.vendorExtensions.get(ModelUtils.X_ENUM_NULL_FROM_COMPOSITION)))) {
                                 param.vendorExtensions.put("x-go-allowed-string-enum-null", true);
                             }
                         }

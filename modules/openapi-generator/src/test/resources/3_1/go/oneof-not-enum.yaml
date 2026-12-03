@@ -71,6 +71,28 @@ components:
       oneOf:
         - $ref: '#/components/schemas/NullableEnum'
         - $ref: '#/components/schemas/NullableExcludedEnum'
+    ComposedNullableEnum:
+      type: object
+      properties:
+        kind:
+          oneOf:
+            - type: string
+              enum: [public, restricted]
+            - type: 'null'
+        otherKind:
+          anyOf:
+            - type: 'null'
+            - type: string
+              enum: [public, restricted]
+        strictKind:
+          type: [string, 'null']
+          enum: [public, restricted]
+    ComposedNullableEnumUnion:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            $ref: '#/components/schemas/ComposedNullableEnum'
     OptionalEnumParent:
       type: object
       properties:
