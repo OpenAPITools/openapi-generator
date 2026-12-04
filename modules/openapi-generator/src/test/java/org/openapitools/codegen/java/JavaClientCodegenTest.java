@@ -3996,6 +3996,32 @@ public class JavaClientCodegenTest {
         );
     }
 
+    @Test(description = "Regression test for issue #25944: restclient multipart XML parts must use the openApiNullable-aware XmlMapper")
+    public void testRestClientMultipartXmlPartUsesNullableAwareMapper_issue25944() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(Map.of(
+                        CodegenConstants.API_PACKAGE, "xyz.abcdef.api",
+                        CodegenConstants.WITH_XML, true,
+                        JavaClientCodegen.OPENAPI_NULLABLE, true
+                ))
+                .setInputSpec("src/test/resources/3_0/java/restclient-multipart-jsonnullable.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/ApiClient.java"),
+                "xmlMapper.registerModule(new JsonNullableModule());",
+                "if (part instanceof MappingJackson2XmlHttpMessageConverter) {",
+                "return new MappingJackson2XmlHttpMessageConverter(xmlMapper);",
+                "formConverter.setPartConverters(partConverters);"
+        );
+    }
+
     @Test
     public void testRestClientWithUseAbstractionForFiles() {
         final Path output = newTempFolder();
