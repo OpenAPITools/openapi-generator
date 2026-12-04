@@ -7185,4 +7185,31 @@ public class JavaClientCodegenTest {
         }
     }
 
+
+    @Test(description = "useRecords is read only by generators that offer it; the java generator ignores it")
+    public void useRecordsIsIgnoredByJavaClientGenerator() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("useRecords", true);
+        properties.put(APIS, false);
+        properties.put(API_DOCS, false);
+        properties.put(API_TESTS, false);
+        properties.put(MODEL_DOCS, false);
+        properties.put(MODEL_TESTS, false);
+
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(properties)
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        File petModel = new File(output, "src/main/java/org/openapitools/client/model/Pet.java");
+        String content = Files.readString(petModel.toPath());
+        assertTrue(content.contains("public class Pet"));
+        assertFalse(content.contains("record Pet"));
+    }
 }
