@@ -223,6 +223,28 @@ public class TypeScriptAngularClientCodegenTest {
     }
 
     @Test
+    public void testModelImportsWithLowercaseModelSuffix() throws IOException {
+        for (String suffix : new String[]{"Dto", "dto"}) {
+            File output = Files.createTempDirectory("angular-model-suffix").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty(TypeScriptAngularClientCodegen.MODEL_SUFFIX, suffix);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+            Path pet = output.toPath().resolve("model/pet.ts");
+            assertThat(pet).as("modelSuffix=" + suffix).exists();
+            assertThat(Files.readString(pet)).as("modelSuffix=" + suffix)
+                    .contains("export interface PetDto {")
+                    .contains("import { CategoryDto } from './category';");
+            assertThat(Files.readString(output.toPath().resolve("api/pet.service.ts"))).as("modelSuffix=" + suffix)
+                    .contains("import { PetDto } from '../model/pet';");
+        }
+    }
+
+    @Test
     public void testSchema() {
         TypeScriptAngularClientCodegen codegen = new TypeScriptAngularClientCodegen();
 
@@ -460,6 +482,22 @@ public class TypeScriptAngularClientCodegenTest {
         // THEN
         final String fileContents = Files.readString(Paths.get(output + "/api.base.service.ts"));
         assertThat(fileContents).containsOnlyOnce("basePath = '/relative/url'");
+    }
+
+    @Test
+    public void testBasePathFromAdditionalProperties() throws IOException {
+        for (String basePath : new String[]{"", "/api"}) {
+            File output = Files.createTempDirectory("angular-base-path").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/typescript-angular/issue_20760.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty("basePath", basePath);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            String baseService = Files.readString(output.toPath().resolve("api.base.service.ts"));
+            assertThat(baseService).containsOnlyOnce("protected basePath = '" + basePath + "';");
+        }
     }
 
     @Test
@@ -732,5 +770,42 @@ public class TypeScriptAngularClientCodegenTest {
         Path service = Paths.get(output + "/api/default.service.ts");
         TestUtils.assertFileContains(service, "public getPetResourceResource(options?: ApiHttpResourceOptions<string>)");
         TestUtils.assertFileNotContains(service, "public getPetResource(options?: ApiHttpResourceOptions<string>)");
+    }
+
+    @Test
+    public void testWildcardAcceptReadsTheBodyByReturnType() throws IOException {
+        // https://github.com/OpenAPITools/openapi-generator/issues/11494
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", new HashMap<>());
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        String wildcardBranch = "} else if (localVarHttpHeaderAcceptSelected === '*/*') {\n";
+        assertThat(operationBody(service, "getPet")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetNames")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetName")).contains(wildcardBranch + "                responseType_ = 'text';");
+        assertThat(operationBody(service, "getPetPhoto")).doesNotContain(wildcardBranch).contains("responseType: \"blob\"");
+        assertThat(operationBody(service, "getPetDownload")).doesNotContain(wildcardBranch);
+        assertThat(operationBody(service, "getPetJson")).doesNotContain(wildcardBranch);
+    }
+
+    @Test
+    public void testHttpResourceFactoryForWildcardAcceptFollowsTheReturnType() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, true);
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", properties);
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        assertThat(operationBody(service, "getPetResource")).contains("return httpResource<Pet>(");
+        assertThat(operationBody(service, "getPetNamesResource")).contains("return httpResource<Array<string>>(");
+        assertThat(operationBody(service, "getPetNameResource")).contains("return httpResource.text<string>(");
+        assertThat(operationBody(service, "getPetPhotoResource")).contains("return httpResource.blob<Blob>(");
+        assertThat(operationBody(service, "getPetDownloadResource")).contains("return httpResource.blob<Blob>(");
+    }
+
+    /** The implementation of the given method: from its last overload signature to the next method. */
+    private static String operationBody(String service, String method) {
+        int start = service.lastIndexOf("public " + method + "(");
+        assertThat(start).as(method).isNotNegative();
+        int end = service.indexOf("\n    public ", start + 1);
+        return end < 0 ? service.substring(start) : service.substring(start, end);
     }
 }
