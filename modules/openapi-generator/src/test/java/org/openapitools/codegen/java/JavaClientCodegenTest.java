@@ -115,6 +115,23 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testFeignJacksonBinaryBody() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(FEIGN)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                .setOutputDir(output.toString());
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path java = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(java.resolve("api/FakeApi.java")).content().contains("File body");
+        assertThat(java.resolve("ApiClient.java")).content()
+                .contains("bodyType == java.io.File.class", "java.nio.file.Files.readAllBytes",
+                        "new feign.codec.EncodeException", "super.encode(object, bodyType, template)");
+    }
+
+    @Test
     public void testFeignJacksonJsonHeader() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
