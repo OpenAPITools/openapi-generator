@@ -460,7 +460,7 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral(null)).isNull();
     }
 
-    @Test(description = "pythonic_params generators get Connexion-style argument names (id_, filter_) while python-blueplanet keeps the parent naming", enabled = false )
+    @Test(description = "pythonic_params generators get Connexion-style argument names (id_, filter_) while python-blueplanet keeps the parent naming")
     public void testPythonicParamsArgumentNamesPerGenerator() throws IOException {
         String specPath = "src/test/resources/3_0/python-flask/builtin-param-names.yaml";
 
@@ -480,7 +480,12 @@ public class AbstractPythonConnexionServerCodegenTest {
                 // used by the template for JSON content headers
                 "_json = request.headers.get('json')",
                 "_json = json.loads(_json)",
-                "async def post_thing_form(request: web.Request, filter_, type_=None) -> web.Response:");
+                // form fields are collapsed into the single body argument the way
+                // Connexion passes them, and unpacked into locals that keep the
+                // pythonic trailing-underscore names
+                "async def post_thing_form(request: web.Request, body) -> web.Response:",
+                "filter_ = _form_body.get('filter')",
+                "type_ = _form_body.get('type')");
         // generated tests send form data under the wire (original) names
         assertFileContains(
                 aiohttpTest,
