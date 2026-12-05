@@ -685,4 +685,69 @@ public class Swift6ClientCodegenTest {
         Assert.assertEquals(nestedNullableItems.getDataType(), "[[String?]]");
         Assert.assertEquals(modelRefNullableItems.getDataType(), "[NullablePet?]");
     }
+
+    @Test(description = "security schemes of an operation are turned into credentials of the API configuration")
+    public void testAuthenticationSupport() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path sources = target.resolve("Sources/OpenAPIClient");
+        TestUtils.assertFileContains(sources.resolve("Infrastructure/APIs.swift"),
+                "public var authentication: [String: APIAuthCredential]",
+                "authentication: [String: APIAuthCredential] = [:]",
+                // the URLSession library can refresh credentials when the server answers 401
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
+
+        Path api = sources.resolve("APIs/DefaultAPI.swift");
+        TestUtils.assertFileContains(api,
+                "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\"))",
+                "APIAuthScheme(name: \"keyC\", kind: .apiKeyInCookie(\"sid\"))",
+                "APIAuthScheme(name: \"basic\", kind: .basic)",
+                "APIAuthScheme(name: \"bearer\", kind: .bearer)",
+                "APIAuthScheme(name: \"oauth\", kind: .bearer)",
+                // the security array keeps its groups: schemes of one requirement are sent together,
+                // the entries of the array are alternatives
+                "let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
+                        + "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\")), ], "
+                        + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ]",
+                "APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)",
+                // credentials are applied by the builder, so they are resolved when the request is sent
+                "localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)");
+
+        // getC declares no security: its builder must not touch the credentials
+        String content = Files.readString(api);
+        int getC = content.indexOf("func getCWithRequestBuilder");
+        int getD = content.indexOf("func getD(");
+        Assert.assertTrue(getC > 0 && getD > getC);
+        Assert.assertFalse(content.substring(getC, getD).contains("APIAuthParameters"));
+    }
+
+    @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")
+    public void testAuthenticationRefreshWithAlamofire() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setLibrary("alamofire")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path infrastructure = target.resolve("Sources/OpenAPIClient/Infrastructure");
+        TestUtils.assertFileContains(infrastructure.resolve("APIs.swift"),
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
+        TestUtils.assertFileContains(infrastructure.resolve("AlamofireImplementations.swift"),
+                "final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor",
+                "request.response?.statusCode == 401",
+                "for (name, value) in builder.droppedAuthenticationHeaders",
+                "builder.hasNewAuthenticationHeaders()",
+                "let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)");
+    }
 }

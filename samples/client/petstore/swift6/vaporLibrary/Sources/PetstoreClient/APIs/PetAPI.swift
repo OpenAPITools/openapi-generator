@@ -33,6 +33,18 @@ open class PetAPI {
             
             try localVariableRequest.content.encode(body, using: apiConfiguration.contentConfiguration.requireEncoder(for: Pet.defaultContentType))
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -93,6 +105,18 @@ open class PetAPI {
             
             
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -165,6 +189,18 @@ open class PetAPI {
             }
             try localVariableRequest.query.encode(QueryParams(status: status))
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -229,6 +265,18 @@ open class PetAPI {
             }
             try localVariableRequest.query.encode(QueryParams(tags: tags))
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -289,6 +337,18 @@ open class PetAPI {
             
             
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -348,6 +408,18 @@ open class PetAPI {
             
             try localVariableRequest.content.encode(body, using: apiConfiguration.contentConfiguration.requireEncoder(for: Pet.defaultContentType))
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -418,6 +490,18 @@ open class PetAPI {
                 var status: String?
             }
             try localVariableRequest.content.encode(FormParams(name: name, status: status), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -481,6 +565,18 @@ open class PetAPI {
                 var file: Data?
             }
             try localVariableRequest.content.encode(FormParams(additionalMetadata: additionalMetadata, file: file), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -544,6 +640,18 @@ open class PetAPI {
                 var requiredFile: Data
             }
             try localVariableRequest.content.encode(FormParams(additionalMetadata: additionalMetadata, requiredFile: requiredFile), using: apiConfiguration.contentConfiguration.requireEncoder(for: FormParams.defaultContentType))
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
