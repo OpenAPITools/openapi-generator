@@ -16,7 +16,6 @@
 
 package org.openapitools.generator.gradle.plugin.tasks
 
-import io.swagger.parser.OpenAPIParser
 import io.swagger.v3.parser.core.models.ParseOptions
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -25,6 +24,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.*
 import org.gradle.api.tasks.options.Option
+import org.openapitools.codegen.config.SpecLoader
 import org.openapitools.codegen.validations.oas.OpenApiEvaluator
 import org.openapitools.codegen.validations.oas.RuleConfiguration
 import org.openapitools.generator.gradle.plugin.utils.isRemoteUri
@@ -123,7 +123,7 @@ abstract class ValidateTask : DefaultTask() {
         options.isResolve = true
 
         // Pass specLocation instead of specPath
-        val result = OpenAPIParser().readLocation(specLocation, null, options)
+        val result = SpecLoader.forInputSpec(specLocation).load(specLocation, null, options)
         val messages = result.messages.toSet()
 
         val ruleConfiguration = RuleConfiguration()

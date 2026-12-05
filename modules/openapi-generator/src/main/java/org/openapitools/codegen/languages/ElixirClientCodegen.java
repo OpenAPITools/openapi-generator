@@ -793,6 +793,8 @@ public class ElixirClientCodegen extends DefaultCodegen {
             this.nickname = o.nickname;
             this.operationIdLowerCase = o.operationIdLowerCase;
             this.operationIdCamelCase = o.operationIdCamelCase;
+            // internal (non-template) marks live in private fields — carry them explicitly
+            inheritInternalMarksFrom(o);
         }
 
         public String typespec() {

@@ -21,14 +21,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.hash.Hashing;
 import com.google.common.io.Files;
-import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.parser.OpenAPIResolver;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import lombok.Setter;
@@ -49,6 +47,8 @@ import org.openapitools.codegen.auth.AuthParser;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.config.MergedSpecBuilder;
+import org.openapitools.codegen.config.SpecLoader;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonatype.plexus.build.incremental.BuildContext;
@@ -1153,8 +1153,9 @@ public class CodeGenMojo extends AbstractMojo {
         final URL remoteUrl = inputSpecRemoteUrl();
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-        final OpenAPI spec = new OpenAPIParser()
-                .readLocation(remoteUrl == null ? inputSpec : remoteUrl.toString(), authorizationValues, parseOptions)
+        final String specLocation = remoteUrl == null ? inputSpec : remoteUrl.toString();
+        final OpenAPI spec = SpecLoader.forInputSpec(specLocation)
+                .load(specLocation, authorizationValues, parseOptions)
                 .getOpenAPI();
 
         // If the specification is not parsable, a unique string is returned so the subsequent steps are not skipped.
@@ -1250,13 +1251,28 @@ public class CodeGenMojo extends AbstractMojo {
         }
     }
 
-    private Path createCollapsedSpec() throws MojoExecutionException {
+    // Package-visible for tests: the plugin's test sources run under
+    // forbiddenapis' jdk-reflection signature, which bans setAccessible,
+    // so the tests call this method directly instead of through
+    // reflection.
+    Path createCollapsedSpec() throws MojoExecutionException {
         // Merge the OpenAPI spec file.
         final var parseOptions = new ParseOptions();
         parseOptions.setResolve(true);
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
 
-        final var openApiMerged = new OpenAPIResolver(new OpenAPIV3Parser().readLocation(inputSpec, authorizationValues, parseOptions).getOpenAPI()).resolve();
+        final var parsed = SpecLoader.forInputSpec(inputSpec)
+            .load(inputSpec, authorizationValues, parseOptions).getOpenAPI();
+        if (Oas32Extensions.isCompatShaped(parsed)) {
+            // a document read through the 3.2 compatibility loader keeps
+            // its 3.2-only members in x-oas32-* extensions on a 3.1 model,
+            // so the collapsed file would be a 3.1 document rather than
+            // the input document
+            throw new MojoExecutionException(new MessageFormat(
+                "collapsedSpec is not supported for the OpenAPI 3.2 input spec {0}: the compatibility reader holds 3.2-only members in x-oas32-* extensions on a 3.1 model, so the collapsed file would be a 3.1 document rather than the input document",
+                Locale.ROOT).format(new Object[]{inputSpec}));
+        }
+        final var openApiMerged = new OpenAPIResolver(parsed).resolve();
 
         // Switch based on JSON or YAML.
         final var extension = inputSpec.toLowerCase(Locale.ROOT).endsWith(".json") ? ".json" : ".yaml";
@@ -1268,7 +1284,7 @@ public class CodeGenMojo extends AbstractMojo {
             final var openApiString = mapper.writeValueAsString(openApiMerged);
             FileUtils.writeStringToFile(collapsedSpecPath.toFile(), openApiString, StandardCharsets.UTF_8);
         } catch (final IOException e) {
-            throw new MojoExecutionException(new MessageFormat("Failed to write collapsed spec {0}", Locale.ROOT).format(collapsedSpecPath), e);
+            throw new MojoExecutionException(new MessageFormat("Failed to write collapsed spec {0}", Locale.ROOT).format(new Object[]{collapsedSpecPath}), e);
         }
 
         // Return the path to the collapsed spec file.

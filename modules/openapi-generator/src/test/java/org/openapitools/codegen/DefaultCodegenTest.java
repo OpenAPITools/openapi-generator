@@ -2867,6 +2867,34 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void generatedOperationIdsDoNotChangeWithVerbatimWireMethodCallers() {
+        // DefaultGenerator enumerates fixed methods by their wire name
+        // ("GET"), where callers historically passed the lowercase field
+        // name ("get"): deriving the id from the lowercase form keeps the
+        // generated ids of pre-3.2 documents that declare no operationId
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(TestUtils.createOpenAPI());
+        Operation operation = new Operation().responses(new ApiResponses()
+                .addApiResponse("200", new ApiResponse().description("ok")));
+
+        CodegenOperation get = codegen.fromOperation("/pets", "GET", operation, null);
+        Assert.assertEquals(get.operationId, "petsGet");
+        Assert.assertEquals(get.httpMethod, "GET",
+                "the declared wire name is kept on the CodegenOperation");
+
+        CodegenOperation post = codegen.fromOperation("/pets", "POST", operation, null);
+        Assert.assertEquals(post.operationId, "petsPost");
+
+        CodegenOperation getById = codegen.fromOperation("/pets/{petId}", "GET", operation, null);
+        Assert.assertEquals(getById.operationId, "petsPetIdGet");
+
+        // a case-variant wire method produces the same id: case is not
+        // part of the generated name space
+        CodegenOperation lowerGet = codegen.fromOperation("/pets", "get", operation, null);
+        Assert.assertEquals(lowerGet.operationId, get.operationId);
+    }
+
+    @Test
     public void modelWithPrefixDoNotContainInheritedVars() {
         DefaultCodegen codegen = new DefaultCodegen();
         codegen.supportsInheritance = true;
