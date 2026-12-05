@@ -85,9 +85,10 @@ open class AnotherFakeAPI {
      - returns: AnyPublisher<Client, Error>
      */
     open func call123testSpecialTags(body: Client) -> AnyPublisher<Client, Error> {
-        let requestBuilder = call123testSpecialTagsWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.call123testSpecialTagsWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Client, Error> { promise in
+        return Future<Client, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {

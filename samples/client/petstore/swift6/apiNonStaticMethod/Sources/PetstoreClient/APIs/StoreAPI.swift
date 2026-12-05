@@ -85,9 +85,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func deleteOrder(orderId: String) -> AnyPublisher<Void, Error> {
-        let requestBuilder = deleteOrderWithRequestBuilder(orderId: orderId)
+        return Deferred {
+        let requestBuilder = self.deleteOrderWithRequestBuilder(orderId: orderId)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -227,9 +228,10 @@ open class StoreAPI {
      - returns: AnyPublisher<[String: Int], Error>
      */
     open func getInventory() -> AnyPublisher<[String: Int], Error> {
-        let requestBuilder = getInventoryWithRequestBuilder()
+        return Deferred {
+        let requestBuilder = self.getInventoryWithRequestBuilder()
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[String: Int], Error> { promise in
+        return Future<[String: Int], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -370,9 +372,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Order, Error>
      */
     open func getOrderById(orderId: Int64) -> AnyPublisher<Order, Error> {
-        let requestBuilder = getOrderByIdWithRequestBuilder(orderId: orderId)
+        return Deferred {
+        let requestBuilder = self.getOrderByIdWithRequestBuilder(orderId: orderId)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Order, Error> { promise in
+        return Future<Order, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -516,9 +519,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Order, Error>
      */
     open func placeOrder(body: Order) -> AnyPublisher<Order, Error> {
-        let requestBuilder = placeOrderWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.placeOrderWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Order, Error> { promise in
+        return Future<Order, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {

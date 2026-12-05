@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Multipart JsonNullable reproducer
+  version: 1.0.0
+paths:
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, metadata]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                metadata:
+                  $ref: '#/components/schemas/Metadata'
+            encoding:
+              metadata:
+                contentType: application/json
+      responses:
+        '204':
+          description: Uploaded
+components:
+  schemas:
+    Metadata:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
