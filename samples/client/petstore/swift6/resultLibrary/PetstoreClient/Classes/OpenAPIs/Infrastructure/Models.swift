@@ -90,6 +90,7 @@ internal enum DownloadException: Error, Sendable {
     case requestMissing
     case requestMissingPath
     case requestMissingURL
+    case invalidFilePath
 }
 
 internal enum RequestBuilderError: Error, Sendable {

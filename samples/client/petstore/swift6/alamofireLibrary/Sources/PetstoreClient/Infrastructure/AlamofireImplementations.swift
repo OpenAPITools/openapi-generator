@@ -249,8 +249,6 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
         let items = contentDisposition.components(separatedBy: ";")
 
-        var filename: String?
-
         for contentItem in items {
 
             let filenameKey = "filename="
@@ -258,14 +256,19 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
                 continue
             }
 
-            filename = contentItem
-            return filename?
+            let filename = contentItem
                 .replacingCharacters(in: range, with: "")
                 .replacingOccurrences(of: "\"", with: "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
+                return nil
+            }
+            return lastPathComponent
         }
 
-        return filename
+        return nil
 
     }
 
@@ -374,7 +377,10 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                         requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                     }
 
-                    let filePath = cachesDirectory.appendingPathComponent(requestPath)
+                    let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
+                    guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                        throw DownloadException.invalidFilePath
+                    }
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
