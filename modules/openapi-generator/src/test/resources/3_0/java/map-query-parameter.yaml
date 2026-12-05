@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Map query parameter
+  version: '1.0'
+paths:
+  /search:
+    get:
+      operationId: search
+      parameters:
+        - name: q
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/QueryOptions'
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    QueryOptions:
+      type: object
+      properties:
+        meta:
+          type: object
+          additionalProperties:
+            type: string
+        records:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+    QueryRecord:
+      type: object
+      properties:
+        label:
+          type: string

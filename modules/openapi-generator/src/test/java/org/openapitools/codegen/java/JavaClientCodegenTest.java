@@ -2700,6 +2700,36 @@ public class JavaClientCodegenTest {
                 .containsWithName("NotNull");
     }
 
+    @DataProvider
+    public static Object[] urlQueryLibraries() {
+        return new Object[]{NATIVE, RESTCLIENT, RESTTEMPLATE, WEBCLIENT, APACHE, FEIGN};
+    }
+
+    @Test(dataProvider = "urlQueryLibraries")
+    public void mapValuesInUrlQueryString(String library) {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library)
+                .setInputSpec("src/test/resources/3_0/java/map-query-parameter.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"))
+                .addAdditionalProperty(SUPPORT_URL_QUERY, true);
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        JavaFileAssert.assertThat(output.resolve("src/main/java/org/openapitools/client/model/QueryOptions.java"))
+                .fileContains(
+                        "String toUrlQueryString(String prefix)",
+                        "getRecords().get(_key).toUrlQueryString(")
+                .fileDoesNotContain("getMeta().get(_key),")
+                .fileDoesNotContain("\"%s%d%s\", containerPrefix, _key, containerSuffix")
+                .fileContainsPattern(
+                        "\"%smeta%s%s=%s\", prefix, suffix,\\s*"
+                                + "\"\"\\.equals\\(suffix\\) \\? \"\" : String\\.format\\(java\\.util\\.Locale\\.ROOT, "
+                                + "\"%s%s%s\", containerPrefix, _key, containerSuffix\\),\\s*"
+                                + "(?:ApiClient\\.urlEncode|URLEncoder\\.encode)\\(");
+    }
+
     @Test
     public void containerItemHelpersUseConfiguredInstantiationTypes() {
         final Path output = newTempFolder();
