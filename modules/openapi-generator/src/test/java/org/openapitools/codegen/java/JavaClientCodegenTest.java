@@ -24,7 +24,9 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.stmt.ForEachStmt;
+import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
@@ -6539,7 +6541,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider
     Iterator<Library> urlQueryLibraries() {
-        return List.of(Library.NATIVE, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
+        return List.of(Library.NATIVE, Library.OKHTTP, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
                 Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
     }
 
@@ -6555,19 +6557,49 @@ public class JavaClientCodegenTest {
                 .setGlobalProperties(Map.of(MODELS, "", MODEL_TESTS, "false", MODEL_DOCS, "false"));
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
 
-        Path model = output.resolve("src/main/java/org/openapitools/client/model/QueryFilter.java");
-        List<String> indexedCollections = StaticJavaParser.parse(model)
-                .getType(0).getMethodsByName("toUrlQueryString").stream()
-                .filter(method -> method.getParameters().size() == 1)
-                .flatMap(method -> method.findAll(ForEachStmt.class).stream())
-                .filter(loop -> loop.getBody().asBlockStmt().getStatements().stream()
-                        .anyMatch(statement -> statement.toString().equals("i++;")))
-                .map(loop -> loop.getIterable().toString())
-                .collect(Collectors.toList());
+        Path modelDir = output.resolve("src/main/java/org/openapitools/client/model");
+        // the uniqueItems loops (they iterate with `_item`) must advance the index inside the loop body
+        // and write that same index into the emitted key
+        List<String> brokenLoops = new ArrayList<>();
+        List<String> indexedCollections = new ArrayList<>();
+        // the oneOf/anyOf model templates of native and okhttp carry their own copy of the block;
+        // okhttp renders toUrlQueryString only on composed models, not on plain ones
+        List<String> models = new ArrayList<>();
+        if (library != Library.OKHTTP) {
+            models.add("QueryFilter");
+        }
+        if (library == Library.NATIVE || library == Library.OKHTTP) {
+            models.addAll(List.of("OneOfStrings", "OneOfModels", "AnyOfStrings", "AnyOfModels"));
+        }
+        for (String model : models) {
+            int loops = 0;
+            for (MethodDeclaration method : StaticJavaParser.parse(modelDir.resolve(model + ".java"))
+                    .getType(0).getMethodsByName("toUrlQueryString")) {
+                if (method.getParameters().size() != 1) {
+                    continue;
+                }
+                for (ForEachStmt loop : method.findAll(ForEachStmt.class)) {
+                    if (!loop.getVariable().getVariable(0).getNameAsString().equals("_item")) {
+                        continue;
+                    }
+                    loops++;
+                    List<Statement> body = loop.getBody().asBlockStmt().getStatements();
+                    boolean advances = body.stream().anyMatch(statement -> statement.toString().equals("i++;"));
+                    boolean keyUsesIndex = loop.getBody().toString().contains("containerPrefix, i, containerSuffix");
+                    if (advances && keyUsesIndex) {
+                        indexedCollections.add(model + ":" + loop.getIterable());
+                    } else {
+                        brokenLoops.add(model + ":" + loop.getIterable());
+                    }
+                }
+            }
+            assertThat(loops).as("%s %s uniqueItems loops", library.value, model).isPositive();
+        }
 
-        assertThat(indexedCollections)
-                .as("%s deepObject indexes advance on each iteration", library.value)
-                .containsExactlyInAnyOrder("getTags()", "getItems()");
+        assertThat(brokenLoops)
+                .as("%s uniqueItems loops that do not advance and use the index `i` in the loop body", library.value)
+                .isEmpty();
+        assertThat(indexedCollections).hasSize(library == Library.OKHTTP ? 4 : library == Library.NATIVE ? 6 : 2);
     }
 
     /**
