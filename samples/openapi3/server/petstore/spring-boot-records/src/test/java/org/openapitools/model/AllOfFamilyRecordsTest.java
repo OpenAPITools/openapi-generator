@@ -65,12 +65,15 @@ class AllOfFamilyRecordsTest {
     }
 
     @Test
-    void validationReachesTheInheritedPropertiesThroughTheParentType() throws Exception {
-        Vehicle missingType = objectMapper.readValue("{\"type\":\"car\"}", Vehicle.class);
+    void theJacksonManagedDiscriminatorIsNotRequiredByBeanValidation() throws Exception {
+        Vehicle fromJson = objectMapper.readValue("{\"type\":\"car\"}", Vehicle.class);
+        Vehicle withoutType = Car.builder().build();
 
-        assertThat(validator.validate(missingType)).isEmpty();
-        assertThat(validator.validate(Car.builder().build()))
-                .extracting(v -> v.getPropertyPath().toString()).containsExactly("type");
+        assertThat(validator.validate(fromJson)).isEmpty();
+        assertThat(withoutType.type()).isNull();
+        assertThat(validator.validate(withoutType)).isEmpty();
+        assertThatThrownBy(() -> objectMapper.readValue("{}", Vehicle.class))
+                .isInstanceOf(InvalidTypeIdException.class);
     }
 
     @Test
