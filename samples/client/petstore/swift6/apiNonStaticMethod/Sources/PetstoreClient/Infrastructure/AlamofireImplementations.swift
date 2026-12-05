@@ -287,6 +287,13 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireRequestBuilder<T>, @unchecked Sendable {
 
     override fileprivate var supportsResponseType: Bool {
@@ -314,7 +321,8 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                 switch stringResponse.result {
                 case let .success(value):
                     if let httpResponse = stringResponse.response {
-                        completion(.success(Response(response: httpResponse, body: value as! T, bodyData: stringResponse.data)))
+                        let body = decodedJSONString(from: Data(value.utf8), response: httpResponse, codableHelper: self.apiConfiguration.codableHelper) ?? value
+                        completion(.success(Response(response: httpResponse, body: body as! T, bodyData: stringResponse.data)))
                     } else {
                         completion(.failure(ErrorResponse.error(-2, stringResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
                     }
