@@ -25,6 +25,9 @@ import {{rootJavaEEPackage}}.validation.Valid;
 {{#microprofileRegisterExceptionMapper}}
 import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 {{/microprofileRegisterExceptionMapper}}
+{{#microprofileRegisterClientHeaders}}
+import org.eclipse.microprofile.rest.client.annotation.RegisterClientHeaders;
+{{/microprofileRegisterClientHeaders}}
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 
@@ -45,6 +48,9 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 {{#microprofileRegisterExceptionMapper}}
 @RegisterProvider(ApiExceptionMapper.class)
 {{/microprofileRegisterExceptionMapper}}
+{{#microprofileRegisterClientHeaders}}
+@RegisterClientHeaders
+{{/microprofileRegisterClientHeaders}}
 @Path("{{#useAnnotatedBasePath}}{{contextPath}}{{/useAnnotatedBasePath}}{{commonPath}}")
 public interface {{classname}}  {
 {{#operations}}
