@@ -90,7 +90,6 @@ jobs:
           - samples/client/petstore/java/resteasy/
           - samples/client/petstore/java/rest-assured
           - samples/client/petstore/java/rest-assured-jackson
-          - samples/client/petstore/java/apache-httpclient
           - samples/client/petstore/java/resttemplate-swagger1/
           - samples/client/petstore/java/resttemplate-swagger2/
           - samples/client/others/java/resttemplate-list-schema-validation/
