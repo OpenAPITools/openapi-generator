@@ -11770,7 +11770,8 @@ public class SpringCodegenTest {
         // implementing class (HV000131), so only the records cascade
         for (String spring : List.of("false", "true")) {
             Map<String, File> files = generateRecords(RECORDS_SPEC,
-                    Map.of(USE_SPRING_BOOT4, spring, USE_SEALED, "true", GENERATE_BUILDERS, "true"));
+                    Map.of(USE_SPRING_BOOT4, spring, USE_SEALED, "true", GENERATE_BUILDERS, "true",
+                            DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, "true"));
 
             assertSource(files, "Vehicle.java")
                     .contains("Owner owner();", "List<Owner> previousOwners();", "OffsetDateTime registeredAt();",

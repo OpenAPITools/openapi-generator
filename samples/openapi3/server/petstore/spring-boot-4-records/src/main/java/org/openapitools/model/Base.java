@@ -31,16 +31,7 @@ import org.springframework.lang.Nullable;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public interface Base {
 
-  public Base kind(String kind) {
-    this.kind = kind;
-    return this;
-  }
-
-  /**
-   * Get kind
-   * @return kind
-   */
-  @NotNull
+  
   @Schema(name = "kind", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("kind")
   String kind();

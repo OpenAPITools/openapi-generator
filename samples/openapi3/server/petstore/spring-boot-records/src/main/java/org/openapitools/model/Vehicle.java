@@ -44,7 +44,7 @@ public sealed interface Vehicle permits Bike, Car {
    */
   public enum FuelEnum {
     PETROL("petrol"),
-
+    
     DIESEL("diesel");
 
     private final String value;
@@ -74,7 +74,7 @@ public sealed interface Vehicle permits Bike, Car {
     }
   }
 
-
+  
   @Schema(name = "type", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("type")
   String type();
@@ -84,23 +84,23 @@ public sealed interface Vehicle permits Bike, Car {
   @JsonProperty("wheels")
   @Nullable Integer wheels();
 
-
+  
   @Schema(name = "fuel", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("fuel")
   FuelEnum fuel();
 
-
+  
   @Schema(name = "owner", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("owner")
   @Nullable Owner owner();
 
-
+  
   @Schema(name = "previousOwners", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("previousOwners")
   List<Owner> previousOwners();
 
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-
+  
   @Schema(name = "registeredAt", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("registeredAt")
   @Nullable OffsetDateTime registeredAt();
