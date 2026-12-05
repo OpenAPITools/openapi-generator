@@ -395,6 +395,13 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 internal class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
     override fileprivate var supportsResponseType: Bool {
         return true
@@ -404,7 +411,7 @@ internal class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSe
 
         switch T.self {
         case is String.Type:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let body = data.flatMap { decodedJSONString(from: $0, response: httpResponse, codableHelper: apiConfiguration.codableHelper) ?? String(data: $0, encoding: .utf8) } ?? ""
             apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(body as! T))
             completion(.success(Response<T>(response: httpResponse, body: body as! T, bodyData: data)))
 
@@ -647,7 +654,7 @@ private class FormDataEncoding: ParameterEncoding {
 
         let mimetype = contentTypeForFormPart(fileURL) ?? mimeType(for: fileURL)
 
-        let fileName = fileURL.lastPathComponent
+        let fileName = escapedMultipartHeaderValue(fileURL.lastPathComponent)
 
         // If we already added something then we need an additional newline.
         if body.count > 0 {
@@ -658,7 +665,7 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(fileName)\"\r\n")
         body.append("Content-Type: \(mimetype)\r\n")
 
         // Separate headers and body.
@@ -688,9 +695,9 @@ private class FormDataEncoding: ParameterEncoding {
 
         // Value headers.
         if let fileName {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(escapedMultipartHeaderValue(fileName))\"\r\n")
         } else {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"\r\n")
         }
         if let mimeType {
             body.append("Content-Type: \(mimeType)\r\n")
@@ -728,6 +735,14 @@ private class FormDataEncoding: ParameterEncoding {
         return "application/octet-stream"
     }
 
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
 }
 
 private class FormURLEncoding: ParameterEncoding {
