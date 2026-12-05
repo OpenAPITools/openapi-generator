@@ -195,6 +195,40 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testBasicAuthUsesUtf8Base64Encoding() throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("node", "-e", "if (typeof btoa === 'undefined' || typeof TextEncoder === 'undefined') process.exit(1)").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+        }
+        File output = Files.createTempDirectory("typescript-fetch-basic-auth-runtime").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileContains(output.toPath().resolve("apis/FakeApi.ts"),
+                    "headerParameters[\"Authorization\"] = \"Basic \" + runtime.encodeBasicAuth(this.configuration.username || \"\", this.configuration.password || \"\");");
+            Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
+                    "--lib", "ES2018,DOM", "--strict", "--noUncheckedIndexedAccess", "--outDir", "compiled", "runtime.ts")
+                    .directory(output).redirectErrorStream(true).start();
+            String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(compile.waitFor(), 0, compileOutput);
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_0/typescript-fetch/basic-auth-runtime.cjs")
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .redirectErrorStream(true).start();
+            String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(test.waitFor(), 0, testOutput);
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
     public void testJsonContentHeadersWithoutRuntimeChecks() throws IOException {
         File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();
         output.deleteOnExit();

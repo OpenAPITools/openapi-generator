@@ -153,14 +153,6 @@ public class ApiClient extends JavaTimeFormatter {
     } else {
       authentications.put("petstore_auth", new OAuth(basePath, ""));
     }
-    if (authMap != null) {
-      auth = authMap.get("api_key");
-    }
-    if (auth instanceof ApiKeyAuth) {
-      authentications.put("api_key", auth);
-    } else {
-      authentications.put("api_key", new ApiKeyAuth("header", "api_key"));
-    }
     // Prevent the authentications from being modified.
     authentications = Collections.unmodifiableMap(authentications);
 
