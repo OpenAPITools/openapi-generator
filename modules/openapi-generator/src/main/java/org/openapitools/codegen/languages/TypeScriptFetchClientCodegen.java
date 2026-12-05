@@ -1357,7 +1357,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entry.returnSimpleType = variant.returnSimpleType;
                     entry.isArray = variant.isArray;
                     entry.isMap = variant.isMap;
-                    entry.uniqueItems = variant.uniqueItems;
+                    entry.returnTypeIsSet = isSetReturnType(variant.returnType);
                     entry.produces = variant.produces;
                 });
     }
@@ -1401,8 +1401,18 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<Map<String, String>> consumes, produces;
 
         // response axis
-        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, uniqueItems;
+        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
         public String returnType, returnBaseType;
+    }
+
+    /**
+     * Whether a resolved return type is a TypeScript {@code Set}, so the response has to be wrapped into one.
+     * Read from the return type rather than from {@code uniqueItems}: the latter stays set when
+     * {@code --type-mappings set=Array} turns the return type into an Array, and is also set when only an
+     * error response (not the one the method returns) declares unique items.
+     */
+    static boolean isSetReturnType(String returnType) {
+        return returnType != null && returnType.startsWith("Set<");
     }
 
     /**
@@ -2014,6 +2024,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
          * which only holds the surviving variant's parameters.
          */
         public List<CodegenParameter> contentTypeMergedEnumParams;
+        /** The method returns a {@code Set}: the response body has to be wrapped into one. */
+        public boolean returnTypeIsSet;
 
         public ExtendedCodegenOperation(CodegenOperation o) {
             super();
@@ -2039,6 +2051,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.path = o.path;
             this.operationId = o.operationId;
             this.returnType = o.returnType;
+            this.returnTypeIsSet = isSetReturnType(o.returnType);
             this.returnFormat = o.returnFormat;
             this.httpMethod = o.httpMethod;
             this.returnBaseType = o.returnBaseType;

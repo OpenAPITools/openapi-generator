@@ -12,12 +12,12 @@
             return new runtime.JSONApiResponse<any>(response) as any;
 {{/isMap}}
 {{#isArray}}
-{{#uniqueItems}}
+{{#returnTypeIsSet}}
             return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;
-{{/uniqueItems}}
-{{^uniqueItems}}
+{{/returnTypeIsSet}}
+{{^returnTypeIsSet}}
             return new runtime.JSONApiResponse<any>(response) as any;
-{{/uniqueItems}}
+{{/returnTypeIsSet}}
 {{/isArray}}
 {{#returnSimpleType}}
             if (this.isJsonMime(responseContentType)) {
@@ -29,7 +29,7 @@
 {{/returnTypeIsPrimitive}}
 {{^returnTypeIsPrimitive}}
 {{#isArray}}
-            return new runtime.JSONApiResponse(response{{^withoutRuntimeChecks}}, (jsonValue) => {{#uniqueItems}}new Set({{/uniqueItems}}jsonValue.map({{returnBaseType}}FromJSON){{#uniqueItems}}){{/uniqueItems}}{{/withoutRuntimeChecks}}{{#withoutRuntimeChecks}}{{#uniqueItems}}, (jsonValue) => new Set(jsonValue){{/uniqueItems}}{{/withoutRuntimeChecks}}) as any;
+            return new runtime.JSONApiResponse(response{{^withoutRuntimeChecks}}, (jsonValue) => {{#returnTypeIsSet}}new Set({{/returnTypeIsSet}}jsonValue.map({{returnBaseType}}FromJSON){{#returnTypeIsSet}}){{/returnTypeIsSet}}{{/withoutRuntimeChecks}}{{#withoutRuntimeChecks}}{{#returnTypeIsSet}}, (jsonValue) => new Set(jsonValue){{/returnTypeIsSet}}{{/withoutRuntimeChecks}}) as any;
 {{/isArray}}
 {{^isArray}}
 {{#isMap}}

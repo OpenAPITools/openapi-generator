@@ -7,6 +7,7 @@ info:
     `/unique-primitive-response-body` is the spec from the issue, response $ref included.
     `/unique-response-variants` declares different schemas per content-type, so that with the
     global property splitOperationsByContentType=true it goes through the merged content-type variants.
+    `/unique-error-response` returns a plain array: only its error response has unique items.
 paths:
   /unique-primitive-response-body:
     get:
@@ -37,6 +38,24 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/UniqueItemArray'
+  /unique-error-response:
+    get:
+      operationId: uniqueErrorResponse
+      responses:
+        '200':
+          description: A plain array, without uniqueItems
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '400':
+          description: Only the error response is a uniqueItems array
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UniqueStringArray'
 components:
   schemas:
     UniqueStringArray:
