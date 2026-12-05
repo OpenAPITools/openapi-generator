@@ -1977,30 +1977,30 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     private String getIntegerBeanValidation(Schema<?> items) {
         if (items.getMinimum() != null && items.getMaximum() != null) {
-            return String.format(Locale.ROOT, "@Min(%s) @Max(%s)", items.getMinimum(), items.getMaximum());
+            return String.format(Locale.ROOT, "@Min(%s) @Max(%s)", items.getMinimum().toPlainString(), items.getMaximum().toPlainString());
         }
 
         if (items.getMinimum() != null) {
-            return String.format(Locale.ROOT, "@Min(%s)", items.getMinimum());
+            return String.format(Locale.ROOT, "@Min(%s)", items.getMinimum().toPlainString());
         }
 
         if (items.getMaximum() != null) {
-            return String.format(Locale.ROOT, "@Max(%s)", items.getMaximum());
+            return String.format(Locale.ROOT, "@Max(%s)", items.getMaximum().toPlainString());
         }
         return "";
     }
 
     private String getLongBeanValidation(Schema<?> items) {
         if (items.getMinimum() != null && items.getMaximum() != null) {
-            return String.format(Locale.ROOT, "@Min(%sL) @Max(%sL)", items.getMinimum(), items.getMaximum());
+            return String.format(Locale.ROOT, "@Min(%sL) @Max(%sL)", items.getMinimum().toPlainString(), items.getMaximum().toPlainString());
         }
 
         if (items.getMinimum() != null) {
-            return String.format(Locale.ROOT, "@Min(%sL)", items.getMinimum());
+            return String.format(Locale.ROOT, "@Min(%sL)", items.getMinimum().toPlainString());
         }
 
         if (items.getMaximum() != null) {
-            return String.format(Locale.ROOT, "@Max(%sL)", items.getMaximum());
+            return String.format(Locale.ROOT, "@Max(%sL)", items.getMaximum().toPlainString());
         }
         return "";
     }
@@ -2008,21 +2008,21 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     private String getNumberBeanValidation(Schema<?> items) {
         if (items.getMinimum() != null && items.getMaximum() != null) {
             return String.format(Locale.ROOT, "@DecimalMin(value = \"%s\", inclusive = %s) @DecimalMax(value = \"%s\", inclusive = %s)",
-                    items.getMinimum(),
+                    items.getMinimum().toPlainString(),
                     !Optional.ofNullable(items.getExclusiveMinimum()).orElse(Boolean.FALSE),
-                    items.getMaximum(),
+                    items.getMaximum().toPlainString(),
                     !Optional.ofNullable(items.getExclusiveMaximum()).orElse(Boolean.FALSE));
         }
 
         if (items.getMinimum() != null) {
             return String.format(Locale.ROOT, "@DecimalMin( value = \"%s\", inclusive = %s)",
-                    items.getMinimum(),
+                    items.getMinimum().toPlainString(),
                     !Optional.ofNullable(items.getExclusiveMinimum()).orElse(Boolean.FALSE));
         }
 
         if (items.getMaximum() != null) {
             return String.format(Locale.ROOT, "@DecimalMax( value = \"%s\", inclusive = %s)",
-                    items.getMaximum(),
+                    items.getMaximum().toPlainString(),
                     !Optional.ofNullable(items.getExclusiveMaximum()).orElse(Boolean.FALSE));
         }
 
