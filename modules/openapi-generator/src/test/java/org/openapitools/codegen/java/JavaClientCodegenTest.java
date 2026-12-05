@@ -2700,9 +2700,14 @@ public class JavaClientCodegenTest {
                 .containsWithName("NotNull");
     }
 
+    private static final String MAP_VALUE_KEY_PATTERN = "\"%s(?:meta|one_of_0|any_of_0)%s%s=%s\", prefix, suffix,\\s*"
+            + "\"\"\\.equals\\(suffix\\) \\? \"\" : String\\.format\\(java\\.util\\.Locale\\.ROOT, "
+            + "\"%s%s%s\", containerPrefix, _key, containerSuffix\\),\\s*"
+            + "(?:ApiClient\\.urlEncode|URLEncoder\\.encode)\\(";
+
     @DataProvider
     public static Object[] urlQueryLibraries() {
-        return new Object[]{NATIVE, RESTCLIENT, RESTTEMPLATE, WEBCLIENT, APACHE, FEIGN};
+        return new Object[]{NATIVE, OKHTTP, RESTCLIENT, RESTTEMPLATE, WEBCLIENT, APACHE, FEIGN};
     }
 
     @Test(dataProvider = "urlQueryLibraries")
@@ -2717,17 +2722,36 @@ public class JavaClientCodegenTest {
 
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
 
-        JavaFileAssert.assertThat(output.resolve("src/main/java/org/openapitools/client/model/QueryOptions.java"))
-                .fileContains(
-                        "String toUrlQueryString(String prefix)",
-                        "getRecords().get(_key).toUrlQueryString(")
-                .fileDoesNotContain("getMeta().get(_key),")
-                .fileDoesNotContain("\"%s%d%s\", containerPrefix, _key, containerSuffix")
-                .fileContainsPattern(
-                        "\"%smeta%s%s=%s\", prefix, suffix,\\s*"
-                                + "\"\"\\.equals\\(suffix\\) \\? \"\" : String\\.format\\(java\\.util\\.Locale\\.ROOT, "
-                                + "\"%s%s%s\", containerPrefix, _key, containerSuffix\\),\\s*"
-                                + "(?:ApiClient\\.urlEncode|URLEncoder\\.encode)\\(");
+        final String modelDir = "src/main/java/org/openapitools/client/model/";
+        if (!OKHTTP.equals(library)) {
+            // okhttp renders toUrlQueryString on composed models only
+            JavaFileAssert.assertThat(output.resolve(modelDir + "QueryOptions.java"))
+                    .fileContains(
+                            "String toUrlQueryString(String prefix)",
+                            "getRecords().get(_key).toUrlQueryString(")
+                    .fileDoesNotContain("getMeta().get(_key),")
+                    .fileDoesNotContain("\"%s%d%s\", containerPrefix, _key, containerSuffix")
+                    .fileContainsPattern(MAP_VALUE_KEY_PATTERN);
+        }
+
+        // the oneOf/anyOf templates of native and okhttp carry their own copy of the map branches
+        // (native's oneOf copy already formats correctly, so it is not asserted)
+        final List<String> composed = new ArrayList<>();
+        if (OKHTTP.equals(library)) {
+            composed.addAll(List.of("OneOfMapStrings", "OneOfMapRecords"));
+        }
+        if (OKHTTP.equals(library) || NATIVE.equals(library)) {
+            composed.addAll(List.of("AnyOfMapStrings", "AnyOfMapRecords"));
+        }
+        for (String model : composed) {
+            JavaFileAssert fileAssert = JavaFileAssert.assertThat(output.resolve(modelDir + model + ".java"))
+                    .fileContains("String toUrlQueryString(String prefix)")
+                    .fileDoesNotContain("\"%s%d%s\", containerPrefix, _key, containerSuffix");
+            if (model.endsWith("Strings")) {
+                fileAssert.fileDoesNotContain("getActualInstance().get(_key), ApiClient.urlEncode")
+                        .fileContainsPattern(MAP_VALUE_KEY_PATTERN);
+            }
+        }
     }
 
     @Test

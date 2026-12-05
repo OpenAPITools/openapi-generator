@@ -34,3 +34,38 @@ components:
       properties:
         label:
           type: string
+    OneOfMapStrings:
+      oneOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+    OneOfMapRecords:
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
+    AnyOfMapStrings:
+      # the native anyOf template reads composedSchemas.oneOf, so the variants are listed under both
+      oneOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+      anyOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+    AnyOfMapRecords:
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
+      anyOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
