@@ -32,7 +32,7 @@ import jakarta.json.bind.annotation.JsonbTransient;
 import jakarta.json.bind.annotation.JsonbTypeInfo;
 import jakarta.json.bind.annotation.JsonbCreator;
 
-@JsonbTypeInfo(key = "className")
+
 public class Cat extends Animal {
   
   @JsonbProperty("declawed")

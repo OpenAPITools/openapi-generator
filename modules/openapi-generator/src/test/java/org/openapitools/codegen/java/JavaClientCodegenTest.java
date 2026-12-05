@@ -2345,6 +2345,32 @@ public class JavaClientCodegenTest {
                 .containsWithNameAndAttributes("JsonbProperty", ImmutableMap.of("value", "\"c\""));
     }
 
+    @Test(description = "JSON-B allows a type key once per hierarchy, so only the model that declares the "
+            + "discriminator gets @JsonbTypeInfo, listing every descendant")
+    public void testMicroprofileJsonbTypeInfoOnlyOnDiscriminatorOwner_issue25865() {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_25865.yaml",
+                JavaClientCodegen.MICROPROFILE,
+                Map.of(JavaClientCodegen.MICROPROFILE_REST_CLIENT_VERSION, "3.0",
+                        CodegenConstants.SERIALIZATION_LIBRARY, JavaClientCodegen.SERIALIZATION_LIBRARY_JSONB));
+
+        JavaFileAssert.assertThat(files.get("Pet.java"))
+                .fileContains(
+                        "@JsonbTypeInfo(key = \"petType\", value = {",
+                        "@JsonbSubtype(alias = \"Cat\", type = Cat.class)",
+                        "@JsonbSubtype(alias = \"Reptile\", type = Reptile.class)",
+                        "@JsonbSubtype(alias = \"Lizard\", type = Lizard.class)",
+                        "@JsonbSubtype(alias = \"Snake\", type = Snake.class)")
+                .assertTypeAnnotations()
+                .containsWithName("JsonbTypeInfo");
+
+        // Cat is a direct subtype; Reptile is a subtype with subtypes of its own; Lizard and Snake are grandchildren
+        for (String subtype : List.of("Cat.java", "Reptile.java", "Lizard.java", "Snake.java")) {
+            JavaFileAssert.assertThat(files.get(subtype))
+                    .assertTypeAnnotations()
+                    .doesNotContainWithName("JsonbTypeInfo");
+        }
+    }
+
     @Test
     public void testMicroprofileGenerateCorrectJacksonGenerator_issue18336() throws Exception {
         Map<String, Object> properties = new HashMap<>();
