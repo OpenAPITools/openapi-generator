@@ -65,4 +65,9 @@ class UserAPITests: XCTestCase {
         XCTAssert(!urlContainsSpace, "Expected URL to be escaped, but it was not.")
     }
 
+    func testPathParamSlashesAreEscaped() throws {
+        let requestBuilder = UserAPI.getUserByNameWithRequestBuilder(username: "../a/b:c")
+        let path = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedPath)
+        XCTAssertTrue(path.hasSuffix("/user/..%2Fa%2Fb%3Ac"), path)
+    }
 }
