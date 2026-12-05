@@ -1,1 +1,56 @@
-{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{^vendorExtensions.x-sse}}{{#reactive}}{{#useResponseEntity}}{{#vendorExtensions.x-reactive-return-except-list-of-string}}Mono<ResponseEntity<{{{returnContainer}}}<{{>returnTypes}}>>>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{^vendorExtensions.x-reactive-return-except-list-of-string}}Mono<ResponseEntity<{{#isArray}}Flux<{{/isArray}}{{>returnTypes}}{{#isArray}}>{{/isArray}}>>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{/useResponseEntity}}{{^useResponseEntity}}{{#vendorExtensions.x-reactive-return-except-list-of-string}}Mono<{{{returnContainer}}}<{{>returnTypes}}>>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{^vendorExtensions.x-reactive-return-except-list-of-string}}{{#isArray}}Flux{{/isArray}}{{^isArray}}Mono{{/isArray}}<{{>returnTypes}}>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{/useResponseEntity}}{{/reactive}}{{^reactive}}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{#useResponseEntity}}ResponseEntity<{{/useResponseEntity}}{{>returnTypes}}{{#useResponseEntity}}>{{/useResponseEntity}}{{#responseWrapper}}>{{/responseWrapper}}{{/reactive}}{{/vendorExtensions.x-sse}}{{#vendorExtensions.x-sse}}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{{returnContainer}}}<{{>returnTypes}}>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{^vendorExtensions.x-reactive-return-except-list-of-string}}{{#isArray}}Flux{{/isArray}}{{^isArray}}Mono{{/isArray}}<{{>returnTypes}}>{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{/vendorExtensions.x-sse}}
+{{^vendorExtensions.x-sse}}{{!
+  }}{{#useResponseEntity}}{{!
+    }}{{#reactive}}Mono<{{/reactive}}{{!
+    }}{{^reactive}}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{/reactive}}{{!
+    }}{{#useBeanValidation}}{{#validateResponseEntity}}@NotNull {{/validateResponseEntity}}{{/useBeanValidation}}{{!
+    }}ResponseEntity<{{!
+      }}{{#validateResponseEntity}}{{!
+        }}{{#useBeanValidation}}{{!
+          }}{{^isVoid}}{{!
+            }}{{^returnContainer}}{{!
+              }}{{^generateGenericResponseEntity}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/generateGenericResponseEntity}}{{!
+              }}{{#generateGenericResponseEntity}}{{>responseEntityBody}}{{/generateGenericResponseEntity}}{{!
+            }}{{/returnContainer}}{{!
+            }}{{#returnContainer}}{{!
+              }}{{^reactive}}{{>responseEntityBody}}{{/reactive}}{{!
+              }}{{#reactive}}{{!
+                }}{{! Reactive array responses do not render validation on the element type. }}{{!
+                }}{{#isArray}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/isArray}}{{!
+                }}{{^isArray}}{{>responseEntityBody}}{{/isArray}}{{!
+              }}{{/reactive}}{{!
+            }}{{/returnContainer}}{{!
+          }}{{/isVoid}}{{!
+          }}{{#isVoid}}{{>responseEntityBody}}{{/isVoid}}{{!
+        }}{{/useBeanValidation}}{{!
+        }}{{^useBeanValidation}}{{>responseEntityBody}}{{/useBeanValidation}}{{!
+      }}{{/validateResponseEntity}}{{!
+      }}{{^validateResponseEntity}}{{>responseEntityBody}}{{/validateResponseEntity}}{{!
+    }}>{{!
+    }}{{#reactive}}>{{/reactive}}{{!
+    }}{{^reactive}}{{#responseWrapper}}>{{/responseWrapper}}{{/reactive}}{{!
+  }}{{/useResponseEntity}}{{!
+  }}{{^useResponseEntity}}{{!
+    }}{{#reactive}}{{!
+      }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
+      }}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+        }}Mono<{{{returnContainer}}}<{{>returnTypes}}>>{{!
+      }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+      }}{{^vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+        }}{{#isArray}}Flux{{/isArray}}{{^isArray}}Mono{{/isArray}}<{{>returnTypes}}>{{!
+      }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+    }}{{/reactive}}{{!
+    }}{{^reactive}}{{!
+      }}{{#useBeanValidation}}{{^isVoid}}{{^returnContainer}}@Valid {{/returnContainer}}{{/isVoid}}{{/useBeanValidation}}{{!
+      }}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{>returnTypes}}{{#responseWrapper}}>{{/responseWrapper}}{{!
+    }}{{/reactive}}{{!
+  }}{{/useResponseEntity}}{{!
+}}{{/vendorExtensions.x-sse}}{{!
+}}{{#vendorExtensions.x-sse}}{{!
+  }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
+  }}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+    }}{{{returnContainer}}}<{{>returnTypes}}>{{!
+  }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+  }}{{^vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+    }}{{#isArray}}Flux{{/isArray}}{{^isArray}}Mono{{/isArray}}<{{>returnTypes}}>{{!
+  }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
+}}{{/vendorExtensions.x-sse}}
