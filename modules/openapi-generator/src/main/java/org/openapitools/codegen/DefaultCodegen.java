@@ -5800,11 +5800,11 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // The normalizer turns a 3.1 $ref with siblings (default, description, nullable, ...) into this allOf.
-        Schema allOfSchema = null;
+        Schema declaredSchema = null;
         if (ModelUtils.isAllOf(parameterSchema) && parameterSchema.getAllOf().size() == 1) {
             Object item = parameterSchema.getAllOf().get(0);
             if (item instanceof Schema && ((Schema) item).get$ref() != null) {
-                allOfSchema = parameterSchema;
+                declaredSchema = parameterSchema;
                 parameterSchema = unaliasSchema((Schema) item);
                 parameterModelName = getParameterDataType(parameter, parameterSchema);
             }
@@ -5820,7 +5820,7 @@ public class DefaultCodegen implements CodegenConfig {
         codegenParameter.setTypeProperties(parameterSchema, openAPI);
         codegenParameter.setComposedSchemas(getComposedSchemas(parameterSchema));
 
-        if (ModelUtils.isNullable(parameterSchema) || ModelUtils.isNullable(allOfSchema)) { // use nullable defined in the spec
+        if (ModelUtils.isNullable(parameterSchema) || ModelUtils.isNullable(declaredSchema)) { // use nullable defined in the spec
             codegenParameter.isNullable = true;
         }
 
@@ -5902,8 +5902,8 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // fromProperty unwraps the allOf itself and keeps its default, nullable and description
-        Schema propertySchema = allOfSchema != null ? allOfSchema : parameterSchema;
-        CodegenProperty codegenProperty = fromProperty(parameter.getName(), propertySchema, false);
+        Schema annotatedSchema = declaredSchema != null ? declaredSchema : parameterSchema;
+        CodegenProperty codegenProperty = fromProperty(parameter.getName(), annotatedSchema, false);
         if (codegenProperty.isModel) {
             codegenParameter.isModel = true;
         }
@@ -6002,7 +6002,7 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // set default value
-        codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, propertySchema);
+        codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, annotatedSchema);
 
         finishUpdatingParameter(codegenParameter, parameter);
         return codegenParameter;
