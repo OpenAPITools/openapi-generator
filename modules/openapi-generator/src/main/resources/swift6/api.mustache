@@ -312,7 +312,10 @@ extension {{projectName}}API {
             {{> _param}},
             {{/queryParams}}
         ]
-        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters){{/hasQueryParams}}{{^hasQueryParams}}
+        localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        if let localVariablePercentEncodedQuery = localVariableUrlComponents?.percentEncodedQuery {
+            localVariableUrlComponents?.percentEncodedQuery = localVariablePercentEncodedQuery.replacingOccurrences(of: "+", with: "%2B")
+        }{{/hasQueryParams}}{{^hasQueryParams}}
         let localVariableUrlComponents = URLComponents(string: localVariableURLString){{/hasQueryParams}}
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [{{^headerParams}}{{^hasFormParams}}{{^hasConsumes}}
