@@ -2068,7 +2068,7 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_BEANVALIDATION, true, USE_RESPONSE_ENTITY, true, USE_TAGS, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath()))
-                .contains("default ResponseEntity<Void> getNothing(")
+                .contains("default @NotNull ResponseEntity<Void> getNothing(")
                 .doesNotContain("@Valid Void");
     }
 
@@ -2079,9 +2079,13 @@ public class SpringCodegenTest {
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "false"), "ResponseEntity<Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "false", REACTIVE, "true"),
                         "Mono<ResponseEntity<Pet>> addPet("},
-                {Map.of("validateResponseEntity", "true"), "ResponseEntity<@Valid Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true"), "@NotNull ResponseEntity<@Valid Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", REACTIVE, "true"),
-                        "Mono<ResponseEntity<@Valid Pet>> addPet("},
+                        "Mono<@NotNull ResponseEntity<@Valid Pet>> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                        "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                        "@NotNull ResponseEntity<@Valid Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_RESPONSE_ENTITY, "false"), "@Valid Pet addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_BEANVALIDATION, "false"), "ResponseEntity<Pet> addPet("},
         };
@@ -2098,7 +2102,7 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, "true"), configurator -> configurator.addSchemaMapping("Pet", "com.example.ExternalPet"));
         assertThat(Files.readString(files.get("PetApi.java").toPath()))
-                .contains("default ResponseEntity<com.example.@Valid ExternalPet> addPet(");
+                .contains("default @NotNull ResponseEntity<com.example.@Valid ExternalPet> addPet(");
     }
 
     @Test
@@ -2106,7 +2110,7 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, RESPONSE_WRAPPER, "Callable"));
         assertThat(Files.readString(files.get("PetApi.java").toPath()))
-                .contains("\n    java.util.concurrent.Callable<ResponseEntity<@Valid Pet>> addPet(");
+                .contains("\n    java.util.concurrent.Callable<@NotNull ResponseEntity<@Valid Pet>> addPet(");
     }
 
     @Test
@@ -2114,10 +2118,10 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
-                "default ResponseEntity<List<@Valid Pet>> getPets(",
-                "default ResponseEntity<Set<@Valid Pet>> getUniquePets(",
-                "default ResponseEntity<Map<String, @Valid Pet>> getPetsByName(",
-                "default ResponseEntity<List<String>> getNames(");
+                "default @NotNull ResponseEntity<List<@Valid Pet>> getPets(",
+                "default @NotNull ResponseEntity<Set<@Valid Pet>> getUniquePets(",
+                "default @NotNull ResponseEntity<Map<String, @Valid Pet>> getPetsByName(",
+                "default @NotNull ResponseEntity<List<String>> getNames(");
     }
 
     @Test
@@ -2125,10 +2129,10 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true, REACTIVE, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
-                "default Mono<ResponseEntity<@Valid Flux<Pet>>> getPets(",
-                "default Mono<ResponseEntity<@Valid List<String>>> getNames(",
-                "default Mono<ResponseEntity<Map<String, @Valid Pet>>> getPetsByName(",
-                "default Mono<ResponseEntity<Void>> getNothing(",
+                "default Mono<@NotNull ResponseEntity<@Valid Flux<Pet>>> getPets(",
+                "default Mono<@NotNull ResponseEntity<@Valid List<String>>> getNames(",
+                "default Mono<@NotNull ResponseEntity<Map<String, @Valid Pet>>> getPetsByName(",
+                "default Mono<@NotNull ResponseEntity<Void>> getNothing(",
                 "default @Valid Flux<Pet> getEvents(")
                 .doesNotContain("@Valid Void");
     }

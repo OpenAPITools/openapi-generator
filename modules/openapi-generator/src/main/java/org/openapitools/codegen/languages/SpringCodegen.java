@@ -389,9 +389,10 @@ public class SpringCodegen extends AbstractJavaCodegen
                         + "If disabled, method are annotated using a `@ResponseStatus` annotation, which has the status of the first response declared in the Api definition",
                 useResponseEntity));
         cliOptions.add(CliOption.newBoolean(VALIDATE_RESPONSE_ENTITY,
-                "Add `@Valid` to the `ResponseEntity` body type when enabled. Requires `useResponseEntity` and `useBeanValidation`. "
-                        + "Executable return-value validation then requires an implementation of `ValueExtractor<ResponseEntity<@ExtractedValue ?>>`. "
-                        + "When disabled, no `@Valid` is added to the `ResponseEntity` return type, including nested collection elements.",
+                "Add `@NotNull` to `ResponseEntity` return types and enable `@Valid` inside `ResponseEntity`. "
+                        + "Requires `useResponseEntity` and `useBeanValidation`. Executable validation of an annotated body type "
+                        + "requires a `ValueExtractor<ResponseEntity<@ExtractedValue ?>>`. When disabled, no `@Valid` is added "
+                        + "to `ResponseEntity` return types, including nested collection elements.",
                 validateResponseEntity));
         cliOptions.add(CliOption.newBoolean(GENERATE_GENERIC_RESPONSE_ENTITY,
                 "Use a generic type for the `ResponseEntity` wrapping return values of generated API methods. "

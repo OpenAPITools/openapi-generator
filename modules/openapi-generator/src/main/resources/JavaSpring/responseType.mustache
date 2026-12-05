@@ -2,11 +2,15 @@
   }}{{#useResponseEntity}}{{!
     }}{{#reactive}}Mono<{{/reactive}}{{!
     }}{{^reactive}}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{/reactive}}{{!
+    }}{{#useBeanValidation}}{{#validateResponseEntity}}@NotNull {{/validateResponseEntity}}{{/useBeanValidation}}{{!
     }}ResponseEntity<{{!
       }}{{#validateResponseEntity}}{{!
         }}{{#useBeanValidation}}{{!
           }}{{^isVoid}}{{!
-            }}{{^returnContainer}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/returnContainer}}{{!
+            }}{{^returnContainer}}{{!
+              }}{{^generateGenericResponseEntity}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/generateGenericResponseEntity}}{{!
+              }}{{#generateGenericResponseEntity}}{{>responseEntityBody}}{{/generateGenericResponseEntity}}{{!
+            }}{{/returnContainer}}{{!
             }}{{#returnContainer}}{{!
               }}{{^reactive}}{{>responseEntityBody}}{{/reactive}}{{!
               }}{{#reactive}}{{!
