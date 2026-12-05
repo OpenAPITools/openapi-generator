@@ -182,8 +182,8 @@ public class FakeBigDecimalMap200Response {
     if (getSomeMap() != null) {
       for (String _key : getSomeMap().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%ssomeMap%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getSomeMap().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getSomeMap().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getSomeMap().get(_key)))));
       }
     }
 
