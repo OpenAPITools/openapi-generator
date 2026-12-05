@@ -269,6 +269,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
+        addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
+                + "restclient library (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later.");
         cliOptions.add(CliOption.newBoolean(PARCELABLE_MODEL, "Whether to generate models for Android that implement Parcelable with the okhttp-gson library."));
         cliOptions.add(CliOption.newBoolean(USE_VERTX_5, "Whether to use Vert.x 5 syntax."));
         cliOptions.add(CliOption.newBoolean(USE_PLAY_WS, "Use Play! Async HTTP client (Play WS API)"));
@@ -635,6 +638,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
 
         convertPropertyToStringAndWriteBack(CodegenConstants.SERIALIZATION_LIBRARY, this::setSerializationLibrary);
+        validateUseRecords();
 
         //TODO: add auto-generated doc to feign
         if (libFeign) {
@@ -1008,6 +1012,82 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    protected boolean isRecordsSupported() {
+        return isLibrary(RESTCLIENT);
+    }
+
+    private void validateUseRecords() {
+        if (!useRecords) {
+            return;
+        }
+        String unsupportedReason = unsupportedRecordsReason();
+        if (unsupportedReason != null) {
+            LOGGER.warn("{} with library '{}'. Ignoring {} (supported library: {}).",
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT);
+            setUseRecords(false);
+            writePropertyBack(USE_RECORDS, false);
+            return;
+        }
+        if (withXml) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + WITH_XML);
+        }
+        if (additionalModelTypeAnnotations.stream().anyMatch(a -> a.trim().startsWith("@lombok."))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with Lombok annotations in "
+                    + ADDITIONAL_MODEL_TYPE_ANNOTATIONS);
+        }
+        if (useReflectionEqualsHashCode) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + USE_REFLECTION_EQUALS_HASHCODE);
+        }
+        if (parcelableModel) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + PARCELABLE_MODEL);
+        }
+        if (Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + SUPPORT_URL_QUERY);
+        }
+        if (generateBuilders) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + GENERATE_BUILDERS);
+        }
+        if (serializationLibrary != null && !SERIALIZATION_LIBRARY_JACKSON.equals(serializationLibrary)) {
+            throw new IllegalArgumentException(USE_RECORDS + " requires " + SERIALIZATION_LIBRARY + "=jackson");
+        }
+    }
+
+    @Override
+    protected String reasonForRecordFamilyMember(CodegenModel cm) {
+        return "the restclient library generates inheritance families as classes";
+    }
+
+    @Override
+    protected String reasonForAdditionalProperties(CodegenModel cm) {
+        return null; // restclient ships Jackson 2.18 or later
+    }
+
+    @Override
+    protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
+        Set<String> written = super.annotationsWrittenOnComponent(cm, cp);
+        written.add("JsonInclude");
+        if (!cp.required || cp.isNullable) {
+            written.add("Nullable");
+        } else if (!useJspecify) {
+            written.add("Nonnull");
+        }
+        if (getAnnotationLibrary() == AnnotationLibrary.SWAGGER2) {
+            written.add("Schema");
+        }
+        return written;
+    }
+
+    @Override
+    protected String recordInitialValue(CodegenProperty cp) {
+        if (Boolean.TRUE.equals(cp.vendorExtensions.get(X_IS_JACKSON_OPTIONAL_NULLABLE))) {
+            String initializer = !cp.isContainer && StringUtils.isNotEmpty(cp.defaultValue)
+                    ? "of(" + cp.defaultValue + ")" : "undefined()";
+            return "JsonNullable.<" + cp.datatypeWithEnum + ">" + initializer;
+        }
+        return StringUtils.defaultIfEmpty(cp.defaultValue, null);
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
 
@@ -1017,6 +1097,22 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                     additionalProperties.put("hasFeignJsonHeader", true);
                     if (operation.allParams.stream().anyMatch(p -> p.isHeaderParam && p.headerIsJsonMimeType && p.isArray)) {
                         additionalProperties.put("hasFeignJsonHeaderArrays", true);
+                    }
+                }
+            }
+        }
+
+        if (useRecords && objs.getOperations() != null) {
+            Map<String, CodegenModel> models = ModelMap.toCodegenModelMap(allModels);
+            for (CodegenOperation op : objs.getOperations().getOperation()) {
+                for (CodegenParameter param : op.queryParams) {
+                    if (param.isExplode && param.getHasVars()) {
+                        CodegenModel model = models.get(param.dataType);
+                        if (model != null && Boolean.TRUE.equals(model.vendorExtensions.get("x-is-record"))) {
+                            // Use the record's component names and JsonNullable decisions for the query values.
+                            param.vendorExtensions.put("x-is-record", true);
+                            param.vars = model.vars;
+                        }
                     }
                 }
             }
@@ -1443,6 +1539,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
         if (isLibrary(OKHTTP)) {
             pruneUnusedOkHttpModelImports(objs);
+        }
+        if (useRecords) {
+            markRecordModels(getAllModels(objs));
         }
         return objs;
     }

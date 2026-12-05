@@ -434,6 +434,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         useRecordsOptionOffered = true;
     }
 
+    protected void removeUseRecordsOption() {
+        removeOption(USE_RECORDS);
+        useRecordsOptionOffered = false;
+    }
+
     protected boolean isRecordsSupported() {
         return false;
     }
@@ -1534,7 +1539,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * The expression the class gives the field of this property in {@code pojo.mustache}, or null when the
      * field has no initialiser (the record then keeps whatever it is given). Mirrors the field declaration there.
      */
-    final String recordInitialValue(CodegenProperty cp) {
+    protected String recordInitialValue(CodegenProperty cp) {
         if (openApiNullable && cp.isNullable) {
             return "JsonNullable.<" + cp.datatypeWithEnum + ">undefined()";
         }
