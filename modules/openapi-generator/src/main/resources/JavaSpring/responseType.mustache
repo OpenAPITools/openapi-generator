@@ -5,7 +5,17 @@
     }}ResponseEntity<{{!
       }}{{#validateResponseEntity}}{{!
         }}{{#useBeanValidation}}{{!
-          }}{{^isVoid}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/isVoid}}{{!
+          }}{{^isVoid}}{{!
+            }}{{^returnContainer}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/returnContainer}}{{!
+            }}{{#returnContainer}}{{!
+              }}{{^reactive}}{{>responseEntityBody}}{{/reactive}}{{!
+              }}{{#reactive}}{{!
+                }}{{! Reactive array responses do not render validation on the element type. }}{{!
+                }}{{#isArray}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/isArray}}{{!
+                }}{{^isArray}}{{>responseEntityBody}}{{/isArray}}{{!
+              }}{{/reactive}}{{!
+            }}{{/returnContainer}}{{!
+          }}{{/isVoid}}{{!
           }}{{#isVoid}}{{>responseEntityBody}}{{/isVoid}}{{!
         }}{{/useBeanValidation}}{{!
         }}{{^useBeanValidation}}{{>responseEntityBody}}{{/useBeanValidation}}{{!
@@ -16,8 +26,8 @@
     }}{{^reactive}}{{#responseWrapper}}>{{/responseWrapper}}{{/reactive}}{{!
   }}{{/useResponseEntity}}{{!
   }}{{^useResponseEntity}}{{!
-    }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
     }}{{#reactive}}{{!
+      }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
       }}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{!
         }}Mono<{{{returnContainer}}}<{{>returnTypes}}>>{{!
       }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
@@ -26,6 +36,7 @@
       }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
     }}{{/reactive}}{{!
     }}{{^reactive}}{{!
+      }}{{#useBeanValidation}}{{^isVoid}}{{^returnContainer}}@Valid {{/returnContainer}}{{/isVoid}}{{/useBeanValidation}}{{!
       }}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{>returnTypes}}{{#responseWrapper}}>{{/responseWrapper}}{{!
     }}{{/reactive}}{{!
   }}{{/useResponseEntity}}{{!

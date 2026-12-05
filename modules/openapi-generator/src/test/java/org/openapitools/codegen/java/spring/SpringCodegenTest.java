@@ -2110,13 +2110,14 @@ public class SpringCodegenTest {
     }
 
     @Test
-    public void shouldValidateCollectionBodiesAndTheirModelElementsWhenEnabled() throws IOException {
+    public void shouldValidateCollectionElementsWithoutAnnotatingContainers() throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
-                "default ResponseEntity<@Valid List<@Valid Pet>> getPets(",
-                "default ResponseEntity<@Valid Set<@Valid Pet>> getUniquePets(",
-                "default ResponseEntity<@Valid Map<String, @Valid Pet>> getPetsByName(");
+                "default ResponseEntity<List<@Valid Pet>> getPets(",
+                "default ResponseEntity<Set<@Valid Pet>> getUniquePets(",
+                "default ResponseEntity<Map<String, @Valid Pet>> getPetsByName(",
+                "default ResponseEntity<List<String>> getNames(");
     }
 
     @Test
@@ -2126,6 +2127,7 @@ public class SpringCodegenTest {
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
                 "default Mono<ResponseEntity<@Valid Flux<Pet>>> getPets(",
                 "default Mono<ResponseEntity<@Valid List<String>>> getNames(",
+                "default Mono<ResponseEntity<Map<String, @Valid Pet>>> getPetsByName(",
                 "default Mono<ResponseEntity<Void>> getNothing(",
                 "default @Valid Flux<Pet> getEvents(")
                 .doesNotContain("@Valid Void");
@@ -3696,10 +3698,11 @@ public class SpringCodegenTest {
             noContent = "Mono<" + noContent + ">";
         }
         String prefix = validation && !responseEntity ? "default @Valid " : "default ";
-        assertThat(api).contains(prefix + list + " getPets(", prefix + set + " getUniquePets(",
-                prefix + map + " getPetsByName(", prefix + strings + " getNames(",
-                prefix + pet + " getPet(", prefix + integers + " getNumbers(",
-                prefix + stringMap + " getNamesById(", prefix + name + " getName(",
+        String collectionPrefix = reactive ? prefix : "default ";
+        assertThat(api).contains(collectionPrefix + list + " getPets(", collectionPrefix + set + " getUniquePets(",
+                collectionPrefix + map + " getPetsByName(", collectionPrefix + strings + " getNames(",
+                collectionPrefix + integers + " getNumbers(", collectionPrefix + stringMap + " getNamesById(",
+                prefix + pet + " getPet(", prefix + name + " getName(",
                 "default " + noContent + " getNothing(")
                 .doesNotContain("ResponseEntity<@Valid", "Mono<@Valid", "List<@Valid String", "Flux<@Valid",
                         "Flux<com.example.@Valid",
