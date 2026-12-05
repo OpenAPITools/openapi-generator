@@ -66,7 +66,7 @@ data class Order(
     @field:JsonSetter(nulls = Nulls.SKIP)
     @param:JsonProperty("complete")
     @get:JsonProperty("complete") val complete: kotlin.Boolean? = false
-) : java.io.Serializable, PlaceOrderResponse, GetOrderByIdResponse {
+) : com.some.pack.BoundedRepo<kotlin.Long>, com.some.pack.TwoBounds<kotlin.Int>, com.some.pack.VariantSource<kotlin.collections.List<Tag>>, java.io.Serializable, PlaceOrderResponse, GetOrderByIdResponse {
 
     /**
     * 
@@ -82,7 +82,7 @@ data class Order(
             @JvmStatic
             @JsonCreator
             fun forValue(value: kotlin.String): Status {
-                return values().firstOrNull{ it.value == value }
+                return entries.firstOrNull{ it.value == value }
                     ?: throw IllegalArgumentException("Unexpected value '$value' for enum 'Status'")
             }
         }

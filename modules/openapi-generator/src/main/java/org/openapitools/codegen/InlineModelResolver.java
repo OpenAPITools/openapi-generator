@@ -425,7 +425,11 @@ public class InlineModelResolver {
                                         "object".equals(((Schema) prop.getAllOf().get(0)).getType()))) {
                             // allOf with only 1 type (non-model)
                             LOGGER.info("allOf schema used by the property `{}` replaced by its only item (a type)", propName);
-                            props.put(propName, (Schema) prop.getAllOf().get(0));
+                            Schema item = (Schema) prop.getAllOf().get(0);
+                            if (prop.getNullable() != null && item.getNullable() == null) {
+                                item.setNullable(prop.getNullable());
+                            }
+                            props.put(propName, item);
                         }
                     }
                 }
@@ -789,29 +793,6 @@ public class InlineModelResolver {
     }
 
     /**
-     * This function fix models that are string (mostly enum). Before this fix, the
-     * example would look something like that in the doc: "\"example from def\""
-     *
-     * @param m Schema implementation
-     */
-    private void fixStringModel(Schema m) {
-        if (schemaIsOfType(m, "string") && schemaContainsExample(m)) {
-            String example = m.getExample().toString();
-            if (example.startsWith("\"") && example.endsWith("\"")) {
-                m.setExample(example.substring(1, example.length() - 1));
-            }
-        }
-    }
-
-    private boolean schemaIsOfType(Schema m, String type) {
-        return m.getType() != null && m.getType().equals(type);
-    }
-
-    private boolean schemaContainsExample(Schema m) {
-        return m.getExample() != null && m.getExample() != "";
-    }
-
-    /**
      * Generates a unique model name. Non-alphanumeric characters will be replaced
      * with underscores
      * <p>
@@ -1123,19 +1104,6 @@ public class InlineModelResolver {
         this.copyVendorExtensions(schema, refSchema);
 
         return refSchema;
-    }
-
-    /**
-     * Make a Schema
-     *
-     * @param ref      new property name
-     * @param property Schema
-     * @return {@link Schema} A constructed OpenAPI property
-     */
-    private Schema makeSchema(String ref, Schema property) {
-        Schema newProperty = new Schema().$ref(ref);
-        this.copyVendorExtensions(property, newProperty);
-        return newProperty;
     }
 
     /**
