@@ -1,4 +1,4 @@
-name: Samples Java Client JDK11
+name: Samples Java Native Client JDK17
 
 on:
   push:
@@ -21,7 +21,7 @@ on:
       - samples/client/others/java/native-oneOf-array/**
 jobs:
   build:
-    name: Build Java Client JDK11
+    name: Build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: 11
+          java-version: 17
           cache: gradle
       - name: Cache maven dependencies
         uses: actions/cache@v6
