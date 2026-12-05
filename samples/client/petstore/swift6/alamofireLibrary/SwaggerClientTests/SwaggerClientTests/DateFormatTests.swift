@@ -118,4 +118,18 @@ class DateFormatTests: XCTestCase {
 
         XCTAssert(sut == decodedDate, "Decoded date: \(decodedDate) should match initially given date: \(String(describing: sut))")
     }
+
+    func testOpenAPIDateWithoutTimeEqualityAndHashUseTheEncodedDay() throws {
+        let decodedDate = try JSONDecoder().decode(OpenAPIDateWithoutTime.self, from: Data("\"2024-01-01\"".utf8))
+        let prague = try XCTUnwrap(TimeZone(identifier: "Europe/Prague"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = prague
+        let localDate = OpenAPIDateWithoutTime(wrappedDate: try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 1, day: 1, hour: 9))), timezone: prague)
+
+        XCTAssertEqual(decodedDate, localDate)
+        XCTAssertEqual(decodedDate.hashValue, localDate.hashValue)
+        XCTAssertEqual(Set([decodedDate, localDate]).count, 1)
+        XCTAssertNotEqual(decodedDate, OpenAPIDateWithoutTime(rawValue: "2024-01-02"))
+        XCTAssertEqual(OpenAPIDateWithoutTime(rawValue: "2024-01-01")?.rawValue, "2024-01-01")
+    }
 }
