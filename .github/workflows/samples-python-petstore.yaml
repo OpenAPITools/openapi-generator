@@ -47,7 +47,7 @@ jobs:
           - samples/openapi3/client/petstore/python-lazyImports
     services:
       petstore-api:
-        image: swaggerapi/petstore
+        image: swaggerapi/petstore:1.0.7
         ports:
           - 80:8080
         env:
