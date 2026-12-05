@@ -835,6 +835,13 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
 
+        // swagger-parser stores the legacy OAS 3.0 nullable keyword as a raw
+        // "nullable" extension when parsing OAS 3.1 documents.
+        Object legacyNullable = property.vendorExtensions.get("nullable");
+        if (!property.isNullable && legacyNullable != null) {
+            property.isNullable = Boolean.parseBoolean(String.valueOf(legacyNullable));
+        }
+
         // If a property is both nullable and non-required then we represent this using a double Option
         // which requires the `serde_with` extension crate for deserialization.
         // See: https://docs.rs/serde_with/latest/serde_with/rust/double_option/index.html
