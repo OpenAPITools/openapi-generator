@@ -35,6 +35,8 @@ public class JavaMicroprofileServerCodegen extends JavaClientCodegen {
         // not support Jackson's @JsonTypeInfo(defaultImpl = ...) on them, so typeInfoDefaultImpls and
         // x-jackson-default-impl have no meaningful effect here.
         cliOptions.removeIf(opt -> TYPE_INFO_DEFAULT_IMPLS.equals(opt.getOpt()));
+        // @RegisterClientHeaders only applies to REST client interfaces, not to server endpoints.
+        cliOptions.removeIf(opt -> MICROPROFILE_REGISTER_CLIENT_HEADERS.equals(opt.getOpt()));
     }
 
     @Override
