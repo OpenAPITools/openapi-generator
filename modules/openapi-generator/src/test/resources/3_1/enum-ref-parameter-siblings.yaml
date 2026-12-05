@@ -1,0 +1,37 @@
+openapi: 3.1.0
+info:
+  title: enum $ref parameters with siblings or wrapped in allOf/anyOf
+  version: 1.0.0
+paths:
+  /x:
+    get:
+      operationId: getX
+      parameters:
+        - in: query
+          name: bare
+          schema:
+            $ref: '#/components/schemas/E'
+        - in: query
+          name: withDefault
+          schema:
+            $ref: '#/components/schemas/E'
+            default: a
+        - in: query
+          name: allOfOnly
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/E'
+        - in: query
+          name: anyOfNull
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/E'
+              - type: 'null'
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    E:
+      type: string
+      enum: [a, b]
