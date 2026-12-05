@@ -640,7 +640,9 @@ public class RustClientCodegenTest {
                 "pub string_one_of: Option<String>,",
                 "pub seller_ref_nullable: Option<models::Seller>,",
                 "pub string_nullable: Option<String>,",
-                "pub inline_object_nullable: Option<models::OrderItemInlineObjectNullable>,");
+                "pub inline_object_nullable: Option<models::OrderItemInlineObjectNullable>,",
+                "pub fn new(seller_any_of: Option<models::Seller>",
+                "seller_ref_nullable: Option<models::Seller>, string_nullable: Option<String>, inline_object_nullable: Option<models::OrderItemInlineObjectNullable>) -> OrderItem {");
     }
 
     @Test
