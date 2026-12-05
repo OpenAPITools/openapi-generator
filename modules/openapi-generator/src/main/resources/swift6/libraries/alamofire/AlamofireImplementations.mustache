@@ -286,29 +286,6 @@ private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, em
 
     }
 
-    /// Resolves `.` and `..` in `relativePath` without touching the file system and fails if the result is outside `directory`.
-    fileprivate func getFilePath(in directory: URL, relativePath: String) throws -> URL {
-
-        var components: [Substring] = []
-
-        for component in relativePath.split(separator: "/") {
-            if component == ".." {
-                guard !components.isEmpty else {
-                    throw DownloadException.invalidFilePath
-                }
-                components.removeLast()
-            } else if component != "." {
-                components.append(component)
-            }
-        }
-
-        guard !components.isEmpty else {
-            throw DownloadException.invalidFilePath
-        }
-
-        return directory.appendingPathComponent(components.joined(separator: "/"))
-    }
-
     fileprivate func getURL(from urlRequest: URLRequest) throws -> URL {
 
         guard let url = urlRequest.url else {
@@ -400,7 +377,10 @@ private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, em
                         requestPath = requestPath.appending("/tmp.{{projectName}}.\(UUID().uuidString)")
                     }
 
-                    let filePath = try self.getFilePath(in: cachesDirectory, relativePath: requestPath)
+                    guard !requestPath.split(separator: "/").contains("..") else {
+                        throw DownloadException.invalidFilePath
+                    }
+                    let filePath = cachesDirectory.appendingPathComponent(requestPath)
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
