@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: Unique items URL query
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    QueryFilter:
+      type: object
+      properties:
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        items:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/QueryItem'
+    QueryItem:
+      type: object
+      properties:
+        name:
+          type: string

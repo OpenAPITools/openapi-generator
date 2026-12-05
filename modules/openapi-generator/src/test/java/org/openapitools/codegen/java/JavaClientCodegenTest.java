@@ -24,6 +24,7 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
@@ -6534,6 +6535,39 @@ public class JavaClientCodegenTest {
 
         assertThat(codegen.additionalProperties())
                 .containsEntry(SUPPORT_URL_QUERY, false);
+    }
+
+    @DataProvider
+    Iterator<Library> urlQueryLibraries() {
+        return List.of(Library.NATIVE, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
+                Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
+    }
+
+    @Test(dataProvider = "urlQueryLibraries")
+    public void testUniqueItemsAdvanceUrlQueryIndexes(Library library) throws IOException {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library.value)
+                .setInputSpec("src/test/resources/3_0/java/unique-items-url-query.yaml")
+                .setOutputDir(output.toString())
+                .addAdditionalProperty(SUPPORT_URL_QUERY, true)
+                .setGlobalProperties(Map.of(MODELS, "", MODEL_TESTS, "false", MODEL_DOCS, "false"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path model = output.resolve("src/main/java/org/openapitools/client/model/QueryFilter.java");
+        List<String> indexedCollections = StaticJavaParser.parse(model)
+                .getType(0).getMethodsByName("toUrlQueryString").stream()
+                .filter(method -> method.getParameters().size() == 1)
+                .flatMap(method -> method.findAll(ForEachStmt.class).stream())
+                .filter(loop -> loop.getBody().asBlockStmt().getStatements().stream()
+                        .anyMatch(statement -> statement.toString().equals("i++;")))
+                .map(loop -> loop.getIterable().toString())
+                .collect(Collectors.toList());
+
+        assertThat(indexedCollections)
+                .as("%s deepObject indexes advance on each iteration", library.value)
+                .containsExactlyInAnyOrder("getTags()", "getItems()");
     }
 
     /**
