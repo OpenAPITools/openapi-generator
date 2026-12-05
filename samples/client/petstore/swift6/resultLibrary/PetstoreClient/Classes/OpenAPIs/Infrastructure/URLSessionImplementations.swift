@@ -384,29 +384,6 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
 
     }
 
-    /// Resolves `.` and `..` in `relativePath` without touching the file system and fails if the result is outside `directory`.
-    fileprivate func getFilePath(in directory: URL, relativePath: String) throws -> URL {
-
-        var components: [Substring] = []
-
-        for component in relativePath.split(separator: "/") {
-            if component == ".." {
-                guard !components.isEmpty else {
-                    throw DownloadException.invalidFilePath
-                }
-                components.removeLast()
-            } else if component != "." {
-                components.append(component)
-            }
-        }
-
-        guard !components.isEmpty else {
-            throw DownloadException.invalidFilePath
-        }
-
-        return directory.appendingPathComponent(components.joined(separator: "/"))
-    }
-
     fileprivate func getURL(from urlRequest: URLRequest) throws -> URL {
 
         guard let url = urlRequest.url else {
@@ -453,7 +430,10 @@ internal class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSe
                     requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                 }
 
-                let filePath = try getFilePath(in: cachesDirectory, relativePath: requestPath)
+                let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
+                guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                    throw DownloadException.invalidFilePath
+                }
                 let directoryPath = filePath.deletingLastPathComponent().path
 
                 try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
