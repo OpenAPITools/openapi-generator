@@ -118,4 +118,16 @@ class DateFormatTests: XCTestCase {
 
         XCTAssert(sut == decodedDate, "Decoded date: \(decodedDate) should match initially given date: \(String(describing: sut))")
     }
+
+    func testDecodingKeepsFractionalSecondsBeyondMilliseconds() throws {
+        let jsonData = "{\"date\":\"2018-11-14T11:35:43.123456+01:00\"}".data(using: .utf8)!
+        let dateTest = try PetstoreClientAPIConfiguration.shared.codableHelper.decode(DateTest.self, from: jsonData).get()
+        XCTAssertEqual(dateTest.date.timeIntervalSince1970, 1542191743.123456, accuracy: 0.000001)
+    }
+
+    func testDecodingDateTimeWithoutTimeZoneFails() {
+        let jsonData = "{\"date\":\"2018-11-14T11:35:43\"}".data(using: .utf8)!
+        XCTAssertThrowsError(try PetstoreClientAPIConfiguration.shared.codableHelper.decode(DateTest.self, from: jsonData).get())
+    }
+
 }
