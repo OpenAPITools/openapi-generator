@@ -5275,6 +5275,29 @@ public class DefaultCodegenTest {
         }
 
         @Test
+        public void allOfRefIsTypedLikeTheRef() {
+            CodegenParameter parameter = codegenParameter("/all_of_ref");
+            assertEquals("Letter", parameter.dataType);
+            assertTrue(parameter.isEnumRef);
+            assertFalse(parameter.isAnyType);
+            assertFalse(parameter.isNullable);
+        }
+
+        @Test
+        public void allOfRefKeepsNullable() {
+            CodegenParameter parameter = codegenParameter("/all_of_ref_nullable");
+            assertEquals("Letter", parameter.dataType);
+            assertTrue(parameter.isNullable);
+        }
+
+        @Test
+        public void allOfRefKeepsDefault() {
+            CodegenParameter parameter = codegenParameter("/all_of_ref_default");
+            assertEquals("Letter", parameter.dataType);
+            assertEquals("b", parameter.defaultValue);
+        }
+
+        @Test
         public void testConvertPropertyToBooleanAndWriteBack_Boolean_true() {
             final DefaultCodegen codegen = new DefaultCodegen();
             Map<String, Object> additionalProperties = codegen.additionalProperties();
