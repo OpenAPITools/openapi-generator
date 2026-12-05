@@ -14,6 +14,7 @@ import os
 import time
 import unittest
 import datetime
+from unittest.mock import Mock
 
 import pytest as pytest
 
@@ -115,6 +116,37 @@ class DeserializationTests(unittest.TestCase):
 
         deserialized = self.deserialize(response, "str")
         self.assertTrue(isinstance(deserialized, str))
+
+    def test_deserialize_str_preserves_json_text(self):
+        """ deserialize str without converting JSON objects or arrays to Python reprs """
+        for response_text in ['{"a": "b"}', '["a", "b"]', '123', 'true', '']:
+            response = MockResponse(data=response_text)
+            deserialized = self.deserialize(response, "str")
+            self.assertEqual(deserialized, response_text)
+
+        response = MockResponse(data='"hello"')
+        deserialized = self.deserialize(response, "str")
+        self.assertEqual(deserialized, "hello")
+
+        response = MockResponse(data='{"a": "b"}')
+        deserialized = self.deserialize(response, str)
+        self.assertEqual(deserialized, '{"a": "b"}')
+
+        response = MockResponse(data=b'{"a": "b"}')
+        deserialized = self.deserialize(response, "str")
+        self.assertEqual(deserialized, '{"a": "b"}')
+
+        response_text = '{"a": "\u00e9"}'
+        for content_type in [
+                'application/json; charset=utf-16',
+                'application/json; Charset="UTF-16"',
+                'application/json; charset = "UTF-16"',
+                'application/json; CHARSET=UTF-16']:
+            response = Mock()
+            response.data = response_text.encode('utf-16')
+            response.getheader.return_value = content_type
+            deserialized = self.deserialize(response, "str")
+            self.assertEqual(deserialized, response_text)
 
     def test_deserialize_date(self):
         """ deserialize date """

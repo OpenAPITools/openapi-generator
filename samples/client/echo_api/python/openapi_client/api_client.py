@@ -415,7 +415,7 @@ class ApiClient:
         return self.sanitize_for_serialization(obj_dict)
 
 
-    def deserialize(self, response_text: str, response_type: str, content_type: Optional[str]):
+    def deserialize(self, response_text: str, response_type: Union[str, type], content_type: Optional[str]):
         """Deserializes response into an object.
 
         :param response: RESTResponse object to be deserialized.
@@ -444,6 +444,10 @@ class ApiClient:
                 status=0,
                 reason="Unsupported content type: {0}".format(content_type)
             )
+
+        if (response_type in ("str", str) and data is not None
+                and not isinstance(data, str)):
+            return response_text
 
         return self.__deserialize(data, response_type)
 
