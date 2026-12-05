@@ -1036,6 +1036,232 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNativeGenerateJsonCreatorForRequiredProperties() throws IOException {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "xyz.abcdef.api")
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "xyz.abcdef.model")
+                .addAdditionalProperty(JavaClientCodegen.USE_JACKSON_3, true)
+                .addAdditionalProperty(JavaClientCodegen.GENERATE_JSON_CREATOR, true)
+                .setInputSpec("src/test/resources/3_0/java/native/required-oneof.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+
+        Path service = output.resolve("src/main/java/xyz/abcdef/model/CoreIntentAuthorService.java");
+        assertThat(service).content().contains(
+                "@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)",
+                "public CoreIntentAuthorService(",
+                "@JsonProperty(value = JSON_PROPERTY_SUBJECT, required = true)",
+                "public CoreIntentAuthorService() {");
+        assertThat(Files.readString(service))
+                .containsOnlyOnce("@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/CoreIntentAuthorUser.java")).content().contains(
+                "public CoreIntentAuthorUser(",
+                "@JsonProperty(value = JSON_PROPERTY_ID, required = true)",
+                "@JsonProperty(value = JSON_PROPERTY_DOMAIN_ID, required = true)");
+
+        // inherited required properties are passed to the parent constructor
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/ChildModel.java")).content().contains(
+                "public class ChildModel extends BaseModel",
+                "public ChildModel(",
+                "super(baseId, kind);",
+                "@JsonProperty(value = JSON_PROPERTY_CHILD_ID, required = true)");
+
+        // a required property and a read-only property share a single creator
+        Path readOnlyModel = output.resolve("src/main/java/xyz/abcdef/model/ReadOnlyModel.java");
+        assertThat(readOnlyModel).content().contains(
+                "@JsonProperty(value = JSON_PROPERTY_ID, required = true)",
+                "@JsonProperty(value = JSON_PROPERTY_CREATED_AT, required = false)");
+        assertThat(Files.readString(readOnlyModel))
+                .containsOnlyOnce("@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+
+        // a required nullable property is still required, only its value may be null
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/NullableRequiredModel.java")).content().contains(
+                "@JsonProperty(value = JSON_PROPERTY_ID, required = true)",
+                "@JsonProperty(value = JSON_PROPERTY_LABEL, required = false)");
+
+        // a model overriding an inherited property with an incompatible type, and its descendants,
+        // fall back to the no-arg constructor instead of generating uncompilable code
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/OverrideBase.java")).content()
+                .contains("@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/OverrideChild.java")).content()
+                .doesNotContain("@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/OverrideGrandChild.java")).content()
+                .doesNotContain("@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+    }
+
+    @Test
+    public void testNativeGenerateJsonCreatorWithXmlAndJackson3() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "xyz.abcdef.api")
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "xyz.abcdef.model")
+                .addAdditionalProperty(CodegenConstants.WITH_XML, true)
+                .addAdditionalProperty(JavaClientCodegen.USE_JACKSON_3, true)
+                .addAdditionalProperty(JavaClientCodegen.GENERATE_JSON_CREATOR, true)
+                .setInputSpec("src/test/resources/3_0/java/native/required-oneof.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertThat(output.resolve("pom.xml")).content().contains(
+                "<groupId>tools.jackson.dataformat</groupId>",
+                "<artifactId>jackson-dataformat-xml</artifactId>",
+                "<groupId>javax.xml.bind</groupId>",
+                "<artifactId>jaxb-api</artifactId>");
+        assertThat(output.resolve("build.gradle")).content().contains(
+                "tools.jackson.dataformat:jackson-dataformat-xml",
+                "javax.xml.bind:jaxb-api");
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/CoreIntentAuthorService.java")).content().contains(
+                // Jackson 3 XML annotations live in tools.jackson.dataformat
+                "import tools.jackson.dataformat.xml.annotation.*;",
+                "@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)",
+                "@JacksonXmlProperty(localName = \"subject\", isAttribute = true)",
+                "@JsonProperty(value = JSON_PROPERTY_SUBJECT, required = true)");
+    }
+
+    @Test
+    public void testNativeJsonCreatorDisabledByDefault() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "xyz.abcdef.api")
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "xyz.abcdef.model")
+                .addAdditionalProperty(JavaClientCodegen.USE_JACKSON_3, true)
+                .setInputSpec("src/test/resources/3_0/java/native/required-oneof.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertThat(output.resolve("src/main/java/xyz/abcdef/model/CoreIntentAuthorService.java")).content()
+                .doesNotContain("@JsonCreator");
+    }
+
+    private static Map<String, File> generateNativeJsonCreatorModels(boolean generateJsonCreator, boolean withXml) {
+        return generateFromContract("src/test/resources/3_0/java/native/json-creator.yaml", JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, generateJsonCreator, CodegenConstants.WITH_XML, withXml));
+    }
+
+    private static String creatorOf(File model) throws IOException {
+        final String source = Files.readString(model.toPath()).replace("\r\n", "\n");
+        final int start = source.indexOf("@JsonCreator");
+        assertThat(start).as("%s has a @JsonCreator", model.getName()).isNotNegative();
+        return source.substring(start, source.indexOf("\n  }\n", start));
+    }
+
+    @Test
+    public void testNativeJsonCreatorKeepsInheritedPropertiesRequired() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        // redeclared without being listed as required
+        for (String model : List.of("RedeclareChild.java", "RedeclareGrandChild.java")) {
+            assertThat(creatorOf(files.get(model))).contains("@JsonProperty(value = JSON_PROPERTY_NAME, required = true)");
+            assertThat(files.get(model)).content().doesNotContain("JSON_PROPERTY_NAME, required = false");
+        }
+
+        // made required without being redeclared: the child assigns them through the inherited setters
+        assertThat(creatorOf(files.get("TightenChild.java"))).contains(
+                "@JsonProperty(value = JSON_PROPERTY_NOTE, required = true)",
+                "super(kind);",
+                "super.setNote(note);",
+                "super.setComment(comment);")
+                // required only applies to requests for writeOnly properties
+                .doesNotContain("JSON_PROPERTY_SECRET");
+        // and passes them on to its own children
+        assertThat(creatorOf(files.get("TightenGrandChild.java"))).contains("super(kind, note, comment);")
+                .doesNotContain("super.set");
+        // the property instances shared with the parent are not changed
+        assertThat(creatorOf(files.get("TightenBase.java"))).doesNotContain("JSON_PROPERTY_NOTE", "JSON_PROPERTY_COMMENT");
+    }
+
+    @Test
+    public void testNativeJsonCreatorDoesNotEnforceWhatOnlyOneChoiceRequires() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        assertThat(creatorOf(files.get("ChoiceChild.java")))
+                .contains("JSON_PROPERTY_KIND, required = true", "JSON_PROPERTY_ID, required = true")
+                .doesNotContain("JSON_PROPERTY_PHONE", "JSON_PROPERTY_EMAIL");
+        assertThat(creatorOf(files.get("ChoiceRedeclare.java")))
+                .doesNotContain("JSON_PROPERTY_PHONE", "JSON_PROPERTY_EMAIL");
+    }
+
+    @Test
+    public void testNativeJsonCreatorWithOneOfWrapperAsParent() throws IOException {
+        final Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/native/json-creator-wrapper-parent.yaml", JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, true, JavaClientCodegen.SUPPORT_URL_QUERY, false));
+
+        // the wrapper class has no constructor to pass its properties to
+        assertThat(creatorOf(files.get("WrapperChild.java")))
+                .contains("JSON_PROPERTY_OWN, required = true", "super();")
+                .doesNotContain("JSON_PROPERTY_KIND");
+    }
+
+    @Test
+    public void testNativeJsonCreatorValuesAndDefaults() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
+
+        assertThat(creatorOf(files.get("Account.java")))
+                .contains("JSON_PROPERTY_LOGIN, required = true")
+                .doesNotContain("JSON_PROPERTY_PASSWORD");
+        assertThat(creatorOf(files.get("Paint.java"))).contains("!COLOR_VALUES.contains(color)");
+        assertThat(creatorOf(files.get("ReadOnlyDefault.java")))
+                .containsPattern("if \\(state != null\\) \\{\\s+this\\.state = state;");
+    }
+
+    @Test
+    public void testNativeJsonCreatorLeavesOutWrappedListsWhichJacksonXmlCannotBind() throws IOException {
+        final Map<String, File> files = generateNativeJsonCreatorModels(true, true);
+
+        assertThat(creatorOf(files.get("WrappedEntries.java")))
+                .contains("JSON_PROPERTY_ID, required = true")
+                .doesNotContain("JSON_PROPERTY_ENTRIES", "JSON_PROPERTY_TAGS");
+        assertThat(creatorOf(files.get("WrappedSameName.java"))).contains("JSON_PROPERTY_ENTRY, required = true");
+        assertThat(creatorOf(files.get("WrappedOtherJsonName.java"))).contains("JSON_PROPERTY_VALUES, required = true");
+        assertThat(creatorOf(files.get("WrappedChild.java")))
+                .contains("JSON_PROPERTY_EXTRA, required = true", "super(kind);")
+                .doesNotContain("JSON_PROPERTY_ENTRIES");
+
+        // without XML the lists are parameters like any other property
+        assertThat(creatorOf(generateNativeJsonCreatorModels(true, false).get("WrappedEntries.java")))
+                .contains("JSON_PROPERTY_ENTRIES, required = true");
+    }
+
+    @Test
+    public void testNativeWithoutGenerateJsonCreatorKeepsTheReadOnlyConstructor() {
+        assertThat(generateNativeJsonCreatorModels(false, false).get("ReadOnlyDefault.java")).content()
+                .contains("  @JsonCreator\n  public ReadOnlyDefault(\n    @JsonProperty(JSON_PROPERTY_STATE) String state, \n"
+                        + "    @JsonProperty(JSON_PROPERTY_ORIGIN) String origin\n  ) {\n  this();\n")
+                .doesNotContain("JsonCreator.Mode.PROPERTIES");
+
+        final Map<String, File> withXml = generateNativeJsonCreatorModels(false, true);
+        assertThat(withXml.get("ReadOnlyDefault.java")).content().doesNotContain("@JsonCreator");
+        assertThat(withXml.get("ReadOnlyWrappedEntries.java")).content().doesNotContain("@JsonCreator");
+    }
+
+    @Test
+    public void testGenerateJsonCreatorIsIgnoredOutsideNativeLibrary() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+        codegen.setLibrary(JavaClientCodegen.OKHTTP_GSON);
+        codegen.additionalProperties().put(JavaClientCodegen.GENERATE_JSON_CREATOR, true);
+        codegen.processOpts();
+
+        assertThat(codegen.isGenerateJsonCreator()).isFalse();
+        assertThat(codegen.additionalProperties()).containsEntry(JavaClientCodegen.GENERATE_JSON_CREATOR, false);
+    }
+
+    @Test
     public void testJdkHttpAsyncClient() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()

@@ -1,0 +1,306 @@
+openapi: 3.0.3
+info:
+  title: JsonCreator
+  version: 1.0.0
+servers:
+- url: /
+paths:
+  /author:
+    get:
+      operationId: getAuthor
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Author"
+          description: ok
+      x-accepts:
+      - application/json
+components:
+  schemas:
+    Author:
+      oneOf:
+      - $ref: "#/components/schemas/ServiceAuthor"
+      - $ref: "#/components/schemas/UserAuthor"
+    ServiceAuthor:
+      example:
+        subject: subject
+      properties:
+        subject:
+          type: string
+      required:
+      - subject
+      type: object
+    UserAuthor:
+      properties:
+        id:
+          type: string
+        domainId:
+          type: string
+      required:
+      - domainId
+      - id
+      type: object
+    RedeclareBase:
+      discriminator:
+        propertyName: kind
+      properties:
+        kind:
+          type: string
+        name:
+          type: string
+      required:
+      - kind
+      - name
+      type: object
+    RedeclareChild:
+      allOf:
+      - $ref: "#/components/schemas/RedeclareBase"
+      - properties:
+          name:
+            type: string
+        type: object
+    RedeclareGrandChild:
+      allOf:
+      - $ref: "#/components/schemas/RedeclareChild"
+      - properties:
+          extra:
+            type: string
+        type: object
+    TightenBase:
+      discriminator:
+        propertyName: kind
+      properties:
+        kind:
+          type: string
+        note:
+          type: string
+        comment:
+          nullable: true
+          type: string
+        count:
+          default: 7
+          type: integer
+        secret:
+          type: string
+          writeOnly: true
+      required:
+      - kind
+      type: object
+    TightenChild:
+      allOf:
+      - $ref: "#/components/schemas/TightenBase"
+      - required:
+        - comment
+        - note
+        - secret
+        type: object
+    TightenGrandChild:
+      allOf:
+      - $ref: "#/components/schemas/TightenChild"
+      - properties:
+          extra:
+            type: string
+        required:
+        - extra
+        type: object
+    NullableBase:
+      discriminator:
+        propertyName: kind
+      properties:
+        kind:
+          type: string
+        label:
+          nullable: true
+          type: string
+      required:
+      - kind
+      - label
+      type: object
+    NullableChild:
+      allOf:
+      - $ref: "#/components/schemas/NullableBase"
+      - properties:
+          label:
+            nullable: true
+            type: string
+        type: object
+    Account:
+      properties:
+        login:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - login
+      - password
+      type: object
+    Paint:
+      properties:
+        color:
+          enum:
+          - red
+          - green
+          type: string
+          x-enum-as-string: true
+      required:
+      - color
+      type: object
+    ReadOnlyDefault:
+      properties:
+        id:
+          type: string
+        state:
+          default: fresh
+          readOnly: true
+          type: string
+        origin:
+          default: unknown
+          nullable: true
+          readOnly: true
+          type: string
+      required:
+      - id
+      type: object
+    WrappedSameName:
+      properties:
+        entry:
+          items:
+            type: string
+          type: array
+          xml:
+            wrapped: true
+      required:
+      - entry
+      type: object
+    WrappedOtherJsonName:
+      properties:
+        values:
+          items:
+            type: string
+          type: array
+          xml:
+            name: vals
+            wrapped: true
+      required:
+      - values
+      type: object
+    WrappedEntries:
+      properties:
+        id:
+          type: string
+          xml:
+            attribute: true
+        entries:
+          items:
+            type: string
+            xml:
+              name: entry
+          type: array
+          xml:
+            name: entries
+            wrapped: true
+        tags:
+          items:
+            type: string
+            xml:
+              name: tag
+          type: array
+          xml:
+            wrapped: true
+      required:
+      - entries
+      - id
+      type: object
+    ReadOnlyWrappedEntries:
+      properties:
+        id:
+          type: string
+        entries:
+          items:
+            type: string
+            xml:
+              name: entry
+          readOnly: true
+          type: array
+          xml:
+            name: entries
+            wrapped: true
+      required:
+      - id
+      type: object
+    WrappedBase:
+      discriminator:
+        propertyName: kind
+      properties:
+        kind:
+          type: string
+        entries:
+          items:
+            type: string
+            xml:
+              name: entry
+          type: array
+          xml:
+            name: entries
+            wrapped: true
+      required:
+      - entries
+      - kind
+      type: object
+    WrappedChild:
+      allOf:
+      - $ref: "#/components/schemas/WrappedBase"
+      - properties:
+          extra:
+            type: string
+        required:
+        - extra
+        type: object
+    ChoiceBase:
+      allOf:
+      - properties:
+          kind:
+            type: string
+        required:
+        - kind
+        type: object
+      - anyOf:
+        - properties:
+            phone:
+              nullable: true
+              type: string
+          required:
+          - phone
+          type: object
+        - properties:
+            email:
+              type: string
+          required:
+          - email
+          type: object
+        type: object
+      discriminator:
+        propertyName: kind
+      type: object
+    ChoiceChild:
+      allOf:
+      - $ref: "#/components/schemas/ChoiceBase"
+      - properties:
+          id:
+            type: string
+        required:
+        - id
+        type: object
+    ChoiceRedeclare:
+      allOf:
+      - $ref: "#/components/schemas/ChoiceBase"
+      - properties:
+          phone:
+            type: string
+          email:
+            type: string
+        type: object
+

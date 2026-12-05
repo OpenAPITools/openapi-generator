@@ -127,6 +127,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public static final String USE_SEALED_ONE_OF_INTERFACES = "useSealedOneOfInterfaces";
     public static final String USE_UNARY_INTERCEPTOR = "useUnaryInterceptor";
     public static final String USE_JACKSON_3 = "useJackson3";
+    public static final String GENERATE_JSON_CREATOR = "generateJsonCreator";
 
     // Internal configurations
     public static final String SINGLE_REQUEST_PARAMETER = "singleRequestParameter";
@@ -178,6 +179,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Setter protected boolean useSealedOneOfInterfaces = false;
     @Setter protected boolean useUnaryInterceptor = false;
     @Getter @Setter protected boolean useJackson3 = false;
+    @Getter @Setter protected boolean generateJsonCreator = false;
 
     protected String authFolder;
     /**
@@ -301,6 +303,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_ENUM_CASE_INSENSITIVE, "Use `equalsIgnoreCase` when String for enum comparison", useEnumCaseInsensitive));
         cliOptions.add(CliOption.newBoolean(FAIL_ON_UNKNOWN_PROPERTIES, "Fail Jackson de-serialization on unknown properties", this.failOnUnknownProperties));
         cliOptions.add(CliOption.newBoolean(USE_JACKSON_3, "Use Jackson 3 instead of Jackson 2. Supported for 'native', 'apache-httpclient', 'jersey3', 'okhttp', and 'rest-assured' libraries (requires Java 17+), for the 'microprofile' library (requires microprofileRestClientVersion=3.0) and for Spring 'resttemplate', 'webclient', and 'restclient' libraries (require useSpringBoot4=true).", this.useJackson3));
+        cliOptions.add(CliOption.newBoolean(GENERATE_JSON_CREATOR, "Whether to generate a `@JsonCreator` constructor for required properties, so that deserialization fails when a required property is missing (native library only, with Jackson). With withXml, this does not apply to wrapped lists whose item name differs from the wrapper name. The jaxrs-spec server generator has an option of the same name, which defaults to true there.", this.generateJsonCreator));
         cliOptions.add(CliOption.newBoolean(SUPPORT_VERTX_FUTURE, "Also generate api methods that return a vertx Future instead of taking a callback. Only `vertx` supports this option. Requires vertx 4 or greater.", this.supportVertxFuture));
         cliOptions.add(CliOption.newBoolean(USE_SEALED_ONE_OF_INTERFACES, "Generate the oneOf interfaces as sealed interfaces. Only supported for WebClient, RestClient and Microprofile (with Jackson).", this.useSealedOneOfInterfaces));
         cliOptions.add(CliOption.newBoolean(USE_UNARY_INTERCEPTOR, "If true it will generate ResponseInterceptors using a UnaryOperator. This can be usefull for manipulating the request before it gets passed, for example doing your own decryption", this.useUnaryInterceptor));
@@ -426,12 +429,19 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 SERIALIZATION_LIBRARY_JACKSON.equals(additionalProperties.get(CodegenConstants.SERIALIZATION_LIBRARY));
         convertPropertyToBooleanAndWriteBack(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, this::setUseOneOfDiscriminatorLookup);
         convertPropertyToBooleanAndWriteBack(USE_JACKSON_3, this::setUseJackson3);
+        convertPropertyToBooleanAndWriteBack(GENERATE_JSON_CREATOR, this::setGenerateJsonCreator);
         convertPropertyToBooleanAndWriteBack(USE_SPRING_BOOT4, this::setUseSpringBoot4);
         if (useJackson3 && (libRestClient || libRestTemplate || libWebClient) && !useSpringBoot4) {
             throw new IllegalArgumentException("useJackson3 for the restclient, resttemplate, and webclient libraries requires useSpringBoot4=true");
         } else if (useJackson3 && !libNative && !libApache && !libJersey3 && !libOkHttp && !libMicroprofile && !libRestAssured && !libRestClient && !libRestTemplate && !libWebClient) {
             throw new IllegalArgumentException("useJackson3 is only supported for the 'native', 'apache-httpclient', 'jersey3', 'okhttp', 'microprofile', 'rest-assured', 'restclient', 'resttemplate', and 'webclient' libraries. " +
                     "The Spring libraries also require useSpringBoot4=true.");
+        }
+
+        if (generateJsonCreator && !libNative) {
+            LOGGER.warn("{} is only supported by the 'native' library, ignoring it for library '{}'.", GENERATE_JSON_CREATOR, getLibrary());
+            setGenerateJsonCreator(false);
+            additionalProperties.put(GENERATE_JSON_CREATOR, false);
         }
 
         if (this.useJackson3) {
@@ -1443,6 +1453,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
         if (isLibrary(OKHTTP)) {
             pruneUnusedOkHttpModelImports(objs);
+        }
+        if (generateJsonCreator) {
+            new JavaJsonCreatorProcessor(openAPI, withXml).process(getAllModels(objs).values());
         }
         return objs;
     }

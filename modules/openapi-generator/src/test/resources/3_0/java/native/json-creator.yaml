@@ -1,0 +1,196 @@
+# Cases for the @JsonCreator constructor of the java native library (generateJsonCreator=true).
+# The samples native-json-creator and native-json-creator-jackson3 test them at runtime.
+openapi: 3.0.3
+info:
+  title: JsonCreator
+  version: 1.0.0
+paths:
+  /author:
+    get:
+      operationId: getAuthor
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+components:
+  schemas:
+    # oneOf without discriminator, told apart by the required properties only
+    Author:
+      oneOf:
+        - $ref: '#/components/schemas/ServiceAuthor'
+        - $ref: '#/components/schemas/UserAuthor'
+    ServiceAuthor:
+      type: object
+      required: [subject]
+      properties:
+        subject: {type: string}
+    UserAuthor:
+      type: object
+      required: [id, domainId]
+      properties:
+        id: {type: string}
+        domainId: {type: string}
+
+    # a child redeclares a required property of its parent without listing it as required
+    RedeclareBase:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind, name]
+      properties:
+        kind: {type: string}
+        name: {type: string}
+    RedeclareChild:
+      allOf:
+        - $ref: '#/components/schemas/RedeclareBase'
+        - type: object
+          properties:
+            name: {type: string}
+    RedeclareGrandChild:
+      allOf:
+        - $ref: '#/components/schemas/RedeclareChild'
+        - type: object
+          properties:
+            extra: {type: string}
+
+    # a child makes optional properties of its parent required without redeclaring them
+    TightenBase:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind]
+      properties:
+        kind: {type: string}
+        note: {type: string}
+        comment: {type: string, nullable: true}
+        count: {type: integer, default: 7}
+        secret: {type: string, writeOnly: true}
+    TightenChild:
+      allOf:
+        - $ref: '#/components/schemas/TightenBase'
+        - type: object
+          required: [note, comment, secret]
+    TightenGrandChild:
+      allOf:
+        - $ref: '#/components/schemas/TightenChild'
+        - type: object
+          required: [extra]
+          properties:
+            extra: {type: string}
+
+    # a child redeclares a required nullable property
+    NullableBase:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind, label]
+      properties:
+        kind: {type: string}
+        label: {type: string, nullable: true}
+    NullableChild:
+      allOf:
+        - $ref: '#/components/schemas/NullableBase'
+        - type: object
+          properties:
+            label: {type: string, nullable: true}
+
+    # required only applies to the request for a writeOnly property
+    Account:
+      type: object
+      required: [login, password]
+      properties:
+        login: {type: string}
+        password: {type: string, writeOnly: true}
+
+    # the constructor must not bypass the check of the setter
+    Paint:
+      type: object
+      required: [color]
+      properties:
+        color:
+          type: string
+          x-enum-as-string: true
+          enum: [red, green]
+
+    # an absent optional property keeps its default
+    ReadOnlyDefault:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+        state: {type: string, readOnly: true, default: fresh}
+        origin: {type: string, readOnly: true, nullable: true, default: unknown}
+
+    # XML: wrapped lists
+    WrappedSameName:
+      type: object
+      required: [entry]
+      properties:
+        entry: {type: array, xml: {wrapped: true}, items: {type: string}}
+    WrappedOtherJsonName:
+      type: object
+      required: [values]
+      properties:
+        values: {type: array, xml: {name: vals, wrapped: true}, items: {type: string}}
+    # the names of wrapper and items differ, so the list cannot be a creator parameter
+    WrappedEntries:
+      type: object
+      required: [id, entries]
+      properties:
+        id: {type: string, xml: {attribute: true}}
+        entries: {type: array, xml: {name: entries, wrapped: true}, items: {type: string, xml: {name: entry}}}
+        tags: {type: array, xml: {wrapped: true}, items: {type: string, xml: {name: tag}}}
+    ReadOnlyWrappedEntries:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+        entries: {type: array, readOnly: true, xml: {name: entries, wrapped: true}, items: {type: string, xml: {name: entry}}}
+    WrappedBase:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind, entries]
+      properties:
+        kind: {type: string}
+        entries: {type: array, xml: {name: entries, wrapped: true}, items: {type: string, xml: {name: entry}}}
+    WrappedChild:
+      allOf:
+        - $ref: '#/components/schemas/WrappedBase'
+        - type: object
+          required: [extra]
+          properties:
+            extra: {type: string}
+
+    # what only a member of anyOf requires must not be enforced
+    ChoiceBase:
+      type: object
+      discriminator: {propertyName: kind}
+      allOf:
+        - type: object
+          required: [kind]
+          properties:
+            kind: {type: string}
+        - type: object
+          anyOf:
+            - type: object
+              required: [phone]
+              properties:
+                phone: {type: string, nullable: true}
+            - type: object
+              required: [email]
+              properties:
+                email: {type: string}
+    ChoiceChild:
+      allOf:
+        - $ref: '#/components/schemas/ChoiceBase'
+        - type: object
+          required: [id]
+          properties:
+            id: {type: string}
+    ChoiceRedeclare:
+      allOf:
+        - $ref: '#/components/schemas/ChoiceBase'
+        - type: object
+          properties:
+            phone: {type: string}
+            email: {type: string}
