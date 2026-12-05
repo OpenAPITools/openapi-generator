@@ -727,8 +727,8 @@ public class NullableClass {
     if (getObjectNullableProp() != null) {
       for (String _key : getObjectNullableProp().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%sobject_nullable_prop%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getObjectNullableProp().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getObjectNullableProp().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getObjectNullableProp().get(_key)))));
       }
     }
 
@@ -736,8 +736,8 @@ public class NullableClass {
     if (getObjectAndItemsNullableProp() != null) {
       for (String _key : getObjectAndItemsNullableProp().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%sobject_and_items_nullable_prop%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getObjectAndItemsNullableProp().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getObjectAndItemsNullableProp().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getObjectAndItemsNullableProp().get(_key)))));
       }
     }
 
@@ -745,8 +745,8 @@ public class NullableClass {
     if (getObjectItemsNullable() != null) {
       for (String _key : getObjectItemsNullable().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%sobject_items_nullable%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getObjectItemsNullable().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getObjectItemsNullable().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getObjectItemsNullable().get(_key)))));
       }
     }
 

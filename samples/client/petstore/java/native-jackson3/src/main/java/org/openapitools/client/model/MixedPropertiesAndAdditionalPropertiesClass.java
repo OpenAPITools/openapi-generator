@@ -219,7 +219,7 @@ public class MixedPropertiesAndAdditionalPropertiesClass {
       for (String _key : getMap().keySet()) {
         if (getMap().get(_key) != null) {
           joiner.add(getMap().get(_key).toUrlQueryString(String.format(java.util.Locale.ROOT, "%smap%s%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix))));
+              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix))));
         }
       }
     }
