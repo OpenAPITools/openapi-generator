@@ -324,6 +324,10 @@ class ApiClient:
         except ValueError:
             data = response.data
 
+        if (response_type == "str" and data is not None
+                and not isinstance(data, str)):
+            return response.data
+
         return self.__deserialize(data, response_type)
 
     def __deserialize(self, data, klass):

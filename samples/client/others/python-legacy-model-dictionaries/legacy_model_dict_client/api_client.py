@@ -526,6 +526,10 @@ class ApiClient:
                 reason="Unsupported content type: {0}".format(content_type)
             )
 
+        if (response_type == "str" and data is not None
+                and not isinstance(data, str)):
+            return response_text
+
         return self.__deserialize(data, response_type)
 
     def __deserialize(self, data, klass):
