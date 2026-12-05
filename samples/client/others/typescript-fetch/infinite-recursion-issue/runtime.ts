@@ -14,6 +14,28 @@
 
 export const BASE_PATH: string = "http://localhost:8080".replace(/\/+$/, "");
 
+function encodeUtf8Binary(value: string): string {
+    if (typeof TextEncoder !== "undefined") {
+        const bytes = new TextEncoder().encode(value);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]!);
+        }
+        return binary;
+    }
+
+    // Replace unpaired surrogates as TextEncoder does before percent-encoding.
+    const normalizedValue = value.replace(
+        /[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g,
+        chars => chars.length === 1 ? "\ufffd" : chars
+    );
+    return unescape(encodeURIComponent(normalizedValue));
+}
+
+export function encodeBasicAuth(username: string, password: string): string {
+    return btoa(encodeUtf8Binary(username + ":" + password));
+}
+
 export interface ConfigurationParameters {
     basePath?: string; // override base path
     fetchApi?: FetchAPI; // override for fetch implementation
@@ -271,8 +293,9 @@ export class ResponseError extends Error {
 
 export class FetchError extends Error {
     override name: "FetchError" = "FetchError";
-    constructor(public cause: Error, msg?: string) {
+    constructor(cause: Error, msg?: string) {
         super(msg);
+        this.cause = cause;
 
         // restore prototype chain
         const actualProto = new.target.prototype;
@@ -280,6 +303,12 @@ export class FetchError extends Error {
             Object.setPrototypeOf(this, actualProto);
         }
     }
+}
+
+// Merged into the class to type `cause`: a class field would need `override` with lib es2022 but must not have it
+// with older libs, and Babel 7 rejects `declare cause` unless allowDeclareFields is set
+export interface FetchError {
+    cause: Error;
 }
 
 export class RequiredError extends Error {

@@ -15,7 +15,7 @@
     <packaging>pom</packaging>
     <name>openapi-generator-project</name>
     <!-- RELEASE_VERSION -->
-    <version>7.28.0-SNAPSHOT</version>
+    <version>7.29.0-SNAPSHOT</version>
     <!-- /RELEASE_VERSION -->
     <url>https://github.com/openapitools/openapi-generator</url>
     <scm>
@@ -218,7 +218,7 @@
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.source}</target>
                     <annotationProcessors>
-                        lombok.launch.AnnotationProcessorHider$AnnotationProcessor,lombok.launch.AnnotationProcessorHider$ClaimingProcessor,javaslang.match.PatternsProcessor
+                        lombok.launch.AnnotationProcessorHider$AnnotationProcessor,lombok.launch.AnnotationProcessorHider$ClaimingProcessor
                     </annotationProcessors>
                     <annotationProcessorPaths>
                         <processorPath>
@@ -1286,7 +1286,7 @@
     <properties>
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
-        <archunit.version>1.3.0</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
         <checkstyle.plugin.version>3.1.0</checkstyle.plugin.version>
         <commons-cli.version>1.10.0</commons-cli.version>
         <commons-io.version>2.20.0</commons-io.version>
@@ -1296,16 +1296,16 @@
         <generex.version>1.0.2</generex.version>
         <git-commit-id-plugin.version>4.9.10</git-commit-id-plugin.version>
         <groovy.version>3.0.9</groovy.version>
-        <guava.version>32.1.3-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <handlebars-java.version>4.3.1</handlebars-java.version>
         <jackson-threetenbp.version>2.18.2</jackson-threetenbp.version>
         <jackson.version>2.21.8</jackson.version>
         <jackson-annotations.version>2.22</jackson-annotations.version>
         <jacoco.version>0.8.12</jacoco.version>
         <jmustache.version>1.16</jmustache.version>
-        <junit.version>5.10.2</junit.version>
-        <kotlin.version>1.6.21</kotlin.version>
-        <kotlin-compiler-embeddable.version>1.6.21</kotlin-compiler-embeddable.version>
+        <junit.version>5.14.5</junit.version>
+        <kotlin.version>2.4.20</kotlin.version>
+        <kotlin-compiler-embeddable.version>${kotlin.version}</kotlin-compiler-embeddable.version>
         <lombok.version>1.18.38</lombok.version>
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
@@ -1314,8 +1314,8 @@
         <maven-project-info-reports-plugin.version>3.0.0</maven-project-info-reports-plugin.version>
         <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
         <maven-site-plugin.version>4.0.0-M8</maven-site-plugin.version>
-        <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
-        <mockito.version>4.10.0</mockito.version>
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+        <mockito.version>5.25.0</mockito.version>
         <pmd-plugin.version>3.12.0</pmd-plugin.version>
         <resolver-util-version>1.9.18</resolver-util-version>
         <rxgen.version>1.4</rxgen.version>
@@ -1325,7 +1325,7 @@
         <spotbugs-plugin.version>3.1.12.2</spotbugs-plugin.version>
         <swagger-parser-groupid.version>io.swagger.parser.v3</swagger-parser-groupid.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
-        <testng.version>7.10.2</testng.version>
+        <testng.version>7.12.0</testng.version>
         <violations-maven-plugin.version>1.34</violations-maven-plugin.version>
         <wagon-ssh-external.version>3.4.3</wagon-ssh-external.version>
         <wagon-svn.version>1.12</wagon-svn.version>

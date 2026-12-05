@@ -21,7 +21,7 @@ import org.springframework.lang.Nullable;
  * Counters
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public final class Counters {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -136,6 +136,7 @@ public final class Counters {
 
     protected Builder copyOf(Counters value) { 
       this.instance.setId(value.id);
+      this.instance.additionalProperties = value.additionalProperties;
       return this;
     }
 

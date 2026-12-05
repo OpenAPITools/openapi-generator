@@ -104,6 +104,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     public static final String USE_TAGS = "useTags";
     public static final String BEAN_QUALIFIERS = "beanQualifiers";
     public static final String USE_RESPONSE_ENTITY = "useResponseEntity";
+    public static final String GENERATE_GENERIC_RESPONSE_ENTITY = "generateGenericResponseEntity";
     public static final String DECLARATIVE_INTERFACE_REACTIVE_MODE = "declarativeInterfaceReactiveMode";
     public static final String CLIENT_REGISTRATION_ID = "clientRegistrationId";
 
@@ -185,6 +186,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     @Setter private boolean beanQualifiers = false;
     @Setter private DeclarativeInterfaceReactiveMode declarativeInterfaceReactiveMode = DeclarativeInterfaceReactiveMode.coroutines;
     @Setter private boolean useResponseEntity = true;
+    @Setter private boolean generateGenericResponseEntity = false;
     @Getter private String autoXSpringPaginated = SpringPageableScanUtils.AUTO_PAGINATION_MODE_NONE;
     @Getter private SpringPageableScanUtils.AutoPaginationMode autoXSpringPaginatedMode = SpringPageableScanUtils.AutoPaginationMode.NONE;
     /**
@@ -340,6 +342,9 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
         addSwitch(USE_RESPONSE_ENTITY,
                 "Whether (when false) to return actual type (e.g. List<Fruit>) and handle non-happy path responses via exceptions flow or (when true) return entire ResponseEntity (e.g. ResponseEntity<List<Fruit>>). If disabled, method are annotated using a @ResponseStatus annotation, which has the status of the first response declared in the Api definition",
                 useResponseEntity);
+        addSwitch(GENERATE_GENERIC_RESPONSE_ENTITY,
+                "Whether to use ResponseEntity<*> for generated API methods. Ignored when useResponseEntity=false.",
+                generateGenericResponseEntity);
         addSwitch(USE_SEALED_RESPONSE_INTERFACES,
                 "Generate sealed interfaces for endpoint responses that all possible response types implement. Allows controllers to return any valid response type in a type-safe manner (e.g., sealed interface CreateUserResponse implemented by User, ConflictResponse, ErrorResponse)",
                 useSealedResponseInterfaces);
@@ -670,10 +675,14 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
             additionalProperties.put(CodegenConstants.LIBRARY, library);
         }
 
-        if(additionalProperties.containsKey(USE_RESPONSE_ENTITY)) {
+        if (additionalProperties.containsKey(USE_RESPONSE_ENTITY)) {
             this.setUseResponseEntity(Boolean.parseBoolean(additionalProperties.get(USE_RESPONSE_ENTITY).toString()));
         }
         writePropertyBack(USE_RESPONSE_ENTITY, useResponseEntity);
+
+        convertPropertyToBooleanAndWriteBack(GENERATE_GENERIC_RESPONSE_ENTITY, this::setGenerateGenericResponseEntity);
+        writePropertyBack(GENERATE_GENERIC_RESPONSE_ENTITY, generateGenericResponseEntity);
+        writePropertyBack("useGenericResponseEntity", useResponseEntity && generateGenericResponseEntity);
 
         if(additionalProperties.containsKey(USE_SEALED_RESPONSE_INTERFACES)) {
             this.setUseSealedResponseInterfaces(Boolean.parseBoolean(additionalProperties.get(USE_SEALED_RESPONSE_INTERFACES).toString()));
@@ -1024,6 +1033,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1074,6 +1084,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradleKts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1113,6 +1124,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                     supportingFiles.add(new SupportingFile("buildGradle-sb3-Kts.mustache", "build.gradle.kts"));
                 }
                 supportingFiles.add(new SupportingFile("settingsGradle.mustache", "settings.gradle"));
+                supportingFiles.add(new SupportingFile("gradle.properties.mustache", "", "gradle.properties"));
 
                 String gradleWrapperPackage = "gradle.wrapper";
                 supportingFiles.add(new SupportingFile("gradlew.mustache", "", "gradlew"));
@@ -1620,7 +1632,10 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     }
 
     private String getItemsStringBeanValidation(Schema<?> items) {
-        if (ModelUtils.shouldIgnoreBeanValidation(items)) {
+        if (ModelUtils.shouldIgnoreBeanValidation(items)
+                || ModelUtils.isDateSchema(items)
+                || ModelUtils.isDateTimeSchema(items)
+                || isJavaUuid(getTypeDeclaration(items))) {
             return "";
         }
         List<String> annotations = new ArrayList<>();
@@ -1687,9 +1702,13 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     @Override
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
+        if (property == null) {
+            return null;
+        }
+        markJavaUuid(property.dataType, property.vendorExtensions);
         // Model templates render arrays of inline enums as `{{baseType}}<{{classname}}.{{nameInPascalCase}}>`
         // instead of `{{dataType}}`, so expose the element annotations separately for that branch.
-        if (property != null && property.isArray && property.isEnum && p != null) {
+        if (property.isArray && property.isEnum && p != null) {
             Schema<?> schema = ModelUtils.getReferencedSchema(openAPI, p);
             Schema<?> items = ModelUtils.getSchemaItems(schema);
             if (items != null) {
@@ -1700,6 +1719,23 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
             }
         }
         return property;
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        markJavaUuid(parameter.dataType, parameter.vendorExtensions);
+    }
+
+    private void markJavaUuid(String dataType, Map<String, Object> vendorExtensions) {
+        // A UUID schema mapped to kotlin.String still supports string validation.
+        if (isJavaUuid(dataType)) {
+            vendorExtensions.put("x-is-java-uuid", true);
+        }
+    }
+
+    private boolean isJavaUuid(String dataType) {
+        return UUID.class.getName().equals(importMapping.getOrDefault(dataType, dataType));
     }
 
     @Override
@@ -2101,6 +2137,14 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
                         if (modelToSealedInterfaces.containsKey(modelName)) {
                             List<String> sealedInterfaces = modelToSealedInterfaces.get(modelName);
                             cm.vendorExtensions.put("x-implements-sealed-interfaces", sealedInterfaces);
+                            // Templates render all supertypes from x-kotlin-implements, so the sealed interfaces are
+                            // appended there as well. x-implements-sealed-interfaces is kept for custom templates.
+                            List<String> kotlinImplements = new ArrayList<>(
+                                    (List<String>) cm.vendorExtensions.getOrDefault(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), List.of()));
+                            sealedInterfaces.stream()
+                                    .filter(sealedInterface -> !kotlinImplements.contains(sealedInterface))
+                                    .forEach(kotlinImplements::add);
+                            cm.vendorExtensions.put(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), kotlinImplements);
 
                             // Add imports for each sealed interface
                             for (String sealedInterface : sealedInterfaces) {

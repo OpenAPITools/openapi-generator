@@ -72,6 +72,24 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
+    }
+
+    @Test
     public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
         TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
         File first = Files.createTempDirectory("typescript-json-header-first").toFile();
@@ -167,6 +185,40 @@ public class TypeScriptFetchClientCodegenTest {
             String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(compile.waitFor(), 0, compileOutput);
             Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch/json-header-runtime.cjs")
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .redirectErrorStream(true).start();
+            String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(test.waitFor(), 0, testOutput);
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
+    public void testBasicAuthUsesUtf8Base64Encoding() throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("node", "-e", "if (typeof btoa === 'undefined' || typeof TextEncoder === 'undefined') process.exit(1)").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+        }
+        File output = Files.createTempDirectory("typescript-fetch-basic-auth-runtime").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileContains(output.toPath().resolve("apis/FakeApi.ts"),
+                    "headerParameters[\"Authorization\"] = \"Basic \" + runtime.encodeBasicAuth(this.configuration.username || \"\", this.configuration.password || \"\");");
+            Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
+                    "--lib", "ES2018,DOM", "--strict", "--noUncheckedIndexedAccess", "--outDir", "compiled", "runtime.ts")
+                    .directory(output).redirectErrorStream(true).start();
+            String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(compile.waitFor(), 0, compileOutput);
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_0/typescript-fetch/basic-auth-runtime.cjs")
                     .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
                     .redirectErrorStream(true).start();
             String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -1536,6 +1588,15 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Verify FetchError compiles with noImplicitOverride when lib includes es2022 Error.cause")
+    public void testFetchErrorCauseIsNotParameterProperty() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/petstore.yaml");
+
+        Path runtime = Paths.get(output + "/runtime.ts");
+        TestUtils.assertFileContains(runtime, "constructor(cause: Error, msg?: string) {", "this.cause = cause;", "export interface FetchError {\n    cause: Error;\n}");
+        TestUtils.assertFileNotContains(runtime, "constructor(public cause: Error");
+    }
+
     @Test(description = "Verify enum values of an anyOf parameter are not imported as models")
     public void testAnyOfEnumParameterDoesNotImportLiterals() throws IOException {
         File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
@@ -1587,7 +1648,27 @@ public class TypeScriptFetchClientCodegenTest {
                 "'mapOfArraysOfStrings': value['mapOfArraysOfStrings'],");
     }
 
+    @Test(description = "Verify array alias models convert their model items with generateAliasAsModel")
+    public void testArrayAliasModelConvertsItems() throws IOException {
+        try {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(CodegenConstants.GENERATE_ALIAS_AS_MODEL, true);
+            File output = generate(properties, "src/test/resources/3_0/typescript-fetch/issue_17533.yaml");
+
+            Path carList = Paths.get(output + "/models/CarList.ts");
+            TestUtils.assertFileContains(carList,
+                    "return (json as Array<any>).map(CarFromJSON);",
+                    "return (value as Array<any>).map(CarToJSON);");
+            // primitive items are still returned as is
+            Path names = Paths.get(output + "/models/Names.ts");
+            TestUtils.assertFileNotContains(names, ".map(");
+        } finally {
+            ModelUtils.setGenerateAliasAsModel(false);
+        }
+    }
+
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
     private static final String UNIQUE_ITEMS_RESPONSE_SPEC = "src/test/resources/3_0/typescript-fetch/unique-items-response.yaml";
 
