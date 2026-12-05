@@ -1,4 +1,4 @@
-name: Samples Java Client JDK11
+name: Samples Java okhttp-gson Client JDK11
 
 on:
   push:
@@ -23,7 +23,7 @@ on:
       - samples/client/others/java/okhttp-gson-streaming/**
 jobs:
   build:
-    name: Build Java Client JDK11
+    name: Build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
