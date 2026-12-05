@@ -115,6 +115,15 @@ class DeserializationTests(unittest.TestCase):
         deserialized = self.deserialize(response, "str", 'application/json')
         self.assertTrue(isinstance(deserialized, str))
 
+    def test_deserialize_str_preserves_json_text(self):
+        """ deserialize str without converting JSON objects or arrays to Python reprs """
+        for response in ['{"a": "b"}', '["a", "b"]', '123', 'true', '']:
+            deserialized = self.deserialize(response, "str", 'application/json')
+            self.assertEqual(deserialized, response)
+
+        deserialized = self.deserialize('"hello"', "str", 'application/json')
+        self.assertEqual(deserialized, "hello")
+
     def test_deserialize_date(self):
         """ deserialize date """
         data = "1997-07-16"
