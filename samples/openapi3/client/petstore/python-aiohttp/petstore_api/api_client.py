@@ -444,7 +444,7 @@ class ApiClient:
                 reason="Unsupported content type: {0}".format(content_type)
             )
 
-        if (response_type == "str" and data is not None
+        if (response_type in ("str", str) and data is not None
                 and not isinstance(data, str)):
             return response_text
 

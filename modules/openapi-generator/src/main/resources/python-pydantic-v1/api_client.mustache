@@ -332,8 +332,17 @@ class ApiClient:
         except ValueError:
             data = response.data
 
-        if (response_type == "str" and data is not None
+        if (response_type in ("str", str) and data is not None
                 and not isinstance(data, str)):
+            if isinstance(response.data, bytes):
+                content_type = (response.getheader('content-type')
+                                if hasattr(response, 'getheader') else None)
+                match = None
+                if content_type is not None:
+                    match = re.search(
+                        r"charset=([a-zA-Z\-\d]+)[\s;]?", content_type)
+                encoding = match.group(1) if match else "utf-8"
+                return response.data.decode(encoding)
             return response.data
 
         return self.__deserialize(data, response_type)

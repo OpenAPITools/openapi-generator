@@ -124,6 +124,9 @@ class DeserializationTests(unittest.TestCase):
         deserialized = self.deserialize('"hello"', "str", 'application/json')
         self.assertEqual(deserialized, "hello")
 
+        deserialized = self.deserialize('{"a": "b"}', str, 'application/json')
+        self.assertEqual(deserialized, '{"a": "b"}')
+
     def test_deserialize_date(self):
         """ deserialize date """
         data = "1997-07-16"
