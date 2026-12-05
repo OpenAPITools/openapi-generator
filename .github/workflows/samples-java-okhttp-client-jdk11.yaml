@@ -1,8 +1,11 @@
-name: Samples Java okhttp-gson Client JDK11
+name: Samples Java okhttp Client JDK11
 
 on:
   push:
     paths:
+      - samples/client/petstore/java/okhttp/**
+      - samples/client/petstore/java/okhttp-group-parameter/**
+      - samples/client/petstore/java/okhttp-gson-group-parameter/**
       - samples/client/petstore/java/okhttp-gson-awsv4signature/**
       - samples/client/petstore/java/okhttp-gson-swagger1/**
       - samples/client/petstore/java/okhttp-gson-swagger2/**
@@ -13,6 +16,9 @@ on:
       - samples/client/others/java/okhttp-gson-streaming/**
   pull_request:
     paths:
+      - samples/client/petstore/java/okhttp/**
+      - samples/client/petstore/java/okhttp-group-parameter/**
+      - samples/client/petstore/java/okhttp-gson-group-parameter/**
       - samples/client/petstore/java/okhttp-gson-awsv4signature/**
       - samples/client/petstore/java/okhttp-gson-swagger1/**
       - samples/client/petstore/java/okhttp-gson-swagger2/**
@@ -30,6 +36,9 @@ jobs:
       matrix:
         sample:
           # clients
+          - samples/client/petstore/java/okhttp
+          - samples/client/petstore/java/okhttp-group-parameter
+          - samples/client/petstore/java/okhttp-gson-group-parameter
           - samples/client/petstore/java/okhttp-gson-awsv4signature
           - samples/client/petstore/java/okhttp-gson-swagger1/
           - samples/client/petstore/java/okhttp-gson-swagger2/
