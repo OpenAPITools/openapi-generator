@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -534,10 +535,19 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
-    public CodegenProperty fromProperty(String name, Schema schema, boolean required,
-                                        boolean schemaIsFromAdditionalProperties) {
-        Schema property = schemaIsFromAdditionalProperties ? schema : EnumUtils.narrowStringEnumAllOf(openAPI, schema);
-        return super.fromProperty(name, property, required, schemaIsFromAdditionalProperties);
+    protected void addVars(CodegenModel model, Map<String, Schema> properties, List<String> required,
+                           Map<String, Schema> allProperties, List<String> allRequired) {
+        super.addVars(model, narrowModelProperties(properties), required,
+                narrowModelProperties(allProperties), allRequired);
+    }
+
+    private Map<String, Schema> narrowModelProperties(Map<String, Schema> properties) {
+        if (properties == null || properties.isEmpty()) {
+            return properties;
+        }
+        Map<String, Schema> result = new LinkedHashMap<>();
+        properties.forEach((name, schema) -> result.put(name, EnumUtils.narrowStringEnumAllOf(openAPI, schema)));
+        return result;
     }
 
     @Override

@@ -305,6 +305,15 @@ public class PythonClientCodegenTest {
     }
 
     @Test
+    public void testAllOfStringEnumResponseKeepsDeclaredType() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/allof-string-enum-response.json");
+        Path api = Paths.get(output, "openapi_client", "api", "default_api.py");
+        assertFileContains(api, ") -> AnimalKind:", ") -> ApiResponse[AnimalKind]:",
+                "'200': \"AnimalKind\"");
+    }
+
+    @Test
     public void testRegexWithEscapedDoubleQuote() throws IOException {
         String output = generateFiles(new PythonClientCodegen(),
                 "src/test/resources/3_0/python/regex-escaped-quote.yaml");
