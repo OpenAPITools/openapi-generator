@@ -137,11 +137,16 @@ class DeserializationTests(unittest.TestCase):
         self.assertEqual(deserialized, '{"a": "b"}')
 
         response_text = '{"a": "\u00e9"}'
-        response = Mock()
-        response.data = response_text.encode('utf-16')
-        response.getheader.return_value = 'application/json; charset=utf-16'
-        deserialized = self.deserialize(response, "str")
-        self.assertEqual(deserialized, response_text)
+        for content_type in [
+                'application/json; charset=utf-16',
+                'application/json; Charset="UTF-16"',
+                'application/json; charset = "UTF-16"',
+                'application/json; CHARSET=UTF-16']:
+            response = Mock()
+            response.data = response_text.encode('utf-16')
+            response.getheader.return_value = content_type
+            deserialized = self.deserialize(response, "str")
+            self.assertEqual(deserialized, response_text)
 
     def test_deserialize_date(self):
         """ deserialize date """
