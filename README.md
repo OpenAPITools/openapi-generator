@@ -341,7 +341,7 @@ java -jar ./modules/openapi-generator-cli/target/openapi-generator-cli.jar
 
 ### [1.5 - Homebrew](#table-of-contents)
 
-To install, run `brew install openapi-generator`
+To install, run `brew install openapi-generator`. The [Homebrew formula](https://formulae.brew.sh/formula/openapi-generator) installs OpenJDK as a dependency.
 
 Here is an example usage to generate a Ruby client:
 ```sh
@@ -349,15 +349,6 @@ openapi-generator generate -i https://raw.githubusercontent.com/openapitools/ope
 ```
 
 To reinstall with the latest master, run `brew uninstall openapi-generator && brew install --HEAD openapi-generator`
-
-To install OpenJDK (pre-requisites), please run
-```sh
-brew tap AdoptOpenJDK/openjdk
-brew install --cask adoptopenjdk11
-export JAVA_HOME=`/usr/libexec/java_home -v 1.11`
-```
-
-or download installer via https://adoptium.net/
 
 To install Maven (optional), please run
 ```sh
