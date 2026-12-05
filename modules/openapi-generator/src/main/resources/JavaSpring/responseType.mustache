@@ -6,21 +6,13 @@
     }}ResponseEntity<{{!
       }}{{#validateResponseEntity}}{{!
         }}{{#useBeanValidation}}{{!
+          }}{{#isVoid}}{{>responseEntityBody}}{{/isVoid}}{{!
           }}{{^isVoid}}{{!
+            }}{{#returnContainer}}{{>responseEntityBody}}{{/returnContainer}}{{!
             }}{{^returnContainer}}{{!
-              }}{{^generateGenericResponseEntity}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/generateGenericResponseEntity}}{{!
-              }}{{#generateGenericResponseEntity}}{{>responseEntityBody}}{{/generateGenericResponseEntity}}{{!
-            }}{{/returnContainer}}{{!
-            }}{{#returnContainer}}{{!
-              }}{{^reactive}}{{>responseEntityBody}}{{/reactive}}{{!
-              }}{{#reactive}}{{!
-                }}{{! Reactive array responses do not render validation on the element type. }}{{!
-                }}{{#isArray}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/isArray}}{{!
-                }}{{^isArray}}{{>responseEntityBody}}{{/isArray}}{{!
-              }}{{/reactive}}{{!
+              }}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{!
             }}{{/returnContainer}}{{!
           }}{{/isVoid}}{{!
-          }}{{#isVoid}}{{>responseEntityBody}}{{/isVoid}}{{!
         }}{{/useBeanValidation}}{{!
         }}{{^useBeanValidation}}{{>responseEntityBody}}{{/useBeanValidation}}{{!
       }}{{/validateResponseEntity}}{{!

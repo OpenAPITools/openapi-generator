@@ -2125,12 +2125,12 @@ public class SpringCodegenTest {
     }
 
     @Test
-    public void shouldOnlyMoveValidationOntoBodiesWrappedInReactiveResponseEntities() throws IOException {
+    public void shouldAvoidContainerLevelValidOnReactiveResponseEntityBodies() throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true, REACTIVE, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
-                "default Mono<@NotNull ResponseEntity<@Valid Flux<Pet>>> getPets(",
-                "default Mono<@NotNull ResponseEntity<@Valid List<String>>> getNames(",
+                "default Mono<@NotNull ResponseEntity<Flux<Pet>>> getPets(",
+                "default Mono<@NotNull ResponseEntity<List<String>>> getNames(",
                 "default Mono<@NotNull ResponseEntity<Map<String, @Valid Pet>>> getPetsByName(",
                 "default Mono<@NotNull ResponseEntity<Void>> getNothing(",
                 "default @Valid Flux<Pet> getEvents(")
