@@ -640,7 +640,7 @@ private class FormDataEncoding: ParameterEncoding {
 
         let mimetype = contentTypeForFormPart(fileURL) ?? mimeType(for: fileURL)
 
-        let fileName = fileURL.lastPathComponent
+        let fileName = escapedMultipartHeaderValue(fileURL.lastPathComponent)
 
         // If we already added something then we need an additional newline.
         if body.count > 0 {
@@ -651,7 +651,7 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(fileName)\"\r\n")
         body.append("Content-Type: \(mimetype)\r\n")
 
         // Separate headers and body.
@@ -681,9 +681,9 @@ private class FormDataEncoding: ParameterEncoding {
 
         // Value headers.
         if let fileName {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(escapedMultipartHeaderValue(fileName))\"\r\n")
         } else {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"\r\n")
         }
         if let mimeType {
             body.append("Content-Type: \(mimeType)\r\n")
@@ -721,6 +721,14 @@ private class FormDataEncoding: ParameterEncoding {
         return "application/octet-stream"
     }
 
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
 }
 
 private class FormURLEncoding: ParameterEncoding {
