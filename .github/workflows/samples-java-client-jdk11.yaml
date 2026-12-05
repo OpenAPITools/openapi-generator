@@ -7,14 +7,9 @@ on:
       - samples/client/petstore/jaxrs-cxf-client/**
       - samples/client/petstore/jaxrs-cxf-client-swagger2/**
       - samples/client/petstore/java-micronaut-client/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-special-characters/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-swagger1/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-swagger2/**
       - samples/client/others/java/resttemplate-useAbstractionForFiles/**
       - samples/client/others/java/webclient-useAbstractionForFiles/**
       - samples/client/petstore/java/webclient-useSingleRequestParameter/**
-      - samples/client/others/java/jersey2-oneOf-duplicates/**
-      - samples/client/others/java/jersey2-oneOf-Mixed/**
       - samples/client/others/java/resttemplate-list-schema-validation/**
   pull_request:
     paths:
@@ -22,14 +17,9 @@ on:
       - samples/client/petstore/jaxrs-cxf-client/**
       - samples/client/petstore/jaxrs-cxf-client-swagger2/**
       - samples/client/petstore/java-micronaut-client/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-special-characters/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-swagger1/**
-      - samples/openapi3/client/petstore/java/jersey2-java8-swagger2/**
       - samples/client/others/java/resttemplate-useAbstractionForFiles/**
       - samples/client/others/java/webclient-useAbstractionForFiles/**
       - samples/client/petstore/java/webclient-useSingleRequestParameter/**
-      - samples/client/others/java/jersey2-oneOf-duplicates/**
-      - samples/client/others/java/jersey2-oneOf-Mixed/**
       - samples/client/others/java/resttemplate-list-schema-validation/**
 jobs:
   build:
@@ -57,20 +47,14 @@ jobs:
           - samples/client/petstore/java/vertx5-supportVertxFuture
           - samples/client/petstore/java/vertx-no-nullable
           - samples/client/petstore/java/vertx-supportVertxFuture
-          - samples/client/petstore/java/jersey2-java8-localdatetime
           - samples/client/petstore/java/google-api-client
           - samples/client/petstore/java/rest-assured
           - samples/client/petstore/java/rest-assured-jackson
           - samples/client/petstore/java/apache-httpclient
-          - samples/openapi3/client/petstore/java/jersey2-java8-special-characters
           - samples/client/petstore/java/resttemplate-swagger1/
-          - samples/openapi3/client/petstore/java/jersey2-java8-swagger1/
           - samples/client/petstore/java/resttemplate-swagger2/
-          - samples/openapi3/client/petstore/java/jersey2-java8-swagger2/
           - samples/client/others/java/resttemplate-useAbstractionForFiles/
           - samples/client/others/java/webclient-useAbstractionForFiles/
-          - samples/client/others/java/jersey2-oneOf-duplicates/
-          - samples/client/others/java/jersey2-oneOf-Mixed/
           - samples/client/others/java/resttemplate-list-schema-validation/
           - samples/client/petstore/java/resteasy/
           - samples/client/petstore/java/apache-httpclient/
