@@ -616,6 +616,36 @@ public class RustClientCodegenTest {
     }
 
     @Test
+    public void testOpenapi31NullablePropertiesAreOptions() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("rust")
+                .setLibrary("reqwest")
+                .addAdditionalProperty("supportAsync", true)
+                .addAdditionalProperty("avoidBoxedModels", true)
+                .setInputSpec("src/test/resources/3_1/rust_nullable.yaml")
+                .setSkipOverwrite(false)
+                .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path outputPath = Path.of(target.toString(), "/src/models/order_item.rs");
+        TestUtils.assertFileExists(outputPath);
+        TestUtils.assertFileContains(outputPath,
+                "pub seller_any_of: Option<models::Seller>,",
+                "pub seller_one_of: Option<models::Seller>,",
+                "pub string_type_array: Option<String>,",
+                "pub string_any_of: Option<String>,",
+                "pub string_one_of: Option<String>,",
+                "pub seller_ref_nullable: Option<models::Seller>,",
+                "pub string_nullable: Option<String>,",
+                "pub inline_object_nullable: Option<models::OrderItemInlineObjectNullable>,",
+                "pub fn new(seller_any_of: Option<models::Seller>",
+                "seller_ref_nullable: Option<models::Seller>, string_nullable: Option<String>, inline_object_nullable: Option<models::OrderItemInlineObjectNullable>) -> OrderItem {");
+    }
+
+    @Test
     public void testOneOfMemberWithoutTitleOrType() throws IOException {
         Path target = Files.createTempDirectory("test");
         target.toFile().deleteOnExit();
