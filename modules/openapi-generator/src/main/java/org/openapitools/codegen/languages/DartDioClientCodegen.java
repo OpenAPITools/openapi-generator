@@ -164,6 +164,12 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
     }
 
     @Override
+    public boolean resolveInlineEnumAlternatives() {
+        // built_value references each union member's type in the serializer.
+        return SERIALIZATION_LIBRARY_BUILT_VALUE.equals(library);
+    }
+
+    @Override
     public void processOpts() {
         super.processOpts();
 
