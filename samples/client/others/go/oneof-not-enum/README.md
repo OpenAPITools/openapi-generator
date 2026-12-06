@@ -76,6 +76,8 @@ Class | Method | HTTP request | Description
 ## Documentation For Models
 
  - [AnyOther](docs/AnyOther.md)
+ - [ComposedNullableEnum](docs/ComposedNullableEnum.md)
+ - [ComposedNullableEnumUnion](docs/ComposedNullableEnumUnion.md)
  - [EnumNullUnion](docs/EnumNullUnion.md)
  - [ExcludedKinds](docs/ExcludedKinds.md)
  - [Known](docs/Known.md)
