@@ -60,6 +60,12 @@ class UserAPITests: XCTestCase {
         }
     }
 
+    func testPathParamSlashesAreEscaped() throws {
+        let requestBuilder = UserAPI.getUserByNameWithRequestBuilder(username: "../a/b:c")
+        let path = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedPath)
+        XCTAssertTrue(path.hasSuffix("/user/..%2Fa%2Fb%3Ac"), path)
+    }
+
     func testLoginRequestEncodesPlusInQuery() throws {
         let requestBuilder = UserAPI.loginUserWithRequestBuilder(username: "a+b@example.com", password: "c d")
         let query = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedQuery)
