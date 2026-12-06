@@ -289,6 +289,31 @@ public class PythonClientCodegenTest {
     }
 
     @Test
+    public void testAllOfStringEnumNarrowing() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/allof-string-enum.yaml");
+        Path dog = Paths.get(output, "openapi_client", "models", "dog.py");
+        String model = Files.readString(dog);
+        Assert.assertTrue(model.contains("kind: StrictStr = Field(description=\"Kind of dog\")"), model);
+        Assert.assertTrue(model.contains("if value not in set(['DOG']):"), model);
+        Assert.assertTrue(model.contains("\"kind\": obj.get(\"kind\")"), model);
+        Assert.assertFalse(model.contains("self.kind.to_dict()"), model);
+        Assert.assertTrue(model.contains("unrestricted_kind: Optional[AnimalKind]"), model);
+        Assert.assertTrue(model.contains("Address.from_dict"), model);
+        String base = Files.readString(Paths.get(output, "openapi_client", "models", "animal_kind.py"));
+        Assert.assertTrue(base.contains("CAT = 'CAT'") || base.contains("CAT = \"CAT\""), base);
+    }
+
+    @Test
+    public void testAllOfStringEnumResponseKeepsDeclaredType() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/allof-string-enum-response.json");
+        Path api = Paths.get(output, "openapi_client", "api", "default_api.py");
+        assertFileContains(api, ") -> AnimalKind:", ") -> ApiResponse[AnimalKind]:",
+                "'200': \"AnimalKind\"");
+    }
+
+    @Test
     public void testRegexWithEscapedDoubleQuote() throws IOException {
         String output = generateFiles(new PythonClientCodegen(),
                 "src/test/resources/3_0/python/regex-escaped-quote.yaml");
