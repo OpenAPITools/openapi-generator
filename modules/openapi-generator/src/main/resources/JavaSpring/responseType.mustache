@@ -26,7 +26,6 @@
   }}{{/useResponseEntity}}{{!
   }}{{^useResponseEntity}}{{!
     }}{{#reactive}}{{!
-      }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
       }}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{!
         }}Mono<{{{returnContainer}}}<{{>returnTypes}}>>{{!
       }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!
@@ -41,7 +40,6 @@
   }}{{/useResponseEntity}}{{!
 }}{{/vendorExtensions.x-sse}}{{!
 }}{{#vendorExtensions.x-sse}}{{!
-  }}{{#useBeanValidation}}{{^isVoid}}@Valid {{/isVoid}}{{/useBeanValidation}}{{!
   }}{{#vendorExtensions.x-reactive-return-except-list-of-string}}{{!
     }}{{{returnContainer}}}<{{>returnTypes}}>{{!
   }}{{/vendorExtensions.x-reactive-return-except-list-of-string}}{{!

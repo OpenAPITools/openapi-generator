@@ -2076,18 +2076,19 @@ public class SpringCodegenTest {
     public Object[][] responseEntityValidationOptions() {
         return new Object[][]{
                 {Map.of(), "ResponseEntity<Pet> addPet("},
+                {Map.of(REACTIVE, "true"), "Mono<ResponseEntity<Pet>> addPet("},
+                {Map.of(USE_BEANVALIDATION, "false"), "ResponseEntity<Pet>"},
+                {Map.of(USE_BEANVALIDATION, "true"), "ResponseEntity<Pet>"},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "false"), "ResponseEntity<Pet> addPet("},
-                {Map.of(VALIDATE_RESPONSE_ENTITY, "false", REACTIVE, "true"),
-                        "Mono<ResponseEntity<Pet>> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true"), "@NotNull ResponseEntity<@Valid Pet> addPet("},
-                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", REACTIVE, "true"),
-                        "Mono<ResponseEntity<Pet>> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
                         "ResponseEntity<Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
                         "@NotNull ResponseEntity<@Valid Pet> addPet("},
-                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_RESPONSE_ENTITY, "false"), "@Valid Pet addPet("},
-                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_BEANVALIDATION, "false"), "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT4, "true"),
+                        "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT4, "true"),
+                        "@NotNull ResponseEntity<@Valid Pet> addPet("},
         };
     }
 
@@ -2124,16 +2125,36 @@ public class SpringCodegenTest {
                 "default @NotNull ResponseEntity<List<String>> getNames(");
     }
 
+    @DataProvider
+    public Object[][] incompatibleResponseEntityValidationOptions() {
+        return new Object[][]{
+                {REACTIVE, "true", "is not supported with reactive=true"},
+                {USE_RESPONSE_ENTITY, "false", "requires useResponseEntity=true"},
+                {USE_BEANVALIDATION, "false", "requires useBeanValidation=true"},
+        };
+    }
+
+    @Test(dataProvider = "incompatibleResponseEntityValidationOptions")
+    public void shouldRejectIncompatibleResponseEntityValidationOptions(String option, String value, String message) {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(option, value);
+        codegen.additionalProperties().put(VALIDATE_RESPONSE_ENTITY, "true");
+
+        assertThatThrownBy(codegen::processOpts)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("validateResponseEntity=true " + message);
+    }
+
     @Test
     public void shouldOmitValidFromReactiveResponseEntityBodies() throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
-                Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true, REACTIVE, true));
+                Map.of(USE_TAGS, true, REACTIVE, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
                 "default Mono<ResponseEntity<Flux<Pet>>> getPets(",
                 "default Mono<ResponseEntity<List<String>>> getNames(",
                 "default Mono<ResponseEntity<Map<String, Pet>>> getPetsByName(",
                 "default Mono<ResponseEntity<Void>> getNothing(",
-                "default @Valid Flux<Pet> getEvents(")
+                "default Flux<Pet> getEvents(")
                 .doesNotContain("@Valid Void");
     }
 
@@ -3701,23 +3722,25 @@ public class SpringCodegenTest {
             name = "Mono<" + name + ">";
             noContent = "Mono<" + noContent + ">";
         }
-        String prefix = validation && !responseEntity ? "default @Valid " : "default ";
-        String collectionPrefix = reactive ? prefix : "default ";
-        assertThat(api).contains(collectionPrefix + list + " getPets(", collectionPrefix + set + " getUniquePets(",
-                collectionPrefix + map + " getPetsByName(", collectionPrefix + strings + " getNames(",
-                collectionPrefix + integers + " getNumbers(", collectionPrefix + stringMap + " getNamesById(",
-                prefix + pet + " getPet(", prefix + name + " getName(",
+        String scalarPrefix = validation && !responseEntity && !reactive ? "default @Valid " : "default ";
+        assertThat(api).contains("default " + list + " getPets(", "default " + set + " getUniquePets(",
+                "default " + map + " getPetsByName(", "default " + strings + " getNames(",
+                "default " + integers + " getNumbers(", "default " + stringMap + " getNamesById(",
+                scalarPrefix + pet + " getPet(", scalarPrefix + name + " getName(",
                 "default " + noContent + " getNothing(")
                 .doesNotContain("ResponseEntity<@Valid", "Mono<@Valid", "List<@Valid String", "Flux<@Valid",
                         "Flux<com.example.@Valid",
                         "ResponseEntity<com.example.@Valid", "Mono<com.example.@Valid",
                         "@Valid " + noContent + " getNothing(");
-        if (!validation) {
+        if (validation) {
+            assertThat(api).contains("@Validated");
+        } else {
             assertThat(api).doesNotContain("@Valid");
         }
-        if (!reactive) {
-            assertThat(api).contains((validation ? "default @Valid " : "default ")
-                    + "Flux<List<" + validatedElement + ">> getEvents(");
+        if (reactive) {
+            assertThat(api).contains("default Flux<" + model + "> getEvents(");
+        } else {
+            assertThat(api).contains("default Flux<List<" + validatedElement + ">> getEvents(");
         }
     }
 

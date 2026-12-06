@@ -390,7 +390,8 @@ public class SpringCodegen extends AbstractJavaCodegen
                 useResponseEntity));
         cliOptions.add(CliOption.newBoolean(VALIDATE_RESPONSE_ENTITY,
                 "Add `@NotNull` to `ResponseEntity` return types and enable `@Valid` inside `ResponseEntity`. "
-                        + "Requires `useResponseEntity` and `useBeanValidation`. Executable validation of an annotated body type "
+                        + "Requires `useResponseEntity` and `useBeanValidation`. Not supported with `reactive=true`. "
+                        + "Executable validation of an annotated body type "
                         + "requires a `ValueExtractor<ResponseEntity<@ExtractedValue ?>>`. When disabled, no `@Valid` is added "
                         + "to `ResponseEntity` return types, including nested collection elements.",
                 validateResponseEntity));
@@ -681,6 +682,16 @@ public class SpringCodegen extends AbstractJavaCodegen
         convertPropertyToBooleanAndWriteBack(UNHANDLED_EXCEPTION_HANDLING, this::setUnhandledException);
         convertPropertyToBooleanAndWriteBack(USE_RESPONSE_ENTITY, this::setUseResponseEntity);
         convertPropertyToBooleanAndWriteBack(VALIDATE_RESPONSE_ENTITY, this::setValidateResponseEntity);
+        if (validateResponseEntity && reactive) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true is not supported with " + REACTIVE
+                    + "=true. Set " + VALIDATE_RESPONSE_ENTITY + "=false to generate a reactive API.");
+        }
+        if (validateResponseEntity && !useResponseEntity) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true requires " + USE_RESPONSE_ENTITY + "=true.");
+        }
+        if (validateResponseEntity && !useBeanValidation) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true requires " + USE_BEANVALIDATION + "=true.");
+        }
         convertPropertyToBooleanAndWriteBack(GENERATE_GENERIC_RESPONSE_ENTITY, this::setGenerateGenericResponseEntity);
         if (!useResponseEntity) {
             this.setGenerateGenericResponseEntity(false);
