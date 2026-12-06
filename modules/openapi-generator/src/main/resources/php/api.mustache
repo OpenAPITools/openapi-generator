@@ -786,9 +786,11 @@ use {{invokerPackage}}\ObjectSerializer;
         $operationHost = $this->config->getHost();
         {{/servers.0}}
         $query = ObjectSerializer::buildQuery($queryParams);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             '{{httpMethod}}',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
