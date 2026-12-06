@@ -834,6 +834,9 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     @Override
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
+        if (property == null) {
+            return null;
+        }
 
         // swagger-parser stores the legacy OAS 3.0 nullable keyword as a raw
         // "nullable" extension when parsing OAS 3.1 documents.
