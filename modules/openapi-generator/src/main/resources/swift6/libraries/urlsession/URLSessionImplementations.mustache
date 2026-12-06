@@ -388,6 +388,8 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                     }
                 }
                 value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
 
             if parameters[name] == nil {

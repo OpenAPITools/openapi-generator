@@ -388,6 +388,8 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
                     }
                 }
                 value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
 
             if parameters[name] == nil {

@@ -294,6 +294,8 @@ private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, em
                     }
                 }
                 value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
 
             if parameters[name] == nil {

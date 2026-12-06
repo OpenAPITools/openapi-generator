@@ -294,6 +294,8 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
                     }
                 }
                 value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
 
             if parameters[name] == nil {
