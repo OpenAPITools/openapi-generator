@@ -1,16 +1,19 @@
-{{#vendorExtensions.x-sse}}{{!
-  }}{{>beanValidatedReturnType}}{{!
-}}{{/vendorExtensions.x-sse}}{{!
-}}{{^vendorExtensions.x-sse}}{{!
-  }}{{^useResponseEntity}}{{!
+{{#reactive}}{{{returnType}}}{{/reactive}}{{!
+}}{{^reactive}}{{!
+  }}{{#vendorExtensions.x-sse}}{{!
     }}{{>beanValidatedReturnType}}{{!
-  }}{{/useResponseEntity}}{{!
-  }}{{#useResponseEntity}}{{!
-    }}{{#validateResponseEntity}}{{!
+  }}{{/vendorExtensions.x-sse}}{{!
+  }}{{^vendorExtensions.x-sse}}{{!
+    }}{{^useResponseEntity}}{{!
       }}{{>beanValidatedReturnType}}{{!
-    }}{{/validateResponseEntity}}{{!
-    }}{{^validateResponseEntity}}{{!
-      }}{{{returnType}}}{{!
-    }}{{/validateResponseEntity}}{{!
-  }}{{/useResponseEntity}}{{!
-}}{{/vendorExtensions.x-sse}}
+    }}{{/useResponseEntity}}{{!
+    }}{{#useResponseEntity}}{{!
+      }}{{#validateResponseEntity}}{{!
+        }}{{>beanValidatedReturnType}}{{!
+      }}{{/validateResponseEntity}}{{!
+      }}{{^validateResponseEntity}}{{!
+        }}{{{returnType}}}{{!
+      }}{{/validateResponseEntity}}{{!
+    }}{{/useResponseEntity}}{{!
+  }}{{/vendorExtensions.x-sse}}{{!
+}}{{/reactive}}

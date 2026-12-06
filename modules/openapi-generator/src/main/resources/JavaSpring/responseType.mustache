@@ -1,8 +1,10 @@
 {{^vendorExtensions.x-sse}}{{!
   }}{{#useResponseEntity}}{{!
     }}{{#reactive}}Mono<{{/reactive}}{{!
-    }}{{^reactive}}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{/reactive}}{{!
-    }}{{#useBeanValidation}}{{#validateResponseEntity}}@NotNull {{/validateResponseEntity}}{{/useBeanValidation}}{{!
+    }}{{^reactive}}{{!
+      }}{{#responseWrapper}}{{.}}<{{/responseWrapper}}{{!
+      }}{{#useBeanValidation}}{{#validateResponseEntity}}@NotNull {{/validateResponseEntity}}{{/useBeanValidation}}{{!
+    }}{{/reactive}}{{!
     }}ResponseEntity<{{!
       }}{{#validateResponseEntity}}{{!
         }}{{#useBeanValidation}}{{!
@@ -10,7 +12,8 @@
           }}{{^isVoid}}{{!
             }}{{#returnContainer}}{{>responseEntityBody}}{{/returnContainer}}{{!
             }}{{^returnContainer}}{{!
-              }}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{!
+              }}{{#reactive}}{{>responseEntityBody}}{{/reactive}}{{!
+              }}{{^reactive}}{{#lambdaValidateReturnType}}{{>responseEntityBody}}{{/lambdaValidateReturnType}}{{/reactive}}{{!
             }}{{/returnContainer}}{{!
           }}{{/isVoid}}{{!
         }}{{/useBeanValidation}}{{!

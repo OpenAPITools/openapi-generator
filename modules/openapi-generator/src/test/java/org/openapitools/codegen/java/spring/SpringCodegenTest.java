@@ -2081,7 +2081,7 @@ public class SpringCodegenTest {
                         "Mono<ResponseEntity<Pet>> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true"), "@NotNull ResponseEntity<@Valid Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", REACTIVE, "true"),
-                        "Mono<@NotNull ResponseEntity<@Valid Pet>> addPet("},
+                        "Mono<ResponseEntity<Pet>> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
                         "ResponseEntity<Pet> addPet("},
                 {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
@@ -2125,14 +2125,14 @@ public class SpringCodegenTest {
     }
 
     @Test
-    public void shouldAvoidContainerLevelValidOnReactiveResponseEntityBodies() throws IOException {
+    public void shouldOmitValidFromReactiveResponseEntityBodies() throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
                 Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true, REACTIVE, true));
         assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
-                "default Mono<@NotNull ResponseEntity<Flux<Pet>>> getPets(",
-                "default Mono<@NotNull ResponseEntity<List<String>>> getNames(",
-                "default Mono<@NotNull ResponseEntity<Map<String, @Valid Pet>>> getPetsByName(",
-                "default Mono<@NotNull ResponseEntity<Void>> getNothing(",
+                "default Mono<ResponseEntity<Flux<Pet>>> getPets(",
+                "default Mono<ResponseEntity<List<String>>> getNames(",
+                "default Mono<ResponseEntity<Map<String, Pet>>> getPetsByName(",
+                "default Mono<ResponseEntity<Void>> getNothing(",
                 "default @Valid Flux<Pet> getEvents(")
                 .doesNotContain("@Valid Void");
     }
@@ -3671,7 +3671,7 @@ public class SpringCodegenTest {
         String element = responseEntity ? model : validatedElement;
         String list = reactive ? "Flux<" + model + ">" : "List<" + element + ">";
         String set = reactive ? "Flux<" + model + ">" : "Set<" + element + ">";
-        String map = "Map<String, " + element + ">";
+        String map = "Map<String, " + (reactive ? model : element) + ">";
         String strings = "List<String>";
         String integers = reactive ? "Flux<Integer>" : "List<Integer>";
         String stringMap = "Map<String, String>";
