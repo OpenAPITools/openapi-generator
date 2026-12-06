@@ -345,25 +345,76 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        for contentItem in items {
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        var parameters: [String: String] = [:]
+
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            let filename = contentItem
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-            guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
-                return nil
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
-            return lastPathComponent
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
+        }
+
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
         }
 
         return nil
