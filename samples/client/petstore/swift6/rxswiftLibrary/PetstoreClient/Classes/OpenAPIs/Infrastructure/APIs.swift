@@ -22,6 +22,8 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         var codableHelper: CodableHelper
         var successfulStatusCodeRange: Range<Int>
         var interceptor: OpenAPIInterceptor
+        var authentication: [String: APIAuthCredential]
+        var authenticationRefresh: APIAuthRefresh?
     }
 
     private let _state: OpenAPIMutex<State>
@@ -71,6 +73,23 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         set { _state.withValue { $0.interceptor = newValue } }
     }
 
+    /// Credentials for the security schemes of the API, keyed by the name of the scheme in the OpenAPI document.
+    ///
+    /// Credentials are applied to every operation that declares the matching scheme, e.g.
+    /// `configuration.authentication["api_key"] = .token("secret")`.
+    public var authentication: [String: APIAuthCredential] {
+        get { _state.value.authentication }
+        set { _state.withValue { $0.authentication = newValue } }
+    }
+
+    /// Refreshes the credentials in `authentication` when the server rejects a request with 401 Unauthorized.
+    ///
+    /// The request is sent again once, with the credentials as they are after the refresh.
+    public var authenticationRefresh: APIAuthRefresh? {
+        get { _state.value.authenticationRefresh }
+        set { _state.withValue { $0.authenticationRefresh = newValue } }
+    }
+
     // MARK: - Init
 
     public init(
@@ -81,7 +100,9 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
         apiResponseQueue: DispatchQueue = .main,
         codableHelper: CodableHelper = CodableHelper(),
         successfulStatusCodeRange: Range<Int> = 200..<300,
-        interceptor: OpenAPIInterceptor = DefaultOpenAPIInterceptor()
+        interceptor: OpenAPIInterceptor = DefaultOpenAPIInterceptor(),
+        authentication: [String: APIAuthCredential] = [:],
+        authenticationRefresh: APIAuthRefresh? = nil
     ) {
         _state = OpenAPIMutex(State(
             basePath: basePath,
@@ -91,11 +112,174 @@ open class PetstoreClientAPIConfiguration: @unchecked Sendable {
             apiResponseQueue: apiResponseQueue,
             codableHelper: codableHelper,
             successfulStatusCodeRange: successfulStatusCodeRange,
-            interceptor: interceptor
+            interceptor: interceptor,
+            authentication: authentication,
+            authenticationRefresh: authenticationRefresh
         ))
     }
 
     public static let shared = PetstoreClientAPIConfiguration()
+}
+
+/// A credential for a security scheme of the API.
+public enum APIAuthCredential: Sendable {
+    /// A token: the value of an API key, a bearer token or an OAuth 2 access token.
+    case token(String)
+    /// A username and password for HTTP basic authentication.
+    case basic(username: String, password: String)
+    /// Resolves the credential each time a request is sent, and again when it is sent again after a retry,
+    /// e.g. to read a refreshed token. It may be called more than once per request, possibly on a queue used by
+    /// the networking library, so it must be fast and must not block (read from memory, not from a slow store).
+    case provider(@Sendable () -> APIAuthCredential?)
+}
+
+/// Refreshes expired credentials, e.g. by exchanging a refresh token for a new access token.
+///
+/// The handler stores the new credentials in the configuration (or wherever its `.provider` credentials read from)
+/// and must always report whether it succeeded. A refresh that has not reported within `timeout` seconds counts
+/// as failed. Requests that are rejected at the same time share one refresh.
+public final class APIAuthRefresh: @unchecked Sendable {
+    private let handler: @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void
+    private let timeout: TimeInterval
+    private let waiting = OpenAPIMutex<[@Sendable (Bool) -> Void]?>(nil)
+
+    public init(timeout: TimeInterval = 30, _ handler: @escaping @Sendable (_ completion: @escaping @Sendable (_ refreshed: Bool) -> Void) -> Void) {
+        self.timeout = timeout
+        self.handler = handler
+    }
+
+    internal func refresh(completion: @escaping @Sendable (Bool) -> Void) {
+        let isFirst = waiting.withValue { callbacks -> Bool in
+            if callbacks == nil {
+                callbacks = [completion]
+                return true
+            }
+            callbacks?.append(completion)
+            return false
+        }
+        guard isFirst else { return }
+        let isFinished = OpenAPIMutex(false)
+        let finish: @Sendable (Bool) -> Void = { [self] refreshed in
+            let isNew = isFinished.withValue { isFinished -> Bool in
+                defer { isFinished = true }
+                return !isFinished
+            }
+            guard isNew else { return }
+            let callbacks = waiting.withValue { callbacks -> [@Sendable (Bool) -> Void] in
+                defer { callbacks = nil }
+                return callbacks ?? []
+            }
+            callbacks.forEach { $0(refreshed) }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { finish(false) }
+        handler(finish)
+    }
+}
+
+/// How a security scheme of an operation transmits its credential.
+internal struct APIAuthScheme: Sendable {
+    internal enum Kind: Sendable {
+        case apiKeyInHeader(String)
+        case apiKeyInQuery(String)
+        case apiKeyInCookie(String)
+        case basic
+        case bearer
+    }
+
+    internal let name: String
+    internal let kind: Kind
+
+    /// Whether the credential travels in a header (a cookie is a header too), unlike an API key in the query string.
+    internal var sendsInHeader: Bool {
+        if case .apiKeyInQuery = kind { return false }
+        return true
+    }
+}
+
+/// The headers and query items an operation gets from the credentials set in the configuration.
+///
+/// An operation lists its security requirements as alternatives (OpenAPI ORs them), each a group of schemes
+/// that are sent together. The first requirement for which every scheme has a matching credential is applied.
+internal struct APIAuthParameters: Sendable {
+    internal private(set) var headers: [String: String] = [:]
+    internal private(set) var queryItems: [URLQueryItem] = []
+
+    internal init(requirements: [[APIAuthScheme]], credentials: [String: APIAuthCredential]) {
+        for requirement in requirements {
+            var resolved: [(scheme: APIAuthScheme, credential: APIAuthCredential)] = []
+            for scheme in requirement {
+                if let credential = APIAuthParameters.credential(for: scheme, in: credentials) {
+                    resolved.append((scheme, credential))
+                }
+            }
+            if resolved.count == requirement.count {
+                apply(resolved)
+                return
+            }
+        }
+    }
+
+    private static func credential(for scheme: APIAuthScheme, in credentials: [String: APIAuthCredential]) -> APIAuthCredential? {
+        var credential = credentials[scheme.name]
+        if case let .provider(provider)? = credential {
+            credential = provider()
+        }
+        switch (scheme.kind, credential) {
+        case (.basic, .basic?), (.apiKeyInHeader, .token?), (.apiKeyInQuery, .token?), (.apiKeyInCookie, .token?), (.bearer, .token?):
+            return credential
+        default:
+            #if DEBUG
+            if credential != nil {
+                print("[OpenAPI] The credential set for the security scheme '\(scheme.name)' does not match its type and was not applied.")
+            }
+            #endif
+            return nil
+        }
+    }
+
+    private mutating func apply(_ resolved: [(scheme: APIAuthScheme, credential: APIAuthCredential)]) {
+        var cookies: [String] = []
+        for (scheme, credential) in resolved {
+            switch (scheme.kind, credential) {
+            case let (.apiKeyInHeader(name), .token(value)):
+                setHeader(name, value)
+            case let (.apiKeyInQuery(name), .token(value)):
+                queryItems.append(URLQueryItem(name: name, value: value))
+            case let (.apiKeyInCookie(name), .token(value)):
+                cookies.append("\(name)=\(APIAuthParameters.cookieEncoded(value))")
+            case let (.bearer, .token(value)):
+                setHeader("Authorization", "Bearer \(value)")
+            case let (.basic, .basic(username, password)):
+                let encoded = Data("\(username):\(password)".utf8).base64EncodedString()
+                setHeader("Authorization", "Basic \(encoded)")
+            default:
+                break
+            }
+        }
+        if !cookies.isEmpty {
+            setHeader("Cookie", cookies.joined(separator: "; "))
+        }
+    }
+
+    /// The first value set for a header wins, whatever the capitalization of its name.
+    private mutating func setHeader(_ name: String, _ value: String) {
+        guard !headers.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { return }
+        headers[name] = value
+    }
+
+    /// Percent-encodes the bytes a cookie value may not contain (RFC 6265): controls, whitespace, `"`, `,`, `;` and `\`.
+    private static func cookieEncoded(_ value: String) -> String {
+        var result = ""
+        for byte in value.utf8 {
+            switch byte {
+            case 0x21, 0x23...0x2B, 0x2D...0x3A, 0x3C...0x5B, 0x5D...0x7E:
+                result.append(Character(UnicodeScalar(byte)))
+            default:
+                result.append(String(format: "%%%02X", byte))
+            }
+        }
+        return result
+    }
 }
 
 open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
@@ -115,6 +299,9 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         var credential: URLCredential? = nil
         var headers: [String: String]
         var onProgressReady: ((Progress) -> Void)? = nil
+        var authRequirements: [[APIAuthScheme]] = []
+        var appliedAuthHeaders: [String: String] = [:]
+        var authRefreshAttempted = false
     }
 
     private let _state: OpenAPIMutex<MutableState>
@@ -163,6 +350,10 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
     open func addHeaders(_ aHeaders: [String: String]) {
         _state.withValue { state in
             for (header, value) in aHeaders {
+                // header names are case-insensitive: the new value replaces one set under another capitalization
+                if let existing = state.headers.keys.first(where: { $0.caseInsensitiveCompare(header) == .orderedSame }) {
+                    state.headers.removeValue(forKey: existing)
+                }
                 state.headers[header] = value
             }
         }
@@ -178,6 +369,72 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
             _state.withValue { $0.headers[name] = value }
         }
         return self
+    }
+
+    /// Sets the security requirements of the operation and adds the matching credential headers.
+    internal func setAuthentication(requirements: [[APIAuthScheme]]) {
+        _state.withValue { $0.authRequirements = requirements }
+        updateAuthenticationHeaders()
+    }
+
+    /// Resolves the credentials again and replaces the headers an earlier call added, so that a request sent
+    /// later (or sent again) carries the current credentials. Headers set explicitly are never replaced.
+    /// Returns whether the headers changed.
+    @discardableResult
+    internal func updateAuthenticationHeaders() -> Bool {
+        let requirements = _state.value.authRequirements
+        guard !requirements.isEmpty else { return false }
+        let resolved = APIAuthParameters(requirements: requirements, credentials: apiConfiguration.authentication)
+        return _state.withValue { state in
+            let before = state.headers
+            for (name, value) in state.appliedAuthHeaders {
+                if let key = state.headers.keys.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }), state.headers[key] == value {
+                    state.headers.removeValue(forKey: key)
+                }
+            }
+            var applied: [String: String] = [:]
+            for (name, value) in resolved.headers where !state.headers.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+                state.headers[name] = value
+                applied[name] = value
+            }
+            state.appliedAuthHeaders = applied
+            return state.headers != before
+        }
+    }
+
+    /// The credential headers the last `updateAuthenticationHeaders()` added.
+    internal var authenticationHeaders: [String: String] {
+        _state.value.appliedAuthHeaders
+    }
+
+    /// Allows a new execution of this builder to refresh the credentials again.
+    internal func resetAuthenticationRefresh() {
+        _state.withValue { $0.authRefreshAttempted = false }
+    }
+
+    /// Whether the operation has a configured credential that a refresh can renew, and a refresh has not been
+    /// tried for this request yet. Marks the refresh as tried. Only credentials sent in a header or a cookie can
+    /// be renewed: an API key in the query string is part of the URL and stays as it was created.
+    internal func beginAuthenticationRefresh() -> Bool {
+        let credentials = apiConfiguration.authentication
+        return _state.withValue { state in
+            let hasRefreshableCredential = state.authRequirements.contains { requirement in
+                requirement.contains { $0.sendsInHeader && credentials[$0.name] != nil }
+            }
+            guard hasRefreshableCredential, !state.authRefreshAttempted else { return false }
+            state.authRefreshAttempted = true
+            return true
+        }
+    }
+
+    /// Resolves the credentials again and returns whether that produced credential headers that differ from the
+    /// ones the rejected attempt sent, e.g. because another request has refreshed them in the meantime. A
+    /// credential that disappeared does not count: it still needs a refresh.
+    internal func hasNewAuthenticationHeaders() -> Bool {
+        let sent = _state.value.appliedAuthHeaders
+        updateAuthenticationHeaders()
+        let current = _state.value.appliedAuthHeaders
+        return !current.isEmpty && current != sent
     }
 
     open func addCredential() {
