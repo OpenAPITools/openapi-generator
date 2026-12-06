@@ -83,6 +83,7 @@ public class AbstractJavaCodegenTest {
                         .anyMatch(option -> "useRecords".equals(option.getOpt()))));
 
         Assert.assertTrue(useRecordsOptions.containsKey(SpringCodegen.class), "SpringCodegen must be registered");
+        Assert.assertTrue(useRecordsOptions.containsKey(JavaClientCodegen.class), "JavaClientCodegen must be registered");
         useRecordsOptions.forEach((generator, offersUseRecords) ->
                 Assert.assertEquals(offersUseRecords.booleanValue(), generator.equals(SpringCodegen.class) || generator.equals(JavaClientCodegen.class),
                         generator.getSimpleName() + " useRecords CLI option"));

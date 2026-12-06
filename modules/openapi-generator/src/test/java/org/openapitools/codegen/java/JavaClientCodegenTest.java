@@ -7331,6 +7331,20 @@ public class JavaClientCodegenTest {
         }
     }
 
+    @Test
+    public void restclientApiDocUsesCanonicalConstructorForRecordBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", true));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null);");
+    }
+
+    @Test
+    public void restclientApiDocUsesNoArgConstructorForClassBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", false));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet();");
+    }
+
     @Test(description = "useRecords with library restclient refuses what a record cannot carry")
     public void useRecordsRestclientRefusalTable() {
         for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",

@@ -104,7 +104,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         FormApi apiInstance = new FormApi(defaultClient);
-        TestFormObjectMultipartRequestMarker marker = new TestFormObjectMultipartRequestMarker(); // TestFormObjectMultipartRequestMarker | 
+        TestFormObjectMultipartRequestMarker marker = new TestFormObjectMultipartRequestMarker(null); // TestFormObjectMultipartRequestMarker | 
         try {
             String result = apiInstance.testFormObjectMultipart(marker);
             System.out.println(result);

@@ -271,7 +271,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
                 + "restclient library (Jackson) only. Models with inheritance or unsupported components stay classes "
-                + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later.");
+                + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
+                + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
+                + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery, generateBuilders, or a "
+                + "serializationLibrary other than jackson.");
         cliOptions.add(CliOption.newBoolean(PARCELABLE_MODEL, "Whether to generate models for Android that implement Parcelable with the okhttp-gson library."));
         cliOptions.add(CliOption.newBoolean(USE_VERTX_5, "Whether to use Vert.x 5 syntax."));
         cliOptions.add(CliOption.newBoolean(USE_PLAY_WS, "Use Play! Async HTTP client (Play WS API)"));

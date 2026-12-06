@@ -301,7 +301,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        Pet pet = new Pet(); // Pet | Pet object that needs to be added to the store
+        Pet pet = new Pet(null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
         try {
             Pet result = apiInstance.testEchoBodyAllOfPet(pet);
             System.out.println(result);
@@ -433,7 +433,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        Pet pet = new Pet(); // Pet | Pet object that needs to be added to the store
+        Pet pet = new Pet(null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
         try {
             Pet result = apiInstance.testEchoBodyPet(pet);
             System.out.println(result);
@@ -499,7 +499,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        Pet pet = new Pet(); // Pet | Pet object that needs to be added to the store
+        Pet pet = new Pet(null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
         try {
             String result = apiInstance.testEchoBodyPetResponseString(pet);
             System.out.println(result);
@@ -631,7 +631,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        Tag tag = new Tag(); // Tag | Tag object
+        Tag tag = new Tag(null, null); // Tag | Tag object
         try {
             String result = apiInstance.testEchoBodyTagResponseString(tag);
             System.out.println(result);
