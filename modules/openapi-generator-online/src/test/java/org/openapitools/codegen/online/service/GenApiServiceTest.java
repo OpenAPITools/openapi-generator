@@ -3,6 +3,7 @@ package org.openapitools.codegen.online.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.openapitools.codegen.online.model.Generated;
+import org.openapitools.codegen.online.model.GeneratorInput;
 import org.openapitools.codegen.online.model.ResponseCode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -12,13 +13,16 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.File;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,6 +48,20 @@ public class GenApiServiceTest {
 
     @Autowired
     private GenApiService genApiService;
+
+    @Test
+    public void generateIgnoresTemplateDirOption() throws Exception {
+        File templateDir = Files.createTempDirectory("templates").toFile();
+        Files.write(new File(templateDir, "README.mustache").toPath(), "LEAKED".getBytes(StandardCharsets.UTF_8));
+        GeneratorInput input = new GeneratorInput();
+        input.setSpec(new ObjectMapper().readTree("{\"openapi\":\"3.0.0\",\"info\":{\"title\":\"t\",\"version\":\"1\"},\"paths\":{}}"));
+        input.setOptions(Collections.singletonMap("templateDir", templateDir.getAbsolutePath()));
+
+        try (ZipFile zip = new ZipFile(Generator.generateClient("java", input))) {
+            String readme = new String(zip.getInputStream(zip.getEntry("java-client/README.md")).readAllBytes(), StandardCharsets.UTF_8);
+            assertFalse(readme.contains("LEAKED"));
+        }
+    }
 
     // Fix #1: TTL cleanup removes expired entries and deletes the temp directory
     @Test
