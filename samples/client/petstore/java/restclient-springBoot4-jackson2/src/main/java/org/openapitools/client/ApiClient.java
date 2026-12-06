@@ -28,6 +28,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.LinkedMultiValueMap;
@@ -165,6 +166,20 @@ public class ApiClient extends JavaTimeFormatter {
 
         Consumer<List<HttpMessageConverter<?>>> messageConverters = converters -> {
             converters.add(0, new MappingJackson2HttpMessageConverter(mapper));
+            // Multipart parts are written by the form converter's own part converters.
+            for (HttpMessageConverter<?> converter : converters) {
+                if (converter instanceof FormHttpMessageConverter) {
+                    FormHttpMessageConverter formConverter = (FormHttpMessageConverter) converter;
+                    List<HttpMessageConverter<?>> partConverters = new ArrayList<>(formConverter.getPartConverters());
+                    partConverters.replaceAll(part -> {
+                        if (part instanceof MappingJackson2HttpMessageConverter) {
+                            return new MappingJackson2HttpMessageConverter(mapper);
+                        }
+                        return part;
+                    });
+                    formConverter.setPartConverters(partConverters);
+                }
+            }
         };
 
         return RestClient.builder().messageConverters(messageConverters);

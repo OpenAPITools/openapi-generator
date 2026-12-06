@@ -20,9 +20,12 @@ Method | HTTP request | Description
 
 # **fakeOuterBooleanSerialize**
 ```swift
+    open func fakeOuterBooleanSerialize(body: Bool? = nil, completion: @Sendable @escaping (_ data: Bool?, _ error: Error?) -> Void) -> RequestTask
+    open func fakeOuterBooleanSerialize(body: Bool? = nil) -> Promise<Bool>
+    open func fakeOuterBooleanSerialize(body: Bool? = nil) -> Observable<Bool>
+    open func fakeOuterBooleanSerialize(body: Bool? = nil) -> AnyPublisher<Bool, Error>
     open func fakeOuterBooleanSerialize(body: Bool? = nil) async throws(ErrorResponse) -> Bool
-    open class func fakeOuterBooleanSerialize( body: Bool? = nil) -> Promise<Bool>
-    open class func fakeOuterBooleanSerialize(body: Bool? = nil) -> Observable<Bool>
+    open func fakeOuterBooleanSerialize(body: Bool? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Bool, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -33,23 +36,53 @@ Test serialization of outer boolean types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = true // Bool | Input boolean as post body (optional)
 
+FakeAPI().fakeOuterBooleanSerialize(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+FakeAPI().fakeOuterBooleanSerialize(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().fakeOuterBooleanSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().fakeOuterBooleanSerialize(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 do {
     let response = try await FakeAPI().fakeOuterBooleanSerialize(body: body)
     dump(response)
 } catch {
     print(error)
 }
-FakeAPI.fakeOuterBooleanSerialize(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().fakeOuterBooleanSerialize(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -75,9 +108,12 @@ No authorization required
 
 # **fakeOuterCompositeSerialize**
 ```swift
+    open func fakeOuterCompositeSerialize(body: OuterComposite? = nil, completion: @Sendable @escaping (_ data: OuterComposite?, _ error: Error?) -> Void) -> RequestTask
+    open func fakeOuterCompositeSerialize(body: OuterComposite? = nil) -> Promise<OuterComposite>
+    open func fakeOuterCompositeSerialize(body: OuterComposite? = nil) -> Observable<OuterComposite>
+    open func fakeOuterCompositeSerialize(body: OuterComposite? = nil) -> AnyPublisher<OuterComposite, Error>
     open func fakeOuterCompositeSerialize(body: OuterComposite? = nil) async throws(ErrorResponse) -> OuterComposite
-    open class func fakeOuterCompositeSerialize( body: OuterComposite? = nil) -> Promise<OuterComposite>
-    open class func fakeOuterCompositeSerialize(body: OuterComposite? = nil) -> Observable<OuterComposite>
+    open func fakeOuterCompositeSerialize(body: OuterComposite? = nil, completion: @Sendable @escaping (_ result: Swift.Result<OuterComposite, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -88,23 +124,53 @@ Test serialization of object with outer number type
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = OuterComposite(myNumber: 123, myString: "myString_example", myBoolean: false) // OuterComposite | Input composite as post body (optional)
 
+FakeAPI().fakeOuterCompositeSerialize(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+FakeAPI().fakeOuterCompositeSerialize(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().fakeOuterCompositeSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().fakeOuterCompositeSerialize(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 do {
     let response = try await FakeAPI().fakeOuterCompositeSerialize(body: body)
     dump(response)
 } catch {
     print(error)
 }
-FakeAPI.fakeOuterCompositeSerialize(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().fakeOuterCompositeSerialize(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -130,9 +196,12 @@ No authorization required
 
 # **fakeOuterNumberSerialize**
 ```swift
+    open func fakeOuterNumberSerialize(body: Double? = nil, completion: @Sendable @escaping (_ data: Double?, _ error: Error?) -> Void) -> RequestTask
+    open func fakeOuterNumberSerialize(body: Double? = nil) -> Promise<Double>
+    open func fakeOuterNumberSerialize(body: Double? = nil) -> Observable<Double>
+    open func fakeOuterNumberSerialize(body: Double? = nil) -> AnyPublisher<Double, Error>
     open func fakeOuterNumberSerialize(body: Double? = nil) async throws(ErrorResponse) -> Double
-    open class func fakeOuterNumberSerialize( body: Double? = nil) -> Promise<Double>
-    open class func fakeOuterNumberSerialize(body: Double? = nil) -> Observable<Double>
+    open func fakeOuterNumberSerialize(body: Double? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Double, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -143,23 +212,53 @@ Test serialization of outer number types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = 987 // Double | Input number as post body (optional)
 
+FakeAPI().fakeOuterNumberSerialize(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+FakeAPI().fakeOuterNumberSerialize(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().fakeOuterNumberSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().fakeOuterNumberSerialize(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 do {
     let response = try await FakeAPI().fakeOuterNumberSerialize(body: body)
     dump(response)
 } catch {
     print(error)
 }
-FakeAPI.fakeOuterNumberSerialize(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().fakeOuterNumberSerialize(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -185,9 +284,12 @@ No authorization required
 
 # **fakeOuterStringSerialize**
 ```swift
+    open func fakeOuterStringSerialize(body: String? = nil, completion: @Sendable @escaping (_ data: String?, _ error: Error?) -> Void) -> RequestTask
+    open func fakeOuterStringSerialize(body: String? = nil) -> Promise<String>
+    open func fakeOuterStringSerialize(body: String? = nil) -> Observable<String>
+    open func fakeOuterStringSerialize(body: String? = nil) -> AnyPublisher<String, Error>
     open func fakeOuterStringSerialize(body: String? = nil) async throws(ErrorResponse) -> String
-    open class func fakeOuterStringSerialize( body: String? = nil) -> Promise<String>
-    open class func fakeOuterStringSerialize(body: String? = nil) -> Observable<String>
+    open func fakeOuterStringSerialize(body: String? = nil, completion: @Sendable @escaping (_ result: Swift.Result<String, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -198,23 +300,53 @@ Test serialization of outer string types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = "body_example" // String | Input string as post body (optional)
 
+FakeAPI().fakeOuterStringSerialize(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+FakeAPI().fakeOuterStringSerialize(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().fakeOuterStringSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().fakeOuterStringSerialize(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 do {
     let response = try await FakeAPI().fakeOuterStringSerialize(body: body)
     dump(response)
 } catch {
     print(error)
 }
-FakeAPI.fakeOuterStringSerialize(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().fakeOuterStringSerialize(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -240,9 +372,12 @@ No authorization required
 
 # **testBodyWithFileSchema**
 ```swift
+    open func testBodyWithFileSchema(body: FileSchemaTestClass, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testBodyWithFileSchema(body: FileSchemaTestClass) -> Promise<Void>
+    open func testBodyWithFileSchema(body: FileSchemaTestClass) -> Observable<Void>
+    open func testBodyWithFileSchema(body: FileSchemaTestClass) -> AnyPublisher<Void, Error>
     open func testBodyWithFileSchema(body: FileSchemaTestClass) async throws(ErrorResponse)
-    open class func testBodyWithFileSchema( body: FileSchemaTestClass) -> Promise<Void>
-    open class func testBodyWithFileSchema(body: FileSchemaTestClass) -> Observable<Void>
+    open func testBodyWithFileSchema(body: FileSchemaTestClass, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -253,22 +388,47 @@ For this test, the body for this request much reference a schema named `File`.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = FileSchemaTestClass(file: File(sourceURI: "sourceURI_example"), files: [nil]) // FileSchemaTestClass | 
 
+FakeAPI().testBodyWithFileSchema(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+FakeAPI().testBodyWithFileSchema(body: body).done { _ in
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().testBodyWithFileSchema(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().testBodyWithFileSchema(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 do {
     try await FakeAPI().testBodyWithFileSchema(body: body)
 } catch {
     print(error)
 }
-FakeAPI.testBodyWithFileSchema(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testBodyWithFileSchema(body: body) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -294,9 +454,12 @@ No authorization required
 
 # **testBodyWithQueryParams**
 ```swift
+    open func testBodyWithQueryParams(query: String, body: User, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testBodyWithQueryParams(query: String, body: User) -> Promise<Void>
+    open func testBodyWithQueryParams(query: String, body: User) -> Observable<Void>
+    open func testBodyWithQueryParams(query: String, body: User) -> AnyPublisher<Void, Error>
     open func testBodyWithQueryParams(query: String, body: User) async throws(ErrorResponse)
-    open class func testBodyWithQueryParams( query: String,  body: User) -> Promise<Void>
-    open class func testBodyWithQueryParams(query: String, body: User) -> Observable<Void>
+    open func testBodyWithQueryParams(query: String, body: User, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 
@@ -305,23 +468,48 @@ No authorization required
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let query = "query_example" // String | 
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | 
 
+FakeAPI().testBodyWithQueryParams(query: query, body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+FakeAPI().testBodyWithQueryParams(query: query, body: body).done { _ in
+}.catch { error in
+    print(error)
+}
+let disposable = FakeAPI().testBodyWithQueryParams(query: query, body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+let cancellable = FakeAPI().testBodyWithQueryParams(query: query, body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 do {
     try await FakeAPI().testBodyWithQueryParams(query: query, body: body)
 } catch {
     print(error)
 }
-FakeAPI.testBodyWithQueryParams(query: query, body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testBodyWithQueryParams(query: query, body: body) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -348,9 +536,12 @@ No authorization required
 
 # **testClientModel**
 ```swift
+    open func testClientModel(body: Client, completion: @Sendable @escaping (_ data: Client?, _ error: Error?) -> Void) -> RequestTask
+    open func testClientModel(body: Client) -> Promise<Client>
+    open func testClientModel(body: Client) -> Observable<Client>
+    open func testClientModel(body: Client) -> AnyPublisher<Client, Error>
     open func testClientModel(body: Client) async throws(ErrorResponse) -> Client
-    open class func testClientModel( body: Client) -> Promise<Client>
-    open class func testClientModel(body: Client) -> Observable<Client>
+    open func testClientModel(body: Client, completion: @Sendable @escaping (_ result: Swift.Result<Client, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 To test \"client\" model
@@ -361,9 +552,43 @@ To test \"client\" model
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = Client(client: "client_example") // Client | client model
 
+// To test \"client\" model
+FakeAPI().testClientModel(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// To test \"client\" model
+FakeAPI().testClientModel(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// To test \"client\" model
+let disposable = FakeAPI().testClientModel(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// To test \"client\" model
+let cancellable = FakeAPI().testClientModel(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // To test \"client\" model
 do {
     let response = try await FakeAPI().testClientModel(body: body)
@@ -372,14 +597,14 @@ do {
     print(error)
 }
 // To test \"client\" model
-FakeAPI.testClientModel(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testClientModel(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -405,9 +630,12 @@ No authorization required
 
 # **testEndpointParameters**
 ```swift
+    open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) -> Promise<Void>
+    open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) -> Observable<Void>
+    open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) -> AnyPublisher<Void, Error>
     open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) async throws(ErrorResponse)
-    open class func testEndpointParameters( number: Double,  double: Double,  patternWithoutDelimiter: String,  byte: Data,  integer: Int? = nil,  int32: Int? = nil,  int64: Int64? = nil,  float: Float? = nil,  string: String? = nil,  binary: Data? = nil,  date: Date? = nil,  dateTime: Date? = nil,  password: String? = nil,  callback: String? = nil) -> Promise<Void>
-    open class func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) -> Observable<Void>
+    open func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: Data? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
@@ -418,6 +646,9 @@ Fake endpoint for testing various parameters  假端點  偽のエンドポイ�
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let number = 987 // Double | None
 let double = 987 // Double | None
@@ -435,20 +666,46 @@ let password = "password_example" // String | None (optional)
 let callback = "callback_example" // String | None (optional)
 
 // Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
+FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
+FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback).done { _ in
+}.catch { error in
+    print(error)
+}
+// Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
+let disposable = FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
+let cancellable = FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
+// Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
 do {
     try await FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback)
 } catch {
     print(error)
 }
 // Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
-FakeAPI.testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -487,9 +744,12 @@ Void (empty response body)
 
 # **testEnumParameters**
 ```swift
+    open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) -> Promise<Void>
+    open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) -> Observable<Void>
+    open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) -> AnyPublisher<Void, Error>
     open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) async throws(ErrorResponse)
-    open class func testEnumParameters( enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil,  enumHeaderString: EnumHeaderString_testEnumParameters? = nil,  enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil,  enumQueryString: EnumQueryString_testEnumParameters? = nil,  enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil,  enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil,  enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil,  enumFormString: EnumFormString_testEnumParameters? = nil) -> Promise<Void>
-    open class func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) -> Observable<Void>
+    open func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 To test enum parameters
@@ -500,6 +760,9 @@ To test enum parameters
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let enumHeaderStringArray = ["enumHeaderStringArray_example"] // [String] | Header parameter enum test (string array) (optional)
 let enumHeaderString = "enumHeaderString_example" // String | Header parameter enum test (string) (optional) (default to .efg)
@@ -511,20 +774,46 @@ let enumFormStringArray = ["inner_example"] // [String] | Form parameter enum te
 let enumFormString = "enumFormString_example" // String | Form parameter enum test (string) (optional) (default to .efg)
 
 // To test enum parameters
+FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// To test enum parameters
+FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString).done { _ in
+}.catch { error in
+    print(error)
+}
+// To test enum parameters
+let disposable = FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// To test enum parameters
+let cancellable = FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
+// To test enum parameters
 do {
     try await FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString)
 } catch {
     print(error)
 }
 // To test enum parameters
-FakeAPI.testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -557,9 +846,12 @@ No authorization required
 
 # **testGroupParameters**
 ```swift
+    open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) -> Promise<Void>
+    open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) -> Observable<Void>
+    open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) -> AnyPublisher<Void, Error>
     open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) async throws(ErrorResponse)
-    open class func testGroupParameters( requiredStringGroup: Int,  requiredBooleanGroup: Bool,  requiredInt64Group: Int64,  stringGroup: Int? = nil,  booleanGroup: Bool? = nil,  int64Group: Int64? = nil) -> Promise<Void>
-    open class func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) -> Observable<Void>
+    open func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Fake endpoint to test group parameters (optional)
@@ -570,6 +862,9 @@ Fake endpoint to test group parameters (optional)
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let requiredStringGroup = 987 // Int | Required String in group parameters
 let requiredBooleanGroup = true // Bool | Required Boolean in group parameters
@@ -579,20 +874,46 @@ let booleanGroup = true // Bool | Boolean in group parameters (optional)
 let int64Group = 987 // Int64 | Integer in group parameters (optional)
 
 // Fake endpoint to test group parameters (optional)
+FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Fake endpoint to test group parameters (optional)
+FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group).done { _ in
+}.catch { error in
+    print(error)
+}
+// Fake endpoint to test group parameters (optional)
+let disposable = FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Fake endpoint to test group parameters (optional)
+let cancellable = FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
+// Fake endpoint to test group parameters (optional)
 do {
     try await FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group)
 } catch {
     print(error)
 }
 // Fake endpoint to test group parameters (optional)
-FakeAPI.testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -623,9 +944,12 @@ No authorization required
 
 # **testInlineAdditionalProperties**
 ```swift
+    open func testInlineAdditionalProperties(param: [String: String], completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testInlineAdditionalProperties(param: [String: String]) -> Promise<Void>
+    open func testInlineAdditionalProperties(param: [String: String]) -> Observable<Void>
+    open func testInlineAdditionalProperties(param: [String: String]) -> AnyPublisher<Void, Error>
     open func testInlineAdditionalProperties(param: [String: String]) async throws(ErrorResponse)
-    open class func testInlineAdditionalProperties( param: [String: String]) -> Promise<Void>
-    open class func testInlineAdditionalProperties(param: [String: String]) -> Observable<Void>
+    open func testInlineAdditionalProperties(param: [String: String], completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 test inline additionalProperties
@@ -634,9 +958,38 @@ test inline additionalProperties
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let param = "TODO" // [String: String] | request body
 
+// test inline additionalProperties
+FakeAPI().testInlineAdditionalProperties(param: param) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// test inline additionalProperties
+FakeAPI().testInlineAdditionalProperties(param: param).done { _ in
+}.catch { error in
+    print(error)
+}
+// test inline additionalProperties
+let disposable = FakeAPI().testInlineAdditionalProperties(param: param)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// test inline additionalProperties
+let cancellable = FakeAPI().testInlineAdditionalProperties(param: param)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // test inline additionalProperties
 do {
     try await FakeAPI().testInlineAdditionalProperties(param: param)
@@ -644,14 +997,14 @@ do {
     print(error)
 }
 // test inline additionalProperties
-FakeAPI.testInlineAdditionalProperties(param: param).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testInlineAdditionalProperties(param: param) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -677,9 +1030,12 @@ No authorization required
 
 # **testJsonFormData**
 ```swift
+    open func testJsonFormData(param: String, param2: String, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func testJsonFormData(param: String, param2: String) -> Promise<Void>
+    open func testJsonFormData(param: String, param2: String) -> Observable<Void>
+    open func testJsonFormData(param: String, param2: String) -> AnyPublisher<Void, Error>
     open func testJsonFormData(param: String, param2: String) async throws(ErrorResponse)
-    open class func testJsonFormData( param: String,  param2: String) -> Promise<Void>
-    open class func testJsonFormData(param: String, param2: String) -> Observable<Void>
+    open func testJsonFormData(param: String, param2: String, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 test json serialization of form data
@@ -688,10 +1044,39 @@ test json serialization of form data
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let param = "param_example" // String | field1
 let param2 = "param2_example" // String | field2
 
+// test json serialization of form data
+FakeAPI().testJsonFormData(param: param, param2: param2) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// test json serialization of form data
+FakeAPI().testJsonFormData(param: param, param2: param2).done { _ in
+}.catch { error in
+    print(error)
+}
+// test json serialization of form data
+let disposable = FakeAPI().testJsonFormData(param: param, param2: param2)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// test json serialization of form data
+let cancellable = FakeAPI().testJsonFormData(param: param, param2: param2)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // test json serialization of form data
 do {
     try await FakeAPI().testJsonFormData(param: param, param2: param2)
@@ -699,14 +1084,14 @@ do {
     print(error)
 }
 // test json serialization of form data
-FakeAPI.testJsonFormData(param: param, param2: param2).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+FakeAPI().testJsonFormData(param: param, param2: param2) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters

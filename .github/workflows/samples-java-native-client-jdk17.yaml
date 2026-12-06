@@ -1,0 +1,79 @@
+name: Samples Java Native Client JDK17
+
+on:
+  push:
+    paths:
+      - samples/client/petstore/java/native/**
+      - samples/client/petstore/java/native-async/**
+      - samples/client/petstore/java/native-jakarta/**
+      - samples/client/petstore/java/native-jackson3/**
+      - samples/client/petstore/java/native-jackson3-jspecify/**
+      - samples/client/petstore/java/native-useGzipFeature/**
+      - samples/client/others/java/native-oneOf-array/**
+      - samples/client/others/java/native-oneof-interface/**
+  pull_request:
+    paths:
+      - samples/client/petstore/java/native/**
+      - samples/client/petstore/java/native-async/**
+      - samples/client/petstore/java/native-jakarta/**
+      - samples/client/petstore/java/native-jackson3/**
+      - samples/client/petstore/java/native-jackson3-jspecify/**
+      - samples/client/petstore/java/native-useGzipFeature/**
+      - samples/client/others/java/native-oneOf-array/**
+      - samples/client/others/java/native-oneof-interface/**
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sample:
+          # clients
+          - samples/client/petstore/java/native
+          - samples/client/petstore/java/native-async
+          - samples/client/petstore/java/native-jakarta
+          - samples/client/petstore/java/native-jackson3
+          - samples/client/petstore/java/native-jackson3-jspecify
+          - samples/client/petstore/java/native-useGzipFeature
+          - samples/client/others/java/native-oneOf-array
+          - samples/client/others/java/native-oneof-interface
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 17
+          cache: gradle
+      - name: Cache maven dependencies
+        uses: actions/cache@v6
+        env:
+          cache-name: maven-repository
+        with:
+          path: |
+            ~/.m2
+          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+      - name: Build with Maven
+        working-directory: ${{ matrix.sample }}
+        run: mvn clean package --no-transfer-progress
+
+      - name: Cache gradle dependencies
+        uses: actions/cache@v6
+        env:
+          cache-name: gradle-caches
+        with:
+          path: ~/.gradle/caches
+          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts') }}
+
+      - name: Cache gradle wrapper
+        uses: actions/cache@v6
+        env:
+          cache-name: gradle-wrapper
+        with:
+          path: ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Build with Gradle
+        working-directory: ${{ matrix.sample }}
+        if: ${{ hashFiles('./gradlew') != '' }}
+        run: ./gradlew build -x test

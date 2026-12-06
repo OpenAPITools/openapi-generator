@@ -59,4 +59,11 @@ class UserAPITests: XCTestCase {
             }
         }
     }
+
+    func testLoginRequestEncodesPlusInQuery() throws {
+        let requestBuilder = UserAPI.loginUserWithRequestBuilder(username: "a+b@example.com", password: "c d")
+        let query = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedQuery)
+        XCTAssertTrue(query.contains("username=a%2Bb@example.com"), query)
+        XCTAssertTrue(query.contains("password=c%20d"), query)
+    }
 }
