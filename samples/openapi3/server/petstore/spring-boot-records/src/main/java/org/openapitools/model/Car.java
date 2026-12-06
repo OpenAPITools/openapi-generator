@@ -38,7 +38,7 @@ import org.springframework.lang.Nullable;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public record Car(
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    @NotNull 
+    
     @Schema(name = "type", requiredMode = Schema.RequiredMode.REQUIRED)
     @JsonProperty("type")
     String type,
