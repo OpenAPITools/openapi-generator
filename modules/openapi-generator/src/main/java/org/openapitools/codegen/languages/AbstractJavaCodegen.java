@@ -2688,7 +2688,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 } else {
                     innerExample = p.items.defaultValue;
                     Integer itemComponentCount = recordComponentCounts.get(p.items.dataType);
-                    if (itemComponentCount != null && innerExample.startsWith(modelConstructorExample(p.items.dataType, 0))) {
+                    if (itemComponentCount != null && innerExample.equals(modelConstructorExample(p.items.dataType, 0))) {
                         innerExample = modelConstructorExample(p.items.dataType, itemComponentCount);
                     }
                 }
