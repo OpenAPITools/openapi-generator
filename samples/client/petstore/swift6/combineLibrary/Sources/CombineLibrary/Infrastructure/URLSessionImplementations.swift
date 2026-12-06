@@ -544,8 +544,14 @@ private class URLEncoding: ParameterEncoding {
         }
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
-            urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
-            urlComponents.percentEncodedQuery = urlComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            var parameterComponents = URLComponents()
+            parameterComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            if let parameterQuery = parameterComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") {
+                urlComponents.percentEncodedQuery = [urlComponents.percentEncodedQuery, parameterQuery]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "&")
+            }
             urlRequest.url = urlComponents.url
         }
 
