@@ -6539,6 +6539,18 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNativeExamplesForOneOfInterfaceWithChildModel() throws IOException {
+        // the model of the interface and of its child refer to each other, which hashing the model would follow
+        final Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/native/oneof-interface-parent-example.yaml",
+                JavaClientCodegen.NATIVE, Map.of(USE_ONE_OF_INTERFACES, "true", JavaClientCodegen.SUPPORT_URL_QUERY, false));
+
+        assertThat(Files.readString(files.get("DefaultApi.md").toPath()))
+                .contains("Wrapper wrapper = new First();")
+                .doesNotContain("new Wrapper()");
+    }
+
+    @Test
     public void testNativeOneOfWithoutUseOneOfInterfacesStillGeneratesWrapperClass() {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/oneof-interface-deduction.yaml",
                 JavaClientCodegen.NATIVE, Map.of());

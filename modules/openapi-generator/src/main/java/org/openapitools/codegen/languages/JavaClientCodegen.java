@@ -1862,7 +1862,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 CodegenModel model = models.get(parameter.dataType);
                 if (model != null && isOneOfInterface(model)
                         && ("new " + parameter.dataType + "()").equals(parameter.example)) {
-                    parameter.example = findImplementation(model, models, new HashSet<>())
+                    // by identity: the hashCode of a CodegenModel follows its parent, children and interfaces
+                    parameter.example = findImplementation(model, models, Collections.newSetFromMap(new IdentityHashMap<>()))
                             .map(implementation -> "new " + implementation + "()")
                             .orElse("null");
                 }
