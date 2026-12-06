@@ -8,6 +8,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.core.util.Yaml31;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
 import org.openapitools.codegen.config.GlobalSettings;
@@ -24,12 +25,16 @@ public class SerializerUtils {
     }
 
     public static String toYamlString(OpenAPI openAPI, boolean sortOutput) {
+        return toYamlString(openAPI, sortOutput, false);
+    }
+
+    public static String toYamlString(OpenAPI openAPI, boolean sortOutput, boolean openApi31) {
         if (openAPI == null) {
             return null;
         }
         SimpleModule module = createModule(sortOutput);
         try {
-            ObjectMapper yamlMapper = Yaml.mapper().copy();
+            ObjectMapper yamlMapper = (openApi31 ? Yaml31.mapper() : Yaml.mapper()).copy();
             // there is an unfortunate YAML condition where user inputs should be treated as strings (e.g. "1234_1234"), but in yaml this is a valid number and
             // removing quotes forcibly by default means we are potentially doing a data conversion resulting in an unexpected change to the user's YAML outputs.
             // We may allow for property-based enable/disable, retaining the default of enabled for backward compatibility.
