@@ -1,0 +1,10 @@
+generatorName: java
+outputDir: samples/client/others/java/native-json-creator
+library: native
+inputSpec: modules/openapi-generator/src/test/resources/3_0/java/native/json-creator.yaml
+templateDir: modules/openapi-generator/src/main/resources/Java
+additionalProperties:
+  artifactId: native-json-creator
+  hideGenerationTimestamp: "true"
+  generateJsonCreator: "true"
+  withXml: "true"
