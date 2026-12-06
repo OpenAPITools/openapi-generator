@@ -616,6 +616,11 @@ public class RustClientCodegenTest {
     }
 
     @Test
+    public void testFromPropertyReturnsNullForNullSchema() {
+        Assert.assertNull(new RustClientCodegen().fromProperty("test", null, false, false));
+    }
+
+    @Test
     public void testOpenapi31NullablePropertiesAreOptions() throws IOException {
         Path target = Files.createTempDirectory("test");
         target.toFile().deleteOnExit();
