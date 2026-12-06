@@ -12,8 +12,6 @@
 
 package org.openapitools.client.api;
 
-import java.io.File;
-import org.openapitools.client.model.ModelApiResponse;
 import org.openapitools.client.model.Pet;
 
 import java.io.InputStream;
@@ -55,84 +53,4 @@ public interface PetApi  {
     @Consumes({ "application/json", "application/xml" })
     @Produces({ "application/xml", "application/json" })
     Uni<Pet> addPet(Pet pet) throws ApiException, ProcessingException;
-
-    /**
-     * Deletes a pet
-     *
-     * 
-     *
-     */
-    @DELETE
-    @Path("/{petId}")
-    Uni<Void> deletePet(@PathParam("petId") Long petId, @HeaderParam("api_key")  String apiKey) throws ApiException, ProcessingException;
-
-    /**
-     * Finds Pets by status
-     *
-     * Multiple status values can be provided with comma separated strings
-     *
-     */
-    @GET
-    @Path("/findByStatus")
-    @Produces({ "application/xml", "application/json" })
-    Uni<List<Pet>> findPetsByStatus(@QueryParam("status") List<String> status) throws ApiException, ProcessingException;
-
-    /**
-     * Finds Pets by tags
-     *
-     * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
-     *
-     * @deprecated
-     */
-    @Deprecated
-    @GET
-    @Path("/findByTags")
-    @Produces({ "application/xml", "application/json" })
-    Uni<List<Pet>> findPetsByTags(@QueryParam("tags") List<String> tags) throws ApiException, ProcessingException;
-
-    /**
-     * Find pet by ID
-     *
-     * Returns a single pet
-     *
-     */
-    @GET
-    @Path("/{petId}")
-    @Produces({ "application/xml", "application/json" })
-    Uni<Pet> getPetById(@PathParam("petId") Long petId) throws ApiException, ProcessingException;
-
-    /**
-     * Update an existing pet
-     *
-     * 
-     *
-     */
-    @PUT
-    
-    @Consumes({ "application/json", "application/xml" })
-    @Produces({ "application/xml", "application/json" })
-    Uni<Pet> updatePet(Pet pet) throws ApiException, ProcessingException;
-
-    /**
-     * Updates a pet in the store with form data
-     *
-     * 
-     *
-     */
-    @POST
-    @Path("/{petId}")
-    @Consumes({ "application/x-www-form-urlencoded" })
-    Uni<Void> updatePetWithForm(@PathParam("petId") Long petId, @FormParam("name")  String name, @FormParam("status")  String status) throws ApiException, ProcessingException;
-
-    /**
-     * uploads an image
-     *
-     * 
-     *
-     */
-    @POST
-    @Path("/{petId}/uploadImage")
-    @Consumes({ "multipart/form-data" })
-    @Produces({ "application/json" })
-    Uni<ModelApiResponse> uploadFile(@PathParam("petId") Long petId, @FormParam("additionalMetadata")  String additionalMetadata,  @FormParam("file") File _fileDetail) throws ApiException, ProcessingException;
 }
