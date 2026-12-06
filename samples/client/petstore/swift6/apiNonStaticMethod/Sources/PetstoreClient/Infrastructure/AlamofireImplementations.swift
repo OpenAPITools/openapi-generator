@@ -6,6 +6,12 @@
 
 import Foundation
 import Alamofire
+#if canImport(MobileCoreServices)
+import MobileCoreServices
+#endif
+#if canImport(UniformTypeIdentifiers)
+import UniformTypeIdentifiers
+#endif
 
 public final class AlamofireRequestBuilderFactory: RequestBuilderFactory, Sendable {
     public init() {}
@@ -27,6 +33,13 @@ fileprivate class AlamofireRequestBuilderConfiguration: @unchecked Sendable {
     
     // Store manager to retain its reference
     let managerStore = SynchronizedDictionary<String, Alamofire.Session>()
+}
+
+private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, emptyValue: Value) -> Result<Value, AFError> {
+    if case let .failure(error) = result, case .responseSerializationFailed(reason: .inputDataNilOrZeroLength) = error {
+        return .success(emptyValue)
+    }
+    return result
 }
 
 /// Adds the current credentials to every attempt of a request and refreshes them after a 401.
@@ -178,31 +191,29 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
                 let mpForm = MultipartFormData()
                 for (k, v) in self.parameters ?? [:] {
+                    let name = escapedMultipartHeaderValue(k)
                     for v in (v as? Array ?? [v]) {
                         switch v {
                         case let fileURL as URL:
-                            if let mimeType = self.contentTypeForFormPart(fileURL: fileURL) {
-                                mpForm.append(fileURL, withName: k, fileName: fileURL.lastPathComponent, mimeType: mimeType)
-                            } else {
-                                mpForm.append(fileURL, withName: k)
-                            }
+                            let contentType = self.contentTypeForFormPart(fileURL: fileURL) ?? mimeType(for: fileURL)
+                            mpForm.append(fileURL, withName: name, fileName: escapedMultipartHeaderValue(fileURL.lastPathComponent), mimeType: contentType)
                         case let string as String:
                             guard let stringData = string.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(stringData, withName: k)
+                            mpForm.append(stringData, withName: name)
                         case let number as NSNumber:
                             guard let numberData = number.stringValue.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(numberData, withName: k)
+                            mpForm.append(numberData, withName: name)
                         case let data as Data:
-                            mpForm.append(data, withName: k, fileName: k, mimeType: "application/octet-stream")
+                            mpForm.append(data, withName: name, fileName: name, mimeType: "application/octet-stream")
                         case let uuid as UUID:
                             guard let uuidData = uuid.uuidString.data(using: .utf8) else {
                                 return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
-                            mpForm.append(uuidData, withName: k)
+                            mpForm.append(uuidData, withName: name)
                         default:
                             return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                         }
@@ -257,7 +268,7 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
                       completionHandler: { voidResponse in
             cleanupRequest()
 
-            switch voidResponse.result {
+            switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
             case .success:
                 if let httpResponse = voidResponse.response {
                     completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
@@ -297,25 +308,79 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        var filename: String?
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-        for contentItem in items {
+        var parameters: [String: String] = [:]
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            filename = contentItem
-            return filename?
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
+            }
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return filename
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
+        }
+
+        return nil
 
     }
 
@@ -344,6 +409,13 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireRequestBuilder<T>, @unchecked Sendable {
 
     override fileprivate var supportsResponseType: Bool {
@@ -368,10 +440,11 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { stringResponse in
                 cleanupRequest()
 
-                switch stringResponse.result {
+                switch resultAllowingEmptyBody(stringResponse.result, emptyValue: "") {
                 case let .success(value):
                     if let httpResponse = stringResponse.response {
-                        completion(.success(Response(response: httpResponse, body: value as! T, bodyData: stringResponse.data)))
+                        let body = decodedJSONString(from: Data(value.utf8), response: httpResponse, codableHelper: self.apiConfiguration.codableHelper) ?? value
+                        completion(.success(Response(response: httpResponse, body: body as! T, bodyData: stringResponse.data)))
                     } else {
                         completion(.failure(ErrorResponse.error(-2, stringResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
                     }
@@ -424,7 +497,10 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                         requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                     }
 
-                    let filePath = cachesDirectory.appendingPathComponent(requestPath)
+                    let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
+                    guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                        throw DownloadException.invalidFilePath
+                    }
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
@@ -445,7 +521,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { voidResponse in
                 cleanupRequest()
 
-                switch voidResponse.result {
+                switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
                 case .success:
                     if let httpResponse = voidResponse.response {
                         completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
@@ -463,7 +539,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { dataResponse in
                 cleanupRequest()
 
-                switch dataResponse.result {
+                switch resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
                 case .success:
                     if let httpResponse = dataResponse.response {
                         completion(.success(Response(response: httpResponse, body: (dataResponse.data ?? Data()) as! T, bodyData: dataResponse.data)))
@@ -486,7 +562,7 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                 }
                 cleanupRequest()
 
-                if case let .failure(error) = dataResponse.result {
+                if case let .failure(error) = resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
                     completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? -1, dataResponse.data, dataResponse.response, error)))
                     return
                 }
@@ -538,4 +614,32 @@ extension JSONDataEncoding: ParameterEncoding {
 
         return encode(request: urlRequest, with: parameters)
     }
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
+}
+
+private func mimeType(for url: URL) -> String {
+    let pathExtension = url.pathExtension
+
+    if #available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *) {
+        #if canImport(UniformTypeIdentifiers)
+        if let utType = UTType(filenameExtension: pathExtension) {
+            return utType.preferredMIMEType ?? "application/octet-stream"
+        }
+        #endif
+    } else {
+        #if canImport(MobileCoreServices)
+        if let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, pathExtension as NSString, nil)?.takeRetainedValue(),
+                let mimetype = UTTypeCopyPreferredTagWithClass(uti, kUTTagClassMIMEType)?.takeRetainedValue() {
+            return mimetype as String
+        }
+        #endif
+    }
+    return "application/octet-stream"
 }
