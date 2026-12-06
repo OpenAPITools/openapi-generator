@@ -46,7 +46,7 @@ public interface StoreApiDelegate {
      * @return successful operation (status code 200)
      * @see StoreApi#getInventory
      */
-    default @Valid Map<String, Integer> getInventory() {
+    default Map<String, Integer> getInventory() {
         throw new IllegalArgumentException("Not implemented");
 
     }

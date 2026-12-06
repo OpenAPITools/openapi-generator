@@ -1,0 +1,11 @@
+{{#useBeanValidation}}{{!
+  }}{{#returnProperty.items.isModel}}{{!
+    }}{{#lambdaValidateReturnType}}{{{returnType}}}{{/lambdaValidateReturnType}}{{!
+  }}{{/returnProperty.items.isModel}}{{!
+  }}{{^returnProperty.items.isModel}}{{!
+    }}{{{returnType}}}{{!
+  }}{{/returnProperty.items.isModel}}{{!
+}}{{/useBeanValidation}}{{!
+}}{{^useBeanValidation}}{{!
+  }}{{{returnType}}}{{!
+}}{{/useBeanValidation}}
