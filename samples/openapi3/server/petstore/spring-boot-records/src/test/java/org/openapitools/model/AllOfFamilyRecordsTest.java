@@ -77,6 +77,29 @@ class AllOfFamilyRecordsTest {
     }
 
     @Test
+    void validationReachesTheInheritedPropertiesThroughTheParentType() throws Exception {
+        Car carWithValidOwner = (Car) objectMapper.readValue("""
+                {
+                  "type": "car",
+                  "owner": {
+                    "id": 1,
+                    "email": "a@b.co"
+                  }
+                }""", Vehicle.class);
+        Car carWithInvalidOwner = (Car) objectMapper.readValue("""
+                {
+                  "type": "car",
+                  "owner": {
+                    "email": "a@b.co"
+                  }
+                }""", Vehicle.class);
+
+        assertThat(validator.validate(carWithValidOwner)).isEmpty();
+        assertThat(validator.validate(carWithInvalidOwner)).extracting(v -> v.getPropertyPath().toString())
+                .containsExactly("owner.id");
+    }
+
+    @Test
     void aFamilyMemberWithNestedModelsIsValidatedThroughTheValidatorAndStillCascades() throws Exception {
         // a cascade marker on the interface accessor as well as on the record component makes Hibernate Validator
         // throw a ConstraintDeclarationException (HV000131) for any member, so only the records carry it
