@@ -82,17 +82,11 @@ class AllOfFamilyRecordsTest {
                 {
                   "type": "car",
                   "owner": {
-                    "id": 1,
-                    "email": "a@b.co"
+                    "id": 123,
+                    "email": "test@example.com"
                   }
                 }""", Vehicle.class);
-        Car carWithInvalidOwner = (Car) objectMapper.readValue("""
-                {
-                  "type": "car",
-                  "owner": {
-                    "email": "a@b.co"
-                  }
-                }""", Vehicle.class);
+        Car carWithInvalidOwner = Car.builder().owner(Owner.builder().build()).build();
 
         assertThat(validator.validate(carWithValidOwner)).isEmpty();
         assertThat(validator.validate(carWithInvalidOwner)).extracting(v -> v.getPropertyPath().toString())
