@@ -1615,6 +1615,9 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
 
         if (isSpringCodegen()) {
+            if (!reactive && Boolean.parseBoolean(String.valueOf(codegenOperation.vendorExtensions.get("x-sse")))) {
+                throw new IllegalArgumentException("x-sse=true requires reactive=true.");
+            }
             addNullableImportForOperation(codegenOperation);
         }
 

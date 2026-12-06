@@ -123,20 +123,6 @@ paths:
               schema:
                 type: string
                 format: byte
-  /events:
-    get:
-      operationId: getEvents
-      tags: [collection]
-      x-sse: 'true'
-      responses:
-        '200':
-          description: Pet events
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Pet'
 components:
   schemas:
     Pet:

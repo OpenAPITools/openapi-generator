@@ -2153,9 +2153,25 @@ public class SpringCodegenTest {
                 "default Mono<ResponseEntity<Flux<Pet>>> getPets(",
                 "default Mono<ResponseEntity<List<String>>> getNames(",
                 "default Mono<ResponseEntity<Map<String, Pet>>> getPetsByName(",
-                "default Mono<ResponseEntity<Void>> getNothing(",
-                "default Flux<Pet> getEvents(")
+                "default Mono<ResponseEntity<Void>> getNothing(")
                 .doesNotContain("@Valid Void");
+    }
+
+    @Test
+    public void shouldRejectExplicitSseForNonReactiveApi() {
+        assertThatThrownBy(() -> generateFromContract("src/test/resources/3_0/spring/explicit-sse-response.yaml", SPRING_BOOT,
+                Map.of(REACTIVE, false)))
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("x-sse=true requires reactive=true")
+                .hasMessageContaining("Resource: get /events");
+    }
+
+    @Test
+    public void shouldGenerateFluxForExplicitSseInReactiveApi() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/explicit-sse-response.yaml", SPRING_BOOT,
+                Map.of(REACTIVE, true));
+        assertThat(Files.readString(files.get("EventsApi.java").toPath())).contains(
+                "import reactor.core.publisher.Flux;", "default Flux<Pet> getEvents(");
     }
 
     @Test
@@ -3736,11 +3752,6 @@ public class SpringCodegenTest {
             assertThat(api).contains("@Validated");
         } else {
             assertThat(api).doesNotContain("@Valid");
-        }
-        if (reactive) {
-            assertThat(api).contains("default Flux<" + model + "> getEvents(");
-        } else {
-            assertThat(api).contains("default Flux<List<" + validatedElement + ">> getEvents(");
         }
     }
 
