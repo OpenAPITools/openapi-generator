@@ -18,9 +18,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open class func deleteOrder(orderId: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error> {
-        let requestBuilder = deleteOrderWithRequestBuilder(orderId: orderId, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.deleteOrderWithRequestBuilder(orderId: orderId, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -50,7 +51,7 @@ open class StoreAPI {
     open class func deleteOrderWithRequestBuilder(orderId: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> RequestBuilder<Void> {
         var localVariablePath = "/store/order/{order_id}"
         let orderIdPreEscape = "\(APIHelper.mapValueToPathItem(orderId))"
-        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{order_id}", with: orderIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -75,9 +76,10 @@ open class StoreAPI {
      - returns: AnyPublisher<[String: Int], Error>
      */
     open class func getInventory(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<[String: Int], Error> {
-        let requestBuilder = getInventoryWithRequestBuilder(apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.getInventoryWithRequestBuilder(apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[String: Int], Error> { promise in
+        return Future<[String: Int], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -132,9 +134,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Order, Error>
      */
     open class func getOrderById(orderId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Order, Error> {
-        let requestBuilder = getOrderByIdWithRequestBuilder(orderId: orderId, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.getOrderByIdWithRequestBuilder(orderId: orderId, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Order, Error> { promise in
+        return Future<Order, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -164,7 +167,7 @@ open class StoreAPI {
     open class func getOrderByIdWithRequestBuilder(orderId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> RequestBuilder<Order> {
         var localVariablePath = "/store/order/{order_id}"
         let orderIdPreEscape = "\(APIHelper.mapValueToPathItem(orderId))"
-        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{order_id}", with: orderIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
@@ -190,9 +193,10 @@ open class StoreAPI {
      - returns: AnyPublisher<Order, Error>
      */
     open class func placeOrder(body: Order, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Order, Error> {
-        let requestBuilder = placeOrderWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.placeOrderWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Order, Error> { promise in
+        return Future<Order, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {

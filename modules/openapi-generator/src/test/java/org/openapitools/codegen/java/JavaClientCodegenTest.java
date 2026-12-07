@@ -17,6 +17,8 @@
 
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
@@ -52,8 +54,11 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,6 +70,7 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import javax.tools.ToolProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
@@ -80,6 +86,83 @@ import static org.testng.Assert.*;
 public class JavaClientCodegenTest {
 
     private static final String JAVA_GENERATOR = "java";
+
+    @Test
+    @SneakyThrows
+    public void testOkHttpGsonBatchesModelAdapterRegistrations() {
+        Path output = newTempFolder();
+        Path spec = output.resolve("many-models.yaml");
+        StringBuilder yaml = new StringBuilder("openapi: 3.0.0\ninfo: {title: Batch test, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n");
+        for (int i = 0; i < 201; i++) {
+            yaml.append("    Model").append(i).append(":\n      type: object\n      properties:\n        value: {type: string}\n");
+        }
+        Files.write(spec, yaml.toString().getBytes(StandardCharsets.UTF_8));
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(OKHTTP_GSON)
+                .setInputSpec(spec.toString())
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        Path json = output.resolve("src/main/java/org/openapitools/client/JSON.java");
+        String code = new String(Files.readAllBytes(json), StandardCharsets.UTF_8);
+        StaticJavaParser.parse(code);
+        assertThat(code).contains("private static void registerModelAdapters0(GsonBuilder gsonBuilder)",
+                "private static void registerModelAdapters1(GsonBuilder gsonBuilder)",
+                "registerModelAdapters0(gsonBuilder);", "registerModelAdapters1(gsonBuilder);");
+        for (int i = 0; i < 201; i++) {
+            assertThat(code).containsOnlyOnce("new org.openapitools.client.model.Model" + i + ".CustomTypeAdapterFactory()");
+        }
+    }
+
+    @Test
+    public void testFeignJacksonBinaryBody() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(FEIGN)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                .setOutputDir(output.toString());
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path java = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(java.resolve("api/FakeApi.java")).content().contains("File body");
+        assertThat(java.resolve("ApiClient.java")).content()
+                .contains("bodyType == java.io.File.class", "java.nio.file.Files.readAllBytes",
+                        "new feign.codec.EncodeException", "super.encode(object, bodyType, template)");
+    }
+
+    @Test
+    public void testFeignJacksonJsonHeader() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(FEIGN)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_1/java/feign-jackson-json-header.yaml")
+                .setOutputDir(output.toString());
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path java = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(java.resolve("api/DefaultApi.java")).content()
+                .contains("@Param(value=\"xJsonArg\", expander=ApiClient.JsonHeaderParamExpander.class)",
+                        "@Param(\"xPlain\")");
+        assertThat(java.resolve("ApiClient.java")).content()
+                .contains("class JsonHeaderParamExpander", "ESCAPE_NON_ASCII", "writeValueAsString(value)");
+    }
+
+    @Test
+    public void testFeignJacksonResponseHeaderDoesNotEnableRequestExpander() {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(FEIGN)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_1/java/feign-jackson-response-header.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java"))
+                .content().doesNotContain("JsonHeaderParamExpander");
+    }
 
     // This is the kind of information that ideally would be defined and available system-wide
     @Getter
@@ -3088,6 +3171,124 @@ public class JavaClientCodegenTest {
         );
     }
 
+    @Test
+    public void testDeprecatedPropertyApacheHttpClient() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.APACHE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated setter
+                "@Deprecated\n @Override\n public BigDog color(@javax.annotation.Nullable String color) {", // deprecated inherited property, fluent setter override
+                "@Override\n public BigDog className(@javax.annotation.Nonnull String className) {" // inherited non-deprecated property, fluent setter override
+        );
+        // the fluent setter override of an inherited non-deprecated property stays unannotated
+        assertFileNotContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @Override\n public BigDog className(@javax.annotation.Nonnull String className) {"
+        );
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/Dog.java"),
+                "@Deprecated\n @Override\n public Dog color(@javax.annotation.Nullable String color) {" // deprecated inherited property, fluent setter override
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyFeign() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.FEIGN)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {" // deprecated setter
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyNative() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @javax.annotation.Nullable\n private Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n @javax.annotation.Nullable\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n @JsonProperty(value = JSON_PROPERTY_DECLAWED, required = false)\n"
+                        + " @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)\n"
+                        + " public void setDeclawed(@javax.annotation.Nullable Boolean declawed) {", // deprecated setter
+                "@Deprecated\n @Override\n public BigDog color(@javax.annotation.Nullable String color) {", // deprecated inherited property, fluent setter override
+                "@Override\n public BigDog className(@javax.annotation.Nonnull String className) {" // inherited non-deprecated property, fluent setter override
+        );
+        // the fluent setter override of an inherited non-deprecated property stays unannotated
+        assertFileNotContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @Override\n public BigDog className(@javax.annotation.Nonnull String className) {"
+        );
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/Dog.java"),
+                "@Deprecated\n @Override\n public Dog color(@javax.annotation.Nullable String color) {" // deprecated inherited property, fluent setter override
+        );
+    }
+
+    @Test
+    public void testDeprecatedPropertyMicroprofile() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.MICROPROFILE)
+                .setInputSpec("src/test/resources/3_0/deprecated-properties.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/org/openapitools/client/model/BigDog.java"),
+                "@Deprecated\n @JsonbProperty(\"declawed\")\n protected Boolean declawed;", // deprecated field
+                "@Deprecated\n public BigDog declawed(Boolean declawed) {", // deprecated builder method
+                "@Deprecated\n public Boolean getDeclawed() {", // deprecated getter
+                "@Deprecated\n public void setDeclawed(Boolean declawed) {" // deprecated setter
+        );
+    }
+
     @DataProvider
     public static Object[][] librariesToRegressionTestForIssue15684() {
         return new Object[][]{{"okhttp-gson"}, {"jersey2"}, {"jersey3"}, {"native"}};
@@ -3786,6 +3987,58 @@ public class JavaClientCodegenTest {
         );
     }
 
+    @Test(description = "Regression test for issue #25944: restclient multipart JSON parts must use the openApiNullable-aware ObjectMapper")
+    public void testRestClientMultipartObjectPartUsesNullableAwareMapper_issue25944() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(Map.of(
+                        CodegenConstants.API_PACKAGE, "xyz.abcdef.api",
+                        JavaClientCodegen.OPENAPI_NULLABLE, true
+                ))
+                .setInputSpec("src/test/resources/3_0/java/restclient-multipart-jsonnullable.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/ApiClient.java"),
+                "import org.springframework.http.converter.FormHttpMessageConverter;",
+                "List<HttpMessageConverter<?>> partConverters = new ArrayList<>(formConverter.getPartConverters());",
+                "if (part instanceof MappingJackson2HttpMessageConverter) {",
+                "return new MappingJackson2HttpMessageConverter(mapper);",
+                "formConverter.setPartConverters(partConverters);"
+        );
+    }
+
+    @Test(description = "Regression test for issue #25944: restclient multipart XML parts must use the openApiNullable-aware XmlMapper")
+    public void testRestClientMultipartXmlPartUsesNullableAwareMapper_issue25944() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(Map.of(
+                        CodegenConstants.API_PACKAGE, "xyz.abcdef.api",
+                        CodegenConstants.WITH_XML, true,
+                        JavaClientCodegen.OPENAPI_NULLABLE, true
+                ))
+                .setInputSpec("src/test/resources/3_0/java/restclient-multipart-jsonnullable.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/ApiClient.java"),
+                "xmlMapper.registerModule(new JsonNullableModule());",
+                "if (part instanceof MappingJackson2XmlHttpMessageConverter) {",
+                "return new MappingJackson2XmlHttpMessageConverter(xmlMapper);",
+                "formConverter.setPartConverters(partConverters);"
+        );
+    }
+
     @Test
     public void testRestClientWithUseAbstractionForFiles() {
         final Path output = newTempFolder();
@@ -3925,6 +4178,73 @@ public class JavaClientCodegenTest {
                         ".name(getName())",
                         "hasLegs(getHasLegs())"
                 );
+    }
+
+    /**
+     * The shallow copy made by toBuilder() carries the additionalProperties map of the model, for a plain model, an
+     * allOf model whose member declares the map and an allOf model under a discriminator parent.
+     */
+    @Test
+    void testToBuilderCopiesAdditionalProperties() throws IOException {
+        for (String library : List.of(JavaClientCodegen.NATIVE, JavaClientCodegen.RESTTEMPLATE,
+                JavaClientCodegen.WEBCLIENT, JavaClientCodegen.RESTCLIENT)) {
+            Map<String, File> files = generateFromContract(
+                    "src/test/resources/3_0/allof-member-additional-properties.yaml",
+                    library,
+                    Map.of(AbstractJavaCodegen.GENERATE_BUILDERS, Boolean.TRUE)
+            );
+
+            for (String model : List.of("PlainStr", "FlatInlineStr", "FlatRefStr", "ChildInlineStr", "ChildRefStr")) {
+                String source = Files.readString(files.get(model + ".java").toPath());
+                assertThat(methodBody(source, model + ".Builder toBuilder()"))
+                        .as("%s.toBuilder() in %s", model, library)
+                        .contains("dditionalProperties");
+            }
+        }
+    }
+
+    /**
+     * A model that inherits the additionalProperties map from a parent or a grandparent keeps it through
+     * toBuilder().build(), and the parent's builder setters stay in the generated chain.
+     */
+    @Test
+    void testToBuilderCopiesInheritedAdditionalProperties() throws IOException {
+        for (String library : List.of(JavaClientCodegen.NATIVE, JavaClientCodegen.RESTTEMPLATE,
+                JavaClientCodegen.WEBCLIENT, JavaClientCodegen.RESTCLIENT)) {
+            Map<String, File> files = generateFromContract(
+                    "src/test/resources/3_0/allof-inherited-additional-properties.yaml",
+                    library,
+                    Map.of(AbstractJavaCodegen.GENERATE_BUILDERS, Boolean.TRUE)
+            );
+
+            for (String model : List.of("Child", "GrandChild")) {
+                String source = Files.readString(files.get(model + ".java").toPath());
+                assertThat(methodBody(source, model + ".Builder toBuilder()"))
+                        .as("%s.toBuilder() in %s", model, library)
+                        .contains("dditionalProperties");
+            }
+
+            String chain = Files.readString(files.get("Parent.java").toPath())
+                    + Files.readString(files.get("Child.java").toPath())
+                    + Files.readString(files.get("GrandChild.java").toPath());
+            assertThat(chain).as("parent builder setter in %s", library).contains("Builder a(String a)");
+        }
+    }
+
+    /** The text of the method whose declaration starts with the signature, braces balanced. */
+    private static String methodBody(String source, String signature) {
+        int start = source.indexOf(signature);
+        assertThat(start).as("%s is generated", signature).isNotNegative();
+        int open = source.indexOf('{', start);
+        int depth = 0;
+        for (int i = open; i < source.length(); i++) {
+            if (source.charAt(i) == '{') {
+                depth++;
+            } else if (source.charAt(i) == '}' && --depth == 0) {
+                return source.substring(start, i + 1);
+            }
+        }
+        throw new AssertionError("unbalanced braces after " + signature);
     }
 
     @DataProvider
@@ -6855,5 +7175,110 @@ public class JavaClientCodegenTest {
                         "}"
                 )
                 .fileContainsPattern("if \\(jsonElement\\.isJsonObject\\(\\)\\) \\{[\\s\\S]*?// validate the json string with Cat");
+    }
+    @DataProvider(name = "taggedOneOfLibraries")
+    public static Object[][] taggedOneOfLibraries() {
+        return new Object[][]{{FEIGN}, {JavaClientCodegen.RESTTEMPLATE}};
+    }
+
+    @Test(dataProvider = "taggedOneOfLibraries")
+    public void testJacksonTaggedOneOf(String library) throws Exception {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_1/java/feign-jackson-tagged-oneof.yaml")
+                .setOutputDir(output.toString());
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path java = output.resolve("src/main/java/org/openapitools/client");
+        String fileModel = FEIGN.equals(library) ? "File" : "ModelFile";
+        assertThat(java.resolve("model/FileTag.java")).content().contains("public enum FileTag");
+        assertThat(java.resolve("model/Metadata.java")).content()
+                .contains("interface Metadata", "defaultImpl = Metadata.InvalidVariant.class",
+                        "class InvalidVariant implements Metadata",
+                        "Unknown or missing oneOf discriminator for Metadata",
+                        "org.openapitools.client.model." + fileModel + ".class, name = \"file\"",
+                        "org.openapitools.client.model.Folder.class, name = \"folder\"")
+                .doesNotContain("abstract class InvalidVariant");
+        assertThat(java.resolve("model/OpenMetadata.java")).content()
+                .contains("defaultImpl = org.openapitools.client.model.Other.class");
+        assertThat(java.resolve("model/" + fileModel + ".java")).content().contains("implements Metadata", "ModelClass", "OpenMetadata");
+        assertThat(java.resolve("model/ModelClass.java")).content()
+                .contains("JsonTypeInfo", "@Deprecated", "interface ModelClass extends java.io.Serializable");
+        verifyTaggedOneOfRuntime(output, java.resolve("model/Metadata.java"), fileModel);
+    }
+
+    @Test(dataProvider = "taggedOneOfLibraries")
+    public void testTaggedOneOfAnnotations(String library) {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library)
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .addAdditionalProperty("additionalOneOfTypeAnnotations", "@SuppressWarnings(\"unused\")")
+                .addAdditionalProperty("withXml", true)
+                .setInputSpec("src/test/resources/3_1/java/feign-jackson-tagged-oneof.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        assertThat(output.resolve("src/main/java/org/openapitools/client/model/Metadata.java")).content()
+                .contains("@SuppressWarnings(\"unused\")", "@XmlRootElement", "@XmlAccessorType", "@JacksonXmlRootElement");
+    }
+
+    private static void verifyTaggedOneOfRuntime(Path output, Path generatedInterface, String fileModel) throws Exception {
+        Path runtime = Files.createDirectory(output.resolve("tagged-oneof-runtime"));
+        Path source = Files.createDirectories(runtime.resolve("org/openapitools/client/model"));
+        // Compile the generated interface with minimal variants; the variants' unrelated fields are not needed here.
+        String metadata = Files.readString(generatedInterface)
+                .replaceAll("(?m)^@javax\\.annotation\\.Generated\\([^\\n]*\\)\\R", "");
+        Path metadataFile = Files.writeString(source.resolve("Metadata.java"), metadata);
+        String variant = "package org.openapitools.client.model; public class %s implements Metadata { "
+                + "@com.fasterxml.jackson.annotation.JsonProperty(\".tag\") public String tag; }";
+        Path file = Files.writeString(source.resolve(fileModel + ".java"), String.format(Locale.ROOT, variant, fileModel));
+        Path folder = Files.writeString(source.resolve("Folder.java"), String.format(Locale.ROOT, variant, "Folder"));
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
+                "-classpath", System.getProperty("java.class.path"), "-d", runtime.toString(),
+                metadataFile.toString(), file.toString(), folder.toString());
+        Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{runtime.toUri().toURL()}, JavaClientCodegenTest.class.getClassLoader())) {
+            Class<?> type = loader.loadClass("org.openapitools.client.model.Metadata");
+            ObjectMapper mapper = new ObjectMapper();
+            Assert.assertEquals(mapper.readValue("{\".tag\":\"file\"}", type).getClass().getSimpleName(), fileModel);
+            Assert.assertEquals(mapper.readValue("{\".tag\":\"folder\"}", type).getClass().getSimpleName(), "Folder");
+            for (String json : List.of("{\".tag\":\"unknown\"}", "{}")) {
+                JsonMappingException error = Assert.expectThrows(JsonMappingException.class, () -> mapper.readValue(json, type));
+                assertThat(error.getMessage()).contains("Unknown or missing oneOf discriminator for Metadata");
+            }
+        }
+    }
+
+
+    @Test(description = "useRecords is read only by generators that offer it; the java generator ignores it")
+    public void useRecordsIsIgnoredByJavaClientGenerator() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("useRecords", true);
+        properties.put(APIS, false);
+        properties.put(API_DOCS, false);
+        properties.put(API_TESTS, false);
+        properties.put(MODEL_DOCS, false);
+        properties.put(MODEL_TESTS, false);
+
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(properties)
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        File petModel = new File(output, "src/main/java/org/openapitools/client/model/Pet.java");
+        String content = Files.readString(petModel.toPath());
+        assertTrue(content.contains("public class Pet"));
+        assertFalse(content.contains("record Pet"));
     }
 }
