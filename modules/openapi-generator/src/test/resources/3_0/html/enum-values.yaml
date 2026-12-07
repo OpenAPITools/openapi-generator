@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Enum values in HTML documentation
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Scalar string enum
+          enum: [available, pending, sold]
+        size:
+          type: integer
+          description: Scalar integer enum
+          enum: [1, 2, 3]
+        tags:
+          type: array
+          description: Array of string enum
+          items:
+            type: string
+            enum: [FLUFFY, SMALL, LOUD]
+        nullableStatus:
+          type: string
+          nullable: true
+          description: Nullable scalar enum
+          enum: [open, closed, null]
+        nullableTags:
+          type: array
+          description: Array of nullable enum
+          items:
+            type: string
+            nullable: true
+            enum: [RED, GREEN, null]
+        labels:
+          type: object
+          description: Map of string enum
+          additionalProperties:
+            type: string
+            enum: [hot, cold]

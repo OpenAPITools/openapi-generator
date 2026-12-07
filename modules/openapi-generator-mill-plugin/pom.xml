@@ -57,20 +57,20 @@
         <dependency>
             <groupId>org.scalatest</groupId>
             <artifactId>scalatest_3</artifactId>
-            <version>3.2.19</version>
+            <version>3.2.20</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.scalatestplus</groupId>
-            <artifactId>testng-7-10_3</artifactId>
-            <version>3.2.19.0</version>
+            <artifactId>testng-7-12_3</artifactId>
+            <version>3.2.20.0</version>
             <scope>test</scope>
         </dependency>
         <!-- The following dependencies are needed to run Mill in a Unit-Test -->
         <dependency>
             <groupId>org.virtuslab.scala-cli</groupId>
             <artifactId>config_3</artifactId>
-            <version>1.11.0</version>
+            <version>1.17.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>

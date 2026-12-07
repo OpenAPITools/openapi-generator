@@ -341,7 +341,7 @@ java -jar ./modules/openapi-generator-cli/target/openapi-generator-cli.jar
 
 ### [1.5 - Homebrew](#table-of-contents)
 
-To install, run `brew install openapi-generator`
+To install, run `brew install openapi-generator`. The [Homebrew formula](https://formulae.brew.sh/formula/openapi-generator) installs OpenJDK as a dependency.
 
 Here is an example usage to generate a Ruby client:
 ```sh
@@ -349,15 +349,6 @@ openapi-generator generate -i https://raw.githubusercontent.com/openapitools/ope
 ```
 
 To reinstall with the latest master, run `brew uninstall openapi-generator && brew install --HEAD openapi-generator`
-
-To install OpenJDK (pre-requisites), please run
-```sh
-brew tap AdoptOpenJDK/openjdk
-brew install --cask adoptopenjdk11
-export JAVA_HOME=`/usr/libexec/java_home -v 1.11`
-```
-
-or download installer via https://adoptium.net/
 
 To install Maven (optional), please run
 ```sh
@@ -1294,7 +1285,7 @@ If you want to join the committee, please kindly apply by sending an email to te
 | GraphQL               | @renepardon (2018/12)                                                                                                                                                                                                                                 |
 | Groovy                |                                                                                                                                                                                                                                                       |
 | Haskell               |                                                                                                                                                                                                                                                       |
-| Java                  | @bbdouglas (2017/07) @sreeshas (2017/08) @jfiala (2017/08) @lukoyanov (2017/09) @cbornet (2017/09) @jeff9finger (2018/01) @karismann (2019/03) @Zomzog (2019/04) @lwlee2608 (2019/10) @martin-mfg (2023/08) @KannaKim (2026/07) @AndreyVMarkelov (2026/11)                                                                |
+| Java                  | @bbdouglas (2017/07) @sreeshas (2017/08) @jfiala (2017/08) @lukoyanov (2017/09) @cbornet (2017/09) @jeff9finger (2018/01) @karismann (2019/03) @Zomzog (2019/04) @lwlee2608 (2019/10) @martin-mfg (2023/08) @KannaKim (2026/07) @AndreyVMarkelov (2026/11) @Sekator778 (2026/12)                                                              |
 | Java Spring           | @cachescrubber (2022/02) @welshm (2022/02) @MelleD (2022/02) @atextor (2022/02) @manedev79 (2022/02) @javisst (2022/02) @borsch (2022/02) @banlevente (2022/02) @Zomzog (2022/09) @martin-mfg (2023/08) @KannaKim (2026/07)                                                                    |
 | JMeter                | @kannkyo (2021/01)                                                                                                                                                                                                                                    |
 | Jetbrains HTTP Client | @jlengrand (2023/01)                                                                                                                                                                                                                                  |
