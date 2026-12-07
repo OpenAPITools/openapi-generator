@@ -905,14 +905,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1044,12 +1040,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1258,12 +1252,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
