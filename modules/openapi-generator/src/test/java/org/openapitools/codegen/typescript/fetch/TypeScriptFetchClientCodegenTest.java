@@ -1099,8 +1099,7 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileExists(api);
         TestUtils.assertFileContains(api, "files: Array<Blob>;");
         TestUtils.assertFileContains(api, "metadata?: string;");
-        TestUtils.assertFileContains(api, "// use FormData to transmit files using content-type \"multipart/form-data\"");
-        TestUtils.assertFileContains(api, "useForm = canConsumeForm;");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
         TestUtils.assertFileContains(api, "formParams = new FormData();");
         TestUtils.assertFileContains(api, "requestParameters['files'].forEach((element) => {");
         TestUtils.assertFileContains(api, "formParams.append('files', element as any);");
@@ -1112,6 +1111,20 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(apiDocs, "metadata: 'metadata_example',");
         TestUtils.assertFileNotContains(apiDocs, "files: /path/to/file.txt");
         TestUtils.assertFileNotContains(apiDocs, "metadata: metadata_example");
+    }
+
+    @Test(description = "Verify multipart bodies without file fields use FormData")
+    public void testMultipartWithoutFileUsesFormData() throws IOException {
+        File output = generate(
+            Collections.emptyMap(),
+            "src/test/resources/3_0/typescript-fetch/multipart-without-file.yaml"
+        );
+
+        Path api = Paths.get(output + "/apis/DefaultApi.ts");
+        TestUtils.assertFileExists(api);
+        TestUtils.assertFileContains(api, "{ contentType: 'multipart/form-data' },");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
+        TestUtils.assertFileNotContains(api, "useForm = false;");
     }
 
     @Test(description = "Verify instanceOf excludes values from not: enum")
