@@ -440,10 +440,10 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                         requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                     }
 
-                    let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
-                    guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                    guard !requestPath.split(separator: "/").contains("..") else {
                         throw DownloadException.invalidFilePath
                     }
+                    let filePath = cachesDirectory.appendingPathComponent(requestPath)
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
