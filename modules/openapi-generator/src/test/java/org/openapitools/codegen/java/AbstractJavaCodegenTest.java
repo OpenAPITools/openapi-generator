@@ -175,6 +175,15 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void nameMappingTakesPrecedenceOverBooleanLiteralEscaping() {
+        codegen.nameMapping().put("true", "truthValue");
+        codegen.nameMapping().put("false", "falsityValue");
+
+        Assert.assertEquals(codegen.toVarName("true"), "truthValue");
+        Assert.assertEquals(codegen.toVarName("false"), "falsityValue");
+    }
+
+    @Test
     public void convertVarNameWithCaml() {
         codegen.setCamelCaseDollarSign(true);
 
