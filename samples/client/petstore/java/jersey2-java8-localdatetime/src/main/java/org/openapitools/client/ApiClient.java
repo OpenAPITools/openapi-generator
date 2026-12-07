@@ -1,6 +1,6 @@
 /*
  * OpenAPI Petstore
- * This spec is mainly for testing Petstore server and contains fake endpoints, models. Please do not use this for any other purpose. Special characters: \" \\
+ * This is a sample server Petstore server. For this sample, you can use the api key `special-key` to test the authorization filters.
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -85,19 +85,19 @@ import org.openapitools.client.auth.OAuth;
 /**
  * <p>ApiClient class.</p>
  */
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ApiClient extends JavaTimeFormatter {
   protected static final Pattern JSON_MIME_PATTERN = Pattern.compile("(?i)^(application/json|[^;/ \t]+/[^;/ \t]+[+]json)[ \t]*(;.*)?$");
 
   protected Map<String, String> defaultHeaderMap = new HashMap<>();
   protected Map<String, String> defaultCookieMap = new HashMap<>();
-  protected String basePath = "http://petstore.swagger.io:80/v2";
+  protected String basePath = "http://petstore.swagger.io/v2";
   protected String userAgent;
   protected static final Logger log = Logger.getLogger(ApiClient.class.getName());
 
   protected List<ServerConfiguration> servers = new ArrayList<>(Arrays.asList(
           new ServerConfiguration(
-                  "http://petstore.swagger.io:80/v2",
+                  "http://petstore.swagger.io/v2",
                   "No description provided",
                   new LinkedHashMap<>()
           )
@@ -152,30 +152,6 @@ public class ApiClient extends JavaTimeFormatter {
       authentications.put("petstore_auth", auth);
     } else {
       authentications.put("petstore_auth", new OAuth(basePath, ""));
-    }
-    if (authMap != null) {
-      auth = authMap.get("api_key");
-    }
-    if (auth instanceof ApiKeyAuth) {
-      authentications.put("api_key", auth);
-    } else {
-      authentications.put("api_key", new ApiKeyAuth("header", "api_key"));
-    }
-    if (authMap != null) {
-      auth = authMap.get("api_key_query");
-    }
-    if (auth instanceof ApiKeyAuth) {
-      authentications.put("api_key_query", auth);
-    } else {
-      authentications.put("api_key_query", new ApiKeyAuth("query", "api_key_query"));
-    }
-    if (authMap != null) {
-      auth = authMap.get("http_basic_test");
-    }
-    if (auth instanceof HttpBasicAuth) {
-      authentications.put("http_basic_test", auth);
-    } else {
-      authentications.put("http_basic_test", new HttpBasicAuth());
     }
     // Prevent the authentications from being modified.
     authentications = Collections.unmodifiableMap(authentications);

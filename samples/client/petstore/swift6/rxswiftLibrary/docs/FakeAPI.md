@@ -20,7 +20,7 @@ Method | HTTP request | Description
 
 # **fakeOuterBooleanSerialize**
 ```swift
-    open class func fakeOuterBooleanSerialize(body: Bool? = nil) -> Observable<Bool>
+    open class func fakeOuterBooleanSerialize(body: Bool? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Bool>
 ```
 
 
@@ -31,10 +31,16 @@ Test serialization of outer boolean types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = true // Bool | Input boolean as post body (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.fakeOuterBooleanSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -60,7 +66,7 @@ No authorization required
 
 # **fakeOuterCompositeSerialize**
 ```swift
-    open class func fakeOuterCompositeSerialize(body: OuterComposite? = nil) -> Observable<OuterComposite>
+    open class func fakeOuterCompositeSerialize(body: OuterComposite? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<OuterComposite>
 ```
 
 
@@ -71,10 +77,16 @@ Test serialization of object with outer number type
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = OuterComposite(myNumber: 123, myString: "myString_example", myBoolean: false) // OuterComposite | Input composite as post body (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.fakeOuterCompositeSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -100,7 +112,7 @@ No authorization required
 
 # **fakeOuterNumberSerialize**
 ```swift
-    open class func fakeOuterNumberSerialize(body: Double? = nil) -> Observable<Double>
+    open class func fakeOuterNumberSerialize(body: Double? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Double>
 ```
 
 
@@ -111,10 +123,16 @@ Test serialization of outer number types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = 987 // Double | Input number as post body (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.fakeOuterNumberSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -140,7 +158,7 @@ No authorization required
 
 # **fakeOuterStringSerialize**
 ```swift
-    open class func fakeOuterStringSerialize(body: String? = nil) -> Observable<String>
+    open class func fakeOuterStringSerialize(body: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<String>
 ```
 
 
@@ -151,10 +169,16 @@ Test serialization of outer string types
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = "body_example" // String | Input string as post body (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.fakeOuterStringSerialize(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -180,7 +204,7 @@ No authorization required
 
 # **testBodyWithFileSchema**
 ```swift
-    open class func testBodyWithFileSchema(body: FileSchemaTestClass) -> Observable<Void>
+    open class func testBodyWithFileSchema(body: FileSchemaTestClass, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 
@@ -191,10 +215,15 @@ For this test, the body for this request much reference a schema named `File`.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = FileSchemaTestClass(file: File(sourceURI: "sourceURI_example"), files: [nil]) // FileSchemaTestClass | 
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.testBodyWithFileSchema(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -220,7 +249,7 @@ No authorization required
 
 # **testBodyWithQueryParams**
 ```swift
-    open class func testBodyWithQueryParams(query: String, body: User) -> Observable<Void>
+    open class func testBodyWithQueryParams(query: String, body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 
@@ -229,11 +258,16 @@ No authorization required
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let query = "query_example" // String | 
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | 
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+let disposable = FakeAPI.testBodyWithQueryParams(query: query, body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -260,7 +294,7 @@ No authorization required
 
 # **testClientModel**
 ```swift
-    open class func testClientModel(body: Client) -> Observable<Client>
+    open class func testClientModel(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Client>
 ```
 
 To test \"client\" model
@@ -271,10 +305,17 @@ To test \"client\" model
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = Client(client: "client_example") // Client | client model
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// To test \"client\" model
+let disposable = FakeAPI.testClientModel(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -300,7 +341,7 @@ No authorization required
 
 # **testEndpointParameters**
 ```swift
-    open class func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: URL? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil) -> Observable<Void>
+    open class func testEndpointParameters(number: Double, double: Double, patternWithoutDelimiter: String, byte: Data, integer: Int? = nil, int32: Int? = nil, int64: Int64? = nil, float: Float? = nil, string: String? = nil, binary: URL? = nil, date: Date? = nil, dateTime: Date? = nil, password: String? = nil, callback: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
@@ -311,6 +352,7 @@ Fake endpoint for testing various parameters  假端點  偽のエンドポイ�
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let number = 987 // Double | None
 let double = 987 // Double | None
@@ -327,7 +369,12 @@ let dateTime = Date() // Date | None (optional)
 let password = "password_example" // String | None (optional)
 let callback = "callback_example" // String | None (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Fake endpoint for testing various parameters  假端點  偽のエンドポイント  가짜 엔드 포인트
+let disposable = FakeAPI.testEndpointParameters(number: number, double: double, patternWithoutDelimiter: patternWithoutDelimiter, byte: byte, integer: integer, int32: int32, int64: int64, float: float, string: string, binary: binary, date: date, dateTime: dateTime, password: password, callback: callback)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -366,7 +413,7 @@ Void (empty response body)
 
 # **testEnumParameters**
 ```swift
-    open class func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil) -> Observable<Void>
+    open class func testEnumParameters(enumHeaderStringArray: [EnumHeaderStringArray_testEnumParameters]? = nil, enumHeaderString: EnumHeaderString_testEnumParameters? = nil, enumQueryStringArray: [EnumQueryStringArray_testEnumParameters]? = nil, enumQueryString: EnumQueryString_testEnumParameters? = nil, enumQueryInteger: EnumQueryInteger_testEnumParameters? = nil, enumQueryDouble: EnumQueryDouble_testEnumParameters? = nil, enumFormStringArray: [EnumFormStringArray_testEnumParameters]? = nil, enumFormString: EnumFormString_testEnumParameters? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 To test enum parameters
@@ -377,6 +424,7 @@ To test enum parameters
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let enumHeaderStringArray = ["enumHeaderStringArray_example"] // [String] | Header parameter enum test (string array) (optional)
 let enumHeaderString = "enumHeaderString_example" // String | Header parameter enum test (string) (optional) (default to .efg)
@@ -387,7 +435,12 @@ let enumQueryDouble = 987 // Double | Query parameter enum test (double) (option
 let enumFormStringArray = ["inner_example"] // [String] | Form parameter enum test (string array) (optional) (default to .dollar)
 let enumFormString = "enumFormString_example" // String | Form parameter enum test (string) (optional) (default to .efg)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// To test enum parameters
+let disposable = FakeAPI.testEnumParameters(enumHeaderStringArray: enumHeaderStringArray, enumHeaderString: enumHeaderString, enumQueryStringArray: enumQueryStringArray, enumQueryString: enumQueryString, enumQueryInteger: enumQueryInteger, enumQueryDouble: enumQueryDouble, enumFormStringArray: enumFormStringArray, enumFormString: enumFormString)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -420,7 +473,7 @@ No authorization required
 
 # **testGroupParameters**
 ```swift
-    open class func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil) -> Observable<Void>
+    open class func testGroupParameters(requiredStringGroup: Int, requiredBooleanGroup: Bool, requiredInt64Group: Int64, stringGroup: Int? = nil, booleanGroup: Bool? = nil, int64Group: Int64? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Fake endpoint to test group parameters (optional)
@@ -431,6 +484,7 @@ Fake endpoint to test group parameters (optional)
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let requiredStringGroup = 987 // Int | Required String in group parameters
 let requiredBooleanGroup = true // Bool | Required Boolean in group parameters
@@ -439,7 +493,12 @@ let stringGroup = 987 // Int | String in group parameters (optional)
 let booleanGroup = true // Bool | Boolean in group parameters (optional)
 let int64Group = 987 // Int64 | Integer in group parameters (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Fake endpoint to test group parameters (optional)
+let disposable = FakeAPI.testGroupParameters(requiredStringGroup: requiredStringGroup, requiredBooleanGroup: requiredBooleanGroup, requiredInt64Group: requiredInt64Group, stringGroup: stringGroup, booleanGroup: booleanGroup, int64Group: int64Group)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -470,7 +529,7 @@ No authorization required
 
 # **testInlineAdditionalProperties**
 ```swift
-    open class func testInlineAdditionalProperties(param: [String: String]) -> Observable<Void>
+    open class func testInlineAdditionalProperties(param: [String: String], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 test inline additionalProperties
@@ -479,10 +538,16 @@ test inline additionalProperties
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let param = "TODO" // [String: String] | request body
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// test inline additionalProperties
+let disposable = FakeAPI.testInlineAdditionalProperties(param: param)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -508,7 +573,7 @@ No authorization required
 
 # **testJsonFormData**
 ```swift
-    open class func testJsonFormData(param: String, param2: String) -> Observable<Void>
+    open class func testJsonFormData(param: String, param2: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 test json serialization of form data
@@ -517,11 +582,17 @@ test json serialization of form data
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let param = "param_example" // String | field1
 let param2 = "param2_example" // String | field2
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// test json serialization of form data
+let disposable = FakeAPI.testJsonFormData(param: param, param2: param2)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters

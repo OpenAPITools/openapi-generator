@@ -34,6 +34,13 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     "Bird",
     "Category",
     "DataQuery",
@@ -66,6 +73,13 @@ from openapi_client.exceptions import ApiValueError as ApiValueError
 from openapi_client.exceptions import ApiKeyError as ApiKeyError
 from openapi_client.exceptions import ApiAttributeError as ApiAttributeError
 from openapi_client.exceptions import ApiException as ApiException
+from openapi_client.exceptions import BadRequestException as BadRequestException
+from openapi_client.exceptions import NotFoundException as NotFoundException
+from openapi_client.exceptions import UnauthorizedException as UnauthorizedException
+from openapi_client.exceptions import ForbiddenException as ForbiddenException
+from openapi_client.exceptions import ServiceException as ServiceException
+from openapi_client.exceptions import ConflictException as ConflictException
+from openapi_client.exceptions import UnprocessableEntityException as UnprocessableEntityException
 
 # import models into sdk package
 from openapi_client.models.bird import Bird as Bird

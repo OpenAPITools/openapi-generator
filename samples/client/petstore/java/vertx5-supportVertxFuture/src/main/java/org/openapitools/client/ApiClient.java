@@ -1,6 +1,6 @@
 /*
  * OpenAPI Petstore
- * This spec is mainly for testing Petstore server and contains fake endpoints, models. Please do not use this for any other purpose. Special characters: \" \\
+ * This is a sample server Petstore server. For this sample, you can use the api key `special-key` to test the authorization filters.
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -52,7 +52,7 @@ import java.util.regex.Pattern;
 
 import static java.util.stream.Collectors.toMap;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ApiClient extends JavaTimeFormatter {
 
     protected static final Pattern CONTENT_DISPOSITION_PATTERN = Pattern.compile("filename=['\"]?([^'\"\\s]+)['\"]?");
@@ -66,7 +66,7 @@ public class ApiClient extends JavaTimeFormatter {
     protected MultiMap defaultHeaders = MultiMap.caseInsensitiveMultiMap();
     protected MultiMap defaultCookies = MultiMap.caseInsensitiveMultiMap();
     protected Map<String, Authentication> authentications;
-    protected String basePath = "http://petstore.swagger.io:80/v2";
+    protected String basePath = "http://petstore.swagger.io/v2";
     protected DateFormat dateFormat;
     protected ObjectMapper objectMapper;
     protected String downloadsDir = "";
@@ -106,10 +106,6 @@ public class ApiClient extends JavaTimeFormatter {
         // Setup authentications (key: authentication name, value: authentication).
         this.authentications = new HashMap<>();
         authentications.put("petstore_auth", new OAuth());
-        authentications.put("api_key", new ApiKeyAuth("header", "api_key"));
-        authentications.put("api_key_query", new ApiKeyAuth("query", "api_key_query"));
-        authentications.put("http_basic_test", new HttpBasicAuth());
-        authentications.put("bearer_test", new HttpBearerAuth("bearer"));
         // Prevent the authentications from being modified.
         this.authentications = Collections.unmodifiableMap(authentications);
 
@@ -703,61 +699,9 @@ public class ApiClient extends JavaTimeFormatter {
            authentications.put("petstore_auth", auth);
         }
 
-        public void addApiKeyAuthentication(String apikey, String apiKeyPrefix) {
-           ApiKeyAuth auth = new ApiKeyAuth("header","api_key");
-           auth.setApiKey(apikey);
-           auth.setApiKeyPrefix(apiKeyPrefix);
-           authentications.put("api_key", auth);
-        }
-
-        public void addApiKeyQueryAuthentication(String apikey, String apiKeyPrefix) {
-           ApiKeyAuth auth = new ApiKeyAuth("query","api_key_query");
-           auth.setApiKey(apikey);
-           auth.setApiKeyPrefix(apiKeyPrefix);
-           authentications.put("api_key_query", auth);
-        }
-
-        public void addHttpBasicTestAuthentication(String username, String password) {
-            HttpBasicAuth auth = new HttpBasicAuth();
-            auth.setUsername(username);
-            auth.setPassword(password);
-            authentications.put("http_basic_test", auth);
-        }
-
-        public void addBearerTestAuthentication(String bearerToken) {
-           HttpBearerAuth auth = new
-           HttpBearerAuth("bearer");
-           auth.setBearerToken(bearerToken);
-           authentications.put("bearer_test", auth);
-        }
-
         public static AuthInfo forPetstoreAuthAuthentication(String accessToken) {
             AuthInfo authInfo = new AuthInfo();
             authInfo.addPetstoreAuthAuthentication(accessToken);
-            return authInfo;
-        }
-
-        public static AuthInfo forApiKeyAuthentication(String apikey, String apiKeyPrefix) {
-            AuthInfo authInfo = new AuthInfo();
-            authInfo.addApiKeyAuthentication(apikey, apiKeyPrefix);
-            return authInfo;
-        }
-
-        public static AuthInfo forApiKeyQueryAuthentication(String apikey, String apiKeyPrefix) {
-            AuthInfo authInfo = new AuthInfo();
-            authInfo.addApiKeyQueryAuthentication(apikey, apiKeyPrefix);
-            return authInfo;
-        }
-
-        public static AuthInfo forHttpBasicTest(String username, String password) {
-            AuthInfo authInfo = new AuthInfo();
-            authInfo.addHttpBasicTestAuthentication(username, password);
-            return authInfo;
-        }
-
-        public static AuthInfo forBearerTestAuthentication(String bearerToken) {
-            AuthInfo authInfo = new AuthInfo();
-            authInfo.addBearerTestAuthentication(bearerToken);
             return authInfo;
         }
     }

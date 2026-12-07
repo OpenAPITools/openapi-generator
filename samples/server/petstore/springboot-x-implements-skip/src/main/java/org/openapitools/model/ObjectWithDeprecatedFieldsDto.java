@@ -1,33 +1,30 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.openapitools.model.DeprecatedObjectDto;
 import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
 
 /**
  * ObjectWithDeprecatedFieldsDto
  */
 
 @JsonTypeName("ObjectWithDeprecatedFields")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ObjectWithDeprecatedFieldsDto {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -66,6 +63,10 @@ public class ObjectWithDeprecatedFieldsDto {
     this.uuid = uuid;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public ObjectWithDeprecatedFieldsDto id(@Nullable BigDecimal id) {
     this.id = id;
     return this;
@@ -85,7 +86,7 @@ public class ObjectWithDeprecatedFieldsDto {
   }
 
   /**
-   * @deprecated
+   * @deprecated deprecated
    */
   @Deprecated
   @JsonProperty("id")
@@ -93,6 +94,10 @@ public class ObjectWithDeprecatedFieldsDto {
     this.id = id;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public ObjectWithDeprecatedFieldsDto deprecatedRef(@Nullable DeprecatedObjectDto deprecatedRef) {
     this.deprecatedRef = deprecatedRef;
     return this;
@@ -112,7 +117,7 @@ public class ObjectWithDeprecatedFieldsDto {
   }
 
   /**
-   * @deprecated
+   * @deprecated deprecated
    */
   @Deprecated
   @JsonProperty("deprecatedRef")
@@ -120,11 +125,19 @@ public class ObjectWithDeprecatedFieldsDto {
     this.deprecatedRef = deprecatedRef;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public ObjectWithDeprecatedFieldsDto bars(List<String> bars) {
     this.bars = bars;
     return this;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public ObjectWithDeprecatedFieldsDto addBarsItem(String barsItem) {
     if (this.bars == null) {
       this.bars = new ArrayList<>();
@@ -147,7 +160,7 @@ public class ObjectWithDeprecatedFieldsDto {
   }
 
   /**
-   * @deprecated
+   * @deprecated deprecated
    */
   @Deprecated
   @JsonProperty("bars")
