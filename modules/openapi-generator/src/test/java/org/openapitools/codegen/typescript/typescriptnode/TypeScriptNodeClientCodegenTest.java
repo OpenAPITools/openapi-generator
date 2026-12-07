@@ -302,6 +302,29 @@ public class TypeScriptNodeClientCodegenTest {
                 "export class Group {");
     }
 
+    @Test(description = "api model imports keep model name prefix and suffix once")
+    public void testApiModelImportsWithModelNamePrefixAndSuffix() throws IOException {
+
+        File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-node")
+                .setInputSpec("src/test/resources/3_0/typescript-node/SampleProject.yaml")
+                .setModelNamePrefix("Pre")
+                .setModelNameSuffix("Model")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final ClientOptInput clientOptInput = configurator.toClientOptInput();
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileExists(Paths.get(output + "/model/preUserModel.ts"));
+        TestUtils.assertFileContains(Paths.get(output + "/api/basicApi.ts"),
+                "import { PreUserModel } from '../model/preUserModel';");
+    }
+
     @Test
     public void testDeprecatedAttribute() throws IOException {
 
