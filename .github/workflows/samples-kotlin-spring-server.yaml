@@ -78,12 +78,9 @@ jobs:
           path: |
             ~/.gradle
           key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
-      - name: Install Gradle wrapper
-        uses: eskatos/gradle-command-action@v3
+      - gradle/actions/setup-gradle@v6
         with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
-          build-root-directory: ${{ matrix.sample }}
-          arguments: wrapper
+          gradle-version: 8.14.8
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: ./gradlew build -x test
