@@ -75,6 +75,7 @@ import java.util.stream.Collectors;
 import javax.tools.ToolProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.InstanceOfAssertFactories.FILE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7397,7 +7398,7 @@ public class JavaClientCodegenTest {
     }
 
 
-    @Test(description = "useRecords is read only by generators that offer it; the java generator ignores it")
+    @Test(description = "useRecords is read only by generators that offer it; a java client library without records ignores it")
     public void useRecordsIsIgnoredByJavaClientGenerator() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
@@ -7413,7 +7414,7 @@ public class JavaClientCodegenTest {
         CodegenConfigurator configurator = new CodegenConfigurator()
                 .setInputSpec("src/test/resources/3_0/petstore.yaml")
                 .setGeneratorName(JAVA_GENERATOR)
-                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setLibrary(JavaClientCodegen.OKHTTP_GSON)
                 .setAdditionalProperties(properties)
                 .setOutputDir(output.getAbsolutePath());
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
@@ -7422,5 +7423,81 @@ public class JavaClientCodegenTest {
         String content = Files.readString(petModel.toPath());
         assertTrue(content.contains("public class Pet"));
         assertFalse(content.contains("record Pet"));
+    }
+
+    private static final String RECORDS_RESTCLIENT_SPEC = "src/test/resources/3_0/java/records-restclient.yaml";
+
+    private static String readGenerated(Map<String, File> files, String name) throws IOException {
+        assertThat(files).containsKey(name);
+        return Files.readString(files.get(name).toPath());
+    }
+
+    @Test(description = "useRecords with library restclient: one row per generated shape")
+    @SuppressWarnings("unchecked")
+    public void useRecordsRestclientOutputTable() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("useRecords", true);
+        properties.put("openApiNullable", true);
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties);
+
+        // row: file, strings it must contain, strings it must not contain
+        List<Object[]> rows = List.of(
+                new Object[]{"plain object model is a record", "Filter.java",
+                        List.of("public record Filter("), List.of("public class Filter")},
+                new Object[]{"required property is always included and not marked required", "Pet.java",
+                        List.of("@JsonInclude(value = JsonInclude.Include.ALWAYS)", "@JsonProperty(\"name\")", "String name,"),
+                        List.of("required =", "public class Pet")},
+                new Object[]{"optional nullable property is a JsonNullable with an undefined default", "Pet.java",
+                        List.of("JsonNullable<String> nickname,", "JsonNullable.<String>undefined()"), List.of()},
+                new Object[]{"optional nullable property with a default keeps it when the key is absent", "Pet.java",
+                        List.of("JsonNullable.<String>of(\"abc\")", "nick == null || !nick.isPresent()"), List.of()},
+                new Object[]{"required nullable property stays a plain type", "Person.java",
+                        List.of("String middleName"), List.of("JsonNullable<String> middleName", "undefined()")},
+                new Object[]{"additionalProperties is a component fed by JsonAnySetter", "Counters.java",
+                        List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
+                new Object[]{"password is masked in toString", "Account.java",
+                        List.of("public record Account(", "password=\" + \"*\""), List.of("password=\" + password")},
+                new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
+                        List.of("queryObject.id()"), List.of("queryObject.getId()")},
+                new Object[]{"model with a byte[] property stays a class", "Blob.java",
+                        List.of("public class Blob"), List.of("public record Blob")}
+        );
+        for (Object[] row : rows) {
+            String source = readGenerated(files, (String) row[1]);
+            for (String expected : (List<String>) row[2]) {
+                assertThat(source).as(row[0] + ": " + row[1]).contains(expected);
+            }
+            for (String unexpected : (List<String>) row[3]) {
+                assertThat(source).as(row[0] + ": " + row[1]).doesNotContain(unexpected);
+            }
+        }
+    }
+
+    @Test
+    public void restclientApiDocUsesCanonicalConstructorForRecordBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", true));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null);");
+    }
+
+    @Test
+    public void restclientApiDocUsesNoArgConstructorForClassBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", false));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet();");
+    }
+
+    @Test(description = "useRecords with library restclient refuses what a record cannot carry")
+    public void useRecordsRestclientRefusalTable() {
+        for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",
+                "parcelableModel", "generateBuilders")) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put("useRecords", true);
+            properties.put(option, true);
+            assertThatThrownBy(() -> generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties))
+                    .as(option)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining(option);
+        }
     }
 }
