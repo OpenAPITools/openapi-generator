@@ -304,12 +304,14 @@ public class QueryApi {
         final MultiValueMap<String, String> cookieParams = new LinkedMultiValueMap<>();
         final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<>();
 
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "id", queryObject.id()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "name", queryObject.name()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "category", queryObject.category()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "photoUrls", queryObject.photoUrls()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "tags", queryObject.tags()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "status", queryObject.status()));
+        if (queryObject != null) {
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "id", queryObject.id()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "name", queryObject.name()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "category", queryObject.category()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "photoUrls", queryObject.photoUrls()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "tags", queryObject.tags()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "status", queryObject.status()));
+        }
 
         final String[] localVarAccepts = { 
             "text/plain"
@@ -589,7 +591,9 @@ public class QueryApi {
         final MultiValueMap<String, String> cookieParams = new LinkedMultiValueMap<>();
         final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<>();
 
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "values", queryObject.values()));
+        if (queryObject != null) {
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "values", queryObject.values()));
+        }
 
         final String[] localVarAccepts = { 
             "text/plain"
@@ -659,12 +663,14 @@ public class QueryApi {
         final MultiValueMap<String, String> cookieParams = new LinkedMultiValueMap<>();
         final MultiValueMap<String, Object> formParams = new LinkedMultiValueMap<>();
 
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "id", queryObject.id()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "name", queryObject.name()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "category", queryObject.category()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "photoUrls", queryObject.photoUrls()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "tags", queryObject.tags()));
-        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "status", queryObject.status()));
+        if (queryObject != null) {
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "id", queryObject.id()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "name", queryObject.name()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "category", queryObject.category()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "photoUrls", queryObject.photoUrls()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "tags", queryObject.tags()));
+            localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, "status", queryObject.status()));
+        }
 
         final String[] localVarAccepts = { 
             "text/plain"
