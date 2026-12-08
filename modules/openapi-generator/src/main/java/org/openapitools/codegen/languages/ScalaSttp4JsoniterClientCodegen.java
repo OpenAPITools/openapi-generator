@@ -25,6 +25,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.*;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -56,7 +57,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
     private static final StringProperty JSONITER_VERSION = new StringProperty("jsoniterVersion",
             "The version of jsoniter-scala " +
                     "library",
-            "2.42.0");
+            "2.45.0");
 
     public static final String DEFAULT_PACKAGE_NAME = "org.openapitools.client";
     private static final PackageProperty PACKAGE_PROPERTY = new PackageProperty();
@@ -135,6 +136,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         additionalProperties.put("fnCodecName", new CodecNameLambda());
         additionalProperties.put("fnHandleDownload", new HandleDownloadLambda());
         additionalProperties.put("fnEnumLeaf", new EnumLeafLambda());
+        additionalProperties.put("fnJsonRead", new JsonReadLambda());
 
         // TODO: there is no specific sttp mapping. All Scala Type mappings should be in
         // AbstractScala
@@ -278,7 +280,56 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
 
     @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
-        return objs;
+        // fills allowableValues.enumVars (name via toEnumVarName, Scala literal via toEnumValue),
+        // which the numeric enum template renders
+        return postProcessModelsEnum(objs);
+    }
+
+    /**
+     * Enum case names are the backticked values, e.g. {@code `5`} or {@code `available`}, as the
+     * {@code fnEnumEntry} lambda renders them for string enums.
+     */
+    @Override
+    public String toEnumVarName(String value, String datatype) {
+        if (value.isBlank()) {
+            return "NotPresent";
+        }
+        return "`" + value + "`";
+    }
+
+    /**
+     * Names given by {@code x-enum-varnames} go through {@link #toEnumVarName} too, so a name such as
+     * {@code type} is backticked instead of producing {@code case type}.
+     */
+    @Override
+    protected void updateEnumVarsWithExtensions(List<EnumVarMap> enumVars, Map<String, Object> vendorExtensions,
+            String extensionKey, String key, String dataType) {
+        if (EnumVarMap.ENUM_NAME.equals(key)) {
+            updateEnumVarsWithExtensions(enumVars, vendorExtensions, extensionKey, key, dataType, this::toEnumVarName);
+        } else {
+            super.updateEnumVarsWithExtensions(enumVars, vendorExtensions, extensionKey, key, dataType);
+        }
+    }
+
+    /**
+     * The value as a Scala literal of the enum's type, e.g. {@code 3000000000L} for a Long enum.
+     */
+    @Override
+    public String toEnumValue(String value, String datatype) {
+        switch (datatype) {
+            case "Int":
+            case "Double":
+            case "Boolean":
+                return value;
+            case "Long":
+                return value + "L";
+            case "Float":
+                return value + "f";
+            case "BigDecimal":
+                return "BigDecimal(\"" + value + "\")";
+            default:
+                return "\"" + escapeText(value) + "\"";
+        }
     }
 
     /**
@@ -710,6 +761,21 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 return "NotPresent";
             }
             return fragment.replace("`", "");
+        }
+    }
+
+    /**
+     * Turns a numeric Scala type into the jsoniter-scala {@code JsonReader} call that reads it,
+     * e.g. {@code Long} into {@code in.readLong()}.
+     */
+    private static class JsonReadLambda extends CustomLambda {
+        @Override
+        public String formatFragment(String fragment) {
+            String type = fragment.trim();
+            if ("BigDecimal".equals(type)) {
+                return "in.readBigDecimal(null)";
+            }
+            return "in.read" + type + "()";
         }
     }
 

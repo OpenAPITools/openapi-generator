@@ -28,6 +28,28 @@ case class {{classname}}(
 {{/isEnum}}
 
 {{#isEnum}}
+{{#isNumeric}}
+enum {{classname}}(val value: {{dataType}}):
+{{#allowableValues}}
+  {{#enumVars}}
+  case {{{name}}} extends {{classname}}({{{value}}})
+  {{/enumVars}}
+{{/allowableValues}}
+
+object {{classname}}:
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+
+  given {{#fnCodecName}}{{classname}}{{/fnCodecName}}: JsonValueCodec[{{classname}}] = new JsonValueCodec[{{classname}}]:
+    override val nullValue: {{classname}} = null
+
+    override def decodeValue(in: JsonReader, default: {{classname}}): {{classname}} =
+      val x = {{#fnJsonRead}}{{dataType}}{{/fnJsonRead}}
+      {{classname}}.values.find(_.value == x).getOrElse({{#enumUnknownDefaultCase}}{{classname}}.`unknown_default_open_api`{{/enumUnknownDefaultCase}}{{^enumUnknownDefaultCase}}in.decodeError(s"unexpected value: $x"){{/enumUnknownDefaultCase}})
+
+    override def encodeValue(x: {{classname}}, out: JsonWriter): Unit = out.writeVal(x.value)
+end {{classname}}
+{{/isNumeric}}
+{{^isNumeric}}
 enum {{classname}}:
 {{#allowableValues}}
   {{#values}}
@@ -50,27 +72,22 @@ object {{classname}}:
       .withDiscriminatorFieldName(scala.None)
   }
   {{/isString}}
-  {{#isNumber}}
-  given {{#fnCodecName}}{{datatypeWithEnum}}{{/fnCodecName}}: JsonValueCodec[{{datatypeWithEnum}}] = new JsonValueCodec[{{datatypeWithEnum}}]:
-    import scala.util.{Try, Success, Failure}
-
-    override val nullValue: {{datatypeWithEnum}} = null
-
-    override def decodeValue(in: JsonReader, default: {{datatypeWithEnum}}): {{datatypeWithEnum}} =
-      val x = in.readByte()
-      Try { {{datatypeWithEnum}}.fromOrdinal(x) } match
-        case Success(v) => v
-        case Failure(_) => in.decodeError(s"unexpected number value: $x")
-
-    override def encodeValue(x: {{datatypeWithEnum}}, out: JsonWriter): Unit = out.writeVal(x.ordinal)
-  {{/isNumber}}
 end {{classname}}
+{{/isNumeric}}
 
 {{/isEnum}}
 {{#hasEnums}}
 object {{classname}}Enums:
   {{#vars}}
   {{#isEnum}}
+  {{#isNumeric}}
+{{>numericEnumProperty}}
+  {{/isNumeric}}
+  {{#mostInnerItems.isNumeric}}
+{{>numericEnumProperty}}
+  {{/mostInnerItems.isNumeric}}
+  {{^isNumeric}}
+  {{^mostInnerItems.isNumeric}}
   enum {{datatypeWithEnum}}:
     {{#_enum}}
     case {{#fnEnumEntry}}{{.}}{{/fnEnumEntry}}
@@ -91,20 +108,8 @@ object {{classname}}Enums:
         .withDiscriminatorFieldName(scala.None)
     }
     {{/isString}}
-    {{#isNumber}}
-    given {{#fnCodecName}}{{datatypeWithEnum}}{{/fnCodecName}}: JsonValueCodec[{{datatypeWithEnum}}] = new JsonValueCodec[{{datatypeWithEnum}}]:
-      import scala.util.{Try, Success, Failure}
-
-      override val nullValue: {{datatypeWithEnum}} = null
-
-      override def decodeValue(in: JsonReader, default: {{datatypeWithEnum}}): {{datatypeWithEnum}} =
-        val x = in.readByte()
-        Try { {{datatypeWithEnum}}.fromOrdinal(x) } match
-          case Success(v) => v
-          case Failure(_) => in.decodeError(s"unexpected number value: $x")
-
-      override def encodeValue(x: {{datatypeWithEnum}}, out: JsonWriter): Unit = out.writeVal(x.ordinal)
-    {{/isNumber}}
+  {{/mostInnerItems.isNumeric}}
+  {{/isNumeric}}
   {{/isEnum}}
   {{/vars}}
 end {{classname}}Enums

@@ -87,6 +87,26 @@ public class RubyNextgenClientCodegenTest {
     }
 
     @Test
+    public void testJsonStringBodyResponseIsDeserializedOnce() throws Exception {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        ClientOptInput input =
+                new CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/ruby-nextgen/json-string-body.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .toClientOptInput();
+        new DefaultGenerator(false).opts(input).generate();
+
+        TestUtils.assertFileNotContains(
+                target.resolve("lib/petstore/configuration.rb"),
+                "conn.response :json");
+        TestUtils.assertFileContains(target.resolve("lib/petstore/connection.rb"), "JSON.parse(body)");
+    }
+
+    @Test
     public void testGeneratorName() {
         RubyNextgenClientCodegen gen = new RubyNextgenClientCodegen();
         assertEquals(gen.getName(), "ruby-nextgen");
@@ -506,6 +526,31 @@ public class RubyNextgenClientCodegenTest {
                 target.resolve("lib/acme/api/dedicated_cloud.rb"),
                 "class DedicatedCloud", "def two_fa_whitelist",
                 "@two_fa_whitelist ||= DedicatedCloud::TwoFAWhitelist.new(@connection)");
+    }
+
+    @Test
+    public void testZeitwerkLoaderWhenModuleNameDiffersFromGemName() throws Exception {
+        java.nio.file.Path target = java.nio.file.Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        org.openapitools.codegen.ClientOptInput input =
+                new org.openapitools.codegen.config.CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/ruby-nextgen/acronym.yaml")
+                        .setOutputDir(target.toString())
+                        // camelized gemName would be ThingsApi, but the namespace is Things:
+                        // Zeitwerk::Loader.for_gem would target ThingsApi and autoload nothing
+                        .addAdditionalProperty("gemName", "things_api")
+                        .addAdditionalProperty("moduleName", "Things")
+                        .toClientOptInput();
+        new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
+
+        // the explicit loader targets the moduleName namespace regardless of gemName
+        org.openapitools.codegen.TestUtils.assertFileContains(
+                target.resolve("lib/things_api.rb"),
+                "Zeitwerk::Loader.new",
+                "@loader.push_dir(\"#{__dir__}/things_api\", namespace: self)");
+        org.openapitools.codegen.TestUtils.assertFileNotContains(
+                target.resolve("lib/things_api.rb"), "Zeitwerk::Loader.for_gem");
     }
 
     @Test
