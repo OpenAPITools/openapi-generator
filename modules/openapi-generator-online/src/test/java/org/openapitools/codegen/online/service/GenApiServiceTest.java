@@ -1,7 +1,6 @@
 package org.openapitools.codegen.online.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.openapitools.codegen.online.model.Generated;
 import org.openapitools.codegen.online.model.ResponseCode;
@@ -15,7 +14,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -179,21 +180,34 @@ public class GenApiServiceTest {
         assertEquals(threads, codes.stream().distinct().count(), "All codes should be unique");
     }
 
+    private static ServerSocket startLoopbackListener(AtomicInteger hits, String responseBody) throws IOException {
+        ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        byte[] bodyBytes = responseBody.getBytes(StandardCharsets.UTF_8);
+        byte[] headerBytes = ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                + bodyBytes.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+        Thread acceptor = new Thread(() -> {
+            while (!server.isClosed()) {
+                try (Socket client = server.accept();
+                     OutputStream os = client.getOutputStream()) {
+                    hits.incrementAndGet();
+                    os.write(headerBytes);
+                    os.write(bodyBytes);
+                    os.flush();
+                } catch (IOException ignored) {
+                    // Server closed during teardown
+                }
+            }
+        }, "loopback-ssrf-test-listener");
+        acceptor.setDaemon(true);
+        acceptor.start();
+        return server;
+    }
+
     @Test
     public void rejectsLoopbackAndFileOpenAPIUrls() throws Exception {
         AtomicInteger hits = new AtomicInteger(0);
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            hits.incrementAndGet();
-            byte[] body = PETSTORE_SPEC.getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, body.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(body);
-            }
-        });
-        server.start();
-        try {
-            int port = server.getAddress().getPort();
+        try (ServerSocket server = startLoopbackListener(hits, PETSTORE_SPEC)) {
+            int port = server.getLocalPort();
             mockMvc.perform(post("/api/gen/clients/java")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"openAPIUrl\": \"http://127.0.0.1:" + port + "/spec.json\"}"))
@@ -204,26 +218,14 @@ public class GenApiServiceTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"openAPIUrl\": \"" + LOCAL_PETSTORE_URL + "\"}"))
                     .andExpect(status().isBadRequest());
-        } finally {
-            server.stop(0);
         }
     }
 
     @Test
     public void blocksLoopbackExternalRefInInlineSpecs() throws Exception {
         AtomicInteger hits = new AtomicInteger(0);
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            hits.incrementAndGet();
-            byte[] body = "{\"type\":\"string\"}".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, body.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(body);
-            }
-        });
-        server.start();
-        try {
-            int port = server.getAddress().getPort();
+        try (ServerSocket server = startLoopbackListener(hits, "{\"type\":\"string\"}")) {
+            int port = server.getLocalPort();
             String oas3Payload = "{\"spec\": {\"openapi\": \"3.0.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"components\": {\"schemas\": {\"Remote\": {\"$ref\": \"http://127.0.0.1:" + port + "/ref.json\"}}}}}";
             mockMvc.perform(post("/api/gen/clients/java")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -243,8 +245,6 @@ public class GenApiServiceTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(swagger2RelativePayload))
                     .andExpect(status().isBadRequest());
-        } finally {
-            server.stop(0);
         }
     }
 }
