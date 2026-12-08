@@ -27,6 +27,7 @@ import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.*;
@@ -57,6 +58,7 @@ import org.testng.annotations.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
@@ -73,6 +75,7 @@ import java.util.stream.Collectors;
 import javax.tools.ToolProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.InstanceOfAssertFactories.FILE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -235,6 +238,146 @@ public class JavaClientCodegenTest {
                 .iterator();
     }
 
+
+    @Test
+    public void testUint32AndUint64Formats() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+
+        CodegenProperty uint32Property = codegen.fromProperty("uint32Value", new IntegerSchema().format("uint32"));
+        Assertions.assertEquals(uint32Property.dataType, "Long");
+        Assertions.assertEquals(uint32Property.baseType, "Long");
+        Assertions.assertTrue(uint32Property.isLong);
+        Assertions.assertFalse(uint32Property.isInteger);
+
+        CodegenProperty uint64Property = codegen.fromProperty("uint64Value", new IntegerSchema().format("uint64"));
+        Assertions.assertEquals(uint64Property.dataType, "BigInteger");
+        Assertions.assertEquals(uint64Property.baseType, "BigInteger");
+        Assertions.assertFalse(uint64Property.isLong);
+        Assertions.assertFalse(uint64Property.isInteger);
+        Assertions.assertTrue(uint64Property.isNumeric);
+    }
+
+    @Test
+    public void testSignedIntegerFormatsKeepDefaultFlags() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+
+        CodegenProperty int32Property = codegen.fromProperty("int32Value", new IntegerSchema().format("int32"));
+        Assertions.assertEquals(int32Property.dataType, "Integer");
+        Assertions.assertTrue(int32Property.isInteger);
+        Assertions.assertTrue(int32Property.isShort);
+        Assertions.assertFalse(int32Property.isLong);
+
+        CodegenProperty int64Property = codegen.fromProperty("int64Value", new IntegerSchema().format("int64"));
+        Assertions.assertEquals(int64Property.dataType, "Long");
+        Assertions.assertTrue(int64Property.isLong);
+        Assertions.assertFalse(int64Property.isInteger);
+    }
+
+    @Test
+    public void testUint64ModelFlags() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+        final Schema<?> schema = new IntegerSchema().format("uint64");
+        codegen.setOpenAPI(new OpenAPI().components(new Components().addSchemas("BigEnum", schema)));
+
+        CodegenModel model = codegen.fromModel("BigEnum", schema);
+        Assertions.assertEquals(model.dataType, "BigInteger");
+        Assertions.assertTrue(model.isNumeric);
+        Assertions.assertFalse(model.isInteger);
+        Assertions.assertFalse(model.isLong);
+        Assertions.assertTrue(model.imports.contains("BigInteger"));
+    }
+
+    @DataProvider(name = "unsignedIntegerLibraries")
+    public Object[][] unsignedIntegerLibraries() {
+        return new Object[][]{{JavaClientCodegen.NATIVE}, {JavaClientCodegen.OKHTTP_GSON}};
+    }
+
+    @Test(dataProvider = "unsignedIntegerLibraries")
+    public void testUnsignedIntegerFormatsGenerateCompilableCode(String library) {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/unsigned-integer-formats.yaml", library);
+
+        JavaFileAssert.assertThat(files.get("Thing.java"))
+                .fileContains(
+                        "import java.math.BigInteger;",
+                        "private BigInteger big;",
+                        "private BigInteger bigWithDefault = new BigInteger(\"5\");",
+                        "NUMBER_1(new BigInteger(\"1\"))",
+                        "private List<BigInteger> bigList",
+                        "private Long small = 5l;")
+                .fileDoesNotContain("BigInteger.valueOf(\"");
+        JavaFileAssert.assertThat(files.get("BigEnum.java"))
+                .fileContains(
+                        "import java.math.BigInteger;",
+                        "NUMBER_1(new BigInteger(\"1\"))",
+                        "NUMBER_9223372036854775807(new BigInteger(\"9223372036854775807\"))");
+        JavaFileAssert.assertThat(files.get("DefaultApi.java"))
+                .fileContains("import java.math.BigInteger;", "BigInteger id", "Long limit");
+
+        if (JavaClientCodegen.OKHTTP_GSON.equals(library)) {
+            // Gson's JsonReader has no nextBigInteger(), read the raw number as string instead
+            JavaFileAssert.assertThat(files.get("BigEnum.java"))
+                    .fileContains("new BigInteger(jsonReader.nextString())")
+                    .fileDoesNotContain("nextBigInteger()");
+            JavaFileAssert.assertThat(files.get("Thing.java"))
+                    .fileContains("new BigInteger(jsonReader.nextString())")
+                    .fileDoesNotContain("nextBigInteger()");
+        }
+    }
+
+    @Test
+    public void testIntegerTypeInferredFromRangeWhenFormatIsMissing() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+
+        // small range with no format: stays the default Integer
+        CodegenProperty smallRange = codegen.fromProperty("smallRange",
+                new IntegerSchema().format(null).minimum(BigDecimal.ZERO).maximum(BigDecimal.valueOf(255)));
+        Assertions.assertEquals(smallRange.dataType, "Integer");
+        Assertions.assertTrue(smallRange.isInteger);
+        Assertions.assertFalse(smallRange.isLong);
+
+        // range exceeding Integer bounds with no format: widen to Long
+        CodegenProperty exceedsInteger = codegen.fromProperty("exceedsInteger",
+                new IntegerSchema().format(null).maximum(BigDecimal.valueOf(Integer.MAX_VALUE).add(BigDecimal.ONE)));
+        Assertions.assertEquals(exceedsInteger.dataType, "Long");
+        Assertions.assertTrue(exceedsInteger.isLong);
+        Assertions.assertFalse(exceedsInteger.isInteger);
+
+        // range exceeding Long bounds with no format: widen to BigInteger
+        CodegenProperty exceedsLong = codegen.fromProperty("exceedsLong",
+                new IntegerSchema().format(null).maximum(BigDecimal.valueOf(Long.MAX_VALUE).add(BigDecimal.ONE)));
+        Assertions.assertEquals(exceedsLong.dataType, "BigInteger");
+        Assertions.assertFalse(exceedsLong.isLong);
+        Assertions.assertFalse(exceedsLong.isInteger);
+
+        // exclusiveMaximum pushes the effective bound just over the Integer limit
+        CodegenProperty exclusiveMax = codegen.fromProperty("exclusiveMax",
+                new IntegerSchema().format(null).maximum(BigDecimal.valueOf(Integer.MAX_VALUE).add(BigDecimal.valueOf(2))).exclusiveMaximum(true));
+        Assertions.assertEquals(exclusiveMax.dataType, "Long");
+        Assertions.assertTrue(exclusiveMax.isLong);
+    }
+
+    @Test
+    public void testResponseTypeInferredFromRangeKeepsIntegerFlagsInSync() {
+        final JavaClientCodegen codegen = new JavaClientCodegen();
+
+        ApiResponse exceedsIntegerResponse = new ApiResponse().content(new Content().addMediaType(
+                "application/json",
+                new MediaType().schema(new IntegerSchema().format(null).maximum(BigDecimal.valueOf(Integer.MAX_VALUE).add(BigDecimal.ONE)))
+        ));
+        CodegenResponse longResponse = codegen.fromResponse("200", exceedsIntegerResponse);
+        Assertions.assertEquals(longResponse.dataType, "Long");
+        Assertions.assertTrue(longResponse.isLong);
+        Assertions.assertFalse(longResponse.isInteger);
+
+        ApiResponse exceedsLongResponse = new ApiResponse().content(new Content().addMediaType(
+                "application/json",
+                new MediaType().schema(new IntegerSchema().format(null).maximum(BigDecimal.valueOf(Long.MAX_VALUE).add(BigDecimal.ONE)))
+        ));
+        CodegenResponse bigIntegerResponse = codegen.fromResponse("200", exceedsLongResponse);
+        Assertions.assertEquals(bigIntegerResponse.dataType, "BigInteger");
+        Assertions.assertFalse(bigIntegerResponse.isLong);
+        Assertions.assertFalse(bigIntegerResponse.isInteger);
+    }
 
     @Test
     public void arraysInRequestBody() {
@@ -7255,7 +7398,7 @@ public class JavaClientCodegenTest {
     }
 
 
-    @Test(description = "useRecords is read only by generators that offer it; the java generator ignores it")
+    @Test(description = "useRecords is read only by generators that offer it; a java client library without records ignores it")
     public void useRecordsIsIgnoredByJavaClientGenerator() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
@@ -7271,7 +7414,7 @@ public class JavaClientCodegenTest {
         CodegenConfigurator configurator = new CodegenConfigurator()
                 .setInputSpec("src/test/resources/3_0/petstore.yaml")
                 .setGeneratorName(JAVA_GENERATOR)
-                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setLibrary(JavaClientCodegen.OKHTTP_GSON)
                 .setAdditionalProperties(properties)
                 .setOutputDir(output.getAbsolutePath());
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
@@ -7280,5 +7423,81 @@ public class JavaClientCodegenTest {
         String content = Files.readString(petModel.toPath());
         assertTrue(content.contains("public class Pet"));
         assertFalse(content.contains("record Pet"));
+    }
+
+    private static final String RECORDS_RESTCLIENT_SPEC = "src/test/resources/3_0/java/records-restclient.yaml";
+
+    private static String readGenerated(Map<String, File> files, String name) throws IOException {
+        assertThat(files).containsKey(name);
+        return Files.readString(files.get(name).toPath());
+    }
+
+    @Test(description = "useRecords with library restclient: one row per generated shape")
+    @SuppressWarnings("unchecked")
+    public void useRecordsRestclientOutputTable() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("useRecords", true);
+        properties.put("openApiNullable", true);
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties);
+
+        // row: file, strings it must contain, strings it must not contain
+        List<Object[]> rows = List.of(
+                new Object[]{"plain object model is a record", "Filter.java",
+                        List.of("public record Filter("), List.of("public class Filter")},
+                new Object[]{"required property is always included and not marked required", "Pet.java",
+                        List.of("@JsonInclude(value = JsonInclude.Include.ALWAYS)", "@JsonProperty(\"name\")", "String name,"),
+                        List.of("required =", "public class Pet")},
+                new Object[]{"optional nullable property is a JsonNullable with an undefined default", "Pet.java",
+                        List.of("JsonNullable<String> nickname,", "JsonNullable.<String>undefined()"), List.of()},
+                new Object[]{"optional nullable property with a default keeps it when the key is absent", "Pet.java",
+                        List.of("JsonNullable.<String>of(\"abc\")", "nick == null || !nick.isPresent()"), List.of()},
+                new Object[]{"required nullable property stays a plain type", "Person.java",
+                        List.of("String middleName"), List.of("JsonNullable<String> middleName", "undefined()")},
+                new Object[]{"additionalProperties is a component fed by JsonAnySetter", "Counters.java",
+                        List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
+                new Object[]{"password is masked in toString", "Account.java",
+                        List.of("public record Account(", "password=\" + \"*\""), List.of("password=\" + password")},
+                new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
+                        List.of("queryObject.id()"), List.of("queryObject.getId()")},
+                new Object[]{"model with a byte[] property stays a class", "Blob.java",
+                        List.of("public class Blob"), List.of("public record Blob")}
+        );
+        for (Object[] row : rows) {
+            String source = readGenerated(files, (String) row[1]);
+            for (String expected : (List<String>) row[2]) {
+                assertThat(source).as(row[0] + ": " + row[1]).contains(expected);
+            }
+            for (String unexpected : (List<String>) row[3]) {
+                assertThat(source).as(row[0] + ": " + row[1]).doesNotContain(unexpected);
+            }
+        }
+    }
+
+    @Test
+    public void restclientApiDocUsesCanonicalConstructorForRecordBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", true));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null);");
+    }
+
+    @Test
+    public void restclientApiDocUsesNoArgConstructorForClassBody() throws IOException {
+        Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, RESTCLIENT, Map.of("useRecords", false));
+
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet();");
+    }
+
+    @Test(description = "useRecords with library restclient refuses what a record cannot carry")
+    public void useRecordsRestclientRefusalTable() {
+        for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",
+                "parcelableModel", "generateBuilders")) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put("useRecords", true);
+            properties.put(option, true);
+            assertThatThrownBy(() -> generateFromContract(RECORDS_RESTCLIENT_SPEC, JavaClientCodegen.RESTCLIENT, properties))
+                    .as(option)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining(option);
+        }
     }
 }

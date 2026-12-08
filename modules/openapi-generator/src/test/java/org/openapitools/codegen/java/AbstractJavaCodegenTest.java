@@ -33,6 +33,7 @@ import org.openapitools.codegen.CodegenParameter;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.languages.AbstractJavaCodegen;
+import org.openapitools.codegen.languages.JavaClientCodegen;
 import org.openapitools.codegen.languages.SpringCodegen;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.openapitools.codegen.utils.ModelUtils;
@@ -73,7 +74,7 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
-    public void useRecordsIsOfferedOnlyBySpringCodegen() {
+    public void useRecordsIsOfferedOnlyBySpringAndJavaClientCodegen() {
         Map<Class<? extends CodegenConfig>, Boolean> useRecordsOptions = ServiceLoader.load(CodegenConfig.class)
                 .stream()
                 .filter(provider -> AbstractJavaCodegen.class.isAssignableFrom(provider.type()))
@@ -82,8 +83,9 @@ public class AbstractJavaCodegenTest {
                         .anyMatch(option -> "useRecords".equals(option.getOpt()))));
 
         Assert.assertTrue(useRecordsOptions.containsKey(SpringCodegen.class), "SpringCodegen must be registered");
+        Assert.assertTrue(useRecordsOptions.containsKey(JavaClientCodegen.class), "JavaClientCodegen must be registered");
         useRecordsOptions.forEach((generator, offersUseRecords) ->
-                Assert.assertEquals(offersUseRecords.booleanValue(), generator.equals(SpringCodegen.class),
+                Assert.assertEquals(offersUseRecords.booleanValue(), generator.equals(SpringCodegen.class) || generator.equals(JavaClientCodegen.class),
                         generator.getSimpleName() + " useRecords CLI option"));
     }
 
