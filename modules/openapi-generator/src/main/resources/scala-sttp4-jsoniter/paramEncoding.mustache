@@ -248,6 +248,7 @@ object ParamDerivation:
     private val builtInScalars: Map[String, Expr[Any] => Expr[String]] = Map(
       "java.lang.String"         -> (x => x.asExprOf[String]),
       "scala.Boolean"            -> (x => '{ ${ x.asExprOf[Boolean] }.toString }),
+      "scala.Byte"               -> (x => '{ ${ x.asExprOf[Byte] }.toString }),
       "scala.Short"              -> (x => '{ ${ x.asExprOf[Short] }.toString }),
       "scala.Int"                -> (x => '{ ${ x.asExprOf[Int] }.toString }),
       "scala.Long"               -> (x => '{ ${ x.asExprOf[Long] }.toString }),
@@ -308,10 +309,15 @@ object ParamDerivation:
               Some(x => '{ ParamSerializer.expectSingle($enc.encode(${ x.asExprOf[a] }), $where) }))
           }
 
+    private lazy val byteArray = TypeRepr.of[Array[Byte]]
+
+    /** The scalars above, and `format: byte` (`Array[Byte]`), sent as base64 (RFC 4648). */
     private def useBuiltInSupport: Rule = (t, _, _) =>
       t match
-        case _: TypeRef => builtInScalars.get(t.typeSymbol.fullName).map(scalar(t, _))
-        case _          => None
+        case _: TypeRef            => builtInScalars.get(t.typeSymbol.fullName).map(scalar(t, _))
+        case _ if t =:= byteArray =>
+          Some(scalar(t, x => '{ java.util.Base64.getEncoder.encodeToString(${ x.asExprOf[Array[Byte]] }) }))
+        case _                     => None
 
     private def typeArg(t: TypeRepr, of: Symbol, i: Int): TypeRepr = t.baseType(of).typeArgs(i)
 

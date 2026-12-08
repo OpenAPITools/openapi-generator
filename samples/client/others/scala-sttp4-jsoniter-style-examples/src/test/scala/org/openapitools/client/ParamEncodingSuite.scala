@@ -17,7 +17,7 @@ case class Filter(
 case class Tree(label: String, child: Option[Tree])
 case class Range(from: Option[Int], to: Option[Int])
 case class RangeFilter(name: Option[String] = None, range: Option[Range] = None)
-case class Opaque(bytes: Array[Byte])
+case class Opaque(cells: Array[Int])
 case class TwoBad(a: Point, b: Opaque)
 case class Items(points: Seq[Point])
 
@@ -104,6 +104,13 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(ParamEncoding.cookie("c", Map("k=1" -> "v,2"), true), Seq("k%3D1" -> "v%2C2"))
   }
   // ---- path values (RFC 6570: reserved characters percent-encoded) ----------------
+  test("format: byte (Array[Byte]) is sent as base64, then percent-encoded; Byte as a number") {
+    val bytes = Array[Byte](-5, -17, 63, 0)
+    assertEquals(java.util.Base64.getEncoder.encodeToString(bytes), "++8/AA==")
+    assertEquals(q(ParamEncoding.query("b", bytes, FormStyleFormat.FORM, true)), "b=%2B%2B8%2FAA%3D%3D")
+    assertEquals(ParamEncoding.header("B", bytes, false), Map("B" -> "++8/AA=="))
+    assertEquals(q(ParamEncoding.query("n", 7.toByte, FormStyleFormat.FORM, true)), "n=7")
+  }
   test("path: reserved characters, slash, space, plus and non-ASCII are percent-encoded") {
     assertEquals(ParamEncoding.path("p", "a:b/c d+e,f", PathStyleFormat.SIMPLE, false), "a%3Ab%2Fc%20d%2Be%2Cf")
     assertEquals(ParamEncoding.path("p", "café", PathStyleFormat.SIMPLE, false), "caf%C3%A9")
@@ -223,19 +230,19 @@ class ParamEncodingSuite extends munit.FunSuite:
   }
 
   test("compile error: field type no rule knows") {
-    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("o", Opaque(Array()), FormStyleFormat.FORM, true)""")),
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("o", Opaque(Array[Int]()), FormStyleFormat.FORM, true)""")),
       """Cannot serialize query parameter `o` (style=form, explode=true) of type Opaque:
-  - o.bytes: Array[Byte]
+  - o.cells: Array[Int]
       no rule knows how to send this type as a parameter
-      hint: give a ParamEncoder[Array[Byte]] in scope""")
+      hint: give a ParamEncoder[Array[Int]] in scope""")
   }
 
   test("compile error: every problem reported at once, with its field path") {
-    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("t", TwoBad(Point(1, 2), Opaque(Array())), FormStyleFormat.FORM, false)""")),
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("t", TwoBad(Point(1, 2), Opaque(Array[Int]())), FormStyleFormat.FORM, false)""")),
       """Cannot serialize query parameter `t` (style=form, explode=false) of type TwoBad:
-  - t.b.bytes: Array[Byte]
+  - t.b.cells: Array[Int]
       no rule knows how to send this type as a parameter
-      hint: give a ParamEncoder[Array[Byte]] in scope
+      hint: give a ParamEncoder[Array[Int]] in scope
   - t.a: Point
       style=form can only carry single-valued fields
       hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type

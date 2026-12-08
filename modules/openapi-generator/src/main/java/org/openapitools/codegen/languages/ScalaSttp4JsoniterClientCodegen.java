@@ -559,13 +559,6 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
     }
 
     /**
-     * Marks a parameter defined with {@code content: application/json} (or a {@code +json} type),
-     * in any location, so the template sends it as JSON instead of by style: DefaultCodegen only
-     * sets queryIsJsonMimeType and headerIsJsonMimeType, and not for a {@code +json} type in a query.
-     * Also marks a query parameter with {@code allowReserved: true}, whose reserved characters are
-     * then sent unencoded.
-     */
-    /**
      * A request body that is a $ref to an enum model is typed String by DefaultCodegen; give
      * it the model's type, as a response or a parameter of that schema already gets.
      */
@@ -586,6 +579,13 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         return p;
     }
 
+    /**
+     * Marks a parameter defined with {@code content: application/json} (or a {@code +json} type),
+     * in any location, so the template sends it as JSON instead of by style: DefaultCodegen only
+     * sets queryIsJsonMimeType and headerIsJsonMimeType, and not for a {@code +json} type in a query.
+     * Also marks a query parameter with {@code allowReserved: true}, whose reserved characters are
+     * then sent unencoded.
+     */
     @Override
     public CodegenParameter fromParameter(Parameter parameter, Set<String> imports) {
         CodegenParameter p = super.fromParameter(parameter, imports);

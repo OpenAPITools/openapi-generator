@@ -24,8 +24,9 @@ enum ParamValue:
 
 /** Provide a given of this to control how a type is sent as a parameter. It is found
   * at every level: for the parameter itself, a field, or a collection element. Two kinds of
-  * type are not looked up: the built-in scalars (String, Boolean, the numbers, BigDecimal,
-  * UUID, LocalDate, OffsetDateTime), whose wire format the spec's type and format fix, and
+  * type are not looked up: the built-in scalars (String, Boolean, Byte, Short, Int, Long,
+  * Float, Double, BigDecimal, UUID, LocalDate, OffsetDateTime, and Array[Byte] for
+  * `format: byte`, sent as base64), whose wire format the spec's type and format fix, and
   * Option, which only says whether a value is sent.
   */
 trait ParamEncoder[T]:
