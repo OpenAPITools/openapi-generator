@@ -114,7 +114,7 @@ public class Generator {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No OpenAPI specification was supplied");
             }
         } else {
-            validateSwagger2ExternalRefs(node, null, urlChecker);
+            validateExternalRefs(node, null, urlChecker);
             openapi = parseSpecContents(node.toString(), authorizationValues, parseOptions, null, urlChecker);
         }
         if (openapi == null) {
@@ -195,14 +195,13 @@ public class Generator {
             String baseLocation,
             PermittedUrlsChecker urlChecker) {
         if (baseLocation != null) {
+            JsonNode parsedRoot = null;
             try {
-                JsonNode parsedRoot = DeserializationUtils.deserializeIntoTree(specContent, baseLocation);
-                validateSwagger2ExternalRefs(parsedRoot, baseLocation, urlChecker);
-            } catch (ResponseStatusException e) {
-                throw e;
+                parsedRoot = DeserializationUtils.deserializeIntoTree(specContent, baseLocation);
             } catch (Exception ignored) {
                 // Invalid YAML/JSON will be handled below by OpenAPIParser returning null
             }
+            validateExternalRefs(parsedRoot, baseLocation, urlChecker);
         }
         SwaggerParseResult v3Result = new OpenAPIV3Parser().readContents(specContent, authorizationValues, parseOptions, baseLocation);
         if (v3Result != null && v3Result.getOpenAPI() != null) {
@@ -212,14 +211,18 @@ public class Generator {
         return result != null ? result.getOpenAPI() : null;
     }
 
-    private static void validateSwagger2ExternalRefs(
+    private static void validateExternalRefs(
             JsonNode root,
             String baseLocation,
             PermittedUrlsChecker urlChecker) {
-        if (root == null || !root.isObject() || !root.has("swagger")) {
+        if (root == null || !root.isObject()) {
             return;
         }
-        validateExternalRefsRecursive(root, baseLocation, urlChecker);
+        // Swagger 2.0 fallback via OpenAPIParser.readContents does not take a baseLocation,
+        // so relative $ref paths must not be resolved against baseLocation (they would otherwise
+        // resolve against the local server filesystem in SwaggerResolver).
+        boolean allowRelativeAgainstBase = baseLocation != null && !root.has("swagger");
+        validateExternalRefsRecursive(root, allowRelativeAgainstBase ? baseLocation : null, urlChecker);
     }
 
     private static void validateExternalRefsRecursive(
@@ -251,6 +254,8 @@ public class Generator {
                                 urlChecker.verify(candidate);
                             } catch (HostDeniedException e) {
                                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Disallowed external $ref: " + e.getMessage(), e);
+                            } catch (RuntimeException e) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to validate external $ref: " + target, e);
                             }
                         }
                     }

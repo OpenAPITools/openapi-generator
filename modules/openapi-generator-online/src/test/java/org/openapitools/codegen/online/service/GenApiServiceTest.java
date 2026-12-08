@@ -227,7 +227,8 @@ public class GenApiServiceTest {
             String oas3Payload = "{\"spec\": {\"openapi\": \"3.0.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"components\": {\"schemas\": {\"Remote\": {\"$ref\": \"http://127.0.0.1:" + port + "/ref.json\"}}}}}";
             mockMvc.perform(post("/api/gen/clients/java")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(oas3Payload));
+                            .content(oas3Payload))
+                    .andExpect(status().isBadRequest());
             assertEquals(0, hits.get(), "OpenAPI 3.0 external $ref resolution must not hit loopback address");
 
             String swagger2Payload = "{\"spec\": {\"swagger\": \"2.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"definitions\": {\"Remote\": {\"$ref\": \"http://127.0.0.1:" + port + "/ref.json\"}}}}";
@@ -236,6 +237,12 @@ public class GenApiServiceTest {
                             .content(swagger2Payload))
                     .andExpect(status().isBadRequest());
             assertEquals(0, hits.get(), "Swagger 2.0 external $ref resolution must not hit loopback address");
+
+            String swagger2RelativePayload = "{\"spec\": {\"swagger\": \"2.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"definitions\": {\"Local\": {\"$ref\": \"../../../../etc/passwd\"}}}}";
+            mockMvc.perform(post("/api/gen/clients/java")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(swagger2RelativePayload))
+                    .andExpect(status().isBadRequest());
         } finally {
             server.stop(0);
         }
