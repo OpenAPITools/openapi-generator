@@ -12,7 +12,7 @@ This is a sample server Petstore server. For this sample, you can use the api ke
 ## Requirements
 
 Building the API client library requires:
-1. Java 1.7+
+1. Java 11+ (sttp client 4 and jsoniter-scala are built for Java 11)
 2. Maven/Gradle/SBT
 
 ## Installation

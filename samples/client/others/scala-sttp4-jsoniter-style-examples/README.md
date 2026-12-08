@@ -12,7 +12,7 @@ One operation per cell of the Style Examples table of OpenAPI 3.1.1 / 3.2.0 (loc
 ## Requirements
 
 Building the API client library requires:
-1. Java 1.7+
+1. Java 11+ (sttp client 4 and jsoniter-scala are built for Java 11)
 2. Maven/Gradle/SBT
 
 ## Installation
