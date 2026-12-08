@@ -100,7 +100,7 @@ class EchoApiSuite extends munit.FunSuite:
 
   test("query: style=form, explode=false, a comma inside an item is escaped, the separator is not") {
     val e = echo(QueryApi().testQueryStyleFormExplodeFalseArrayString(Seq("Oh, hello world", "abc", "DEF")))
-    val items = e.rawQueryValue("query_object").get.split(",").toSeq.map(Echo.decode)
+    val items = e.rawQueryValue("query_object").get.split(",").toSeq.map(Echo.percentDecode)
     assertEquals(items, Seq("Oh, hello world", "abc", "DEF"))
   }
 
