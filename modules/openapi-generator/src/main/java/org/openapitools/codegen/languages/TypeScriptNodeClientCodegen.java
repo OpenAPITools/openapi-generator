@@ -37,7 +37,6 @@ import java.io.File;
 import java.util.*;
 import java.util.regex.Pattern;
 
-import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
@@ -356,8 +355,8 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
 
     private String removeModelPrefixSuffix(String name) {
         String result = name;
-        final String prefix = capitalize(this.modelNamePrefix);
-        final String suffix = capitalize(this.modelNameSuffix);
+        final String prefix = camelize(this.modelNamePrefix);
+        final String suffix = camelize(this.modelNameSuffix);
 
         if (prefix.length() > 0 && result.startsWith(prefix)) {
             result = result.substring(prefix.length());

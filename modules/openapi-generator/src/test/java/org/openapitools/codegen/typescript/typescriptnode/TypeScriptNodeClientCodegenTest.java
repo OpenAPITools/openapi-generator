@@ -17,6 +17,7 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -302,8 +303,16 @@ public class TypeScriptNodeClientCodegenTest {
                 "export class Group {");
     }
 
-    @Test(description = "api model imports keep model name prefix and suffix once")
-    public void testApiModelImportsWithModelNamePrefixAndSuffix() throws IOException {
+    @DataProvider(name = "modelNameAffixes")
+    public static Object[][] modelNameAffixes() {
+        return new Object[][]{
+                {"Pre", "Model", "PreUserModel", "preUserModel"},
+                {"my-pre", "dto_model", "MyPreUserDtoModel", "myPreUserDtoModel"},
+        };
+    }
+
+    @Test(description = "api model imports keep model name prefix and suffix once", dataProvider = "modelNameAffixes")
+    public void testApiModelImportsWithModelNamePrefixAndSuffix(String prefix, String suffix, String className, String fileName) throws IOException {
 
         File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
         output.deleteOnExit();
@@ -311,8 +320,8 @@ public class TypeScriptNodeClientCodegenTest {
         final CodegenConfigurator configurator = new CodegenConfigurator()
                 .setGeneratorName("typescript-node")
                 .setInputSpec("src/test/resources/3_0/typescript-node/SampleProject.yaml")
-                .setModelNamePrefix("Pre")
-                .setModelNameSuffix("Model")
+                .setModelNamePrefix(prefix)
+                .setModelNameSuffix(suffix)
                 .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
 
         final ClientOptInput clientOptInput = configurator.toClientOptInput();
@@ -320,9 +329,9 @@ public class TypeScriptNodeClientCodegenTest {
         List<File> files = generator.opts(clientOptInput).generate();
         files.forEach(File::deleteOnExit);
 
-        TestUtils.assertFileExists(Paths.get(output + "/model/preUserModel.ts"));
+        TestUtils.assertFileExists(Paths.get(output + "/model/" + fileName + ".ts"));
         TestUtils.assertFileContains(Paths.get(output + "/api/basicApi.ts"),
-                "import { PreUserModel } from '../model/preUserModel';");
+                "import { " + className + " } from '../model/" + fileName + "';");
     }
 
     @Test
