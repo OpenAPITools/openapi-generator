@@ -43,6 +43,7 @@ import static org.openapitools.codegen.languages.KotlinServerCodegen.Constants.U
 import static org.openapitools.codegen.languages.features.BeanValidationFeatures.USE_BEANVALIDATION;
 import static org.openapitools.codegen.languages.KotlinServerCodegen.Constants.DELEGATE_PATTERN;
 import static org.openapitools.codegen.languages.KotlinServerCodegen.Constants.KTOR;
+import static org.openapitools.codegen.languages.KotlinServerCodegen.Constants.KTOR2;
 import static org.openapitools.codegen.languages.KotlinServerCodegen.Constants.RESOURCES;
 
 public class KotlinServerCodegenTest {
@@ -310,12 +311,46 @@ public class KotlinServerCodegenTest {
                 new Object[]{JAVALIN6},
         };
     }
+    @DataProvider(name = "allLibraries")
+    private Object[][] allLibraries() {
+        return new Object[][]{
+                new Object[]{KTOR},
+                new Object[]{KTOR2},
+                new Object[]{JAVALIN5},
+                new Object[]{JAVALIN6},
+                new Object[]{JAXRS_SPEC},
+        };
+    }
+
     @DataProvider(name = "javalinLibraries")
     private Object[][] javalinLibraries() {
         return new Object[][]{
                 new Object[]{JAVALIN5},
                 new Object[]{JAVALIN6},
         };
+    }
+
+    @Test(dataProvider = "allLibraries")
+    public void optionalNumberPropertyDefaultIsWrappedInBigDecimal(String library) throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, library);
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/kotlin-server-number-default.yaml"))
+                        .config(codegen))
+                .generate();
+
+        Path model = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/server/models/Prices.kt");
+        assertFileContains(
+                model,
+                "optionalNumber: java.math.BigDecimal? = java.math.BigDecimal(\"1.5\")",
+                "optionalWholeNumber: java.math.BigDecimal? = java.math.BigDecimal(\"7\")",
+                "optionalDouble: kotlin.Double? = 1.5"
+        );
     }
 
     @Test(description = "Issue #24851", dataProvider = "javalinLibraries")
