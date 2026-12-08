@@ -1163,7 +1163,9 @@ public class QueryApi {
     StringJoiner localVarQueryStringJoiner = new StringJoiner("&");
     String localVarQueryParameterBaseName;
     localVarQueryParameterBaseName = "query_object";
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "values", queryObject.getValues()));
+    if (queryObject != null) {
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "values", queryObject.getValues()));
+    }
 
     if (!localVarQueryParams.isEmpty() || localVarQueryStringJoiner.length() != 0) {
       StringJoiner queryJoiner = new StringJoiner("&");
@@ -1285,12 +1287,14 @@ public class QueryApi {
     StringJoiner localVarQueryStringJoiner = new StringJoiner("&");
     String localVarQueryParameterBaseName;
     localVarQueryParameterBaseName = "query_object";
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("id", queryObject.getId()));
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("name", queryObject.getName()));
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("category", queryObject.getCategory()));
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "photoUrls", queryObject.getPhotoUrls()));
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "tags", queryObject.getTags()));
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("status", queryObject.getStatus()));
+    if (queryObject != null) {
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("id", queryObject.getId()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("name", queryObject.getName()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("category", queryObject.getCategory()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "photoUrls", queryObject.getPhotoUrls()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "tags", queryObject.getTags()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("status", queryObject.getStatus()));
+    }
 
     if (!localVarQueryParams.isEmpty() || localVarQueryStringJoiner.length() != 0) {
       StringJoiner queryJoiner = new StringJoiner("&");
@@ -1412,7 +1416,9 @@ public class QueryApi {
     StringJoiner localVarQueryStringJoiner = new StringJoiner("&");
     String localVarQueryParameterBaseName;
     localVarQueryParameterBaseName = "query_object";
-    localVarQueryStringJoiner.add(queryObject.toUrlQueryString());
+    if (queryObject != null) {
+      localVarQueryStringJoiner.add(queryObject.toUrlQueryString());
+    }
 
     if (!localVarQueryParams.isEmpty() || localVarQueryStringJoiner.length() != 0) {
       StringJoiner queryJoiner = new StringJoiner("&");
