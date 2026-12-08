@@ -13,49 +13,29 @@ Echo Server API
 
 Building the API client library requires:
 1. Java 11+ (sttp client 4 and jsoniter-scala are built for Java 11)
-2. Maven/Gradle/SBT
+2. [sbt](https://www.scala-sbt.org)
 
 ## Installation
 
-To install the API client library to your local Maven repository, simply execute:
+To publish the API client library to your local Ivy repository, execute:
 
 ```shell
-mvn clean install
+sbt publishLocal
 ```
 
-To deploy it to a remote Maven repository instead, configure the settings of the repository and execute:
+To publish it to a remote repository instead, set `publishTo` and credentials in
+`build.sbt`, then execute:
 
 ```shell
-mvn clean deploy
+sbt publish
 ```
 
-Refer to the [OSSRH Guide](http://central.sonatype.org/pages/ossrh-guide.html) for more information.
+### sbt users
 
-### Maven users
-
-Add this dependency to your project's POM:
-
-```xml
-<dependency>
-    <groupId>org.openapitools</groupId>
-    <artifactId>openapi-client</artifactId>
-    <version>1.0.0</version>
-    <scope>compile</scope>
-</dependency>
-```
-
-### Gradle users
-
-Add this dependency to your project's build file:
-
-```groovy
-compile "org.openapitools:openapi-client:1.0.0"
-```
-
-### SBT users
+The library is built for Scala 3, so use `%%`:
 
 ```scala
-libraryDependencies += "org.openapitools" % "openapi-client" % "1.0.0"
+libraryDependencies += "org.openapitools" %% "openapi-client" % "1.0.0"
 ```
 
 ## Getting Started
