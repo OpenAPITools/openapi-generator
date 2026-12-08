@@ -63,7 +63,6 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
       .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
 
   /**
@@ -208,7 +207,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    * 
    * @param body String enum
    */
-  def testEchoBodyStringEnum(body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], StringEnumRef]] =
+  def testEchoBodyStringEnum(body: Option[StringEnumRef] = scala.None): sttp.client4.Request[Either[ResponseException[String], StringEnumRef]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "echo", "body", "string_enum")
 

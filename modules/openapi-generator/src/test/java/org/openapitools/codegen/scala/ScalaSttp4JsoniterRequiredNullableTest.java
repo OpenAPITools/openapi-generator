@@ -129,7 +129,7 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
         Path thing = generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/required-nullable.yaml")
                 .resolve("model/Thing.scala");
 
-        assertFileContains(thing, "@named(\"reqRefSibling\") reqRefSibling: Option[Inner]");
+        assertFileContains(thing, "@named(\"reqRefSibling\") reqRefSibling: Option[Plain]");
     }
 
     @Test(dataProvider = "requiredNullableSpecs")

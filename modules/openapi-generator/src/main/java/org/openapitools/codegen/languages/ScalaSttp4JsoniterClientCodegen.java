@@ -19,6 +19,7 @@ package org.openapitools.codegen.languages;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.apache.commons.lang3.StringUtils;
@@ -564,6 +565,27 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
      * Also marks a query parameter with {@code allowReserved: true}, whose reserved characters are
      * then sent unencoded.
      */
+    /**
+     * A request body that is a $ref to an enum model is typed String by DefaultCodegen; give
+     * it the model's type, as a response or a parameter of that schema already gets.
+     */
+    @Override
+    public CodegenParameter fromRequestBody(RequestBody body, Set<String> imports, String bodyParameterName) {
+        CodegenParameter p = super.fromRequestBody(body, imports, bodyParameterName);
+        Schema<?> schema = ModelUtils.getSchemaFromRequestBody(body);
+        if (p != null && schema != null && schema.get$ref() != null && "String".equals(p.dataType)) {
+            Schema<?> target = ModelUtils.getReferencedSchema(openAPI, schema);
+            if (target != null && target.getEnum() != null && !target.getEnum().isEmpty()) {
+                String model = toModelName(ModelUtils.getSimpleRef(schema.get$ref()));
+                p.dataType = model;
+                p.baseType = model;
+                p.isEnumRef = true;
+                imports.add(model);
+            }
+        }
+        return p;
+    }
+
     @Override
     public CodegenParameter fromParameter(Parameter parameter, Set<String> imports) {
         CodegenParameter p = super.fromParameter(parameter, imports);
@@ -978,7 +1000,27 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
             if (fragment.isBlank()) {
                 return "NotPresent";
             }
-            return "`" + fragment.replace("\\", "\\\\") + "`";
+            // Scala reads escapes inside backquotes, so a backslash, a line break or another
+            // control character is written as one; a backtick cannot appear in the name at all,
+            // even escaped, and is replaced by a look-alike. The wire value is the codec's own
+            // string literal, so it is unaffected.
+            StringBuilder sb = new StringBuilder("`");
+            for (char c : fragment.toCharArray()) {
+                switch (c) {
+                    case '\\': sb.append("\\\\"); break;
+                    case '\n': sb.append("\\n"); break;
+                    case '\r': sb.append("\\r"); break;
+                    case '\t': sb.append("\\t"); break;
+                    case '`': sb.append("\\u02cb"); break;
+                    default:
+                        if (c < 0x20) {
+                            sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                        } else {
+                            sb.append(c);
+                        }
+                }
+            }
+            return sb.append('`').toString();
         }
     }
 

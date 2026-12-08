@@ -244,6 +244,14 @@ class ParamEncodingSuite extends munit.FunSuite:
       hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type""")
   }
 
+  test("compile error: a map whose values are not single is reported once") {
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.header("H", Map("a" -> Seq("x")), false)""")),
+      """Cannot serialize header `H` (style=simple, explode=false) of type Map[String, Seq[String]]:
+  - H.<value>: Seq[String]
+      map values must be single values
+      hint: give a ParamEncoder[Seq[String]] in scope""")
+  }
+
   test("compile error: header object with nested fields") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.header("H", Filter(), true)""")),
       """Cannot serialize header `H` (style=simple, explode=true) of type Filter:

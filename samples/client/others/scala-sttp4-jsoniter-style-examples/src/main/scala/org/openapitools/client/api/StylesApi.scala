@@ -58,7 +58,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, true)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -74,7 +73,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, true)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -90,7 +88,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, true)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -106,7 +103,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, false)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -122,7 +118,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, false)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -138,7 +133,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .cookies(ParamEncoding.cookie("color", color, false)*)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -154,7 +148,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -170,7 +163,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -186,7 +178,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -202,7 +193,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -218,7 +208,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -234,7 +223,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -250,7 +238,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -267,7 +254,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -283,7 +269,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -299,7 +284,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -315,7 +299,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -331,7 +314,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -347,7 +329,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -363,7 +344,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -379,7 +359,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -395,7 +374,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -411,7 +389,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -427,7 +404,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -443,7 +419,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -459,7 +434,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -475,7 +449,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -491,7 +464,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -507,7 +479,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -523,7 +494,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -539,7 +509,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -555,7 +524,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -571,7 +539,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -587,7 +554,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -603,7 +569,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -619,7 +584,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -635,7 +599,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -651,7 +614,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -667,7 +629,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -683,7 +644,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -699,7 +659,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -715,7 +674,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -731,7 +689,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -747,7 +704,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -763,7 +719,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -779,7 +734,6 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end StylesApi

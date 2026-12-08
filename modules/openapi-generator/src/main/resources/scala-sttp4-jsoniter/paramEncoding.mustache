@@ -193,10 +193,9 @@ object ParamDerivation:
 
   /** Locations whose styles take a value, an array, or a flat object (path, header). */
   private def checkFlat(shape: Shape, style: String, path: List[String]): List[DerivationError] = shape match
-    case Fields(_, fs)               => checkFlatFields(path, fs, style)
-    case MapOf(_, v) if !isSingle(v) => err(path, shape, "map values must be single values")
-    case ObjectItems(_, _)           => noArrayOfObjects(shape, style, path)
-    case _                           => Nil
+    case Fields(_, fs)     => checkFlatFields(path, fs, style)
+    case ObjectItems(_, _) => noArrayOfObjects(shape, style, path)
+    case _                 => Nil
 
   /** The styles of FormStyleFormat, for query parameters and form fields. With explode=true, style=form puts each property under
     * its own name and repeats it for array items; deepObject brackets nested objects and
@@ -338,7 +337,8 @@ object ParamDerivation:
         val str = requireSingle(d, p, v, "map values")
         v.asType match
           case '[e] =>
-            DerivedEncoder(Shape.MapOf(typeName(t), d.shape),
+            // not single: already reported by requireSingle; Invalid keeps the style checks quiet
+            DerivedEncoder(Shape.MapOf(typeName(t), if d.encodeSingle.isDefined then d.shape else Shape.Invalid),
               x => '{ ParamValue.Fields(${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq.map((k, v) => k -> ParamValue.Scalar(${ str('v) }))) },
               None)
       }

@@ -42,6 +42,14 @@ jobs:
         run: |
           git clone https://github.com/wing328/http-echo-server -b openapi-generator-test-server
           (cd http-echo-server && npm install && npm start &)
+      - name: Wait for the echo server
+        run: |
+          for i in $(seq 1 120); do
+            curl -s -o /dev/null http://localhost:3000/ && exit 0
+            sleep 1
+          done
+          echo "echo server did not start on port 3000" >&2
+          exit 1
       - name: Build and test
         working-directory: ${{ matrix.sample }}
         run: sbt -v test

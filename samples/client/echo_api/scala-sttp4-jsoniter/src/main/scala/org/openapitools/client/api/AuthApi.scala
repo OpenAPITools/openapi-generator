@@ -60,7 +60,6 @@ case class AuthApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
       .auth(authConfig)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
@@ -79,7 +78,6 @@ case class AuthApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
       .auth(authConfig)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 

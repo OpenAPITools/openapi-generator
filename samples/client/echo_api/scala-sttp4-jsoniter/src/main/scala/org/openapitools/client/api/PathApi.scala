@@ -68,7 +68,6 @@ case class PathApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
 end PathApi

@@ -62,7 +62,6 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -80,7 +79,6 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asJson[Map[String, Int]])
 
@@ -101,7 +99,6 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Order])
 
   /**

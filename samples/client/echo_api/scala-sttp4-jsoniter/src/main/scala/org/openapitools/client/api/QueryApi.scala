@@ -70,7 +70,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -92,7 +91,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -114,7 +112,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -132,7 +129,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -150,7 +146,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -168,7 +163,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -186,7 +180,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -204,7 +197,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -222,7 +214,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -240,7 +231,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -252,7 +242,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
    * @param jsonSerializedObjectRefStringQuery 
    * @param jsonSerializedObjectArrayRefStringQuery 
    */
-  def testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery: Option[Pet] = scala.None, jsonSerializedObjectArrayRefStringQuery: Seq[Pet]): sttp.client4.Request[Either[ResponseException[String], String]] =
+  def testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery: Option[Pet] = scala.None, jsonSerializedObjectArrayRefStringQuery: Option[Seq[Pet]] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_jsonSerialization", "object")
         .addQuerySegments(ParamEncoding.queryJson("json_serialized_object_ref_string_query", jsonSerializedObjectRefStringQuery))
@@ -260,7 +250,6 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
 end QueryApi

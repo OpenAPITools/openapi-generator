@@ -51,8 +51,8 @@ case class {{classname}}[Auth <: {{invokerPackage}}.Authorization] private (base
         .addQuerySegments({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.queryJson("{{baseName}}", {{{paramName}}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.query("{{baseName}}", {{{paramName}}}{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}{{#vendorExtensions.x-sttp-allow-reserved}}, allowReserved = true{{/vendorExtensions.x-sttp-allow-reserved}}){{/vendorExtensions.x-sttp-json-content}}){{/queryParams}}
 
     basicRequest
-      .method(Method.{{httpMethod.toUpperCase}}, requestURL)
-      .contentType({{#consumes.0}}"{{{mediaType}}}"{{/consumes.0}}{{^consumes}}"application/json"{{/consumes}}){{#headerParams}}
+      .method(Method.{{httpMethod.toUpperCase}}, requestURL){{#hasBodyOrFormParams}}
+      .contentType({{#consumes.0}}"{{{mediaType}}}"{{/consumes.0}}{{^consumes}}"application/json"{{/consumes}}){{/hasBodyOrFormParams}}{{#headerParams}}
       .headers({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.headerJson("{{baseName}}", {{paramName}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.header("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}){{/headerParams}}{{#cookieParams}}
       .cookies({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.cookieJson("{{baseName}}", {{paramName}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.cookie("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}*){{/cookieParams}}{{#authMethods}}
       .auth(authConfig{{#isApiKey}}, {{invokerPackage}}.ApiKeyLocation.{{#isKeyInQuery}}QUERY{{/isKeyInQuery}}{{#isKeyInHeader}}HEADER{{/isKeyInHeader}}{{#isKeyInCookie}}COOKIE{{/isKeyInCookie}}, "{{keyParamName}}"{{/isApiKey}}){{/authMethods}}{{#formParams.0}}{{^isMultipart}}

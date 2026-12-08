@@ -100,7 +100,8 @@ public class ScalaSttp4JsoniterParametersTest {
         Path api = generate(spec).resolve("api/DefaultApi.scala");
 
         assertFileContains(api,
-                "def jsonContent(where: Flat, filter: Option[Flat] = scala.None, xFilter: Option[Flat] = scala.None, state: Option[Flat] = scala.None)",
+                "def jsonContent(where: Flat, filter: Option[Flat] = scala.None, xFilter: Option[Flat] = scala.None, state: Option[Flat] = scala.None, ids: Option[Seq[Int]] = scala.None)",
+                ".addQuerySegments(ParamEncoding.queryJson(\"ids\", ids))",
                 "val wherePathParam = ParamEncoding.pathJson(where)",
                 ".addQuerySegments(ParamEncoding.queryJson(\"filter\", filter))",
                 ".headers(ParamEncoding.headerJson(\"X-Filter\", xFilter))",
@@ -120,7 +121,14 @@ public class ScalaSttp4JsoniterParametersTest {
                 "\"a&b\",",
                 "\"say \\\"hi\\\"\",",
                 "\"back\\\\slash\",",
-                "\"it's\",");
+                "\"it's\",",
+                // a line break or tab is escaped in the name; a backtick cannot be, so it is replaced
+                "case `two\\nlines`",
+                "case `tab\\there`",
+                "case `tick\\u02cbtock`",
+                "\"tick`tock\",",
+                "\"two\\nlines\",",
+                "\"tab\\there\",");
         assertFileContains(models.resolve("TrickyHolder.scala"),
                 "case `a&b`",
                 "\"say \\\"hi\\\"\",");
@@ -166,7 +174,8 @@ public class ScalaSttp4JsoniterParametersTest {
         Path api = generate(spec).resolve("api/DefaultApi.scala");
 
         // the spec: a header parameter named Accept, Content-Type or Authorization SHALL be ignored
-        assertFileNotContains(api, "\"Accept\"", "\"authorization\"", "accept: Option", "authorization: Option");
+        assertFileNotContains(api, "\"Accept\"", "\"authorization\"", "\"Content-Type\"",
+                "accept: Option", "authorization: Option", "contentType: Option");
     }
 
     @Test(dataProvider = "parameterSpecs")

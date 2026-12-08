@@ -38,7 +38,7 @@ components:
         reqNullableRef: { $ref: '#/components/schemas/Inner' }
         reqNullableEnum: { type: [string, "null"], enum: [a, b, null] }
         reqRefSibling:
-          oneOf: [ { $ref: '#/components/schemas/Inner' }, { type: "null" } ]
+          oneOf: [ { $ref: '#/components/schemas/Plain' }, { type: "null" } ]
     Edge:
       allOf:
         - $ref: '#/components/schemas/Base'

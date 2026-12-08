@@ -169,7 +169,7 @@ class EchoApiSuite extends munit.FunSuite:
 
   test("query: content=application/json sends the value as JSON") {
     val p = Pet(id = Some(1L), name = "n", photoUrls = Seq("u"))
-    val e = echo(QueryApi().testQueryStyleJsonSerializationObject(Some(p), Seq(p)))
+    val e = echo(QueryApi().testQueryStyleJsonSerializationObject(Some(p), Some(Seq(p))))
     assertEquals(e.query, Seq(
       "json_serialized_object_ref_string_query"       -> """{"id":1,"name":"n","photoUrls":["u"]}""",
       "json_serialized_object_array_ref_string_query" -> """[{"id":1,"name":"n","photoUrls":["u"]}]"""))
@@ -204,7 +204,7 @@ class EchoApiSuite extends munit.FunSuite:
   }
 
   test("body: a string enum comes back as the enum") {
-    val response = BodyApi().testEchoBodyStringEnum(Some("success")).send(backend).body
+    val response = BodyApi().testEchoBodyStringEnum(Some(StringEnumRef.success)).send(backend).body
     assertEquals(response, Right(StringEnumRef.success))
   }
 

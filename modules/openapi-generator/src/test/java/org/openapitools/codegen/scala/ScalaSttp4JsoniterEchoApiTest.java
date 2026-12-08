@@ -73,13 +73,30 @@ public class ScalaSttp4JsoniterEchoApiTest {
                 "      \"SUCCESS\",");
     }
 
-    /** An optional array defaults to empty, which leaves it out of the request; a JSON one does not, as `[]` would be sent. */
+    /**
+     * An optional array defaults to empty, which leaves it out of the request. A JSON one is an
+     * Option instead, since an empty one would be sent as `[]`: None leaves it out.
+     */
     @Test
     public void optionalArrayParamsDefaultToEmpty() {
         Path query = client.resolve("api/QueryApi.scala");
         assertFileContains(query,
                 "def testQueryStyleFormExplodeFalseArrayString(queryObject: Seq[String] = Seq.empty)",
-                "jsonSerializedObjectArrayRefStringQuery: Seq[Pet])");
+                "jsonSerializedObjectArrayRefStringQuery: Option[Seq[Pet]] = scala.None)");
+    }
+
+    /** A request body that is a $ref to an enum model has the model's type, not String. */
+    @Test
+    public void enumRefBodiesHaveTheEnumType() {
+        assertFileContains(client.resolve("api/BodyApi.scala"),
+                "def testEchoBodyStringEnum(body: Option[StringEnumRef] = scala.None)");
+    }
+
+    /** Content-Type is only sent with a body. */
+    @Test
+    public void contentTypeIsOnlySentWithABody() {
+        assertFileNotContains(client.resolve("api/PathApi.scala"), ".contentType(");
+        assertFileContains(client.resolve("api/BodyApi.scala"), ".contentType(\"application/json\")");
     }
 
     @Test

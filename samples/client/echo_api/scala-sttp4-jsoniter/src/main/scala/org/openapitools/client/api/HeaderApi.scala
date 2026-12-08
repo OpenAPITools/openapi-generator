@@ -65,7 +65,6 @@ case class HeaderApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("integer_header", integerHeader, true))
       .headers(ParamEncoding.header("boolean_header", booleanHeader, true))
       .headers(ParamEncoding.header("string_header", stringHeader, true))

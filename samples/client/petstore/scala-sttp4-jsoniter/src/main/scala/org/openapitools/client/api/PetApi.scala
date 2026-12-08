@@ -88,7 +88,6 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .headers(ParamEncoding.header("api_key", apiKey, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -110,7 +109,6 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Seq[Pet]])
 
   /**
@@ -133,7 +131,6 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Seq[Pet]])
 
   /**
@@ -156,7 +153,6 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asJson[Pet])
 

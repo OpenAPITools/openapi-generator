@@ -135,6 +135,14 @@ paths:
             application/vnd.example+json:
               schema:
                 $ref: '#/components/schemas/Flat'
+        - name: ids
+          in: query
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
       responses:
         '204':
           description: ok
@@ -205,6 +213,10 @@ paths:
           in: header
           schema:
             type: string
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
       responses:
         '204':
           description: no content
@@ -215,7 +227,7 @@ components:
       enum: [available, sold-out]
     Tricky:
       type: string
-      enum: ['a&b', 'say "hi"', 'back\slash', "it's"]
+      enum: ['a&b', 'say "hi"', 'back\slash', "it's", 'tick`tock', "two\nlines", "tab\there"]
     TrickyHolder:
       type: object
       properties:
