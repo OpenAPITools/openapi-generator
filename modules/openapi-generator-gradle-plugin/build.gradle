@@ -7,7 +7,7 @@ plugins {
     id("io.github.gradle-nexus.publish-plugin") version "2.0.0"
     id("java-gradle-plugin")
     id("maven-publish")
-    id("org.gradle.kotlin.kotlin-dsl")
+    id("org.gradle.kotlin-dsl")
     id("org.jetbrains.dokka-javadoc") version "2.2.0"
     id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("signing")
