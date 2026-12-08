@@ -17,6 +17,8 @@ class EchoApiSuite extends munit.FunSuite:
 
   private val backend = DefaultSyncBackend()
 
+  override def afterAll(): Unit = backend.close()
+
   /** What the server received. Reads the raw response, so these tests check only what
     * the client sends; how it decodes responses is tested separately below.
     */
