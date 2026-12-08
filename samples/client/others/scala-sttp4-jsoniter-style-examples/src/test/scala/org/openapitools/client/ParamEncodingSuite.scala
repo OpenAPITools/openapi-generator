@@ -116,6 +116,30 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(ParamEncoding.path("p", Map("k=1" -> "v;2"), PathStyleFormat.MATRIX, true), ";k%3D1=v%3B2")
     assertEquals(ParamEncoding.path("p", Map("k" -> "v w"), PathStyleFormat.LABEL, false), ".k,v%20w")
   }
+  test("path: an empty array or object is undefined (RFC 6570), so it expands to nothing") {
+    // style and explode must be literals, as the generated code passes them
+    val empty = Seq(
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.SIMPLE, false),
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.SIMPLE, true),
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.LABEL, false),
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.LABEL, true),
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.MATRIX, false),
+      ParamEncoding.path("p", Seq.empty[String], PathStyleFormat.MATRIX, true),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.SIMPLE, false),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.SIMPLE, true),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.LABEL, false),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.LABEL, true),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.MATRIX, false),
+      ParamEncoding.path("p", Map.empty[String, String], PathStyleFormat.MATRIX, true),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.SIMPLE, false),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.SIMPLE, true),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.LABEL, false),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.LABEL, true),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.MATRIX, false),
+      ParamEncoding.path("p", Range(None, None), PathStyleFormat.MATRIX, true),
+    )
+    assertEquals(empty, Seq.fill(empty.size)(""))
+  }
   test("url: segments are appended to the base URL's path without being encoded again") {
     assertEquals(ParamEncoding.url("http://h/v1", "pets", "a%3Ab").toString, "http://h/v1/pets/a%3Ab")
     assertEquals(ParamEncoding.url("http://h/v1/", "pets").toString, "http://h/v1/pets")

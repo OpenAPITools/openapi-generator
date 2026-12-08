@@ -191,11 +191,15 @@ object ParamSerializer:
     case Fields(fs) => Fields(fs.map((k, x) => pctEncode(k) -> pctEncodeValue(x)))
     case Absent     => Absent
 
-  /** Path parameters: style=simple, label or matrix, as an already percent-encoded segment. */
+  /** Path parameters: style=simple, label or matrix, as an already percent-encoded segment. An
+    * empty array or object is undefined in RFC 6570 (§2.3), so it expands to nothing: no `.`
+    * or `;name=` prefix.
+    */
   def path(rawName: String, v: ParamValue, style: PathStyleFormat, explode: Boolean): String =
     val name = pctEncode(rawName)
     (style, pctEncodeValue(v)) match
       case (_, Absent)                          => ""
+      case (_, Items(xs)) if xs.isEmpty         => ""
       case (PathStyleFormat.SIMPLE, Scalar(s))  => s
       case (PathStyleFormat.LABEL, Scalar(s))   => s".$s"
       case (PathStyleFormat.MATRIX, Scalar("")) => s";$name"
@@ -206,7 +210,8 @@ object ParamSerializer:
         if explode then xs.map(s => s";$name=$s").mkString else xs.mkString(s";$name=", ",", "")
       case (_, Fields(fs)) =>
         val kvs = flatFields(name, fs)
-        style match
+        if kvs.isEmpty then ""
+        else style match
           case PathStyleFormat.SIMPLE => joinPairs(kvs, explode, "=", ",")
           case PathStyleFormat.LABEL  => "." + joinPairs(kvs, explode, "=", ".")
           case PathStyleFormat.MATRIX =>
