@@ -1,6 +1,7 @@
 package org.openapitools.codegen.online.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.openapitools.codegen.online.model.Generated;
 import org.openapitools.codegen.online.model.ResponseCode;
@@ -11,7 +12,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 public class GenApiServiceTest {
 
-    private static final String OPENAPI_URL = localPetstoreUrl();
+    private static final String LOCAL_PETSTORE_URL = localPetstoreUrl();
+    private static final String PETSTORE_SPEC = loadPetstoreSpec();
 
     private static String localPetstoreUrl() {
         URL resource = GenApiServiceTest.class.getClassLoader().getResource("petstore.json");
@@ -37,6 +45,17 @@ public class GenApiServiceTest {
             throw new IllegalStateException("petstore.json not found in test resources");
         }
         return resource.toExternalForm();
+    }
+
+    private static String loadPetstoreSpec() {
+        try (InputStream in = GenApiServiceTest.class.getClassLoader().getResourceAsStream("petstore.json")) {
+            if (in == null) {
+                throw new IllegalStateException("petstore.json not found in test resources");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load petstore.json", e);
+        }
     }
 
     @Autowired
@@ -116,7 +135,7 @@ public class GenApiServiceTest {
     public void downloadExpiredEntryReturns404() throws Exception {
         String result = mockMvc.perform(post("/api/gen/clients/java")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"openAPIUrl\": \"" + OPENAPI_URL + "\"}"))
+                        .content("{\"spec\": " + PETSTORE_SPEC + "}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String code = new ObjectMapper().readValue(result, ResponseCode.class).getCode();
@@ -140,7 +159,7 @@ public class GenApiServiceTest {
                 try {
                     String result = mockMvc.perform(post("/api/gen/clients/java")
                                     .contentType(MediaType.APPLICATION_JSON)
-                                    .content("{\"openAPIUrl\": \"" + OPENAPI_URL + "\"}"))
+                                    .content("{\"spec\": " + PETSTORE_SPEC + "}"))
                             .andExpect(status().isOk())
                             .andReturn().getResponse().getContentAsString();
                     synchronized (codes) {
@@ -158,5 +177,67 @@ public class GenApiServiceTest {
         executor.shutdown();
         assertEquals(threads, codes.size(), "All concurrent generations should succeed");
         assertEquals(threads, codes.stream().distinct().count(), "All codes should be unique");
+    }
+
+    @Test
+    public void rejectsLoopbackAndFileOpenAPIUrls() throws Exception {
+        AtomicInteger hits = new AtomicInteger(0);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            hits.incrementAndGet();
+            byte[] body = PETSTORE_SPEC.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        server.start();
+        try {
+            int port = server.getAddress().getPort();
+            mockMvc.perform(post("/api/gen/clients/java")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"openAPIUrl\": \"http://127.0.0.1:" + port + "/spec.json\"}"))
+                    .andExpect(status().isBadRequest());
+            assertEquals(0, hits.get(), "Server must not issue outbound requests to loopback openAPIUrl");
+
+            mockMvc.perform(post("/api/gen/clients/java")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"openAPIUrl\": \"" + LOCAL_PETSTORE_URL + "\"}"))
+                    .andExpect(status().isBadRequest());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void blocksLoopbackExternalRefInInlineSpecs() throws Exception {
+        AtomicInteger hits = new AtomicInteger(0);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            hits.incrementAndGet();
+            byte[] body = "{\"type\":\"string\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        server.start();
+        try {
+            int port = server.getAddress().getPort();
+            String oas3Payload = "{\"spec\": {\"openapi\": \"3.0.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"components\": {\"schemas\": {\"Remote\": {\"$ref\": \"http://127.0.0.1:" + port + "/ref.json\"}}}}}";
+            mockMvc.perform(post("/api/gen/clients/java")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(oas3Payload));
+            assertEquals(0, hits.get(), "OpenAPI 3.0 external $ref resolution must not hit loopback address");
+
+            String swagger2Payload = "{\"spec\": {\"swagger\": \"2.0\", \"info\": {\"title\": \"demo\", \"version\": \"1.0.0\"}, \"paths\": {}, \"definitions\": {\"Remote\": {\"$ref\": \"http://127.0.0.1:" + port + "/ref.json\"}}}}";
+            mockMvc.perform(post("/api/gen/clients/java")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(swagger2Payload))
+                    .andExpect(status().isBadRequest());
+            assertEquals(0, hits.get(), "Swagger 2.0 external $ref resolution must not hit loopback address");
+        } finally {
+            server.stop(0);
+        }
     }
 }
