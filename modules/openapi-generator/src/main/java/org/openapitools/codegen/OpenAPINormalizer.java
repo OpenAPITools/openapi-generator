@@ -69,7 +69,7 @@ public class OpenAPINormalizer {
     boolean disableAll;
 
     // when defined, use the class name to instantiate the normalizer
-    static final String NORMALIZER_CLASS = "NORMALIZER_CLASS";
+    public static final String NORMALIZER_CLASS = "NORMALIZER_CLASS";
 
     // when set to true, $ref in allOf is treated as parent so that x-parent: true will be added
     // to the schema in $ref (if x-parent is not present)
@@ -182,6 +182,10 @@ public class OpenAPINormalizer {
     public static OpenAPINormalizer createNormalizer(OpenAPI openAPI, Map<String, String> inputRules) {
         if (inputRules.containsKey(NORMALIZER_CLASS)) {
             String className = inputRules.get(NORMALIZER_CLASS);
+            if (StringUtils.isBlank(className)) {
+                throw new IllegalArgumentException(
+                        "Custom " + NORMALIZER_CLASS + " must not be null or blank.");
+            }
             Class<?> clazz;
             try {
                 clazz = loadNormalizerClass(className);
@@ -192,6 +196,11 @@ public class OpenAPINormalizer {
                                 + "current thread's context classloader or by the classloader that loaded "
                                 + "openapi-generator itself). Ensure the class (and its dependencies) is on the "
                                 + "classpath used to launch the generator.", e);
+            }
+            if (!OpenAPINormalizer.class.isAssignableFrom(clazz)) {
+                throw new IllegalArgumentException(
+                        "Custom " + NORMALIZER_CLASS + " '" + className + "' must extend "
+                                + OpenAPINormalizer.class.getName());
             }
             try {
                 Constructor<?> constructor = clazz.getConstructor(OpenAPI.class, Map.class);
@@ -222,12 +231,12 @@ public class OpenAPINormalizer {
         ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
         if (contextClassLoader != null) {
             try {
-                return Class.forName(className, true, contextClassLoader);
+                return Class.forName(className, false, contextClassLoader);
             } catch (ClassNotFoundException ignored) {
                 // fall through and try the defining classloader below
             }
         }
-        return Class.forName(className, true, OpenAPINormalizer.class.getClassLoader());
+        return Class.forName(className, false, OpenAPINormalizer.class.getClassLoader());
     }
 
     /**
