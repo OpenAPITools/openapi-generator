@@ -243,7 +243,7 @@ public class PythonFlaskConnexionServerCodegenTest {
         assertFileContains(controller, "composed = Composed.from_dict(composed)");
     }
 
-    @Test(description = "handler argument names append trailing underscore for Python builtins and keywords to match Connexion pythonic_params", enabled = false)
+    @Test(description = "handler argument names append trailing underscore for Python builtins and keywords to match Connexion pythonic_params")
     public void testBuiltinAndKeywordParameterNames() throws IOException {
         final DefaultCodegen codegen = new PythonFlaskConnexionServerCodegen();
         Assert.assertEquals(codegen.toParamName("id"), "id_");

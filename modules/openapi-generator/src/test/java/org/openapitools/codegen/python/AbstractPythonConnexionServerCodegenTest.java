@@ -460,7 +460,7 @@ public class AbstractPythonConnexionServerCodegenTest {
         assertThat(AbstractPythonConnexionServerCodegen.escapeForPythonSingleQuotedLiteral(null)).isNull();
     }
 
-    @Test(description = "pythonic_params generators get Connexion-style argument names (id_, filter_) while python-blueplanet keeps the parent naming", enabled = false)
+    @Test(description = "pythonic_params generators get Connexion-style argument names (id_, filter_) while python-blueplanet keeps the parent naming")
     public void testPythonicParamsArgumentNamesPerGenerator() throws IOException {
         String specPath = "src/test/resources/3_0/python-flask/builtin-param-names.yaml";
 
