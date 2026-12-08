@@ -220,8 +220,11 @@ class EchoApiSuite extends munit.FunSuite:
   }
 
   test("body: binary gif response") {
+    // The echo server answers other requests with 200 and the request as text, so check
+    // the bytes: it always sends this 1x1 GIF.
+    val gif      = java.util.Base64.getDecoder.decode("R0lGODlhAQABAIABAP///wAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==")
     val response = BodyApi().testBinaryGif.send(backend).body
-    assert(response.exists(_.length > 0), response)
+    assertEquals(response.map(f => Files.readAllBytes(f.toPath).toSeq), Right(gif.toSeq))
   }
 
   test("response: a text/plain string response is returned as the text") {
