@@ -15,13 +15,10 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormSerializable
 import org.openapitools.client.core.FormStyleFormat
-import org.openapitools.client.core.HeaderSerializable
+import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
-import org.openapitools.client.core.PathSerializable
-import org.openapitools.client.core.CookieSerializable
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -65,10 +62,10 @@ case class FakeApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def parameterTypes(uuid: Option[UUID] = scala.None, datetime: Option[OffsetDateTime] = scala.None, date: Option[LocalDate] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      uri"$baseUrl/fake/misc"
-        .addParams(FormSerializable.serialize("uuid", uuid, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("datetime", datetime, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("date", date, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "fake", "misc")
+        .addQuerySegments(ParamEncoding.query("uuid", uuid, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("datetime", datetime, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("date", date, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)

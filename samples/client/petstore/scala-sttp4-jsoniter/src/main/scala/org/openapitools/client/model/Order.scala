@@ -37,14 +37,11 @@ object OrderEnums:
   object Status:
     import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "placed" => "placed"
-            case "approved" => "approved"
-            case "delivered" => "delivered"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec(
+      Status.values,
+      "placed",
+      "approved",
+      "delivered",
+    )
 end OrderEnums

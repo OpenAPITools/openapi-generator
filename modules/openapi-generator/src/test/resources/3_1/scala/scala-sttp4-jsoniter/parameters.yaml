@@ -1,0 +1,248 @@
+openapi: 3.1.0
+info:
+  title: parameters in every location
+  version: 1.0.0
+paths:
+  /search:
+    get:
+      operationId: search
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: ids
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+        - name: tags
+          in: query
+          style: pipeDelimited
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: status
+          in: query
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Status'
+        - name: flat
+          in: query
+          style: form
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Flat'
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+      responses:
+        '204':
+          description: ok
+  /items/{id}/{labels}:
+    post:
+      operationId: update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: labels
+          in: path
+          required: true
+          style: label
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Status'
+        - name: X-Ids
+          in: header
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: X-Flat
+          in: header
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Flat'
+        - name: session
+          in: cookie
+          schema:
+            type: string
+        - name: prefs
+          in: cookie
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                values:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '204':
+          description: ok
+  /json-content/{where}:
+    get:
+      operationId: jsonContent
+      parameters:
+        - name: where
+          in: path
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flat'
+        - name: filter
+          in: query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flat'
+        - name: X-Filter
+          in: header
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flat'
+        - name: state
+          in: cookie
+          content:
+            application/vnd.example+json:
+              schema:
+                $ref: '#/components/schemas/Flat'
+      responses:
+        '204':
+          description: ok
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                meta:
+                  $ref: '#/components/schemas/Flat'
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '204':
+          description: ok
+  /files/{name}.{ext}/raw $data/:
+    get:
+      operationId: getFile
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ext
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: no content
+  /pages:
+    get:
+      operationId: listPages
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int32
+            default: 25
+        - name: order
+          in: query
+          schema:
+            type: string
+            default: asc
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, oldest]
+        - name: cursor
+          in: query
+          allowReserved: true
+          schema:
+            type: string
+        - name: Accept
+          in: header
+          schema:
+            type: string
+        - name: authorization
+          in: header
+          schema:
+            type: string
+      responses:
+        '204':
+          description: no content
+components:
+  schemas:
+    Status:
+      type: string
+      enum: [available, sold-out]
+    Tricky:
+      type: string
+      enum: ['a&b', 'say "hi"', 'back\slash', "it's"]
+    TrickyHolder:
+      type: object
+      properties:
+        mood:
+          type: string
+          enum: ['a&b', 'say "hi"']
+    Flat:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+        snake_name:
+          type: string
+    Range:
+      type: object
+      properties:
+        min:
+          type: integer
+        max:
+          type: integer
+    Filter:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        range:
+          $ref: '#/components/schemas/Range'
