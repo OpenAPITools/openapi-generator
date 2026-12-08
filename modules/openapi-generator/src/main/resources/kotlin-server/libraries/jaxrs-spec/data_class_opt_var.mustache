@@ -3,4 +3,4 @@
 {{/description}}
 
     @JsonProperty("{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}")
-{{#useBeanValidation}}{{>beanValidation}}{{>beanValidationModel}}{{/useBeanValidation}}    {{>modelMutable}} {{{name}}}: {{#isEnum}}{{classname}}.{{nameInPascalCase}}{{/isEnum}}{{^isEnum}}{{{dataType}}}{{/isEnum}}? = {{^defaultValue}}null{{/defaultValue}}{{#defaultValue}}{{^isNumber}}{{{defaultValue}}}{{/isNumber}}{{#isNumber}}{{#isEnum}}{{{defaultValue}}}{{/isEnum}}{{^isEnum}}{{{dataType}}}("{{{defaultValue}}}"){{/isEnum}}{{/isNumber}}{{/defaultValue}}
+{{#useBeanValidation}}{{>beanValidation}}{{>beanValidationModel}}{{/useBeanValidation}}    {{>modelMutable}} {{{name}}}: {{#isEnum}}{{classname}}.{{nameInPascalCase}}{{/isEnum}}{{^isEnum}}{{{dataType}}}{{/isEnum}}? = {{^defaultValue}}null{{/defaultValue}}{{#defaultValue}}{{^vendorExtensions.x-kotlin-big-decimal-default}}{{{defaultValue}}}{{/vendorExtensions.x-kotlin-big-decimal-default}}{{#vendorExtensions.x-kotlin-big-decimal-default}}{{{dataType}}}("{{{defaultValue}}}"){{/vendorExtensions.x-kotlin-big-decimal-default}}{{/defaultValue}}

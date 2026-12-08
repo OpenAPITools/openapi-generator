@@ -353,6 +353,31 @@ public class KotlinServerCodegenTest {
         );
     }
 
+    @Test(dataProvider = "allLibraries")
+    public void optionalNumberPropertyDefaultKeepsLiteralForNumberTypeMapping(String library) throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, library);
+        codegen.typeMapping().put("number", "kotlin.Double");
+
+        new DefaultGenerator().opts(new ClientOptInput()
+                        .openAPI(TestUtils.parseSpec("src/test/resources/3_0/kotlin/kotlin-server-number-default.yaml"))
+                        .config(codegen))
+                .generate();
+
+        Path model = Paths.get(output.getAbsolutePath() + "/src/main/kotlin/org/openapitools/server/models/Prices.kt");
+        assertFileContains(
+                model,
+                "optionalNumber: kotlin.Double? = 1.5",
+                "optionalWholeNumber: kotlin.Double? = 7.0",
+                "optionalDouble: kotlin.Double? = 1.5"
+        );
+        assertFileNotContains(model, "kotlin.Double? = kotlin.Double(");
+    }
+
     @Test(description = "Issue #24851", dataProvider = "javalinLibraries")
     public void inlineEnumArrayParameterDefaultUsesItemValues(String library) throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
