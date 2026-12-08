@@ -143,7 +143,8 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
     /** A number sent as a JSON string is read and written as one; a JSON number is not. */
     @Test(dataProvider = "requiredNullableSpecs")
     public void stringEncodedNumbersAreStringified(String spec) throws IOException {
-        Path price = generate(spec).resolve("model/Price.scala");
+        Path models = generate(spec).resolve("model");
+        Path price = models.resolve("Price.scala");
 
         assertFileContains(price,
                 "import com.github.plokhotnyuk.jsoniter_scala.macros.stringified",
@@ -153,6 +154,6 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "@stringified @named(\"list\") list: Seq[BigDecimal]");
         assertFileNotContains(price, "@stringified @named(\"num\")");
         // a model without one does not import the annotation
-        assertFileNotContains(generate(spec).resolve("model/Plain.scala"), "macros.stringified");
+        assertFileNotContains(models.resolve("Plain.scala"), "macros.stringified");
     }
 }
