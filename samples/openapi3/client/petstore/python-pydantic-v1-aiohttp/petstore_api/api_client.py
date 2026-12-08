@@ -15,6 +15,7 @@
 import atexit
 import datetime
 from dateutil.parser import parse
+from email.message import Message
 import json
 import mimetypes
 import os
@@ -215,12 +216,8 @@ class ApiClient:
           if response_type == "bytearray":
               response_data.data = response_data.data
           else:
-              match = None
-              content_type = response_data.getheader('content-type')
-              if content_type is not None:
-                  match = re.search(r"charset=([a-zA-Z\-\d]+)[\s;]?", content_type)
-              encoding = match.group(1) if match else "utf-8"
-              response_data.data = response_data.data.decode(encoding)
+              response_data.data = self.__decode_response_body(
+                  response_data.data, response_data.getheader('content-type'))
 
           # deserialize response data
           if response_type == "bytearray":
@@ -284,6 +281,18 @@ class ApiClient:
         return {key: self.sanitize_for_serialization(val)
                 for key, val in obj_dict.items()}
 
+    def __decode_response_body(self, data, content_type):
+        """Decode a response body using the charset from its content type."""
+        if not isinstance(data, bytes):
+            return data
+
+        encoding = "utf-8"
+        if isinstance(content_type, str):
+            message = Message()
+            message['content-type'] = content_type
+            encoding = message.get_content_charset(encoding)
+        return data.decode(encoding)
+
     def deserialize(self, response, response_type):
         """Deserializes response into an object.
 
@@ -303,6 +312,12 @@ class ApiClient:
             data = json.loads(response.data)
         except ValueError:
             data = response.data
+
+        if (response_type in ("str", str) and data is not None
+                and not isinstance(data, str)):
+            content_type = (response.getheader('content-type')
+                            if hasattr(response, 'getheader') else None)
+            return self.__decode_response_body(response.data, content_type)
 
         return self.__deserialize(data, response_type)
 
