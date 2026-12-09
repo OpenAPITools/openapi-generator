@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info:
+  title: Overlapping unions
+  description: >-
+    Unions whose branches JSON cannot tell apart, which the generator warns of, and unions
+    whose branches it can, which it does not.
+  version: '1'
+paths: {}
+components:
+  schemas:
+    Measure:
+      # Float is never read: Double reads every number first
+      oneOf:
+        - type: number
+          format: float
+        - type: number
+          format: double
+    Exact:
+      # Double and Float are never read: BigDecimal reads every number first
+      oneOf:
+        - type: number
+          format: decimal
+        - type: number
+          format: double
+        - type: number
+          format: float
+    Address:
+      # a valid URI is a URI, any other string a String
+      oneOf:
+        - type: string
+          format: uri
+        - type: string
+    Link:
+      # a URI and a boolean: told apart by the JSON token, no warning
+      oneOf:
+        - type: string
+          format: uri
+        - type: boolean
+    Count:
+      # a whole number is an Int, a larger one a Long, a fraction a Double: no warning
+      type: [integer, number]

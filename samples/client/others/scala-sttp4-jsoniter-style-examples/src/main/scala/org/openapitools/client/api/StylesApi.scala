@@ -532,6 +532,21 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * 
    * @param color 
    */
+  def queryDeepObjectDefaultObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val requestURL =
+      ParamEncoding.url(baseUrl, "query", "deepObject", "default", "object")
+        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.DEEPOBJECT, false))
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
+
+  /**
+   * Expected answers:
+   *   code 204 :  (no content)
+   * 
+   * @param color 
+   */
   def queryDeepObjectExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "deepObject", "true", "object")

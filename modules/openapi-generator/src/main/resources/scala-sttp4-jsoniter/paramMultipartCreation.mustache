@@ -1,18 +1,3 @@
-{{#required}}
-    {{#isFile}}
-        {{#isArray}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/isArray}}{{^isArray}}Some(multipartFile("{{baseName}}", {{paramName}})){{/isArray}}
-    {{/isFile}}
-    {{^isFile}}{{#isFormParam}}{{^isPrimitiveType}}
-        Some({{>paramMultipartPart}}){{/isPrimitiveType}}{{/isFormParam}}{{#isPrimitiveType}}
-        Some(multipart("{{baseName}}", {{paramName}}.toString)){{/isPrimitiveType}}
-    {{/isFile}}
-{{/required}}
-{{^required}}
-    {{#isFile}}
-        {{#isArray}}{{paramName}}.toSeq.flatten.map(multipartFile("{{baseName}}", _)){{/isArray}}{{^isArray}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/isArray}}
-    {{/isFile}}
-    {{^isFile}}{{#isFormParam}}{{^isPrimitiveType}}
-        {{paramName}}.map(value => {{>paramMultipartPart}}){{/isPrimitiveType}}{{/isFormParam}}{{#isPrimitiveType}}
-        {{paramName}}.map(value => multipart("{{baseName}}", value.toString)){{/isPrimitiveType}}
-    {{/isFile}}
-{{/required}}{{^-last}},{{/-last}}
+{{! One multipart part per value. Encoding Object style/explode only apply to urlencoded bodies,
+    so a value is a text part with its plain value (numbers, dates and enums as in a query), an
+    array one part per item, as file arrays are, and an object or map one JSON part. }}{{#isFile}}{{#isArray}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/isArray}}{{^isArray}}{{#required}}Some(multipartFile("{{baseName}}", {{paramName}})){{/required}}{{^required}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/required}}{{/isArray}}{{/isFile}}{{^isFile}}{{#isModel}}{{>paramMultipartPart}}{{/isModel}}{{^isModel}}{{#isMap}}{{>paramMultipartPart}}{{/isMap}}{{^isMap}}ParamEncoding.form("{{baseName}}", {{{paramName}}}, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)){{/isMap}}{{/isModel}}{{/isFile}}{{^-last}},{{/-last}}

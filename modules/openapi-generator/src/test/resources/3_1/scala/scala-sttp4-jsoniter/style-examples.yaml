@@ -540,6 +540,21 @@ paths:
       responses:
         '204':
           description: no content
+  /query/deepObject/default/object:
+    get:
+      tags: [styles]
+      # explode left out: its default is false for deepObject, where it has no effect
+      operationId: query_deepObject_default_object
+      parameters:
+        - name: color
+          in: query
+          required: true
+          style: deepObject
+          schema:
+            $ref: '#/components/schemas/Color'
+      responses:
+        '204':
+          description: no content
   /query/deepObject/true/object:
     get:
       tags: [styles]

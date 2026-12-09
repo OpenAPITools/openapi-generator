@@ -7,7 +7,6 @@ import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.languages.ScalaSttp4JsoniterClientCodegen;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -21,14 +20,8 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 
 public class ScalaSttp4JsoniterClientCodegenTest {
 
-    /** The same schemas written as OpenAPI 3.0.3 and as 3.1.0 (nullable as a type array). */
-    @DataProvider(name = "numericEnumSpecs")
-    public Object[][] numericEnumSpecs() {
-        return new Object[][]{
-                {"src/test/resources/3_0/scala/scala-sttp4-jsoniter/numeric-enums.yaml"},
-                {"src/test/resources/3_1/scala/scala-sttp4-jsoniter/numeric-enums.yaml"},
-        };
-    }
+    /** The schemas under test (OpenAPI 3.1; 3.0 specs generate the same code, see nullable.yaml). */
+    private static final String SPEC = "src/test/resources/3_1/scala/scala-sttp4-jsoniter/numeric-enums.yaml";
 
     private Path generateModels(String spec) throws IOException {
         return generateModels(spec, Map.of());
@@ -59,9 +52,9 @@ public class ScalaSttp4JsoniterClientCodegenTest {
         return output.toPath().resolve("src/main/scala/org/openapitools/client/model");
     }
 
-    @Test(dataProvider = "numericEnumSpecs")
-    public void numericEnumsAreCodedByValue(String spec) throws IOException {
-        Path models = generateModels(spec);
+    @Test
+    public void numericEnumsAreCodedByValue() throws IOException {
+        Path models = generateModels(SPEC);
 
         Path intEnum = models.resolve("IntEnum.scala");
         assertFileContains(intEnum,
@@ -101,18 +94,18 @@ public class ScalaSttp4JsoniterClientCodegenTest {
         assertFileNotContains(holder, "ordinal");
     }
 
-    @Test(dataProvider = "numericEnumSpecs")
-    public void enumVarNamesAreEscaped(String spec) throws IOException {
-        Path models = generateModels(spec);
+    @Test
+    public void enumVarNamesAreEscaped() throws IOException {
+        Path models = generateModels(SPEC);
 
         assertFileContains(models.resolve("NamedEnum.scala"),
                 "case `ONE` extends NamedEnum(1)",
                 "case `type` extends NamedEnum(3)");
     }
 
-    @Test(dataProvider = "numericEnumSpecs")
-    public void nullIsNotAnEnumCase(String spec) throws IOException {
-        Path models = generateModels(spec);
+    @Test
+    public void nullIsNotAnEnumCase() throws IOException {
+        Path models = generateModels(SPEC);
 
         Path nullableEnum = models.resolve("NullableEnum.scala");
         assertFileContains(nullableEnum,
@@ -121,9 +114,9 @@ public class ScalaSttp4JsoniterClientCodegenTest {
         assertFileNotContains(nullableEnum, "null`", "NullableEnum(null)");
     }
 
-    @Test(dataProvider = "numericEnumSpecs")
-    public void numericEnumsFallBackToUnknownDefaultCase(String spec) throws IOException {
-        Path models = generateModels(spec,
+    @Test
+    public void numericEnumsFallBackToUnknownDefaultCase() throws IOException {
+        Path models = generateModels(SPEC,
                 Map.of(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true"));
 
         assertFileContains(models.resolve("IntEnum.scala"),
@@ -136,9 +129,9 @@ public class ScalaSttp4JsoniterClientCodegenTest {
                 "Ia.values.find(_.value == x).getOrElse(Ia.`unknown_default_open_api`)");
     }
 
-    @Test(dataProvider = "numericEnumSpecs")
-    public void stringEnumsKeepTheirCodec(String spec) throws IOException {
-        Path models = generateModels(spec);
+    @Test
+    public void stringEnumsKeepTheirCodec() throws IOException {
+        Path models = generateModels(SPEC);
 
         Path strEnum = models.resolve("StrEnum.scala");
         assertFileContains(strEnum,

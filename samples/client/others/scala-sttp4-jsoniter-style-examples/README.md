@@ -78,6 +78,7 @@ Class | Method | HTTP request | Description
 *StylesApi* | **pathSimpleNoexplodeEnum** | **GET** /path/simple/false/enum/${colorPathParam} | 
 *StylesApi* | **pathSimpleNoexplodeObject** | **GET** /path/simple/false/object/${colorPathParam} | 
 *StylesApi* | **pathSimpleNoexplodeString** | **GET** /path/simple/false/string/${colorPathParam} | 
+*StylesApi* | **queryDeepObjectDefaultObject** | **GET** /query/deepObject/default/object | 
 *StylesApi* | **queryDeepObjectExplodeObject** | **GET** /query/deepObject/true/object | 
 *StylesApi* | **queryFormExplodeArray** | **GET** /query/form/true/array | 
 *StylesApi* | **queryFormExplodeEnum** | **GET** /query/form/true/enum | 

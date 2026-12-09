@@ -7,7 +7,6 @@ import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.languages.ScalaSttp4JsoniterClientCodegen;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -24,14 +23,8 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
  */
 public class ScalaSttp4JsoniterRequiredNullableTest {
 
-    /** The same schemas written as OpenAPI 3.0.3 ({@code nullable: true}) and 3.1.0 (type arrays). */
-    @DataProvider(name = "requiredNullableSpecs")
-    public Object[][] requiredNullableSpecs() {
-        return new Object[][]{
-                {"src/test/resources/3_0/scala/scala-sttp4-jsoniter/required-nullable.yaml"},
-                {"src/test/resources/3_1/scala/scala-sttp4-jsoniter/required-nullable.yaml"},
-        };
-    }
+    /** The schemas under test, written the OpenAPI 3.1 way; the 3.0-only forms are in nullable.yaml. */
+    private static final String SPEC = "src/test/resources/3_1/scala/scala-sttp4-jsoniter/required-nullable.yaml";
 
     private Path generate(String spec) throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
@@ -57,9 +50,9 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
         return output.toPath().resolve("src/main/scala/org/openapitools/client");
     }
 
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void requiredNullableFieldsAreOptionWithoutDefault(String spec) throws IOException {
-        Path thing = generate(spec).resolve("model/Thing.scala");
+    @Test
+    public void requiredNullableFieldsAreOptionWithoutDefault() throws IOException {
+        Path thing = generate(SPEC).resolve("model/Thing.scala");
 
         assertFileContains(thing,
                 "@named(\"reqNullable\") reqNullable: Option[String],",
@@ -71,9 +64,9 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "reqNullable: String");
     }
 
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void otherFieldsAreUnchanged(String spec) throws IOException {
-        Path thing = generate(spec).resolve("model/Thing.scala");
+    @Test
+    public void otherFieldsAreUnchanged() throws IOException {
+        Path thing = generate(SPEC).resolve("model/Thing.scala");
 
         assertFileContains(thing,
                 "@named(\"reqPlain\") reqPlain: String,",
@@ -81,9 +74,9 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "@named(\"optPlain\") optPlain: Option[String] = scala.None,");
     }
 
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void inheritedAndComposedRequiredNullableFieldsAreOption(String spec) throws IOException {
-        Path edge = generate(spec).resolve("model/Edge.scala");
+    @Test
+    public void inheritedAndComposedRequiredNullableFieldsAreOption() throws IOException {
+        Path edge = generate(SPEC).resolve("model/Edge.scala");
 
         assertFileContains(edge,
                 "@named(\"baseNullable\") baseNullable: Option[String],",
@@ -91,10 +84,10 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "@named(\"nullableMap\") nullableMap: Option[Map[String, Int]]");
     }
 
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void nullIsNotACaseOfANullableEnum(String spec) throws IOException {
+    @Test
+    public void nullIsNotACaseOfANullableEnum() throws IOException {
         // generation used to fail with a NullPointerException on the null value
-        Path nullableColor = generate(spec).resolve("model/NullableColor.scala");
+        Path nullableColor = generate(SPEC).resolve("model/NullableColor.scala");
 
         assertFileContains(nullableColor,
                 "enum NullableColor:",
@@ -103,19 +96,34 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
         assertFileNotContains(nullableColor, "`null`", "case null");
     }
 
+    /**
+     * {@code nullable: true}, the one feature only OpenAPI 3.0 has, in each place it can appear:
+     * the same fields as the 3.1 forms above, and an allOf of a reference, how 3.0 makes one
+     * nullable. A null enum value is not a case.
+     */
     @Test
-    public void nullableAllOfRefIsOption() throws IOException {
-        // allOf [ref] with nullable: true is how OpenAPI 3.0 makes a reference nullable
-        Path edge = generate("src/test/resources/3_0/scala/scala-sttp4-jsoniter/required-nullable.yaml")
-                .resolve("model/Edge.scala");
+    public void openApi30NullableIsOption() throws IOException {
+        Path models = generate("src/test/resources/3_0/scala/scala-sttp4-jsoniter/nullable.yaml").resolve("model");
 
-        assertFileContains(edge, "@named(\"allOfRef\") allOfRef: Option[Plain],");
+        assertFileContains(models.resolve("Thing.scala"),
+                "@named(\"reqNullable\") reqNullable: Option[String],",
+                "@named(\"optNullable\") optNullable: Option[String] = scala.None,",
+                "@named(\"reqNullableArr\") reqNullableArr: Option[Seq[Int]],",
+                "@named(\"reqNullableRef\") reqNullableRef: Option[Inner],",
+                "@named(\"reqNullableEnum\") reqNullableEnum: Option[ThingEnums.ReqNullableEnum],",
+                "@named(\"allOfRef\") allOfRef: Option[Plain],",
+                "@named(\"enumRef\") enumRef: Option[NullableColor],",
+                "@named(\"nullableMap\") nullableMap: Option[Map[String, Int]]");
+        assertFileContains(models.resolve("NullableColor.scala"), "case `red`", "case `green`");
+        assertFileNotContains(models.resolve("NullableColor.scala"), "`null`", "case null");
+        assertFileContains(models.resolve("NullableLevel.scala"), "case `1` extends NullableLevel(1)");
+        assertFileNotContains(models.resolve("NullableLevel.scala"), "null`", "NullableLevel(null)");
     }
 
     @Test
     public void openApi31NullFormsAreOption() throws IOException {
         // type ["null", T] and anyOf [ref, {type: "null"}] can only be written in OpenAPI 3.1
-        Path edge = generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/required-nullable.yaml")
+        Path edge = generate(SPEC)
                 .resolve("model/Edge.scala");
 
         assertFileContains(edge,
@@ -126,24 +134,24 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
     @Test
     public void requiredNullRefSiblingIsOption() throws IOException {
         // oneOf [ref, {type: "null"}] can only be written in OpenAPI 3.1
-        Path thing = generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/required-nullable.yaml")
+        Path thing = generate(SPEC)
                 .resolve("model/Thing.scala");
 
         assertFileContains(thing, "@named(\"reqRefSibling\") reqRefSibling: Option[Plain]");
     }
 
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void noneIsEncodedAsNullUnlessTheFieldIsOptional(String spec) throws IOException {
-        Path jsonSupport = generate(spec).resolve("core/JsonSupport.scala");
+    @Test
+    public void noneIsEncodedAsNullUnlessTheFieldIsOptional() throws IOException {
+        Path jsonSupport = generate(SPEC).resolve("core/JsonSupport.scala");
 
         assertFileContains(jsonSupport,
                 "CodecMakerConfig.withAllowRecursiveTypes(true).withTransientNone(false).withTransientEmpty(false)");
     }
 
     /** A number sent as a JSON string is read and written as one; a JSON number is not. */
-    @Test(dataProvider = "requiredNullableSpecs")
-    public void stringEncodedNumbersAreStringified(String spec) throws IOException {
-        Path models = generate(spec).resolve("model");
+    @Test
+    public void stringEncodedNumbersAreStringified() throws IOException {
+        Path models = generate(SPEC).resolve("model");
         Path price = models.resolve("Price.scala");
 
         assertFileContains(price,

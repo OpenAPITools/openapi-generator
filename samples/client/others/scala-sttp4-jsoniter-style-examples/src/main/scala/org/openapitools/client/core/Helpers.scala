@@ -11,8 +11,6 @@
  */
 package org.openapitools.client.core
 
-import java.io.File
-
 enum Authorization:
   case NoAuthorization
   case BasicAuth(username: String, password: String)
@@ -38,10 +36,9 @@ enum PathStyleFormat:
 
 object Helpers:
   extension (request: sttp.client4.Request[?])
-    def fileBody(file: Option[File] | File): sttp.client4.Request[?] =
-      file match
-        case f: File         => request.body(f)
-        case f: Option[File] => f.map(request.body(_)).getOrElse(request)
+    /** An optional body: with None the request has no body, and no Content-Type either. */
+    def optionalBody[T](value: Option[T])(withBody: (sttp.client4.Request[?], T) => sttp.client4.Request[?]): sttp.client4.Request[?] =
+      value.fold(request)(withBody(request, _))
 
     def auth(authConfig: Authorization, location: ApiKeyLocation = ApiKeyLocation.NOAPIKEY, keyParamName: String = ""): sttp.client4.Request[?] =
       authConfig match
@@ -51,5 +48,21 @@ object Helpers:
         case Authorization.ApiKey(apiKey) =>location match
           case ApiKeyLocation.HEADER => request.header(keyParamName, apiKey)
           case ApiKeyLocation.COOKIE => request.cookie(keyParamName, apiKey)
-          case ApiKeyLocation.QUERY => request.copy(uri = request.uri.addParam(keyParamName, apiKey))
+          // percent-encoded as every other query value is: a space as %20, not sttp's +
+          case ApiKeyLocation.QUERY => request.copy(uri = request.uri.addQuerySegments(
+            ParamSerializer.query(keyParamName, ParamValue.Scalar(apiKey), FormStyleFormat.FORM, true)))
           case ApiKeyLocation.NOAPIKEY => request  // since it can be called multiple times in request (when there are for example 2 auth methods) we want to make this call idempotent
+
+  /** For an operation whose success responses have different types: a success status that
+    * `expected` accepts is read by `as`; any other is an unexpected status, with its body,
+    * since it cannot be read as the method's type. Error statuses are left to `as`.
+    */
+  def onlyForStatus[T](
+      expected: Int => Boolean,
+      as: sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]]
+  ): sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]] =
+    sttp.client4.fromMetadata(
+      sttp.client4.asStringAlways.mapWithMetadata((body, meta) =>
+        Left(sttp.client4.ResponseException.UnexpectedStatusCode(body, meta))),
+      sttp.client4.ConditionalResponseAs(meta => !meta.isSuccess || expected(meta.code.code), as)
+    )

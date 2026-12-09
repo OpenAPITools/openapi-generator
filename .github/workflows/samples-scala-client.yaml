@@ -8,6 +8,8 @@ on:
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
       - samples/client/others/scala-sttp4-jsoniter-style-examples/**
+      - samples/client/others/scala-sttp4-jsoniter-features/**
+      - samples/client/others/scala-sttp4-jsoniter-features-options/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -20,6 +22,8 @@ on:
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
       - samples/client/others/scala-sttp4-jsoniter-style-examples/**
+      - samples/client/others/scala-sttp4-jsoniter-features/**
+      - samples/client/others/scala-sttp4-jsoniter-features-options/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -39,6 +43,8 @@ jobs:
           - samples/client/petstore/scala-http4s
           - samples/client/petstore/scala-sttp4-jsoniter
           - samples/client/others/scala-sttp4-jsoniter-style-examples
+          - samples/client/others/scala-sttp4-jsoniter-features
+          - samples/client/others/scala-sttp4-jsoniter-features-options
           - samples/client/petstore/scala-akka
           - samples/client/petstore/scala-sttp
           - samples/client/petstore/scala-sttp-circe

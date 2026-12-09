@@ -154,10 +154,104 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(ParamEncoding.url("http://h", "pets", "").toString, "http://h/pets/")
     assertEquals(ParamEncoding.url("http://h", "").toString, "http://h/")
   }
+  test("path: a `.` or `..` value is escaped, so it is not removed as a dot segment") {
+    val up = ParamEncoding.path("id", "..", PathStyleFormat.SIMPLE, false)
+    assertEquals(up, "%2E%2E")
+    assertEquals(ParamEncoding.url("http://h", "items", up).toString, "http://h/items/%2E%2E")
+    assertEquals(ParamEncoding.path("id", ".", PathStyleFormat.SIMPLE, false), "%2E")
+    assertEquals(ParamEncoding.path("id", Seq(".."), PathStyleFormat.SIMPLE, false), "%2E%2E")
+    assertEquals(ParamEncoding.path("id", ".", PathStyleFormat.LABEL, false), ".%2E") // not `..`
+    // anything else with dots is not a dot segment, and stays as RFC 6570 expands it
+    assertEquals(ParamEncoding.path("id", "...", PathStyleFormat.SIMPLE, false), "...")
+    assertEquals(ParamEncoding.path("id", "a..b", PathStyleFormat.SIMPLE, false), "a..b")
+    assertEquals(ParamEncoding.path("id", "", PathStyleFormat.LABEL, false), ".") // the spec's own example
+  }
+
+  // ---- numbers, empty strings and other scalars --------------------------------------
+  test("numbers: plain notation, never scientific; values without an exponent are unchanged") {
+    assertEquals(q(ParamEncoding.query("d", 1e10, FormStyleFormat.FORM, true)), "d=10000000000")
+    assertEquals(q(ParamEncoding.query("d", 1e-7, FormStyleFormat.FORM, true)), "d=0.0000001")
+    assertEquals(q(ParamEncoding.query("d", 2.5, FormStyleFormat.FORM, true)), "d=2.5")
+    assertEquals(q(ParamEncoding.query("d", 2.0, FormStyleFormat.FORM, true)), "d=2.0")
+    assertEquals(q(ParamEncoding.query("d", -1.5e-8, FormStyleFormat.FORM, true)), "d=-0.000000015")
+    assertEquals(q(ParamEncoding.query("f", 1.1f, FormStyleFormat.FORM, true)), "f=1.1")
+    assertEquals(q(ParamEncoding.query("f", 3e9f, FormStyleFormat.FORM, true)), "f=3000000000")
+    assertEquals(q(ParamEncoding.query("b", BigDecimal("1E+3"), FormStyleFormat.FORM, true)), "b=1000")
+    assertEquals(q(ParamEncoding.query("b", BigDecimal("0.0000001"), FormStyleFormat.FORM, true)), "b=0.0000001")
+    assertEquals(q(ParamEncoding.query("b", BigDecimal("1.50"), FormStyleFormat.FORM, true)), "b=1.50")
+    assertEquals(q(ParamEncoding.query("l", Long.MaxValue, FormStyleFormat.FORM, true)), "l=9223372036854775807")
+    assertEquals(q(ParamEncoding.query("i", Int.MinValue, FormStyleFormat.FORM, true)), "i=-2147483648")
+    assertEquals(ParamEncoding.path("p", Seq(1e10, 0.5), PathStyleFormat.SIMPLE, false), "10000000000,0.5")
+    assertEquals(ParamEncoding.header("H", 1e21, false), Map("H" -> "1000000000000000000000"))
+  }
+  test("numbers: NaN and the infinities cannot be sent") {
+    for d <- Seq(Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity) do
+      intercept[IllegalArgumentException](ParamEncoding.query("d", d, FormStyleFormat.FORM, true))
+    intercept[IllegalArgumentException](ParamEncoding.query("f", Float.NaN, FormStyleFormat.FORM, true))
+  }
+  test("empty string: defined in RFC 6570, so it is sent, empty, in every style") {
+    assertEquals(q(ParamEncoding.query("s", "", FormStyleFormat.FORM, true)), "s=")
+    assertEquals(q(ParamEncoding.query("s", Option(""), FormStyleFormat.FORM, true)), "s=")
+    assertEquals(q(ParamEncoding.query("a", Seq(""), FormStyleFormat.FORM, false)), "a=")
+    assertEquals(ParamEncoding.path("p", "", PathStyleFormat.SIMPLE, false), "")
+    assertEquals(ParamEncoding.path("p", "", PathStyleFormat.LABEL, false), ".")
+    assertEquals(ParamEncoding.path("p", "", PathStyleFormat.MATRIX, false), ";p")
+    assertEquals(ParamEncoding.header("H", "", false), Map("H" -> ""))
+    assertEquals(ParamEncoding.cookie("c", "", false), Seq("c" -> ""))
+  }
+  test("UUID, date and date-time: their RFC 3339 / RFC 4122 text, percent-encoded") {
+    assertEquals(q(ParamEncoding.query("u", java.util.UUID.fromString("123e4567-e89b-12d3-a456-426614174000"), FormStyleFormat.FORM, true)),
+      "u=123e4567-e89b-12d3-a456-426614174000")
+    assertEquals(q(ParamEncoding.query("d", java.time.LocalDate.of(2024, 1, 2), FormStyleFormat.FORM, true)), "d=2024-01-02")
+    assertEquals(q(ParamEncoding.query("t", java.time.OffsetDateTime.parse("2024-01-02T03:04:00Z"), FormStyleFormat.FORM, true)),
+      "t=2024-01-02T03%3A04%3A00Z")
+    assertEquals(q(ParamEncoding.query("t", java.time.OffsetDateTime.parse("2024-01-02T03:04:05.000000001+05:30"), FormStyleFormat.FORM, true)),
+      "t=2024-01-02T03%3A04%3A05.000000001%2B05%3A30")
+  }
+
+  // ---- names and headers -------------------------------------------------------------
+  test("query names are percent-encoded like values: a space is %20, not +") {
+    assertEquals(q(ParamEncoding.query("a b&c=d", "x", FormStyleFormat.FORM, true)), "a%20b%26c%3Dd=x")
+    assertEquals(q(ParamEncoding.query("paginacao.paginaAtual", 2, FormStyleFormat.FORM, true)), "paginacao.paginaAtual=2")
+    assertEquals(q(ParamEncoding.queryJson("a b", Point(1, 2))), "a%20b=%7B%22x%22%3A1%2C%22y%22%3A2%7D")
+  }
+  test("header: a value with a control character is rejected, non-ASCII is passed on") {
+    for bad <- Seq("a\r\nX-Injected: 1", "a\nb", "a\u0000b", "a\u007fb") do
+      intercept[IllegalArgumentException](ParamEncoding.header("H", bad, false))
+    intercept[IllegalArgumentException](ParamEncoding.header("H", Seq("ok", "a\rb"), false))
+    assertEquals(ParamEncoding.header("H", "a\tb", false), Map("H" -> "a\tb"))
+    assertEquals(ParamEncoding.header("H", "café", false), Map("H" -> "café"))
+  }
 
   test("enum: sent as its wire value, not JSON-quoted") {
     assertEquals(q(ParamEncoding.query("s", Status.active, FormStyleFormat.FORM, true)), "s=active")
     assertEquals(q(ParamEncoding.query("s", Seq(Status.active, Status.inactive), FormStyleFormat.FORM, false)), "s=active,inactive")
+  }
+  test("union of scalars: each branch sent as its type is, in every style") {
+    val code: String | Int = 5
+    val text: String | Int = "a b"
+    val ratio: Int | Double = 1e10
+    assertEquals(q(ParamEncoding.query("c", code, FormStyleFormat.FORM, true)), "c=5")
+    assertEquals(q(ParamEncoding.query("c", text, FormStyleFormat.FORM, true)), "c=a%20b")
+    assertEquals(q(ParamEncoding.query("r", ratio, FormStyleFormat.FORM, true)), "r=10000000000")
+    assertEquals(q(ParamEncoding.query("c", Seq[String | Int](1, "x"), FormStyleFormat.FORM, false)), "c=1,x")
+    assertEquals(ParamEncoding.path("c", text, PathStyleFormat.LABEL, false), ".a%20b")
+    assertEquals(ParamEncoding.header("C", Option[String | Int](3), false), Map("C" -> "3"))
+  }
+  test("union of single values: an enum, a date and a URI are sent as they are alone") {
+    val day: java.time.LocalDate | Status = java.time.LocalDate.of(2024, 1, 2)
+    val status: java.time.LocalDate | Status = Status.inactive
+    val link: java.net.URI | Boolean = java.net.URI("http://a/b")
+    assertEquals(q(ParamEncoding.query("d", day, FormStyleFormat.FORM, true)), "d=2024-01-02")
+    assertEquals(q(ParamEncoding.query("d", status, FormStyleFormat.FORM, true)), "d=inactive")
+    assertEquals(q(ParamEncoding.query("l", link, FormStyleFormat.FORM, true)), "l=http%3A%2F%2Fa%2Fb")
+  }
+  test("compile error: a union with an object branch") {
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("u", (Point(1, 2): String | Point), FormStyleFormat.FORM, true)""")),
+      """Cannot serialize query parameter `u` (style=form, explode=true) of type String | Point:
+  - u: String | Point
+      a union with a branch that is not a single value: Point
+      hint: give a ParamEncoder[String | Point] in scope""")
   }
   test("oneOf value with a codec: sent as its JSON") {
     assertEquals(ParamEncoding.header("A", Dog("rex"): Animal, false), Map("A" -> """{"type":"Dog","name":"rex"}"""))
@@ -206,11 +300,10 @@ class ParamEncodingSuite extends munit.FunSuite:
       style=pipeDelimited applies to arrays, and to objects with explode=false""")
   }
 
-  test("compile error: deepObject with explode=false") {
-    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("f", Filter(), FormStyleFormat.DEEPOBJECT, false)""")),
-      """Cannot serialize query parameter `f` (style=deepObject, explode=false) of type Filter:
-  - f: Filter
-      deepObject is only defined for explode=true""")
+  test("deepObject: explode has no effect, so the default explode=false is sent the same") {
+    val f = Filter(tags = Seq("a"), point = Some(Point(1, 2)))
+    assertEquals(q(ParamEncoding.query("f", f, FormStyleFormat.DEEPOBJECT, false)),
+      q(ParamEncoding.query("f", f, FormStyleFormat.DEEPOBJECT, true)))
   }
 
   test("compile error: recursive type") {
@@ -244,71 +337,71 @@ class ParamEncodingSuite extends munit.FunSuite:
       no rule knows how to send this type as a parameter
       hint: give a ParamEncoder[Array[Int]] in scope
   - t.a: Point
-      style=form can only carry single-valued fields
-      hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: use explode=true or style=deepObject, or send the parameter with content: application/json, or give a ParamEncoder for this field's type
   - t.b: Opaque
-      style=form can only carry single-valued fields
-      hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type""")
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: use explode=true or style=deepObject, or send the parameter with content: application/json, or give a ParamEncoder for this field's type""")
   }
 
   test("compile error: a map whose values are not single is reported once") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.header("H", Map("a" -> Seq("x")), false)""")),
       """Cannot serialize header `H` (style=simple, explode=false) of type Map[String, Seq[String]]:
   - H.<value>: Seq[String]
-      map values must be single values
-      hint: give a ParamEncoder[Seq[String]] in scope""")
+      map values that are arrays or objects: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder[Seq[String]] in scope""")
   }
 
   test("compile error: header object with nested fields") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.header("H", Filter(), true)""")),
       """Cannot serialize header `H` (style=simple, explode=true) of type Filter:
   - H.tags: Seq[String]
-      style=simple can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type
+      an array or object field in style=simple: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type
   - H.point: Point
-      style=simple can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type""")
+      an array or object field in style=simple: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type""")
   }
 
   test("compile error: path object with nested fields") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.path("p", Filter(), PathStyleFormat.SIMPLE, false)""")),
       """Cannot serialize path parameter `p` (style=simple, explode=false) of type Filter:
   - p.tags: Seq[String]
-      style=simple can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type
+      an array or object field in style=simple: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type
   - p.point: Point
-      style=simple can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type""")
+      an array or object field in style=simple: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type""")
   }
 
   test("compile error: cookie object with nested fields") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.cookie("c", Filter(), true)""")),
       """Cannot serialize cookie `c` (style=form, explode=true) of type Filter:
   - c.tags: Seq[String]
-      style=form can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type
   - c.point: Point
-      style=form can only carry single-valued fields
-      hint: give a ParamEncoder for this field's type""")
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for this field's type""")
   }
 
   test("compile error: form explode=false object with nested fields") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("f", Filter(), FormStyleFormat.FORM, false)""")),
       """Cannot serialize query parameter `f` (style=form, explode=false) of type Filter:
   - f.tags: Seq[String]
-      style=form can only carry single-valued fields
-      hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: use explode=true or style=deepObject, or send the parameter with content: application/json, or give a ParamEncoder for this field's type
   - f.point: Point
-      style=form can only carry single-valued fields
-      hint: use explode=true or style=deepObject, or give a ParamEncoder for this field's type""")
+      an array or object field in style=form: OpenAPI leaves its format implementation-defined
+      hint: use explode=true or style=deepObject, or send the parameter with content: application/json, or give a ParamEncoder for this field's type""")
   }
 
   test("compile error: array of objects as the parameter itself") {
     assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("p", Seq(Point(1, 2)), FormStyleFormat.DEEPOBJECT, true)""")),
       """Cannot serialize query parameter `p` (style=deepObject, explode=true) of type Seq[Point]:
   - p: Seq[Point]
-      style=deepObject has no layout for an array of objects
-      hint: give a ParamEncoder for the item type, or send it with content: application/json""")
+      an array of objects in style=deepObject: OpenAPI leaves its format implementation-defined
+      hint: send the parameter with content: application/json, or give a ParamEncoder for the item type""")
   }
 
   test("form explode: array-of-objects field compiles (indexed, bracketed)") {

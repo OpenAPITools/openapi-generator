@@ -196,8 +196,8 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(
-        ParamEncoding.form("name", name, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("status", status, FormStyleFormat.FORM, false),
+        ParamEncoding.form("name", name, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("status", status, FormStyleFormat.FORM, true),
         "utf-8"
       )
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -221,13 +221,8 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-            
-        additionalMetadata.map(value => multipart("additionalMetadata", value.toString))
-,
-
-                file.map(multipartFile("file", _))
-    
-
+        ParamEncoding.form("additionalMetadata", additionalMetadata, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
+        file.map(multipartFile("file", _))
       ).flatten)
       .response(asJson[ApiResponse])
 

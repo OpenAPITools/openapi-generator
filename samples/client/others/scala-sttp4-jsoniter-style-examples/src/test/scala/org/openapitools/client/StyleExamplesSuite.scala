@@ -95,6 +95,7 @@ class StyleExamplesSuite extends munit.FunSuite:
   cell("pipeDelimited  false array")(query(api.queryPipeDelimitedNoexplodeArray(array)), "color=blue%7Cblack%7Cbrown")
   cell("pipeDelimited  false object")(query(api.queryPipeDelimitedNoexplodeObject(obj)), "color=R%7C100%7CG%7C200%7CB%7C150")
   cell("deepObject     true  object")(query(api.queryDeepObjectExplodeObject(obj)), "color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150")
+  cell("deepObject  default  object")(query(api.queryDeepObjectDefaultObject(obj)), "color%5BR%5D=100&color%5BG%5D=200&color%5BB%5D=150")
 
   // ---- cookie (3.2.0 `cookie` rows) -----------------------------------------------
   cell("cookie  false undefined")(cookie(api.cookieFormNoexplodeString(empty)), Some("color="))

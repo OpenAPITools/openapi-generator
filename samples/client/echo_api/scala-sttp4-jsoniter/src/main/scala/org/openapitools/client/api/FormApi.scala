@@ -64,9 +64,9 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(
-        ParamEncoding.form("integer_form", integerForm, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("boolean_form", booleanForm, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("string_form", stringForm, FormStyleFormat.FORM, false),
+        ParamEncoding.form("integer_form", integerForm, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("boolean_form", booleanForm, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("string_form", stringForm, FormStyleFormat.FORM, true),
         "utf-8"
       )
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
@@ -87,10 +87,7 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-            
         Some(multipart("marker", ParamEncoding.json(marker)).contentType(sttp.model.MediaType.ApplicationJson))
-
-
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
@@ -115,12 +112,12 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(
-        ParamEncoding.form("form1", form1, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("form2", form2, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("form3", form3, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("form4", form4, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("id", id, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.form("name", name, FormStyleFormat.FORM, false),
+        ParamEncoding.form("form1", form1, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("form2", form2, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("form3", form3, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("form4", form4, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("id", id, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.form("name", name, FormStyleFormat.FORM, true),
         "utf-8"
       )
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
