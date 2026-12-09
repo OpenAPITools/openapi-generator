@@ -18,50 +18,30 @@
 ## Requirements
 
 Building the API client library requires:
-1. Java 1.7+
-2. Maven/Gradle/SBT
+1. Java 11+ (sttp client 4 and jsoniter-scala are built for Java 11)
+2. [sbt](https://www.scala-sbt.org)
 
 ## Installation
 
-To install the API client library to your local Maven repository, simply execute:
+To publish the API client library to your local Ivy repository, execute:
 
 ```shell
-mvn clean install
+sbt publishLocal
 ```
 
-To deploy it to a remote Maven repository instead, configure the settings of the repository and execute:
+To publish it to a remote repository instead, set `publishTo` and credentials in
+`build.sbt`, then execute:
 
 ```shell
-mvn clean deploy
+sbt publish
 ```
 
-Refer to the [OSSRH Guide](http://central.sonatype.org/pages/ossrh-guide.html) for more information.
+### sbt users
 
-### Maven users
-
-Add this dependency to your project's POM:
-
-```xml
-<dependency>
-    <groupId>{{{groupId}}}</groupId>
-    <artifactId>{{{artifactId}}}</artifactId>
-    <version>{{{artifactVersion}}}</version>
-    <scope>compile</scope>
-</dependency>
-```
-
-### Gradle users
-
-Add this dependency to your project's build file:
-
-```groovy
-compile "{{{groupId}}}:{{{artifactId}}}:{{{artifactVersion}}}"
-```
-
-### SBT users
+The library is built for Scala 3, so use `%%`:
 
 ```scala
-libraryDependencies += "{{{groupId}}}" % "{{{artifactId}}}" % "{{{artifactVersion}}}"
+libraryDependencies += "{{{groupId}}}" %% "{{{artifactId}}}" % "{{{artifactVersion}}}"
 ```
 
 ## Getting Started

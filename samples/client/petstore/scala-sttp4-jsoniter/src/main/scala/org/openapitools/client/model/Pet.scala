@@ -36,14 +36,11 @@ object PetEnums:
   object Status:
     import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "pending" => "pending"
-            case "sold" => "sold"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec(
+      Status.values,
+      "available",
+      "pending",
+      "sold",
+    )
 end PetEnums

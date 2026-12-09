@@ -144,7 +144,9 @@ public class ScalaSttp4JsoniterClientCodegenTest {
         assertFileContains(strEnum,
                 "enum StrEnum:",
                 "case `a`",
-                "given strEnumCodec: JsonValueCodec[StrEnum] = JsonCodecMaker.make");
+                "given strEnumCodec: JsonValueCodec[StrEnum] = org.openapitools.client.core.EnumCodec(",
+                "StrEnum.values,",
+                "\"a\",");
         assertFileNotContains(strEnum, "val value");
 
         assertFileContains(models.resolve("Holder.scala"), "enum S:");

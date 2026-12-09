@@ -1,6 +1,8 @@
 package org.openapitools.client.core
 
 import java.net.{URI, URISyntaxException}
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 import com.github.plokhotnyuk.jsoniter_scala.core.*
 
 trait AdditionalTypeSerializers:
@@ -17,4 +19,14 @@ trait AdditionalTypeSerializers:
 
     def encodeValue(uri: URI, out: JsonWriter): Unit =
       if (uri != null) out.writeVal(uri.toString)
+      else out.writeNull()
+
+  /** format: date-time is RFC 3339, which requires seconds: jsoniter's own writer drops zero
+    * seconds (`12:10Z`), so values are written as `12:10:00Z`. Reading stays jsoniter's.
+    */
+  implicit final lazy val OffsetDateTimeCodec: JsonValueCodec[OffsetDateTime] = new JsonValueCodec[OffsetDateTime]:
+    def nullValue: OffsetDateTime = null
+    def decodeValue(in: JsonReader, default: OffsetDateTime): OffsetDateTime = in.readOffsetDateTime(default)
+    def encodeValue(x: OffsetDateTime, out: JsonWriter): Unit =
+      if (x != null) out.writeVal(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(x))
       else out.writeNull()

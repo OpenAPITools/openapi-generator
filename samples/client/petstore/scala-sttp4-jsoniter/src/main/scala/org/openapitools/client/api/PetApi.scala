@@ -20,13 +20,10 @@ import org.openapitools.client.model.PetStatus.*
 import org.openapitools.client.model.PetStatus
 import scala.collection.immutable.Set
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormSerializable
 import org.openapitools.client.core.FormStyleFormat
-import org.openapitools.client.core.HeaderSerializable
+import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
-import org.openapitools.client.core.PathSerializable
-import org.openapitools.client.core.CookieSerializable
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -67,7 +64,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def addPet(pet: Pet): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      uri"$baseUrl/pet"
+      ParamEncoding.url(baseUrl, "pet")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -85,14 +82,13 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param apiKey 
    */
   def deletePet(petId: Long, apiKey: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val petIdPathParam = PathSerializable.serialize("petId", petId, PathStyleFormat.SIMPLE, false)
+    val petIdPathParam = ParamEncoding.path("petId", petId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/pet/${petIdPathParam}"
+      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
-      .headers(HeaderSerializable.serialize("api_key", apiKey, false))
+      .headers(ParamEncoding.header("api_key", apiKey, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -105,15 +101,14 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param status Status values that need to be considered for filter
    * @param statusList Status values as referenced enums (regression coverage for arrays of enums in query parameters)
    */
-  def findPetsByStatus(status: Seq[String], statusList: Seq[PetStatus]): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
+  def findPetsByStatus(status: Seq[FindPetsByStatusEnums.Status], statusList: Seq[PetStatus] = Seq.empty): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
     val requestURL =
-      uri"$baseUrl/pet/findByStatus"
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, false)*)
-        .addParams(FormSerializable.serialize("statusList", statusList, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "pet", "findByStatus")
+        .addQuerySegments(ParamEncoding.query("status", status, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("statusList", statusList, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Seq[Pet]])
 
   /**
@@ -127,16 +122,15 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param colors Unique coat colors to filter by (regression coverage for sets of referenced enums in query parameters)
    * @param uniqueTags Deduplicated tags to filter by (regression coverage for sets of primitives in query parameters)
    */
-  def findPetsByTags(tags: Seq[String], colors: Set[PetColor], uniqueTags: Set[String]): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
+  def findPetsByTags(tags: Seq[String], colors: Set[PetColor] = Set.empty, uniqueTags: Set[String] = Set.empty): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
     val requestURL =
-      uri"$baseUrl/pet/findByTags"
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, false)*)
-        .addParams(FormSerializable.serialize("colors", colors, FormStyleFormat.FORM, false)*)
-        .addParams(FormSerializable.serialize("uniqueTags", uniqueTags, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "pet", "findByTags")
+        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("colors", colors, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("uniqueTags", uniqueTags, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Seq[Pet]])
 
   /**
@@ -153,13 +147,12 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param petId ID of pet to return
    */
   def getPetById(petId: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pet]] =
-    val petIdPathParam = PathSerializable.serialize("petId", petId, PathStyleFormat.SIMPLE, false)
+    val petIdPathParam = ParamEncoding.path("petId", petId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/pet/${petIdPathParam}"
+      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asJson[Pet])
 
@@ -176,7 +169,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def updatePet(pet: Pet): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      uri"$baseUrl/pet"
+      ParamEncoding.url(baseUrl, "pet")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -195,16 +188,16 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param status Updated status of the pet
    */
   def updatePetWithForm(petId: Long, name: Option[String] = scala.None, status: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val petIdPathParam = PathSerializable.serialize("petId", petId, PathStyleFormat.SIMPLE, false)
+    val petIdPathParam = ParamEncoding.path("petId", petId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/pet/${petIdPathParam}"
+      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(
-        FormSerializable.serialize("name", name, FormStyleFormat.FORM, false) ++ 
-        FormSerializable.serialize("status", status, FormStyleFormat.FORM, false),
+        ParamEncoding.form("name", name, FormStyleFormat.FORM, false) ++ 
+        ParamEncoding.form("status", status, FormStyleFormat.FORM, false),
         "utf-8"
       )
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -220,9 +213,9 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    * @param file file to upload
    */
   def uploadFile(petId: Long, additionalMetadata: Option[String] = scala.None, file: Option[File] = scala.None): sttp.client4.Request[Either[ResponseException[String], ApiResponse]] =
-    val petIdPathParam = PathSerializable.serialize("petId", petId, PathStyleFormat.SIMPLE, false)
+    val petIdPathParam = ParamEncoding.path("petId", petId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/pet/${petIdPathParam}/uploadImage"
+      ParamEncoding.url(baseUrl, "pet", petIdPathParam, "uploadImage")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -239,3 +232,21 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
       .response(asJson[ApiResponse])
 
 end PetApi
+
+/** Inline enum parameters of findPetsByStatus. */
+object FindPetsByStatusEnums:
+  enum Status:
+    case `available`
+    case `pending`
+    case `sold`
+
+  object Status:
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec(
+      Status.values,
+      "available",
+      "pending",
+      "sold",
+    )

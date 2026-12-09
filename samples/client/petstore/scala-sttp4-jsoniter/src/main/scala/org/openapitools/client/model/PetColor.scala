@@ -26,15 +26,12 @@ enum PetColor:
 object PetColor:
   import com.github.plokhotnyuk.jsoniter_scala.macros.*
   import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given petColorCodec: JsonValueCodec[PetColor] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "black" => "black"
-          case "white" => "white"
-          case "brown" => "brown"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given petColorCodec: JsonValueCodec[PetColor] = org.openapitools.client.core.EnumCodec(
+    PetColor.values,
+    "black",
+    "white",
+    "brown",
+  )
 end PetColor
 
