@@ -41,7 +41,7 @@ import org.hibernate.validator.constraints.*;
   Pet.JSON_PROPERTY_TAGS,
   Pet.JSON_PROPERTY_STATUS
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.27.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class Pet {
   public static final String JSON_PROPERTY_ID = "id";
   @javax.annotation.Nullable
@@ -101,6 +101,7 @@ public class Pet {
   }
 
   public static final String JSON_PROPERTY_STATUS = "status";
+  @Deprecated
   @javax.annotation.Nullable
   private StatusEnum status;
 
@@ -256,6 +257,7 @@ public class Pet {
     this.tags = tags;
   }
 
+  @Deprecated
   public Pet status(@javax.annotation.Nullable StatusEnum status) {
     
     this.status = status;
@@ -278,6 +280,7 @@ public class Pet {
   }
 
 
+  @Deprecated
   @JsonProperty(value = JSON_PROPERTY_STATUS, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
   public void setStatus(@javax.annotation.Nullable StatusEnum status) {

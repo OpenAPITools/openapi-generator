@@ -59,4 +59,39 @@ class UserAPITests: XCTestCase {
             }
         }
     }
+
+    func testPathParamSlashesAreEscaped() throws {
+        let requestBuilder = UserAPI.getUserByNameWithRequestBuilder(username: "../a/b:c")
+        let path = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedPath)
+        XCTAssertTrue(path.hasSuffix("/user/..%2Fa%2Fb%3Ac"), path)
+    }
+
+    func testLoginRequestEncodesPlusInQuery() throws {
+        let requestBuilder = UserAPI.loginUserWithRequestBuilder(username: "a+b@example.com", password: "c d")
+        let query = try XCTUnwrap(URLComponents(string: requestBuilder.URLString)?.percentEncodedQuery)
+        XCTAssertTrue(query.contains("username=a%2Bb@example.com"), query)
+        XCTAssertTrue(query.contains("password=c%20d"), query)
+    }
+
+    func testGetRequestKeepsQueryParametersWhenAddingFormParameters() async throws {
+        let interceptor = URLCapturingInterceptor()
+        let apiConfiguration = PetstoreClientAPIConfiguration(interceptor: interceptor)
+        _ = try? await FakeAPI.testEnumParameters(enumQueryString: .efg, enumFormString: .abc, apiConfiguration: apiConfiguration)
+        let query = try XCTUnwrap(interceptor.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.percentEncodedQuery })
+        XCTAssertTrue(query.contains("enum_query_string=-efg"), query)
+        XCTAssertTrue(query.contains("enum_form_string=_abc"), query)
+    }
+}
+
+private final class URLCapturingInterceptor: OpenAPIInterceptor, @unchecked Sendable {
+    var url: URL?
+
+    func intercept<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, completion: @Sendable @escaping (Result<URLRequest, Error>) -> Void) {
+        url = urlRequest.url
+        completion(.failure(URLError(.cancelled)))
+    }
+
+    func retry<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (OpenAPIInterceptorRetry) -> Void) {
+        completion(.dontRetry)
+    }
 }

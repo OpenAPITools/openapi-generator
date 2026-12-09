@@ -34,6 +34,7 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,6 +66,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             "finally", "for", "from", "global", "if", "import", "in", "is",
             "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try",
             "while", "with", "yield");
+    private static final Pattern PERL_DELIMITER_PATTERN =
+            Pattern.compile("(?s)^/(?:\\\\.|[^/\\\\])+/[gimsuxl]*$");
 
     protected String packageName = "openapi_client";
     @Setter protected String packageVersion = "1.0.0";
@@ -418,6 +421,10 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
     }
 
     private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation) {
+        return toExampleValueRecursive(schema, includedSchemas, indentation, null);
+    }
+
+    private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation, String referencedSchemaName) {
         boolean cycleFound = includedSchemas.stream().filter(s -> schema.equals(s)).count() > 1;
         if (cycleFound) {
             return "";
@@ -478,7 +485,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                     if (StringUtils.isNotBlank(schema.getTitle()) && !"null".equals(schema.getTitle())) {
                         includedSchemas.add(schema);
                     }
-                    return toExampleValueRecursive(refSchema, includedSchemas, indentation);
+                    // The component key identifies the generated model; its title is descriptive metadata.
+                    return toExampleValueRecursive(refSchema, includedSchemas, indentation, ref);
                 }
             } else {
                 LOGGER.warn("allDefinitions not defined in toExampleValue!\n");
@@ -578,7 +586,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 toExclude = schema.getDiscriminator().getPropertyName();
             }
 
-            example = packageName + ".models." + toModelFilename(schema.getTitle()) + "." + toModelName(schema.getTitle()) + "(";
+            String modelName = StringUtils.isNotBlank(referencedSchemaName) ? referencedSchemaName : schema.getTitle();
+            example = packageName + ".models." + toModelFilename(modelName) + "." + toModelName(modelName) + "(";
 
             // if required only:
             // List<String> reqs = schema.getRequired();
@@ -813,12 +822,14 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
     }
 
     public String patternCorrection(String pattern) {
+        if (StringUtils.isEmpty(pattern)) {
+            return "";
+        }
         // Java does not recognize starting and ending forward slashes and mode modifiers
         // It considers them as characters with no special meaning and tries to find them in the match string
-        boolean checkEnding = pattern.endsWith("/i") || pattern.endsWith("/g") || pattern.endsWith("/m");
-        if (checkEnding) pattern = pattern.substring(0, pattern.length() - 2);
-        if (pattern.endsWith("/")) pattern = pattern.substring(0, pattern.length() - 1);
-        if (pattern.startsWith("/")) pattern = pattern.substring(1);
+        if (PERL_DELIMITER_PATTERN.matcher(pattern).matches()) {
+            return pattern.substring(1, pattern.lastIndexOf('/'));
+        }
         return pattern;
     }
 
@@ -1391,13 +1402,23 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
 
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
+        objs.setImports(postProcessOperationsAndBuildImports(objs.getOperations()));
+        return objs;
+    }
+
+    @Override
+    public WebhooksMap postProcessWebhooksWithModels(WebhooksMap objs, List<ModelMap> allModels) {
+        objs.setImports(postProcessOperationsAndBuildImports(objs.getWebhooks()));
+        return objs;
+    }
+
+    protected List<Map<String, String>> postProcessOperationsAndBuildImports(OperationMap objectMap) {
         hasModelsToImport = false;
 
         TreeSet<String> modelImports = new TreeSet<>();
         TreeSet<String> postponedModelImports = new TreeSet<>();
         PythonImports moduleImports = new PythonImports();
 
-        OperationMap objectMap = objs.getOperations();
         List<CodegenOperation> operations = objectMap.getOperation();
 
         for (CodegenOperation operation : operations) {
@@ -1498,9 +1519,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             }
         }
 
-        // reset imports with newImports
-        objs.setImports(newImports);
-        return objs;
+        return newImports;
     }
 
     protected PydanticType getPydanticParameterType(CodegenParameter parameter,
@@ -1552,6 +1571,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
      */
     public void postProcessPattern(String pattern, Map<String, Object> vendorExtensions) {
         if (pattern != null) {
+            pattern = addRegularExpressionDelimiter(pattern);
             int i = pattern.lastIndexOf('/');
 
             // TODO update the check below follow python convention
@@ -1571,10 +1591,25 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 }
             }
 
-            vendorExtensions.put(X_REGEX, regex.replace("\"", "\\\""));
-            vendorExtensions.put(X_PATTERN, pattern.replace("\"", "\\\""));
+            vendorExtensions.put(X_REGEX, escapeUnescapedDoubleQuotes(regex));
+            vendorExtensions.put(X_PATTERN, escapeUnescapedDoubleQuotes(pattern));
             vendorExtensions.put(X_MODIFIERS, modifiers);
         }
+    }
+
+    private static String escapeUnescapedDoubleQuotes(String value) {
+        StringBuilder escaped = new StringBuilder(value.length());
+        int backslashes = 0;
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            // A quote after an odd number of backslashes is already escaped in a raw Python string.
+            if (current == '"' && backslashes % 2 == 0) {
+                escaped.append('\\');
+            }
+            escaped.append(current);
+            backslashes = current == '\\' ? backslashes + 1 : 0;
+        }
+        return escaped.toString();
     }
 
     @Override
@@ -1583,9 +1618,9 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             return pattern;
         }
 
-        if (!pattern.matches("^/.*")) {
-            // Perform a negative lookbehind on each `/` to ensure that it is escaped.
-            return "/" + pattern.replaceAll("(?<!\\\\)\\/", "\\\\/") + "/";
+        if (!PERL_DELIMITER_PATTERN.matcher(pattern).matches()) {
+            // Escape each '/' only when preceded by an even number of backslashes.
+            return "/" + pattern.replaceAll("((?<!\\\\)(?:\\\\\\\\)*)/", "$1\\\\/") + "/";
         }
 
         return pattern;

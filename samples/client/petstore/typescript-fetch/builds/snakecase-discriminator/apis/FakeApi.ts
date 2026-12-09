@@ -61,7 +61,7 @@ import {
 
 export interface FakeHttpSignatureTestRequest {
     /**
-     * 
+     * Pet object that needs to be added to the store
      */
     pet: Pet;
     /**
@@ -76,42 +76,42 @@ export interface FakeHttpSignatureTestRequest {
 
 export interface FakeOuterBooleanSerializeRequest {
     /**
-     * 
+     * Input boolean as post body
      */
     body?: boolean;
 }
 
 export interface FakeOuterCompositeSerializeRequest {
     /**
-     * 
+     * Input composite as post body
      */
     outerComposite?: OuterComposite;
 }
 
 export interface FakeOuterNumberSerializeRequest {
     /**
-     * 
+     * Input number as post body
      */
     body?: number;
 }
 
 export interface FakeOuterStringSerializeRequest {
     /**
-     * 
+     * Input string as post body
      */
     body?: string;
 }
 
 export interface FakePropertyEnumIntegerSerializeRequest {
     /**
-     * 
+     * Input enum (int) as post body
      */
     outerObjectWithEnumProperty: OuterObjectWithEnumProperty;
 }
 
 export interface TestBodyWithBinaryRequest {
     /**
-     * 
+     * image to upload
      */
     body: Blob | null;
 }
@@ -136,7 +136,7 @@ export interface TestBodyWithQueryParamsRequest {
 
 export interface TestClientModelRequest {
     /**
-     * 
+     * client model
      */
     client: Client;
 }
@@ -268,7 +268,7 @@ export interface TestGroupParametersRequest {
 
 export interface TestInlineAdditionalPropertiesRequest {
     /**
-     * 
+     * request body
      */
     requestBody: { [key: string]: string; };
 }
@@ -900,19 +900,15 @@ export class FakeApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
         if (this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
+            headerParameters["Authorization"] = "Basic " + runtime.encodeBasicAuth(this.configuration.username || "", this.configuration.password || "");
         }
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1044,12 +1040,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1258,12 +1252,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();

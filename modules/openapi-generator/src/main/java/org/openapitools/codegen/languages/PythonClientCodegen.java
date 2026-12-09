@@ -28,7 +28,9 @@ import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
+import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
 import org.slf4j.Logger;
@@ -575,11 +577,6 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
-    }
-
-    @Override
     public String apiFileFolder() {
         StringBuffer sb = new StringBuffer(outputFolder);
         sb.append(File.separatorChar);
@@ -646,33 +643,49 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
+    protected List<Map<String, String>> postProcessOperationsAndBuildImports(OperationMap operationMap) {
+        List<Map<String, String>> imports = super.postProcessOperationsAndBuildImports(operationMap);
+        if (lazyNativeImport) {
+            String modelImportPrefix = "from " + packageName + ".models.";
+            for (Map<String, String> importEntry : imports) {
+                if (importEntry.get("import").startsWith(modelImportPrefix)) {
+                    importEntry.put("x-python-lazy-import", "true");
+                }
+            }
+        }
+        return imports;
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(
             OperationsMap objs, List<ModelMap> allModels) {
-        List<CodegenOperation> operations = objs.getOperations().getOperation();
+        postProcessClientOperations(objs, objs.getOperations().getOperation());
+        return super.postProcessOperationsWithModels(objs, allModels);
+    }
 
+    @Override
+    public WebhooksMap postProcessWebhooksWithModels(
+            WebhooksMap objs, List<ModelMap> allModels) {
+        postProcessClientOperations(objs, objs.getWebhooks().getOperation());
+        return super.postProcessWebhooksWithModels(objs, allModels);
+    }
+
+    private void postProcessClientOperations(
+            Map<String, Object> objs, List<CodegenOperation> operations) {
         if (useIndependentImplicitClients) {
             renameIndependentClientOperationMembers(operations);
         }
 
-        boolean hasJsonHeader = operations.stream()
+        if (hasJsonHeaderParameter(operations)) {
+            objs.put("x-python-has-json-header", true);
+        }
+    }
+
+    private boolean hasJsonHeaderParameter(List<CodegenOperation> operations) {
+        return operations.stream()
                 .flatMap(operation -> operation.headerParams.stream())
                 .anyMatch(parameter ->
                         parameter.vendorExtensions.containsKey("x-python-json-header"));
-
-        if (hasJsonHeader) {
-            objs.put("x-python-has-json-header", true);
-        }
-
-        OperationsMap result = super.postProcessOperationsWithModels(objs, allModels);
-        if (lazyNativeImport) {
-            for (Map<String, String> modelImport : result.getImports()) {
-                // Other imports in this list include stdlib and Pydantic types.
-                if (modelImport.get("import").startsWith("from " + packageName + ".models.")) {
-                    modelImport.put("x-python-lazy-import", "true");
-                }
-            }
-        }
-        return result;
     }
 
     private void renameIndependentClientOperationMembers(

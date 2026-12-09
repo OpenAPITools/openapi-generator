@@ -7,6 +7,7 @@ on:
       - samples/client/petstore/scala-pekko/**
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
+      - samples/client/others/scala-sttp4-jsoniter-style-examples/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -18,6 +19,7 @@ on:
       - samples/client/petstore/scala-pekko/**
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
+      - samples/client/others/scala-sttp4-jsoniter-style-examples/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -36,6 +38,7 @@ jobs:
           - samples/client/petstore/scala-pekko
           - samples/client/petstore/scala-http4s
           - samples/client/petstore/scala-sttp4-jsoniter
+          - samples/client/others/scala-sttp4-jsoniter-style-examples
           - samples/client/petstore/scala-akka
           - samples/client/petstore/scala-sttp
           - samples/client/petstore/scala-sttp-circe
@@ -59,7 +62,7 @@ jobs:
           distribution: 'temurin'
           java-version: 11
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1.5.12
+        uses: sbt/setup-sbt@v1.5.16
       - name: Cache maven dependencies
         uses: actions/cache@v6
         env:

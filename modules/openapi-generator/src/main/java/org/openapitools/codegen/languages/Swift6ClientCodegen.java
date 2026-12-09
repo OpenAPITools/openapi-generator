@@ -28,6 +28,7 @@ import org.apache.commons.text.WordUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
+import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -160,6 +161,16 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     public Swift6ClientCodegen() {
         super();
         this.useOneOfInterfaces = true;
+
+        // declare what the generator really supports; the defaults claim more than the templates implement
+        modifyFeatureSet(features -> features
+                .includeClientModificationFeatures(ClientModificationFeature.BasePath)
+                .includeDocumentationFeatures(DocumentationFeature.Readme)
+                .includeDataTypeFeatures(DataTypeFeature.Uuid, DataTypeFeature.AnyType)
+                .includeSchemaSupportFeatures(SchemaSupportFeature.allOf, SchemaSupportFeature.oneOf)
+                .excludeGlobalFeatures(GlobalFeature.Callbacks)
+                .excludeParameterFeatures(ParameterFeature.Cookie)
+                .excludeWireFormatFeatures(WireFormatFeature.XML));
 
         generatorMetadata = GeneratorMetadata.newBuilder(generatorMetadata)
                 .stability(Stability.STABLE)
@@ -1078,11 +1089,6 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     @Override
     public String toModelDocFilename(String name) {
         return toModelName(name);
-    }
-
-    @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
     }
 
     @Override

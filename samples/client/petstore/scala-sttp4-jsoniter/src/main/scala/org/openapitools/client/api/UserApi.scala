@@ -14,13 +14,10 @@ package org.openapitools.client.api
 import java.time.OffsetDateTime
 import org.openapitools.client.model.User
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormSerializable
 import org.openapitools.client.core.FormStyleFormat
-import org.openapitools.client.core.HeaderSerializable
+import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
-import org.openapitools.client.core.PathSerializable
-import org.openapitools.client.core.CookieSerializable
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -63,7 +60,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def createUser(user: User)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      uri"$baseUrl/user"
+      ParamEncoding.url(baseUrl, "user")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -85,7 +82,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def createUsersWithArrayInput(user: Seq[User])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      uri"$baseUrl/user/createWithArray"
+      ParamEncoding.url(baseUrl, "user", "createWithArray")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -107,7 +104,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def createUsersWithListInput(user: Seq[User])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      uri"$baseUrl/user/createWithList"
+      ParamEncoding.url(baseUrl, "user", "createWithList")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -129,13 +126,12 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param username The name that needs to be deleted
    */
   def deleteUser(username: String)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val usernamePathParam = PathSerializable.serialize("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/user/${usernamePathParam}"
+      ParamEncoding.url(baseUrl, "user", usernamePathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -150,13 +146,12 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param username The name that needs to be fetched. Use user1 for testing.
    */
   def getUserByName(username: String): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val usernamePathParam = PathSerializable.serialize("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/user/${usernamePathParam}"
+      ParamEncoding.url(baseUrl, "user", usernamePathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[User])
 
   /**
@@ -175,13 +170,12 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def loginUser(username: String, password: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      uri"$baseUrl/user/login"
-        .addParams(FormSerializable.serialize("username", username, FormStyleFormat.FORM, true): _*)
-        .addParams(FormSerializable.serialize("password", password, FormStyleFormat.FORM, true): _*)
+      ParamEncoding.url(baseUrl, "user", "login")
+        .addQuerySegments(ParamEncoding.query("username", username, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("password", password, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[String])
 
   /**
@@ -195,11 +189,10 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def logoutUser(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      uri"$baseUrl/user/logout"
+      ParamEncoding.url(baseUrl, "user", "logout")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -217,9 +210,9 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param user Updated user object
    */
   def updateUser(username: String, user: User)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val usernamePathParam = PathSerializable.serialize("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/user/${usernamePathParam}"
+      ParamEncoding.url(baseUrl, "user", usernamePathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)

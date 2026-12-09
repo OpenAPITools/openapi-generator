@@ -18,6 +18,8 @@ package org.openapitools.codegen.languages;
 
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.apache.commons.lang3.StringUtils;
@@ -25,6 +27,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.*;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -34,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static org.openapitools.codegen.languages.AbstractJavaCodegen.DATE_LIBRARY;
+import static org.openapitools.codegen.utils.StringUtils.camelize;
 
 import java.io.File;
 import java.util.*;
@@ -47,7 +51,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
     private static final StringProperty STTP_CLIENT_VERSION = new StringProperty("sttpClientVersion",
             "The version of " +
                     "sttp client",
-            "4.0.26");
+            "4.0.27");
     private static final BooleanProperty USE_SEPARATE_ERROR_CHANNEL = new BooleanProperty("separateErrorChannel",
             "Whether to return response as " +
                     "F[Either[ResponseError[ErrorType], ReturnType]]] or to flatten " +
@@ -56,7 +60,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
     private static final StringProperty JSONITER_VERSION = new StringProperty("jsoniterVersion",
             "The version of jsoniter-scala " +
                     "library",
-            "2.40.1");
+            "2.45.0");
 
     public static final String DEFAULT_PACKAGE_NAME = "org.openapitools.client";
     private static final PackageProperty PACKAGE_PROPERTY = new PackageProperty();
@@ -132,9 +136,11 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         additionalProperties.put("fnCapitalize", new CapitalizeLambda());
         additionalProperties.put("fnCamelize", new CamelizeLambda(false));
         additionalProperties.put("fnEnumEntry", new EnumEntryLambda());
+        additionalProperties.put("fnStringLiteral", new StringLiteralLambda());
         additionalProperties.put("fnCodecName", new CodecNameLambda());
         additionalProperties.put("fnHandleDownload", new HandleDownloadLambda());
         additionalProperties.put("fnEnumLeaf", new EnumLeafLambda());
+        additionalProperties.put("fnJsonRead", new JsonReadLambda());
 
         // TODO: there is no specific sttp mapping. All Scala Type mappings should be in
         // AbstractScala
@@ -189,6 +195,9 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 "AdditionalTypeSerializers.scala"));
         supportingFiles.add(new SupportingFile("helpers.mustache", invokerFolder,
                 "Helpers.scala"));
+        supportingFiles.add(new SupportingFile("paramValue.mustache", invokerFolder, "ParamValue.scala"));
+        supportingFiles.add(new SupportingFile("paramEncoding.mustache", invokerFolder, "ParamEncoding.scala"));
+        supportingFiles.add(new SupportingFile("enumCodec.mustache", invokerFolder, "EnumCodec.scala"));
         supportingFiles.add(new SupportingFile("project/build.properties.mustache", "project", "build.properties"));
         supportingFiles.add(new SupportingFile("project/plugins.mustache", "project", "plugins.sbt"));
         supportingFiles.add(new SupportingFile("scalafmt.mustache", "", ".scalafmt.conf"));
@@ -225,7 +234,84 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
             List<Server> servers) {
         CodegenOperation op = super.fromOperation(path, httpMethod, operation, servers);
         op.path = encodePath(path);
+        dropReservedHeaderParams(op);
+        op.vendorExtensions.put("x-sttp-path-segments", pathSegments(path));
         return op;
+    }
+
+    /** Header names whose parameter definitions the spec says SHALL be ignored (OAS 3.0 to 3.2). */
+    private static final Set<String> RESERVED_HEADER_NAMES = Set.of("accept", "content-type", "authorization");
+
+    /**
+     * Drops header parameters named Accept, Content-Type or Authorization: the spec says their
+     * definitions SHALL be ignored, as the request's media types and security schemes set these.
+     */
+    private void dropReservedHeaderParams(CodegenOperation op) {
+        java.util.function.Predicate<CodegenParameter> reserved =
+                p -> p.isHeaderParam && RESERVED_HEADER_NAMES.contains(p.baseName.toLowerCase(Locale.ROOT));
+        if (op.headerParams.stream().noneMatch(reserved)) {
+            return;
+        }
+        LOGGER.warn("Ignoring header parameter(s) {} of {}: the spec reserves these names",
+                op.headerParams.stream().filter(reserved).map(p -> p.baseName).collect(java.util.stream.Collectors.toList()), op.operationId);
+        for (List<CodegenParameter> params : Arrays.asList(op.allParams, op.headerParams, op.implicitHeadersParams,
+                op.requiredParams, op.optionalParams, op.requiredAndNotNullableParams, op.notNullableParams)) {
+            params.removeIf(reserved);
+        }
+    }
+
+    private static final Pattern PATH_PARAM = Pattern.compile("\\{([^}]+)}");
+
+    /**
+     * The path as Scala expressions, one per segment, each already percent-encoded: literal text
+     * is encoded here, a parameter is the value {@code ParamEncoding.path} encoded.
+     */
+    private List<String> pathSegments(String path) {
+        String trimmed = path.startsWith("/") ? path.substring(1) : path;
+        List<String> segments = new ArrayList<>();
+        for (String part : trimmed.split("/", -1)) {
+            Matcher m = PATH_PARAM.matcher(part);
+            if (m.matches()) {
+                segments.add(pathParamVar(m.group(1)));
+                continue;
+            }
+            StringBuilder sb = new StringBuilder();
+            int last = 0;
+            boolean hasParam = false;
+            m.reset();
+            while (m.find()) {
+                hasParam = true;
+                sb.append(encodePathLiteral(part.substring(last, m.start())).replace("$", "$$"));
+                sb.append("${").append(pathParamVar(m.group(1))).append("}");
+                last = m.end();
+            }
+            String tail = encodePathLiteral(part.substring(last));
+            segments.add(hasParam ? "s\"" + sb + tail.replace("$", "$$") + "\"" : "\"" + tail + "\"");
+        }
+        return segments;
+    }
+
+    private String pathParamVar(String name) {
+        return toParamName(name).replace("`", "") + "PathParam";
+    }
+
+    /** RFC 3986 pchar: unreserved, sub-delims, ':' and '@' stay; existing %XX escapes are kept. */
+    private static String encodePathLiteral(String s) {
+        StringBuilder sb = new StringBuilder();
+        byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (int i = 0; i < bytes.length; i++) {
+            int b = bytes[i] & 0xff;
+            char c = (char) b;
+            boolean escape = c == '%' && i + 2 < bytes.length
+                    && Character.digit(bytes[i + 1], 16) >= 0 && Character.digit(bytes[i + 2], 16) >= 0;
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || "-._~!$&'()*+,;=:@".indexOf(c) >= 0 || escape) {
+                sb.append(c);
+            } else {
+                sb.append(String.format(Locale.ROOT, "%%%02X", b));
+            }
+        }
+        return sb.toString();
     }
 
     @Override
@@ -278,7 +364,84 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
 
     @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
-        return objs;
+        for (ModelMap modelMap : objs.getModels()) {
+            CodegenModel model = modelMap.getModel();
+            // a nullable enum lists null among its values; null is not a case, the field that
+            // uses the enum is generated as Option instead
+            if (model.isEnum && model.allowableValues != null
+                    && model.allowableValues.get("values") instanceof List) {
+                List<Object> values = new ArrayList<>((List<?>) model.allowableValues.get("values"));
+                values.removeIf(Objects::isNull);
+                model.allowableValues.put("values", values);
+            }
+            for (CodegenProperty property : model.vars) {
+                if (isStringEncodedNumber(property)) {
+                    property.vendorExtensions.put("x-sttp-stringified", true);
+                    // on the model too, so its file imports the annotation only when it is used
+                    model.vendorExtensions.put("x-sttp-stringified", true);
+                }
+            }
+        }
+        // fills allowableValues.enumVars (name via toEnumVarName, Scala literal via toEnumValue),
+        // which the numeric enum template renders
+        return postProcessModelsEnum(objs);
+    }
+
+    /**
+     * Enum case names are the backticked values, e.g. {@code `5`} or {@code `available`}, as the
+     * {@code fnEnumEntry} lambda renders them for string enums.
+     */
+    @Override
+    public String toEnumVarName(String value, String datatype) {
+        if (value.isBlank()) {
+            return "NotPresent";
+        }
+        return "`" + value + "`";
+    }
+
+    /**
+     * Names given by {@code x-enum-varnames} go through {@link #toEnumVarName} too, so a name such as
+     * {@code type} is backticked instead of producing {@code case type}.
+     */
+    @Override
+    protected void updateEnumVarsWithExtensions(List<EnumVarMap> enumVars, Map<String, Object> vendorExtensions,
+            String extensionKey, String key, String dataType) {
+        if (EnumVarMap.ENUM_NAME.equals(key)) {
+            updateEnumVarsWithExtensions(enumVars, vendorExtensions, extensionKey, key, dataType, this::toEnumVarName);
+        } else {
+            super.updateEnumVarsWithExtensions(enumVars, vendorExtensions, extensionKey, key, dataType);
+        }
+    }
+
+    /**
+     * The value as a Scala literal of the enum's type, e.g. {@code 3000000000L} for a Long enum.
+     */
+    @Override
+    public String toEnumValue(String value, String datatype) {
+        switch (datatype) {
+            case "Int":
+            case "Double":
+            case "Boolean":
+                return value;
+            case "Long":
+                return value + "L";
+            case "Float":
+                return value + "f";
+            case "BigDecimal":
+                return "BigDecimal(\"" + value + "\")";
+            default:
+                return "\"" + escapeText(value) + "\"";
+        }
+    }
+
+    /**
+     * A number sent as a JSON string ({@code type: string} with {@code format: decimal} or
+     * {@code number}), alone or as the items of an array or map. Its Scala type is a number, so
+     * jsoniter must be told to read and write it as a string.
+     */
+    private static boolean isStringEncodedNumber(CodegenProperty property) {
+        CodegenProperty value = (property.isArray || property.isMap) && property.items != null ? property.items : property;
+        return "string".equals(value.openApiType) && "BigDecimal".equals(value.dataType);
     }
 
     /**
@@ -395,18 +558,131 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         return false;
     }
 
+    /**
+     * A request body that is a $ref to an enum model is typed String by DefaultCodegen; give
+     * it the model's type, as a response or a parameter of that schema already gets.
+     */
+    @Override
+    public CodegenParameter fromRequestBody(RequestBody body, Set<String> imports, String bodyParameterName) {
+        CodegenParameter p = super.fromRequestBody(body, imports, bodyParameterName);
+        Schema<?> schema = ModelUtils.getSchemaFromRequestBody(body);
+        if (p != null && schema != null && schema.get$ref() != null && "String".equals(p.dataType)) {
+            Schema<?> target = ModelUtils.getReferencedSchema(openAPI, schema);
+            if (target != null && target.getEnum() != null && !target.getEnum().isEmpty()) {
+                String model = toModelName(ModelUtils.getSimpleRef(schema.get$ref()));
+                p.dataType = model;
+                p.baseType = model;
+                p.isEnumRef = true;
+                imports.add(model);
+            }
+        }
+        return p;
+    }
+
+    /**
+     * Marks a parameter defined with {@code content: application/json} (or a {@code +json} type),
+     * in any location, so the template sends it as JSON instead of by style: DefaultCodegen only
+     * sets queryIsJsonMimeType and headerIsJsonMimeType, and not for a {@code +json} type in a query.
+     * Also marks a query parameter with {@code allowReserved: true}, whose reserved characters are
+     * then sent unencoded.
+     */
+    @Override
+    public CodegenParameter fromParameter(Parameter parameter, Set<String> imports) {
+        CodegenParameter p = super.fromParameter(parameter, imports);
+        if (parameter.getContent() != null
+                && (isJsonMimeType(p.contentType) || isJsonVendorMimeType(p.contentType))) {
+            p.vendorExtensions.put("x-sttp-json-content", true);
+        }
+        // reserved expansion (RFC 6570): only the query styles percent-encode values in the URL
+        if (p.isQueryParam && Boolean.TRUE.equals(parameter.getAllowReserved())) {
+            p.vendorExtensions.put("x-sttp-allow-reserved", true);
+        }
+        return p;
+    }
+
+    private static final Pattern STRING_TYPE = Pattern.compile("\\bString\\b");
+
+    /**
+     * A parameter whose schema is an inline string enum (or an array of one) gets its own
+     * Scala enum, {@code <Operation>Enums.<Param>}, emitted next to the API with the codec
+     * that carries the wire values; enums from components already have a model of their own.
+     */
+    private void extractInlineParamEnums(CodegenOperation operation) {
+        String holder = StringUtils.capitalize(operation.operationId) + "Enums";
+        List<Map<String, Object>> enums = new ArrayList<>();
+        Map<String, String> typeByParam = new HashMap<>();
+        for (CodegenParameter p : operation.allParams) {
+            List<String> values = null;
+            if (p.isEnum && !p.isArray && p.isString && p._enum != null) {
+                values = p._enum;
+            } else if (p.isArray && p.items != null && p.items.isEnum && !p.items.isEnumRef
+                    && p.items.isString && p.items._enum != null) {
+                values = p.items._enum;
+            }
+            if (values == null) {
+                continue;
+            }
+            String name = StringUtils.capitalize(camelize(p.baseName.replaceAll("[^A-Za-z0-9_]", "_")));
+            String type = holder + "." + name;
+            Map<String, Object> e = new HashMap<>();
+            e.put("datatypeWithEnum", name);
+            e.put("_enum", values);
+            // a parameter is only sent, never read: no fallback case for unknown values (this
+            // shadows the global enumUnknownDefaultCase inside enumStringCodec)
+            e.put("enumUnknownDefaultCase", false);
+            enums.add(e);
+            typeByParam.put(p.paramName, STRING_TYPE.matcher(p.dataType).replaceFirst(Matcher.quoteReplacement(type)));
+        }
+        if (enums.isEmpty()) {
+            return;
+        }
+        for (List<CodegenParameter> params : Arrays.asList(operation.allParams, operation.queryParams,
+                operation.pathParams, operation.headerParams, operation.cookieParams, operation.formParams)) {
+            for (CodegenParameter p : params) {
+                String type = typeByParam.get(p.paramName);
+                if (type != null) {
+                    p.dataType = type;
+                }
+            }
+        }
+        // one extension: the holder object's name and the enums it declares
+        Map<String, Object> paramEnums = new LinkedHashMap<>();
+        paramEnums.put("holder", holder);
+        paramEnums.put("enums", enums);
+        operation.vendorExtensions.put("x-sttp-param-enums", paramEnums);
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap ops = objs.getOperations();
 
+        // enum models carry their own codec in their companion, which writes the bare value;
+        // deriving one here would shadow it with an object-shaped ADT codec
+        Set<String> enumModels = new HashSet<>();
+        for (ModelMap m : allModels) {
+            if (m.getModel() != null && m.getModel().isEnum) {
+                enumModels.add(m.getModel().classname);
+            }
+        }
+
         for (CodegenOperation operation : ops.getOperation()) {
-            if (operation.returnType != null && !NO_JSON_CODEC_TYPES.contains(operation.returnType)) {
+            extractInlineParamEnums(operation);
+
+            // a String that is served as text/plain is the body itself, not a JSON string
+            if ("String".equals(operation.returnType) && operation.produces != null && !operation.produces.isEmpty()
+                    && operation.produces.stream().allMatch(p -> String.valueOf(p.get("mediaType")).startsWith("text/"))) {
+                operation.vendorExtensions.put("x-sttp-text-response", true);
+            }
+
+            if (operation.returnType != null && !NO_JSON_CODEC_TYPES.contains(operation.returnType)
+                    && !enumModels.contains(operation.returnType)) {
                 String identifier = formatIdentifier(operation.returnType, false) + "Codec";
                 String type = operation.returnType;
                 jsonCodecNeedingTypes.put(identifier, type);
             }
 
-            if (operation.bodyParam != null && !NO_JSON_CODEC_TYPES.contains(operation.bodyParam.dataType)) {
+            if (operation.bodyParam != null && !NO_JSON_CODEC_TYPES.contains(operation.bodyParam.dataType)
+                    && !enumModels.contains(operation.bodyParam.dataType)) {
                 String identifier = formatIdentifier(operation.bodyParam.dataType, false) + "Codec";
                 String type = operation.bodyParam.dataType;
 
@@ -693,13 +969,58 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         }
     }
 
+    /** A Scala string literal of the fragment, quotes included: {@code say "hi"} gives {@code "say \"hi\""}. */
+    private static class StringLiteralLambda extends CustomLambda {
+        @Override
+        public String formatFragment(String fragment) {
+            StringBuilder sb = new StringBuilder("\"");
+            for (char c : fragment.toCharArray()) {
+                switch (c) {
+                    case '"': sb.append("\\\""); break;
+                    case '\\': sb.append("\\\\"); break;
+                    case '\n': sb.append("\\n"); break;
+                    case '\r': sb.append("\\r"); break;
+                    case '\t': sb.append("\\t"); break;
+                    default:
+                        if (c < 0x20) {
+                            sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                        } else {
+                            sb.append(c);
+                        }
+                }
+            }
+            return sb.append('"').toString();
+        }
+    }
+
+    /** A case name: the value, backquoted. Scala reads escapes in a backquoted name too, so a backslash is doubled. */
     private static class EnumEntryLambda extends CustomLambda {
         @Override
         public String formatFragment(String fragment) {
             if (fragment.isBlank()) {
                 return "NotPresent";
             }
-            return "`" + fragment + "`";
+            // Scala reads escapes inside backquotes, so a backslash, a line break or another
+            // control character is written as one; a backtick cannot appear in the name at all,
+            // even escaped, and is replaced by a look-alike. The wire value is the codec's own
+            // string literal, so it is unaffected.
+            StringBuilder sb = new StringBuilder("`");
+            for (char c : fragment.toCharArray()) {
+                switch (c) {
+                    case '\\': sb.append("\\\\"); break;
+                    case '\n': sb.append("\\n"); break;
+                    case '\r': sb.append("\\r"); break;
+                    case '\t': sb.append("\\t"); break;
+                    case '`': sb.append("\\u02cb"); break;
+                    default:
+                        if (c < 0x20) {
+                            sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                        } else {
+                            sb.append(c);
+                        }
+                }
+            }
+            return sb.append('`').toString();
         }
     }
 
@@ -710,6 +1031,21 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 return "NotPresent";
             }
             return fragment.replace("`", "");
+        }
+    }
+
+    /**
+     * Turns a numeric Scala type into the jsoniter-scala {@code JsonReader} call that reads it,
+     * e.g. {@code Long} into {@code in.readLong()}.
+     */
+    private static class JsonReadLambda extends CustomLambda {
+        @Override
+        public String formatFragment(String fragment) {
+            String type = fragment.trim();
+            if ("BigDecimal".equals(type)) {
+                return "in.readBigDecimal(null)";
+            }
+            return "in.read" + type + "()";
         }
     }
 

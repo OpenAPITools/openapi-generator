@@ -16,7 +16,7 @@
 {{/parentOverridden}}
 
   <properties>
-    <compiler-plugin.version>3.8.1</compiler-plugin.version>
+    <compiler-plugin.version>3.15.0</compiler-plugin.version>
     <maven.compiler.parameters>true</maven.compiler.parameters>
 {{#useJakartaEe}}
     <maven.compiler.source>17</maven.compiler.source>
@@ -29,8 +29,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 {{#useJakartaEe}}
-    <quarkus-plugin.version>3.27.4.1</quarkus-plugin.version>
-    <quarkus.platform.version>3.27.4.1</quarkus.platform.version>
+    <quarkus-plugin.version>3.40.1.2</quarkus-plugin.version>
+    <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
 {{/useJakartaEe}}
 {{^useJakartaEe}}
     <quarkus-plugin.version>1.13.7.Final</quarkus-plugin.version>
@@ -43,7 +43,7 @@
     <quarkus.platform.artifact-id>quarkus-universe-bom</quarkus.platform.artifact-id>
 {{/useJakartaEe}}
     <quarkus.platform.group-id>io.quarkus</quarkus.platform.group-id>
-    <surefire-plugin.version>2.22.1</surefire-plugin.version>
+    <surefire-plugin.version>3.5.6</surefire-plugin.version>
 {{#useJakartaEe}}
     <jakarta.ws.rs-version>3.1.0</jakarta.ws.rs-version>
     <jakarta.annotation-api-version>2.1.1</jakarta.annotation-api-version>
@@ -62,7 +62,7 @@
     <smallrye.rest.client.version>1.2.1</smallrye.rest.client.version>
 {{/useMutiny}}
 {{#openApiNullable}}
-    <jackson-databind-nullable-version>0.2.12</jackson-databind-nullable-version>
+    <jackson-databind-nullable-version>0.2.13</jackson-databind-nullable-version>
 {{/openApiNullable}}
   </properties>
   <dependencyManagement>
@@ -192,7 +192,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>
-        <version>1.9.1</version>
+        <version>3.6.1</version>
         <executions>
           <execution>
             <id>add-source</id>

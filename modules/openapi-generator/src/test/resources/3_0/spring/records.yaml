@@ -194,6 +194,23 @@ components:
           type: integer
           format: int32
           default: 10
+        tags:
+          type: array
+          items:
+            type: string
+        sort-order:
+          type: string
+        range:
+          $ref: '#/components/schemas/Range'
+    Range:
+      type: object
+      properties:
+        from:
+          type: integer
+          format: int32
+        to:
+          type: integer
+          format: int32
     Account:
       type: object
       required:
@@ -216,10 +233,24 @@ components:
           type: string
         wheels:
           type: integer
+        fuel:
+          type: string
+          enum: [petrol, diesel]
+          default: petrol
+        owner:
+          $ref: '#/components/schemas/Owner'
+        previousOwners:
+          type: array
+          items:
+            $ref: '#/components/schemas/Owner'
+        registeredAt:
+          type: string
+          format: date-time
       discriminator:
         propertyName: type
         mapping:
           car: '#/components/schemas/Car'
+          bike: '#/components/schemas/Bike'
     Car:
       allOf:
         - $ref: '#/components/schemas/Vehicle'
@@ -227,6 +258,9 @@ components:
           properties:
             doors:
               type: integer
+    Bike:
+      allOf:
+        - $ref: '#/components/schemas/Vehicle'
     Counters:
       type: object
       properties:

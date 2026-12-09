@@ -40,6 +40,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethod;
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethodLines;
+
 public class PhpNextgenClientCodegenTest {
 
     protected PhpNextgenClientCodegen codegen;
@@ -93,6 +96,29 @@ public class PhpNextgenClientCodegenTest {
 
         configAssert.assertValue(PhpNextgenClientCodegen.SUPPORT_STREAMING, codegen::isSupportStreaming, Boolean.TRUE);
         Assert.assertEquals(codegen.isSupportStreaming(), true);
+    }
+
+    @Test
+    public void testBooleanFormatForQueryStringDefaultsToString() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Pet", new ObjectSchema());
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String configurationPhp = String.join("\n", Files.readAllLines(files.get("Configuration.php").toPath()));
+
+        // booleans in query strings must be serialized as "true" or "false" like in the other generators
+        Assert.assertTrue(configurationPhp.contains(
+                "protected string $booleanFormatForQueryString = self::BOOLEAN_FORMAT_STRING;"), configurationPhp);
     }
 
     @Test
@@ -713,20 +739,6 @@ public class PhpNextgenClientCodegenTest {
                 "Form-only operation must not have an elseif (no body branch precedes it)");
     }
 
-    /**
-     * Extracts the source of a single PHP method (from its declaration up to, but not
-     * including, the next method declaration) so per-operation assertions don't leak
-     * across operations sharing the same generated file.
-     */
-    private static String extractMethod(String content, String methodName) {
-        int start = content.indexOf("function " + methodName + "(");
-        Assert.assertTrue(start >= 0, "Expected to find method " + methodName + " in generated API");
-        int next = content.indexOf("\n    public function ", start + 1);
-        if (next < 0) {
-            next = content.indexOf("\n    protected function ", start + 1);
-        }
-        return next < 0 ? content.substring(start) : content.substring(start, next);
-    }
     @Test
     public void testDateTimeLengthValidationIsNotGenerated() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
@@ -753,5 +765,87 @@ public class PhpNextgenClientCodegenTest {
         Assert.assertFalse(modelPhp.contains("mb_strlen($starts_at)"), modelPhp);
         Assert.assertTrue(modelPhp.contains("mb_strlen($this->container['title']) > 10"), modelPhp);
         Assert.assertTrue(modelPhp.contains("mb_strlen($title) > 10"), modelPhp);
+    }
+
+    @Test
+    public void testQueryParametersUsesConfiguration() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php-nextgen/petstore-with-fake-endpoints-models-for-testing.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        List<String> apiContent = Files.readAllLines(files.get("PetApi.php").toPath())
+                .stream()
+                .map(String::trim)
+                .collect(Collectors.toList());
+
+        // the boolean format of the configuration used by the API must be used for query parameters
+        Assert.assertListContains(apiContent,
+                a -> a.equals("$query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);"),
+                "API must pass its configuration to ObjectSerializer::buildQuery");
+        Assert.assertListContains(apiContent,
+                a -> a.equals("$this->config"),
+                "API must pass its configuration to ObjectSerializer::toQueryValue");
+
+        List<String> objectSerializerContent = Files.readAllLines(files.get("ObjectSerializer.php").toPath())
+                .stream()
+                .map(String::trim)
+                .collect(Collectors.toList());
+
+        Assert.assertListNotContains(objectSerializerContent,
+                a -> a.contains("Configuration::getDefaultConfiguration()->getBooleanFormatForQueryString()"),
+                "ObjectSerializer must only fall back to the default configuration if no configuration is given");
+    }
+
+    @Test
+    public void testQueryParametersAreAppendedToQueryStringInPath() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/query-string-in-path.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
+
+        // "/index.php?action=listResources" already has a query string, so further parameters must be appended with "&"
+        Map<String, String> resourcePathByRequestMethod = Map.of(
+                "listResourcesRequest", "/index.php?action=listResources",
+                "getResourcesRequest", "/resources");
+        for (Map.Entry<String, String> entry : resourcePathByRequestMethod.entrySet()) {
+            String requestMethod = entry.getKey();
+            String resourcePath = entry.getValue();
+            List<String> requestLines = extractMethodLines(apiContent, requestMethod);
+
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$resourcePath = '" + resourcePath + "';"),
+                    requestMethod + " must keep the resource path " + resourcePath);
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$querySeparator = str_contains($resourcePath, '?') ? '&' : '?';"),
+                    requestMethod + " must append query parameters with \"&\" if the path already contains a query string");
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
+                    requestMethod + " must use the query separator to build the URI");
+        }
     }
 }
