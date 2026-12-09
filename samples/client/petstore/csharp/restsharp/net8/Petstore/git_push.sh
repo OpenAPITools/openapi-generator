@@ -41,14 +41,25 @@ git commit -m "${release_note}"
 if [ -z "$(git remote)" ]; then # git remote not defined
     if [ -z "${GIT_TOKEN:-}" ]; then
         echo "[INFO] \${GIT_TOKEN} (environment variable) is not set. Using the git credential in your environment."
-        git remote add origin "https://${git_host}/${git_user_id}/${git_repo_id}.git"
-    else
-        git remote add origin "https://${git_user_id}:${GIT_TOKEN}@${git_host}/${git_user_id}/${git_repo_id}.git"
     fi
+    git remote add origin "https://${git_host}/${git_user_id}/${git_repo_id}.git"
 fi
 
-git pull origin master
+# Keep credentials scoped to this HTTPS host and this command, without storing them in the remote URL.
+git_with_credentials() {
+    if [ -n "${GIT_TOKEN:-}" ]; then
+        # Expand the token only inside Git's helper, never in command arguments.
+        # shellcheck disable=SC2016
+        git -c credential.helper= \
+            -c "credential.https://${git_host}.username=${git_user_id}" \
+            -c "credential.https://${git_host}.helper="'!f() { if [ "$1" = get ]; then printf "password=%s\n" "$GIT_TOKEN"; fi; }; f' "$@"
+    else
+        git "$@"
+    fi
+}
 
-# Pushes (Forces) the changes in the local repository up to the remote repository
+git_with_credentials pull origin master
+
+# Pushes the changes in the local repository up to the remote repository
 echo "Git pushing to https://${git_host}/${git_user_id}/${git_repo_id}.git"
-git push origin master 2>&1 | grep -v 'To https'
+git_with_credentials push origin master
