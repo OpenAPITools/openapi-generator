@@ -100,17 +100,19 @@ public class Pig extends AbstractOpenApiSchema {
             Pig newPig = new Pig();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("className");
-            switch (discriminatorValue) {
-                case "BasquePig":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(BasquePig.class);
-                    newPig.setActualInstance(deserialized);
-                    return newPig;
-                case "DanishPig":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(DanishPig.class);
-                    newPig.setActualInstance(deserialized);
-                    return newPig;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Pig. Possible values: BasquePig DanishPig", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "BasquePig":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(BasquePig.class);
+                        newPig.setActualInstance(deserialized);
+                        return newPig;
+                    case "DanishPig":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(DanishPig.class);
+                        newPig.setActualInstance(deserialized);
+                        return newPig;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Pig. Possible values: BasquePig DanishPig", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -153,7 +155,7 @@ public class Pig extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Pig: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Pig: %d classes match result, expected 1", match));
         }
 
         /**

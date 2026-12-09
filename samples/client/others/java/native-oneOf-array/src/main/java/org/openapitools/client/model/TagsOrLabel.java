@@ -104,7 +104,7 @@ public class TagsOrLabel extends AbstractOpenApiSchema {
                 log.log(Level.FINER, "Input data does not match 'TagsOrLabel'", e);
             }
 
-            throw new IOException("Failed deserialization for TagsOrLabel: no match found");
+            throw JsonMappingException.from(jp, "Failed deserialization for TagsOrLabel: no match found");
         }
 
         /**

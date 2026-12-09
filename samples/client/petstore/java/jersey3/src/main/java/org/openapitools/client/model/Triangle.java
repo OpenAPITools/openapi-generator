@@ -103,21 +103,23 @@ public class Triangle extends AbstractOpenApiSchema {
             Triangle newTriangle = new Triangle();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("triangleType");
-            switch (discriminatorValue) {
-                case "EquilateralTriangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(EquilateralTriangle.class);
-                    newTriangle.setActualInstance(deserialized);
-                    return newTriangle;
-                case "IsoscelesTriangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(IsoscelesTriangle.class);
-                    newTriangle.setActualInstance(deserialized);
-                    return newTriangle;
-                case "ScaleneTriangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(ScaleneTriangle.class);
-                    newTriangle.setActualInstance(deserialized);
-                    return newTriangle;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Triangle. Possible values: EquilateralTriangle IsoscelesTriangle ScaleneTriangle", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "EquilateralTriangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(EquilateralTriangle.class);
+                        newTriangle.setActualInstance(deserialized);
+                        return newTriangle;
+                    case "IsoscelesTriangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(IsoscelesTriangle.class);
+                        newTriangle.setActualInstance(deserialized);
+                        return newTriangle;
+                    case "ScaleneTriangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(ScaleneTriangle.class);
+                        newTriangle.setActualInstance(deserialized);
+                        return newTriangle;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Triangle. Possible values: EquilateralTriangle IsoscelesTriangle ScaleneTriangle", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -176,7 +178,7 @@ public class Triangle extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Triangle: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Triangle: %d classes match result, expected 1", match));
         }
 
         /**
