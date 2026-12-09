@@ -376,8 +376,7 @@ public class BodyApi {
     localVarRequestBuilder.header("Accept", "text/plain");
 
     try {
-      byte[] localVarPostBody = memberVarObjectMapper.writeValueAsBytes(body);
-      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofFile(body.toPath()));
     } catch (IOException e) {
       throw new ApiException(e);
     }

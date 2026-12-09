@@ -117,6 +117,35 @@ public class JavaClientCodegenTest {
         }
     }
 
+    @DataProvider
+    public Object[][] nativeContentOptions() {
+        return new Object[][]{{false, false}, {false, true}, {true, false}, {true, true}};
+    }
+
+    @Test(dataProvider = "nativeContentOptions")
+    public void testNativeContentHeadersAndBinaryBody(boolean jackson3, boolean gzip) {
+        Path output = newTempFolder();
+        List<File> files = new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .addAdditionalProperty("useJackson3", jackson3)
+                .addAdditionalProperty("useGzipFeature", gzip)
+                .setInputSpec("src/test/resources/3_1/java/native/content-headers-binary.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path api = output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java");
+        assertThat(api).content()
+                .contains("JsonWriteFeature.ESCAPE_NON_ASCII", "writeValueAsString(xJsonArg)",
+                        "writeValueAsString(xVendorJson)", "writeValueAsString(xJsonArray)",
+                        "header(\"X-Plain\", xPlain.toString())")
+                .doesNotContain("writeValueAsBytes(body)", "xJsonArg.toString()");
+        if (gzip) {
+            assertThat(api).content().contains("java.nio.file.Files.newInputStream(body.toPath())",
+                    "ApiClient.gzipRequestBody(localVarRequestBodySupplier)");
+        } else {
+            assertThat(api).content().contains("HttpRequest.BodyPublishers.ofFile(body.toPath())");
+        }
+    }
+
     @Test
     public void testFeignJacksonBinaryBody() {
         final Path output = newTempFolder();
