@@ -88,6 +88,23 @@ import static org.testng.Assert.*;
 
 public class JavaClientCodegenTest {
 
+    @Test
+    public void testNativeDocumentationUsesConfiguredModelPackage() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).setModelPackage("review.dto").setInvokerPackage("org.openapitools.client")
+                .setInputSpec("src/test/resources/3_1/java/native/content-headers-binary.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import review.dto.*;", "import java.util.*;", "import java.io.File;")
+                    .doesNotContain("org.openapitools.client.models.*");
+        }
+        assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java")).content()
+                .contains("connection timeout as a Duration", "Connection timeout as a Duration")
+                .doesNotContain("connect timeout (in milliseconds)", "connection timeout in milliseconds");
+    }
+
     private static final String JAVA_GENERATOR = "java";
 
     @Test

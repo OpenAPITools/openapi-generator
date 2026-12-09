@@ -30,7 +30,9 @@ All URIs are relative to *http://localhost*
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -90,7 +92,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -152,7 +156,9 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -212,7 +218,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -274,7 +282,9 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -334,7 +344,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -396,7 +408,9 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -456,7 +470,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -518,7 +534,9 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -582,7 +600,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {

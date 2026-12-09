@@ -30,7 +30,9 @@ For valid response try integer IDs with value &lt; 1000. Anything above 1000 or 
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -96,7 +98,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -165,7 +169,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -234,7 +240,9 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -304,7 +312,9 @@ For valid response try integer IDs with value &lt;&#x3D; 5 or &gt; 10. Other val
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -372,7 +382,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -442,7 +454,9 @@ Place an order for a pet
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -509,7 +523,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.*;
+import java.io.File;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
