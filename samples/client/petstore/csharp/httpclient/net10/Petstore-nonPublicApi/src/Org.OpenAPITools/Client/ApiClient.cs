@@ -203,11 +203,12 @@ namespace Org.OpenAPITools.Client
         private readonly HttpClient _httpClient;
         private readonly bool _disposeClient;
 #if !NET47
-        // The callback most recently requested through Configuration.RemoteCertificateValidationCallback.
-        // The delegate installed on the HttpClientHandler reads this field, so it is refreshed on every request.
-        private volatile System.Net.Security.RemoteCertificateValidationCallback _remoteCertificateValidationCallback;
-        // 0 = not installed yet, 1 = installed (guarded with Interlocked for thread safety).
-        private int _remoteCertificateValidationInstalled;
+        private static readonly HttpRequestOptionsKey<System.Net.Security.RemoteCertificateValidationCallback> _httpOptionsRemoteCertificateValidationKey = new("RemoteCertificateValidationCallback");
+        // Serializes the one-time installation of the validation delegate on an HttpClientHandler. It is static so that
+        // several ApiClient instances sharing one HttpClientHandler cannot install it concurrently.
+        private static readonly object _remoteCertificateValidationInstallLock = new object();
+        // Set once the validation delegate is known to be present on this client's HttpClientHandler.
+        private volatile bool _remoteCertificateValidationInstalled;
 #endif
 
         /// <summary>
@@ -486,6 +487,36 @@ namespace Org.OpenAPITools.Client
             return ExecAsync<T>(req, configuration).GetAwaiter().GetResult();
         }
 
+#if !NET47
+        /// <summary>
+        /// Certificate validation delegate installed on the <see cref="HttpClientHandler"/>.
+        /// It is stateless: the callback to apply is read from the <see cref="HttpRequestMessage"/> that is being sent
+        /// (set from <c>Configuration.RemoteCertificateValidationCallback</c>), so concurrent requests and several clients
+        /// sharing one handler never see each other's callback. Requests without a callback use the default validation.
+        /// </summary>
+        /// <remarks>
+        /// .NET validates the server certificate once per connection, using the request that opened it. Requests that reuse
+        /// a pooled connection are not validated again. Do not share one HttpClientHandler between clients that need
+        /// different certificate validation policies.
+        /// </remarks>
+        private static bool ValidateServerCertificate(HttpRequestMessage request,
+            System.Security.Cryptography.X509Certificates.X509Certificate2 certificate,
+            System.Security.Cryptography.X509Certificates.X509Chain chain,
+            System.Net.Security.SslPolicyErrors sslPolicyErrors)
+        {
+            System.Net.Security.RemoteCertificateValidationCallback callback = null;
+            if (request != null)
+            {
+                request.Options.TryGetValue(_httpOptionsRemoteCertificateValidationKey, out callback);
+            }
+
+            // No callback for this request: use the default validation.
+            return callback != null
+                ? callback(request, certificate, chain, sslPolicyErrors)
+                : sslPolicyErrors == System.Net.Security.SslPolicyErrors.None;
+        }
+#endif
+
         private async Task<ApiResponse<T>> ExecAsync<T>(HttpRequestMessage req,
             IReadableConfiguration configuration,
             System.Threading.CancellationToken cancellationToken = default)
@@ -523,47 +554,34 @@ namespace Org.OpenAPITools.Client
                     // HttpClientHandler.ServerCertificateCustomValidationCallback is only available from .NET Framework 4.7.1.
                     throw new NotSupportedException("Configuration `RemoteCertificateValidationCallback` is not supported when targeting .NET Framework 4.7, because HttpClientHandler.ServerCertificateCustomValidationCallback requires .NET Framework 4.7.1 or later.");
 #else
-                    // Refresh the callback on every request; the delegate installed below reads this field,
-                    // so a later request (or a replaced Configuration) is not stuck with the first callback.
-                    // The HttpClientHandler is shared by all requests of this client, so the callback applies
-                    // client-wide and the most recent request's configuration wins.
-                    _remoteCertificateValidationCallback = configuration.RemoteCertificateValidationCallback;
-                    // Install the handler delegate only once. HttpClientHandler properties are frozen after the
-                    // first request, so the callback must be configured before this client sends its first request
-                    // (same limitation as `Proxy` and `ClientCertificates`).
-                    if (Interlocked.CompareExchange(ref _remoteCertificateValidationInstalled, 1, 0) == 0
-                        && _httpClientHandler.ServerCertificateCustomValidationCallback == null)
+                    // Attach the callback to this request. The delegate installed on the handler reads it from the
+                    // request it is validating, so there is no shared mutable state between concurrent requests
+                    // or between clients that share an HttpClientHandler.
+                    req.Options.Set(_httpOptionsRemoteCertificateValidationKey, configuration.RemoteCertificateValidationCallback);
+                    // Install the (stateless) handler delegate once. HttpClientHandler properties are frozen after the
+                    // first request, so this must happen before the handler sends its first request (same limitation
+                    // as `Proxy` and `ClientCertificates`). The lock makes every request wait until the delegate is in
+                    // place, and a callback the consumer already set on their own handler is never overwritten.
+                    if (!_remoteCertificateValidationInstalled)
                     {
-                        try
+                        lock (_remoteCertificateValidationInstallLock)
                         {
-                            _httpClientHandler.ServerCertificateCustomValidationCallback =
-                                (request, certificate, chain, sslPolicyErrors) =>
+                            if (_httpClientHandler.ServerCertificateCustomValidationCallback == null)
+                            {
+                                try
                                 {
-                                    var callback = _remoteCertificateValidationCallback;
-                                    // Fall back to the default policy if the callback was cleared after installation.
-                                    return callback != null
-                                        ? callback(request, certificate, chain, sslPolicyErrors)
-                                        : sslPolicyErrors == System.Net.Security.SslPolicyErrors.None;
-                                };
-                        }
-                        catch (InvalidOperationException ex)
-                        {
-                            // Allow the failure to be reported again instead of silently skipping validation later.
-                            Interlocked.Exchange(ref _remoteCertificateValidationInstalled, 0);
-                            throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` must be set before the first request is sent: the HttpClientHandler has already started sending requests and its properties can no longer be changed.", ex);
+                                    _httpClientHandler.ServerCertificateCustomValidationCallback = ValidateServerCertificate;
+                                }
+                                catch (InvalidOperationException ex)
+                                {
+                                    throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` must be set before the first request is sent: the HttpClientHandler has already started sending requests and its properties can no longer be changed.", ex);
+                                }
+                            }
+                            _remoteCertificateValidationInstalled = true;
                         }
                     }
 #endif
                 }
-#if !NET47
-                else
-                {
-                    // No callback configured for this request: clear any callback stored by an earlier request,
-                    // so an already installed delegate falls back to the default validation instead of reusing it.
-                    // This is a no-op for clients that never set Configuration.RemoteCertificateValidationCallback.
-                    _remoteCertificateValidationCallback = null;
-                }
-#endif
 
 
                 if (req.Options.TryGetValue(_httpOptionsCookieContainerKey, out var cookieContainer))
