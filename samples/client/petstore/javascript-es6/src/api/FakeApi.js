@@ -43,6 +43,42 @@ export default class FakeApi {
 
 
     /**
+     * Callback function to receive the result of the downloadBinary operation.
+     * @callback module:api/FakeApi~downloadBinaryCallback
+     * @param {String} error Error message, if any.
+     * @param {File} data The data returned by the service call.
+     * @param {String} response The complete HTTP response.
+     */
+
+    /**
+     * Download binary data
+     * @param {module:api/FakeApi~downloadBinaryCallback} callback The callback function, accepting three arguments: error, data, response
+     * data is of type: {@link File}
+     */
+    downloadBinary(callback) {
+      let postBody = null;
+
+      let pathParams = {
+      };
+      let queryParams = {
+      };
+      let headerParams = {
+      };
+      let formParams = {
+      };
+
+      let authNames = [];
+      let contentTypes = [];
+      let accepts = ['application/octet-stream'];
+      let returnType = 'Blob';
+      return this.apiClient.callApi(
+        '/fake/binary', 'GET',
+        pathParams, queryParams, headerParams, formParams, postBody,
+        authNames, contentTypes, accepts, returnType, null, callback
+      );
+    }
+
+    /**
      * Callback function to receive the result of the fakeHealthGet operation.
      * @callback module:api/FakeApi~fakeHealthGetCallback
      * @param {String} error Error message, if any.

@@ -1031,7 +1031,8 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
                 // Format the return type correctly
                 if (operation.returnType != null) {
-                    operation.vendorExtensions.put("x-return-type", normalizeType(operation.returnType));
+                    // Use the existing binary response mode without requiring a global File constructor.
+                    operation.vendorExtensions.put("x-return-type", operation.isResponseFile ? "'Blob'" : normalizeType(operation.returnType));
                 }
             }
         }
