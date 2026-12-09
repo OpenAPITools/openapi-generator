@@ -104,6 +104,7 @@ public class PythonClientCodegenTest {
         String python = System.getProperty("pythonExecutable");
         if (python != null) {
             Path log = Files.createTempFile("python-lazy-runtime-", ".log");
+            log.toFile().deleteOnExit();
             Process process = new ProcessBuilder(python, "src/test/resources/3_1/python/lazy_imports_runtime.py",
                     output.toString(), library)
                     .redirectErrorStream(true).redirectOutput(log.toFile()).start();
