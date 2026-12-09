@@ -375,11 +375,14 @@ public class BodyApi {
     localVarRequestBuilder.header("Content-Type", "application/octet-stream");
     localVarRequestBuilder.header("Accept", "text/plain");
 
+    if (body == null) {
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.noBody());
+    } else {
     try {
-      byte[] localVarPostBody = memberVarObjectMapper.writeValueAsBytes(body);
-      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofFile(body.toPath()));
     } catch (IOException e) {
       throw new ApiException(e);
+    }
     }
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
