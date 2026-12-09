@@ -70,6 +70,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     private static final int GSON_ADAPTERS_PER_BATCH = 200;
     // Container variants may capture both a type token and an adapter.
     private static final int GSON_ONEOF_FIELD_THRESHOLD = 100;
+    private static final int JACKSON_ONEOF_VARIANTS_PER_METHOD = 100;
 
     private final Logger LOGGER = LoggerFactory.getLogger(JavaClientCodegen.class);
 
@@ -1506,6 +1507,27 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         objs = super.postProcessAllModels(objs);
         if ((isLibrary(FEIGN) || isLibrary(RESTTEMPLATE)) && jackson && !useOneOfInterfaces) {
             configureJacksonTaggedOneOf(objs);
+        }
+        if ((isLibrary(NATIVE) || isLibrary(OKHTTP)) && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
+            for (CodegenModel model : getAllModels(objs).values()) {
+                if (model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
+                    continue;
+                }
+                List<CodegenProperty> variants = model.getComposedSchemas().getOneOf();
+                if (variants.size() <= JACKSON_ONEOF_VARIANTS_PER_METHOD) {
+                    continue;
+                }
+                // Bound generated decoder methods to stay below the JVM bytecode-size limit.
+                List<Map<String, Object>> batches = new ArrayList<>();
+                for (int i = 0; i < variants.size(); i += JACKSON_ONEOF_VARIANTS_PER_METHOD) {
+                    Map<String, Object> batch = new HashMap<>();
+                    batch.put("index", batches.size());
+                    batch.put("variants", new ArrayList<>(variants.subList(i,
+                            Math.min(i + JACKSON_ONEOF_VARIANTS_PER_METHOD, variants.size()))));
+                    batches.add(batch);
+                }
+                model.vendorExtensions.put("x-jackson-oneof-batches", batches);
+            }
         }
         if (isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP)) {
             // gson refuses a class whose hierarchy declares two fields bound to one JSON name, so
