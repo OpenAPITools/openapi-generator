@@ -51,6 +51,24 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 public class CSharpClientCodegenTest {
 
     @Test
+    public void testHttpClientByteArrayDefaults() throws IOException {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/csharp/byte-array-defaults.yaml");
+        File output = Files.createTempDirectory("csharp-byte-defaults").toFile();
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.setLibrary("httpclient");
+        codegen.setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+
+        Path model = output.toPath().resolve("src/Org.OpenAPITools/Model/ByteDefaults.cs");
+        assertFileContains(model,
+                "byte[] empty = default", "byte[] nonempty = default",
+                "this.Empty = empty ?? System.Convert.FromBase64String(\"\");",
+                "this.Nonempty = nonempty ?? System.Convert.FromBase64String(\"aGVsbG8=\");",
+                "string plain = @\"hello\"");
+        assertFileNotContains(model, "byte[] empty = \"\"", "byte[] nonempty = \"aGVsbG8=\"");
+    }
+
+    @Test
     public void testGenericHostUsesPropertySpecificDateFormatsSymmetrically() throws IOException {
         DateTimeSchema customDateTime = new DateTimeSchema();
         customDateTime.addExtension("x-csharp-datetime-format", "yyyyMMdd'T'HHmmssK");

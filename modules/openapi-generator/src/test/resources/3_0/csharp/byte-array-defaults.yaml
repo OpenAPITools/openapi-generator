@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Byte array defaults
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    ByteDefaults:
+      type: object
+      properties:
+        empty:
+          type: string
+          format: byte
+          default: ''
+        nonempty:
+          type: string
+          format: byte
+          default: aGVsbG8=
+        plain:
+          type: string
+          default: hello
