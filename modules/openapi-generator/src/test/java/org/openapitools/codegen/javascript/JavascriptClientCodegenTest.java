@@ -30,6 +30,17 @@ import java.util.Map;
 public class JavascriptClientCodegenTest {
 
     @Test
+    public void testBinaryResponsesUseBlobTransport() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/petstore-with-fake-endpoints-models-for-testing.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/api/FakeApi.js"), "let returnType = 'Blob';");
+        TestUtils.assertFileNotContains(output.resolve("src/api/FakeApi.js"), "let returnType = File;");
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         codegen.processOpts();
