@@ -7348,6 +7348,48 @@ public class JavaClientCodegenTest {
                 )
                 .fileContainsPattern("if \\(jsonElement\\.isJsonObject\\(\\)\\) \\{[\\s\\S]*?// validate the json string with Cat");
     }
+
+    @DataProvider(name = "jacksonComposedSchemaLibraries")
+    public static Object[][] jacksonComposedSchemaLibraries() {
+        return new Object[][]{{JERSEY2}, {JERSEY3}, {NATIVE}, {OKHTTP}};
+    }
+
+    @Test(dataProvider = "jacksonComposedSchemaLibraries",
+            description = "a oneOf or anyOf mismatch is reported as a JsonMappingException with Jackson 2")
+    public void testComposedSchemaMismatchThrowsJsonMappingException(String library) {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON);
+
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/oneof-anyof-jackson-mismatch.yaml", library, properties);
+
+        JavaFileAssert.assertThat(files.get("Pet.java"))
+                .fileContains("throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "
+                        + "\"Failed deserialization for Pet: %d classes match result, expected 1\", match));")
+                .fileDoesNotContain("throw new IOException(String.format(java.util.Locale.ROOT, "
+                        + "\"Failed deserialization for Pet");
+        JavaFileAssert.assertThat(files.get("Fruit.java"))
+                .fileContains("throw JsonMappingException.from(jp, ", "Failed deserialization for Fruit: no match found")
+                .fileDoesNotContain(
+                        "throw new IOException(\"Failed deserialization for Fruit",
+                        "throw new IOException(String.format(java.util.Locale.ROOT, \"Failed deserialization for Fruit"
+                );
+    }
+
+    @Test(dataProvider = "jacksonComposedSchemaLibraries",
+            description = "with the discriminator lookup, a payload without the discriminator falls back to the schema matching")
+    public void testOneOfDiscriminatorLookupToleratesAMissingDiscriminator(String library) {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON);
+        properties.put(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, true);
+
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/oneof-anyof-jackson-mismatch.yaml", library, properties);
+
+        JavaFileAssert.assertThat(files.get("Pet.java"))
+                .fileContainsPattern("if \\(discriminatorValue != null\\) \\{\\s+switch \\(discriminatorValue\\) \\{");
+    }
+
     @DataProvider(name = "taggedOneOfLibraries")
     public static Object[][] taggedOneOfLibraries() {
         return new Object[][]{{FEIGN}, {JavaClientCodegen.RESTTEMPLATE}};

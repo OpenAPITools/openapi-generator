@@ -123,7 +123,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             {{/anyOf}}
             {{/composedSchemas}}
 {{^useJackson3}}
-            throw new IOException("Failed deserialization for {{classname}}: no match found");
+            throw JsonMappingException.from(jp, "Failed deserialization for {{classname}}: no match found");
 {{/useJackson3}}
 {{#useJackson3}}
             throw DatabindException.from(jp, "Failed deserialization for {{classname}}: no match found");

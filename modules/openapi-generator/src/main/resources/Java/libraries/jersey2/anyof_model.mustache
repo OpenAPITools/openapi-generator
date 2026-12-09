@@ -95,7 +95,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
 
             {{/anyOf}}
             {{/composedSchemas}}
-            throw new IOException("Failed deserialization for {{classname}}: no match found");
+            throw JsonMappingException.from(jp, "Failed deserialization for {{classname}}: no match found");
         }
 
         /**
