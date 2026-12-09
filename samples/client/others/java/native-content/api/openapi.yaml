@@ -43,6 +43,21 @@ paths:
       x-content-type: application/octet-stream
       x-accepts:
       - application/json
+  /optional-upload:
+    post:
+      operationId: optionalUpload
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+      responses:
+        "204":
+          description: Uploaded
+      x-content-type: application/octet-stream
+      x-accepts:
+      - application/json
   /download:
     post:
       operationId: download

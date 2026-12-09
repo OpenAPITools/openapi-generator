@@ -112,6 +112,8 @@ Class | Method | HTTP request | Description
 *DefaultApi* | [**downloadWithHttpInfo**](docs/DefaultApi.md#downloadWithHttpInfo) | **POST** /download | 
 *DefaultApi* | [**jsonBody**](docs/DefaultApi.md#jsonBody) | **POST** /json | 
 *DefaultApi* | [**jsonBodyWithHttpInfo**](docs/DefaultApi.md#jsonBodyWithHttpInfo) | **POST** /json | 
+*DefaultApi* | [**optionalUpload**](docs/DefaultApi.md#optionalUpload) | **POST** /optional-upload | 
+*DefaultApi* | [**optionalUploadWithHttpInfo**](docs/DefaultApi.md#optionalUploadWithHttpInfo) | **POST** /optional-upload | 
 *DefaultApi* | [**textBody**](docs/DefaultApi.md#textBody) | **POST** /text | 
 *DefaultApi* | [**textBodyWithHttpInfo**](docs/DefaultApi.md#textBodyWithHttpInfo) | **POST** /text | 
 *DefaultApi* | [**upload**](docs/DefaultApi.md#upload) | **POST** /upload | 

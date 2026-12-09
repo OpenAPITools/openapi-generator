@@ -255,6 +255,7 @@ public class DefaultApi {
     if (xJsonArray != null) {
       try {
         localVarRequestBuilder.header("X-Json-Array", memberVarObjectMapper.writer()
+            .without(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT)
             .with(com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString(xJsonArray)
             .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
       } catch (IOException e) {
@@ -380,6 +381,7 @@ public class DefaultApi {
     if (xJsonArg != null) {
       try {
         localVarRequestBuilder.header("X-Json-Arg", memberVarObjectMapper.writer()
+            .without(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT)
             .with(com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString(xJsonArg)
             .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
       } catch (IOException e) {
@@ -497,6 +499,114 @@ public class DefaultApi {
       localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
     } catch (IOException e) {
       throw new ApiException(e);
+    }
+    if (memberVarReadTimeout != null) {
+      localVarRequestBuilder.timeout(memberVarReadTimeout);
+    }
+    // Add custom headers if provided
+    localVarRequestBuilder = HttpRequestBuilderExtensions.withAdditionalHeaders(localVarRequestBuilder, headers);
+    if (memberVarInterceptor != null) {
+      memberVarInterceptor.accept(localVarRequestBuilder);
+    }
+    return localVarRequestBuilder;
+  }
+
+  /**
+   * 
+   * 
+   * @param body  (optional)
+   * @throws ApiException if fails to make API call
+   */
+  public void optionalUpload(@javax.annotation.Nullable File body) throws ApiException {
+    optionalUpload(body, null);
+  }
+
+  /**
+   * 
+   * 
+   * @param body  (optional)
+   * @param headers Optional headers to include in the request
+   * @throws ApiException if fails to make API call
+   */
+  public void optionalUpload(@javax.annotation.Nullable File body, Map<String, String> headers) throws ApiException {
+    optionalUploadWithHttpInfo(body, headers);
+  }
+
+  /**
+   * 
+   * 
+   * @param body  (optional)
+   * @return ApiResponse&lt;Void&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<Void> optionalUploadWithHttpInfo(@javax.annotation.Nullable File body) throws ApiException {
+    return optionalUploadWithHttpInfo(body, null);
+  }
+
+  /**
+   * 
+   * 
+   * @param body  (optional)
+   * @param headers Optional headers to include in the request
+   * @return ApiResponse&lt;Void&gt;
+   * @throws ApiException if fails to make API call
+   */
+  public ApiResponse<Void> optionalUploadWithHttpInfo(@javax.annotation.Nullable File body, Map<String, String> headers) throws ApiException {
+    HttpRequest.Builder localVarRequestBuilder = optionalUploadRequestBuilder(body, headers);
+    try {
+      HttpResponse<InputStream> localVarResponse = memberVarHttpClient.send(
+          localVarRequestBuilder.build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      if (memberVarResponseInterceptor != null) {
+        memberVarResponseInterceptor.accept(localVarResponse);
+      }
+      InputStream localVarResponseBody = null;
+      try {
+        if (localVarResponse.statusCode()/ 100 != 2) {
+          throw getApiException("optionalUpload", localVarResponse);
+        }
+        localVarResponseBody = ApiClient.getResponseBody(localVarResponse);
+        if (localVarResponseBody != null) {
+          localVarResponseBody.readAllBytes();
+        }
+        return new ApiResponse<>(
+            localVarResponse.statusCode(),
+            localVarResponse.headers().map(),
+            null
+        );
+      } finally {
+        if (localVarResponseBody != null) {
+          localVarResponseBody.close();
+        }
+      }
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ApiException(e);
+    }
+  }
+
+  private HttpRequest.Builder optionalUploadRequestBuilder(@javax.annotation.Nullable File body, Map<String, String> headers) throws ApiException {
+
+    HttpRequest.Builder localVarRequestBuilder = HttpRequest.newBuilder();
+
+    String localVarPath = "/optional-upload";
+
+    localVarRequestBuilder.uri(URI.create(memberVarBaseUri + localVarPath));
+
+    localVarRequestBuilder.header("Content-Type", "application/octet-stream");
+    localVarRequestBuilder.header("Accept", "application/json");
+
+    if (body == null) {
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.noBody());
+    } else {
+    try {
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofFile(body.toPath()));
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
     }
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
@@ -721,6 +831,7 @@ public class DefaultApi {
     if (xJsonArg != null) {
       try {
         localVarRequestBuilder.header("X-Json-Arg", memberVarObjectMapper.writer()
+            .without(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT)
             .with(com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString(xJsonArg)
             .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
       } catch (IOException e) {
@@ -730,6 +841,7 @@ public class DefaultApi {
     if (xVendorJson != null) {
       try {
         localVarRequestBuilder.header("X-Vendor-Json", memberVarObjectMapper.writer()
+            .without(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT)
             .with(com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString(xVendorJson)
             .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
       } catch (IOException e) {

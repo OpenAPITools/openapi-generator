@@ -715,6 +715,7 @@ public class {{classname}} {
       {{#headerIsJsonMimeType}}
       try {
         localVarRequestBuilder.header("{{baseName}}", memberVarObjectMapper.writer()
+            .without({{jacksonPackage}}.databind.SerializationFeature.INDENT_OUTPUT)
             .with({{jacksonPackage}}.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString({{paramName}})
             .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
       } catch ({{^useJackson3}}IOException{{/useJackson3}}{{#useJackson3}}JacksonException{{/useJackson3}} e) {
@@ -736,6 +737,11 @@ public class {{classname}} {
 
     {{#bodyParam}}
     {{#isFile}}
+    {{^required}}
+    if ({{paramName}} == null) {
+      localVarRequestBuilder.method("{{httpMethod}}", HttpRequest.BodyPublishers.noBody());
+    } else {
+    {{/required}}
     {{#useGzipFeature}}
     Supplier<InputStream> localVarRequestBodySupplier = () -> {
       try {
@@ -754,6 +760,9 @@ public class {{classname}} {
       throw new ApiException(e);
     }
     {{/useGzipFeature}}
+    {{^required}}
+    }
+    {{/required}}
     {{/isFile}}
     {{^isFile}}
     {{#isString}}

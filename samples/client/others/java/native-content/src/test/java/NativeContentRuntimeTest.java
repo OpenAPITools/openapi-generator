@@ -2,6 +2,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
@@ -139,6 +140,31 @@ class NativeContentRuntimeTest {
         api.upload("plain", file.toFile(), new HeaderArg().path("/x"), null);
         assertEquals("\"\\u00E9\"", receivedHeaders.get().getFirst("X-Json-Arg"));
         assertEquals("\"é\"", mapper.writeValueAsString(new HeaderArg().path("/x")));
+    }
+
+    @Test
+    void keepsHeadersCompactWithoutChangingBodyFormatting() throws Exception {
+        ObjectMapper mapper = client.getObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+        client.setObjectMapper(mapper);
+        api = new DefaultApi(client);
+        HeaderArg arg = new HeaderArg().path("/x");
+        api.upload("plain", file.toFile(), arg, arg);
+        assertEquals("{\"path\":\"/x\"}", receivedHeaders.get().getFirst("X-Json-Arg"));
+        assertEquals("{\"path\":\"/x\"}", receivedHeaders.get().getFirst("X-Vendor-Json"));
+        api.jsonBody(arg);
+        String json = new String(body(), StandardCharsets.UTF_8);
+        assertTrue(json.contains("\n"), json);
+        assertEquals("/x", mapper.readTree(json).get("path").asText());
+        assertTrue(mapper.isEnabled(SerializationFeature.INDENT_OUTPUT));
+    }
+
+    @Test
+    void handlesOptionalFileBodies() throws Exception {
+        api.optionalUpload(null);
+        assertArrayEquals(new byte[0], body());
+        assertNull(receivedHeaders.get().getFirst("Content-Encoding"));
+        api.optionalUpload(file.toFile());
+        assertArrayEquals(BYTES, body());
     }
 
     @Test

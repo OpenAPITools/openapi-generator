@@ -10,6 +10,8 @@ All URIs are relative to *http://localhost*
 | [**downloadWithHttpInfo**](DefaultApi.md#downloadWithHttpInfo) | **POST** /download |  |
 | [**jsonBody**](DefaultApi.md#jsonBody) | **POST** /json |  |
 | [**jsonBodyWithHttpInfo**](DefaultApi.md#jsonBodyWithHttpInfo) | **POST** /json |  |
+| [**optionalUpload**](DefaultApi.md#optionalUpload) | **POST** /optional-upload |  |
+| [**optionalUploadWithHttpInfo**](DefaultApi.md#optionalUploadWithHttpInfo) | **POST** /optional-upload |  |
 | [**textBody**](DefaultApi.md#textBody) | **POST** /text |  |
 | [**textBodyWithHttpInfo**](DefaultApi.md#textBodyWithHttpInfo) | **POST** /text |  |
 | [**upload**](DefaultApi.md#upload) | **POST** /upload |  |
@@ -401,6 +403,134 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **204** | Accepted |  -  |
+
+
+## optionalUpload
+
+> void optionalUpload(body)
+
+
+
+### Example
+
+```java
+// Import classes:
+import org.openapitools.client.ApiClient;
+import org.openapitools.client.ApiException;
+import org.openapitools.client.Configuration;
+import org.openapitools.client.models.*;
+import org.openapitools.client.api.DefaultApi;
+
+public class Example {
+    public static void main(String[] args) {
+        ApiClient defaultClient = Configuration.getDefaultApiClient();
+        defaultClient.setBasePath("http://localhost");
+
+        DefaultApi apiInstance = new DefaultApi(defaultClient);
+        File body = new File("/path/to/file"); // File | 
+        try {
+            apiInstance.optionalUpload(body);
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#optionalUpload");
+            System.err.println("Status code: " + e.getCode());
+            System.err.println("Reason: " + e.getResponseBody());
+            System.err.println("Response headers: " + e.getResponseHeaders());
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **body** | **File**|  | [optional] |
+
+### Return type
+
+
+null (empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: application/octet-stream
+- **Accept**: Not defined
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **204** | Uploaded |  -  |
+
+## optionalUploadWithHttpInfo
+
+> ApiResponse<Void> optionalUploadWithHttpInfo(body)
+
+
+
+### Example
+
+```java
+// Import classes:
+import org.openapitools.client.ApiClient;
+import org.openapitools.client.ApiException;
+import org.openapitools.client.ApiResponse;
+import org.openapitools.client.Configuration;
+import org.openapitools.client.models.*;
+import org.openapitools.client.api.DefaultApi;
+
+public class Example {
+    public static void main(String[] args) {
+        ApiClient defaultClient = Configuration.getDefaultApiClient();
+        defaultClient.setBasePath("http://localhost");
+
+        DefaultApi apiInstance = new DefaultApi(defaultClient);
+        File body = new File("/path/to/file"); // File | 
+        try {
+            ApiResponse<Void> response = apiInstance.optionalUploadWithHttpInfo(body);
+            System.out.println("Status code: " + response.getStatusCode());
+            System.out.println("Response headers: " + response.getHeaders());
+        } catch (ApiException e) {
+            System.err.println("Exception when calling DefaultApi#optionalUpload");
+            System.err.println("Status code: " + e.getCode());
+            System.err.println("Response headers: " + e.getResponseHeaders());
+            System.err.println("Reason: " + e.getResponseBody());
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **body** | **File**|  | [optional] |
+
+### Return type
+
+
+ApiResponse<Void>
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: application/octet-stream
+- **Accept**: Not defined
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **204** | Uploaded |  -  |
 
 
 ## textBody

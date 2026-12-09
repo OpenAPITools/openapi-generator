@@ -34,6 +34,18 @@ paths:
       responses:
         '204':
           description: Uploaded
+  /optional-upload:
+    post:
+      operationId: optionalUpload
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: Uploaded
   /download:
     post:
       operationId: download
