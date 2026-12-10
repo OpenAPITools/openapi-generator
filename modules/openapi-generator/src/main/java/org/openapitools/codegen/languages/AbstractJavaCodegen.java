@@ -333,7 +333,6 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         typeMapping.put("AnyType", "Object");
         typeMapping.put("BigInteger", "BigInteger");
         typeMapping.put("null", "Object");
-        typeMapping.put("enum", "Enum");
 
         importMapping.put("BigDecimal", "java.math.BigDecimal");
         importMapping.put("BigInteger", "java.math.BigInteger");
@@ -3997,5 +3996,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         public void keepAnnotation(String keep) {
             this.keep = keep;
         }
+    }
+
+    @Override
+    protected String getCommonEnumType() {
+        if (typeMapping.containsKey("enum")) {
+            return typeMapping.get("enum");
+        }
+        return "Enum";
     }
 }
