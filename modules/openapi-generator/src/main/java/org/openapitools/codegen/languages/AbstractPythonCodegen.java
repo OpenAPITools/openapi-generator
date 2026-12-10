@@ -67,7 +67,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try",
             "while", "with", "yield");
     private static final Pattern PERL_DELIMITER_PATTERN =
-            Pattern.compile("(?s)^/(?:\\\\.|[^/\\\\])+/[gimsuxl]*$");
+            Pattern.compile("(?s)^/(?:\\\\.|[^/\\\\])++/[gimsuxl]*$");
 
     protected String packageName = "openapi_client";
     @Setter protected String packageVersion = "1.0.0";
@@ -510,17 +510,22 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             }
             if (StringUtils.isNotBlank(schema.getPattern())) {
                 String pattern = schema.getPattern();
-                RgxGen rgxGen = new RgxGen(patternCorrection(pattern));
-                // this seed makes it so if we have [a-z] we pick a
-                Random random = new Random(18);
-                String sample = rgxGen.generate(random);
-                // omit leading / and trailing /, omit trailing /i
-                Pattern valueExtractor = Pattern.compile("^/\\^?(.+?)\\$?/.?$");
-                Matcher m = valueExtractor.matcher(sample);
-                if (m.find()) {
-                    example = m.group(m.groupCount());
-                } else {
-                    example = sample;
+                try {
+                    RgxGen rgxGen = new RgxGen(patternCorrection(pattern));
+                    // this seed makes it so if we have [a-z] we pick a
+                    Random random = new Random(18);
+                    String sample = rgxGen.generate(random);
+                    // omit leading / and trailing /, omit trailing /i
+                    Pattern valueExtractor = Pattern.compile("^/\\^?(.+?)\\$?/.?$");
+                    Matcher m = valueExtractor.matcher(sample);
+                    if (m.find()) {
+                        example = m.group(m.groupCount());
+                    } else {
+                        example = sample;
+                    }
+                } catch (RuntimeException | StackOverflowError e) {
+                    LOGGER.warn("Failed to generate example from regex pattern: {}; using empty string instead",
+                            e.toString());
                 }
             }
             if (example == null) {
