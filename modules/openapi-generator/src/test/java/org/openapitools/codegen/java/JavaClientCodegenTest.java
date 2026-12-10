@@ -88,6 +88,42 @@ import static org.testng.Assert.*;
 
 public class JavaClientCodegenTest {
 
+    @Test
+    public void testNativeDocumentationModelNameCollisionsAndAsyncImports() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).addAdditionalProperty("asyncNative", true)
+                .setInputSpec("src/test/resources/3_1/java/native/documentation-currency.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import org.openapitools.client.model.Currency;",
+                            "import java.util.concurrent.ExecutionException;", "main(String[] args)",
+                            "catch (InterruptedException e)", "Thread.currentThread().interrupt();",
+                            "catch (ExecutionException e)", "if (cause instanceof ApiException)")
+                    .doesNotContain("import org.openapitools.client.model.*;", "throws Exception",
+                            "(ApiException)e.getCause()");
+        }
+        assertThat(output.resolve("docs/DefaultApi.md")).content().contains("result.get();");
+    }
+
+    @Test
+    public void testNativeDocumentationUsesConfiguredModelPackage() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).setModelPackage("review.dto").setInvokerPackage("org.openapitools.client")
+                .setInputSpec("src/test/resources/3_1/java/native/content-headers-binary.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import review.dto.HeaderArg;", "import java.util.*;", "import java.io.File;")
+                    .doesNotContain("org.openapitools.client.models.*", "import review.dto.*;");
+        }
+        assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java")).content()
+                .contains("connection timeout as a Duration", "Connection timeout as a Duration")
+                .doesNotContain("connect timeout (in milliseconds)", "connection timeout in milliseconds");
+    }
+
     private static final String JAVA_GENERATOR = "java";
 
     @Test

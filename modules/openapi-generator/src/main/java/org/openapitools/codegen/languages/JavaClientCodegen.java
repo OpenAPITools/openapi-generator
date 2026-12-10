@@ -1249,6 +1249,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         }
 
+        if (isLibrary(NATIVE)) {
+            // Preserve resolved imports inside operation-level documentation sections.
+            objs.put("nativeDocImports", objs.getImports());
+        }
         return objs;
     }
 
