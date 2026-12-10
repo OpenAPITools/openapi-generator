@@ -5875,19 +5875,28 @@ public class SpringCodegenTest {
                 "@Valid @RequestParam(value = \"additionalMetadata\", required = false) String additionalMetadata");
     }
 
-    @Test
-    public void testUrlEncodedFormArraysUseRequestParam() throws IOException {
-        final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_14866.yaml", SPRING_BOOT,
-                Map.of(INTERFACE_ONLY, "true"));
+    @DataProvider
+    public Object[][] urlEncodedFormArrayAnnotations() {
+        return new Object[][]{
+                {SPRING_BOOT, true, "RequestParam"},
+                {SPRING_CLOUD_LIBRARY, true, "RequestPart"},
+                {SPRING_CLOUD_LIBRARY, false, "RequestPart"},
+        };
+    }
+
+    @Test(dataProvider = "urlEncodedFormArrayAnnotations")
+    public void testUrlEncodedFormArrayAnnotations(String library, boolean interfaceOnly, String annotation) throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_14866.yaml", library,
+                Map.of(INTERFACE_ONLY, interfaceOnly));
         JavaFileAssert.assertThat(files.get("IssueApi.java"))
                 .assertMethod("reproduceIssue", "List<String>", "List<String>")
                 .assertParameter("listOfStrings").hasType("List<String>")
                 .assertParameterAnnotations()
-                .containsWithNameAndAttributes("RequestParam", ImmutableMap.of("value", "\"listOfStrings\"", "required", "false"))
+                .containsWithNameAndAttributes(annotation, ImmutableMap.of("value", "\"listOfStrings\"", "required", "false"))
                 .toParameter().toMethod()
                 .assertParameter("requiredStrings").hasType("List<String>")
                 .assertParameterAnnotations()
-                .containsWithNameAndAttributes("RequestParam", ImmutableMap.of("value", "\"requiredStrings\"", "required", "true"));
+                .containsWithNameAndAttributes(annotation, ImmutableMap.of("value", "\"requiredStrings\"", "required", "true"));
     }
 
     @Test

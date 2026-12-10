@@ -819,7 +819,6 @@ public class SpringCodegen extends AbstractJavaCodegen
                 }
                 // @RequestMapping not supported with spring cloud openfeign.
                 setRequestMappingMode(RequestMappingMode.none);
-                additionalProperties.put(USE_FEIGN_CLIENT, "true");
             } else if (SPRING_BOOT.equals(library)) {
                 apiTemplateFiles.put("apiController.mustache", "Controller.java");
                 supportingFiles.add(new SupportingFile("application.mustache",
@@ -868,6 +867,8 @@ public class SpringCodegen extends AbstractJavaCodegen
 
         additionalProperties.put("javaVersion", "1.8");
         if (SPRING_CLOUD_LIBRARY.equals(library)) {
+            // Feign treats @RequestParam as a query parameter, even for form requests.
+            additionalProperties.put(USE_FEIGN_CLIENT, "true");
             additionalProperties.put("jdk8-default-interface", false);
         } else {
             additionalProperties.put("jdk8-default-interface", !skipDefaultInterface);
