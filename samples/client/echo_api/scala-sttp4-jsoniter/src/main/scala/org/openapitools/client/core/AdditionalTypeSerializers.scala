@@ -92,38 +92,45 @@ object PrimitiveUnionCodec:
   def apply[T](branches: Branch*): JsonValueCodec[T] = new JsonValueCodec[T]:
     private def expected = branches.map(_.name).mkString(" | ")
 
+    private val none = new Array[Branch](0)
+
+    /** For each ASCII character, the branches whose JSON values can start with it, in order. */
+    private val candidatesOf: Array[Array[Branch]] =
+      Array.tabulate(128)(c => branches.filter(_.tokens.indexOf(c) >= 0).toArray)
+
     def nullValue: T = null.asInstanceOf[T]
 
     def decodeValue(in: JsonReader, default: T): T =
-      val token = in.nextToken().toChar
+      val token = in.nextToken()
       in.rollbackToken()
-      val candidates = branches.filter(_.tokens.indexOf(token) >= 0)
+      val candidates = if token >= 0 then candidatesOf(token) else none
       // each candidate reads from the same place; the last one's error is the answer, or the
       // last resort read before it
-      def firstThatReads(rest: Seq[Branch], lastResort: Option[Any]): Any = rest match
-        case Seq() =>
+      def firstThatReads(i: Int, lastResort: Option[Any]): Any =
+        if i == candidates.length then
           lastResort match
             case Some(value) =>
               // read already, and rolled back to try the others: pass over it again
               in.skip()
               value
             case None => in.decodeError(s"expected one of $expected")
-        case b +: others =>
+        else
+          val isLast = i == candidates.length - 1
           in.setMark()
           try
-            val value = b.read(in)
-            if others.nonEmpty && b.lastResort(value) then
+            val value = candidates(i).read(in)
+            if !isLast && candidates(i).lastResort(value) then
               in.rollbackToMark()
-              firstThatReads(others, lastResort.orElse(Some(value)))
+              firstThatReads(i + 1, lastResort.orElse(Some(value)))
             else
               in.resetMark()
               value
           catch
             case e: JsonReaderException =>
               in.rollbackToMark()
-              if others.isEmpty && lastResort.isEmpty then throw e
-              firstThatReads(others, lastResort)
-      firstThatReads(candidates, None).asInstanceOf[T]
+              if isLast && lastResort.isEmpty then throw e
+              firstThatReads(i + 1, lastResort)
+      firstThatReads(0, None).asInstanceOf[T]
 
     def encodeValue(x: T, out: JsonWriter): Unit = (x: Any) match
       case null => out.writeNull()

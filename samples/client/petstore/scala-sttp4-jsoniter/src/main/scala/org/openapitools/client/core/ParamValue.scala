@@ -146,14 +146,32 @@ object ParamSerializer:
     * `%20`. So a literal `,` `.` `;` `=` `|` can only be a style's own delimiter, never part of
     * a value.
     */
-  private def pctEncode(s: String): String =
-    val b = new StringBuilder
-    s.getBytes(java.nio.charset.StandardCharsets.UTF_8).foreach { byte =>
-      val c = (byte & 0xff).toChar
-      if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || "-._~".indexOf(c) >= 0 then b += c
-      else b ++= f"%%${byte & 0xff}%02X"
-    }
-    b.toString
+  private def pctEncode(s: String): String = pctEncodeExcept(s, "-._~", keepEscapes = false)
+
+  /** Percent-encodes the UTF-8 bytes of `s`, but for ASCII letters, digits, the characters of
+    * `kept` and, with keepEscapes, `%XX` escapes that are there already. A value that needs no
+    * escape is returned as it is.
+    */
+  private def pctEncodeExcept(s: String, kept: String, keepEscapes: Boolean): String =
+    def isKept(c: Int) =
+      (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || kept.indexOf(c) >= 0
+    var clean = 0
+    while clean < s.length && isKept(s.charAt(clean)) do clean += 1
+    if clean == s.length then s
+    else
+      // the characters before `clean` are ASCII: one byte each, at the same index
+      val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
+      val b = new java.lang.StringBuilder(bytes.length + 16).append(s, 0, clean)
+      var i = clean
+      while i < bytes.length do
+        val c = bytes(i) & 0xff
+        if isKept(c) || (keepEscapes && c == '%' && isHex(i + 1) && isHex(i + 2)) then b.append(c.toChar)
+        else b.append('%').append(hexDigits.charAt(c >> 4)).append(hexDigits.charAt(c & 0xf))
+        i += 1
+      b.toString
+
+  private val hexDigits = "0123456789ABCDEF"
 
   /** allowReserved=true: RFC 6570 reserved expansion. RFC 3986's reserved characters and existing
     * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode. Only the
@@ -161,16 +179,7 @@ object ParamSerializer:
     * that a query does not allow (`#` `[` `]`) or gives a meaning (`&` `=` `+`), e.g. as `%23`.
     */
   private def pctEncodeAllowingReserved(s: String): String =
-    val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
-    def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
-    val b = new StringBuilder
-    for i <- bytes.indices do
-      val c = (bytes(i) & 0xff).toChar
-      if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || "-._~:/?#[]@!$&'()*+,;=".indexOf(c) >= 0
-        || (c == '%' && isHex(i + 1) && isHex(i + 2))
-      then b += c
-      else b ++= f"%%${bytes(i) & 0xff}%02X"
-    b.toString
+    pctEncodeExcept(s, "-._~:/?#[]@!$&'()*+,;=", keepEscapes = true)
 
   /** Query parameters. */
   def query(
