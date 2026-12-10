@@ -71,7 +71,7 @@ Class | Method | HTTP request | Description
 
     {{#isApiKey}}- **Type**: API key
     - **API key parameter name**: {{keyParamName}}
-    - **Location**: {{#isKeyInQuery}}URL query string{{/isKeyInQuery}}{{#isKeyInHeader}}HTTP header{{/isKeyInHeader}}
+    - **Location**: {{#isKeyInQuery}}URL query string{{/isKeyInQuery}}{{#isKeyInHeader}}HTTP header{{/isKeyInHeader}}{{#isKeyInCookie}}HTTP cookie{{/isKeyInCookie}}
     {{/isApiKey}}
     {{#isBasicBasic}}- **Type**: HTTP basic authentication
     {{/isBasicBasic}}

@@ -63,7 +63,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
+      .response(asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
 
   /**
    * Test body parameter(s)
@@ -79,8 +79,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/octet-stream")
-      .fileBody(body)
+      .optionalBody(body)((request, body) => request.contentType("application/octet-stream").body(body))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -99,9 +98,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-                files.map(multipartFile("files", _))
-    
-
+        files.map(multipartFile("files", _))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
@@ -121,9 +118,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-                myFile.map(multipartFile("my-file", _))
-    
-
+        myFile.map(multipartFile("my-file", _))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
@@ -141,8 +136,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(pet))
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asJson[Pet])
 
   /**
@@ -159,8 +153,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(body))
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -177,8 +170,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(pet))
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asJson[Pet])
 
   /**
@@ -195,8 +187,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(pet))
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -213,8 +204,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(body))
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asJson[StringEnumRef])
 
   /**
@@ -231,8 +221,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .body(asJson(tag))
+      .optionalBody(tag)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
 end BodyApi

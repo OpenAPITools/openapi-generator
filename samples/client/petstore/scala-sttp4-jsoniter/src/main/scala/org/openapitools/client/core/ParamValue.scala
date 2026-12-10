@@ -25,7 +25,7 @@ enum ParamValue:
 /** Provide a given of this to control how a type is sent as a parameter. It is found
   * at every level: for the parameter itself, a field, or a collection element. Two kinds of
   * type are not looked up: the built-in scalars (String, Boolean, Byte, Short, Int, Long,
-  * Float, Double, BigDecimal, UUID, LocalDate, OffsetDateTime, and Array[Byte] for
+  * Float, Double, BigDecimal, UUID, URI, LocalDate, OffsetDateTime, and Array[Byte] for
   * `format: byte`, sent as base64), whose wire format the spec's type and format fix, and
   * Option, which only says whether a value is sent.
   */
@@ -36,8 +36,9 @@ object ParamEncoder:
   def scalar[T](f: T => String): ParamEncoder[T] = v => ParamValue.Scalar(f(v))
 
 /** The small runtime core: serializes an encoded value for one location, by its style and explode.
-  * Shape/style mismatches are rejected at compile time; the throws below only fire
-  * for a user ParamEncoder whose output does not fit the style.
+  * Types that do not fit the style are rejected at compile time. What only the value tells
+  * throws an IllegalArgumentException, when the request is built: a NaN or infinite number, a
+  * control character in a header, or a user ParamEncoder's output that does not fit the style.
   */
 object ParamSerializer:
   import ParamValue.*
@@ -55,6 +56,24 @@ object ParamSerializer:
 
   /** JSON with every non-ASCII character escaped as `\uXXXX`, for a header value. */
   def asciiJson[T](v: T)(using codec: JsonValueCodec[T]): String = writeToString(v, asciiOnly)
+
+  /** A number in plain notation (`10000000000`, `0.0000001`), never in scientific notation
+    * (`1.0E10`, `1E-7`), which servers that read a plain decimal reject. Values without an
+    * exponent keep the form they have (`1.5`, `2.0`). NaN and the infinities are not numbers
+    * in JSON or in decimal notation, so they cannot be sent.
+    */
+  def plainNumber(d: Double): String =
+    if d.isNaN || d.isInfinite then throw IllegalArgumentException(s"$d cannot be sent as a number")
+    plain(d.toString)
+
+  def plainNumber(f: Float): String =
+    if f.isNaN || f.isInfinite then throw IllegalArgumentException(s"$f cannot be sent as a number")
+    plain(f.toString)
+
+  def plainNumber(b: BigDecimal): String = b.bigDecimal.toPlainString
+
+  private def plain(s: String): String =
+    if s.indexOf('E') < 0 then s else java.math.BigDecimal(s).stripTrailingZeros.toPlainString
 
   def expectSingle(v: ParamValue, where: String): String = v match
     case Scalar(s) => s
@@ -127,29 +146,40 @@ object ParamSerializer:
     * `%20`. So a literal `,` `.` `;` `=` `|` can only be a style's own delimiter, never part of
     * a value.
     */
-  private def pctEncode(s: String): String =
-    val b = new StringBuilder
-    s.getBytes(java.nio.charset.StandardCharsets.UTF_8).foreach { byte =>
-      val c = (byte & 0xff).toChar
-      if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || "-._~".indexOf(c) >= 0 then b += c
-      else b ++= f"%%${byte & 0xff}%02X"
-    }
-    b.toString
+  private def pctEncode(s: String): String = pctEncodeExcept(s, "-._~", keepEscapes = false)
+
+  /** Percent-encodes the UTF-8 bytes of `s`, but for ASCII letters, digits, the characters of
+    * `kept` and, with keepEscapes, `%XX` escapes that are there already. A value that needs no
+    * escape is returned as it is.
+    */
+  private def pctEncodeExcept(s: String, kept: String, keepEscapes: Boolean): String =
+    def isKept(c: Int) =
+      (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || kept.indexOf(c) >= 0
+    var clean = 0
+    while clean < s.length && isKept(s.charAt(clean)) do clean += 1
+    if clean == s.length then s
+    else
+      // the characters before `clean` are ASCII: one byte each, at the same index
+      val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
+      val b = new java.lang.StringBuilder(bytes.length + 16).append(s, 0, clean)
+      var i = clean
+      while i < bytes.length do
+        val c = bytes(i) & 0xff
+        if isKept(c) || (keepEscapes && c == '%' && isHex(i + 1) && isHex(i + 2)) then b.append(c.toChar)
+        else b.append('%').append(hexDigits.charAt(c >> 4)).append(hexDigits.charAt(c & 0xf))
+        i += 1
+      b.toString
+
+  private val hexDigits = "0123456789ABCDEF"
 
   /** allowReserved=true: RFC 6570 reserved expansion. RFC 3986's reserved characters and existing
-    * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode.
+    * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode. Only the
+    * caller knows which reserved characters are data: OpenAPI leaves it to them to escape those
+    * that a query does not allow (`#` `[` `]`) or gives a meaning (`&` `=` `+`), e.g. as `%23`.
     */
   private def pctEncodeAllowingReserved(s: String): String =
-    val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
-    def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
-    val b = new StringBuilder
-    for i <- bytes.indices do
-      val c = (bytes(i) & 0xff).toChar
-      if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || "-._~:/?#[]@!$&'()*+,;=".indexOf(c) >= 0
-        || (c == '%' && isHex(i + 1) && isHex(i + 2))
-      then b += c
-      else b ++= f"%%${bytes(i) & 0xff}%02X"
-    b.toString
+    pctEncodeExcept(s, "-._~:/?#[]@!$&'()*+,;=", keepEscapes = true)
 
   /** Query parameters. */
   def query(
@@ -157,15 +187,21 @@ object ParamSerializer:
   ): Seq[QuerySegment] =
     val encode: String => String = if allowReserved then pctEncodeAllowingReserved else pctEncode
     entries(name, v, format, explode).map {
-      case (k, EntryValue.Single(s))           => QuerySegment.KeyValue(k, encode(s), valueEncoding = identity)
+      case (k, EntryValue.Single(s))           => keyValue(k, encode(s))
       case (k, EntryValue.Delimited(items, d)) =>
         val sep = if d == "," then d else pctEncode(d)
-        QuerySegment.KeyValue(k, items.map(encode).mkString(sep), valueEncoding = identity)
+        keyValue(k, items.map(encode).mkString(sep))
     }
+
+  /** A query entry whose value is already encoded. The name is encoded like a value, so a
+    * space in it is `%20` too, not sttp's `+`.
+    */
+  private def keyValue(name: String, encodedValue: String): QuerySegment =
+    QuerySegment.KeyValue(pctEncode(name), encodedValue, keyEncoding = identity, valueEncoding = identity)
 
   /** A query parameter with `content: application/json`: the value as JSON, or nothing. */
   def queryJson(name: String, json: Option[String]): Seq[QuerySegment] =
-    json.toSeq.map(j => QuerySegment.KeyValue(name, pctEncode(j), valueEncoding = identity))
+    json.toSeq.map(j => keyValue(name, pctEncode(j)))
 
   /** A header parameter with `content: application/json`: the JSON as is (written ASCII-only). */
   def headerJson(name: String, json: Option[String]): Map[String, String] =
@@ -188,9 +224,13 @@ object ParamSerializer:
       case (k, EntryValue.Delimited(items, d)) => k -> items.mkString(d)
     }
 
-  /** Header parameters: style=simple. */
+  /** Header parameters: style=simple. Values are sent as they are, not percent-encoded, so a
+    * control character (CR and LF above all, which would end the header) is rejected rather
+    * than sent. Non-ASCII text is passed on: HTTP only allows it as opaque bytes (RFC 9110
+    * §5.5), so use `content: application/json` for text that may contain it.
+    */
   def header(name: String, v: ParamValue, explode: Boolean): Map[String, String] =
-    v match
+    val values = v match
       case Absent                  => Map.empty
       case Scalar(s)               => Map(name -> s)
       case Items(xs) if xs.isEmpty => Map.empty
@@ -198,12 +238,26 @@ object ParamSerializer:
       case Fields(fs) =>
         val kvs = flatFields(name, fs)
         if kvs.isEmpty then Map.empty else Map(name -> joinPairs(kvs, explode, "=", ","))
+    values.foreach { (n, s) =>
+      if s.exists(c => (c < ' ' && c != '\t') || c == '\u007f') then
+        throw IllegalArgumentException(s"header $n: a header value cannot contain control characters such as CR or LF")
+    }
+    values
 
-  private def pctEncodeValue(v: ParamValue): ParamValue = v match
-    case Scalar(s)  => Scalar(pctEncode(s))
-    case Items(xs)  => Items(xs.map(pctEncode))
-    case Fields(fs) => Fields(fs.map((k, x) => pctEncode(k) -> pctEncodeValue(x)))
+  private def pctEncodeValue(v: ParamValue, encode: String => String = pctEncode): ParamValue = v match
+    case Scalar(s)  => Scalar(encode(s))
+    case Items(xs)  => Items(xs.map(encode))
+    case Fields(fs) => Fields(fs.map((k, x) => encode(k) -> pctEncodeValue(x, encode)))
     case Absent     => Absent
+
+  /** A path value. `.` and `..` are unreserved, so RFC 6570 leaves them as they are, but as a
+    * whole segment clients, proxies and servers remove them as dot segments (RFC 3986 §5.2.4)
+    * and the request goes to another path. As a value they are sent as `%2E` and `%2E%2E`, the
+    * same text by RFC 3986 §2.3. The `.` that label style puts before a value is left alone,
+    * as the spec's own examples show it.
+    */
+  private def pctEncodePath(s: String): String =
+    if s == "." || s == ".." then s.replace(".", "%2E") else pctEncode(s)
 
   /** Path parameters: style=simple, label or matrix, as an already percent-encoded segment. An
     * empty array or object is undefined in RFC 6570 (§2.3), so it expands to nothing: no `.`
@@ -211,7 +265,7 @@ object ParamSerializer:
     */
   def path(rawName: String, v: ParamValue, style: PathStyleFormat, explode: Boolean): String =
     val name = pctEncode(rawName)
-    (style, pctEncodeValue(v)) match
+    (style, pctEncodeValue(v, pctEncodePath)) match
       case (_, Absent)                          => ""
       case (_, Items(xs)) if xs.isEmpty         => ""
       case (PathStyleFormat.SIMPLE, Scalar(s))  => s

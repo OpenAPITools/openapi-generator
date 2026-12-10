@@ -1,0 +1,37 @@
+openapi: 3.1.0
+info:
+  title: Required unions
+  description: A union required or not, nullable or not, in a model named with one letter.
+  version: '1'
+paths:
+  /t:
+    get:
+      operationId: getT
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/T'}
+components:
+  schemas:
+    T:
+      # one letter: its codec is tCodec, not a backticked `t`
+      type: object
+      required: [either, eitherOrNull]
+      properties:
+        either:
+          type: [string, integer]
+        eitherOrNull:
+          type: [string, integer, "null"]
+        optional:
+          type: [string, integer]
+        optionalOrNull:
+          type: [string, integer, "null"]
+        reversed:
+          $ref: '#/components/schemas/IntOrString'
+    IntOrString:
+      # the branches of either, in the other order: the same Scala type, so the same codec
+      oneOf:
+        - type: integer
+        - type: string

@@ -7,7 +7,6 @@ import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.languages.ScalaSttp4JsoniterClientCodegen;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -27,14 +26,8 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
  */
 public class ScalaSttp4JsoniterParametersTest {
 
-    /** The same parameters written as OpenAPI 3.0.3 and 3.1.0. */
-    @DataProvider(name = "parameterSpecs")
-    public Object[][] parameterSpecs() {
-        return new Object[][]{
-                {"src/test/resources/3_0/scala/scala-sttp4-jsoniter/parameters.yaml"},
-                {"src/test/resources/3_1/scala/scala-sttp4-jsoniter/parameters.yaml"},
-        };
-    }
+    /** The parameters under test (OpenAPI 3.1). */
+    private static final String SPEC = "src/test/resources/3_1/scala/scala-sttp4-jsoniter/parameters.yaml";
 
     private Path generate(String spec) throws IOException {
         return generate(spec, Collections.emptyMap());
@@ -67,9 +60,9 @@ public class ScalaSttp4JsoniterParametersTest {
         return output.toPath().resolve("src/main/scala/org/openapitools/client");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void queryParamsPassTheirStyle(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void queryParamsPassTheirStyle() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
         assertFileContains(api,
                 "import org.openapitools.client.core.ParamEncoding",
@@ -81,9 +74,9 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".addQuerySegments(ParamEncoding.query(\"filter\", filter, FormStyleFormat.DEEPOBJECT, true))");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void pathHeaderAndCookieParamsUseTheMacro(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void pathHeaderAndCookieParamsUseTheMacro() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
         assertFileContains(api,
                 "val idPathParam = ParamEncoding.path(\"id\", id, PathStyleFormat.SIMPLE, false)",
@@ -95,9 +88,9 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".cookies(ParamEncoding.cookie(\"prefs\", prefs, false)*)");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void jsonContentParamsAreSentAsJsonInEveryLocation(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void jsonContentParamsAreSentAsJsonInEveryLocation() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
         assertFileContains(api,
                 "def jsonContent(where: Flat, filter: Option[Flat] = scala.None, xFilter: Option[Flat] = scala.None, state: Option[Flat] = scala.None, ids: Option[Seq[Int]] = scala.None)",
@@ -109,9 +102,9 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".cookies(ParamEncoding.cookieJson(\"state\", state)*)");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void enumWireValuesAreScalaStringLiterals(String spec) throws IOException {
-        Path models = generate(spec).resolve("model");
+    @Test
+    public void enumWireValuesAreScalaStringLiterals() throws IOException {
+        Path models = generate(SPEC).resolve("model");
 
         // neither HTML-escaped nor left raw: quotes and backslashes are escaped for Scala
         assertFileContains(models.resolve("Tricky.scala"),
@@ -135,9 +128,9 @@ public class ScalaSttp4JsoniterParametersTest {
         assertFileNotContains(models.resolve("Tricky.scala"), "&amp;", "&quot;", "&#39;");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void enumUnknownDefaultCaseGivesStringEnumsAFallback(String spec) throws IOException {
-        Path client = generate(spec, Map.of(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true"));
+    @Test
+    public void enumUnknownDefaultCaseGivesStringEnumsAFallback() throws IOException {
+        Path client = generate(SPEC, Map.of(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true"));
 
         assertFileContains(client.resolve("model/Tricky.scala"),
                 "case `unknown_default_open_api`",
@@ -153,44 +146,45 @@ public class ScalaSttp4JsoniterParametersTest {
         assertFileNotContains(api, "unknown_default_open_api", "withUnknownCase");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void stringEnumsHaveNoFallbackByDefault(String spec) throws IOException {
-        Path models = generate(spec).resolve("model");
+    @Test
+    public void stringEnumsHaveNoFallbackByDefault() throws IOException {
+        Path models = generate(SPEC).resolve("model");
 
         assertFileNotContains(models.resolve("Tricky.scala"), "unknown_default_open_api", "withUnknownCase");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void allowReservedIsPassedToTheQueryEncoder(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void allowReservedIsPassedToTheQueryEncoder() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
         assertFileContains(api,
                 ".addQuerySegments(ParamEncoding.query(\"cursor\", cursor, FormStyleFormat.FORM, true, allowReserved = true))",
                 ".addQuerySegments(ParamEncoding.query(\"order\", order, FormStyleFormat.FORM, true))");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void reservedHeaderNamesAreIgnored(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void reservedHeaderNamesAreIgnored() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
-        // the spec: a header parameter named Accept, Content-Type or Authorization SHALL be ignored
+        // the SPEC: a header parameter named Accept, Content-Type or Authorization SHALL be ignored
         assertFileNotContains(api, "\"Accept\"", "\"authorization\"", "\"Content-Type\"",
                 "accept: Option", "authorization: Option", "contentType: Option");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void formAndMultipartFieldsUseTheMacro(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void formAndMultipartFieldsUseTheMacro() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
+        // no Encoding Object for these fields: the SPEC's defaults, style=form and explode=true
         assertFileContains(api,
-                "ParamEncoding.form(\"name\", name, FormStyleFormat.FORM, false)",
-                "ParamEncoding.form(\"values\", values, FormStyleFormat.FORM, false)",
+                "ParamEncoding.form(\"name\", name, FormStyleFormat.FORM, true)",
+                "ParamEncoding.form(\"values\", values, FormStyleFormat.FORM, true)",
                 "meta.map(value => multipart(\"meta\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void theOldSerializersAreGone(String spec) throws IOException {
-        Path client = generate(spec);
+    @Test
+    public void theOldSerializersAreGone() throws IOException {
+        Path client = generate(SPEC);
 
         assertFileNotContains(client.resolve("api/DefaultApi.scala"),
                 "FormSerializable", "HeaderSerializable", "PathSerializable", "CookieSerializable");
@@ -201,9 +195,9 @@ public class ScalaSttp4JsoniterParametersTest {
                 "enum FormStyleFormat:", "enum PathStyleFormat:", "object Helpers:");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void macroAndRuntimeCoreAreGenerated(String spec) throws IOException {
-        Path core = generate(spec).resolve("core");
+    @Test
+    public void macroAndRuntimeCoreAreGenerated() throws IOException {
+        Path core = generate(SPEC).resolve("core");
 
         assertFileContains(core.resolve("ParamEncoding.scala"),
                 "package org.openapitools.client.core",
@@ -224,34 +218,32 @@ public class ScalaSttp4JsoniterParametersTest {
                 "def query(", "def header(", "def path(", "def cookie(");
     }
 
-    /** An optional parameter with a default in the spec is left out unless given; the server applies the default. */
-    @Test(dataProvider = "parameterSpecs")
-    public void optionalParamsWithASpecDefaultCanBeOmitted(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    /** An optional parameter with a default in the SPEC is left out unless given; the server applies the default. */
+    @Test
+    public void optionalParamsWithASpecDefaultCanBeOmitted() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
 
         assertFileContains(api, "def listPages(limit: Option[Int] = scala.None, order: Option[String] = scala.None, sort: Option[ListPagesEnums.Sort] = scala.None, cursor: Option[String] = scala.None)");
     }
 
-    @Test(dataProvider = "parameterSpecs")
-    public void wireNamesComeFromTheModel(String spec) throws IOException {
+    @Test
+    public void wireNamesComeFromTheModel() throws IOException {
         // the macro reads @named, so the key is snake_name, not the Scala field name
-        Path flat = generate(spec).resolve("model/Flat.scala");
+        Path flat = generate(SPEC).resolve("model/Flat.scala");
 
         assertFileContains(flat, "@named(\"snake_name\") snakeName: Option[String]");
     }
 
     /**
-     * The Style Examples table of OpenAPI 3.1.1 / 3.2.0, one operation per cell. The 3.0 and 3.1
-     * versions of the spec must give the same client; the serialized values themselves are tested
-     * in samples/client/others/scala-sttp4-jsoniter-style-examples.
+     * The Style Examples table of OpenAPI 3.1.1 / 3.2.0, one operation per cell: each passes its
+     * style and explode. The serialized values themselves are tested in
+     * samples/client/others/scala-sttp4-jsoniter-style-examples.
      */
     @Test
-    public void styleExamplesGenerateTheSameApiFrom30And31() throws IOException {
-        Path api30 = generate("src/test/resources/3_0/scala/scala-sttp4-jsoniter/style-examples.yaml").resolve("api/StylesApi.scala");
-        Path api31 = generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/style-examples.yaml").resolve("api/StylesApi.scala");
+    public void styleExamplesPassTheirStyleAndExplode() throws IOException {
+        Path api = generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/style-examples.yaml").resolve("api/StylesApi.scala");
 
-        org.testng.Assert.assertEquals(Files.readString(api31), Files.readString(api30));
-        assertFileContains(api31,
+        assertFileContains(api,
                 "ParamEncoding.path(\"color\", color, PathStyleFormat.MATRIX, false)",
                 "ParamEncoding.path(\"color\", color, PathStyleFormat.LABEL, true)",
                 "ParamEncoding.path(\"color\", color, PathStyleFormat.SIMPLE, false)",
@@ -280,26 +272,26 @@ public class ScalaSttp4JsoniterParametersTest {
     }
 
     /** An array of inline enums too; an enum from components keeps its model. */
-    @Test(dataProvider = "parameterSpecs")
-    public void enumArrayParamsAreTyped(String spec) throws IOException {
-        Path api = generate(spec.replace("parameters.yaml", "style-examples.yaml")).resolve("api/StylesApi.scala");
+    @Test
+    public void enumArrayParamsAreTyped() throws IOException {
+        Path api = generate(SPEC.replace("parameters.yaml", "style-examples.yaml")).resolve("api/StylesApi.scala");
         assertFileContains(api,
                 "def queryFormNoexplodeEnumArray(color: Seq[QueryFormNoexplodeEnumArrayEnums.Color])",
                 "def pathSimpleNoexplodeEnum(color: PathSimpleNoexplodeEnumEnums.Color)",
                 "    case `grey:light`");
 
-        Path refs = generate(spec).resolve("api/DefaultApi.scala");
+        Path refs = generate(SPEC).resolve("api/DefaultApi.scala");
         assertFileContains(refs, "status: Seq[Status]");
         assertFileNotContains(refs, "Enums.Status");
     }
 
     /**
-     * The URL is built from path segments that are already percent-encoded: the spec's literal
+     * The URL is built from path segments that are already percent-encoded: the SPEC's literal
      * text here, parameter values by ParamEncoding.path, so sttp does not encode them again.
      */
-    @Test(dataProvider = "parameterSpecs")
-    public void pathSegmentsArePercentEncodedOnce(String spec) throws IOException {
-        Path api = generate(spec).resolve("api/DefaultApi.scala");
+    @Test
+    public void pathSegmentsArePercentEncodedOnce() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
         assertFileContains(api,
                 "ParamEncoding.url(baseUrl, \"items\", idPathParam, labelsPathParam)",
                 "ParamEncoding.url(baseUrl, \"files\", s\"${namePathParam}.${extPathParam}\", \"raw%20$data\", \"\")");

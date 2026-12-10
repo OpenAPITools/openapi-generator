@@ -87,11 +87,27 @@ object ParamDerivation:
   final class TypeName(show: => String):
     lazy val value: String = show
 
+  /** Builds the code that encodes a value. It is called inside the splice that has the value,
+    * e.g. the `v` of a generated `case Some(v)`, and must build its quotes with that splice's
+    * `Quotes`, not with the one the encoder was derived under: an expression may only be used
+    * within the scope it was created in (`-Xcheck-macros` reports a ScopeException otherwise).
+    */
+  type Encode[R] = Quotes ?=> Expr[Any] => Expr[R]
+
   final class DerivedEncoder(
       val shape: Shape,
-      val encode: Expr[Any] => Expr[ParamValue],
-      val encodeSingle: Option[Expr[Any] => Expr[String]]
+      val encode: Encode[ParamValue],
+      val encodeSingle: Option[Encode[String]]
   )
+
+  /** `obj.field` for a case class field, built with the `Quotes` of the splice that `obj`
+    * belongs to. The field is looked up among the case fields, as Select.unique fails on a name
+    * that is overloaded too (a field called `equals`).
+    */
+  private def selectField(obj: Expr[Any], field: String)(using scope: Quotes): Expr[Any] =
+    import scope.reflect.*
+    val term = obj.asTerm
+    Select(term, term.tpe.widen.dealias.typeSymbol.caseFields.find(_.name == field).get).asExpr
 
   /** Shared by every location: derive, check, report, then hand the value to `serialize`. */
   private def expand[T: Type, R: Type](name: Expr[String], value: Expr[T], location: String, detail: String,
@@ -127,7 +143,7 @@ object ParamDerivation:
 
   /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. */
   private def jsonContent[T: Type](value: Expr[T], asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =
-    def write[A: Type](v: Expr[A]): Expr[String] =
+    def write[A: Type](v: Expr[A])(using Quotes): Expr[String] =
       if asciiOnly then '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A] }) }
       else '{ ParamSerializer.json($v)(using ${ codecFor[A] }) }
     Type.of[T] match
@@ -190,16 +206,21 @@ object ParamDerivation:
     case Scalar(_) | Custom(_) | Invalid => true
     case _                               => false
 
+  /** OpenAPI defines styles for one level of nesting only (RFC 6570's explode): an array or
+    * object inside another is implementation-defined, and relying on it is NOT RECOMMENDED.
+    */
+  private val implementationDefined = "OpenAPI leaves its format implementation-defined"
+
   /** An object whose fields must all be single values. */
   private def checkFlatFields(path: List[String], fs: List[(String, Shape)], style: String): List[DerivationError] = fs.flatMap {
     case (_, s) if isSingle(s) => Nil
-    case (k, s) => err(path :+ k, s, s"style=$style can only carry single-valued fields",
-      "give a ParamEncoder for this field's type")
+    case (k, s) => err(path :+ k, s, s"an array or object field in style=$style: $implementationDefined",
+      "send the parameter with content: application/json, or give a ParamEncoder for this field's type")
   }
 
   private def noArrayOfObjects(shape: Shape, style: String, path: List[String]): List[DerivationError] =
-    err(path, shape, s"style=$style has no layout for an array of objects",
-      s"give a ParamEncoder for the item type, or send it with content: application/json")
+    err(path, shape, s"an array of objects in style=$style: $implementationDefined",
+      "send the parameter with content: application/json, or give a ParamEncoder for the item type")
 
   /** Locations whose styles take a value, an array, or a flat object (path, header). */
   private def checkFlat(shape: Shape, style: String, path: List[String]): List[DerivationError] = shape match
@@ -223,8 +244,9 @@ object ParamDerivation:
       case ("SPACEDELIMITED" | "PIPEDELIMITED", Fields(_, fs)) if !explode => checkFlatFields(path, fs, specStyleName(style))
       case ("SPACEDELIMITED" | "PIPEDELIMITED", MapOf(_, v)) if !explode && isSingle(v) => Nil
       case ("SPACEDELIMITED" | "PIPEDELIMITED", _)        => err(path, shape, s"style=${specStyleName(style)} applies to arrays, and to objects with explode=false")
-      case ("DEEPOBJECT", _) if !explode                  => err(path, shape, "deepObject is only defined for explode=true")
-      case ("DEEPOBJECT", Fields(_, _))                   => Nil
+      // explode has no effect for deepObject (OpenAPI 3.2), and false is its default, so a
+      // spec that only says style: deepObject passes explode=false
+      case ("DEEPOBJECT", Fields(_, _))                 => Nil
       case ("DEEPOBJECT", MapOf(_, v)) if isSingle(v)     => Nil
       case ("DEEPOBJECT", _)                              => err(path, shape, "deepObject applies to objects only")
       case (_, _)                                         => err(path, shape, s"style=${specStyleName(style)} cannot carry this value")
@@ -251,21 +273,22 @@ object ParamDerivation:
       log += DerivationError(path, showType(t), msg, Option(hint))
       invalid
 
-    private def scalar(t: TypeRepr, f: Expr[Any] => Expr[String]): DerivedEncoder =
+    private def scalar(t: TypeRepr, f: Encode[String]): DerivedEncoder =
       DerivedEncoder(Shape.Scalar(typeName(t)), x => '{ ParamValue.Scalar(${ f(x) }) }, Some(f))
 
     /** Built-in scalars, keyed by class name: a lookup by the type's symbol needs no TypeRepr.of. */
-    private val builtInScalars: Map[String, Expr[Any] => Expr[String]] = Map(
+    private val builtInScalars: Map[String, Encode[String]] = Map(
       "java.lang.String"         -> (x => x.asExprOf[String]),
       "scala.Boolean"            -> (x => '{ ${ x.asExprOf[Boolean] }.toString }),
       "scala.Byte"               -> (x => '{ ${ x.asExprOf[Byte] }.toString }),
       "scala.Short"              -> (x => '{ ${ x.asExprOf[Short] }.toString }),
       "scala.Int"                -> (x => '{ ${ x.asExprOf[Int] }.toString }),
       "scala.Long"               -> (x => '{ ${ x.asExprOf[Long] }.toString }),
-      "scala.Float"              -> (x => '{ ${ x.asExprOf[Float] }.toString }),
-      "scala.Double"             -> (x => '{ ${ x.asExprOf[Double] }.toString }),
-      "scala.math.BigDecimal"    -> (x => '{ ${ x.asExprOf[BigDecimal] }.toString }),
+      "scala.Float"              -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[Float] }) }),
+      "scala.Double"             -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[Double] }) }),
+      "scala.math.BigDecimal"    -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[BigDecimal] }) }),
       "java.util.UUID"           -> (x => '{ ${ x.asExprOf[java.util.UUID] }.toString }),
+      "java.net.URI"             -> (x => '{ ${ x.asExprOf[java.net.URI] }.toString }),
       "java.time.LocalDate"      ->
         (x => '{ java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(${ x.asExprOf[java.time.LocalDate] }) }),
       "java.time.OffsetDateTime" ->
@@ -288,6 +311,7 @@ object ParamDerivation:
         useBuiltInSupport,
         handleAsOption,
         useImplicitWhenAvailable,
+        handleAsUnion,
         handleAsMap,
         handleAsCollection,
         handleAsEnum,
@@ -302,12 +326,15 @@ object ParamDerivation:
       rules.iterator.map(_(t, path, visiting)).collectFirst { case Some(d) => d }
         .getOrElse(fail(path, t, "no rule knows how to send this type as a parameter", s"give a ParamEncoder[${showType(t)}] in scope"))
 
-    /** A part that must be a single value (collection item, map value). */
-    private def requireSingle(d: DerivedEncoder, path: List[String], t: TypeRepr, what: String): Expr[Any] => Expr[String] =
-      d.encodeSingle.getOrElse {
-        fail(path, t, s"$what must be single values", s"give a ParamEncoder[${showType(t)}] in scope")
-        _ => '{ "" }
-      }
+    /** A part that must be a single value (a map value): the encoder itself, or the problem
+      * reported and the stand-in. Not an `Encode` result: a method that returns a context
+      * function has all of its body deferred to the call, and the report with it.
+      */
+    private def requireSingle(d: DerivedEncoder, path: List[String], t: TypeRepr, what: String): DerivedEncoder =
+      if d.encodeSingle.isDefined then d
+      else
+        fail(path, t, s"$what that are arrays or objects: $implementationDefined",
+          s"send the parameter with content: application/json, or give a ParamEncoder[${showType(t)}] in scope")
 
     private def useImplicitWhenAvailable: Rule = (t, path, _) =>
       t.asType match
@@ -331,6 +358,31 @@ object ParamDerivation:
 
     private def typeArg(t: TypeRepr, of: Symbol, i: Int): TypeRepr = t.baseType(of).typeArgs(i)
 
+    /** A union of single values (`String | Int`, `UUID | Status`, a oneOf of primitive types):
+      * one value, sent as its branch's type is. Checked in the union's order at runtime, as only
+      * the value tells.
+      */
+    private def handleAsUnion: Rule = (t, path, visiting) =>
+      t match
+        case _: OrType =>
+          val branches = orBranches(t).map(b => b -> deriveRecursively(b, path, visiting))
+          branches.collectFirst { case (b, d) if d.encodeSingle.isEmpty => b } match
+            case Some(notSingle) =>
+              Some(fail(path, t, s"a union with a branch that is not a single value: ${showType(notSingle)}",
+                s"give a ParamEncoder[${showType(t)}] in scope"))
+            case None =>
+              Some(scalar(t, x =>
+                branches.foldRight[Expr[String]]('{ throw IllegalArgumentException(s"not a branch of the union: ${$x}") }) {
+                  case ((branch, d), otherwise) =>
+                    branch.asType match
+                      case '[b] => '{ if ${ x }.isInstanceOf[b] then ${ d.encodeSingle.get('{ ${ x }.asInstanceOf[b] }) } else $otherwise }
+                }))
+        case _ => None
+
+    private def orBranches(t: TypeRepr): List[TypeRepr] = t.dealias match
+      case OrType(a, b) => orBranches(a) ++ orBranches(b)
+      case other        => List(other.widen)
+
     private def handleAsOption: Rule = (t, path, visiting) =>
       Option.when(t.derivesFrom(optionSym)) {
         val inner = typeArg(t, optionSym, 0)
@@ -345,39 +397,54 @@ object ParamDerivation:
               None)
       }
 
+    /** An item's or map value's type without its Option, and whether it had one: a None in an
+      * array or a map is left out, as RFC 6570 does with an undefined member (an empty string is
+      * a value of its own).
+      */
+    private def withoutOption(t: TypeRepr): (TypeRepr, Boolean) =
+      val item = t.dealias.widen
+      if item.derivesFrom(optionSym) then (typeArg(item, optionSym, 0), true) else (t, false)
+
     private def handleAsMap: Rule = (t, path, visiting) =>
       Option.when(t.derivesFrom(mapSym) && typeArg(t, mapSym, 0) =:= TypeRepr.of[String]) {
-        val v   = typeArg(t, mapSym, 1)
-        val p   = path :+ "<value>"
-        val d   = deriveRecursively(v, p, visiting)
-        val str = requireSingle(d, p, v, "map values")
+        val (v, optional) = withoutOption(typeArg(t, mapSym, 1))
+        val p             = path :+ "<value>"
+        val d             = deriveRecursively(v, p, visiting)
+        val single        = requireSingle(d, p, v, "map values")
         v.asType match
           case '[e] =>
+            def entries(x: Expr[Any])(using Quotes): Expr[Seq[(String, e)]] =
+              if optional then '{ ${ x.asExprOf[scala.collection.Map[String, Option[e]]] }.toSeq.collect { case (k, Some(v)) => k -> v } }
+              else '{ ${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq }
             // not single: already reported by requireSingle; Invalid keeps the style checks quiet
             DerivedEncoder(Shape.MapOf(typeName(t), if d.encodeSingle.isDefined then d.shape else Shape.Invalid),
-              x => '{ ParamValue.Fields(${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq.map((k, v) => k -> ParamValue.Scalar(${ str('v) }))) },
+              x => '{ ParamValue.Fields(${ entries(x) }.map((k, v) => k -> ParamValue.Scalar(${ single.encodeSingle.get('v) }))) },
               None)
       }
 
     private def handleAsCollection: Rule = (t, path, visiting) =>
       Option.when(t.derivesFrom(iterableSym)) {
-        val elem = typeArg(t, iterableSym, 0)
-        val p    = path :+ "<item>"
-        val d    = deriveRecursively(elem, p, visiting)
+        val (elem, optional) = withoutOption(typeArg(t, iterableSym, 0))
+        val p                = path :+ "<item>"
+        val d                = deriveRecursively(elem, p, visiting)
         elem.asType match
           case '[e] =>
+            def items(x: Expr[Any])(using Quotes): Expr[Iterator[e]] =
+              if optional then '{ ${ x.asExprOf[Iterable[Option[e]]] }.iterator.flatten }
+              else '{ ${ x.asExprOf[Iterable[e]] }.iterator }
             (d.encodeSingle, d.shape) match
               case (Some(str), _) =>
                 DerivedEncoder(Shape.Items(typeName(t)),
-                  x => '{ ParamValue.Items(${ x.asExprOf[Iterable[e]] }.iterator.map(v => ${ str('v) }).toSeq) },
+                  x => '{ ParamValue.Items(${ items(x) }.map(v => ${ str('v) }).toSeq) },
                   None)
               case (None, Shape.Fields(_, _)) =>
                 // objects: indexed, so deepObject reads `name[0][field]`
                 DerivedEncoder(Shape.ObjectItems(typeName(t), d.shape),
-                  x => '{ ParamValue.Fields(${ x.asExprOf[Iterable[e]] }.iterator.zipWithIndex.map((v, i) => i.toString -> ${ d.encode('v) }).toSeq) },
+                  x => '{ ParamValue.Fields(${ items(x) }.zipWithIndex.map((v, i) => i.toString -> ${ d.encode('v) }).toSeq) },
                   None)
               case (None, _) =>
-                fail(p, elem, "collection items must be single values or objects", s"give a ParamEncoder[${showType(elem)}] in scope")
+                fail(p, elem, s"array items that are arrays or maps: $implementationDefined",
+                  s"send the parameter with content: application/json, or give a ParamEncoder[${showType(elem)}] in scope")
       }
 
     private def handleAsEnum: Rule = (t, path, _) =>
@@ -412,7 +479,7 @@ object ParamDerivation:
                 x => '{
                   val obj: c = ${ x.asExprOf[c] }
                   ParamValue.Fields(${
-                    Expr.ofSeq(fs.map((f, wire, d) => '{ ${ Expr(wire) } -> ${ d.encode(Select('obj.asTerm, f).asExpr) } }))
+                    Expr.ofSeq(fs.map((f, wire, d) => '{ ${ Expr(wire) } -> ${ d.encode(selectField('obj, f.name)) } }))
                   })
                 },
                 None)
