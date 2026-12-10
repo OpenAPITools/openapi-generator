@@ -92,6 +92,17 @@ public class ScalaSttp4JsoniterFeaturesTest {
     }
 
     @Test
+    public void readmeTellsWhereAnApiKeyIsSent() throws IOException {
+        // the client package is src/main/scala/org/openapitools/client in the project
+        Path project = generate().resolve("../../../../../..").normalize();
+
+        assertFileContains(project.resolve("README.md"),
+                "- **API key parameter name**: X-API-Key\n    - **Location**: HTTP header",
+                "- **API key parameter name**: api_key\n    - **Location**: URL query string",
+                "- **API key parameter name**: session\n    - **Location**: HTTP cookie");
+    }
+
+    @Test
     public void securityRequirementsAreCheckedAtCompileTime() throws IOException {
         Path api = generate().resolve("api/FeaturesApi.scala");
 

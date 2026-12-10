@@ -106,7 +106,7 @@ Authentication schemes defined for the API:
 
     - **Type**: API key
     - **API key parameter name**: session
-    - **Location**: 
+    - **Location**: HTTP cookie
                 
 
 ## Author
