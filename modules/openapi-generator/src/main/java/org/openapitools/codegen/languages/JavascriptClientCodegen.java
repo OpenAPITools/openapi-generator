@@ -308,7 +308,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
-        if (parameter.isHeaderParam
+        if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && parameter.isHeaderParam
                 && (isJsonMimeType(parameter.contentType) || isJsonVendorMimeType(parameter.contentType))) {
             parameter.vendorExtensions.put("x-js-json-header", true);
             additionalProperties.put("x-js-has-json-header", true);
