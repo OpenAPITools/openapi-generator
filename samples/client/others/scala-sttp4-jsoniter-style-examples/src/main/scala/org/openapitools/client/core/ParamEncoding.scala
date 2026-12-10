@@ -379,36 +379,50 @@ object ParamDerivation:
               None)
       }
 
+    /** An item's or map value's type without its Option, and whether it had one: a None in an
+      * array or a map is left out, as RFC 6570 does with an undefined member (an empty string is
+      * a value of its own).
+      */
+    private def withoutOption(t: TypeRepr): (TypeRepr, Boolean) =
+      val item = t.dealias.widen
+      if item.derivesFrom(optionSym) then (typeArg(item, optionSym, 0), true) else (t, false)
+
     private def handleAsMap: Rule = (t, path, visiting) =>
       Option.when(t.derivesFrom(mapSym) && typeArg(t, mapSym, 0) =:= TypeRepr.of[String]) {
-        val v   = typeArg(t, mapSym, 1)
-        val p   = path :+ "<value>"
-        val d   = deriveRecursively(v, p, visiting)
-        val str = requireSingle(d, p, v, "map values")
+        val (v, optional) = withoutOption(typeArg(t, mapSym, 1))
+        val p             = path :+ "<value>"
+        val d             = deriveRecursively(v, p, visiting)
+        val str           = requireSingle(d, p, v, "map values")
         v.asType match
           case '[e] =>
+            def entries(x: Expr[Any]): Expr[Seq[(String, e)]] =
+              if optional then '{ ${ x.asExprOf[scala.collection.Map[String, Option[e]]] }.toSeq.collect { case (k, Some(v)) => k -> v } }
+              else '{ ${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq }
             // not single: already reported by requireSingle; Invalid keeps the style checks quiet
             DerivedEncoder(Shape.MapOf(typeName(t), if d.encodeSingle.isDefined then d.shape else Shape.Invalid),
-              x => '{ ParamValue.Fields(${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq.map((k, v) => k -> ParamValue.Scalar(${ str('v) }))) },
+              x => '{ ParamValue.Fields(${ entries(x) }.map((k, v) => k -> ParamValue.Scalar(${ str('v) }))) },
               None)
       }
 
     private def handleAsCollection: Rule = (t, path, visiting) =>
       Option.when(t.derivesFrom(iterableSym)) {
-        val elem = typeArg(t, iterableSym, 0)
-        val p    = path :+ "<item>"
-        val d    = deriveRecursively(elem, p, visiting)
+        val (elem, optional) = withoutOption(typeArg(t, iterableSym, 0))
+        val p                = path :+ "<item>"
+        val d                = deriveRecursively(elem, p, visiting)
         elem.asType match
           case '[e] =>
+            def items(x: Expr[Any]): Expr[Iterator[e]] =
+              if optional then '{ ${ x.asExprOf[Iterable[Option[e]]] }.iterator.flatten }
+              else '{ ${ x.asExprOf[Iterable[e]] }.iterator }
             (d.encodeSingle, d.shape) match
               case (Some(str), _) =>
                 DerivedEncoder(Shape.Items(typeName(t)),
-                  x => '{ ParamValue.Items(${ x.asExprOf[Iterable[e]] }.iterator.map(v => ${ str('v) }).toSeq) },
+                  x => '{ ParamValue.Items(${ items(x) }.map(v => ${ str('v) }).toSeq) },
                   None)
               case (None, Shape.Fields(_, _)) =>
                 // objects: indexed, so deepObject reads `name[0][field]`
                 DerivedEncoder(Shape.ObjectItems(typeName(t), d.shape),
-                  x => '{ ParamValue.Fields(${ x.asExprOf[Iterable[e]] }.iterator.zipWithIndex.map((v, i) => i.toString -> ${ d.encode('v) }).toSeq) },
+                  x => '{ ParamValue.Fields(${ items(x) }.zipWithIndex.map((v, i) => i.toString -> ${ d.encode('v) }).toSeq) },
                   None)
               case (None, _) =>
                 fail(p, elem, s"array items that are arrays or maps: $implementationDefined",

@@ -227,6 +227,17 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(q(ParamEncoding.query("s", Status.active, FormStyleFormat.FORM, true)), "s=active")
     assertEquals(q(ParamEncoding.query("s", Seq(Status.active, Status.inactive), FormStyleFormat.FORM, false)), "s=active,inactive")
   }
+  test("optional items and map values: a None is left out, an empty string is sent (RFC 6570)") {
+    val tags = Seq(Some("a"), None, Some(""), Some("b"))
+    assertEquals(q(ParamEncoding.query("t", tags, FormStyleFormat.FORM, true)), "t=a&t=&t=b")
+    assertEquals(q(ParamEncoding.query("t", tags, FormStyleFormat.FORM, false)), "t=a,,b")
+    assertEquals(ParamEncoding.header("T", Seq(Some(1), None, Some(2)), false), Map("T" -> "1,2"))
+    assertEquals(q(ParamEncoding.query("m", Map("x" -> Some(1), "y" -> None), FormStyleFormat.DEEPOBJECT, true)), "m%5Bx%5D=1")
+    // nothing left: the same as an empty array
+    assertEquals(q(ParamEncoding.query("t", Seq[Option[String]](None), FormStyleFormat.FORM, true)), "")
+    assertEquals(q(ParamEncoding.query("t", Seq[Option[String]](None), FormStyleFormat.FORM, false)),
+      q(ParamEncoding.query("t", Seq.empty[String], FormStyleFormat.FORM, false)))
+  }
   test("union of scalars: each branch sent as its type is, in every style") {
     val code: String | Int = 5
     val text: String | Int = "a b"
