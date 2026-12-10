@@ -46,14 +46,15 @@ export default class FakeApi {
      * Callback function to receive the result of the downloadBinary operation.
      * @callback module:api/FakeApi~downloadBinaryCallback
      * @param {String} error Error message, if any.
-     * @param {File} data The data returned by the service call.
+     * @param {Blob} data The data returned by the service call.
      * @param {String} response The complete HTTP response.
      */
 
     /**
      * Download binary data
+     * Returns a Blob in browsers or a Buffer in Node.js.
      * @param {module:api/FakeApi~downloadBinaryCallback} callback The callback function, accepting three arguments: error, data, response
-     * data is of type: {@link File}
+     * data is of type: {@link Blob}
      */
     downloadBinary(callback) {
       let postBody = null;

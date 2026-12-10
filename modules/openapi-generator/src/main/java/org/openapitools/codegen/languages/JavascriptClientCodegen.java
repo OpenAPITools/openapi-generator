@@ -1015,13 +1015,24 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                     String jsdocType = getJSDocType(cp);
                     cp.vendorExtensions.put("x-jsdoc-type", jsdocType);
                 }
+                // Match the response used for the return type: lowest 2xx, then default.
+                // isResponseFile also includes other successful response variants.
+                CodegenResponse selectedResponse = operation.responses.stream()
+                        .filter(response -> response.is2xx || response.isDefault)
+                        .min(Comparator.comparing(response -> response.isDefault ? "default" : response.code))
+                        .orElse(null);
+                if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && selectedResponse != null && selectedResponse.isFile) {
+                    operation.returnType = "Blob";
+                    operation.returnBaseType = "Blob";
+                    operation.returnTypeIsPrimitive = true;
+                    operation.vendorExtensions.put("x-js-binary-response", true);
+                }
                 String jsdocType = getJSDocType(operation);
                 operation.vendorExtensions.put("x-jsdoc-type", jsdocType);
 
                 // Format the return type correctly
                 if (operation.returnType != null) {
-                    // Use the existing binary response mode without requiring a global File constructor.
-                    operation.vendorExtensions.put("x-return-type", operation.isResponseFile ? "'Blob'" : normalizeType(operation.returnType));
+                    operation.vendorExtensions.put("x-return-type", normalizeType(operation.returnType));
                 }
             }
         }

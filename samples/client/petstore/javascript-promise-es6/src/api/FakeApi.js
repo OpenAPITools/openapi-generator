@@ -45,7 +45,8 @@ export default class FakeApi {
 
     /**
      * Download binary data
-     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link File} and HTTP response
+     * Returns a Blob in browsers or a Buffer in Node.js.
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link Blob} and HTTP response
      */
     downloadBinaryWithHttpInfo() {
       let postBody = null;
@@ -72,7 +73,8 @@ export default class FakeApi {
 
     /**
      * Download binary data
-     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link File}
+     * Returns a Blob in browsers or a Buffer in Node.js.
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link Blob}
      */
     downloadBinary() {
       return this.downloadBinaryWithHttpInfo()

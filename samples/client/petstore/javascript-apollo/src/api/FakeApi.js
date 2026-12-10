@@ -62,7 +62,7 @@ export default class FakeApi extends ApiClient {
       let authNames = [];
       let contentTypes = [];
       let accepts = ['application/octet-stream'];
-      let returnType = 'Blob';
+      let returnType = File;
 
       return this.callApi(
         '/fake/binary', 'GET',
