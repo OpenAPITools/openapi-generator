@@ -74,7 +74,7 @@ public sealed interface Vehicle permits Bike, Car {
     }
   }
 
-  @NotNull 
+  
   @Schema(name = "type", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("type")
   String type();

@@ -65,12 +65,32 @@ class AllOfFamilyRecordsTest {
     }
 
     @Test
-    void validationReachesTheInheritedPropertiesThroughTheParentType() throws Exception {
-        Vehicle missingType = objectMapper.readValue("{\"type\":\"car\"}", Vehicle.class);
+    void theJacksonManagedDiscriminatorIsNotRequiredByBeanValidation() throws Exception {
+        Vehicle fromJson = objectMapper.readValue("{\"type\":\"car\"}", Vehicle.class);
+        Vehicle withoutType = Car.builder().build();
 
-        assertThat(validator.validate(missingType)).isEmpty();
-        assertThat(validator.validate(Car.builder().build()))
-                .extracting(v -> v.getPropertyPath().toString()).containsExactly("type");
+        assertThat(validator.validate(fromJson)).isEmpty();
+        assertThat(withoutType.type()).isNull();
+        assertThat(validator.validate(withoutType)).isEmpty();
+        assertThatThrownBy(() -> objectMapper.readValue("{}", Vehicle.class))
+                .isInstanceOf(InvalidTypeIdException.class);
+    }
+
+    @Test
+    void validationReachesTheInheritedPropertiesThroughTheParentType() throws Exception {
+        Car carWithValidOwner = (Car) objectMapper.readValue("""
+                {
+                  "type": "car",
+                  "owner": {
+                    "id": 123,
+                    "email": "test@example.com"
+                  }
+                }""", Vehicle.class);
+        Car carWithInvalidOwner = Car.builder().owner(Owner.builder().build()).build();
+
+        assertThat(validator.validate(carWithValidOwner)).isEmpty();
+        assertThat(validator.validate(carWithInvalidOwner)).extracting(v -> v.getPropertyPath().toString())
+                .containsExactly("owner.id");
     }
 
     @Test
