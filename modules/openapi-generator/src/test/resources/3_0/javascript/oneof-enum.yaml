@@ -36,3 +36,9 @@ components:
         number:
           type: integer
           enum: [0, 1]
+        trueOnly:
+          type: boolean
+          enum: [true]
+        falseOnly:
+          type: boolean
+          enum: [false]

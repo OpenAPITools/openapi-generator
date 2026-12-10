@@ -63,7 +63,7 @@ class EnumArrays {
      * @return {boolean} to indicate whether the JSON data is valid with respect to <code>EnumArrays</code>.
      */
     static validateJSON(data) {
-        if (data['just_symbol'] !== undefined && ![">=", "$"].includes(data['just_symbol'])) {
+        if (data['just_symbol'] !== undefined && ![">=", "$"].includes(data['just_symbol'] instanceof String ? data['just_symbol'].valueOf() : data['just_symbol'])) {
             throw new Error("Invalid enum value for field `just_symbol`: " + data['just_symbol']);
         }
         // ensure the json data is a string

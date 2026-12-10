@@ -34,13 +34,17 @@ public class JavascriptClientCodegenTest {
         JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-enum");
         codegen.setOutputDir(output.toString());
+        codegen.openapiNormalizer().put("SIMPLIFY_BOOLEAN_ENUM", "false");
         new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
                 TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/oneof-enum.yaml"))).generate();
         TestUtils.assertFileContains(output.resolve("src/model/FileVariant.js"),
-                "![\"file\"].includes(data['kind'])");
+                "![\"file\"].includes(data['kind'] instanceof String ? data['kind'].valueOf() : data['kind'])");
         TestUtils.assertFileContains(output.resolve("src/model/OptionalValues.js"),
                 "data['nullable'] !== undefined && data['nullable'] !== null",
-                "![0, 1].includes(data['number'])");
+                "![0, 1].includes(data['number'])",
+                "![true].includes(data['trueOnly'])",
+                "![false].includes(data['falseOnly'])",
+                "![\"a\\\"b\", \"c\\\\d\"].includes(");
     }
 
     @Test

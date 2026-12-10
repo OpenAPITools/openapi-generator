@@ -106,7 +106,7 @@ class {{classname}} {{#parent}}{{^parentModel}}{{#vendorExtensions.x-is-array}}e
         {{/isArray}}
         {{^isContainer}}
         {{#isEnum}}
-        if (data['{{{baseName}}}'] !== undefined{{#isNullable}} && data['{{{baseName}}}'] !== null{{/isNullable}} && ![{{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}}, {{/-last}}{{/enumVars}}{{/allowableValues}}].includes(data['{{{baseName}}}'])) {
+        if (data['{{{baseName}}}'] !== undefined{{#isNullable}} && data['{{{baseName}}}'] !== null{{/isNullable}} && ![{{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}}, {{/-last}}{{/enumVars}}{{/allowableValues}}].includes({{#isString}}data['{{{baseName}}}'] instanceof String ? data['{{{baseName}}}'].valueOf() : {{/isString}}data['{{{baseName}}}'])) {
             throw new Error("Invalid enum value for field `{{{baseName}}}`: " + data['{{{baseName}}}']);
         }
         {{/isEnum}}

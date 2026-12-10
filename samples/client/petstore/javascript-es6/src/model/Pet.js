@@ -109,7 +109,7 @@ class Pet {
                 Tag.validateJSON(item);
             };
         }
-        if (data['status'] !== undefined && !["available", "pending", "sold"].includes(data['status'])) {
+        if (data['status'] !== undefined && !["available", "pending", "sold"].includes(data['status'] instanceof String ? data['status'].valueOf() : data['status'])) {
             throw new Error("Invalid enum value for field `status`: " + data['status']);
         }
         // ensure the json data is a string
