@@ -75,15 +75,15 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Pet;
 import java.util.*;
 import org.openapitools.client.api.PetApi;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class PetApiExample {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         // Configure clients using the `defaultClient` object, such as
         // overriding the host and port, timeout, etc.

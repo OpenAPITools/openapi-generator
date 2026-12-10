@@ -25,8 +25,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Pet;
 import java.util.*;
 import org.openapitools.client.api.PetApi;
 
@@ -99,8 +98,7 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Pet;
 import java.util.*;
 import org.openapitools.client.api.PetApi;
 

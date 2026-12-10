@@ -24,8 +24,8 @@ All URIs are relative to *http://localhost*
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.jspecify.annotations.Nullable;
 import java.util.*;
 import org.openapitools.client.api.UploadApi;
 
@@ -89,8 +89,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.jspecify.annotations.Nullable;
 import java.util.*;
 import org.openapitools.client.api.UploadApi;
 
@@ -156,8 +156,8 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.jspecify.annotations.Nullable;
 import java.util.*;
 import org.openapitools.client.api.UploadApi;
 
@@ -221,8 +221,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.jspecify.annotations.Nullable;
 import java.util.*;
 import org.openapitools.client.api.UploadApi;
 

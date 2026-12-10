@@ -22,8 +22,9 @@ All URIs are relative to *http://localhost*
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Foo;
+import org.jspecify.annotations.Nullable;
+import java.time.OffsetDateTime;
 import java.util.*;
 import org.openapitools.client.api.FooApi;
 
@@ -94,8 +95,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Foo;
+import org.jspecify.annotations.Nullable;
+import java.time.OffsetDateTime;
 import java.util.*;
 import org.openapitools.client.api.FooApi;
 

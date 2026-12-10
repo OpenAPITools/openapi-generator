@@ -42,8 +42,10 @@ Test binary (gif) response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -106,8 +108,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -172,8 +176,10 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -240,8 +246,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -310,8 +318,10 @@ Test array of binary in multipart mime
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -378,8 +388,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -448,8 +460,10 @@ Test single binary in multipart mime
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -516,8 +530,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -586,8 +602,10 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -654,8 +672,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -724,8 +744,10 @@ Test free form object
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -792,8 +814,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -862,8 +886,10 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -930,8 +956,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1000,8 +1028,10 @@ Test empty response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1068,8 +1098,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1138,8 +1170,10 @@ Test string enum response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1206,8 +1240,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1276,8 +1312,10 @@ Test empty json (request body)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
@@ -1344,8 +1382,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
 import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
 import java.util.*;
 import org.openapitools.client.api.BodyApi;
 

@@ -25,14 +25,14 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Pet;
 import java.util.*;
 import org.openapitools.client.api.PetApi;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class Example {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("http://petstore.swagger.io/v2");
         
@@ -100,14 +100,14 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.Pet;
 import java.util.*;
 import org.openapitools.client.api.PetApi;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class Example {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("http://petstore.swagger.io/v2");
         

@@ -82,18 +82,20 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 {{#apiInfo}}{{#apis}}{{#-first}}{{#operations}}{{#operation}}{{#-first}}
 import {{{invokerPackage}}}.*;
-import {{{modelPackage}}}.*;
-import java.io.File;
+{{#nativeDocImports}}
+import {{{import}}};
+{{/nativeDocImports}}
 import java.util.*;
 import {{{package}}}.{{{classname}}};{{#vendorExtensions.x-group-parameters}}
 import {{{package}}}.{{{classname}}}.*;{{/vendorExtensions.x-group-parameters}}
 {{#asyncNative}}
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 {{/asyncNative}}
 
 public class {{{classname}}}Example {
 
-    public static void main(String[] args) {
+    public static void main(String[] args){{#asyncNative}} throws Exception{{/asyncNative}} {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         // Configure clients using the `defaultClient` object, such as
         // overriding the host and port, timeout, etc.

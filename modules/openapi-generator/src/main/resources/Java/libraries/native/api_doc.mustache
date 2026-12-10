@@ -34,17 +34,19 @@ import {{{invokerPackage}}}.ApiClient;
 import {{{invokerPackage}}}.ApiException;
 import {{{invokerPackage}}}.Configuration;{{#hasAuthMethods}}
 import {{{invokerPackage}}}.auth.*;{{/hasAuthMethods}}
-import {{{modelPackage}}}.*;
-import java.io.File;
+{{#nativeDocImports}}
+import {{{import}}};
+{{/nativeDocImports}}
 import java.util.*;
 import {{{package}}}.{{{classname}}};{{#vendorExtensions.x-group-parameters}}
 import {{{package}}}.{{{classname}}}.*;{{/vendorExtensions.x-group-parameters}}
 {{#asyncNative}}
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 {{/asyncNative}}
 
 public class Example {
-    public static void main(String[] args) {
+    public static void main(String[] args){{#asyncNative}} throws Exception{{/asyncNative}} {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("{{{basePath}}}");
         {{#hasAuthMethods}}
@@ -157,17 +159,19 @@ import {{{invokerPackage}}}.ApiException;
 import {{{invokerPackage}}}.ApiResponse;
 import {{{invokerPackage}}}.Configuration;{{#hasAuthMethods}}
 import {{{invokerPackage}}}.auth.*;{{/hasAuthMethods}}
-import {{{modelPackage}}}.*;
-import java.io.File;
+{{#nativeDocImports}}
+import {{{import}}};
+{{/nativeDocImports}}
 import java.util.*;
 import {{{package}}}.{{{classname}}};{{#vendorExtensions.x-group-parameters}}
 import {{{package}}}.{{{classname}}}.*;{{/vendorExtensions.x-group-parameters}}
 {{#asyncNative}}
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 {{/asyncNative}}
 
 public class Example {
-    public static void main(String[] args) {
+    public static void main(String[] args){{#asyncNative}} throws Exception{{/asyncNative}} {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("{{{basePath}}}");
         {{#hasAuthMethods}}

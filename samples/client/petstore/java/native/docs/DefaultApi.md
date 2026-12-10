@@ -22,8 +22,7 @@ All URIs are relative to *http://petstore.swagger.io:80/v2*
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.FooGetDefaultResponse;
 import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
@@ -84,8 +83,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.FooGetDefaultResponse;
 import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 

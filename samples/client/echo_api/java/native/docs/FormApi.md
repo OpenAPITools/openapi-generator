@@ -28,8 +28,7 @@ Test form parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 
@@ -100,8 +99,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 
@@ -174,8 +172,7 @@ Test form parameter(s) for multipart schema
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 
@@ -242,8 +239,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 
@@ -312,8 +308,7 @@ Test form parameter(s) for oneOf schema
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 
@@ -390,8 +385,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.model.*;
-import java.io.File;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import java.util.*;
 import org.openapitools.client.api.FormApi;
 

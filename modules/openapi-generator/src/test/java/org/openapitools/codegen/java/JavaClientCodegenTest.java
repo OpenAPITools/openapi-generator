@@ -89,6 +89,21 @@ import static org.testng.Assert.*;
 public class JavaClientCodegenTest {
 
     @Test
+    public void testNativeDocumentationModelNameCollisionsAndAsyncImports() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).addAdditionalProperty("asyncNative", true)
+                .setInputSpec("src/test/resources/3_1/java/native/documentation-currency.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import org.openapitools.client.model.Currency;",
+                            "import java.util.concurrent.ExecutionException;", "main(String[] args) throws Exception")
+                    .doesNotContain("import org.openapitools.client.model.*;");
+        }
+    }
+
+    @Test
     public void testNativeDocumentationUsesConfiguredModelPackage() {
         Path output = newTempFolder();
         new DefaultGenerator().opts(new CodegenConfigurator()
@@ -97,8 +112,8 @@ public class JavaClientCodegenTest {
                 .setOutputDir(output.toString()).toClientOptInput()).generate();
         for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
             assertThat(output.resolve(doc)).content()
-                    .contains("import review.dto.*;", "import java.util.*;", "import java.io.File;")
-                    .doesNotContain("org.openapitools.client.models.*");
+                    .contains("import review.dto.HeaderArg;", "import java.util.*;", "import java.io.File;")
+                    .doesNotContain("org.openapitools.client.models.*", "import review.dto.*;");
         }
         assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java")).content()
                 .contains("connection timeout as a Duration", "Connection timeout as a Duration")
