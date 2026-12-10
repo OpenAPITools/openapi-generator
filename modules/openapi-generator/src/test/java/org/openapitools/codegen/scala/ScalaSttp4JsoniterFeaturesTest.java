@@ -101,6 +101,39 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "def publicInfo: sttp.client4.Request");
     }
 
+    /** OpenAPI 3.1 applies an Encoding Object's style and explode to multipart bodies; 3.0 ignores them there. */
+    @Test
+    public void multipartStylesApplyFrom31() throws IOException {
+        String spec = String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: styles, version: '1'}",
+                "paths:",
+                "  /multipart: {post: {tags: [styles], operationId: sendParts, requestBody: {content: {multipart/form-data: {",
+                "    schema: {type: object, properties: {",
+                "      tags: {type: array, items: {type: string}}, point: {$ref: '#/components/schemas/Point'}}},",
+                "    encoding: {tags: {explode: false}, point: {style: deepObject}}}}}, responses: {'204': {description: ok}}}}",
+                "  /form: {post: {tags: [styles], operationId: sendForm, requestBody: {content: {application/x-www-form-urlencoded: {",
+                "    schema: {type: object, properties: {point: {$ref: '#/components/schemas/Point'}}},",
+                "    encoding: {point: {explode: true}}}}}, responses: {'204': {description: ok}}}}",
+                "components: {schemas: {Point: {type: object, properties: {x: {type: integer}}}}}");
+        Path file = Files.createTempFile("styles", ".yaml");
+        file.toFile().deleteOnExit();
+        // explode: true on an object, not only on an array or a map
+        String explodedField = "ParamEncoding.form(\"point\", point, FormStyleFormat.FORM, true)";
+
+        Files.writeString(file, spec);
+        assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
+                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.form(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
+                explodedField);
+
+        Files.writeString(file, spec.replace("3.1.0", "3.0.3"));
+        assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
+                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
+                "point.map(value => multipart(\"point\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))",
+                explodedField);
+    }
+
     @Test
     public void bodiesAreSentByMediaType() throws IOException {
         Path api = generate().resolve("api/FeaturesApi.scala");

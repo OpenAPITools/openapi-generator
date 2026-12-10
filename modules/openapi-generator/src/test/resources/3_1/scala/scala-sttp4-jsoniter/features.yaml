@@ -353,6 +353,64 @@ paths:
       responses:
         '204':
           description: uploaded
+  /upload/styled:
+    post:
+      tags: [features]
+      operationId: uploadStyled
+      # style and explode lay out a multipart part as a form field (OpenAPI 3.1)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                joined:
+                  type: array
+                  items:
+                    type: string
+                piped:
+                  type: array
+                  items:
+                    type: integer
+                deep:
+                  $ref: '#/components/schemas/Error'
+                exploded:
+                  $ref: '#/components/schemas/Error'
+                flat:
+                  $ref: '#/components/schemas/Error'
+                labels:
+                  type: object
+                  additionalProperties:
+                    type: string
+                # no style has a layout for an array of objects: still a JSON part per item
+                refs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Ref'
+                # contentType alone is not a style: a JSON part
+                json:
+                  $ref: '#/components/schemas/Ref'
+            encoding:
+              joined:
+                explode: false
+              piped:
+                style: pipeDelimited
+              deep:
+                style: deepObject
+              exploded:
+                explode: true
+              flat:
+                explode: false
+              labels:
+                style: deepObject
+              refs:
+                explode: true
+              json:
+                contentType: application/json
+      responses:
+        '204':
+          description: uploaded
   /form:
     post:
       tags: [features]

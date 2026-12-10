@@ -232,6 +232,27 @@ class FeaturesSuite extends munit.FunSuite:
       ("code", "A1", Some("text/plain")) // not the JSON string "A1" in quotes
     ))
   }
+  test("multipart: style and explode lay out a part as a form field, not percent-encoded") {
+    val error = Some(Error(code = Some(4), message = Some("a b&c")))
+    val (r, _) = exchange(
+      api.uploadStyled(joined = Seq("a b", "c"), piped = Seq(1, 2), deep = error, exploded = error, flat = error,
+        labels = Map("env" -> "prod"), refs = Seq(Ref(1L), Ref(2L)), json = Some(Ref(3L))),
+      status = StatusCode.NoContent)
+    val sent = parts(r).map((n, c, t) => (n, c, t.map(_.takeWhile(_ != ';'))))
+    assertEquals(sent, Seq(
+      ("joined", "a b,c", Some("text/plain")),
+      ("piped", "1|2", Some("text/plain")),
+      ("deep[code]", "4", Some("text/plain")),
+      ("deep[message]", "a b&c", Some("text/plain")),
+      ("code", "4", Some("text/plain")), // explode: a part per property
+      ("message", "a b&c", Some("text/plain")),
+      ("flat", "code,4,message,a b&c", Some("text/plain")),
+      ("labels[env]", "prod", Some("text/plain")),
+      ("refs", """{"id":1}""", Some("application/json")), // no style has a layout for these
+      ("refs", """{"id":2}""", Some("application/json")),
+      ("json", """{"id":3}""", Some("application/json"))
+    ))
+  }
   test("multipart: unset optional values and empty arrays send no part") {
     val (r, _) = exchange(api.upload(tempFile("f"), 1), status = StatusCode.NoContent)
     assertEquals(parts(r).map(_._1), Seq("file", "count"))

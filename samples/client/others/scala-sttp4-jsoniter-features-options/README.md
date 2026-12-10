@@ -66,6 +66,7 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **sharedPathItem** | **GET** /shared | 
 *FeaturesApi* | **submitForm** | **POST** /form | 
 *FeaturesApi* | **upload** | **POST** /upload | 
+*FeaturesApi* | **uploadStyled** | **POST** /upload/styled | 
 *FeaturesApi* | **uploadThingFile** | **PUT** /things/${idPathParam}/file | 
 
 

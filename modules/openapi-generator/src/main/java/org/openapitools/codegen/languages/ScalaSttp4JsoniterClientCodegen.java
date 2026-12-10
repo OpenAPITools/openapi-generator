@@ -19,8 +19,10 @@ package org.openapitools.codegen.languages;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.media.BinarySchema;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.Encoding;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -1138,6 +1140,29 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         operation.vendorExtensions.put("x-sttp-param-enums", paramEnums);
     }
 
+    /**
+     * Also marks the form fields whose Encoding Object sets style, explode or allowReserved: in
+     * a multipart body these replace the part's contentType (OAS 3.1; 3.0 ignores them there).
+     * A lone {@code style: form} is not seen: the parser reports it for every Encoding Object.
+     */
+    @Override
+    public void setParameterEncodingValues(CodegenParameter codegenParameter, MediaType mediaType) {
+        super.setParameterEncodingValues(codegenParameter, mediaType);
+        Encoding encoding = mediaType == null || mediaType.getEncoding() == null ? null
+                : mediaType.getEncoding().get(codegenParameter.baseName);
+        if (encoding == null) {
+            return;
+        }
+        // DefaultCodegen only sets explode for arrays and maps, but it applies to any object
+        if (codegenParameter.isModel) {
+            codegenParameter.isExplode = encoding.getExplode() != null ? encoding.getExplode() : codegenParameter.isFormStyle;
+        }
+        boolean styled = !codegenParameter.isFormStyle || encoding.getExplode() != null || encoding.getAllowReserved() != null;
+        if (styled && openAPI.getSpecVersion() != SpecVersion.V30) {
+            codegenParameter.vendorExtensions.put("x-sttp-styled-part", true);
+        }
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap ops = objs.getOperations();
@@ -1167,6 +1192,12 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 }
                 if (p.isArray && hasJsonItems(p, enumModels)) {
                     p.vendorExtensions.put("x-sttp-json-items", true);
+                }
+                // a style lays out an array or an object: a single value is the same part in any,
+                // and an array of objects has no layout in any, so it stays JSON
+                if (!(p.isContainer || p.isModel) || p.vendorExtensions.containsKey("x-sttp-json-items")
+                        || jsonValueClass.equals(p.dataType)) {
+                    p.vendorExtensions.remove("x-sttp-styled-part");
                 }
             }
 

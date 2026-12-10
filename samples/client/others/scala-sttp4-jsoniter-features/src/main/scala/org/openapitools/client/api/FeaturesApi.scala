@@ -473,6 +473,42 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
 
   /**
    * Expected answers:
+   *   code 204 :  (uploaded)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param joined 
+   * @param piped 
+   * @param deep 
+   * @param exploded 
+   * @param flat 
+   * @param labels 
+   * @param refs 
+   * @param json 
+   */
+  def uploadStyled(joined: Seq[String] = Seq.empty, piped: Seq[Int] = Seq.empty, deep: Option[Error] = scala.None, exploded: Option[Error] = scala.None, flat: Option[Error] = scala.None, labels: Map[String, String] = Map.empty, refs: Seq[Ref] = Seq.empty, json: Option[Ref] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val requestURL =
+      ParamEncoding.url(baseUrl, "upload", "styled")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("multipart/form-data")
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .multipartBody(Seq(
+        ParamEncoding.form("joined", joined, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.form("piped", piped, FormStyleFormat.PIPEDELIMITED, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.form("deep", deep, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.form("exploded", exploded, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.form("flat", flat, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.form("labels", labels, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        json.map(value => multipart("json", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))
+      ).flatten)
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
+
+  /**
+   * Expected answers:
    *   code 204 :  (stored)
    * 
    * Available security schemes:
