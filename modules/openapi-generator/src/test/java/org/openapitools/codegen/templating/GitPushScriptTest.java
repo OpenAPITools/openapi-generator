@@ -34,23 +34,36 @@ public class GitPushScriptTest {
     private static class Result {
         final int exit;
         final String[] arguments;
+        final String origin;
 
-        Result(int exit, String[] arguments) {
+        Result(int exit, String[] arguments, String origin) {
             this.exit = exit;
             this.arguments = arguments;
+            this.origin = origin;
         }
     }
 
     private Result runScript(boolean token, int pushResult) throws Exception {
+        return runScript(token, pushResult, null);
+    }
+
+    private Result runScript(boolean token, int pushResult, String origin) throws Exception {
         if (!Files.isExecutable(Path.of("/bin/sh"))) {
             throw new SkipException("The generated POSIX shell script requires /bin/sh");
         }
         Path directory = Files.createTempDirectory("git-push-script");
+        Path originFile = directory.resolve("origin");
+        if (origin != null) Files.writeString(originFile, origin);
         Path bin = Files.createDirectory(directory.resolve("bin"));
         Path git = bin.resolve("git");
         Files.writeString(git, "#!/bin/sh\n"
                 + "printf '%s\\0' \"$@\" >> \"$COMMAND_LOG\"\n"
                 + "while [ \"$1\" = -c ]; do shift 2; done\n"
+                + "if [ \"$1\" = remote ]; then\n"
+                + "  if [ \"$2\" = get-url ]; then [ -f \"$ORIGIN_FILE\" ] || exit 2; cat \"$ORIGIN_FILE\"; exit 0; fi\n"
+                + "  if [ \"$2\" = add ] || [ \"$2\" = set-url ]; then printf '%s' \"$4\" > \"$ORIGIN_FILE\"; exit 0; fi\n"
+                + "fi\n"
+                + "if [ \"$1\" = config ] && [ \"$2\" = --get ]; then cat \"$ORIGIN_FILE\"; exit 0; fi\n"
                 + "if [ \"$1\" = push ]; then\n"
                 + "  echo 'To https://example.invalid/review-user/example.git'\n"
                 + "  if [ \"$PUSH_RESULT\" != 0 ]; then echo 'error: rejected'; fi\n"
@@ -66,6 +79,7 @@ public class GitPushScriptTest {
         command.directory(directory.toFile()).redirectErrorStream(true);
         command.environment().put("PATH", bin + java.io.File.pathSeparator + System.getenv("PATH"));
         command.environment().put("COMMAND_LOG", directory.resolve("arguments").toString());
+        command.environment().put("ORIGIN_FILE", originFile.toString());
         command.environment().put("PUSH_RESULT", Integer.toString(pushResult));
         if (token) command.environment().put("GIT_TOKEN", TEST_TOKEN);
         else command.environment().remove("GIT_TOKEN");
@@ -74,7 +88,7 @@ public class GitPushScriptTest {
         int exit = process.waitFor();
         assertFalse(output.contains(TEST_TOKEN));
         String[] arguments = Files.readString(directory.resolve("arguments")).split(String.valueOf((char) 0));
-        return new Result(exit, arguments);
+        return new Result(exit, arguments, Files.readString(originFile));
     }
 
     @DataProvider
@@ -94,29 +108,65 @@ public class GitPushScriptTest {
         for (String argument : result.arguments) assertFalse(argument.contains(TEST_TOKEN));
     }
 
+    @DataProvider
+    public Object[][] legacyTokenOptions() {
+        return new Object[][]{{false}, {true}};
+    }
+
+    @Test(dataProvider = "legacyTokenOptions")
+    public void migratesLegacyOriginWithoutChangingRepository(boolean explicitToken) throws Exception {
+        Result result = runScript(explicitToken, 0, "https://legacy-user:old-dummy-token@example.invalid/keep/repository.git");
+        assertEquals(result.exit, 0);
+        assertEquals(result.origin, "https://example.invalid/keep/repository.git");
+        assertTrue(Arrays.stream(result.arguments).anyMatch(a -> a.contains(".helper=!")));
+        for (String argument : result.arguments) assertFalse(argument.contains("old-dummy-token"));
+        if (!explicitToken) assertTrue(Arrays.asList(result.arguments).contains("credential.https://example.invalid.username=legacy-user"));
+    }
+
+    @Test
+    public void preservesCustomOrigins() throws Exception {
+        for (String origin : Arrays.asList("https://other.invalid/keep.git", "git@example.invalid:keep.git",
+                "http://example.invalid/keep.git", "https://user@example.invalid/keep.git")) {
+            assertEquals(runScript(true, 0, origin).origin, origin);
+        }
+    }
+
     @Test
     public void credentialHelperIsTemporaryAndHostScoped() throws Exception {
         Result result = runScript(true, 0);
         String helper = Arrays.stream(result.arguments).filter(a -> a.contains(".helper=!")).findFirst().orElseThrow();
         String username = Arrays.stream(result.arguments).filter(a -> a.contains(".username=")).findFirst().orElseThrow();
-        for (String host : Arrays.asList("example.invalid", "other.invalid")) {
-            ProcessBuilder command = new ProcessBuilder("git", "-c", "credential.helper=", "-c", username,
-                    "-c", helper, "credential", "fill").redirectErrorStream(true);
-            command.environment().put("GIT_TOKEN", TEST_TOKEN);
-            command.environment().put("GIT_TERMINAL_PROMPT", "0");
-            command.environment().put("GIT_CONFIG_GLOBAL", "/dev/null");
-            command.environment().put("GIT_CONFIG_SYSTEM", "/dev/null");
-            Process process = command.start();
-            process.getOutputStream().write(("protocol=https\nhost=" + host + "\n\n").getBytes(StandardCharsets.UTF_8));
-            process.getOutputStream().close();
-            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            int exit = process.waitFor();
-            if (host.equals("example.invalid")) {
-                assertEquals(exit, 0);
-                assertTrue(output.contains("password=" + TEST_TOKEN));
-            } else {
-                assertNotEquals(exit, 0);
-                assertFalse(output.contains(TEST_TOKEN));
+        String reset = "credential.https://example.invalid.helper=";
+        assertTrue(Arrays.asList(result.arguments).contains(reset));
+        String storedHelper = "!f() { printf 'username=stored-user\\npassword=stored-password\\n'; }; f";
+        for (boolean stored : new boolean[]{false, true}) {
+            for (String[] target : new String[][]{{"https", "example.invalid"}, {"https", "other.invalid"}, {"http", "example.invalid"}}) {
+                java.util.List<String> args = new java.util.ArrayList<>(Arrays.asList("git"));
+                if (stored) args.addAll(Arrays.asList("-c", "credential.helper=" + storedHelper,
+                        "-c", "credential.https://example.invalid.helper=" + storedHelper));
+                args.addAll(Arrays.asList("-c", reset, "-c", username, "-c", helper, "credential", "fill"));
+                ProcessBuilder command = new ProcessBuilder(args).redirectErrorStream(true);
+                command.environment().put("GIT_TOKEN", TEST_TOKEN);
+                command.environment().put("GIT_TERMINAL_PROMPT", "0");
+                command.environment().put("GIT_CONFIG_GLOBAL", "/dev/null");
+                command.environment().put("GIT_CONFIG_SYSTEM", "/dev/null");
+                Process process = command.start();
+                process.getOutputStream().write(("protocol=" + target[0] + "\nhost=" + target[1] + "\n\n").getBytes(StandardCharsets.UTF_8));
+                process.getOutputStream().close();
+                String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                int exit = process.waitFor();
+                if (target[0].equals("https") && target[1].equals("example.invalid")) {
+                    assertEquals(exit, 0);
+                    assertTrue(output.contains("password=" + TEST_TOKEN));
+                } else {
+                    assertFalse(output.contains(TEST_TOKEN));
+                    if (stored) {
+                        assertEquals(exit, 0);
+                        assertTrue(output.contains("password=stored-password"));
+                    } else {
+                        assertNotEquals(exit, 0);
+                    }
+                }
             }
         }
     }
