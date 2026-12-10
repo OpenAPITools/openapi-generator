@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: String enum intersection
+  version: 1.0.0
+paths:
+  /dog:
+    get:
+      operationId: getDog
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dog'
+components:
+  schemas:
+    AnimalKind:
+      type: string
+      enum: [DOG, CAT]
+    Address:
+      type: object
+      properties:
+        city:
+          type: string
+    Dog:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          description: Kind of dog
+          allOf:
+            - $ref: '#/components/schemas/AnimalKind'
+            - enum: [DOG, HORSE]
+        unrestrictedKind:
+          $ref: '#/components/schemas/AnimalKind'
+        address:
+          $ref: '#/components/schemas/Address'
