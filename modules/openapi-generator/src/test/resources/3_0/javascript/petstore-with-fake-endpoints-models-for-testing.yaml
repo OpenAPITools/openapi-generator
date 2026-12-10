@@ -17,6 +17,19 @@ tags:
   - name: user
     description: Operations about user
 paths:
+  /fake/binary:
+    get:
+      tags: [fake]
+      operationId: downloadBinary
+      summary: Download binary data
+      responses:
+        '200':
+          description: Binary response
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   /foo:
     get:
       responses:

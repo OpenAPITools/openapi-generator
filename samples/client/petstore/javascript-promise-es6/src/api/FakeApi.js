@@ -44,6 +44,47 @@ export default class FakeApi {
 
 
     /**
+     * Download binary data
+     * Returns a Blob in browsers or a Buffer in Node.js.
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link Blob} and HTTP response
+     */
+    downloadBinaryWithHttpInfo() {
+      let postBody = null;
+
+      let pathParams = {
+      };
+      let queryParams = {
+      };
+      let headerParams = {
+      };
+      let formParams = {
+      };
+
+      let authNames = [];
+      let contentTypes = [];
+      let accepts = ['application/octet-stream'];
+      let returnType = 'Blob';
+      return this.apiClient.callApi(
+        '/fake/binary', 'GET',
+        pathParams, queryParams, headerParams, formParams, postBody,
+        authNames, contentTypes, accepts, returnType, null
+      );
+    }
+
+    /**
+     * Download binary data
+     * Returns a Blob in browsers or a Buffer in Node.js.
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link Blob}
+     */
+    downloadBinary() {
+      return this.downloadBinaryWithHttpInfo()
+        .then(function(response_and_data) {
+          return response_and_data.data;
+        });
+    }
+
+
+    /**
      * Health check endpoint
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link module:model/HealthCheckResult} and HTTP response
      */

@@ -30,6 +30,40 @@ import java.util.Map;
 public class JavascriptClientCodegenTest {
 
     @Test
+    public void testSelectedBinaryResponseAndLibraryScope() throws java.io.IOException {
+        for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
+            JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+            codegen.setLibrary(library);
+            java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary-selection");
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/binary-responses.yaml"))).generate();
+            String api = java.nio.file.Files.readString(output.resolve("src/api/DefaultApi.js"));
+            Assert.assertEquals(api.split("let returnType = JsonPayload;", -1).length - 1, 2);
+            if (library.equals(JavascriptClientCodegen.LIBRARY_JAVASCRIPT)) {
+                Assert.assertEquals(api.split("let returnType = 'Blob';", -1).length - 1, 2);
+                Assert.assertFalse(api.contains("let returnType = File;"));
+                Assert.assertTrue(api.contains("Returns a Blob in browsers or a Buffer in Node.js."));
+                TestUtils.assertFileContains(output.resolve("docs/DefaultApi.md"), "Blob in browsers or a Buffer in Node.js");
+            } else {
+                Assert.assertEquals(api.split("let returnType = File;", -1).length - 1, 2);
+                Assert.assertFalse(api.contains("let returnType = 'Blob';"));
+            }
+        }
+    }
+
+    @Test
+    public void testBinaryResponsesUseBlobTransport() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/petstore-with-fake-endpoints-models-for-testing.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/api/FakeApi.js"), "let returnType = 'Blob';");
+        TestUtils.assertFileNotContains(output.resolve("src/api/FakeApi.js"), "let returnType = File;");
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         codegen.processOpts();
