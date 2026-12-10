@@ -1,0 +1,71 @@
+openapi: 3.1.0
+info:
+  title: Rust nullable reproduction
+  version: 1.0.0
+paths:
+  /order-items:
+    get:
+      operationId: listOrderItems
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                title: OrderResponse
+                properties:
+                  order_items:
+                    type: array
+                    items:
+                      type: object
+                      title: OrderItem
+                      required:
+                        - seller_any_of
+                        - seller_one_of
+                        - string_type_array
+                        - string_any_of
+                        - string_one_of
+                        - seller_ref_nullable
+                        - string_nullable
+                        - inline_object_nullable
+                      properties:
+                        seller_any_of:
+                          anyOf:
+                            - $ref: '#/components/schemas/Seller'
+                            - type: 'null'
+                        seller_one_of:
+                          oneOf:
+                            - $ref: '#/components/schemas/Seller'
+                            - type: 'null'
+                        string_type_array:
+                          type: [string, 'null']
+                        string_any_of:
+                          anyOf:
+                            - type: string
+                            - type: 'null'
+                        string_one_of:
+                          oneOf:
+                            - type: string
+                            - type: 'null'
+                        seller_ref_nullable:
+                          $ref: '#/components/schemas/Seller'
+                          nullable: true
+                        string_nullable:
+                          type: string
+                          nullable: true
+                        inline_object_nullable:
+                          type: object
+                          nullable: true
+                          properties:
+                            id:
+                              type: string
+components:
+  schemas:
+    Seller:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
