@@ -1721,6 +1721,132 @@ public class TypeScriptFetchClientCodegenTest {
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
     private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
 
+    private static final String UNIQUE_ITEMS_RESPONSE_SPEC = "src/test/resources/3_0/typescript-fetch/unique-items-response.yaml";
+
+    @Test(description = "Issue #24888: unique-item array of primitives in a response body must be wrapped into a Set")
+    public void testUniquePrimitiveArrayResponseIsWrappedIntoSet() throws IOException {
+        String content = generateUniqueItemsApi(false, false, false);
+
+        // the spec from the issue: the 200 response is a $ref to components.responses
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueModelResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<Item>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue.map(ItemFromJSON)));");
+        // not split by content-type: returns the first one, a Set of primitives
+        assertThat(rawMethod(content, "uniqueResponseVariants"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        // only the 400 response has unique items: the method returns a plain array
+        assertThat(rawMethod(content, "uniqueErrorResponse"))
+                .contains("Promise<runtime.ApiResponse<Array<string>>>")
+                .contains("return new runtime.JSONApiResponse<any>(response);")
+                .doesNotContain("new Set(");
+    }
+
+    @Test(description = "Issue #24888: unique-item array responses must be wrapped into a Set without runtime checks too")
+    public void testUniqueArrayResponseIsWrappedIntoSetWithoutRuntimeChecks() throws IOException {
+        String content = generateUniqueItemsApi(true, false, false);
+
+        // without runtime checks the model branch used to emit `JSONApiResponse(response));`, which does not compile
+        assertThat(content).doesNotContain("JSONApiResponse(response))");
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueModelResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<Item>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueResponseVariants"))
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueErrorResponse"))
+                .contains("Promise<runtime.ApiResponse<Array<string>>>")
+                .doesNotContain("new Set(");
+    }
+
+    @Test(description = "Issue #24888: unique-item array responses must be wrapped into a Set in merged content-type variants")
+    public void testUniqueArrayResponseVariantsAreWrappedIntoSet() throws IOException {
+        String content = generateUniqueItemsApi(false, true, false);
+
+        // application/json and application/xml declare different schemas, so the operation goes through
+        // apisResponseVariantValue.mustache, one branch per content-type
+        assertThat(content)
+                .contains("UniqueResponseVariantsRequest & { accept?: 'application/json' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<string>>>;")
+                .contains("UniqueResponseVariantsRequest & { accept: 'application/xml' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Item>>>;")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue.map(ItemFromJSON))) as any;")
+                .doesNotContain("return new runtime.JSONApiResponse<any>(response) as any;");
+    }
+
+    @Test(description = "Issue #24888: merged content-type variants must be wrapped into a Set without runtime checks too")
+    public void testUniqueArrayResponseVariantsAreWrappedIntoSetWithoutRuntimeChecks() throws IOException {
+        String content = generateUniqueItemsApi(true, true, false);
+
+        assertThat(content)
+                .contains("UniqueResponseVariantsRequest & { accept?: 'application/json' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<string>>>;")
+                .contains("UniqueResponseVariantsRequest & { accept: 'application/xml' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Item>>>;")
+                .doesNotContain("JSONApiResponse(response)) as any;")
+                .doesNotContain("return new runtime.JSONApiResponse<any>(response) as any;");
+        // one per content-type variant
+        assertThat(StringUtils.countMatches(content,
+                "return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;")).isEqualTo(2);
+    }
+
+    @DataProvider(name = "uniqueItemsModes")
+    public static Object[][] uniqueItemsModes() {
+        return new Object[][]{{false, false}, {true, false}, {false, true}, {true, true}};
+    }
+
+    @Test(dataProvider = "uniqueItemsModes",
+            description = "Issue #24888: with --type-mappings set=Array the methods return arrays, so nothing is wrapped into a Set")
+    public void testUniqueArrayResponseIsNotWrappedIntoSetWhenSetIsMappedToArray(boolean withoutRuntimeChecks,
+                                                                               boolean splitByContentType) throws IOException {
+        String content = generateUniqueItemsApi(withoutRuntimeChecks, splitByContentType, true);
+
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody")).contains("Promise<runtime.ApiResponse<Array<string>>>");
+        assertThat(rawMethod(content, "uniqueModelResponseBody")).contains("Promise<runtime.ApiResponse<Array<Item>>>");
+        assertThat(content)
+                .doesNotContain("Set<")
+                .doesNotContain("new Set(");
+    }
+
+    /**
+     * Generates {@code unique-items-response.yaml} and returns its {@code DefaultApi.ts}.
+     */
+    private static String generateUniqueItemsApi(boolean withoutRuntimeChecks, boolean splitByContentType,
+                                                 boolean setAsArray) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(UNIQUE_ITEMS_RESPONSE_SPEC)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        if (withoutRuntimeChecks) {
+            configurator.addAdditionalProperty("withoutRuntimeChecks", true);
+        }
+        if (splitByContentType) {
+            configurator.addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true");
+        }
+        if (setAsArray) {
+            configurator.addTypeMapping("set", "Array");
+        }
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        return Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+    }
+
+    /**
+     * The body of the generated {@code <operationId>Raw} method, from its (last) signature to its closing brace,
+     * so that an assertion applies to that operation only.
+     */
+    private static String rawMethod(String content, String operationId) {
+        String signature = "async " + operationId + "Raw(";
+        int start = content.lastIndexOf(signature);
+        assertThat(start).as(operationId + "Raw is generated").isNotNegative();
+        return content.substring(start, content.indexOf("\n    }", start));
+    }
+
     private static File generate(
         Map<String, Object> properties,
         String inputSpec
