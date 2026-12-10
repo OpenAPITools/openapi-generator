@@ -156,7 +156,7 @@ public class HeaderApi {
     }
     File file = null;
     if (filename != null) {
-      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native");
+      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native").normalize();
       java.nio.file.Path filePath = tempDir.resolve(filename).normalize();
       if (!tempDir.equals(filePath.getParent())) {
         java.nio.file.Files.delete(tempDir);

@@ -133,6 +133,46 @@ class NativeContentRuntimeTest {
     }
 
     @Test
+    void downloadsWithNonNormalizedTempDirectory() throws Exception {
+        Path root = Files.createTempDirectory("native-non-normalized-");
+        try {
+            for (String tempDirectory : Arrays.asList(root.toString() + File.separator + ".", "." + File.separator)) {
+                Process process = new ProcessBuilder(
+                        Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-Djava.io.tmpdir=" + tempDirectory,
+                        "-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                        NativeContentRuntimeTest.class.getName())
+                        .directory(root.toFile()).redirectErrorStream(true).start();
+                try {
+                    assertTrue(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS));
+                    assertEquals(0, process.exitValue(), new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+                } finally {
+                    process.destroyForcibly();
+                }
+            }
+        } finally {
+            Files.deleteIfExists(root);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        NativeContentRuntimeTest probe = new NativeContentRuntimeTest();
+        try {
+            probe.setUp();
+            probe.responseDisposition.set("attachment; filename=report.bin");
+            File downloaded = probe.api.download(new HeaderArg().path("/x"));
+            try {
+                assertArrayEquals(BYTES, Files.readAllBytes(downloaded.toPath()));
+            } finally {
+                Files.deleteIfExists(downloaded.toPath());
+                Files.deleteIfExists(downloaded.toPath().getParent());
+            }
+        } finally {
+            probe.tearDown();
+        }
+    }
+
+    @Test
     void rejectsRelativeDownloadFilenameOutsideTempDirectory() throws Exception {
         Path outside = Files.createTempFile("native-relative-", ".bin");
         Files.delete(outside);
