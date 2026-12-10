@@ -64,7 +64,7 @@ export default class <&classname> {
         '<baseName>': <#collectionFormat>this.apiClient.buildCollectionParam(<#required><paramName></required><^required>opts['<paramName>']</required>, '<collectionFormat>')</collectionFormat><^collectionFormat><#required><paramName></required><^required>opts['<paramName>']</required></collectionFormat><^-last>,</-last></queryParams>
       };
       let headerParams = {<#headerParams>
-        '<baseName>': <#required><paramName></required><^required>opts['<paramName>']</required><^-last>,</-last></headerParams>
+        '<baseName>': <#vendorExtensions.x-js-json-header>this.apiClient.paramToJsonHeader(</vendorExtensions.x-js-json-header><#required><paramName></required><^required>opts['<paramName>']</required><#vendorExtensions.x-js-json-header>)</vendorExtensions.x-js-json-header><^-last>,</-last></headerParams>
       };
       let formParams = {<#formParams>
         '<baseName>': <#collectionFormat>this.apiClient.buildCollectionParam(<#required><paramName></required><^required>opts['<paramName>']</required>, '<collectionFormat>')</collectionFormat><^collectionFormat><#required><paramName></required><^required>opts['<paramName>']</required></collectionFormat><^-last>,</-last></formParams>

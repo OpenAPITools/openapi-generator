@@ -30,6 +30,34 @@ import java.util.Map;
 public class JavascriptClientCodegenTest {
 
     @Test
+    public void testJsonContentHeadersAndGeneratorReuse() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-json-header");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/json-content-headers.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/api/FakeApi.js"),
+                "'X-Json': this.apiClient.paramToJsonHeader(xJson)",
+                "'X-Vendor-Json': this.apiClient.paramToJsonHeader(opts['xVendorJson'])",
+                "'X-Plain': xPlain");
+        TestUtils.assertFileContains(output.resolve("src/ApiClient.js"), "paramToJsonHeader(param)",
+                "replace(/[\\u007f-\\uffff]/g", "char.charCodeAt(0).toString(16)", ".slice(-4)");
+
+        java.nio.file.Path plainOutput = java.nio.file.Files.createTempDirectory("javascript-no-json-header");
+        codegen.setOutputDir(plainOutput.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml"))).generate();
+        TestUtils.assertFileNotContains(plainOutput.resolve("src/ApiClient.js"), "paramToJsonHeader(param)");
+
+        JavascriptClientCodegen apollo = new JavascriptClientCodegen();
+        apollo.setLibrary(JavascriptClientCodegen.LIBRARY_APOLLO);
+        apollo.setOutputDir(java.nio.file.Files.createTempDirectory("apollo-json-header").toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(apollo).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/json-content-headers.yaml"))).generate();
+        Assert.assertFalse(apollo.additionalProperties().containsKey("x-js-has-json-header"));
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         codegen.processOpts();

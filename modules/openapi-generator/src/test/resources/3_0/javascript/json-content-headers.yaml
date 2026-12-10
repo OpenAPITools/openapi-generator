@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: JSON content headers
+  version: 1.0.0
+paths:
+  /headers:
+    post:
+      tags: [fake]
+      operationId: sendJsonHeader
+      summary: Send JSON headers
+      parameters:
+        - name: X-Json
+          in: header
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        - name: X-Vendor-Json
+          in: header
+          content:
+            application/vnd.example+json:
+              schema:
+                type: object
+                additionalProperties: true
+        - name: X-Plain
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Accepted
