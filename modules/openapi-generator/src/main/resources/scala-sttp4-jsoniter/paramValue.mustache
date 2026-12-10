@@ -146,7 +146,9 @@ object ParamSerializer:
     b.toString
 
   /** allowReserved=true: RFC 6570 reserved expansion. RFC 3986's reserved characters and existing
-    * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode.
+    * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode. Only the
+    * caller knows which reserved characters are data: OpenAPI leaves it to them to escape those
+    * that a query does not allow (`#` `[` `]`) or gives a meaning (`&` `=` `+`), e.g. as `%23`.
     */
   private def pctEncodeAllowingReserved(s: String): String =
     val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)

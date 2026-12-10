@@ -93,6 +93,8 @@ class ParamEncodingSuite extends munit.FunSuite:
       "s=/a/b?c#d[0]@x")
     assertEquals(q(ParamEncoding.query("s", "a b%2Fcafé%zz", FormStyleFormat.FORM, true, allowReserved = true)),
       "s=a%20b%2Fcaf%C3%A9%25zz") // %2F is kept as an escape, %zz is not one: its % is encoded
+    // escaping a reserved character that is data is the caller's part (OAS 3.1.2, Appendix C)
+    assertEquals(q(ParamEncoding.query("s", "a%23b%26c%2Bd", FormStyleFormat.FORM, true, allowReserved = true)), "s=a%23b%26c%2Bd")
     assertEquals(q(ParamEncoding.query("s", Seq("a/b", "c d"), FormStyleFormat.FORM, false, allowReserved = true)),
       "s=a/b,c%20d")
   }

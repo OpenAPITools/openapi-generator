@@ -53,6 +53,13 @@ object Helpers:
             ParamSerializer.query(keyParamName, ParamValue.Scalar(apiKey), FormStyleFormat.FORM, true)))
           case ApiKeyLocation.NOAPIKEY => request  // since it can be called multiple times in request (when there are for example 2 auth methods) we want to make this call idempotent
 
+  /** Where a download is saved: a unique path in the temporary directory. The file itself is not
+    * created here, as this runs when the request is built: the backend creates it when it writes
+    * a successful response, so a request that is never sent, or fails, leaves no empty file.
+    */
+  def temporaryDownload(): java.io.File =
+    java.io.File(System.getProperty("java.io.tmpdir"), s"download-${java.util.UUID.randomUUID()}.tmp")
+
   /** For an operation whose success responses have different types: a success status that
     * `expected` accepts is read by `as`; any other is an unexpected status, with its body,
     * since it cannot be read as the method's type. Error statuses are left to `as`.

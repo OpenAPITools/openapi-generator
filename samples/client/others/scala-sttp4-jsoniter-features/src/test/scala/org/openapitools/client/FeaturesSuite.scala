@@ -140,6 +140,36 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(unexpectedStatus(exchange(api.downloadThingFile(7), "missing", StatusCode.NotFound)._2),
       (StatusCode.NotFound, "missing"))
   }
+  test("response: a download creates its file only when a successful response is written") {
+    // a real backend: the stub does not write files
+    val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+    server.createContext("/", exchange => {
+      val found = exchange.getRequestURI.getPath == "/things/7/file"
+      val body  = (if found then "bytes" else "missing").getBytes
+      exchange.sendResponseHeaders(if found then 200 else 404, body.length)
+      exchange.getResponseBody.write(body)
+      exchange.close()
+    })
+    val tmpdir    = System.getProperty("java.io.tmpdir")
+    val downloads = Files.createTempDirectory("downloads").toFile
+    def saved     = downloads.listFiles.toSeq
+    server.start()
+    System.setProperty("java.io.tmpdir", downloads.getPath)
+    try
+      val client  = FeaturesApi(s"http://127.0.0.1:${server.getAddress.getPort}").withApiKeyAuth("key")
+      val backend = DefaultSyncBackend()
+      val found   = client.downloadThingFile(7)
+      assertEquals(saved, Seq.empty) // built, not sent
+      assertEquals(unexpectedStatus(client.downloadThingFile(8).send(backend).body), (StatusCode.NotFound, "missing"))
+      assertEquals(saved, Seq.empty) // an error status
+      val file = found.send(backend).body.fold(throw _, identity)
+      assertEquals((saved, Files.readString(file.toPath)), (Seq(file), "bytes"))
+    finally
+      System.setProperty("java.io.tmpdir", tmpdir)
+      server.stop(0)
+      saved.foreach(_.delete())
+      downloads.delete()
+  }
   test("response: an operation with only a default response decodes it") {
     assertEquals(exchange(api.defaultOnly, """{"id":3}""")._2, Right(Ref(3L)))
   }

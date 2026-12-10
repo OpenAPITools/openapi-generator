@@ -63,7 +63,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
+      .response(asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
 
   /**
    * Test body parameter(s)

@@ -1680,7 +1680,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
             if (fragment.equals("asJson[File]")) {
                 // asFile gives Left with the body for a non-2xx status: an unexpected status, not a
                 // body that failed to parse
-                return "asFile(File.createTempFile(\"download\", \".tmp\")).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata)))";
+                return "asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata)))";
             } else {
                 return fragment;
             }

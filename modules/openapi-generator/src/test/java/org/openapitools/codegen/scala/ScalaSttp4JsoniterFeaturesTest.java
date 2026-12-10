@@ -155,6 +155,8 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 // no schema, or contentMediaType: bytes
                 "def echoRaw(body: File)",
                 "def uploadThingFile(id: Long, body: File)",
+                // a download: the file is not created while the request is built
+                ".response(asFile(temporaryDownload()).mapWithMetadata(",
                 // an optional body: no Content-Type either when it is None
                 ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
                 // an array or a map too: None is no body, an empty one is [] or {}

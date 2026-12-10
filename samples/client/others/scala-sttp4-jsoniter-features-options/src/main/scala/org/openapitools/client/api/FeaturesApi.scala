@@ -175,7 +175,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))).orFail)
+      .response(asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))).orFail)
 
   /**
    * Expected answers:
@@ -215,7 +215,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .contentType("application/octet-stream")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(body)
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))).orFail)
+      .response(asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))).orFail)
 
   /**
    * Expected answers:
