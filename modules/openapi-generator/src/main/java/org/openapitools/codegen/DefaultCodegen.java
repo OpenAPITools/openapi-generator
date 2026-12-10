@@ -70,6 +70,7 @@ import org.openapitools.codegen.templating.mustache.*;
 import org.openapitools.codegen.utils.DiscriminatorUtils;
 import org.openapitools.codegen.utils.ExamplesUtils;
 import org.openapitools.codegen.utils.ModelUtils;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.openapitools.codegen.utils.OneOfImplementorAdditionalData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -1169,7 +1170,9 @@ public class DefaultCodegen implements CodegenConfig {
 
         // Both axes are in declaration order, so rank 0 is the default content-type, consistently with the
         // rest of the generator: addConsumesInfo keeps that order and templates read consumes.0.
-        String baseId = getOrGenerateOperationId(operation, path, httpMethod);
+        // the generated id must not depend on the declared case of the
+        // wire method name, so it is built from the lowercase form
+        String baseId = getOrGenerateOperationId(operation, path, httpMethod.toLowerCase(Locale.ROOT));
         List<Operation> variants = new ArrayList<>(requestAxis.size() * responseAxis.size());
         for (Axis request : requestAxis) {
             for (Axis response : responseAxis) {
@@ -1415,8 +1418,21 @@ public class DefaultCodegen implements CodegenConfig {
             // we need to add all request and response bodies to processed schemas
             if (pathItems != null) {
                 for (Map.Entry<String, PathItem> e : pathItems.entrySet()) {
-                    for (Map.Entry<PathItem.HttpMethod, Operation> op : e.getValue().readOperationsMap().entrySet()) {
-                        String opId = getOrGenerateOperationId(op.getValue(), e.getKey(), op.getKey().toString());
+                    // synthetic ids fold each segment's first letter, so
+                    // wire methods that differ only in case ("get" and
+                    // "Get") can share one id: a colliding synthetic id
+                    // takes a counter suffix rather than overwriting the
+                    // earlier method's schemas
+                    Set<String> pathSyntheticIds = new HashSet<>();
+                    for (Map.Entry<String, Operation> op : Oas32Extensions.allOperations(openAPI, e.getValue()).entrySet()) {
+                        String opId = getOrGenerateOperationId(op.getValue(), e.getKey(), op.getKey());
+                        if (StringUtils.isBlank(op.getValue().getOperationId()) && !pathSyntheticIds.add(opId)) {
+                            int suffix = 2;
+                            while (!pathSyntheticIds.add(opId + "_" + suffix)) {
+                                suffix++;
+                            }
+                            opId = opId + "_" + suffix;
+                        }
                         // process request body
                         RequestBody b = ModelUtils.getReferencedRequestBody(openAPI, op.getValue().getRequestBody());
                         Schema requestSchema = null;
@@ -5039,7 +5055,9 @@ public class DefaultCodegen implements CodegenConfig {
 
         // store the original operationId for plug-in
         op.operationIdOriginal = operation.getOperationId();
-        op.operationId = getOrGenerateOperationId(operation, path, httpMethod);
+        // the generated id must not depend on the declared case of the
+        // wire method name, so it is built from the lowercase form
+        op.operationId = getOrGenerateOperationId(operation, path, httpMethod.toLowerCase(Locale.ROOT));
 
         if (isStrictSpecBehavior() && !path.startsWith("/")) {
             // modifies an operation.path to strictly conform to OpenAPI Spec
@@ -5318,7 +5336,12 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         op.bodyParam = bodyParam;
-        op.httpMethod = httpMethod.toUpperCase(Locale.ROOT);
+        // Fixed-field methods are enumerated by their wire name ("GET",
+        // ...); an OpenAPI 3.2 additionalOperations key arrives verbatim —
+        // "the HTTP method with the same capitalization that is to be sent
+        // in the request" (spec 3.2.0) — and wire method names are
+        // case-sensitive, so the name is kept as declared either way.
+        op.httpMethod = httpMethod;
 
         // move "required" parameters in front of "optional" parameters
         if (sortParamsByRequiredFlag) {
@@ -5592,14 +5615,26 @@ public class DefaultCodegen implements CodegenConfig {
                 u.vendorExtensions.putAll(pi.getExtensions());
             }
 
-            Stream.of(
-                            Pair.of("get", pi.getGet()),
-                            Pair.of("head", pi.getHead()),
-                            Pair.of("put", pi.getPut()),
-                            Pair.of("post", pi.getPost()),
-                            Pair.of("delete", pi.getDelete()),
-                            Pair.of("patch", pi.getPatch()),
-                            Pair.of("options", pi.getOptions()))
+            Stream<Pair<String, Operation>> fixedOperations = Stream.of(
+                    Pair.of("GET", pi.getGet()),
+                    Pair.of("HEAD", pi.getHead()),
+                    Pair.of("PUT", pi.getPut()),
+                    Pair.of("POST", pi.getPost()),
+                    Pair.of("DELETE", pi.getDelete()),
+                    Pair.of("PATCH", pi.getPatch()),
+                    Pair.of("OPTIONS", pi.getOptions()));
+            // OpenAPI 3.2 members kept in x-oas32-* extensions by Oas32CompatSpecLoader.
+            // A restored key equal to a fixed method's wire name is the same wire
+            // method — spec 3.2.1 forbids it, but a document can carry one: the fixed
+            // operation wins and the duplicate is skipped, as processRestoredOperations
+            // does for paths and webhooks. Wire method names are case-sensitive, so
+            // the duplicate check is an exact match.
+            Set<String> fixedMethodNames = Oas32Extensions.fixedMethodNames(pi);
+            Stream<Pair<String, Operation>> restoredOperations = Oas32Extensions.operations(openAPI, pi)
+                    .entrySet().stream()
+                    .filter(e -> !fixedMethodNames.contains(e.getKey()))
+                    .map(e -> Pair.of(e.getKey(), e.getValue()));
+            Stream.concat(fixedOperations, restoredOperations)
                     .filter(p -> p.getValue() != null)
                     .forEach(p -> {
                         String method = p.getKey();
@@ -5612,7 +5647,9 @@ public class DefaultCodegen implements CodegenConfig {
                         } else {
                             boolean genId = op.getOperationId() == null;
                             if (genId) {
-                                op.setOperationId(getOrGenerateOperationId(op, c.name + "_" + expression.replaceAll("\\{\\$.*}", ""), method));
+                                // the generated id must not depend on the declared case of
+                                // the wire method name, so it is built from the lowercase form
+                                op.setOperationId(getOrGenerateOperationId(op, c.name + "_" + expression.replaceAll("\\{\\$.*}", ""), method.toLowerCase(Locale.ROOT)));
                             }
 
                             if (op.getExtensions() == null) {
@@ -5623,6 +5660,16 @@ public class DefaultCodegen implements CodegenConfig {
                             op.getExtensions().put("x-callback-request", true);
 
                             CodegenOperation co = fromOperation(expression, method, op, servers);
+                            if (!fixedMethodNames.contains(method)) {
+                                // a restored 3.2 operation declares its wire
+                                // method's capitalization: the REST
+                                // predicates match it exactly rather than
+                                // case-insensitively. The mark is an internal
+                                // field — a vendor extension could be
+                                // declared by an authored document and would
+                                // reach templates
+                                co.setDeclaredWireMethod(true);
+                            }
                             if (genId) {
                                 co.operationIdOriginal = null;
                                 // legacy (see `fromOperation()`)
@@ -5729,6 +5776,19 @@ public class DefaultCodegen implements CodegenConfig {
 
         if (parameter.getExtensions() != null && !parameter.getExtensions().isEmpty()) {
             codegenParameter.vendorExtensions.putAll(parameter.getExtensions());
+        }
+        if (Oas32Extensions.isQueryStringParam(openAPI, parameter)) {
+            codegenParameter.vendorExtensions.put(Oas32Extensions.QUERYSTRING_PARAMETER_EXT, true);
+            // once(): a path-level querystring parameter is inherited by
+            // every operation on the path and must not flood the log —
+            // deduplicate by parameter name
+            once(LOGGER).warn("parameter '" + parameter.getName()
+                    + "' is in:querystring (OpenAPI 3.2): this generator will "
+                    + "serialize it as a regular named query parameter, not as "
+                    + "the whole query string — the marker "
+                    + Oas32Extensions.QUERYSTRING_PARAMETER_EXT
+                    + " records the original location for generators that "
+                    + "implement it");
         }
 
         Schema parameterSchema;
