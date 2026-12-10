@@ -314,6 +314,8 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         addOption(CodegenConstants.GROUP_ID, "Generated artifact package's organization (i.e. maven groupId).", groupId);
         addOption(CodegenConstants.ARTIFACT_ID, "Generated artifact id (name of jar).", artifactId);
         addOption(CodegenConstants.ARTIFACT_VERSION, "Generated artifact's package version.", artifactVersion);
+        addOption(CodegenConstants.API_NAME_PREFIX, "Prefix that will be prepended to all API names ('tags').", apiNamePrefix);
+        addOption(CodegenConstants.API_NAME_SUFFIX, "Suffix that will be appended to all API names ('tags'). e.g. Pet => PetApi", apiNameSuffix);
 
         CliOption enumPropertyNamingOpt = new CliOption(CodegenConstants.ENUM_PROPERTY_NAMING,
                 "Naming convention for enum properties: 'camelCase', 'PascalCase', 'snake_case'," +
