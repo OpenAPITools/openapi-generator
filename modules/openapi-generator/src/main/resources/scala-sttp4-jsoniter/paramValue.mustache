@@ -26,8 +26,9 @@ object ParamEncoder:
   def scalar[T](f: T => String): ParamEncoder[T] = v => ParamValue.Scalar(f(v))
 
 /** The small runtime core: serializes an encoded value for one location, by its style and explode.
-  * Shape/style mismatches are rejected at compile time; the throws below only fire
-  * for a user ParamEncoder whose output does not fit the style.
+  * Types that do not fit the style are rejected at compile time. What only the value tells
+  * throws an IllegalArgumentException, when the request is built: a NaN or infinite number, a
+  * control character in a header, or a user ParamEncoder's output that does not fit the style.
   */
 object ParamSerializer:
   import ParamValue.*
