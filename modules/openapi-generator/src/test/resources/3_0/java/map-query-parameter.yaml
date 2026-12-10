@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Map query parameter
+  version: '1.0'
+paths:
+  /search:
+    get:
+      operationId: search
+      parameters:
+        - name: q
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/QueryOptions'
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    QueryOptions:
+      type: object
+      properties:
+        meta:
+          type: object
+          additionalProperties:
+            type: string
+        records:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+    QueryRecord:
+      type: object
+      properties:
+        label:
+          type: string
+    OneOfMapStrings:
+      oneOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+    OneOfMapRecords:
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
+    AnyOfMapStrings:
+      # the native anyOf template reads composedSchemas.oneOf, so the variants are listed under both
+      oneOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+      anyOf:
+        - type: object
+          additionalProperties:
+            type: string
+        - type: integer
+    AnyOfMapRecords:
+      oneOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
+      anyOf:
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/QueryRecord'
+        - type: string
