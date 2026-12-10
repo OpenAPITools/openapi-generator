@@ -152,7 +152,7 @@ public class JSON {
             if (isLenientOnJson) {
                 JsonReader jsonReader = new JsonReader(new StringReader(body));
                 // see https://google-gson.googlecode.com/svn/trunk/gson/docs/javadocs/com/google/gson/stream/JsonReader.html#setLenient(boolean)
-                jsonReader.setLenient(true);
+                jsonReader.setStrictness(com.google.gson.Strictness.LENIENT);
                 return gson.fromJson(jsonReader, returnType);
             } else {
                 return gson.fromJson(body, returnType);
@@ -182,7 +182,7 @@ public class JSON {
         if (isLenientOnJson) {
             // see https://google-gson.googlecode.com/svn/trunk/gson/docs/javadocs/com/google/gson/stream/JsonReader.html#setLenient(boolean)
             JsonReader jsonReader = new JsonReader(reader);
-            jsonReader.setLenient(true);
+            jsonReader.setStrictness(com.google.gson.Strictness.LENIENT);
             return gson.fromJson(jsonReader, returnType);
             } else {
                 return gson.fromJson(reader, returnType);
