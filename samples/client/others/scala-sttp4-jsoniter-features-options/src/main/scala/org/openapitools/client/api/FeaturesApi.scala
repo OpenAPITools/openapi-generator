@@ -440,8 +440,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param level 
    * @param signature 
    * @param meta 
+   * @param refs 
+   * @param attributes 
+   * @param grid 
+   * @param code 
    */
-  def upload(file: File, count: Int, avatar: Option[File] = scala.None, files: Seq[File] = Seq.empty, ratio: Option[Double] = scala.None, when: Option[OffsetDateTime] = scala.None, tags: Seq[String] = Seq.empty, level: Option[Level] = scala.None, signature: Option[Array[Byte]] = scala.None, meta: Option[Ref] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+  def upload(file: File, count: Int, avatar: Option[File] = scala.None, files: Seq[File] = Seq.empty, ratio: Option[Double] = scala.None, when: Option[OffsetDateTime] = scala.None, tags: Seq[String] = Seq.empty, level: Option[Level] = scala.None, signature: Option[Array[Byte]] = scala.None, meta: Option[Ref] = scala.None, refs: Seq[Ref] = Seq.empty, attributes: Seq[Map[String, String]] = Seq.empty, grid: Seq[Seq[Int]] = Seq.empty, code: Option[String | Long] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
       ParamEncoding.url(baseUrl, "upload")
 
@@ -459,7 +463,11 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.form("tags", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.form("level", level, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.form("signature", signature, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        meta.map(value => multipart("meta", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))
+        meta.map(value => multipart("meta", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson)),
+        refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        attributes.map(item => multipart("attributes", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        grid.map(item => multipart("grid", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        ParamEncoding.form("code", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 

@@ -116,7 +116,14 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 // multipart: contentMediaType is a file, contentEncoding: base64 bytes
                 "avatar: Option[File] = scala.None",
                 "signature: Option[Array[Byte]] = scala.None",
-                "avatar.map(multipartFile(\"avatar\", _))");
+                "avatar.map(multipartFile(\"avatar\", _))",
+                // an array of objects, maps or arrays: a JSON part per item
+                "refs.map(item => multipart(\"refs\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
+                "attributes.map(item => multipart(\"attributes\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
+                "grid.map(item => multipart(\"grid\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
+                // of single values: a text part per item; a union of primitives is one too
+                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
+                "ParamEncoding.form(\"code\", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))");
         // a text body is the text, not JSON-encoded
         assertFileContains(api, "      .contentType(\"text/plain\")\n"
                 + "      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, \"X-API-Key\")\n"

@@ -1161,6 +1161,13 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 if (p.style == null) {
                     p.isExplode = true;
                 }
+                // a union of primitives is a single value, not the object its model would be
+                if (unionByModel.containsValue(p.dataType)) {
+                    p.isModel = false;
+                }
+                if (p.isArray && hasJsonItems(p, enumModels)) {
+                    p.vendorExtensions.put("x-sttp-json-items", true);
+                }
             }
 
             // a String that is served as text/plain is the body itself, not a JSON string
@@ -1244,6 +1251,20 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         objs.setImports(newImports);
 
         return super.postProcessOperationsWithModels(objs, allModels);
+    }
+
+    /**
+     * An array whose items are objects, maps, arrays or any JSON value. In a multipart body each
+     * item is a part of its own, with the content type of the items' type: JSON for these, where
+     * an item that is a single value (an enum and a union of primitives too) is a text part.
+     */
+    private static boolean hasJsonItems(CodegenParameter array, Set<String> enumModels) {
+        CodegenProperty items = array.items;
+        if (items == null || items.dataType == null || items.isEnum || items.isEnumRef
+                || enumModels.contains(items.dataType) || items.dataType.contains(" | ")) {
+            return false;
+        }
+        return items.isModel || items.isContainer || jsonValueClass.equals(items.dataType);
     }
 
     /** Adds what the union types in a type (String | UUID, Seq[LocalDate | Int]) import. */

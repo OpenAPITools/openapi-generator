@@ -217,6 +217,21 @@ class FeaturesSuite extends munit.FunSuite:
       ("meta", """{"id":5}""", Some("application/json"))
     ))
   }
+  test("multipart: an array of objects, maps or arrays is a JSON part per item, a union is a text part") {
+    val (r, _) = exchange(
+      api.upload(tempFile("f"), 1, refs = Seq(Ref(1L), Ref(2L)), attributes = Seq(Map("a" -> "b")),
+        grid = Seq(Seq(1, 2), Seq(3)), code = Some("A1")),
+      status = StatusCode.NoContent)
+    val sent = parts(r).map((n, c, t) => (n, c, t.map(_.takeWhile(_ != ';'))))
+    assertEquals(sent.drop(2), Seq( // after file and count
+      ("refs", """{"id":1}""", Some("application/json")),
+      ("refs", """{"id":2}""", Some("application/json")),
+      ("attributes", """{"a":"b"}""", Some("application/json")),
+      ("grid", "[1,2]", Some("application/json")),
+      ("grid", "[3]", Some("application/json")),
+      ("code", "A1", Some("text/plain")) // not the JSON string "A1" in quotes
+    ))
+  }
   test("multipart: unset optional values and empty arrays send no part") {
     val (r, _) = exchange(api.upload(tempFile("f"), 1), status = StatusCode.NoContent)
     assertEquals(parts(r).map(_._1), Seq("file", "count"))

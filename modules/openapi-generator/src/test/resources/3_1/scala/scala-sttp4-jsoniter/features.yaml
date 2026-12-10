@@ -330,6 +330,26 @@ paths:
                   contentEncoding: base64
                 meta:
                   $ref: '#/components/schemas/Ref'
+                # an array is one part per item, JSON when the items are objects, maps or arrays
+                refs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Ref'
+                attributes:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties:
+                      type: string
+                grid:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: integer
+                # a union of primitives is a single value: a text part
+                code:
+                  $ref: '#/components/schemas/Code'
       responses:
         '204':
           description: uploaded
