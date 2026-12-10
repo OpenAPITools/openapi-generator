@@ -150,15 +150,15 @@ class FeaturesSuite extends munit.FunSuite:
       exchange.getResponseBody.write(body)
       exchange.close()
     })
+    val backend   = DefaultSyncBackend()
     val tmpdir    = System.getProperty("java.io.tmpdir")
     val downloads = Files.createTempDirectory("downloads").toFile
     def saved     = downloads.listFiles.toSeq
     server.start()
     System.setProperty("java.io.tmpdir", downloads.getPath)
     try
-      val client  = FeaturesApi(s"http://127.0.0.1:${server.getAddress.getPort}").withApiKeyAuth("key")
-      val backend = DefaultSyncBackend()
-      val found   = client.downloadThingFile(7)
+      val client = FeaturesApi(s"http://127.0.0.1:${server.getAddress.getPort}").withApiKeyAuth("key")
+      val found  = client.downloadThingFile(7)
       assertEquals(saved, Seq.empty) // built, not sent
       assertEquals(unexpectedStatus(client.downloadThingFile(8).send(backend).body), (StatusCode.NotFound, "missing"))
       assertEquals(saved, Seq.empty) // an error status
@@ -166,6 +166,7 @@ class FeaturesSuite extends munit.FunSuite:
       assertEquals((saved, Files.readString(file.toPath)), (Seq(file), "bytes"))
     finally
       System.setProperty("java.io.tmpdir", tmpdir)
+      backend.close()
       server.stop(0)
       saved.foreach(_.delete())
       downloads.delete()
