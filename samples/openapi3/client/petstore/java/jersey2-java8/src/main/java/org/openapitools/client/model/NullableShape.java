@@ -100,17 +100,19 @@ public class NullableShape extends AbstractOpenApiSchema {
             NullableShape newNullableShape = new NullableShape();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("shapeType");
-            switch (discriminatorValue) {
-                case "Quadrilateral":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
-                    newNullableShape.setActualInstance(deserialized);
-                    return newNullableShape;
-                case "Triangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
-                    newNullableShape.setActualInstance(deserialized);
-                    return newNullableShape;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for NullableShape. Possible values: Quadrilateral Triangle", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "Quadrilateral":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
+                        newNullableShape.setActualInstance(deserialized);
+                        return newNullableShape;
+                    case "Triangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
+                        newNullableShape.setActualInstance(deserialized);
+                        return newNullableShape;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for NullableShape. Possible values: Quadrilateral Triangle", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -153,7 +155,7 @@ public class NullableShape extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for NullableShape: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for NullableShape: %d classes match result, expected 1", match));
         }
 
         /**

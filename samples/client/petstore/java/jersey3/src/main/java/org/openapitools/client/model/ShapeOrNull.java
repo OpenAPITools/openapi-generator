@@ -102,17 +102,19 @@ public class ShapeOrNull extends AbstractOpenApiSchema {
             ShapeOrNull newShapeOrNull = new ShapeOrNull();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("shapeType");
-            switch (discriminatorValue) {
-                case "Quadrilateral":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
-                    newShapeOrNull.setActualInstance(deserialized);
-                    return newShapeOrNull;
-                case "Triangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
-                    newShapeOrNull.setActualInstance(deserialized);
-                    return newShapeOrNull;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for ShapeOrNull. Possible values: Quadrilateral Triangle", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "Quadrilateral":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
+                        newShapeOrNull.setActualInstance(deserialized);
+                        return newShapeOrNull;
+                    case "Triangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
+                        newShapeOrNull.setActualInstance(deserialized);
+                        return newShapeOrNull;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for ShapeOrNull. Possible values: Quadrilateral Triangle", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -155,7 +157,7 @@ public class ShapeOrNull extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for ShapeOrNull: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for ShapeOrNull: %d classes match result, expected 1", match));
         }
 
         /**

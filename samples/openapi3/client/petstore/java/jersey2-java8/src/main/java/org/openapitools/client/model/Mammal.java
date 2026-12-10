@@ -101,21 +101,23 @@ public class Mammal extends AbstractOpenApiSchema {
             Mammal newMammal = new Mammal();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("className");
-            switch (discriminatorValue) {
-                case "Pig":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Pig.class);
-                    newMammal.setActualInstance(deserialized);
-                    return newMammal;
-                case "whale":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Whale.class);
-                    newMammal.setActualInstance(deserialized);
-                    return newMammal;
-                case "zebra":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Zebra.class);
-                    newMammal.setActualInstance(deserialized);
-                    return newMammal;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Mammal. Possible values: Pig whale zebra", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "Pig":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Pig.class);
+                        newMammal.setActualInstance(deserialized);
+                        return newMammal;
+                    case "whale":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Whale.class);
+                        newMammal.setActualInstance(deserialized);
+                        return newMammal;
+                    case "zebra":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Zebra.class);
+                        newMammal.setActualInstance(deserialized);
+                        return newMammal;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Mammal. Possible values: Pig whale zebra", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -174,7 +176,7 @@ public class Mammal extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Mammal: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Mammal: %d classes match result, expected 1", match));
         }
 
         /**
