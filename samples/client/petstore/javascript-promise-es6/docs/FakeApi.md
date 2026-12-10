@@ -30,7 +30,7 @@ Method | HTTP request | Description
 
 ## downloadBinary
 
-> File downloadBinary()
+> Blob downloadBinary()
 
 Download binary data
 
@@ -54,7 +54,9 @@ This endpoint does not need any parameter.
 
 ### Return type
 
-**File**
+**Blob**
+
+Returns a Blob in browsers or a Buffer in Node.js.
 
 ### Authorization
 
