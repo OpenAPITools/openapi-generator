@@ -19,3 +19,18 @@ components:
         plain:
           type: string
           default: hello
+    RequiredByteDefaults:
+      type: object
+      required: [empty, nonempty, missing]
+      properties:
+        empty:
+          type: string
+          format: byte
+          default: ''
+        nonempty:
+          type: string
+          format: byte
+          default: aGVsbG8=
+        missing:
+          type: string
+          format: byte
