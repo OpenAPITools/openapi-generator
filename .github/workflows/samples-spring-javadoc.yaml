@@ -1,0 +1,42 @@
+name: Spring HTTP interface Javadoc
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - .github/workflows/samples-spring-javadoc.yaml
+      - bin/configs/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfiguration.yaml
+      - modules/openapi-generator/src/main/resources/JavaSpring/libraries/spring-http-interface/httpServiceProxyFactoryInterfacesConfigurator.mustache
+      - samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator/**
+  pull_request:
+    paths:
+      - .github/workflows/samples-spring-javadoc.yaml
+      - bin/configs/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfiguration.yaml
+      - modules/openapi-generator/src/main/resources/JavaSpring/libraries/spring-http-interface/httpServiceProxyFactoryInterfacesConfigurator.mustache
+      - samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator/**
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+          cache-dependency-path: samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator/pom.xml
+
+      - name: Compile the generated client with Javadoc warnings enabled
+        working-directory: samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator
+        env:
+          # Maven must fork javac for it to read JDK_JAVAC_OPTIONS.
+          JDK_JAVAC_OPTIONS: -Xlint:dangling-doc-comments -Werror
+        run: >-
+          mvn clean compile --no-transfer-progress
+          -Dmaven.compiler.release=17
+          -Dmaven.compiler.fork=true
+          -Dmaven.compiler.showWarnings=true
