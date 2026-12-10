@@ -397,6 +397,7 @@ public class JsonCacheTest {
                 "Array element at index 1 incorrect after add(path, value);");
     }
 
+    @Test
     public void testAddObject() throws Exception {
         cache.add("/array/1", TEST_OBJECT_0);
         assertEquals(5, cache.size("/array"), "Array size incorrect after add(path, value)");
