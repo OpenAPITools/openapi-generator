@@ -32,7 +32,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 public class Example {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("http://petstore.swagger.io/v2");
         
@@ -45,6 +45,19 @@ public class Example {
         try {
             CompletableFuture<Pet> result = apiInstance.addPet(pet);
             System.out.println(result.get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling PetApi#addPet");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
+            e.printStackTrace();
         } catch (ApiException e) {
             System.err.println("Exception when calling PetApi#addPet");
             System.err.println("Status code: " + e.getCode());
@@ -107,7 +120,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 public class Example {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         defaultClient.setBasePath("http://petstore.swagger.io/v2");
         
@@ -122,12 +135,18 @@ public class Example {
             System.out.println("Status code: " + response.get().getStatusCode());
             System.out.println("Response headers: " + response.get().getHeaders());
             System.out.println("Response body: " + response.get().getData());
-        } catch (InterruptedException | ExecutionException e) {
-            ApiException apiException = (ApiException)e.getCause();
-            System.err.println("Exception when calling PetApi#addPet");
-            System.err.println("Status code: " + apiException.getCode());
-            System.err.println("Response headers: " + apiException.getResponseHeaders());
-            System.err.println("Reason: " + apiException.getResponseBody());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling PetApi#addPet");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
             e.printStackTrace();
         } catch (ApiException e) {
             System.err.println("Exception when calling PetApi#addPet");

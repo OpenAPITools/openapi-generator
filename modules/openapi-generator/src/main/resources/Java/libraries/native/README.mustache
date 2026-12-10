@@ -95,7 +95,7 @@ import java.util.concurrent.ExecutionException;
 
 public class {{{classname}}}Example {
 
-    public static void main(String[] args){{#asyncNative}} throws Exception{{/asyncNative}} {
+    public static void main(String[] args) {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         // Configure clients using the `defaultClient` object, such as
         // overriding the host and port, timeout, etc.
@@ -118,6 +118,26 @@ public class {{{classname}}}Example {
             {{#returnType}}
             System.out.println(result{{#asyncNative}}.get(){{/asyncNative}});
             {{/returnType}}
+            {{#asyncNative}}
+            {{^returnType}}
+            result.get();
+            {{/returnType}}
+            {{/asyncNative}}
+        {{#asyncNative}}
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
+            e.printStackTrace();
+        {{/asyncNative}}
         } catch (ApiException e) {
             System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
             System.err.println("Status code: " + e.getCode());

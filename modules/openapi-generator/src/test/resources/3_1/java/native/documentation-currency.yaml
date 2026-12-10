@@ -13,6 +13,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Currency'
+    delete:
+      operationId: deleteCurrency
+      responses:
+        '204':
+          description: Deleted
 components:
   schemas:
     Currency:

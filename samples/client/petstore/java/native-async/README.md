@@ -83,7 +83,7 @@ import java.util.concurrent.ExecutionException;
 
 public class PetApiExample {
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         ApiClient defaultClient = Configuration.getDefaultApiClient();
         // Configure clients using the `defaultClient` object, such as
         // overriding the host and port, timeout, etc.
@@ -92,6 +92,19 @@ public class PetApiExample {
         try {
             CompletableFuture<Pet> result = apiInstance.addPet(pet);
             System.out.println(result.get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling PetApi#addPet");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
+            e.printStackTrace();
         } catch (ApiException e) {
             System.err.println("Exception when calling PetApi#addPet");
             System.err.println("Status code: " + e.getCode());

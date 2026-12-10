@@ -98,9 +98,13 @@ public class JavaClientCodegenTest {
         for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
             assertThat(output.resolve(doc)).content()
                     .contains("import org.openapitools.client.model.Currency;",
-                            "import java.util.concurrent.ExecutionException;", "main(String[] args) throws Exception")
-                    .doesNotContain("import org.openapitools.client.model.*;");
+                            "import java.util.concurrent.ExecutionException;", "main(String[] args)",
+                            "catch (InterruptedException e)", "Thread.currentThread().interrupt();",
+                            "catch (ExecutionException e)", "if (cause instanceof ApiException)")
+                    .doesNotContain("import org.openapitools.client.model.*;", "throws Exception",
+                            "(ApiException)e.getCause()");
         }
+        assertThat(output.resolve("docs/DefaultApi.md")).content().contains("result.get();");
     }
 
     @Test
