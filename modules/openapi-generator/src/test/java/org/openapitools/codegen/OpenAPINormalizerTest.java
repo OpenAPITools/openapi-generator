@@ -2280,4 +2280,3 @@ public class OpenAPINormalizerTest {
     }
 
 }
-
