@@ -38,17 +38,51 @@ git add .
 git commit -m "${release_note}"
 
 # Sets the new remote
-if [ -z "$(git remote)" ]; then # git remote not defined
+if ! git remote get-url origin >/dev/null 2>&1; then
     if [ -z "${GIT_TOKEN:-}" ]; then
         echo "[INFO] \${GIT_TOKEN} (environment variable) is not set. Using the git credential in your environment."
-        git remote add origin "https://${git_host}/${git_user_id}/${git_repo_id}.git"
-    else
-        git remote add origin "https://${git_user_id}:${GIT_TOKEN}@${git_host}/${git_user_id}/${git_repo_id}.git"
     fi
+    git remote add origin "https://${git_host}/${git_user_id}/${git_repo_id}.git"
 fi
 
-git pull origin master
+# Remove credentials written by earlier versions, preserving the existing repository path.
+git_credential_username="${git_user_id}"
+origin_url=$(git config --get remote.origin.url)
+case "$origin_url" in
+    https://*)
+        origin_authority=${origin_url#https://}
+        origin_authority=${origin_authority%%/*}
+        case "$origin_authority" in
+            *:?*@"${git_host}")
+                if [ -z "${GIT_TOKEN:-}" ]; then
+                    origin_credentials=${origin_authority%@*}
+                    git_credential_username=${origin_credentials%%:*}
+                    GIT_TOKEN=${origin_credentials#*:}
+                    export GIT_TOKEN
+                fi
+                origin_path=${origin_url#https://}
+                origin_path=${origin_path#"$origin_authority"}
+                git remote set-url origin "https://${git_host}${origin_path}" || exit $?
+                ;;
+        esac
+        ;;
+esac
 
-# Pushes (Forces) the changes in the local repository up to the remote repository
+# Keep credentials scoped to this HTTPS host and this command, without storing them in the remote URL.
+git_with_credentials() {
+    if [ -n "${GIT_TOKEN:-}" ]; then
+        # Expand the token only inside Git's helper, never in command arguments.
+        # shellcheck disable=SC2016
+        git -c "credential.https://${git_host}.helper=" \
+            -c "credential.https://${git_host}.username=${git_credential_username}" \
+            -c "credential.https://${git_host}.helper="'!f() { if [ "$1" = get ]; then printf "password=%s\n" "$GIT_TOKEN"; fi; }; f' "$@"
+    else
+        git "$@"
+    fi
+}
+
+git_with_credentials pull origin master
+
+# Pushes the changes in the local repository up to the remote repository
 echo "Git pushing to https://${git_host}/${git_user_id}/${git_repo_id}.git"
-git push origin master 2>&1 | grep -v 'To https'
+git_with_credentials push origin master
