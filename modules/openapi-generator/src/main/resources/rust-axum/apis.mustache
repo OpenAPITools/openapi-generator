@@ -22,7 +22,7 @@ use crate::{models, types::*};
 /// {{classnamePascalCase}}
 #[async_trait]
 #[allow(clippy::ptr_arg)]
-pub trait {{classnamePascalCase}}<E: std::fmt::Debug + Send + Sync + 'static = ()>: super::ErrorHandler<E> {
+pub trait {{classnamePascalCase}}<E: std::fmt::Debug + Send + Sync + 'static = ()>: super::ErrorHandler<E>{{#basicAnalytic}} + super::EventDispatcher{{/basicAnalytic}} {
 {{#havingAuthMethod}}
     type Claims;
 
@@ -36,7 +36,7 @@ pub trait {{classnamePascalCase}}<E: std::fmt::Debug + Send + Sync + 'static = (
     /// {{{operationId}}} - {{{httpMethod}}} {{{basePathWithoutHost}}}{{{path}}}
     async fn {{{x-operation-id}}}(
     &self,
-    {{#basicAnalytic}}event: &mut super::event::Event,{{/basicAnalytic}}
+    {{#basicAnalytic}}event: &mut <Self as super::EventDispatcher>::Event,{{/basicAnalytic}}
     method: {{^ownedRequest}}&{{/ownedRequest}}Method,
     host: {{^ownedRequest}}&{{/ownedRequest}}Host,
     cookies: {{^ownedRequest}}&{{/ownedRequest}}CookieJar,

@@ -85,7 +85,7 @@ pub trait PaymentsAuthorization {
 #[async_trait]
 #[allow(clippy::ptr_arg)]
 pub trait Payments<E: std::fmt::Debug + Send + Sync + 'static = ()>:
-    super::ErrorHandler<E>
+    super::ErrorHandler<E> + super::EventDispatcher
 {
     type Claims;
 
@@ -94,7 +94,7 @@ pub trait Payments<E: std::fmt::Debug + Send + Sync + 'static = ()>:
     /// GetPaymentMethodById - GET /v71/paymentMethods/{id}
     async fn get_payment_method_by_id(
         &self,
-        event: &mut super::event::Event,
+        event: &mut <Self as super::EventDispatcher>::Event,
         method: Method,
         host: Host,
         cookies: CookieJar,
@@ -107,7 +107,7 @@ pub trait Payments<E: std::fmt::Debug + Send + Sync + 'static = ()>:
     /// GetPaymentMethods - GET /v71/paymentMethods
     async fn get_payment_methods(
         &self,
-        event: &mut super::event::Event,
+        event: &mut <Self as super::EventDispatcher>::Event,
         method: Method,
         host: Host,
         cookies: CookieJar,
@@ -119,7 +119,7 @@ pub trait Payments<E: std::fmt::Debug + Send + Sync + 'static = ()>:
     /// PostMakePayment - POST /v71/payments
     async fn post_make_payment(
         &self,
-        event: &mut super::event::Event,
+        event: &mut <Self as super::EventDispatcher>::Event,
         method: Method,
         host: Host,
         cookies: CookieJar,

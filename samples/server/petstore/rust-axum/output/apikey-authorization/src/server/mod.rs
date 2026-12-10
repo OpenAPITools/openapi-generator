@@ -80,6 +80,7 @@ where
     E: std::fmt::Debug + Send + Sync + 'static,
 {
     let start_at = chrono::Utc::now();
+    let started = std::time::Instant::now();
 
     // Authentication
     let claims_in_auth_header = api_impl
@@ -121,7 +122,7 @@ where
         }
     }
 
-    let mut event = apis::event::Event::default();
+    let mut event = <A as apis::EventDispatcher>::Event::default();
     let result = api_impl
         .as_ref()
         .get_payment_method_by_id(&mut event, method, host, cookies, claims, path_params)
@@ -173,35 +174,19 @@ where
         }
     };
 
-    if let Ok(resp) = resp.as_ref()
-        && !event.is_empty()
-    {
-        event.insert(
-            apis::event::convention::EVENT_TIMESTAMP.to_string(),
-            format!("{start_at:?}"),
-        );
-        event.insert(
-            apis::event::convention::EVENT_SERVICE.to_string(),
-            api_impl.as_ref().service_name(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_STATUS_CODE.to_string(),
-            resp.status().as_u16().to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_ACTION.to_string(),
-            "get_payment_method_by_id".to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_LATENCY_SECS.to_string(),
-            format!(
-                "{:.6}",
-                chrono::Utc::now()
-                    .signed_duration_since(start_at)
-                    .as_seconds_f64()
-            ),
-        );
-        api_impl.as_ref().dispatch(event).await;
+    if let Ok(resp) = resp.as_ref() {
+        let api = api_impl.as_ref();
+        api.dispatch(
+            event,
+            apis::event::EventContext {
+                timestamp: start_at,
+                service: api.service_name(),
+                action: "get_payment_method_by_id",
+                status_code: resp.status(),
+                latency: started.elapsed(),
+            },
+        )
+        .await;
     }
 
     resp.map_err(|e| {
@@ -234,6 +219,7 @@ where
     E: std::fmt::Debug + Send + Sync + 'static,
 {
     let start_at = chrono::Utc::now();
+    let started = std::time::Instant::now();
 
     // Authentication
     let claims_in_auth_header = api_impl
@@ -274,7 +260,7 @@ where
         }
     }
 
-    let mut event = apis::event::Event::default();
+    let mut event = <A as apis::EventDispatcher>::Event::default();
     let result = api_impl
         .as_ref()
         .get_payment_methods(&mut event, method, host, cookies, claims)
@@ -307,35 +293,19 @@ where
         }
     };
 
-    if let Ok(resp) = resp.as_ref()
-        && !event.is_empty()
-    {
-        event.insert(
-            apis::event::convention::EVENT_TIMESTAMP.to_string(),
-            format!("{start_at:?}"),
-        );
-        event.insert(
-            apis::event::convention::EVENT_SERVICE.to_string(),
-            api_impl.as_ref().service_name(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_STATUS_CODE.to_string(),
-            resp.status().as_u16().to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_ACTION.to_string(),
-            "get_payment_methods".to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_LATENCY_SECS.to_string(),
-            format!(
-                "{:.6}",
-                chrono::Utc::now()
-                    .signed_duration_since(start_at)
-                    .as_seconds_f64()
-            ),
-        );
-        api_impl.as_ref().dispatch(event).await;
+    if let Ok(resp) = resp.as_ref() {
+        let api = api_impl.as_ref();
+        api.dispatch(
+            event,
+            apis::event::EventContext {
+                timestamp: start_at,
+                service: api.service_name(),
+                action: "get_payment_methods",
+                status_code: resp.status(),
+                latency: started.elapsed(),
+            },
+        )
+        .await;
     }
 
     resp.map_err(|e| {
@@ -384,6 +354,7 @@ where
     E: std::fmt::Debug + Send + Sync + 'static,
 {
     let start_at = chrono::Utc::now();
+    let started = std::time::Instant::now();
 
     // Authentication
     let claims_in_cookie = api_impl
@@ -428,7 +399,7 @@ where
         }
     }
 
-    let mut event = apis::event::Event::default();
+    let mut event = <A as apis::EventDispatcher>::Event::default();
     let result = api_impl
         .as_ref()
         .post_make_payment(&mut event, method, host, cookies, claims, body)
@@ -480,35 +451,19 @@ where
         }
     };
 
-    if let Ok(resp) = resp.as_ref()
-        && !event.is_empty()
-    {
-        event.insert(
-            apis::event::convention::EVENT_TIMESTAMP.to_string(),
-            format!("{start_at:?}"),
-        );
-        event.insert(
-            apis::event::convention::EVENT_SERVICE.to_string(),
-            api_impl.as_ref().service_name(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_STATUS_CODE.to_string(),
-            resp.status().as_u16().to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_ACTION.to_string(),
-            "post_make_payment".to_string(),
-        );
-        event.insert(
-            apis::event::convention::EVENT_LATENCY_SECS.to_string(),
-            format!(
-                "{:.6}",
-                chrono::Utc::now()
-                    .signed_duration_since(start_at)
-                    .as_seconds_f64()
-            ),
-        );
-        api_impl.as_ref().dispatch(event).await;
+    if let Ok(resp) = resp.as_ref() {
+        let api = api_impl.as_ref();
+        api.dispatch(
+            event,
+            apis::event::EventContext {
+                timestamp: start_at,
+                service: api.service_name(),
+                action: "post_make_payment",
+                status_code: resp.status(),
+                latency: started.elapsed(),
+            },
+        )
+        .await;
     }
 
     resp.map_err(|e| {
