@@ -26,6 +26,7 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.google.common.collect.ImmutableMap;
+import com.samskivert.mustache.Mustache;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -2051,6 +2052,129 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void shouldPlaceReturnTypeValidationAnnotationWithoutContextOrMarker() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.processOpts();
+        var template = Mustache.compiler().compile(
+                "{{#lambdaValidateReturnType}}{{{returnType}}}{{/lambdaValidateReturnType}}");
+        Map<String, Object> context = new HashMap<>(codegen.additionalProperties());
+
+        context.put("returnType", "com.example.Pet");
+        assertThat(template.execute(context)).isEqualTo("com.example.@Valid Pet");
+
+        context.put("returnType", "com.example.Wrapper<other.model.Pet>");
+        assertThat(template.execute(context)).isEqualTo("com.example.@Valid Wrapper<other.model.Pet>");
+
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_BEANVALIDATION, true, USE_RESPONSE_ENTITY, true, USE_TAGS, true));
+        assertThat(Files.readString(files.get("CollectionApi.java").toPath()))
+                .contains("default @NotNull ResponseEntity<Void> getNothing(")
+                .doesNotContain("@Valid Void");
+    }
+
+    @DataProvider
+    public Object[][] responseEntityValidationOptions() {
+        return new Object[][]{
+                {Map.of(), "ResponseEntity<Pet> addPet("},
+                {Map.of(REACTIVE, "true"), "Mono<ResponseEntity<Pet>> addPet("},
+                {Map.of(USE_BEANVALIDATION, "false"), "ResponseEntity<Pet>"},
+                {Map.of(USE_BEANVALIDATION, "true"), "ResponseEntity<Pet>"},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "false"), "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true"), "@NotNull ResponseEntity<@Valid Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                        "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                        "@NotNull ResponseEntity<@Valid Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "false", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT4, "true"),
+                        "ResponseEntity<Pet> addPet("},
+                {Map.of(VALIDATE_RESPONSE_ENTITY, "true", USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT4, "true"),
+                        "@NotNull ResponseEntity<@Valid Pet> addPet("},
+        };
+    }
+
+    @Test(dataProvider = "responseEntityValidationOptions")
+    public void shouldGenerateResponseEntityValidation(Map<String, Object> additionalProperties, String expectedSignature) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT, new HashMap<>(additionalProperties));
+        assertThat(Files.readString(files.get("PetApi.java").toPath())).contains("default " + expectedSignature);
+    }
+
+    @Test
+    public void shouldAnnotateSimpleNameOfQualifiedResponseEntityBody() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, "true"), configurator -> configurator.addSchemaMapping("Pet", "com.example.ExternalPet"));
+        assertThat(Files.readString(files.get("PetApi.java").toPath()))
+                .contains("default @NotNull ResponseEntity<com.example.@Valid ExternalPet> addPet(");
+    }
+
+    @Test
+    public void shouldAnnotateResponseEntityBodyInsideResponseWrapper() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, true, RESPONSE_WRAPPER, "Callable"));
+        assertThat(Files.readString(files.get("PetApi.java").toPath()))
+                .contains("\n    java.util.concurrent.Callable<@NotNull ResponseEntity<@Valid Pet>> addPet(");
+    }
+
+    @Test
+    public void shouldValidateCollectionElementsWithoutAnnotatingContainers() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, true, USE_TAGS, true));
+        assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
+                "default @NotNull ResponseEntity<List<@Valid Pet>> getPets(",
+                "default @NotNull ResponseEntity<Set<@Valid Pet>> getUniquePets(",
+                "default @NotNull ResponseEntity<Map<String, @Valid Pet>> getPetsByName(",
+                "default @NotNull ResponseEntity<List<String>> getNames(");
+    }
+
+    @DataProvider
+    public Object[][] incompatibleResponseEntityValidationOptions() {
+        return new Object[][]{
+                {REACTIVE, "true", "is not supported with reactive=true"},
+                {USE_RESPONSE_ENTITY, "false", "requires useResponseEntity=true"},
+                {USE_BEANVALIDATION, "false", "requires useBeanValidation=true"},
+        };
+    }
+
+    @Test(dataProvider = "incompatibleResponseEntityValidationOptions")
+    public void shouldRejectIncompatibleResponseEntityValidationOptions(String option, String value, String message) {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(option, value);
+        codegen.additionalProperties().put(VALIDATE_RESPONSE_ENTITY, "true");
+
+        assertThatThrownBy(codegen::processOpts)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("validateResponseEntity=true " + message);
+    }
+
+    @Test
+    public void shouldOmitValidFromReactiveResponseEntityBodies() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/collection-response-validation.yaml", SPRING_BOOT,
+                Map.of(USE_TAGS, true, REACTIVE, true));
+        assertThat(Files.readString(files.get("CollectionApi.java").toPath())).contains(
+                "default Mono<ResponseEntity<Flux<Pet>>> getPets(",
+                "default Mono<ResponseEntity<List<String>>> getNames(",
+                "default Mono<ResponseEntity<Map<String, Pet>>> getPetsByName(",
+                "default Mono<ResponseEntity<Void>> getNothing(")
+                .doesNotContain("@Valid Void");
+    }
+
+    @Test
+    public void shouldRejectExplicitSseForNonReactiveApi() {
+        assertThatThrownBy(() -> generateFromContract("src/test/resources/3_0/spring/explicit-sse-response.yaml", SPRING_BOOT,
+                Map.of(REACTIVE, false)))
+                .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("x-sse=true requires reactive=true")
+                .hasMessageContaining("Resource: get /events");
+    }
+
+    @Test
+    public void shouldGenerateFluxForExplicitSseInReactiveApi() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/explicit-sse-response.yaml", SPRING_BOOT,
+                Map.of(REACTIVE, true));
+        assertThat(Files.readString(files.get("EventsApi.java").toPath())).contains(
+                "import reactor.core.publisher.Flux;", "default Flux<Pet> getEvents(");
+    }
+
+    @Test
     public void shouldGenerateValidCodeForReactiveControllerWithoutParams_issue14907() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
@@ -2871,15 +2995,15 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_11897.yaml", SPRING_BOOT, additionalProperties);
 
         JavaFileAssert.assertThat(files.get("MetadataApi.java"))
-                .assertMethod("getWithArrayOfObjects").hasReturnType("ResponseEntity<List<@Valid TestResponse>>")
+                .assertMethod("getWithArrayOfObjects").hasReturnType("ResponseEntity<List<TestResponse>>")
                 .toFileAssert()
                 .assertMethod("getWithArrayOfString").hasReturnType("ResponseEntity<List<String>>")
                 .toFileAssert()
-                .assertMethod("getWithSetOfObjects").hasReturnType("ResponseEntity<Set<@Valid TestResponse>>")
+                .assertMethod("getWithSetOfObjects").hasReturnType("ResponseEntity<Set<TestResponse>>")
                 .toFileAssert()
                 .assertMethod("getWithSetOfStrings").hasReturnType("ResponseEntity<Set<String>>")
                 .toFileAssert()
-                .assertMethod("getWithMapOfObjects").hasReturnType("ResponseEntity<Map<String, @Valid TestResponse>>")
+                .assertMethod("getWithMapOfObjects").hasReturnType("ResponseEntity<Map<String, TestResponse>>")
                 .toFileAssert()
                 .assertMethod("getWithMapOfStrings").hasReturnType("ResponseEntity<Map<String, String>>");
     }
@@ -3580,10 +3704,11 @@ public class SpringCodegenTest {
                 .generate().stream().collect(Collectors.toMap(File::getName, Function.identity()));
         String api = Files.readString(files.get("CollectionApi.java").toPath());
         String model = mappedModel ? "com.example.ExternalPet" : "Pet";
-        String element = validation ? (mappedModel ? "com.example.@Valid ExternalPet" : "@Valid Pet") : model;
+        String validatedElement = validation ? (mappedModel ? "com.example.@Valid ExternalPet" : "@Valid Pet") : model;
+        String element = responseEntity ? model : validatedElement;
         String list = reactive ? "Flux<" + model + ">" : "List<" + element + ">";
         String set = reactive ? "Flux<" + model + ">" : "Set<" + element + ">";
-        String map = "Map<String, " + element + ">";
+        String map = "Map<String, " + (reactive ? model : element) + ">";
         String strings = "List<String>";
         String integers = reactive ? "Flux<Integer>" : "List<Integer>";
         String stringMap = "Map<String, String>";
@@ -3613,17 +3738,19 @@ public class SpringCodegenTest {
             name = "Mono<" + name + ">";
             noContent = "Mono<" + noContent + ">";
         }
-        String annotation = validation ? "@Valid " : "";
-        assertThat(api).contains(annotation + list + " getPets(", annotation + set + " getUniquePets(",
-                annotation + map + " getPetsByName(", annotation + strings + " getNames(",
-                annotation + pet + " getPet(", annotation + integers + " getNumbers(",
-                annotation + stringMap + " getNamesById(", annotation + name + " getName(",
+        String scalarPrefix = validation && !responseEntity && !reactive ? "default @Valid " : "default ";
+        assertThat(api).contains("default " + list + " getPets(", "default " + set + " getUniquePets(",
+                "default " + map + " getPetsByName(", "default " + strings + " getNames(",
+                "default " + integers + " getNumbers(", "default " + stringMap + " getNamesById(",
+                scalarPrefix + pet + " getPet(", scalarPrefix + name + " getName(",
                 "default " + noContent + " getNothing(")
                 .doesNotContain("ResponseEntity<@Valid", "Mono<@Valid", "List<@Valid String", "Flux<@Valid",
                         "Flux<com.example.@Valid",
                         "ResponseEntity<com.example.@Valid", "Mono<com.example.@Valid",
                         "@Valid " + noContent + " getNothing(");
-        if (!validation) {
+        if (validation) {
+            assertThat(api).contains("@Validated");
+        } else {
             assertThat(api).doesNotContain("@Valid");
         }
     }
@@ -9383,7 +9510,7 @@ public class SpringCodegenTest {
 
         JavaFileAssert.assertThat(files.get("PetApi.java"))
                 .assertMethod("findPets")
-                .hasReturnType("ResponseEntity<List<@Valid Pet>>");
+                .hasReturnType("ResponseEntity<List<Pet>>");
     }
 
     /** Common properties shared by all substituteGenericPagedModel tests. */
