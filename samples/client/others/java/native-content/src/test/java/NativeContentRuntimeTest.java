@@ -32,6 +32,7 @@ class NativeContentRuntimeTest {
     private static final byte[] BYTES = {0, 1, 10, 13, (byte) 128, (byte) 255};
     private final AtomicReference<byte[]> receivedBody = new AtomicReference<>();
     private final AtomicReference<Headers> receivedHeaders = new AtomicReference<>();
+    private final AtomicReference<String> responseDisposition = new AtomicReference<>();
     private HttpServer server;
     private ApiClient client;
     private DefaultApi api;
@@ -45,6 +46,9 @@ class NativeContentRuntimeTest {
             receivedBody.set(exchange.getRequestBody().readAllBytes());
             if (exchange.getRequestURI().getPath().equals("/download")) {
                 exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
+                if (responseDisposition.get() != null) {
+                    exchange.getResponseHeaders().set("Content-Disposition", responseDisposition.get());
+                }
                 exchange.sendResponseHeaders(200, BYTES.length);
                 exchange.getResponseBody().write(BYTES);
             } else {
@@ -112,6 +116,85 @@ class NativeContentRuntimeTest {
             assertEquals("{\"path\":\"/x\"}", receivedHeaders.get().getFirst("X-Json-Arg"));
         } finally {
             Files.deleteIfExists(downloaded.toPath());
+        }
+    }
+
+    @Test
+    void downloadsWithSafeDeclaredFilename() throws Exception {
+        responseDisposition.set("attachment; filename=report.bin");
+        File downloaded = api.download(new HeaderArg().path("/x"));
+        try {
+            assertEquals("report.bin", downloaded.getName());
+            assertArrayEquals(BYTES, Files.readAllBytes(downloaded.toPath()));
+        } finally {
+            Files.deleteIfExists(downloaded.toPath());
+            Files.deleteIfExists(downloaded.toPath().getParent());
+        }
+    }
+
+    @Test
+    void downloadsWithNonNormalizedTempDirectory() throws Exception {
+        Path root = Files.createTempDirectory("native-non-normalized-");
+        try {
+            for (String tempDirectory : Arrays.asList(root.toString() + File.separator + ".", "." + File.separator)) {
+                Process process = new ProcessBuilder(
+                        Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-Djava.io.tmpdir=" + tempDirectory,
+                        "-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                        NativeContentRuntimeTest.class.getName())
+                        .directory(root.toFile()).redirectErrorStream(true).start();
+                try {
+                    assertTrue(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS));
+                    assertEquals(0, process.exitValue(), new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+                } finally {
+                    process.destroyForcibly();
+                }
+            }
+        } finally {
+            Files.deleteIfExists(root);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        NativeContentRuntimeTest probe = new NativeContentRuntimeTest();
+        try {
+            probe.setUp();
+            probe.responseDisposition.set("attachment; filename=report.bin");
+            File downloaded = probe.api.download(new HeaderArg().path("/x"));
+            try {
+                assertArrayEquals(BYTES, Files.readAllBytes(downloaded.toPath()));
+            } finally {
+                Files.deleteIfExists(downloaded.toPath());
+                Files.deleteIfExists(downloaded.toPath().getParent());
+            }
+        } finally {
+            probe.tearDown();
+        }
+    }
+
+    @Test
+    void rejectsRelativeDownloadFilenameOutsideTempDirectory() throws Exception {
+        Path outside = Files.createTempFile("native-relative-", ".bin");
+        Files.delete(outside);
+        try {
+            responseDisposition.set("attachment; filename=../" + outside.getFileName());
+            assertThrows(ApiException.class, () -> api.download(new HeaderArg().path("/x")));
+            assertFalse(Files.exists(outside));
+        } finally {
+            Files.deleteIfExists(outside);
+        }
+    }
+
+    @Test
+    void rejectsAbsoluteDownloadFilenameOutsideTempDirectory() throws Exception {
+        Path outside = Files.createTempFile("native-absolute-", ".bin");
+        Files.delete(outside);
+        try {
+            responseDisposition.set("attachment; filename=" + outside.toAbsolutePath());
+            assertThrows(ApiException.class, () -> api.download(new HeaderArg().path("/x")));
+            assertFalse(Files.exists(outside));
+        } finally {
+            Files.deleteIfExists(outside);
         }
     }
 
