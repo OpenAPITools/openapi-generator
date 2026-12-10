@@ -13,14 +13,21 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.openapitools.codegen.TestUtils.assertFileContains;
 import static org.openapitools.codegen.TestUtils.assertFileNotContains;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class ScalaSttp4JsoniterClientCodegenTest {
 
-    /** The schemas under test (OpenAPI 3.1; 3.0 specs generate the same code, see nullable.yaml). */
+    /** The schemas under test, in OpenAPI 3.1; {@link #openApi30GeneratesTheSameEnums} covers 3.0. */
     private static final String SPEC = "src/test/resources/3_1/scala/scala-sttp4-jsoniter/numeric-enums.yaml";
 
     private Path generateModels(String spec) throws IOException {
@@ -28,10 +35,12 @@ public class ScalaSttp4JsoniterClientCodegenTest {
     }
 
     private Path generateModels(String spec, Map<String, Object> options) throws IOException {
+        return generateModels(new OpenAPIParser().readLocation(spec, null, new ParseOptions()).getOpenAPI(), options);
+    }
+
+    private Path generateModels(OpenAPI openAPI, Map<String, Object> options) throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
-
-        OpenAPI openAPI = new OpenAPIParser().readLocation(spec, null, new ParseOptions()).getOpenAPI();
 
         ScalaSttp4JsoniterClientCodegen codegen = new ScalaSttp4JsoniterClientCodegen();
         codegen.setOutputDir(output.getAbsolutePath());
@@ -92,6 +101,38 @@ public class ScalaSttp4JsoniterClientCodegenTest {
                 "enum Ia(val value: Int):",
                 "Option[Seq[HolderEnums.Ia]]");
         assertFileNotContains(holder, "ordinal");
+    }
+
+    /** The same schemas written the OpenAPI 3.0 way generate the same files, with each option. */
+    @Test
+    public void openApi30GeneratesTheSameEnums() throws IOException {
+        String spec30 = Files.readString(Path.of(SPEC))
+                .replace("openapi: 3.1.0", "openapi: 3.0.3")
+                .replace("type: [integer, \"null\"]", "type: integer\n      nullable: true")
+                .replace(", examples: [0.1]", "");
+        // nothing only 3.1 has is left, so this does test a 3.0 document
+        assertTrue(spec30.contains("openapi: 3.0.3") && spec30.contains("nullable: true"), spec30);
+        assertFalse(spec30.contains("\"null\"") || spec30.contains("examples:"), spec30);
+
+        for (String unknownDefaultCase : List.of("false", "true")) {
+            Map<String, Object> options = Map.of(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, unknownDefaultCase);
+            OpenAPI openAPI30 = new OpenAPIParser().readContents(spec30, null, new ParseOptions()).getOpenAPI();
+
+            Map<String, String> from31 = contents(generateModels(SPEC, options));
+            assertTrue(from31.containsKey("LongEnum.scala"), from31.keySet().toString());
+            assertEquals(contents(generateModels(openAPI30, options)), from31);
+        }
+    }
+
+    /** The files of a folder, by name. */
+    private static Map<String, String> contents(Path folder) throws IOException {
+        Map<String, String> contents = new TreeMap<>();
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.collect(Collectors.toList())) {
+                contents.put(file.getFileName().toString(), Files.readString(file));
+            }
+        }
+        return contents;
     }
 
     @Test
