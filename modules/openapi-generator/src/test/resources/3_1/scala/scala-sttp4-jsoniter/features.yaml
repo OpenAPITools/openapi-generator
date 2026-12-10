@@ -209,6 +209,34 @@ paths:
       responses:
         '204':
           description: received
+  /optional-body/array:
+    post:
+      tags: [features]
+      operationId: optionalArrayBody
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Ref'
+      responses:
+        '204':
+          description: received
+  /optional-body/map:
+    post:
+      tags: [features]
+      operationId: optionalMapBody
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        '204':
+          description: received
   /created:
     post:
       tags: [features]

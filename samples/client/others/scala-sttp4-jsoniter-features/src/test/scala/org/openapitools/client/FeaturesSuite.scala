@@ -176,6 +176,18 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(some.body.asInstanceOf[StringBody].s, """{"id":4}""")
     assert(some.header("Content-Type").exists(_.startsWith("application/json")), some.headers)
   }
+  test("body: an optional array or map left out sends no body, an empty one is sent") {
+    def sent(request: Request[Either[ResponseException[String], Unit]]) =
+      val (r, _) = exchange(request, status = StatusCode.NoContent)
+      (r.body match { case StringBody(s, _, _) => Some(s); case _ => None }, r.header("Content-Type").map(_.takeWhile(_ != ';')))
+    val json = Some("application/json")
+    assertEquals(sent(api.optionalArrayBody()), (None, None))
+    assertEquals(sent(api.optionalArrayBody(Some(Seq.empty))), (Some("[]"), json))
+    assertEquals(sent(api.optionalArrayBody(Some(Seq(Ref(4L))))), (Some("""[{"id":4}]"""), json))
+    assertEquals(sent(api.optionalMapBody()), (None, None))
+    assertEquals(sent(api.optionalMapBody(Some(Map.empty))), (Some("{}"), json))
+    assertEquals(sent(api.optionalMapBody(Some(Map("a" -> "b")))), (Some("""{"a":"b"}"""), json))
+  }
   test("body: a file as application/octet-stream (contentMediaType)") {
     val f = tempFile("raw")
     val (r, _) = exchange(api.uploadThingFile(7, f), status = StatusCode.NoContent)

@@ -37,6 +37,8 @@ object JsonSupport extends AdditionalTypeSerializers:
   given longOrStringCodec: JsonValueCodec[Long | String] = PrimitiveUnionCodec[Long | String](PrimitiveUnionCodec.long, PrimitiveUnionCodec.string)
   given offsetDateTimeOrIntCodec: JsonValueCodec[OffsetDateTime | Int] = PrimitiveUnionCodec[OffsetDateTime | Int](PrimitiveUnionCodec.offsetDateTime, PrimitiveUnionCodec.int)
   given uuidOrLocalDateOrStatusOrStringCodec: JsonValueCodec[UUID | LocalDate | Status | String] = PrimitiveUnionCodec[UUID | LocalDate | Status | String](PrimitiveUnionCodec.uuid, PrimitiveUnionCodec.localDate, PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringToken), PrimitiveUnionCodec.string)
+  given seqRefCodec: JsonValueCodec[Seq[Ref]] = deriveJsonCodec
+  given mapStringStringCodec: JsonValueCodec[Map[String, String]] = deriveJsonCodec
   given stringCodec: JsonValueCodec[String] = deriveJsonCodec
   given thingCodec: JsonValueCodec[Thing] = deriveJsonCodec
   given blobCodec: JsonValueCodec[Blob] = deriveJsonCodec

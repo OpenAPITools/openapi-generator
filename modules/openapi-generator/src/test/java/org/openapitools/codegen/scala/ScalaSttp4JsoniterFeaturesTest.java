@@ -146,6 +146,11 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "def uploadThingFile(id: Long, body: File)",
                 // an optional body: no Content-Type either when it is None
                 ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
+                // an array or a map too: None is no body, an empty one is [] or {}
+                "def optionalArrayBody(ref: Option[Seq[Ref]] = scala.None)",
+                ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
+                "def optionalMapBody(requestBody: Option[Map[String, String]] = scala.None)",
+                ".optionalBody(requestBody)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
                 // multipart: contentMediaType is a file, contentEncoding: base64 bytes
                 "avatar: Option[File] = scala.None",
                 "signature: Option[Array[Byte]] = scala.None",

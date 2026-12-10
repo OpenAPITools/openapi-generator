@@ -286,6 +286,25 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * 
    * @param ref 
    */
+  def optionalArrayBody(ref: Option[Seq[Ref]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUrl, "optional-body", "array")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .optionalBody(ref)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 204 :  (received)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param ref 
+   */
   def optionalBody(ref: Option[Ref] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
       ParamEncoding.url(baseUrl, "optional-body")
@@ -294,6 +313,25 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .optionalBody(ref)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 204 :  (received)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param requestBody 
+   */
+  def optionalMapBody(requestBody: Option[Map[String, String]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUrl, "optional-body", "map")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .optionalBody(requestBody)((request, body) => request.contentType("application/json").body(asJson(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**

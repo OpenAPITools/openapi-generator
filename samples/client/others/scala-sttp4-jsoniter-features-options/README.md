@@ -58,7 +58,9 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **getThing** | **GET** /things/${idPathParam} | 
 *FeaturesApi* | **getThingName** | **GET** /things/${idPathParam}/name | 
 *FeaturesApi* | **levels** | **GET** /levels | 
+*FeaturesApi* | **optionalArrayBody** | **POST** /optional-body/array | 
 *FeaturesApi* | **optionalBody** | **POST** /optional-body | 
+*FeaturesApi* | **optionalMapBody** | **POST** /optional-body/map | 
 *FeaturesApi* | **publicInfo** | **GET** /public | 
 *FeaturesApi* | **putCode** | **PUT** /codes/${codePathParam} | 
 *FeaturesApi* | **putThing** | **PUT** /things/${idPathParam} | 

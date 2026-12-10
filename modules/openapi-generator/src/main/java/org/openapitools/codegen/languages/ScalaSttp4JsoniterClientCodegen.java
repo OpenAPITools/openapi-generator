@@ -1215,8 +1215,9 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 if (body.isFile || ("String".equals(body.dataType) && sentAs != null && sentAs.startsWith("text/"))) {
                     body.vendorExtensions.put("x-sttp-raw-body", true);
                 }
-                // an optional body is an Option (a container is not wrapped): None sends no body
-                if (!body.required && !body.isContainer) {
+                // an optional body is an Option: None sends no body. An array or a map too, unlike an
+                // optional parameter: an empty one is a body, [] or {}
+                if (!body.required) {
                     body.vendorExtensions.put("x-sttp-optional-body", true);
                     operation.vendorExtensions.put("x-sttp-optional-body", true);
                 }
