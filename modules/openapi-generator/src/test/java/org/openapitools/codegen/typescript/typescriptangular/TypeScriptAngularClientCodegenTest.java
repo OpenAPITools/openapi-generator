@@ -773,6 +773,32 @@ public class TypeScriptAngularClientCodegenTest {
     }
 
     @Test
+    public void testAnyOfOfPrimitivesGeneratesUnionType() throws IOException {
+        Path spec = Files.createTempFile("anyof-primitives", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: anyof, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Foo:",
+                "      type: object",
+                "      properties:",
+                "        bar: {anyOf: [{type: number}, {type: string}]}",
+                "        pet: {anyOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}]}",
+                "    Cat: {type: object, properties: {meow: {type: boolean}}}",
+                "    Dog: {type: object, properties: {bark: {type: boolean}}}",
+                ""));
+
+        File output = generateAngular(spec.toString(), new HashMap<>());
+
+        TestUtils.assertFileContains(Paths.get(output + "/model/fooBar.ts"), "export type FooBar = number | string;");
+        // anyOf of objects keeps merged interface
+        TestUtils.assertFileContains(Paths.get(output + "/model/fooPet.ts"), "export interface FooPet {");
+    }
+
+    @Test
     public void testWildcardAcceptReadsTheBodyByReturnType() throws IOException {
         // https://github.com/OpenAPITools/openapi-generator/issues/11494
         File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", new HashMap<>());
