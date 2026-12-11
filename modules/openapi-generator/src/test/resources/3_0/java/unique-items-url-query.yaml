@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Unique items URL query
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    QueryFilter:
+      type: object
+      properties:
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        items:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/QueryItem'
+    QueryItem:
+      type: object
+      properties:
+        name:
+          type: string
+    OneOfStrings:
+      oneOf:
+        - type: array
+          uniqueItems: true
+          items:
+            type: string
+        - type: integer
+    OneOfModels:
+      oneOf:
+        - type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/QueryItem'
+        - type: string
+    AnyOfStrings:
+      oneOf:
+        - type: array
+          uniqueItems: true
+          items:
+            type: string
+        - type: integer
+      anyOf:
+        - type: array
+          uniqueItems: true
+          items:
+            type: string
+        - type: integer
+    AnyOfModels:
+      # the native anyOf template reads composedSchemas.oneOf, so only a schema that
+      # lists the variants under oneOf as well reaches the array branches there
+      oneOf:
+        - type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/QueryItem'
+        - type: string
+      anyOf:
+        - type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/QueryItem'
+        - type: string
