@@ -2297,6 +2297,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 return null;
             }
 
+            if (originalSchema.get$ref() != null && ModelUtils.isGenerateAliasAsModel(schema)) {
+                // the property references a map schema generated as alias model, i.e. its type is that model class and not a Map
+                return null;
+            }
+
             return String.format(Locale.ROOT, "new %s<>()",
                     instantiationTypes().getOrDefault("map", "HashMap"));
         } else if (ModelUtils.isIntegerSchema(schema) || cp.isInteger || cp.isLong) {
