@@ -24,6 +24,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -46,6 +47,7 @@ import org.openapitools.codegen.meta.features.ParameterFeature;
 import org.openapitools.codegen.meta.features.SchemaSupportFeature;
 import org.openapitools.codegen.meta.features.SecurityFeature;
 import org.openapitools.codegen.meta.features.WireFormatFeature;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -189,6 +191,8 @@ public class KotlinServerCodegen extends AbstractKotlinCodegen implements BeanVa
         addSwitch(USE_JAKARTA_EE, Constants.USE_JAKARTA_EE_DESC, useJakartaEe);
         addSwitch(Constants.FIX_JACKSON_JSON_TYPE_INFO_INHERITANCE, Constants.FIX_JACKSON_JSON_TYPE_INFO_INHERITANCE_DESC, fixJacksonJsonTypeInfoInheritance);
         addSwitch(Constants.DELEGATE_PATTERN, Constants.DELEGATE_PATTERN_DESC, getDelegatePatternEnabled());
+        addSwitch(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE,
+                "Add a fallback to string enums for Jackson libraries when READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE is enabled.", false);
     }
 
     @Override
@@ -221,6 +225,10 @@ public class KotlinServerCodegen extends AbstractKotlinCodegen implements BeanVa
         if (additionalProperties.containsKey(CodegenConstants.LIBRARY)) {
             this.setLibrary((String) additionalProperties.get(CodegenConstants.LIBRARY));
         }
+
+        setEnumUnknownDefaultCase(usesJacksonSerialization()
+                && convertPropertyToBoolean(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE));
+        additionalProperties.put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, getEnumUnknownDefaultCase());
 
         if (additionalProperties.containsKey(INTERFACE_ONLY)) {
             interfaceOnly = Boolean.parseBoolean(additionalProperties.get(INTERFACE_ONLY).toString());
@@ -440,6 +448,48 @@ public class KotlinServerCodegen extends AbstractKotlinCodegen implements BeanVa
         public static final String USE_TAGS_DESC = "use tags for creating interface and controller classnames.";
         public static final String DELEGATE_PATTERN = "delegatePattern";
         public static final String DELEGATE_PATTERN_DESC = "Whether to generate the server files using the delegate pattern. This option is currently supported only when using ktor library.";
+    }
+
+    @Override
+    protected void updateEnumVarsWithExtensions(List<EnumVarMap> enumVars, Map<String, Object> vendorExtensions, String dataType) {
+        if (!enumUnknownDefaultCase || enumVars.isEmpty()) {
+            super.updateEnumVarsWithExtensions(enumVars, vendorExtensions, dataType);
+            return;
+        }
+
+        // Jackson's default enum handling reads numeric tokens as ordinals.
+        if (!isDataTypeString(dataType)) {
+            enumVars.remove(enumVars.size() - 1);
+            super.updateEnumVarsWithExtensions(enumVars, vendorExtensions, dataType);
+            return;
+        }
+
+        EnumVarMap fallback = enumVars.get(enumVars.size() - 1);
+        List<EnumVarMap> known = enumVars.subList(0, enumVars.size() - 1);
+        Set<String> values = new HashSet<>();
+        for (EnumVarMap entry : known) {
+            values.add(entry.getEnumValue().toString().toLowerCase(Locale.ROOT));
+        }
+        String initialValue = fallback.getEnumRawValue().toString();
+        // Jackson cannot bind two enum members to the same property value.
+        for (int suffix = 2; values.contains(fallback.getEnumValue().toString().toLowerCase(Locale.ROOT)); suffix++) {
+            String value = initialValue + "_" + suffix;
+            fallback.setEnumValue(toEnumValue(value, dataType));
+            fallback.setEnumRawValue(value);
+        }
+
+        super.updateEnumVarsWithExtensions(enumVars, vendorExtensions, dataType);
+        enumVars.forEach(entry -> entry.put("kotlinJacksonStringEnum", true));
+        fallback.put("kotlinJacksonDefaultEnum", true);
+        Set<String> names = new HashSet<>();
+        for (EnumVarMap entry : known) {
+            names.add(StringUtils.unwrap(entry.getEnumName().toString(), '`'));
+        }
+        String name = fallback.getEnumName().toString();
+        for (int suffix = 2; names.contains(StringUtils.unwrap(name, '`')); suffix++) {
+            name = toEnumVarName(enumUnknownDefaultCaseName + "_" + suffix, dataType);
+        }
+        fallback.setEnumName(name);
     }
 
     @Override
