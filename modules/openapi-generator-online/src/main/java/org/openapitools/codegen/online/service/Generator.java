@@ -19,9 +19,15 @@ package org.openapitools.codegen.online.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.parser.util.DeserializationUtils;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
+import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import io.swagger.v3.parser.urlresolver.PermittedUrlsChecker;
+import io.swagger.v3.parser.urlresolver.exceptions.HostDeniedException;
+import io.swagger.v3.parser.util.RemoteUrl;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.online.model.GeneratorInput;
 import org.slf4j.Logger;
@@ -30,6 +36,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.File;
+import java.net.URI;
 import java.nio.file.Files;
 import java.util.*;
 
@@ -86,25 +93,29 @@ public class Generator {
         OpenAPI openapi;
         ParseOptions parseOptions = new ParseOptions();
         parseOptions.setResolve(true);
+        parseOptions.setSafelyResolveURL(true);
+        List<AuthorizationValue> authorizationValues = opts.getAuthorizationValue() != null
+                ? Collections.singletonList(opts.getAuthorizationValue())
+                : null;
+        PermittedUrlsChecker urlChecker = new PermittedUrlsChecker();
         if (node == null) {
             if (opts.getOpenAPIUrl() != null) {
-                if (opts.getAuthorizationValue() != null) {
-                    List<AuthorizationValue> authorizationValues = new ArrayList<>();
-                    authorizationValues.add(opts.getAuthorizationValue());
-                    openapi = new OpenAPIParser().readLocation(opts.getOpenAPIUrl(), authorizationValues, parseOptions).getOpenAPI();
-                } else {
-                    openapi = new OpenAPIParser().readLocation(opts.getOpenAPIUrl(), null, parseOptions).getOpenAPI();
+                String specContent;
+                try {
+                    urlChecker.verify(opts.getOpenAPIUrl());
+                    specContent = RemoteUrl.urlToString(opts.getOpenAPIUrl(), authorizationValues, urlChecker);
+                } catch (HostDeniedException e) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Disallowed openAPIUrl: " + e.getMessage(), e);
+                } catch (Exception e) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read openAPIUrl: " + e.getMessage(), e);
                 }
+                openapi = parseSpecContents(specContent, authorizationValues, parseOptions, opts.getOpenAPIUrl(), urlChecker);
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No OpenAPI specification was supplied");
             }
-        } else if (opts.getAuthorizationValue() != null) {
-            List<AuthorizationValue> authorizationValues = new ArrayList<>();
-            authorizationValues.add(opts.getAuthorizationValue());
-            openapi = new OpenAPIParser().readContents(node.toString(), authorizationValues, parseOptions).getOpenAPI();
-
         } else {
-            openapi = new OpenAPIParser().readContents(node.toString(), null, parseOptions).getOpenAPI();
+            validateExternalRefs(node, null, urlChecker);
+            openapi = parseSpecContents(node.toString(), authorizationValues, parseOptions, null, urlChecker);
         }
         if (openapi == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The OpenAPI specification supplied was not valid");
@@ -175,6 +186,88 @@ public class Generator {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to build target: " + e.getMessage(), e);
         }
         return outputFilename;
+    }
+
+    private static OpenAPI parseSpecContents(
+            String specContent,
+            List<AuthorizationValue> authorizationValues,
+            ParseOptions parseOptions,
+            String baseLocation,
+            PermittedUrlsChecker urlChecker) {
+        if (baseLocation != null) {
+            JsonNode parsedRoot = null;
+            try {
+                parsedRoot = DeserializationUtils.deserializeIntoTree(specContent, baseLocation);
+            } catch (Exception ignored) {
+                // Invalid YAML/JSON will be handled below by OpenAPIParser returning null
+            }
+            validateExternalRefs(parsedRoot, baseLocation, urlChecker);
+        }
+        SwaggerParseResult v3Result = new OpenAPIV3Parser().readContents(specContent, authorizationValues, parseOptions, baseLocation);
+        if (v3Result != null && v3Result.getOpenAPI() != null) {
+            return v3Result.getOpenAPI();
+        }
+        SwaggerParseResult result = new OpenAPIParser().readContents(specContent, authorizationValues, parseOptions);
+        return result != null ? result.getOpenAPI() : null;
+    }
+
+    private static void validateExternalRefs(
+            JsonNode root,
+            String baseLocation,
+            PermittedUrlsChecker urlChecker) {
+        if (root == null || !root.isObject()) {
+            return;
+        }
+        // Swagger 2.0 fallback via OpenAPIParser.readContents does not take a baseLocation,
+        // so relative $ref paths must not be resolved against baseLocation (they would otherwise
+        // resolve against the local server filesystem in SwaggerResolver).
+        boolean allowRelativeAgainstBase = baseLocation != null && !root.has("swagger");
+        validateExternalRefsRecursive(root, allowRelativeAgainstBase ? baseLocation : null, urlChecker);
+    }
+
+    private static void validateExternalRefsRecursive(
+            JsonNode node,
+            String baseLocation,
+            PermittedUrlsChecker urlChecker) {
+        if (node == null) {
+            return;
+        }
+        if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                if ("$ref".equals(entry.getKey()) && entry.getValue().isTextual()) {
+                    String ref = entry.getValue().asText().trim();
+                    if (!ref.isEmpty() && !ref.startsWith("#")) {
+                        int hashIdx = ref.indexOf('#');
+                        String target = hashIdx >= 0 ? ref.substring(0, hashIdx) : ref;
+                        if (!target.isEmpty()) {
+                            String candidate = target;
+                            if (baseLocation != null) {
+                                try {
+                                    candidate = URI.create(baseLocation).resolve(target).toString();
+                                } catch (IllegalArgumentException e) {
+                                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Disallowed external $ref: " + target, e);
+                                }
+                            }
+                            try {
+                                urlChecker.verify(candidate);
+                            } catch (HostDeniedException e) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Disallowed external $ref: " + e.getMessage(), e);
+                            } catch (RuntimeException e) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to validate external $ref: " + target, e);
+                            }
+                        }
+                    }
+                } else {
+                    validateExternalRefsRecursive(entry.getValue(), baseLocation, urlChecker);
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode child : node) {
+                validateExternalRefsRecursive(child, baseLocation, urlChecker);
+            }
+        }
     }
 
     private static File getTmpFolder() {
