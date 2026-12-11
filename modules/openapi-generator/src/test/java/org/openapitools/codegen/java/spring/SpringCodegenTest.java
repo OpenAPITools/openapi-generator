@@ -1746,6 +1746,25 @@ public class SpringCodegenTest {
         ;
     }
 
+    @Test
+    public void shouldNotUseScientificNotationForCollectionItemBounds_issue22371() throws IOException {
+        Map<String, Object> additionalProperties = new HashMap<>();
+        additionalProperties.put(SpringCodegen.USE_BEANVALIDATION, "true");
+        additionalProperties.put(SpringCodegen.USE_SPRING_BOOT3, "true");
+
+        Map<String, File> files = generateFromContract("src/test/resources/2_0/issue22371.yaml", SPRING_BOOT, additionalProperties);
+
+        JavaFileAssert.assertThat(files.get("Foo.java"))
+                .assertProperty("numberlist")
+                .withType("Set<@Min(100) @Max(200) Integer>")
+                .toType()
+                .assertProperty("longlist")
+                .withType("List<@Min(100L) @Max(200L) Long>")
+                .toType()
+                .assertProperty("decimallist")
+                .withType("List<@DecimalMin(value = \"100\", inclusive = true) @DecimalMax(value = \"200\", inclusive = true) BigDecimal>");
+    }
+
     // Helper function, intended to reduce boilerplate
     private Map<String, File> generateFiles(SpringCodegen codegen, String filePath) throws IOException {
         final File output = Files.createTempDirectory("test").toFile().getCanonicalFile();

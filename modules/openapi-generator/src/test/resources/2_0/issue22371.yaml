@@ -1,0 +1,60 @@
+swagger: '2.0'
+info:
+  title: MinMax Bug Sample
+  version: '1'
+paths:
+  /minmaxbug:
+    post:
+      operationId: demonstrateMinMaxBug
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: request
+          required: true
+          schema:
+            $ref: '#/definitions/Foo'
+      responses:
+        '201':
+          description: 'List of numbers created'
+          schema:
+            $ref: '#/definitions/Foo'
+definitions:
+  Foo:
+    type: object
+    required:
+      - numberlist
+      - magicnumber
+    properties:
+      numberlist:
+        type: array
+        minItems: 1
+        maxItems: 10
+        uniqueItems: true
+        items:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 200
+          example: 123
+      longlist:
+        type: array
+        items:
+          type: integer
+          format: int64
+          minimum: 100
+          maximum: 200
+      decimallist:
+        type: array
+        items:
+          type: number
+          minimum: 100
+          maximum: 200
+      magicnumber:
+        type: integer
+        format: int32
+        minimum: 300
+        maximum: 400
+        example: 345
