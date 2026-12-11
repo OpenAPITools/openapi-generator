@@ -234,7 +234,7 @@ namespace Org.OpenAPITools.Api
                     uriBuilderLocalVar.Port = HttpClient.BaseAddress.Port;
                     uriBuilderLocalVar.Scheme = HttpClient.BaseAddress.Scheme;
                     uriBuilderLocalVar.Path = HttpClient.BaseAddress.AbsolutePath == "/"
-                        ? "/icons"
+                        ? string.Concat(ClientUtils.CONTEXT_PATH, "/icons")
                         : string.Concat(HttpClient.BaseAddress.AbsolutePath.TrimEnd('/'), "/icons");
 
                     System.Collections.Specialized.NameValueCollection parseQueryStringLocalVar = System.Web.HttpUtility.ParseQueryString(string.Empty);

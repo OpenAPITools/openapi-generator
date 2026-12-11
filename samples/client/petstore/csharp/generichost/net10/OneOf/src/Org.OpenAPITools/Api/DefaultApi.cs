@@ -209,7 +209,7 @@ namespace Org.OpenAPITools.Api
                     uriBuilderLocalVar.Port = HttpClient.BaseAddress.Port;
                     uriBuilderLocalVar.Scheme = HttpClient.BaseAddress.Scheme;
                     uriBuilderLocalVar.Path = HttpClient.BaseAddress.AbsolutePath == "/"
-                        ? "/"
+                        ? string.Concat(ClientUtils.CONTEXT_PATH, "/")
                         : string.Concat(HttpClient.BaseAddress.AbsolutePath.TrimEnd('/'), "/");
 
                     httpRequestMessageLocalVar.RequestUri = uriBuilderLocalVar.Uri;
