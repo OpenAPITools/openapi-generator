@@ -19,6 +19,9 @@ abstract class TestBase {
         temp = createTempDirectory(javaClass.simpleName).toFile()
         temp.deleteOnExit()
     }
+    
+    protected fun getCompatibleGradleVersion(): String =
+        if (Runtime.version().feature() >= 17) "9.9.3" else "8.14.8"
 
     @AfterMethod
     protected fun after() {

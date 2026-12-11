@@ -12,11 +12,20 @@ on:
 
 jobs:
   build:
-    name: Build
+    name: 'Build: JDK ${{ matrix.java }} (Gradle ${{ matrix.gradle }})'
     runs-on: windows-latest
     strategy:
       matrix:
-        java: [11, 17]
+        include:
+          - java: 11
+            gradle: '8.14.8'
+          - java: 17
+            gradle: '9.9.3'
+          - java: 21
+            gradle: '9.9.3'
+            os: ubuntu-latest
+          - java: 25
+            gradle: '9.9.3'
     steps:
       - uses: actions/checkout@v7
       - name: Set up JDK ${{ matrix.java }}
@@ -35,8 +44,10 @@ jobs:
             ~/.gradle
             !~/.gradle/caches/*/plugin-resolution/
             !~/.m2/repository/org/openapitools/
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          key: ${{ runner.os }}-build-${{ matrix.java }}-${{ matrix.gradle }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
+            ${{ runner.os }}-build-${{ matrix.java }}-${{ matrix.gradle }}-${{ env.cache-name }}-
+            ${{ runner.os }}-build-${{ matrix.java }}-${{ env.cache-name }}-
             ${{ runner.os }}-build-${{ env.cache-name }}-
             ${{ runner.os }}-build-
       - name: Setup Maven
@@ -45,18 +56,21 @@ jobs:
           java-version: ${{ matrix.java }}
           maven-version: 3.8.8
       - name: Run maven
-        run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet install
+        run: |
+          ./mvnw clean install --no-snapshot-updates --batch-mode --quiet "-DgradleVersion=${{ matrix.gradle }}" "-Dgradle-tooling.version=${{ matrix.gradle }}"
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+          MAVEN_OPTS: ${{ matrix.java == 25 && '--enable-native-access=ALL-UNNAMED' || '' }}
       - name: Test Template Retrieval
         run: |
           cd modules/openapi-generator-cli/target
           # generator names containing "-" caused problems in the past, see https://github.com/OpenAPITools/openapi-generator/issues/9528
           java -jar ./openapi-generator-cli.jar author template --verbose  -g jaxrs-spec --library quarkus
       - name: Setup Gradle
-        uses: gradle/gradle-build-action@v3
+        uses: gradle/actions/setup-gradle@v6.4.1
         with:
-          gradle-version: '8.14.3'
+          cache-disabled: true
+          gradle-version: ${{ matrix.gradle }}
       - name: Gradle tests
         run: |
           gradle -b modules/openapi-generator-gradle-plugin/samples/local-spec/build.gradle buildGoSdk --stacktrace
