@@ -1144,17 +1144,16 @@ public class DefaultGenerator implements Generator {
                         ? support.getDestinationFilename()
                         : outputFolder + File.separator + support.getDestinationFilename().replace('/', File.separatorChar);
 
-                if (!of.isDirectory()) {
+                boolean shouldGenerate = true;
+                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
+                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
+                }
+
+                if (shouldGenerate && !of.isDirectory()) {
                     // check that its not a dryrun and the files in the directory aren't ignored before we make the directory
                     if (!dryRun && ignoreProcessor.allowsFile(new File(outputFilename)) && !of.mkdirs()) {
                         once(LOGGER).debug("Output directory {} not created. It {}.", outputFolder, of.exists() ? "already exists." : "may not have appropriate permissions.");
                     }
-                }
-
-
-                boolean shouldGenerate = true;
-                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
-                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
                 }
 
                 File written = processTemplateToFile(bundle, support.getTemplateFile(), outputFilename, shouldGenerate, CodegenConstants.SUPPORTING_FILES);
