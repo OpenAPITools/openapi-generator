@@ -31,6 +31,32 @@ public class JavaMicroprofileServerCodegenTest {
     }
 
     @Test
+    public void testRegisterClientHeadersNotAddedToServerInterfaces() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/petstore.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(JavaClientCodegen.MICROPROFILE_REGISTER_CLIENT_HEADERS, "true");
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String petApi = Files.readString(files.get("PetApi.java").toPath());
+        org.testng.Assert.assertFalse(petApi.contains("RegisterClientHeaders"),
+                "server interfaces must not be annotated with @RegisterClientHeaders");
+        org.testng.Assert.assertFalse(codegen.cliOptions().stream()
+                .anyMatch(opt -> JavaClientCodegen.MICROPROFILE_REGISTER_CLIENT_HEADERS.equals(opt.getOpt())));
+    }
+
+    @Test
     public void testEnumUnknownDefaultCaseDeserializationTrue_issue19674() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();

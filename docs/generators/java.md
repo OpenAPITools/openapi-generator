@@ -72,6 +72,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |microprofileFramework|Framework for microprofile. Possible values &quot;kumuluzee&quot;| |null|
 |microprofileGlobalExceptionMapper|Should ApiExceptionMapper be annotated with @Provider making it a global exception mapper| |true|
 |microprofileMutiny|Whether to use async types for microprofile (currently only Smallrye Mutiny is supported).| |null|
+|microprofileRegisterClientHeaders|Should generated API Clients be annotated with @RegisterClientHeaders, so headers listed in org.eclipse.microprofile.rest.client.propagateHeaders are propagated from the incoming request.| |false|
 |microprofileRegisterExceptionMapper|Should generated API Clients be annotated with @RegisterProvider(ApiExceptionMapper.class).| |true|
 |microprofileRestClientVersion|Version of MicroProfile Rest Client API.| |null|
 |modelPackage|package for generated models| |org.openapitools.client.model|

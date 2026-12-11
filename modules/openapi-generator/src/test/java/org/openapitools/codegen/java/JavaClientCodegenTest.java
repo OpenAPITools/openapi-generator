@@ -1396,6 +1396,42 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testMicroprofileRegisterClientHeadersDisabledByDefault() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.MICROPROFILE)
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "xyz.abcdef.api")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertThat(output.resolve("src/main/java/xyz/abcdef/api/PetApi.java")).content()
+                .doesNotContain("RegisterClientHeaders");
+    }
+
+    @Test
+    public void testMicroprofileRegisterClientHeaders() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.MICROPROFILE)
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "xyz.abcdef.api")
+                .addAdditionalProperty(JavaClientCodegen.MICROPROFILE_REGISTER_CLIENT_HEADERS, "true")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertThat(output.resolve("src/main/java/xyz/abcdef/api/PetApi.java")).content()
+                .contains("import org.eclipse.microprofile.rest.client.annotation.RegisterClientHeaders;")
+                .contains("@RegisterClientHeaders");
+    }
+
+    @Test
     public void testMicroprofileWithJackson3() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
