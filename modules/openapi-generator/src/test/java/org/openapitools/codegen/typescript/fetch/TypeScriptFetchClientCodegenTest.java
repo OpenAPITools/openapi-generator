@@ -334,6 +334,19 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testModelKeepsSchemaName() {
+        Schema<?> schema = new Schema<>().type("object").addProperty("id", new StringSchema());
+        OpenAPI api = TestUtils.createOpenAPI();
+        api.getComponents().addSchemas("pet_model", schema);
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        codegen.setOpenAPI(api);
+
+        CodegenModel model = codegen.fromModel("pet_model", schema);
+
+        Assert.assertEquals(model.schemaName, "pet_model");
+    }
+
+    @Test
     public void testAnyTypeFormParamUsesQualifiedAnyToJSON() throws IOException {
         // A form parameter with no type at all is "any type", not a free-form object. dataType is
         // `any`, so `{{dataType}}ToJSON` renders as a bare `anyToJSON` -- but apis.ts only imports
