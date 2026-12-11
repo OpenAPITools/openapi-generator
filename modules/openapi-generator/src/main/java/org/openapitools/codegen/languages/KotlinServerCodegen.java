@@ -20,6 +20,7 @@ package org.openapitools.codegen.languages;
 import io.swagger.v3.oas.models.Operation;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -719,7 +720,41 @@ public class KotlinServerCodegen extends AbstractKotlinCodegen implements BeanVa
             }
         }
 
+        for (ModelsMap modelsMap : objs.values()) {
+            for (ModelMap modelMap : modelsMap.getModels()) {
+                CodegenModel model = modelMap.getModel();
+                for (List<CodegenProperty> properties : Arrays.asList(model.getVars(), model.getAllVars(),
+                        model.getRequiredVars(), model.getOptionalVars())) {
+                    if (properties != null) {
+                        properties.forEach(this::processNumberDefaultValue);
+                    }
+                }
+            }
+        }
+
         return objs;
+    }
+
+    /**
+     * Prepares the default value of a {@code number} property for the model templates.
+     * Only the BigDecimal mapping needs the {@code BigDecimal("...")} constructor form (flagged via
+     * {@code x-kotlin-big-decimal-default}); other mappings of {@code number}, e.g. {@code kotlin.Double}
+     * through a type mapping, keep a plain literal of that type.
+     */
+    private void processNumberDefaultValue(CodegenProperty property) {
+        if (!property.isNumber || property.isEnum || property.defaultValue == null) {
+            return;
+        }
+        String dataType = property.dataType;
+        if ("java.math.BigDecimal".equals(dataType) || "BigDecimal".equals(dataType)) {
+            property.vendorExtensions.put("x-kotlin-big-decimal-default", true);
+        } else if (("kotlin.Double".equals(dataType) || "Double".equals(dataType))
+                && property.defaultValue.matches("-?\\d+")) {
+            property.defaultValue = property.defaultValue + ".0";
+        } else if (("kotlin.Float".equals(dataType) || "Float".equals(dataType))
+                && property.defaultValue.matches("-?\\d+(\\.\\d+)?")) {
+            property.defaultValue = property.defaultValue + "f";
+        }
     }
 
     @Override

@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: kotlin-server number defaults
+  version: "1.0"
+paths:
+  /prices:
+    get:
+      operationId: getPrices
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prices'
+components:
+  schemas:
+    Prices:
+      type: object
+      required:
+        - requiredNumber
+      properties:
+        requiredNumber:
+          type: number
+          default: 2.5
+        optionalNumber:
+          type: number
+          default: 1.5
+        optionalWholeNumber:
+          type: number
+          default: 7
+        optionalDouble:
+          type: number
+          format: double
+          default: 1.5
