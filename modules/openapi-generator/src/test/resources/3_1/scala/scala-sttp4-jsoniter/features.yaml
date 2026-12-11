@@ -209,6 +209,390 @@ paths:
       responses:
         '204':
           description: received
+  /pets:
+    post:
+      tags: [features]
+      operationId: replacePet
+      # a union of objects as a body and a response, and unions with arrays and objects as parameters
+      parameters:
+        - name: ids
+          in: query
+          schema:
+            oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+        - name: filter
+          in: query
+          style: deepObject
+          schema:
+            oneOf:
+              - type: string
+              - $ref: '#/components/schemas/Circle'
+        - name: near
+          in: query
+          # written in a parameter's content, where the inline model resolver does not look
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: integer
+                  - $ref: '#/components/schemas/Circle'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pet'
+      responses:
+        '200':
+          description: the pet that was there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+  # ---- a single value, or an array of them, as a whole body and response ----
+  /bare/uuid:
+    post:
+      tags: [features]
+      operationId: bareUuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              format: uuid
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: string
+                format: uuid
+  /bare/date-time:
+    post:
+      tags: [features]
+      operationId: bareDateTime
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              format: date-time
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date-time
+  /bare/bytes:
+    post:
+      tags: [features]
+      operationId: bareBytes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              contentEncoding: base64
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: string
+                contentEncoding: base64
+  /bare/decimal:
+    post:
+      tags: [features]
+      operationId: bareDecimal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              format: decimal
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: string
+                format: decimal
+  /bare/decimal-strings:
+    post:
+      tags: [features]
+      operationId: bareDecimalStrings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+                format: decimal
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: decimal
+  /bare/enums:
+    post:
+      tags: [features]
+      operationId: bareEnums
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+                enum: [up, down]
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  enum: [up, down]
+  /bare/codes:
+    post:
+      tags: [features]
+      operationId: bareCodes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: [string, integer]
+      responses:
+        '200':
+          description: the same
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: [string, integer]
+  # ---- unions together with the other features ----
+  /payments/{level}:
+    post:
+      tags: [features]
+      operationId: pay
+      parameters:
+        - name: level
+          in: path
+          required: true
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Level'
+              - type: array
+                items:
+                  $ref: '#/components/schemas/Level'
+        - name: status
+          in: query
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Status'
+              - type: array
+                items:
+                  $ref: '#/components/schemas/Status'
+        - name: days
+          in: query
+          style: pipeDelimited
+          explode: false
+          schema:
+            oneOf:
+              - type: string
+                format: date
+              - type: array
+                items:
+                  type: string
+                  format: date
+        - name: codes
+          in: query
+          schema:
+            type: array
+            items:
+              type: [string, integer]
+        - name: X-Trace
+          in: header
+          schema:
+            oneOf:
+              - type: string
+                format: uuid
+              - $ref: '#/components/schemas/Circle'
+        - name: seen
+          in: cookie
+          schema:
+            oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+      # an optional body, and two success types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Payment'
+      responses:
+        '200':
+          description: the payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '201':
+          description: a new card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+  /payments:
+    post:
+      tags: [features]
+      operationId: payAll
+      # an array of a union, and a map of it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Payment'
+      responses:
+        '200':
+          description: the payments by name
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/Payment'
+  /codes:
+    post:
+      tags: [features]
+      operationId: textCode
+      # a union as text, not JSON
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: [string, integer]
+      responses:
+        '200':
+          description: a day, or a word
+          content:
+            text/plain:
+              schema:
+                oneOf:
+                  - type: string
+                    format: date
+                  - type: string
+  /payments/form:
+    post:
+      tags: [features]
+      operationId: payByForm
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [by]
+              properties:
+                by:
+                  oneOf:
+                    - type: string
+                    - $ref: '#/components/schemas/Circle'
+                tags:
+                  oneOf:
+                    - type: string
+                    - type: array
+                      items:
+                        type: string
+            encoding:
+              tags:
+                explode: false
+      responses:
+        '204':
+          description: paid
+  /payments/upload:
+    post:
+      tags: [features]
+      operationId: payByUpload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [receipt]
+              properties:
+                receipt:
+                  type: string
+                  contentMediaType: application/octet-stream
+                when:
+                  oneOf:
+                    - type: string
+                      format: date-time
+                    - $ref: '#/components/schemas/Circle'
+                status:
+                  oneOf:
+                    - $ref: '#/components/schemas/Status'
+                    - $ref: '#/components/schemas/Circle'
+                styled:
+                  $ref: '#/components/schemas/Shape'
+            encoding:
+              styled:
+                style: deepObject
+      responses:
+        '204':
+          description: paid
+  /drawings:
+    post:
+      tags: [features]
+      operationId: draw
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Drawing'
+      responses:
+        '200':
+          description: its shapes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Shape'
   /optional-body/array:
     post:
       tags: [features]
@@ -378,6 +762,17 @@ paths:
                 # a union of primitives is a single value: a text part
                 code:
                   $ref: '#/components/schemas/Code'
+                # a union with an object: a text part or a JSON part, as the value is
+                attachment:
+                  oneOf:
+                    - type: string
+                    - $ref: '#/components/schemas/Circle'
+                attachments:
+                  type: array
+                  items:
+                    oneOf:
+                      - type: string
+                      - $ref: '#/components/schemas/Circle'
       responses:
         '204':
           description: uploaded
@@ -508,6 +903,397 @@ components:
       in: cookie
       name: session
   schemas:
+    # ---- oneOf/anyOf with objects and arrays ----
+    Cat:
+      type: object
+      required: [petType, name]
+      properties:
+        petType:
+          type: string
+        name:
+          type: string
+        lives:
+          type: integer
+    Dog:
+      type: object
+      required: [petType, name]
+      properties:
+        petType:
+          type: string
+        name:
+          type: string
+        bark:
+          type: boolean
+    Pet:
+      description: Told apart by petType.
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      discriminator:
+        propertyName: petType
+        mapping:
+          cat: '#/components/schemas/Cat'
+          dog: Dog
+    Circle:
+      type: object
+      required: [radius]
+      properties:
+        radius:
+          type: number
+    Square:
+      type: object
+      required: [side]
+      properties:
+        side:
+          type: number
+        label:
+          type: string
+    Shape:
+      # no discriminator: told apart by their fields
+      anyOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+    Tagged:
+      # the members do not declare the discriminator: the codec writes it
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+        - $ref: '#/components/schemas/Blank'
+      discriminator:
+        propertyName: shape
+        mapping:
+          round: '#/components/schemas/Circle'
+    Blank:
+      type: object
+      properties:
+        why:
+          type: string
+    Tree:
+      oneOf:
+        - $ref: '#/components/schemas/Node'
+        - $ref: '#/components/schemas/Leaf'
+    Node:
+      type: object
+      required: [children]
+      properties:
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tree'
+    Leaf:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+    Animal:
+      # properties next to oneOf, which the members have through allOf
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+      discriminator:
+        propertyName: kind
+      oneOf:
+        - $ref: '#/components/schemas/Cow'
+        - $ref: '#/components/schemas/Hen'
+    Cow:
+      allOf:
+        - $ref: '#/components/schemas/Animal'
+        - type: object
+          properties:
+            milk:
+              type: integer
+    Hen:
+      allOf:
+        - $ref: '#/components/schemas/Animal'
+        - type: object
+          properties:
+            eggs:
+              type: integer
+    Placed:
+      # properties next to oneOf that the members do not have
+      type: object
+      required: [x]
+      properties:
+        x:
+          type: integer
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+    Colored:
+      # allOf a union: each of its members, with a color
+      allOf:
+        - $ref: '#/components/schemas/Shape'
+        - type: object
+          required: [color]
+          properties:
+            color:
+              type: string
+    Herded:
+      # allOf a union that has properties of its own: its members with all of them
+      allOf:
+        - $ref: '#/components/schemas/Animal'
+        - type: object
+          required: [herd]
+          properties:
+            herd:
+              type: string
+    PetOrOther:
+      # objects told apart by a discriminator, or any other object
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+        - type: object
+      discriminator:
+        propertyName: petType
+        mapping:
+          cat: '#/components/schemas/Cat'
+          dog: '#/components/schemas/Dog'
+    Containers:
+      # inline enums and decimals in strings, at any depth
+      type: object
+      properties:
+        sizes:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [small, large]
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+              enum: [x, o]
+        marks:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            enum: [1, 2]
+        prices:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              format: decimal
+    Card:
+      # a constant, a number sent as a string, a date, an enum, bytes and a nullable field
+      type: object
+      required: [kind, amount, note]
+      properties:
+        kind:
+          type: string
+          enum: [card]
+        amount:
+          type: string
+          format: decimal
+        note:
+          type: [string, "null"]
+        at:
+          type: string
+          format: date-time
+        level:
+          $ref: '#/components/schemas/Level'
+        signature:
+          type: string
+          contentEncoding: base64
+    Cash:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          const: cash
+        codes:
+          type: array
+          items:
+            type: [string, integer]
+        x-rate:
+          type: number
+        type:
+          type: string
+    Payment:
+      # told apart by the constants of kind
+      oneOf:
+        - $ref: '#/components/schemas/Card'
+        - $ref: '#/components/schemas/Cash'
+    Open:
+      # fields, and any others
+      type: object
+      required: [open]
+      properties:
+        open:
+          type: boolean
+      additionalProperties:
+        type: string
+    Receipt:
+      type: object
+      required: [payment, refund, code]
+      properties:
+        payment:
+          $ref: '#/components/schemas/Payment'
+        refund:
+          # required, and can be null
+          oneOf:
+            - $ref: '#/components/schemas/Card'
+            - $ref: '#/components/schemas/Cash'
+            - type: "null"
+        code:
+          # a union of primitives among the members
+          oneOf:
+            - $ref: '#/components/schemas/Code'
+            - $ref: '#/components/schemas/Cash'
+        when:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: string
+              format: uuid
+            - $ref: '#/components/schemas/Circle'
+        status:
+          # a string enum, a numeric one and an object
+          oneOf:
+            - $ref: '#/components/schemas/Status'
+            - $ref: '#/components/schemas/Level'
+            - $ref: '#/components/schemas/Circle'
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        nested:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Payment'
+        byName:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Payment'
+        maps:
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties:
+                $ref: '#/components/schemas/Payment'
+        numbers:
+          oneOf:
+            - type: boolean
+            - type: number
+            - type: array
+              items:
+                type: number
+        open:
+          oneOf:
+            - $ref: '#/components/schemas/Open'
+            - $ref: '#/components/schemas/Circle'
+        wrapped:
+          # allOf with nothing but a union
+          allOf:
+            - $ref: '#/components/schemas/Payment'
+        either:
+          # one member has all the fields of the other
+          anyOf:
+            - $ref: '#/components/schemas/Circle'
+            - $ref: '#/components/schemas/ColoredRing'
+    ColoredRing:
+      allOf:
+        - $ref: '#/components/schemas/Circle'
+        - type: object
+          required: [color]
+          properties:
+            color:
+              type: string
+            hole:
+              $ref: '#/components/schemas/Shape'
+    AnyJson:
+      # it contains itself with no object in between: any JSON value
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            $ref: '#/components/schemas/AnyJson'
+    Drawing:
+      type: object
+      required: [shape]
+      properties:
+        shape:
+          $ref: '#/components/schemas/Shape'
+        background:
+          oneOf:
+            - $ref: '#/components/schemas/Circle'
+            - $ref: '#/components/schemas/Square'
+            - type: "null"
+        tagged:
+          $ref: '#/components/schemas/Tagged'
+        title:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        parts:
+          # a string, or objects told apart by a constant
+          anyOf:
+            - type: string
+            - type: array
+              items:
+                oneOf:
+                  - type: object
+                    required: [type, text]
+                    properties:
+                      type:
+                        type: string
+                        const: text
+                      text:
+                        type: string
+                  - type: object
+                    required: [type, url]
+                    properties:
+                      type:
+                        type: string
+                        enum: [image]
+                      url:
+                        type: string
+        choice:
+          # some strings, or an object
+          oneOf:
+            - type: string
+              enum: [auto, none]
+            - $ref: '#/components/schemas/Circle'
+        extra:
+          # a known object, or any other
+          oneOf:
+            - $ref: '#/components/schemas/Placed'
+            - type: object
+              additionalProperties:
+                type: string
+        free:
+          oneOf:
+            - $ref: '#/components/schemas/Circle'
+            - type: object
+        tree:
+          $ref: '#/components/schemas/Tree'
+        animal:
+          $ref: '#/components/schemas/Animal'
+        placed:
+          $ref: '#/components/schemas/Placed'
+        colored:
+          $ref: '#/components/schemas/Colored'
+        herded:
+          $ref: '#/components/schemas/Herded'
+        petOrOther:
+          $ref: '#/components/schemas/PetOrOther'
+        receipt:
+          $ref: '#/components/schemas/Receipt'
+        containers:
+          $ref: '#/components/schemas/Containers'
+        anything:
+          $ref: '#/components/schemas/AnyJson'
     Level:
       type: integer
       enum: [1, 2, 3]
@@ -622,7 +1408,7 @@ components:
         either:
           type: [string, integer]
         measure:
-          # a number is read as the first branch it fits
+          # a number is read as the first member it fits
           type: [integer, number]
         code:
           $ref: '#/components/schemas/Code'

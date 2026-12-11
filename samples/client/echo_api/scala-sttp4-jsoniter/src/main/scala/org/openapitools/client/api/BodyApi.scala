@@ -20,6 +20,7 @@ import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import org.openapitools.client.core.JsonSupport.{*, given}
 import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
 import org.openapitools.client.core.Helpers.*
@@ -63,7 +64,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
 
     basicRequest
       .method(Method.POST, requestURL)
-      .response(asFile(temporaryDownload()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
+      .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
 
   /**
    * Test body parameter(s)

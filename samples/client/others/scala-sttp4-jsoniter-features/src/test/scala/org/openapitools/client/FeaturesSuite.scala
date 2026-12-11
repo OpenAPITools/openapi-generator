@@ -312,6 +312,45 @@ class FeaturesSuite extends munit.FunSuite:
       case other => fail(s"expected a form body, got $other")
   }
 
+  test("form: the delimiter of a joined array is not encoded, one in an item is") {
+    assertEquals(api.payByForm("x", Some(Seq("a,b", "c"))).body.asInstanceOf[StringBody].s, "by=x&tags=a%2Cb,c")
+  }
+
+  // ---- a single value as a whole body or response -----------------------------------------
+  private def echoed[T](json: String)(request: T => Request[Either[ResponseException[String], T]])(value: T): Unit =
+    val (sent, body) = exchange(request(value), json)
+    assertEquals(sent.body.asInstanceOf[StringBody].s, json)
+    body match
+      // arrays of bytes are equal by their items
+      case Right(read: Array[Byte]) => assertEquals(read.toSeq, value.asInstanceOf[Array[Byte]].toSeq)
+      case other                    => assertEquals(other, Right(value))
+
+  test("body and response: a bare UUID, date-time, bytes or decimal") {
+    echoed("\"123e4567-e89b-12d3-a456-426614174000\"")(api.bareUuid)(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"))
+    echoed("\"2024-01-02T03:04:00Z\"")(api.bareDateTime)(OffsetDateTime.parse("2024-01-02T03:04:00Z")) // the seconds are kept
+    echoed("\"AQI=\"")(api.bareBytes)(Array[Byte](1, 2))
+    echoed("\"1.10\"")(api.bareDecimal)(BigDecimal("1.10"))
+  }
+  test("body and response: arrays of decimals in strings, of inline enums and of unions") {
+    echoed("""["1.10","2"]""")(api.bareDecimalStrings)(Seq(BigDecimal("1.10"), BigDecimal(2)))
+    // an inline enum is a type of what is sent; what is read has no model to declare it in
+    import org.openapitools.client.api.BareEnumsEnums.RequestBody
+    val (sent, body) = exchange(api.bareEnums(Seq(RequestBody.`up`, RequestBody.`down`)), """["up"]""")
+    assertEquals(sent.body.asInstanceOf[StringBody].s, """["up","down"]""")
+    assertEquals(body, Right(Seq("up")))
+    echoed("""["a",1]""")(api.bareCodes)(Seq("a", 1))
+  }
+  test("models: inline enums and decimals in strings, in maps and arrays at any depth") {
+    given JsonValueCodec[Containers] = org.openapitools.client.core.JsonSupport.deriveJsonCodec
+    val json = """{"sizes":{"a":"large"},"grid":[["x","o"],[]],"marks":[2],"prices":{"eur":["1.10","2.00"]}}"""
+    val read = readFromString[Containers](json)
+    assertEquals(read.sizes, Some(Map("a" -> ContainersEnums.Sizes.`large`)))
+    assertEquals(read.grid, Some(Seq(Seq(ContainersEnums.Grid.`x`, ContainersEnums.Grid.`o`), Seq())))
+    assertEquals(read.marks, Some(Set(ContainersEnums.Marks.`2`)))
+    assertEquals(read.prices, Some(Map("eur" -> Seq(BigDecimal("1.10"), BigDecimal("2.00")))))
+    assertEquals(writeToString(read), json)
+  }
+
   // ---- paths ---------------------------------------------------------------------------
   test("paths: an operation from components/pathItems is generated") {
     val (r, _) = exchange(api.sharedPathItem, status = StatusCode.NoContent)
@@ -360,7 +399,7 @@ class FeaturesSuite extends munit.FunSuite:
     intercept[JsonReaderException](either("true"))
     assertEquals(writeToString(Thing(1L, "a", None, either = Some("x"))), """{"id":1,"name":"a","note":null,"either":"x"}""")
   }
-  test("union: a number is read as the first branch it fits, a oneOf is a union too") {
+  test("union: a number is read as the first member it fits, a oneOf is a union too") {
     def thingOf(field: String) = readFromString[Thing](s"""{"id":1,"name":"a","note":null,$field}""")
     // Int | Double: a whole number is an Int, a fraction a Double
     assertEquals(thingOf("\"measure\":3").measure, Some(3))
@@ -370,7 +409,7 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(thingOf("\"code\":9000000000").code, Some(9000000000L))
     assertEquals(thingOf("\"code\":\"A1\"").code, Some("A1"))
   }
-  test("union: as a parameter each branch is sent as its type is; as a body and a response, as JSON") {
+  test("union: as a parameter each member is sent as its type is; as a body and a response, as JSON") {
     val (r, body) = exchange(api.putCode("A 1", 9000000000L, alt = Some(2)), "\"B2\"")
     assertEquals(r.uri.toString, "http://localhost/v1/codes/A%201?alt=2")
     assertEquals(r.body.asInstanceOf[StringBody].s, "9000000000")
@@ -393,7 +432,7 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(thingOf("\"quote\":12.50").quote, Some(BigDecimal("12.50")))
     assertEquals(thingOf("\"quote\":\"n/a\"").quote, Some("n/a"))
   }
-  test("union: a value is the narrowest branch that reads it, a string the last resort") {
+  test("union: a value is the narrowest member that reads it, a string the last resort") {
     def moment(json: String) = readFromString[Thing](s"""{"id":1,"name":"a","note":null,"moment":$json}""").moment
     val id = UUID.fromString("3fa85f64-5717-4562-b3fc-2c963f66afa6")
     assertEquals(moment("\"3fa85f64-5717-4562-b3fc-2c963f66afa6\""), Some(id))
@@ -412,7 +451,7 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(encoded("\"c2ln\""), Some(Json.fromString("c2ln")))
     assertEquals(encoded("5"), Some(Json.fromInt(5)))
   }
-  test("union: with an enum and formats, as a parameter, sent as its branch is") {
+  test("union: with an enum and formats, as a parameter, sent as its member is") {
     def uriOf(moment: String | Status | LocalDate | UUID) =
       exchange(api.putCode(1L, 1L, moment = Some(moment)), "1")._1.uri.toString
     assertEquals(uriOf(Status.active), "http://localhost/v1/codes/1?moment=active")

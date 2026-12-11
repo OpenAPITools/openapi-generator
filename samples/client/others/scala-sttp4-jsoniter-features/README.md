@@ -49,10 +49,18 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **authCookie** | **GET** /auth/cookie | 
 *FeaturesApi* | **authHeader** | **GET** /auth/header | 
 *FeaturesApi* | **authQuery** | **GET** /auth/query | 
+*FeaturesApi* | **bareBytes** | **POST** /bare/bytes | 
+*FeaturesApi* | **bareCodes** | **POST** /bare/codes | 
+*FeaturesApi* | **bareDateTime** | **POST** /bare/date-time | 
+*FeaturesApi* | **bareDecimal** | **POST** /bare/decimal | 
+*FeaturesApi* | **bareDecimalStrings** | **POST** /bare/decimal-strings | 
+*FeaturesApi* | **bareEnums** | **POST** /bare/enums | 
+*FeaturesApi* | **bareUuid** | **POST** /bare/uuid | 
 *FeaturesApi* | **createThing** | **POST** /created | 
 *FeaturesApi* | **defaultOnly** | **GET** /default-only | 
 *FeaturesApi* | **deleteThing** | **DELETE** /things/${idPathParam} | 
 *FeaturesApi* | **downloadThingFile** | **GET** /things/${idPathParam}/file | 
+*FeaturesApi* | **draw** | **POST** /drawings | 
 *FeaturesApi* | **echoBlob** | **POST** /blob | 
 *FeaturesApi* | **echoRaw** | **POST** /raw | 
 *FeaturesApi* | **getThing** | **GET** /things/${idPathParam} | 
@@ -61,12 +69,18 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **optionalArrayBody** | **POST** /optional-body/array | 
 *FeaturesApi* | **optionalBody** | **POST** /optional-body | 
 *FeaturesApi* | **optionalMapBody** | **POST** /optional-body/map | 
+*FeaturesApi* | **pay** | **POST** /payments/${levelPathParam} | 
+*FeaturesApi* | **payAll** | **POST** /payments | 
+*FeaturesApi* | **payByForm** | **POST** /payments/form | 
+*FeaturesApi* | **payByUpload** | **POST** /payments/upload | 
 *FeaturesApi* | **publicInfo** | **GET** /public | 
 *FeaturesApi* | **putCode** | **PUT** /codes/${codePathParam} | 
 *FeaturesApi* | **putThing** | **PUT** /things/${idPathParam} | 
 *FeaturesApi* | **renameThing** | **PUT** /things/${idPathParam}/name | 
+*FeaturesApi* | **replacePet** | **POST** /pets | 
 *FeaturesApi* | **sharedPathItem** | **GET** /shared | 
 *FeaturesApi* | **submitForm** | **POST** /form | 
+*FeaturesApi* | **textCode** | **POST** /codes | 
 *FeaturesApi* | **upload** | **POST** /upload | 
 *FeaturesApi* | **uploadStyled** | **POST** /upload/styled | 
 *FeaturesApi* | **uploadThingFile** | **PUT** /things/${idPathParam}/file | 
@@ -74,12 +88,66 @@ Class | Method | HTTP request | Description
 
 ## Documentation for Models
 
+ - [Animal](Animal.md)
+ - [Blank](Blank.md)
  - [Blob](Blob.md)
+ - [Card](Card.md)
+ - [Cash](Cash.md)
+ - [Cat](Cat.md)
+ - [Circle](Circle.md)
+ - [Colored](Colored.md)
+ - [ColoredCircle](ColoredCircle.md)
+ - [ColoredRing](ColoredRing.md)
+ - [ColoredSquare](ColoredSquare.md)
+ - [Containers](Containers.md)
+ - [Cow](Cow.md)
+ - [Dog](Dog.md)
+ - [Drawing](Drawing.md)
+ - [DrawingBackground](DrawingBackground.md)
+ - [DrawingChoice](DrawingChoice.md)
+ - [DrawingExtra](DrawingExtra.md)
+ - [DrawingFree](DrawingFree.md)
+ - [DrawingParts](DrawingParts.md)
+ - [DrawingPartsAnyOfInner](DrawingPartsAnyOfInner.md)
+ - [DrawingPartsAnyOfInnerOneOf](DrawingPartsAnyOfInnerOneOf.md)
+ - [DrawingPartsAnyOfInnerOneOf1](DrawingPartsAnyOfInnerOneOf1.md)
  - [Error](Error.md)
+ - [Hen](Hen.md)
+ - [Herded](Herded.md)
+ - [HerdedCow](HerdedCow.md)
+ - [HerdedHen](HerdedHen.md)
+ - [Leaf](Leaf.md)
  - [Level](Level.md)
+ - [Node](Node.md)
+ - [Open](Open.md)
+ - [PayByUploadRequestStatus](PayByUploadRequestStatus.md)
+ - [PayByUploadRequestWhen](PayByUploadRequestWhen.md)
+ - [PayLevelParameter](PayLevelParameter.md)
+ - [PayStatusParameter](PayStatusParameter.md)
+ - [PayXTraceParameter](PayXTraceParameter.md)
+ - [Payment](Payment.md)
+ - [Pet](Pet.md)
+ - [PetOrOther](PetOrOther.md)
+ - [Placed](Placed.md)
+ - [PlacedCircle](PlacedCircle.md)
+ - [PlacedSquare](PlacedSquare.md)
+ - [Receipt](Receipt.md)
+ - [ReceiptCode](ReceiptCode.md)
+ - [ReceiptEither](ReceiptEither.md)
+ - [ReceiptMaps](ReceiptMaps.md)
+ - [ReceiptOpen](ReceiptOpen.md)
+ - [ReceiptRefund](ReceiptRefund.md)
+ - [ReceiptStatus](ReceiptStatus.md)
+ - [ReceiptWhen](ReceiptWhen.md)
  - [Ref](Ref.md)
+ - [ReplacePetFilterParameter](ReplacePetFilterParameter.md)
+ - [ReplacePetNearParameter](ReplacePetNearParameter.md)
+ - [Shape](Shape.md)
+ - [Square](Square.md)
  - [Status](Status.md)
+ - [Tagged](Tagged.md)
  - [Thing](Thing.md)
+ - [Tree](Tree.md)
 
 
 <a id="documentation-for-authorization"></a>

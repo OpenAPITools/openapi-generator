@@ -28,6 +28,9 @@ object JsonSupport extends AdditionalTypeSerializers:
   inline def deriveJsonCodec[A](using inline config: CodecMakerConfig): JsonValueCodec[A] =
     JsonCodecMaker.make(config)
 
+  /** A codec of numbers that are JSON strings (`type: string, format: decimal`). */
+  inline def deriveStringNumbersCodec[A]: JsonValueCodec[A] = JsonCodecMaker.make(CodecMakerConfig.withIsStringified(true))
+
   given tagCodec: JsonValueCodec[Tag] = deriveJsonCodec
   given stringCodec: JsonValueCodec[String] = deriveJsonCodec
   given petCodec: JsonValueCodec[Pet] = deriveJsonCodec

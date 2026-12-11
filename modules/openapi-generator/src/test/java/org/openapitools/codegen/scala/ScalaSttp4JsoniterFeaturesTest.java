@@ -13,7 +13,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,6 +40,10 @@ public class ScalaSttp4JsoniterFeaturesTest {
     private ScalaSttp4JsoniterClientCodegen lastCodegen;
 
     private Path generate(String spec) throws IOException {
+        return generate(spec, codegen -> { });
+    }
+
+    private Path generate(String spec, Consumer<ScalaSttp4JsoniterClientCodegen> options) throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
 
@@ -44,6 +51,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
 
         ScalaSttp4JsoniterClientCodegen codegen = new ScalaSttp4JsoniterClientCodegen();
         codegen.setOutputDir(output.getAbsolutePath());
+        options.accept(codegen);
         lastCodegen = codegen;
 
         ClientOptInput input = new ClientOptInput();
@@ -75,7 +83,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
         assertFileNotContains(api, "thingChanged", "ThingChanged");
         try (Stream<Path> files = Files.list(client.resolve("api"))) {
             assertEquals(files.map(p -> p.getFileName().toString()).collect(Collectors.toList()),
-                    java.util.List.of("FeaturesApi.scala"));
+                    List.of("FeaturesApi.scala"));
         }
     }
 
@@ -130,17 +138,17 @@ public class ScalaSttp4JsoniterFeaturesTest {
         Path file = Files.createTempFile("styles", ".yaml");
         file.toFile().deleteOnExit();
         // explode: true on an object, not only on an array or a map
-        String explodedField = "ParamEncoding.form(\"point\", point, FormStyleFormat.FORM, true)";
+        String explodedField = "ParamEncoding.urlencoded(\"point\", point, FormStyleFormat.FORM, true)";
 
         Files.writeString(file, spec);
         assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
-                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value))",
-                "ParamEncoding.form(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
                 explodedField);
 
         Files.writeString(file, spec.replace("3.1.0", "3.0.3"));
         assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
-                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
                 "point.map(value => multipart(\"point\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))",
                 explodedField);
     }
@@ -156,7 +164,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "def echoRaw(body: File)",
                 "def uploadThingFile(id: Long, body: File)",
                 // a download: the file is not created while the request is built
-                ".response(asFile(temporaryDownload()).mapWithMetadata(",
+                ".response(asFile(temporaryDownloadFile()).mapWithMetadata(",
                 // an optional body: no Content-Type either when it is None
                 ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
                 // an array or a map too: None is no body, an empty one is [] or {}
@@ -173,8 +181,8 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "attributes.map(item => multipart(\"attributes\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
                 "grid.map(item => multipart(\"grid\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
                 // of single values: a text part per item; a union of primitives is one too
-                "ParamEncoding.form(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
-                "ParamEncoding.form(\"code\", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))");
+                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"code\", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))");
         // a text body is the text, not JSON-encoded
         assertFileContains(api, "      .contentType(\"text/plain\")\n"
                 + "      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, \"X-API-Key\")\n"
@@ -208,9 +216,9 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "@named(\"moment\") moment: Option[String | Status | LocalDate | UUID] = scala.None",
                 "@named(\"quote\") quote: Option[BigDecimal | String] = scala.None",
                 "@named(\"href\") href: Option[URI | Boolean] = scala.None",
-                // branches of one Scala type are that type
+                // members of one Scala type are that type
                 "@named(\"label\") label: Option[String] = scala.None",
-                // unless JSON cannot tell its branches apart; type "null" holds nothing to type
+                // unless JSON cannot tell its members apart; type "null" holds nothing to type
                 "@named(\"encoded\") encoded: Option[io.circe.Json] = scala.None",
                 "@named(\"nothing\") nothing: Option[io.circe.Json] = scala.None",
                 // const is an enum of one value
@@ -243,9 +251,9 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "given longOrStringCodec: JsonValueCodec[Long | String] = PrimitiveUnionCodec[Long | String](PrimitiveUnionCodec.long, PrimitiveUnionCodec.string)",
                 "given uuidOrLocalDateOrStatusOrStringCodec: JsonValueCodec[UUID | LocalDate | Status | String] = "
                         + "PrimitiveUnionCodec[UUID | LocalDate | Status | String](PrimitiveUnionCodec.uuid, PrimitiveUnionCodec.localDate, "
-                        + "PrimitiveUnionCodec.enumOf[Status](\"Status\", PrimitiveUnionCodec.stringToken), PrimitiveUnionCodec.string)",
+                        + "PrimitiveUnionCodec.enumOf[Status](\"Status\", PrimitiveUnionCodec.stringStart), PrimitiveUnionCodec.string)",
                 "given booleanOrUriCodec: JsonValueCodec[Boolean | URI] = PrimitiveUnionCodec[Boolean | URI](PrimitiveUnionCodec.boolean, PrimitiveUnionCodec.uri)",
-                // the branch types JsonSupport's java.time.* and model imports do not cover
+                // the member types JsonSupport's java.time.* and model imports do not cover
                 "import java.net.URI",
                 "import java.util.UUID");
         // one codec per union type, however many schemas use it, and no derived one
@@ -259,7 +267,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
         assertFileContains(api,
                 "def putCode(code: String | Long, code2: String | Long, alt: Option[String | Int] = scala.None, "
                         + "moment: Option[String | Status | LocalDate | UUID] = scala.None)",
-                // what the union's branches need
+                // what the union's members need
                 "import java.time.LocalDate",
                 "import java.util.UUID",
                 "import org.openapitools.client.model.Status",
@@ -274,7 +282,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
     public void aOneOfWithObjectsIsNotAUnion() throws IOException {
         Path api = generate("src/test/resources/3_0/echo_api.yaml").resolve("api/FormApi.scala");
 
-        // the form's oneOf of two objects and a $ref keeps the fields of each branch
+        // the form's oneOf of two objects and a $ref keeps the fields of each member
         assertFileContains(api, "def testFormOneof(form1: Option[String] = scala.None, form2: Option[Int] = scala.None, "
                 + "form3: Option[String] = scala.None, form4: Option[Boolean] = scala.None");
     }
@@ -289,7 +297,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "@named(\"eitherOrNull\") eitherOrNull: Option[String | Int],",
                 "@named(\"optional\") optional: Option[String | Int] = scala.None,",
                 "@named(\"optionalOrNull\") optionalOrNull: Option[String | Int] = scala.None,",
-                // the same branches in another order: written as listed, the same Scala type
+                // the same members in another order: written as listed, the same Scala type
                 "@named(\"reversed\") reversed: Option[Int | String] = scala.None");
         // so one codec for both: two would be ambiguous givens
         assertFileContains(client.resolve("core/JsonSupport.scala"), "given tCodec: JsonValueCodec[T] = deriveJsonCodec",
@@ -298,19 +306,265 @@ public class ScalaSttp4JsoniterFeaturesTest {
     }
 
     @Test
-    public void unionBranchesTheJsonCannotTellApartAreWarnedOf() throws IOException {
+    public void unionMembersTheJsonCannotTellApartAreWarnedOf() throws IOException {
         generate("src/test/resources/3_1/scala/scala-sttp4-jsoniter/overlapping-union.yaml");
         List<String> warnings = lastCodegen.getUnionWarnings();
 
         org.testng.Assert.assertEquals(warnings, List.of(
                 "Schema Measure (Float | Double): Float is never read, as Double reads every JSON number first. "
-                        + "List one number format, or give the branches different types.",
+                        + "List one number format, or give the members different types.",
                 "Schema Exact (BigDecimal | Double | Float): Double is never read, as BigDecimal reads every JSON number first. "
-                        + "List one number format, or give the branches different types.",
+                        + "List one number format, or give the members different types.",
                 "Schema Exact (BigDecimal | Double | Float): Float is never read, as BigDecimal reads every JSON number first. "
-                        + "List one number format, or give the branches different types.",
+                        + "List one number format, or give the members different types.",
                 "Schema Address (URI | String): JSON cannot tell a URI from a string: a string that is a valid URI "
                         + "(\"abc\" is one) is read as a URI, and only the others as a String."));
+    }
+
+    @Test
+    public void unionsWithObjectsAreTypeAliases() throws IOException {
+        Path client = generate();
+
+        assertFileContains(client.resolve("model/Pet.scala"), "type Pet = Cat | Dog");
+        assertFileNotContains(client.resolve("model/Pet.scala"), "case class", "import ");
+        assertFileContains(client.resolve("model/Shape.scala"), "type Shape = Circle | Square");
+        assertFileContains(client.resolve("model/DrawingParts.scala"), "type DrawingParts = String | Seq[DrawingPartsAnyOfInner]");
+        assertFileContains(client.resolve("model/Drawing.scala"),
+                "shape: Shape",
+                "background: Option[DrawingBackground] = scala.None",
+                // single values and arrays of them: written in place
+                "title: Option[String | Seq[String]] = scala.None",
+                // it contains itself, which a type alias cannot
+                "anything: Option[io.circe.Json] = scala.None");
+        assertFileContains(client.resolve("api/FeaturesApi.scala"),
+                "def replacePet(pet: Pet, ids: Option[String | Seq[String]] = scala.None, filter: Option[ReplacePetFilterParameter] = scala.None, "
+                        + "near: Option[ReplacePetNearParameter] = scala.None)",
+                "Either[ResponseException[String], Pet]");
+    }
+
+    @Test
+    public void propertiesNextToOneOfAreInEveryMember() throws IOException {
+        Path model = generate().resolve("model");
+
+        // the members are allOf the union's schema: they have its properties, not each other's
+        assertFileContains(model.resolve("Animal.scala"), "type Animal = Cow | Hen");
+        assertFileContains(model.resolve("Cow.scala"), "kind: String", "milk: Option[Int]");
+        assertFileNotContains(model.resolve("Cow.scala"), "eggs");
+        // the members do not have them: models with both
+        assertFileContains(model.resolve("Placed.scala"), "type Placed = PlacedCircle | PlacedSquare");
+        assertFileContains(model.resolve("PlacedCircle.scala"), "radius: Double", "x: Int");
+        assertFileNotContains(model.resolve("Circle.scala"), "x: Int");
+    }
+
+    @Test
+    public void unionCodecsTellTheMembersApart() throws IOException {
+        assertFileContains(generate().resolve("core/JsonSupport.scala"),
+                // the mapping's values, then the schemas' names
+                "ObjectUnionCodec.Discriminator(\"petType\", Map(\"cat\" -> \"Cat\", \"dog\" -> \"Dog\", \"Cat\" -> \"Cat\", \"Dog\" -> \"Dog\"))",
+                // the fields, where there is no discriminator
+                "ObjectUnionCodec.objectOf[Square](\"Square\", squareCodec, required = Seq(\"side\"), optional = Seq(\"label\"))",
+                // one the member does not declare
+                "ObjectUnionCodec.objectOf[Circle](\"Circle\", circleCodec, required = Seq(\"radius\"), optional = Seq(), undeclaredTag = Some(\"shape\" -> \"round\"))",
+                // a constant of each member
+                "ObjectUnionCodec.Discriminator(\"type\", Map(\"text\" -> \"DrawingPartsAnyOfInnerOneOf\", \"image\" -> \"DrawingPartsAnyOfInnerOneOf1\"))");
+        // Shape and DrawingBackground are the same type: two codecs would be ambiguous
+        assertFileNotContains(generate().resolve("core/JsonSupport.scala"), "drawingBackgroundCodec");
+    }
+
+    /** A spec with these schemas, each a line of YAML, and no operations. */
+    private Path generateSchemas(String... schemas) throws IOException {
+        return generateSchemas("3.1.0", codegen -> { }, schemas);
+    }
+
+    private Path generateSchemas(String version, Consumer<ScalaSttp4JsoniterClientCodegen> options, String... schemas)
+            throws IOException {
+        Path file = Files.createTempFile("schemas", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, "openapi: " + version + "\ninfo: {title: schemas, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    "
+                + String.join("\n    ", schemas));
+        return generate(file.toString(), options);
+    }
+
+    @Test
+    public void unionsOfOpenApi30AreThoseOf31() throws IOException {
+        String[] common = {
+                "Cat: {type: object, required: [type], properties: {type: {type: string}}}",
+                "Dog: {type: object, required: [type], properties: {type: {type: string}}}",
+                "Pet: {oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}], "
+                        + "discriminator: {propertyName: type, mapping: {cat: '#/components/schemas/Cat'}}}",
+                "Text: {anyOf: [{type: string}, {type: array, items: {type: string}}]}"};
+        String holder = "Holder: {type: object, required: [pet, text], properties: {"
+                + "pet: {$ref: '#/components/schemas/Pet'}, text: {$ref: '#/components/schemas/Text'}, choice: {%s}}}";
+        String members = "oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}%s]";
+        List<String> schemas = new ArrayList<>(List.of(common));
+        schemas.add(String.format(Locale.ROOT, holder, "nullable: true, " + String.format(Locale.ROOT, members, "")));
+        Path from30 = generateSchemas("3.0.3", codegen -> { }, schemas.toArray(new String[0]));
+        schemas.set(4, String.format(Locale.ROOT, holder, String.format(Locale.ROOT, members, ", {type: 'null'}")));
+        Path from31 = generateSchemas("3.1.0", codegen -> { }, schemas.toArray(new String[0]));
+
+        for (String file : List.of("model/Pet.scala", "model/Holder.scala", "core/JsonSupport.scala")) {
+            assertEquals(Files.readString(from30.resolve(file)), Files.readString(from31.resolve(file)), file);
+        }
+        assertFileContains(from30.resolve("model/Holder.scala"), "pet: Pet", "text: String | Seq[String]",
+                "choice: Option[HolderChoice] = scala.None");
+    }
+
+    /** DefaultCodegen gives all parameters of one schema the same vendorExtensions map. */
+    @Test
+    public void aStyleOfOneFieldIsNotOfAnotherOfTheSameSchema() throws IOException {
+        String form = "  /%1$s: {post: {tags: [shared], operationId: %1$s, requestBody: {content: {%2$s: {"
+                + "schema: {type: object, properties: {point: {$ref: '#/components/schemas/Point'}}}%3$s}}}, responses: {'204': {description: ok}}}}";
+        Path file = Files.createTempFile("shared", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: shared, version: '1'}",
+                "paths:",
+                String.format(Locale.ROOT, form, "styled", "multipart/form-data", ", encoding: {point: {style: deepObject}}"),
+                String.format(Locale.ROOT, form, "plain", "multipart/form-data", ""),
+                "components: {schemas: {Point: {type: object, x-note: shared, properties: {x: {type: integer}}}}}"));
+
+        assertFileContains(generate(file.toString()).resolve("api/SharedApi.scala"),
+                "ParamEncoding.multipart(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
+                "point.map(value => multipart(\"point\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))");
+    }
+
+    @Test
+    public void unionsFollowTheNamingOptions() throws IOException {
+        String[] schemas = {
+                "Cat: {type: object, required: [type], properties: {type: {type: string}}}",
+                "Dog: {type: object, required: [type], properties: {type: {type: string}}}",
+                "Pet: {oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}, "
+                        + "{type: object, additionalProperties: {type: string}}], discriminator: {propertyName: type, mapping: {cat: Cat}}}"};
+
+        Path named = generateSchemas("3.1.0", codegen -> {
+            codegen.setModelNamePrefix("My");
+            codegen.setModelNameSuffix("Dto");
+        }, schemas);
+        // the names of the models, but not of a Map, nor the discriminator's values
+        assertFileContains(named.resolve("model/MyPetDto.scala"), "type MyPetDto = MyCatDto | MyDogDto | Map[String, String]");
+        assertFileContains(named.resolve("core/JsonSupport.scala"),
+                "Map(\"cat\" -> \"MyCatDto\", \"Cat\" -> \"MyCatDto\", \"Dog\" -> \"MyDogDto\")");
+
+        // a class of the user's own for a member: imported where the union and its codec are
+        Path mapped = generateSchemas("3.1.0", codegen -> {
+            codegen.schemaMapping().put("Cat", "Cat");
+            codegen.importMapping().put("Cat", "com.example.Cat");
+        }, schemas);
+        assertFileContains(mapped.resolve("model/Pet.scala"), "import com.example.Cat", "type Pet = Cat | Dog | Map[String, String]");
+        assertFileContains(mapped.resolve("core/JsonSupport.scala"), "import com.example.Cat", "ObjectUnionCodec.objectOf[Cat](");
+    }
+
+    @Test
+    public void unionsOfTheSameMembersShareACodecWithBothDiscriminators() throws IOException {
+        Path client = generateSchemas(
+                "Cat: {type: object, required: [type, sound], properties: {type: {type: string}, sound: {type: string}}}",
+                "Dog: {type: object, required: [type, sound], properties: {type: {type: string}, sound: {type: string}}}",
+                "Pet: {oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}], "
+                        + "discriminator: {propertyName: type, mapping: {cat: Cat}}}",
+                "Noise: {oneOf: [{$ref: '#/components/schemas/Dog'}, {$ref: '#/components/schemas/Cat'}], "
+                        + "discriminator: {propertyName: sound, mapping: {meow: Cat, woof: Dog}}}",
+                // the same property, with another value for a member
+                "Kitten: {oneOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}], "
+                        + "discriminator: {propertyName: type, mapping: {kitten: Cat}}}");
+
+        assertFileContains(client.resolve("model/Pet.scala"), "type Pet = Cat | Dog");
+        assertFileContains(client.resolve("model/Noise.scala"), "type Noise = Dog | Cat");
+        Path codecs = client.resolve("core/JsonSupport.scala");
+        assertFileContains(codecs, "given petCodec: JsonValueCodec[Pet]",
+                "discriminators = Seq("
+                        + "ObjectUnionCodec.Discriminator(\"type\", Map(\"cat\" -> \"Cat\", \"Cat\" -> \"Cat\", \"Dog\" -> \"Dog\", \"kitten\" -> \"Cat\")), "
+                        + "ObjectUnionCodec.Discriminator(\"sound\", Map(\"meow\" -> \"Cat\", \"woof\" -> \"Dog\", \"Dog\" -> \"Dog\", \"Cat\" -> \"Cat\")))");
+        // Cat | Dog and Dog | Cat are one Scala type: more givens would be ambiguous
+        assertFileNotContains(codecs, "noiseCodec", "kittenCodec");
+    }
+
+    @Test
+    public void allOfAUnionWithItsOwnPropertiesIsAUnion() throws IOException {
+        Path model = generate().resolve("model");
+
+        assertFileContains(model.resolve("Herded.scala"), "type Herded = HerdedCow | HerdedHen");
+        assertFileContains(model.resolve("HerdedCow.scala"), "kind: String", "milk: Option[Int]", "herd: String");
+        assertFileNotContains(model.resolve("HerdedCow.scala"), "eggs");
+        // the union it is made of, and its members, are as they were
+        assertFileContains(model.resolve("Animal.scala"), "type Animal = Cow | Hen");
+        assertFileNotContains(model.resolve("Cow.scala"), "herd");
+    }
+
+    @Test
+    public void unionsWithAMemberThatHasNoCodecAreAnyJson() throws IOException {
+        Path client = generateSchemas(
+                "Circle: {type: object, properties: {radius: {type: number}}}",
+                // bytes as base64 look like any string
+                "WithBytes: {oneOf: [{$ref: '#/components/schemas/Circle'}, {type: string, format: byte}]}",
+                "WithFiles: {oneOf: [{$ref: '#/components/schemas/Circle'}, {type: array, items: {type: string, format: binary}}]}",
+                // numbers in JSON strings: only the annotation of a field says so
+                "WithAmounts: {oneOf: [{type: string}, {type: array, items: {type: string, format: decimal}}]}",
+                "Holder: {type: object, properties: {bytes: {$ref: '#/components/schemas/WithBytes'}, "
+                        + "files: {$ref: '#/components/schemas/WithFiles'}, amounts: {$ref: '#/components/schemas/WithAmounts'}}}");
+
+        assertFileContains(client.resolve("model/Holder.scala"), "bytes: Option[io.circe.Json]",
+                "files: Option[io.circe.Json]", "amounts: Option[io.circe.Json]");
+        String reason = ": it has a member that JSON does not tell from the others, or with no Scala type. It is generated as any JSON value.";
+        assertEquals(lastCodegen.getUnionWarnings(),
+                List.of("Schema WithBytes" + reason, "Schema WithFiles" + reason, "Schema WithAmounts" + reason));
+    }
+
+    @Test
+    public void aModelNamedLikeAFileIsNotOne() throws IOException {
+        Path model = generateSchemas(
+                "ProfileFile: {type: object, required: [url], properties: {url: {type: string}}}",
+                "Avatar: {oneOf: [{type: string}, {type: array, items: {$ref: '#/components/schemas/ProfileFile'}}]}",
+                "Holder: {type: object, properties: {avatar: {$ref: '#/components/schemas/Avatar'}}}").resolve("model");
+
+        assertFileContains(model.resolve("Avatar.scala"), "type Avatar = String | Seq[ProfileFile]");
+        assertFileContains(model.resolve("Holder.scala"), "avatar: Option[Avatar]");
+        assertEquals(lastCodegen.getUnionWarnings(), List.of());
+    }
+
+    @Test
+    public void itemsThatCanBeNullAreOptions() throws IOException {
+        // nullable: true in 3.0, written in the items or in the schema they refer to
+        Path from30 = generateSchemas("3.0.3", codegen -> { },
+                "Color: {type: string, nullable: true, enum: [red, null]}",
+                "Holder: {type: object, properties: {strings: {type: array, items: {type: string, nullable: true}}, "
+                        + "colors: {type: array, items: {$ref: '#/components/schemas/Color'}}, "
+                        + "free: {type: array, items: {type: object, nullable: true}}, "
+                        + "map: {type: object, additionalProperties: {type: array, items: {type: integer, nullable: true}}}}}");
+
+        assertFileContains(from30.resolve("model/Holder.scala"),
+                "strings: Option[Seq[Option[String]]]",
+                "colors: Option[Seq[Option[Color]]]",
+                // JSON has a null of its own
+                "free: Option[Seq[io.circe.Json]]",
+                "map: Option[Map[String, Seq[Option[Int]]]]");
+    }
+
+    @Test
+    public void aUnionWithAMemberOfNoTypeIsAnyJson() throws IOException {
+        Path client = generateSchemas(
+                "Coupon: {type: object, required: [code], properties: {code: {type: integer}}}",
+                "WithObject: {oneOf: [{description: anything}, {$ref: '#/components/schemas/Coupon'}]}",
+                "WithString: {anyOf: [{type: string}, {description: anything}]}",
+                "Holder: {type: object, properties: {o: {$ref: '#/components/schemas/WithObject'}, s: {$ref: '#/components/schemas/WithString'}}}");
+
+        assertFileContains(client.resolve("model/Holder.scala"), "o: Option[io.circe.Json]", "s: Option[io.circe.Json]");
+    }
+
+    @Test
+    public void unionsThatJsonDoesNotTellApartAreWarnedOf() throws IOException {
+        Path model = generateSchemas(
+                "A: {type: object, properties: {id: {type: string}}}",
+                "B: {type: object, properties: {id: {type: string}}}",
+                "Alike: {oneOf: [{$ref: '#/components/schemas/A'}, {$ref: '#/components/schemas/B'}]}",
+                "Arrays: {oneOf: [{type: array, items: {type: string}}, {type: array, items: {type: integer}}]}",
+                "Holder: {type: object, properties: {arrays: {$ref: '#/components/schemas/Arrays'}}}").resolve("model");
+
+        assertFileContains(model.resolve("Holder.scala"), "arrays: Option[io.circe.Json] = scala.None");
+        assertEquals(lastCodegen.getUnionWarnings(), List.of(
+                "Schema Alike: JSON cannot tell B from A, which have the same fields: it is read as A. "
+                        + "Add a discriminator to the schema.",
+                "Schema Arrays: JSON does not tell Seq[String] from Seq[Int]. It is generated as any JSON value."));
     }
 
     @Test
