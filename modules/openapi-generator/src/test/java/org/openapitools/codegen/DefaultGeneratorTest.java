@@ -1267,6 +1267,54 @@ public class DefaultGeneratorTest {
         }
     }
 
+    @Test
+    public void testSupportingFilesDoNotCreateEmptyDirectories() throws IOException {
+        Path target = Files.createTempDirectory("test-supporting-files-empty-dirs");
+        File output = target.toFile();
+        try {
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("spring")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setApiPackage("com.example.api")
+                    .setInvokerPackage("com.example.invoker")
+                    .setModelPackage("com.example.model")
+                    .addAdditionalProperty("delegatePattern", true)
+                    .addAdditionalProperty("library", "spring-boot")
+                    .addAdditionalProperty("openApiNullable", false)
+                    .addAdditionalProperty("reactive", true)
+                    .addAdditionalProperty("useSpringBoot3", true);
+
+            final ClientOptInput clientOptInput = configurator.toClientOptInput();
+            DefaultGenerator generator = new DefaultGenerator(false);
+
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+
+            GlobalSettings.setProperty(CodegenConstants.SUPPORTING_FILES, "ApiUtil.java");
+
+            List<File> files = generator.opts(clientOptInput).generate();
+
+            TestUtils.ensureContainsFile(files, output, "src/main/java/com/example/api/ApiUtil.java");
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools/configuration").toFile().exists(),
+                    "Empty org.openapitools.configuration directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools").toFile().exists(),
+                    "Empty org.openapitools directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/resources").toFile().exists(),
+                    "Empty resources directory should not be created when its supporting files are not selected"
+            );
+        } finally {
+            GlobalSettings.reset();
+            output.deleteOnExit();
+        }
+    }
+
     private DefaultGenerator generatorGenerateRecursiveDependentModelsBackwardCompatibility(String recursively) throws IOException {
         DefaultGenerator generator = new DefaultGenerator(false);
         generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
