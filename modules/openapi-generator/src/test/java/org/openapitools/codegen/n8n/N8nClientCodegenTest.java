@@ -585,33 +585,42 @@ public class N8nClientCodegenTest {
         }
     }
 
-    /**
-     * Regression test for T048 (convergence): until now, the only proof that generated output
-     * actually compiles was a human running `tsc --noEmit` by hand in an ephemeral sandbox
-     * during this feature's development - there was no automated, repeatable check anywhere in
-     * the project's test/build pipeline (plan.md Testing section / FR-009 / SC-002). This test
-     * runs that same check as part of the normal `mvn test` run. It skips (rather than fails)
-     * when npm/npx aren't on PATH, or when installing the type-only dependencies fails (e.g. no
-     * network access) - those are environment limitations, not evidence the generated code is
-     * broken - but FAILS the build if `tsc --noEmit` itself reports compile errors.
-     */
-    @Test
-    public void generatedSampleCompilesWithTypeScript() throws IOException, InterruptedException {
+    /** Compile generated code when the Node toolchain and pinned dependencies are available. */
+    private static void compileGeneratedPackage(Path target) throws IOException, InterruptedException {
         if (!isCommandAvailable("npm") || !isCommandAvailable("npx")) {
             throw new SkipException("npm/npx not available in this environment; skipping the generated-TypeScript compile check (FR-009/SC-002)");
         }
 
+        int installExit = runProcess(target, "npm", "install", "--no-audit", "--no-fund", N8N_WORKFLOW_TEST_DEPENDENCY, TYPESCRIPT_TEST_DEPENDENCY);
+        if (installExit != 0) {
+            throw new SkipException("could not install n8n-workflow/typescript (no network access?); skipping the generated-TypeScript compile check");
+        }
+        int tscExit = runProcess(target, "npx", "tsc");
+        Assert.assertEquals(tscExit, 0, "the generated package's TypeScript must compile cleanly with `tsc` (FR-009/SC-002)");
+    }
+
+    @Test
+    public void generatedSampleCompilesWithTypeScript() throws IOException, InterruptedException {
         Path target = Files.createTempDirectory("n8n-client-codegen-test");
         try {
             generate(target);
+            compileGeneratedPackage(target);
+        } finally {
+            deleteRecursively(target);
+        }
+    }
 
-            int installExit = runProcess(target, "npm", "install", "--no-audit", "--no-fund", N8N_WORKFLOW_TEST_DEPENDENCY, TYPESCRIPT_TEST_DEPENDENCY);
-            if (installExit != 0) {
-                throw new SkipException("could not install n8n-workflow/typescript (no network access?); skipping the generated-TypeScript compile check");
-            }
-
-            int tscExit = runProcess(target, "npx", "tsc", "--noEmit");
-            Assert.assertEquals(tscExit, 0, "the generated package's TypeScript must compile cleanly with `tsc --noEmit` (FR-009/SC-002)");
+    /** Exercise the compiled node up to the HTTP helper without sending any requests. */
+    @Test
+    public void sendsEmptyArrayOnlyForRequiredRequestBodies() throws IOException, InterruptedException {
+        Path target = Files.createTempDirectory("n8n-client-codegen-test");
+        try {
+            Path fixtures = Path.of("src/test/resources/n8n");
+            generate(target, fixtures.resolve("array-bodies.yaml").toAbsolutePath().toString());
+            compileGeneratedPackage(target);
+            Files.copy(fixtures.resolve("array-bodies.cjs"), target.resolve("array-bodies.cjs"));
+            Assert.assertEquals(runProcess(target, "node", "array-bodies.cjs"), 0,
+                    "only required array bodies should send the default []");
         } finally {
             deleteRecursively(target);
         }
