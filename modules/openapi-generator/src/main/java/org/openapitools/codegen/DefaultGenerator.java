@@ -277,7 +277,7 @@ public class DefaultGenerator implements Generator {
 
         // resolve inline models
         if (config.getUseInlineModelResolver()) {
-            InlineModelResolver inlineModelResolver = new InlineModelResolver();
+            InlineModelResolver inlineModelResolver = new InlineModelResolver(config.resolveInlineEnumAlternatives());
             inlineModelResolver.setInlineSchemaNameMapping(config.inlineSchemaNameMapping());
             inlineModelResolver.setInlineSchemaOptions(config.inlineSchemaOption());
 
