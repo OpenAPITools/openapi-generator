@@ -1149,6 +1149,10 @@ public class N8nClientCodegenTest {
                     "the whole array-of-objects body must be sent as a real JSON array, not merged as object keys via Object.assign (which would corrupt it into {0: ..., 1: ...})");
             Assert.assertFalse(branch.contains("Object.assign(body,"),
                     "an array-shaped whole request body must not go through the object-merge path");
+
+            String helper = Files.readString(find(target, "GenericFunctions.ts").get(0));
+            Assert.assertTrue(helper.contains("!Array.isArray(body)"),
+                    "apiRequest must preserve an explicit [] when removing the empty object used for bodyless requests");
         } finally {
             deleteRecursively(target);
         }
