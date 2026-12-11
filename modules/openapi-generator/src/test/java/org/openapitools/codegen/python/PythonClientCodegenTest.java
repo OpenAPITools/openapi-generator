@@ -2083,4 +2083,16 @@ public class PythonClientCodegenTest {
         final Path pyproject = Paths.get(output, "pyproject.toml");
         assertFileContains(pyproject, "{ include = \"openapi_client\", from = \"src\" },", "include = [\"src/openapi_client/py.typed\"]", "\"src/openapi_client\",");
     }
+
+    @Test(description = "an enum $ref parameter with siblings or in a single allOf/anyOf is typed as the enum")
+    public void testEnumRefParameterWithSiblings() throws IOException {
+        final String output = generateFiles(new PythonClientCodegen(), "src/test/resources/3_1/enum-ref-parameter-siblings.yaml");
+        final Path api = Paths.get(output, "openapi_client/api/default_api.py");
+        assertFileContains(api,
+                "bare: Optional[E] = None,",
+                "with_default: Optional[E] = None,",
+                "all_of_only: Optional[E] = None,",
+                "any_of_null: Optional[E] = None,");
+        TestUtils.assertFileNotContains(api, "Optional[Any]");
+    }
 }
