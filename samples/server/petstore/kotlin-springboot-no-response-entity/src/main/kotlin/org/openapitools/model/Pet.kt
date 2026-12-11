@@ -55,6 +55,7 @@ data class Pet(
     @param:JsonProperty("tags")
     @get:JsonProperty("tags") val tags: kotlin.collections.List<@Valid Tag>? = null,
 
+    @Deprecated(message = "")
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     @field:JsonSetter(nulls = Nulls.SKIP)
     @param:JsonProperty("status")

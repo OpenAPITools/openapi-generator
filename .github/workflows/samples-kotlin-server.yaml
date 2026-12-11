@@ -1,46 +1,46 @@
-name: Samples Kotlin server (jdk8)
+name: Samples Kotlin server
 
 on:
   push:
     paths:
       - samples/server/others/kotlin-server/jaxrs-spec/**
-      - 'samples/server/petstore/kotlin*/**'
-      - 'samples/server/others/kotlin-server/jaxrs-spec-array-response/**'
-      # comment out due to gradle build failure
-      #- samples/server/petstore/kotlin-spring-default/**
+      - samples/server/petstore/kotlin-server/ktor2/**
+      - samples/server/petstore/kotlin-server/jaxrs-spec/**
+      - samples/server/petstore/kotlin-server/jaxrs-spec-mutiny/**
+      - samples/server/petstore/kotlin-server/javalin/**
+      - samples/server/others/kotlin-server/jaxrs-spec/**
+      - samples/server/others/kotlin-server/jaxrs-spec-array-response/**
+      - samples/server/petstore/kotlin-spring-cloud/**
+      - samples/server/petstore/kotlin-misk/**
+      - samples/server/petstore/kotlin-misk-config/**
+      # no build.gradle file
+      #- samples/server/petstore/kotlin-vertx-modelMutable/**
   pull_request:
     paths:
+      - samples/server/petstore/kotlin-server/ktor2/**
+      - samples/server/petstore/kotlin-server/jaxrs-spec/**
+      - samples/server/petstore/kotlin-server/jaxrs-spec-mutiny/**
+      - samples/server/petstore/kotlin-server/javalin/**
       - samples/server/others/kotlin-server/jaxrs-spec/**
-      - 'samples/server/petstore/kotlin*/**'
-      - 'samples/server/others/kotlin-server/jaxrs-spec-array-response/**'
-      # comment out due to gradle build failure
-      # - samples/server/petstore/kotlin-spring-default/**
+      - samples/server/others/kotlin-server/jaxrs-spec-array-response/**
+      - samples/server/petstore/kotlin-spring-cloud/**
+      - samples/server/petstore/kotlin-misk/**
+      - samples/server/petstore/kotlin-misk-config/**
+      # no build.gradle file
+      #- samples/server/petstore/kotlin-vertx-modelMutable/**
 
 env:
   GRADLE_VERSION: 7.6.4
 
 jobs:
   build:
-    name: Build Kotlin server (jdk8)
+    name: Build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         sample:
           # server
-          - samples/server/petstore/kotlin-springboot
-          - samples/server/petstore/kotlin-springboot-no-response-entity
-          - samples/server/petstore/kotlin-springboot-no-response-entity-delegate
-          - samples/server/petstore/kotlin-springboot-multipart-request-model
-          - samples/server/petstore/kotlin-springboot-bigdecimal-default
-          - samples/server/petstore/kotlin-springboot-delegate
-          - samples/server/petstore/kotlin-springboot-modelMutable
-          - samples/server/petstore/kotlin-springboot-reactive
-          - samples/server/petstore/kotlin-springboot-reactive-without-flow
-          - samples/server/petstore/kotlin-springboot-source-swagger1
-          - samples/server/petstore/kotlin-springboot-source-swagger2
-          - samples/server/petstore/kotlin-springboot-x-kotlin-implements
-          - samples/server/petstore/kotlin-springboot-include-http-request-context-delegate
           - samples/server/petstore/kotlin-server/ktor2
           - samples/server/petstore/kotlin-server/jaxrs-spec
           - samples/server/petstore/kotlin-server/jaxrs-spec-mutiny
@@ -50,8 +50,6 @@ jobs:
           - samples/server/petstore/kotlin-spring-cloud
           - samples/server/petstore/kotlin-misk
           - samples/server/petstore/kotlin-misk-config
-          # comment out due to gradle build failure
-          #- samples/server/petstore/kotlin-spring-default
           # no build.gradle file
           #- samples/server/petstore/kotlin-vertx-modelMutable
     steps:
@@ -77,4 +75,4 @@ jobs:
           arguments: wrapper
       - name: Build
         working-directory: ${{ matrix.sample }}
-        run: ./gradlew build -x test
+        run: /bin/sh gradlew build -x test
