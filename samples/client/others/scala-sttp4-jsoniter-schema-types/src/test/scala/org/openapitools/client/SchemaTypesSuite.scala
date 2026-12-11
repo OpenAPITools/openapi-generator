@@ -88,10 +88,14 @@ class SchemaTypesSuite extends munit.FunSuite:
     def header(explode: Boolean): String = list(identity, explode, ",")
     def cookies: Seq[String] = Seq(form("cJoined", explode = false), form("cExploded", explode = true)).map(_.replace("&", "; "))
 
-    /** The parts of a multipart body: one for each item of an array, and an object is JSON. */
+    /** The parts of a multipart body: one for each item of an array, and an object is JSON. A null
+      * next to JSON items is JSON too; a text part has no null, so it is left out.
+      */
     def parts: Seq[(String, Boolean)] =
-      val values = if value.isArray then value.asArray.get.filterNot(_.isNull) else Seq(value)
-      values.map(v => if v.isObject || v.isArray then (v.noSpaces, true) else (text(v), false))
+      def isJson(v: Json) = v.isObject || v.isArray
+      val values = value.asArray.getOrElse(Seq(value))
+      val hasJson = values.exists(isJson)
+      values.filter(v => hasJson || !v.isNull).map(v => if isJson(v) || v.isNull then (v.noSpaces, true) else (text(v), false))
 
     def plain: String = text(value)
 
@@ -181,6 +185,11 @@ class SchemaTypesSuite extends munit.FunSuite:
         val request = text(typed, value)
         assertEquals(body(request), expected.plain)
         assertRead(request, expected.plain, value, codec)
+      }
+      test(s"$name: text/plain that says null is not read as a null reference") {
+        val read = text(typed, value).asInstanceOf[Request[Either[ResponseException[String], Any]]]
+          .send(SyncBackendStub.whenAnyRequest.thenRespondAdjust("null")).body
+        assertNotEquals(read, Right(null))
       }
 
   /** Reads and writes a model with one of its fields, or with all if they are required. */

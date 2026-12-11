@@ -20,6 +20,7 @@ import java.io.File
 import org.openapitools.client.model.Level.*
 import org.openapitools.client.model.Level
 import java.time.OffsetDateTime
+import org.openapitools.client.model.PayByUploadRequestExtrasInner
 import org.openapitools.client.model.PayByUploadRequestStatus
 import org.openapitools.client.model.PayByUploadRequestWhen
 import org.openapitools.client.model.PayLevelParameter
@@ -596,8 +597,9 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param when 
    * @param status 
    * @param styled 
+   * @param extras 
    */
-  def payByUpload(receipt: File, when: Option[PayByUploadRequestWhen] = scala.None, status: Option[PayByUploadRequestStatus] = scala.None, styled: Option[Shape] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def payByUpload(receipt: File, when: Option[PayByUploadRequestWhen] = scala.None, status: Option[PayByUploadRequestStatus] = scala.None, styled: Option[Shape] = scala.None, extras: Seq[Option[PayByUploadRequestExtrasInner]] = Seq.empty)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "payments", "upload")
 
@@ -609,7 +611,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         Some(multipartFile("receipt", receipt)),
         when.map(value => multipartValue("when", ParamEncoding.json(value))),
         status.map(value => multipartValue("status", ParamEncoding.json(value))),
-        ParamEncoding.multipart("styled", styled, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("styled", styled, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        extras.map(item => multipartValue("extras", ParamEncoding.json(item)))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 

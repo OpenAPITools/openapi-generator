@@ -120,6 +120,7 @@ Class | Method | HTTP request | Description
  - [Level](Level.md)
  - [Node](Node.md)
  - [Open](Open.md)
+ - [PayByUploadRequestExtrasInner](PayByUploadRequestExtrasInner.md)
  - [PayByUploadRequestStatus](PayByUploadRequestStatus.md)
  - [PayByUploadRequestWhen](PayByUploadRequestWhen.md)
  - [PayLevelParameter](PayLevelParameter.md)

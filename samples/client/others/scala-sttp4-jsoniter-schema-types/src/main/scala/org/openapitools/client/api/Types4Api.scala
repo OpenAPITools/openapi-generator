@@ -548,7 +548,7 @@ case class Types4Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        part.flatten.map(item => multipart("part", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))
+        part.map(item => multipart("part", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 

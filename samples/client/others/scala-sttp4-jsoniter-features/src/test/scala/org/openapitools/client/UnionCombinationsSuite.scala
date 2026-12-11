@@ -137,6 +137,7 @@ class UnionCombinationsSuite extends munit.FunSuite:
     assertEquals(send(api.textCode(5), "2024-01-02"), Right(LocalDate.of(2024, 1, 2)))
     assertEquals(send(api.textCode(5), "some \"words\""), Right("some \"words\""))
     assertEquals(send(api.textCode(5), "\"2024-01-02\""), Right("\"2024-01-02\""))
+    assertEquals(send(api.textCode(5), "null"), Right("null"))
   }
   test("urlencoded: a value, an array or an object's fields") {
     assertEquals(text(api.payByForm("a b", Some("t")).body), "by=a%20b&tags=t")
@@ -154,5 +155,10 @@ class UnionCombinationsSuite extends munit.FunSuite:
       ("styled[label]", "s", Some("text/plain"))))
     assertEquals(parts(api.payByUpload(file, Some(Circle(1)), Some(Circle(2)))), Seq(
       ("when", """{"radius":1.0}""", Some("application/json")), ("status", """{"radius":2.0}""", Some("application/json"))))
+    // null is JSON: as text it would be the string "null"
+    assertEquals(parts(api.payByUpload(file, extras = Seq(Some(Circle(1)), None, Some("null")))), Seq(
+      ("extras", """{"radius":1.0}""", Some("application/json")),
+      ("extras", "null", Some("application/json")),
+      ("extras", "null", Some("text/plain"))))
     file.delete()
   }

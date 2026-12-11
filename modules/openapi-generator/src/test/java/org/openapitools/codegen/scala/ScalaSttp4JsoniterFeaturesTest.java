@@ -541,6 +541,29 @@ public class ScalaSttp4JsoniterFeaturesTest {
     }
 
     @Test
+    public void aUnionWithAMemberThatCanBeNullIsAnOption() throws IOException {
+        Path client = generateSchemas(
+                "Coupon: {type: object, required: [code], properties: {code: {type: integer}}}",
+                "Note: {type: [string, 'null']}",
+                "MemberNull: {oneOf: [{type: [string, 'null']}, {$ref: '#/components/schemas/Coupon'}]}",
+                "Holder: {type: object, required: [ref, inline, alias, nested, own, never, items, single], properties: {"
+                        + "ref: {$ref: '#/components/schemas/MemberNull'}, "
+                        + "inline: {oneOf: [{type: [string, 'null']}, {$ref: '#/components/schemas/Coupon'}]}, "
+                        + "alias: {oneOf: [{$ref: '#/components/schemas/Note'}, {$ref: '#/components/schemas/Coupon'}]}, "
+                        + "nested: {anyOf: [{$ref: '#/components/schemas/MemberNull'}, {type: integer}]}, "
+                        + "own: {oneOf: [{type: string}, {$ref: '#/components/schemas/Coupon'}, {type: 'null'}]}, "
+                        + "never: {oneOf: [{type: string}, {$ref: '#/components/schemas/Coupon'}]}, "
+                        + "items: {type: array, items: {$ref: '#/components/schemas/MemberNull'}}, "
+                        + "single: {oneOf: [{type: [string, 'null']}, {type: integer}]}}}");
+
+        assertFileContains(client.resolve("model/MemberNull.scala"), "type MemberNull = String | Coupon");
+        assertFileContains(client.resolve("model/Holder.scala"),
+                "ref: Option[MemberNull],", "inline: Option[HolderInline],", "alias: Option[HolderAlias],",
+                "nested: Option[HolderNested],", "own: Option[HolderOwn],", "never: HolderNever,",
+                "items: Seq[Option[MemberNull]],", "single: Option[String | Int]");
+    }
+
+    @Test
     public void aUnionWithAMemberOfNoTypeIsAnyJson() throws IOException {
         Path client = generateSchemas(
                 "Coupon: {type: object, required: [code], properties: {code: {type: integer}}}",

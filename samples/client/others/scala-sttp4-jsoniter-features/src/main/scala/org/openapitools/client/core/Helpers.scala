@@ -67,15 +67,16 @@ object Helpers:
     import com.github.plokhotnyuk.jsoniter_scala.core.readFromString
     sttp.client4.asString.mapWithMetadata(sttp.client4.ResponseAs.deserializeRightWithError { (text: String) =>
       val quoted = ParamSerializer.quoted(text)
-      val asItIs = if text.startsWith("\"") then None else scala.util.Try(readFromString[T](text)).toOption
+      // null is a text too: as JSON, the codecs of a URI and of bytes read it as a null reference
+      val asItIs = if text.startsWith("\"") || text.trim == "null" then None else scala.util.Try(readFromString[T](text)).toOption
       asItIs.map(Right(_)).getOrElse(scala.util.Try(readFromString[T](quoted)).toEither.left.map(e => Exception(e)))
     })
 
-  /** A multipart part from a value's JSON: an object or an array is sent as JSON, and a single
-    * value as plain text, without the quotes of a JSON string.
+  /** A multipart part from a value's JSON: an object, an array or null is sent as JSON, and a
+    * single value as plain text, without the quotes of a JSON string.
     */
   def multipartValue(name: String, json: String): sttp.model.Part[sttp.client4.BasicBodyPart] =
-    if json.startsWith("{") || json.startsWith("[") then
+    if json.startsWith("{") || json.startsWith("[") || json == "null" then
       sttp.client4.multipart(name, json).contentType(sttp.model.MediaType.ApplicationJson)
     else sttp.client4.multipart(name, ParamSerializer.unquoted(json))
 

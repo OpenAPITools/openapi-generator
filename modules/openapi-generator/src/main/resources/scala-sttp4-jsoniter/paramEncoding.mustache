@@ -42,7 +42,7 @@ object ParamEncoding:
   inline def multipart[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[(String, String)] =
     ${ ParamDerivation.multipartImpl[T]('name, 'value, 'format, 'explode) }
 
-  /** A value as JSON, e.g. an object part of a multipart body. */
+  /** A value as JSON, e.g. an object part of a multipart body; `None` is `null`. */
   inline def json[T](value: T, inline stringNumbers: Boolean = false): String =
     ${ ParamDerivation.jsonImpl[T]('value, 'stringNumbers) }
 
@@ -145,7 +145,10 @@ object ParamDerivation:
     else Expr.summon[JsonValueCodec[T]].getOrElse('{ import JsonSupport.given; JsonSupport.deriveJsonCodec[T] })
 
   def jsonImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[String] =
-    '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
+    Type.of[T] match
+      // jsoniter writes nothing at all for a None that is not in a field or an array
+      case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.fold("null")(v => ${ jsonImpl[e]('v, stringNumbers) }) }
+      case _            => '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
 
   /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. */
   private def jsonContent[T: Type](value: Expr[T], stringNumbers: Boolean, asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =

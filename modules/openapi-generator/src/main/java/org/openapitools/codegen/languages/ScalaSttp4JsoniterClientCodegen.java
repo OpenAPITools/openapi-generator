@@ -244,6 +244,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         resolvePathItemRefs(openAPI);
         addMissingSchemas(openAPI);
         nameParameterContentUnions(openAPI);
+        markNullableUnions(openAPI);
         resolvePrimitiveUnions(openAPI);
         resolveObjectUnions(openAPI);
     }
@@ -369,6 +370,33 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 }
             }
         }));
+    }
+
+    /**
+     * A oneOf/anyOf can be null when one of its members can, {@code oneOf: [{type: [string, 'null']}, Cat]},
+     * as when null is a member of its own: an Option of the union of the members, which have no null.
+     */
+    private static void markNullableUnions(OpenAPI openAPI) {
+        if (openAPI.getComponents() == null || openAPI.getComponents().getSchemas() == null) {
+            return;
+        }
+        for (Schema<?> schema : openAPI.getComponents().getSchemas().values()) {
+            if (isUnion(schema) && canBeNull(openAPI, schema, new HashSet<>())) {
+                schema.setNullable(true);
+            }
+        }
+    }
+
+    /** Whether null is a value of a schema: by itself, by what it refers to, or by a member of its oneOf/anyOf. */
+    private static boolean canBeNull(OpenAPI openAPI, Schema<?> schema, Set<String> seen) {
+        if (schema == null) {
+            return false;
+        }
+        if (schema.get$ref() != null) {
+            return seen.add(schema.get$ref()) && canBeNull(openAPI, ModelUtils.getReferencedSchema(openAPI, schema), seen);
+        }
+        return ModelUtils.isNullable(schema)
+                || isUnion(schema) && unionMembers(schema).stream().anyMatch(member -> canBeNull(openAPI, member, seen));
     }
 
     /** The schema, with a reference to a new component for each oneOf/anyOf written in it. */
@@ -1965,9 +1993,6 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                         || p.isArray && p.items != null && namedUnionImports.containsKey(p.items.dataType)) {
                     p.vendorExtensions.put("x-sttp-union-part", true);
                 }
-                if (p.isArray && NULLABLE_ITEMS.matcher(p.dataType).find()) {
-                    p.vendorExtensions.put("x-sttp-nullable-items", true);
-                }
                 if (p.isArray && hasJsonItems(p, enumModels)) {
                     p.vendorExtensions.put("x-sttp-json-items", true);
                 }
@@ -2087,7 +2112,6 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         typesNeedingJsonCodec.put(codecName(type), PARAM_ENUM.matcher(type).replaceAll(Matcher.quoteReplacement(apiPackage() + ".") + "$0"));
     }
 
-    private static final Pattern NULLABLE_ITEMS = Pattern.compile("^(Seq|Set)\\[Option\\[");
     private static final Pattern DECIMAL = Pattern.compile("\\bBigDecimal\\b");
     private static final Pattern PARAM_ENUM = Pattern.compile("\\w+Enums\\.");
 

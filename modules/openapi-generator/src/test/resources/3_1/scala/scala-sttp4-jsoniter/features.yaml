@@ -568,6 +568,13 @@ paths:
                     - $ref: '#/components/schemas/Circle'
                 styled:
                   $ref: '#/components/schemas/Shape'
+                extras:
+                  type: array
+                  items:
+                    oneOf:
+                      - type: string
+                      - $ref: '#/components/schemas/Circle'
+                      - type: 'null'
             encoding:
               styled:
                 style: deepObject
