@@ -22,8 +22,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.FieldDeclaration;
+import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
@@ -3198,6 +3200,47 @@ public class JavaClientCodegenTest {
                 .bodyContainsLines(
                         "localVarQueryParams.putAll(apiClient.parameterToMultiValueMap(null, \"someInteger\","
                                 + " objectParam.getSomeInteger()));");
+    }
+
+    @DataProvider
+    public static Object[][] explodedObjectQueryLibraries() {
+        final String formObject = "/query/style_form/explode_true/object";
+        final String deepObject = "/query/style_deepObject/explode_true/object";
+        final String apacheHttpClient = Library.APACHE_HTTPCLIENT.value;
+        final String[] petGetters = {"queryObject.getId()", "queryObject.getName()", "queryObject.getCategory()",
+                "queryObject.getPhotoUrls()", "queryObject.getTags()", "queryObject.getStatus()"};
+        final String[] formSerialization = {"queryObject.toUrlQueryString()"};
+        final String[] deepSerialization = {"queryObject.toUrlQueryString(\"query_object\")"};
+        return new Object[][]{
+                {WEBCLIENT, formObject, petGetters},
+                {NATIVE, formObject, petGetters},
+                {apacheHttpClient, formObject, petGetters},
+                {NATIVE, formObject + "/allOf", formSerialization},
+                {apacheHttpClient, deepObject, deepSerialization},
+                {apacheHttpClient, formObject + "/allOf", formSerialization},
+                {apacheHttpClient, deepObject + "/allOf", deepSerialization},
+        };
+    }
+
+    @Test(dataProvider = "explodedObjectQueryLibraries")
+    public void guardsOptionalExplodedObjectQueryParameter(String library, String path, String[] expectedCalls)
+            throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/echo_api.yaml", library);
+        final String pathLiteral = "\"" + path + "\"";
+        final MethodDeclaration request = StaticJavaParser.parse(files.get("QueryApi.java"))
+                .findAll(MethodDeclaration.class).stream()
+                .filter(method -> method.getBody().map(body -> body.toString().contains(pathLiteral)).orElse(false))
+                .findFirst().orElseThrow(() -> new AssertionError(library + " missing request for " + path));
+        final List<MethodCallExpr> calls = request.findAll(MethodCallExpr.class,
+                call -> call.getScope().map(scope -> scope.toString().equals("queryObject")).orElse(false));
+        assertThat(calls).extracting(MethodCallExpr::toString).containsExactlyInAnyOrder(expectedCalls);
+
+        final List<IfStmt> nullChecks = request.findAll(IfStmt.class,
+                guard -> guard.getCondition().toString().equals("queryObject != null"));
+        for (MethodCallExpr call : calls) {
+            assertTrue(nullChecks.stream().anyMatch(guard -> guard.getThenStmt().isAncestorOf(call)),
+                    library + " " + path + " must guard " + call + " with if (queryObject != null)");
+        }
     }
 
     private static Map<String, File> generateFromContract(final String pathToSpecification, final String library) {
