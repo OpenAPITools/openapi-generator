@@ -7445,10 +7445,12 @@ public class JavaClientCodegenTest {
                 + "@com.fasterxml.jackson.annotation.JsonProperty(\".tag\") public String tag; }";
         Path file = Files.writeString(source.resolve(fileModel + ".java"), String.format(Locale.ROOT, variant, fileModel));
         Path folder = Files.writeString(source.resolve("Folder.java"), String.format(Locale.ROOT, variant, "Folder"));
+        Path fileTag = Files.writeString(source.resolve("FileTag.java"),
+                "package org.openapitools.client.model; public enum FileTag { FILE }");
         ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
         int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
                 "-classpath", System.getProperty("java.class.path"), "-d", runtime.toString(),
-                metadataFile.toString(), file.toString(), folder.toString());
+                metadataFile.toString(), file.toString(), folder.toString(), fileTag.toString());
         Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
         try (URLClassLoader loader = new URLClassLoader(new URL[]{runtime.toUri().toURL()}, JavaClientCodegenTest.class.getClassLoader())) {
             Class<?> type = loader.loadClass("org.openapitools.client.model.Metadata");

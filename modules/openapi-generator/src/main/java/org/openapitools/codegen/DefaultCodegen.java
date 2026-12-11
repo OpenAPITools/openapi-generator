@@ -3346,15 +3346,15 @@ public class DefaultCodegen implements CodegenConfig {
      */
     private void mergeProperties(Map<String, Schema> existingProperties, Map<String, Schema> newProperties) {
         if (existingProperties != null && newProperties != null) {
-            Schema existingType = existingProperties.get("type");
-            Schema newType = newProperties.get("type");
-            newProperties.forEach((key, value) ->
-                    existingProperties.put(key, ModelUtils.cloneSchema(value, specVersionGreaterThanOrEqualTo310(openAPI)))
-            );
-            if (existingType != null && newType != null && isEnumSchema(newType)) {
-                mergeEnum(existingType, newType, EnumMergeOperation.UNION);
-                existingProperties.put("type", existingType);
-            }
+            newProperties.forEach((key, newType) -> {
+                Schema existingType = existingProperties.get(key);
+                if (existingType != null && newType != null && isEnumSchema(newType)) {
+                    mergeEnum(existingType, newType, EnumMergeOperation.UNION);
+                    existingProperties.put(key, existingType);
+                } else {
+                    existingProperties.put(key, ModelUtils.cloneSchema(newType, specVersionGreaterThanOrEqualTo310(openAPI)));
+                }
+            });
         }
     }
 
