@@ -2168,6 +2168,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.oneOf = cm.oneOf;
             this.allOf = cm.allOf;
             this.name = cm.name;
+            this.schemaName = cm.schemaName;
             this.classname = cm.classname;
             this.title = cm.title;
             this.description = cm.description;
