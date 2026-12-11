@@ -4,8 +4,8 @@ package {{package}}
 {{#imports}}
 import {{import}}
 {{/imports}}
-import com.github.plokhotnyuk.jsoniter_scala.macros.named{{#models}}{{#model}}{{#vendorExtensions.x-sttp-stringified}}
-import com.github.plokhotnyuk.jsoniter_scala.macros.stringified{{/vendorExtensions.x-sttp-stringified}}{{/model}}{{/models}}
+{{#models}}{{#model}}{{^vendorExtensions.x-sttp-named-union}}import com.github.plokhotnyuk.jsoniter_scala.macros.named{{/vendorExtensions.x-sttp-named-union}}{{#vendorExtensions.x-sttp-string-numbers}}
+import com.github.plokhotnyuk.jsoniter_scala.macros.stringified{{/vendorExtensions.x-sttp-string-numbers}}{{/model}}{{/models}}
 
 {{#models}}
 {{#model}}
@@ -17,13 +17,17 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.stringified{{/vendorExtensio
 {{{description}}}
 {{/javadocRenderer}}
 {{/description}}
+{{#vendorExtensions.x-sttp-named-union}}
+type {{classname}} = {{{.}}}
+{{/vendorExtensions.x-sttp-named-union}}
+{{^vendorExtensions.x-sttp-named-union}}
 {{^isEnum}}
 case class {{classname}}(
   {{#vars}}
   {{#description}}
   /* {{{.}}} */
   {{/description}}
-  {{#vendorExtensions.x-sttp-stringified}}@stringified {{/vendorExtensions.x-sttp-stringified}}@named("{{baseName}}") {{{name}}}: {{^required}}Option[{{/required}}{{#required}}{{#isNullable}}Option[{{/isNullable}}{{/required}}{{^isEnum}}{{dataType}}{{/isEnum}}{{#isEnum}}{{^isArray}}{{classname}}Enums.{{datatypeWithEnum}}{{/isArray}}{{#isArray}}Seq[{{classname}}Enums.{{datatypeWithEnum}}]{{/isArray}}{{/isEnum}}{{^required}}] = scala.None{{/required}}{{#required}}{{#isNullable}}]{{/isNullable}}{{/required}}{{^-last}},{{/-last}}
+  {{#vendorExtensions.x-sttp-string-numbers}}@stringified {{/vendorExtensions.x-sttp-string-numbers}}@named("{{baseName}}") {{{name}}}: {{^required}}Option[{{/required}}{{#required}}{{#isNullable}}Option[{{/isNullable}}{{/required}}{{^isEnum}}{{dataType}}{{/isEnum}}{{#isEnum}}{{{vendorExtensions.x-sttp-enum-type}}}{{/isEnum}}{{^required}}] = scala.None{{/required}}{{#required}}{{#isNullable}}]{{/isNullable}}{{/required}}{{^-last}},{{/-last}}
   {{/vars}}
 )
 {{/isEnum}}
@@ -62,7 +66,6 @@ enum {{classname}}:
   {{/enumUnknownDefaultCase}}
 
 object {{classname}}:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
   import com.github.plokhotnyuk.jsoniter_scala.core.*
   {{#isString}}
   /** Reads and writes the wire value, given in the order of the cases. */
@@ -106,21 +109,21 @@ object {{classname}}Enums:
     {{/enumUnknownDefaultCase}}
 
   object {{datatypeWithEnum}}:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     {{#isString}}
 {{>enumStringCodec}}
     {{/isString}}
-    {{#isArray}}
+    {{#isContainer}}
     {{#mostInnerItems.isString}}
 {{>enumStringCodec}}
     {{/mostInnerItems.isString}}
-    {{/isArray}}
+    {{/isContainer}}
   {{/mostInnerItems.isNumeric}}
   {{/isNumeric}}
   {{/isEnum}}
   {{/vars}}
 end {{classname}}Enums
 {{/hasEnums}}
+{{/vendorExtensions.x-sttp-named-union}}
 {{/model}}
 {{/models}}

@@ -16,6 +16,7 @@ import org.openapitools.client.model.StringEnumRef
 import org.openapitools.client.core.JsonSupport.{*, given}
 import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
 import org.openapitools.client.core.Helpers.*
@@ -80,7 +81,6 @@ object TestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStr
     case `unclassified`
 
   object EnumNonrefStringPath:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given enumNonrefStringPathCodec: JsonValueCodec[EnumNonrefStringPath] = org.openapitools.client.core.EnumCodec(

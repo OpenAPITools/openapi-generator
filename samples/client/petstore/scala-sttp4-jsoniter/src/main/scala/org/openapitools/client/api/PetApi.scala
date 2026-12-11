@@ -22,6 +22,7 @@ import scala.collection.immutable.Set
 import org.openapitools.client.core.JsonSupport.{*, given}
 import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
 import org.openapitools.client.core.Helpers.*
@@ -195,11 +196,10 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
-      .body(
-        ParamEncoding.form("name", name, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("status", status, FormStyleFormat.FORM, true),
-        "utf-8"
-      )
+      .body(ParamSerializer.urlencodedBody(
+        ParamEncoding.urlencoded("name", name, FormStyleFormat.FORM, true) ++ 
+        ParamEncoding.urlencoded("status", status, FormStyleFormat.FORM, true)
+      ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -221,7 +221,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.form("additionalMetadata", additionalMetadata, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("additionalMetadata", additionalMetadata, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
         file.map(multipartFile("file", _))
       ).flatten)
       .response(asJson[ApiResponse])
@@ -236,7 +236,6 @@ object FindPetsByStatusEnums:
     case `sold`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec(

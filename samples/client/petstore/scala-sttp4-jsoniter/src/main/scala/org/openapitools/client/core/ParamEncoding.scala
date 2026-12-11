@@ -27,27 +27,34 @@ object ParamEncoding:
     ${ ParamDerivation.queryImpl[T]('name, 'value, 'format, 'explode, 'allowReserved) }
 
   /** Parameters with `content: application/json`: the value as JSON, in any location; an
-    * optional one left at `None` is not sent.
+    * optional one left at `None` is not sent. With `stringNumbers` its numbers are JSON strings
+    * (`type: string, format: decimal`), which their Scala type does not say.
     */
-  inline def queryJson[T](inline name: String, value: T): Seq[QuerySegment] =
-    ${ ParamDerivation.queryJsonImpl[T]('name, 'value) }
+  inline def queryJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Seq[QuerySegment] =
+    ${ ParamDerivation.queryJsonImpl[T]('name, 'value, 'stringNumbers) }
 
-  inline def headerJson[T](inline name: String, value: T): Map[String, String] =
-    ${ ParamDerivation.headerJsonImpl[T]('name, 'value) }
+  inline def headerJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Map[String, String] =
+    ${ ParamDerivation.headerJsonImpl[T]('name, 'value, 'stringNumbers) }
 
-  inline def pathJson[T](value: T): String =
-    ${ ParamDerivation.pathJsonImpl[T]('value) }
+  inline def pathJson[T](value: T, inline stringNumbers: Boolean = false): String =
+    ${ ParamDerivation.pathJsonImpl[T]('value, 'stringNumbers) }
 
-  inline def cookieJson[T](inline name: String, value: T): Seq[(String, String)] =
-    ${ ParamDerivation.cookieJsonImpl[T]('name, 'value) }
+  inline def cookieJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Seq[(String, String)] =
+    ${ ParamDerivation.cookieJsonImpl[T]('name, 'value, 'stringNumbers) }
 
-  /** A field of an application/x-www-form-urlencoded or multipart body. */
-  inline def form[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[(String, String)] =
-    ${ ParamDerivation.formImpl[T]('name, 'value, 'format, 'explode) }
+  /** A field of an application/x-www-form-urlencoded body, percent-encoded as in a query: a
+    * delimiter between items is not, so it differs from one in an item.
+    */
+  inline def urlencoded[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[QuerySegment] =
+    ${ ParamDerivation.urlencodedImpl[T]('name, 'value, 'format, 'explode) }
 
-  /** A value as JSON, e.g. an object part of a multipart body. */
-  inline def json[T](value: T): String =
-    ${ ParamDerivation.jsonImpl[T]('value) }
+  /** A field of a multipart body: the name and text of each part. */
+  inline def multipart[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[(String, String)] =
+    ${ ParamDerivation.multipartImpl[T]('name, 'value, 'format, 'explode) }
+
+  /** A value as JSON, e.g. an object part of a multipart body; `None` is `null`. */
+  inline def json[T](value: T, inline stringNumbers: Boolean = false): String =
+    ${ ParamDerivation.jsonImpl[T]('value, 'stringNumbers) }
 
   inline def header[T](inline name: String, value: T, inline explode: Boolean): Map[String, String] =
     ${ ParamDerivation.headerImpl[T]('name, 'value, 'explode) }
@@ -80,6 +87,7 @@ object ParamDerivation:
     case Custom(t: TypeName)                                extends Shape(t)
     case MapOf(t: TypeName, value: Shape)                   extends Shape(t)
     case Fields(t: TypeName, fields: List[(String, Shape)]) extends Shape(t)
+    case OneOf(t: TypeName, members: List[Shape])          extends Shape(t)
     case Invalid                                            extends Shape(TypeName("?"))
     def tpe: String = name.value
 
@@ -110,7 +118,7 @@ object ParamDerivation:
     Select(term, term.tpe.widen.dealias.typeSymbol.caseFields.find(_.name == field).get).asExpr
 
   /** Shared by every location: derive, check, report, then hand the value to `serialize`. */
-  private def expand[T: Type, R: Type](name: Expr[String], value: Expr[T], location: String, detail: String,
+  private def deriveAndSerialize[T: Type, R: Type](name: Expr[String], value: Expr[T], location: String, detail: String,
       check: (Shape, List[String]) => List[DerivationError])(serialize: Expr[ParamValue] => Expr[R])(using Quotes): Expr[R] =
     import quotes.reflect.*
     val paramName = name.value.getOrElse("<parameter>")
@@ -122,74 +130,86 @@ object ParamDerivation:
 
   def queryImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean],
       allowReserved: Expr[Boolean])(using Quotes): Expr[Seq[QuerySegment]] =
-    val style    = enumConstantName(format)
+    val style    = format.valueOrAbort
     val exploded = explode.valueOrAbort
-    expand[T, Seq[QuerySegment]](name, value, "query parameter", s"style=${specStyleName(style)}, explode=$exploded",
+    deriveAndSerialize[T, Seq[QuerySegment]](name, value, "query parameter", s"style=${style.specName}, explode=$exploded",
       checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.query($name, $v, $format, $explode, $allowReserved) })
 
-  def formImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean])(
-      using Quotes): Expr[Seq[(String, String)]] =
-    val style    = enumConstantName(format)
+  def urlencodedImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean])(
+      using Quotes): Expr[Seq[QuerySegment]] =
+    val style    = format.valueOrAbort
     val exploded = explode.valueOrAbort
-    expand[T, Seq[(String, String)]](name, value, "form field", s"style=${specStyleName(style)}, explode=$exploded",
-      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.form($name, $v, $format, $explode) })
+    deriveAndSerialize[T, Seq[QuerySegment]](name, value, "form field", s"style=${style.specName}, explode=$exploded",
+      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.query($name, $v, $format, $explode) })
+
+  def multipartImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean])(
+      using Quotes): Expr[Seq[(String, String)]] =
+    val style    = format.valueOrAbort
+    val exploded = explode.valueOrAbort
+    deriveAndSerialize[T, Seq[(String, String)]](name, value, "form field", s"style=${style.specName}, explode=$exploded",
+      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.multipart($name, $v, $format, $explode) })
 
   /** The codec for `T`: one in scope (a model's companion, JsonSupport) or else derived here. */
-  private def codecFor[T: Type](using Quotes): Expr[JsonValueCodec[T]] =
-    Expr.summon[JsonValueCodec[T]].getOrElse('{ import JsonSupport.given; JsonSupport.deriveJsonCodec[T] })
+  private def codecFor[T: Type](stringNumbers: Boolean)(using Quotes): Expr[JsonValueCodec[T]] =
+    if stringNumbers then '{ JsonSupport.deriveStringNumbersCodec[T] }
+    else Expr.summon[JsonValueCodec[T]].getOrElse('{ import JsonSupport.given; JsonSupport.deriveJsonCodec[T] })
 
-  def jsonImpl[T: Type](value: Expr[T])(using Quotes): Expr[String] =
-    '{ ParamSerializer.json($value)(using ${ codecFor[T] }) }
+  def jsonImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[String] =
+    Type.of[T] match
+      // jsoniter writes nothing at all for a None that is not in a field or an array
+      case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.fold("null")(v => ${ jsonImpl[e]('v, stringNumbers) }) }
+      case _            => '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
 
   /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. */
-  private def jsonContent[T: Type](value: Expr[T], asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =
+  private def jsonContent[T: Type](value: Expr[T], stringNumbers: Boolean, asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =
     def write[A: Type](v: Expr[A])(using Quotes): Expr[String] =
-      if asciiOnly then '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A] }) }
-      else '{ ParamSerializer.json($v)(using ${ codecFor[A] }) }
+      if asciiOnly then '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A](stringNumbers) }) }
+      else '{ ParamSerializer.json($v)(using ${ codecFor[A](stringNumbers) }) }
     Type.of[T] match
       case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.map(v => ${ write[e]('v) }) }
       case _            => '{ Some(${ write[T](value) }) }
 
-  def queryJsonImpl[T: Type](name: Expr[String], value: Expr[T])(using Quotes): Expr[Seq[QuerySegment]] =
-    '{ ParamSerializer.queryJson($name, ${ jsonContent(value, asciiOnly = false) }) }
+  def queryJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Seq[QuerySegment]] =
+    '{ ParamSerializer.queryJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
 
-  def headerJsonImpl[T: Type](name: Expr[String], value: Expr[T])(using Quotes): Expr[Map[String, String]] =
-    '{ ParamSerializer.headerJson($name, ${ jsonContent(value, asciiOnly = true) }) }
+  def headerJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Map[String, String]] =
+    '{ ParamSerializer.headerJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = true) }) }
 
-  def pathJsonImpl[T: Type](value: Expr[T])(using Quotes): Expr[String] =
-    '{ ParamSerializer.pathJson(${ jsonContent(value, asciiOnly = false) }) }
+  def pathJsonImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[String] =
+    '{ ParamSerializer.pathJson(${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
 
-  def cookieJsonImpl[T: Type](name: Expr[String], value: Expr[T])(using Quotes): Expr[Seq[(String, String)]] =
-    '{ ParamSerializer.cookieJson($name, ${ jsonContent(value, asciiOnly = false) }) }
+  def cookieJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Seq[(String, String)]] =
+    '{ ParamSerializer.cookieJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
 
   def headerImpl[T: Type](name: Expr[String], value: Expr[T], explode: Expr[Boolean])(using Quotes): Expr[Map[String, String]] =
-    expand[T, Map[String, String]](name, value, "header", s"style=simple, explode=${explode.valueOrAbort}",
+    deriveAndSerialize[T, Map[String, String]](name, value, "header", s"style=simple, explode=${explode.valueOrAbort}",
       checkFlat(_, "simple", _))(v => '{ ParamSerializer.header($name, $v, $explode) })
 
   def pathImpl[T: Type](name: Expr[String], value: Expr[T], style: Expr[PathStyleFormat], explode: Expr[Boolean])(using Quotes): Expr[String] =
-    val s = enumConstantName(style)
-    expand[T, String](name, value, "path parameter", s"style=${specStyleName(s)}, explode=${explode.valueOrAbort}",
-      checkFlat(_, specStyleName(s), _))(v => '{ ParamSerializer.path($name, $v, $style, $explode) })
+    val s = style.valueOrAbort
+    deriveAndSerialize[T, String](name, value, "path parameter", s"style=${s.specName}, explode=${explode.valueOrAbort}",
+      checkFlat(_, s.specName, _))(v => '{ ParamSerializer.path($name, $v, $style, $explode) })
 
   def cookieImpl[T: Type](name: Expr[String], value: Expr[T], explode: Expr[Boolean])(using Quotes): Expr[Seq[(String, String)]] =
     val exploded = explode.valueOrAbort
-    expand[T, Seq[(String, String)]](name, value, "cookie", s"style=form, explode=$exploded",
+    deriveAndSerialize[T, Seq[(String, String)]](name, value, "cookie", s"style=form, explode=$exploded",
       checkFlat(_, "form", _))(v => '{ ParamSerializer.cookie($name, $v, $explode) })
 
-  private def enumConstantName(e: Expr[Any])(using Quotes): String =
-    import quotes.reflect.*
-    def loop(t: Term): String = t match
-      case Inlined(_, _, e) => loop(e)
-      case Typed(e, _)      => loop(e)
-      case other            => other.symbol.name
-    loop(e.asTerm)
+  // the style a call is written with, read at compile time
+  private given FromExpr[FormStyleFormat] with
+    def unapply(e: Expr[FormStyleFormat])(using Quotes): Option[FormStyleFormat] = e match
+      case '{ FormStyleFormat.FORM }           => Some(FormStyleFormat.FORM)
+      case '{ FormStyleFormat.SPACEDELIMITED } => Some(FormStyleFormat.SPACEDELIMITED)
+      case '{ FormStyleFormat.PIPEDELIMITED }  => Some(FormStyleFormat.PIPEDELIMITED)
+      case '{ FormStyleFormat.DEEPOBJECT }     => Some(FormStyleFormat.DEEPOBJECT)
+      case _                                   => None
 
-  /** The style as the OpenAPI spec spells it. */
-  private def specStyleName(constant: String): String = constant match
-    case "SPACEDELIMITED" => "spaceDelimited"
-    case "PIPEDELIMITED"  => "pipeDelimited"
-    case "DEEPOBJECT"     => "deepObject"
-    case other            => other.toLowerCase
+  private given FromExpr[PathStyleFormat] with
+    def unapply(e: Expr[PathStyleFormat])(using Quotes): Option[PathStyleFormat] = e match
+      case '{ PathStyleFormat.SIMPLE } => Some(PathStyleFormat.SIMPLE)
+      case '{ PathStyleFormat.LABEL }  => Some(PathStyleFormat.LABEL)
+      case '{ PathStyleFormat.MATRIX } => Some(PathStyleFormat.MATRIX)
+      case _                           => None
 
   private def describe(what: String, tpe: String, errs: List[DerivationError]): String =
     val lines = errs.map { e =>
@@ -200,7 +220,7 @@ object ParamDerivation:
   // ---- style rules, checked against the static shape ------------------------------
   import Shape.*
 
-  private def err(p: List[String], s: Shape, msg: String, hint: String = null) = List(DerivationError(p, s.tpe, msg, Option(hint)))
+  private def styleError(p: List[String], s: Shape, msg: String, hint: String = null) = List(DerivationError(p, s.tpe, msg, Option(hint)))
 
   private def isSingle(s: Shape) = s match
     case Scalar(_) | Custom(_) | Invalid => true
@@ -214,42 +234,46 @@ object ParamDerivation:
   /** An object whose fields must all be single values. */
   private def checkFlatFields(path: List[String], fs: List[(String, Shape)], style: String): List[DerivationError] = fs.flatMap {
     case (_, s) if isSingle(s) => Nil
-    case (k, s) => err(path :+ k, s, s"an array or object field in style=$style: $implementationDefined",
+    case (k, s) => styleError(path :+ k, s, s"an array or object field in style=$style: $implementationDefined",
       "send the parameter with content: application/json, or give a ParamEncoder for this field's type")
   }
 
   private def noArrayOfObjects(shape: Shape, style: String, path: List[String]): List[DerivationError] =
-    err(path, shape, s"an array of objects in style=$style: $implementationDefined",
+    styleError(path, shape, s"an array of objects in style=$style: $implementationDefined",
       "send the parameter with content: application/json, or give a ParamEncoder for the item type")
 
   /** Locations whose styles take a value, an array, or a flat object (path, header). */
   private def checkFlat(shape: Shape, style: String, path: List[String]): List[DerivationError] = shape match
     case Fields(_, fs)     => checkFlatFields(path, fs, style)
     case ObjectItems(_, _) => noArrayOfObjects(shape, style, path)
+    case OneOf(_, members) => members.flatMap(checkFlat(_, style, path))
     case _                 => Nil
 
   /** The styles of FormStyleFormat, for query parameters and form fields. With explode=true, style=form puts each property under
     * its own name and repeats it for array items; deepObject brackets nested objects and
     * indexes arrays, and form uses the same brackets for a nested object.
     */
-  private def checkFormStyle(shape: Shape, style: String, explode: Boolean, path: List[String]): List[DerivationError] =
+  private def checkFormStyle(shape: Shape, style: FormStyleFormat, explode: Boolean, path: List[String]): List[DerivationError] =
+    import FormStyleFormat.*
     (style, shape) match
-      case (_, Custom(_) | Invalid)                       => Nil
-      case (_, ObjectItems(_, _))                         => noArrayOfObjects(shape, specStyleName(style), path)
-      case ("FORM", Fields(_, _)) if explode              => Nil
-      case ("FORM", Fields(_, fs))                        =>
+      case (_, Custom(_) | Invalid)                            => Nil
+      // each member in the style; a single value is `name=value` in any
+      case (_, OneOf(_, members))                              =>
+        members.filterNot(isSingle).flatMap(checkFormStyle(_, style, explode, path))
+      case (_, ObjectItems(_, _))                              => noArrayOfObjects(shape, style.specName, path)
+      case (FORM, Fields(_, _)) if explode                     => Nil
+      case (FORM, Fields(_, fs))                               =>
         checkFlatFields(path, fs, "form").map(e => e.copy(hint = Some("use explode=true or style=deepObject, or " + e.hint.get)))
-      case ("FORM", _)                                    => checkFlat(shape, "form", path)
-      case ("SPACEDELIMITED" | "PIPEDELIMITED", Items(_)) => Nil
-      case ("SPACEDELIMITED" | "PIPEDELIMITED", Fields(_, fs)) if !explode => checkFlatFields(path, fs, specStyleName(style))
-      case ("SPACEDELIMITED" | "PIPEDELIMITED", MapOf(_, v)) if !explode && isSingle(v) => Nil
-      case ("SPACEDELIMITED" | "PIPEDELIMITED", _)        => err(path, shape, s"style=${specStyleName(style)} applies to arrays, and to objects with explode=false")
+      case (FORM, _)                                           => checkFlat(shape, "form", path)
+      case (SPACEDELIMITED | PIPEDELIMITED, Items(_))          => Nil
+      case (SPACEDELIMITED | PIPEDELIMITED, Fields(_, fs)) if !explode => checkFlatFields(path, fs, style.specName)
+      case (SPACEDELIMITED | PIPEDELIMITED, MapOf(_, v)) if !explode && isSingle(v) => Nil
+      case (SPACEDELIMITED | PIPEDELIMITED, _)                 => styleError(path, shape, s"style=${style.specName} applies to arrays, and to objects with explode=false")
       // explode has no effect for deepObject (OpenAPI 3.2), and false is its default, so a
       // spec that only says style: deepObject passes explode=false
-      case ("DEEPOBJECT", Fields(_, _))                 => Nil
-      case ("DEEPOBJECT", MapOf(_, v)) if isSingle(v)     => Nil
-      case ("DEEPOBJECT", _)                              => err(path, shape, "deepObject applies to objects only")
-      case (_, _)                                         => err(path, shape, s"style=${specStyleName(style)} cannot carry this value")
+      case (DEEPOBJECT, Fields(_, _))                          => Nil
+      case (DEEPOBJECT, MapOf(_, v)) if isSingle(v)            => Nil
+      case (DEEPOBJECT, _)                                     => styleError(path, shape, "deepObject applies to objects only")
 
   // ---- the rule chain -------------------------------------------------------------
   /** Derives the encoder of one parameter type: walks it once, node by node, through a fixed
@@ -258,8 +282,8 @@ object ParamDerivation:
   private final class EncoderDerivation(using val q: Quotes):
     import q.reflect.*
 
-    private val log = collection.mutable.ListBuffer.empty[DerivationError]
-    def errors: List[DerivationError] = log.toList
+    private val foundErrors = collection.mutable.ListBuffer.empty[DerivationError]
+    def errors: List[DerivationError] = foundErrors.toList
 
     def showType[T: Type]: String = TypeRepr.of[T].show(using Printer.TypeReprShortCode)
     private def showType(t: TypeRepr): String = t.show(using Printer.TypeReprShortCode)
@@ -270,7 +294,7 @@ object ParamDerivation:
     private val invalid = DerivedEncoder(Shape.Invalid, _ => '{ ParamValue.Absent }, Some(_ => '{ "" }))
 
     private def fail(path: List[String], t: TypeRepr, msg: String, hint: String = null): DerivedEncoder =
-      log += DerivationError(path, showType(t), msg, Option(hint))
+      foundErrors += DerivationError(path, showType(t), msg, Option(hint))
       invalid
 
     private def scalar(t: TypeRepr, f: Encode[String]): DerivedEncoder =
@@ -358,29 +382,42 @@ object ParamDerivation:
 
     private def typeArg(t: TypeRepr, of: Symbol, i: Int): TypeRepr = t.baseType(of).typeArgs(i)
 
-    /** A union of single values (`String | Int`, `UUID | Status`, a oneOf of primitive types):
-      * one value, sent as its branch's type is. Checked in the union's order at runtime, as only
-      * the value tells.
+    /** A union, such as `String | Int` or `String | Seq[String]`: sent as the member that the
+      * value is, which only the value tells. Checked in the union's order at runtime.
       */
     private def handleAsUnion: Rule = (t, path, visiting) =>
       t match
         case _: OrType =>
-          val branches = orBranches(t).map(b => b -> deriveRecursively(b, path, visiting))
-          branches.collectFirst { case (b, d) if d.encodeSingle.isEmpty => b } match
-            case Some(notSingle) =>
-              Some(fail(path, t, s"a union with a branch that is not a single value: ${showType(notSingle)}",
-                s"give a ParamEncoder[${showType(t)}] in scope"))
-            case None =>
-              Some(scalar(t, x =>
-                branches.foldRight[Expr[String]]('{ throw IllegalArgumentException(s"not a branch of the union: ${$x}") }) {
-                  case ((branch, d), otherwise) =>
-                    branch.asType match
-                      case '[b] => '{ if ${ x }.isInstanceOf[b] then ${ d.encodeSingle.get('{ ${ x }.asInstanceOf[b] }) } else $otherwise }
-                }))
+          val members = unionMembers(t).map(b => b -> deriveRecursively(b, path, visiting))
+          // Seq[Int] and Seq[String] are one class at runtime
+          val classes = members.map((b, _) => b.typeSymbol)
+          if classes.distinct.sizeIs < classes.size then
+            Some(fail(path, t, "a union with members of the same class, which a value does not tell apart",
+              s"give a ParamEncoder[${showType(t)}] in scope"))
+          else if members.forall((_, d) => d.encodeSingle.isDefined) then
+            Some(scalar(t, x =>
+              members.foldRight[Expr[String]]('{ throw IllegalArgumentException(s"not a member of the union: ${$x}") }) {
+                case ((member, d), otherwise) => ifMember(member, x)(d.encodeSingle.get(_), otherwise)
+              }))
+          else
+            Some(DerivedEncoder(Shape.OneOf(typeName(t), members.map((_, d) => d.shape)),
+              x => members.foldRight[Expr[ParamValue]]('{ throw IllegalArgumentException(s"not a member of the union: ${$x}") }) {
+                case ((member, d), otherwise) => ifMember(member, x)(d.encode(_), otherwise)
+              },
+              None))
         case _ => None
 
-    private def orBranches(t: TypeRepr): List[TypeRepr] = t.dealias match
-      case OrType(a, b) => orBranches(a) ++ orBranches(b)
+    /** `encode(x)` if `x` is of the member's class: of an applied type (`Seq[String]`) only the
+      * class is there to check at runtime, and no other member has it.
+      */
+    private def ifMember[R: Type](member: TypeRepr, x: Expr[Any])(encode: Quotes ?=> Expr[Any] => Expr[R], otherwise: Expr[R])(
+        using Quotes): Expr[R] =
+      member.asType match
+        case '[b] =>
+          '{ if ${ x }.isInstanceOf[b @unchecked] then ${ encode('{ ${ x }.asInstanceOf[b] }) } else $otherwise }
+
+    private def unionMembers(t: TypeRepr): List[TypeRepr] = t.dealias match
+      case OrType(a, b) => unionMembers(a) ++ unionMembers(b)
       case other        => List(other.widen)
 
     private def handleAsOption: Rule = (t, path, visiting) =>

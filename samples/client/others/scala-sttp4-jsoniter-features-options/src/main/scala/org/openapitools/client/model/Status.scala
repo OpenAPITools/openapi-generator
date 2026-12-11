@@ -20,7 +20,6 @@ enum Status:
   case `unknown_default_open_api`
 
 object Status:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
   import com.github.plokhotnyuk.jsoniter_scala.core.*
   /** Reads and writes the wire value, given in the order of the cases. */
   given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec.withUnknownCase(

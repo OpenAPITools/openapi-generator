@@ -35,7 +35,6 @@ object DefaultValueEnums:
     case `unclassified`
 
   object ArrayStringEnumDefault:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given arrayStringEnumDefaultCodec: JsonValueCodec[ArrayStringEnumDefault] = org.openapitools.client.core.EnumCodec(

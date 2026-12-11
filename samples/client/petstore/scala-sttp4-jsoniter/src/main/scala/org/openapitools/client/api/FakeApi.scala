@@ -17,6 +17,7 @@ import java.util.UUID
 import org.openapitools.client.core.JsonSupport.{*, given}
 import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
 import org.openapitools.client.core.Helpers.*

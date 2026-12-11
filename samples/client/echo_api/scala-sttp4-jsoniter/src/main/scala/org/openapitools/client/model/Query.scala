@@ -26,7 +26,6 @@ object QueryEnums:
     case `SKIPPED`
 
   object Outcomes:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given outcomesCodec: JsonValueCodec[Outcomes] = org.openapitools.client.core.EnumCodec(

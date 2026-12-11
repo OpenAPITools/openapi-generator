@@ -24,7 +24,6 @@ enum PetColor:
   case `brown`
 
 object PetColor:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
   import com.github.plokhotnyuk.jsoniter_scala.core.*
   /** Reads and writes the wire value, given in the order of the cases. */
   given petColorCodec: JsonValueCodec[PetColor] = org.openapitools.client.core.EnumCodec(

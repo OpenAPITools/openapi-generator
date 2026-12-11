@@ -240,7 +240,7 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(q(ParamEncoding.query("t", Seq[Option[String]](None), FormStyleFormat.FORM, false)),
       q(ParamEncoding.query("t", Seq.empty[String], FormStyleFormat.FORM, false)))
   }
-  test("union of scalars: each branch sent as its type is, in every style") {
+  test("union of scalars: each member sent as its type is, in every style") {
     val code: String | Int = 5
     val text: String | Int = "a b"
     val ratio: Int | Double = 1e10
@@ -259,12 +259,32 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(q(ParamEncoding.query("d", status, FormStyleFormat.FORM, true)), "d=inactive")
     assertEquals(q(ParamEncoding.query("l", link, FormStyleFormat.FORM, true)), "l=http%3A%2F%2Fa%2Fb")
   }
-  test("compile error: a union with an object branch") {
-    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("u", (Point(1, 2): String | Point), FormStyleFormat.FORM, true)""")),
-      """Cannot serialize query parameter `u` (style=form, explode=true) of type String | Point:
-  - u: String | Point
-      a union with a branch that is not a single value: Point
-      hint: give a ParamEncoder[String | Point] in scope""")
+  test("union with an array or an object: sent as the member that the value is") {
+    val list: String | Seq[String] = Seq("a", "b c")
+    val one: String | Seq[String]  = "a"
+    assertEquals(q(ParamEncoding.query("u", list, FormStyleFormat.FORM, true)), "u=a&u=b%20c")
+    assertEquals(q(ParamEncoding.query("u", list, FormStyleFormat.PIPEDELIMITED, false)), "u=a%7Cb%20c")
+    assertEquals(q(ParamEncoding.query("u", one, FormStyleFormat.PIPEDELIMITED, false)), "u=a")
+    assertEquals(ParamEncoding.path("u", list, PathStyleFormat.LABEL, true), ".a.b%20c")
+    assertEquals(ParamEncoding.header("U", Option(list), false), Map("U" -> "a,b c"))
+    val point: String | Point = Point(1, 2)
+    val text: String | Point  = "t"
+    assertEquals(q(ParamEncoding.query("u", point, FormStyleFormat.FORM, true)), "x=1&y=2")
+    assertEquals(q(ParamEncoding.query("u", point, FormStyleFormat.DEEPOBJECT, true)), "u%5Bx%5D=1&u%5By%5D=2")
+    assertEquals(q(ParamEncoding.query("u", text, FormStyleFormat.DEEPOBJECT, true)), "u=t")
+  }
+  test("compile error: a union member that the style cannot carry") {
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("u", ("a": String | Seq[Int]), FormStyleFormat.DEEPOBJECT, true)""")),
+      """Cannot serialize query parameter `u` (style=deepObject, explode=true) of type String | Seq[Int]:
+  - u: Seq[Int]
+      deepObject applies to objects only""")
+  }
+  test("compile error: union members of one class at runtime") {
+    assertNoDiff(errors(typeCheckErrors("""ParamEncoding.query("u", (Seq(1): Seq[Int] | Seq[String]), FormStyleFormat.FORM, true)""")),
+      """Cannot serialize query parameter `u` (style=form, explode=true) of type Seq[Int] | Seq[String]:
+  - u: Seq[Int] | Seq[String]
+      a union with members of the same class, which a value does not tell apart
+      hint: give a ParamEncoder[Seq[Int] | Seq[String]] in scope""")
   }
   test("oneOf value with a codec: sent as its JSON") {
     assertEquals(ParamEncoding.header("A", Dog("rex"): Animal, false), Map("A" -> """{"type":"Dog","name":"rex"}"""))
@@ -290,7 +310,7 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(ParamEncoding.cookieJson("c", Option.empty[Point]), Seq.empty)
   }
   test("form body: same rules as query") {
-    assertEquals(ParamEncoding.form("f", Filter(tags = Seq("a", "b")), FormStyleFormat.FORM, true), Seq("tags" -> "a", "tags" -> "b"))
+    assertEquals(ParamEncoding.multipart("f", Filter(tags = Seq("a", "b")), FormStyleFormat.FORM, true), Seq("tags" -> "a", "tags" -> "b"))
   }
 
   // ---- user encoders ----------------------------------------------------------------
