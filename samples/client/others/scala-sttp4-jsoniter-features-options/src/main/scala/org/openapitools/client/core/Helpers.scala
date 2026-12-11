@@ -67,8 +67,7 @@ object Helpers:
     import com.github.plokhotnyuk.jsoniter_scala.core.readFromString
     sttp.client4.asString.mapWithMetadata(sttp.client4.ResponseAs.deserializeRightWithError { (text: String) =>
       val quoted = ParamSerializer.quoted(text)
-      // null is a text too: as JSON, the codecs of a URI and of bytes read it as a null reference
-      val asItIs = if text.startsWith("\"") || text.trim == "null" then None else scala.util.Try(readFromString[T](text)).toOption
+      val asItIs = if text.startsWith("\"") then None else scala.util.Try(readFromString[T](text)).toOption
       asItIs.map(Right(_)).getOrElse(scala.util.Try(readFromString[T](quoted)).toEither.left.map(e => Exception(e)))
     })
 

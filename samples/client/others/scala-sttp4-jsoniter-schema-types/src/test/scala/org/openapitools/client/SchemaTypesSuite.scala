@@ -127,6 +127,12 @@ class SchemaTypesSuite extends munit.FunSuite:
         assertJson(written, expected)
       case Left(error) => fail(s"not read: $error")
 
+  /** The types that have the text null as a value: strings, a relative URI and the base64 of three
+    * bytes. The response of an inline enum or a const is a String. No other type has it.
+    */
+  private val nullIsAValue = Set("string", "uri", "byte", "base64", "email", "password", "enumInline", "const", "alias",
+    "nullable", "typeArray", "primitives", "stringOrArray", "stringOrObject")
+
   private type Send[T] = (T, String) => Request[?]
 
   private def schemaType[T](name: String, value: String, shape: Shape, codec: JsonValueCodec[T])(
@@ -186,10 +192,14 @@ class SchemaTypesSuite extends munit.FunSuite:
         assertEquals(body(request), expected.plain)
         assertRead(request, expected.plain, value, codec)
       }
-      test(s"$name: text/plain that says null is not read as a null reference") {
-        val read = text(typed, value).asInstanceOf[Request[Either[ResponseException[String], Any]]]
-          .send(SyncBackendStub.whenAnyRequest.thenRespondAdjust("null")).body
-        assertNotEquals(read, Right(null))
+      test(s"$name: text/plain that says null, ${if nullIsAValue(name) then "a text as any other" else "an error"}") {
+        val request = text(typed, value)
+        if nullIsAValue(name) then assertRead(request, "null", "\"null\"", codec)
+        else
+          request.asInstanceOf[Request[Either[ResponseException[String], Any]]]
+            .send(SyncBackendStub.whenAnyRequest.thenRespondAdjust("null")).body match
+            case Left(_: ResponseException.DeserializationException) => ()
+            case other                                               => fail(s"not a deserialization error: $other")
       }
 
   /** Reads and writes a model with one of its fields, or with all if they are required. */
