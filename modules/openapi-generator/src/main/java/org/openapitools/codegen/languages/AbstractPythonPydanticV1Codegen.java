@@ -1860,7 +1860,7 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
 
         if (importAnnotated) {
             Map<String, String> item = new HashMap<>();
-            item.put("import", String.format(Locale.ROOT, String.format(Locale.ROOT, "from typing_extensions import Annotated")));
+            item.put("import", String.format(Locale.ROOT, String.format(Locale.ROOT, "from typing import Annotated")));
             newImports.add(item);
         }
 

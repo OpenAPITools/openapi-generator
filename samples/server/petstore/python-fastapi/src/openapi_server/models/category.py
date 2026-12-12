@@ -16,16 +16,13 @@ from __future__ import annotations
 import pprint
 import re  # noqa: F401
 import json
+from typing import Self
 
 
 
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from typing import Annotated, Any, ClassVar, Dict, List, Optional
-try:
-    from typing import Self
-except ImportError:
-    from typing_extensions import Self
 
 class Category(BaseModel):
     """

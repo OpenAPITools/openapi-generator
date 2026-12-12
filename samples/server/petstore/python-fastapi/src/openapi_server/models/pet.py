@@ -16,6 +16,7 @@ from __future__ import annotations
 import pprint
 import re  # noqa: F401
 import json
+from typing import Self
 
 
 
@@ -24,10 +25,6 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_v
 from typing import Any, ClassVar, Dict, List, Optional
 from openapi_server.models.category import Category
 from openapi_server.models.tag import Tag
-try:
-    from typing import Self
-except ImportError:
-    from typing_extensions import Self
 
 class Pet(BaseModel):
     """
