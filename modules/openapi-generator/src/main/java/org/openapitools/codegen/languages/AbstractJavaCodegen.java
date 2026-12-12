@@ -62,6 +62,7 @@ import javax.lang.model.SourceVersion;
 import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -88,6 +89,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractJavaCodegen.class);
     private static final String ARTIFACT_VERSION_DEFAULT_VALUE = "1.0.0";
     private static final ZoneId UTC = ZoneId.of("UTC");
+
+    // set on properties/models whose integer schema is widened to BigInteger (see getWidenedIntegerType)
+    private static final String X_IS_BIG_INTEGER = "x-is-big-integer";
+    private static final BigDecimal INTEGER_MIN_VALUE = BigDecimal.valueOf(Integer.MIN_VALUE);
+    private static final BigDecimal INTEGER_MAX_VALUE = BigDecimal.valueOf(Integer.MAX_VALUE);
+    private static final BigDecimal LONG_MIN_VALUE = BigDecimal.valueOf(Long.MIN_VALUE);
+    private static final BigDecimal LONG_MAX_VALUE = BigDecimal.valueOf(Long.MAX_VALUE);
+
     public static final String DEFAULT_LIBRARY = "<default>";
     public static final String DATE_LIBRARY = "dateLibrary";
     public static final String SUPPORT_ASYNC = "supportAsync";
@@ -126,6 +135,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String DEFAULT_TEST_FOLDER = "${project.build.directory}/generated-test-sources/openapi";
     public static final String GENERATE_CONSTRUCTOR_WITH_ALL_ARGS = "generateConstructorWithAllArgs";
     public static final String GENERATE_BUILDERS = "generateBuilders";
+    public static final String USE_RECORDS = "useRecords";
 
     @Getter @Setter
     protected String dateLibrary = "java8";
@@ -224,6 +234,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     protected boolean jackson = false;
     @Getter @Setter
     protected boolean generateBuilders;
+    @Setter protected boolean useRecords = false;
+    // only a generator that offers the option reads it; elsewhere useRecords stays ignored, as before records moved here
+    private boolean useRecordsOptionOffered = false;
+    private final Map<String, Integer> recordComponentCounts = new HashMap<>();
     @Getter @Setter
     protected boolean disableDiscriminatorJsonIgnoreProperties = false;
     /**
@@ -317,10 +331,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         typeMapping.put("date", "Date");
         typeMapping.put("file", "File");
         typeMapping.put("AnyType", "Object");
+        typeMapping.put("BigInteger", "BigInteger");
         typeMapping.put("null", "Object");
         typeMapping.put("enum", "Enum");
 
         importMapping.put("BigDecimal", "java.math.BigDecimal");
+        importMapping.put("BigInteger", "java.math.BigInteger");
         importMapping.put("UUID", "java.util.UUID");
         importMapping.put("URI", "java.net.URI");
         importMapping.put("File", "java.io.File");
@@ -422,6 +438,29 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         cliOptions.add(CliOption.newString(CodegenConstants.DEFAULT_TO_EMPTY_CONTAINER, CodegenConstants.DEFAULT_TO_EMPTY_CONTAINER_DESC));
     }
 
+    /**
+     * Offers the record option. The generator must check {@link #unsupportedRecordsReason()} during option validation.
+     */
+    protected void addUseRecordsOption(String description) {
+        addSwitch(USE_RECORDS, description, useRecords);
+        useRecordsOptionOffered = true;
+    }
+
+    protected void removeUseRecordsOption() {
+        removeOption(USE_RECORDS);
+        useRecordsOptionOffered = false;
+    }
+
+    protected boolean isRecordsSupported() {
+        return false;
+    }
+
+    protected String unsupportedRecordsReason() {
+        return useRecords && !isRecordsSupported()
+                ? USE_RECORDS + " is not supported by the " + getName() + " generator"
+                : null;
+    }
+
     @Override
     public void processOpts() {
         useCodegenAsMustacheParentContext();
@@ -469,6 +508,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
         convertPropertyToBooleanAndWriteBack(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, this::setGenerateConstructorWithAllArgs);
         convertPropertyToBooleanAndWriteBack(GENERATE_BUILDERS, this::setGenerateBuilders);
+        if (useRecordsOptionOffered) {
+            convertPropertyToBooleanAndWriteBack(USE_RECORDS, this::setUseRecords);
+        }
         convertPropertyToBooleanAndWriteBack(DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, this::setDisableDiscriminatorJsonIgnoreProperties);
         if (StringUtils.isEmpty(System.getenv("JAVA_POST_PROCESS_FILE"))) {
             LOGGER.info("Environment variable JAVA_POST_PROCESS_FILE not defined so the Java code may not be properly formatted. To define it, try 'export JAVA_POST_PROCESS_FILE=\"/usr/local/bin/clang-format -i\"' (Linux/Mac)");
@@ -876,6 +918,652 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         return objs;
+    }
+
+    /**
+     * Largest number of components of a generated record. Measured: javac accepts 254 constructor parameters, but
+     * Jackson's method-handle path on Spring Boot 4 fails for 254 ("bad parameter count 256") and works for 253;
+     * the rest is margin.
+     */
+    private static final int RECORD_MAX_COMPONENTS = 250;
+
+    /** Component names whose accessor would clash with the static {@code builder()} and {@code toBuilder()} of a record. */
+    private static final Set<String> RECORD_BUILDER_CLASHING_COMPONENT_NAMES = new HashSet<>(Arrays.asList(
+            "builder", "toBuilder"));
+
+    /** Names that a record component cannot have (JLS 8.10.1). */
+    private static final Set<String> RECORD_FORBIDDEN_COMPONENT_NAMES = new HashSet<>(Arrays.asList(
+            "clone", "finalize", "getClass", "hashCode", "notify", "notifyAll", "toString", "wait"));
+
+    /** The extensions of a property that carry annotation texts, in the order of the targets of a class: field, getter, setter. */
+    private static final List<String> RECORD_EXTRA_ANNOTATION_EXTENSIONS = Collections.unmodifiableList(Arrays.asList(
+            "x-field-extra-annotation", "x-extra-annotation", "x-setter-extra-annotation"));
+
+    /** A constructor call in a default value, as {@code toDefaultValue} writes it: {@code new Sub()}, {@code new Sub().x("a")}. */
+    private static final Pattern RECORD_DEFAULT_CONSTRUCTOR_CALL = Pattern.compile("(?<![\\w.])new (\\w+)\\(");
+
+    /** An annotation in an extension text: {@code @Name} or {@code @pkg.Name}, group 1 is the dotted name, the simple name is its last segment; a match inside an argument or a string only keeps a model a class. */
+    private static final Pattern RECORD_ANNOTATION_NAME = Pattern.compile("@([\\p{L}\\p{N}_$.]+)");
+
+    /** Returns an extra reason to keep the model a class, or null. */
+    protected String reasonForRecordModel(CodegenModel cm) {
+        return null;
+    }
+
+    /** A family reason may name the affected member. */
+    protected String reasonForRecordFamilyMember(CodegenModel cm) {
+        return null;
+    }
+
+    protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        return null;
+    }
+
+    protected void adjustRecordReasons(List<CodegenModel> candidates, Map<String, String> reasons) {
+    }
+
+    protected void decorateRecord(CodegenModel cm) {
+    }
+
+    protected String reasonForAdditionalProperties(CodegenModel cm) {
+        return "it has additionalProperties, which a record receives only through Jackson 2.18 or later";
+    }
+
+    /**
+     * Decides for every model whether it is generated as a record and stores the decision in the vendor
+     * extension {@code x-is-record}. A model that stays a class is logged with the reason. A generator that offers
+     * the option calls it from its {@code postProcessAllModels} when {@code useRecords} is set.
+     */
+    protected void markRecordModels(Map<String, CodegenModel> allModels) {
+        Map<String, List<CodegenModel>> oneOfInterfacesOfMember = new HashMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            if (Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE)) && cm.oneOf != null) {
+                for (String member : cm.oneOf) {
+                    oneOfInterfacesOfMember.computeIfAbsent(member, k -> new ArrayList<>()).add(cm);
+                }
+            }
+        }
+
+        Map<String, String> constructedByDefault = modelsConstructedByDefault(allModels);
+
+        // an allOf family (a parent with a discriminator of its own and the models that extend it) is decided as a whole
+        Map<String, List<CodegenModel>> familyOfParent = allOfFamilies(allModels);
+        Map<String, String> parentOfMember = new HashMap<>();
+        familyOfParent.forEach((parent, members) -> members.forEach(member -> parentOfMember.putIfAbsent(member.classname, parent)));
+
+        List<CodegenModel> candidates = new ArrayList<>();
+        Map<String, String> reasons = new HashMap<>();
+        Map<String, List<Map<String, String>>> accessorsOfModel = new HashMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            // enums and oneOf interfaces are untouched; aliases (a schema that is only a $ref or a primitive) are
+            // never written as a model file (DefaultGenerator skips CodegenModel.isAlias), so they get no decision
+            if (cm.isEnum || cm.isAlias || Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))) {
+                continue;
+            }
+            candidates.add(cm);
+            if (familyOfParent.containsKey(cm.classname) || parentOfMember.containsKey(cm.classname)) {
+                continue;
+            }
+            List<Map<String, String>> discriminatorAccessors = new ArrayList<>();
+            String reason = reasonForClass(cm, constructedByDefault);
+            if (reason == null) {
+                reason = oneOfDiscriminatorAccessors(cm, cm.vars, oneOfInterfacesWithEnclosing(cm.classname, oneOfInterfacesOfMember),
+                        discriminatorAccessors);
+            }
+            if (reason != null) {
+                reasons.put(cm.classname, reason);
+            }
+            accessorsOfModel.put(cm.classname, discriminatorAccessors);
+        }
+        Map<String, String> familyCauses = new HashMap<>();
+        for (Map.Entry<String, List<CodegenModel>> family : familyOfParent.entrySet()) {
+            String cause = reasonForFamily(allModels.get(family.getKey()), family.getValue(),
+                    constructedByDefault, oneOfInterfacesOfMember, accessorsOfModel);
+            if (cause != null) {
+                keepFamilyAsClasses(family.getKey(), family.getValue(), cause, reasons);
+                familyCauses.put(family.getKey(), cause);
+            }
+        }
+        // a family whose member stays a class for a reason found below (a parameter object) stays classes as a whole,
+        // and what that puts below a parameter object is decided again
+        int decided;
+        do {
+            decided = reasons.size();
+            adjustRecordReasons(candidates, reasons);
+            for (Map.Entry<String, List<CodegenModel>> family : familyOfParent.entrySet()) {
+                if (familyCauses.containsKey(family.getKey())) {
+                    continue;
+                }
+                List<CodegenModel> everyone = new ArrayList<>(family.getValue());
+                everyone.add(allModels.get(family.getKey()));
+                for (CodegenModel member : everyone) {
+                    String reason = reasons.get(member.classname);
+                    if (reason != null) {
+                        String cause = "model '" + member.classname + "' is generated as a class: " + reason;
+                        keepFamilyAsClasses(family.getKey(), family.getValue(), cause, reasons);
+                        familyCauses.put(family.getKey(), cause);
+                        break;
+                    }
+                }
+            }
+            keepParentsOfClassesAsClasses(candidates, allModels, familyOfParent, reasons);
+        } while (reasons.size() != decided);
+
+        Logger logger = LoggerFactory.getLogger(getClass());
+        for (CodegenModel cm : candidates) {
+            String reason = reasons.get(cm.classname);
+            if (reason != null) {
+                logger.info("{}: model '{}' is generated as a class: {}", USE_RECORDS, cm.classname, reason);
+                continue;
+            }
+            if (familyOfParent.containsKey(cm.classname)) {
+                // the parent of a family becomes an interface with one accessor for each property
+                cm.vendorExtensions.put("x-is-record-interface", true);
+                cm.vars = accessorsOfInterface(cm);
+                continue;
+            }
+            cm.vendorExtensions.put("x-is-record", true);
+            String parentName = parentOfMember.get(cm.classname);
+            if (parentName != null) {
+                // a child is a flat record of all properties, the parent's first, and implements the parent
+                List<CodegenProperty> inherited = new ArrayList<>();
+                cm.vars = recordComponentsOfChild(cm, inherited);
+                inherited.forEach(cp -> cp.vendorExtensions.put("x-record-inherited", true));
+                cm.hasVars = !cm.vars.isEmpty();
+                List<String> implemented = new ArrayList<>();
+                implemented.add(parentName);
+                implemented.addAll(getObjectAsStringList(cm.vendorExtensions.get(CodegenConstants.X_IMPLEMENTS)));
+                cm.vendorExtensions.put(CodegenConstants.X_IMPLEMENTS, implemented);
+            }
+            decorateRecord(cm);
+            recordComponentCounts.put(cm.classname, recordComponentCount(cm, cm.vars));
+            boolean hasInitialValue = false;
+            for (CodegenProperty cp : cm.vars) {
+                String initialValue = recordInitialValue(cp);
+                if (initialValue != null) {
+                    cp.vendorExtensions.put("x-record-initial-value", initialValue);
+                    hasInitialValue = true;
+                }
+            }
+            // the compact constructor also gives the additionalProperties component its empty map
+            cm.vendorExtensions.put("x-record-has-initial-values", hasInitialValue || StringUtils.isNotEmpty(cm.additionalPropertiesType));
+            cm.vendorExtensions.put("x-record-discriminator-accessors", accessorsOfModel.get(cm.classname));
+            cm.vendorExtensions.put("x-record-masks-password", cm.vars.stream().anyMatch(cp -> cp.isPassword));
+        }
+    }
+
+    /**
+     * The allOf families: a model without a parent that has children, keyed by its class name, with every model
+     * that extends it directly or through another (the children the codegen collects). Only a model that is not an
+     * enum, alias or oneOf interface heads a family; the children of any other model keep their own reason.
+     */
+    private Map<String, List<CodegenModel>> allOfFamilies(Map<String, CodegenModel> allModels) {
+        Map<String, List<CodegenModel>> families = new TreeMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            if (cm.isEnum || cm.isAlias || Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))
+                    || cm.parent != null || cm.children == null || cm.children.isEmpty()) {
+                continue;
+            }
+            List<CodegenModel> members = new ArrayList<>(cm.children);
+            members.sort(Comparator.comparing(m -> m.classname));
+            families.put(cm.classname, members);
+        }
+        return families;
+    }
+
+    /**
+     * Defence in depth: a class cannot extend a record or an interface that is generated for its parent, so a model
+     * that stays a class keeps its parent (and the parent's family) a class too.
+     */
+    private void keepParentsOfClassesAsClasses(List<CodegenModel> candidates, Map<String, CodegenModel> allModels,
+                                               Map<String, List<CodegenModel>> familyOfParent, Map<String, String> reasons) {
+        for (CodegenModel cm : candidates) {
+            if (cm.parent == null || !reasons.containsKey(cm.classname) || reasons.containsKey(cm.parent)) {
+                continue;
+            }
+            String cause = "its child '" + cm.classname + "' is generated as a class";
+            List<CodegenModel> members = familyOfParent.get(cm.parent);
+            if (members != null) {
+                keepFamilyAsClasses(cm.parent, members, cause, reasons);
+            } else {
+                reasons.put(cm.parent, cause);
+            }
+        }
+    }
+
+    private void keepFamilyAsClasses(String parent, List<CodegenModel> members, String cause, Map<String, String> reasons) {
+        reasons.putIfAbsent(parent, "it is the parent of a family that cannot be records: " + cause);
+        String reason = "its family, with the parent '" + parent + "', cannot be records: " + cause;
+        members.forEach(member -> reasons.putIfAbsent(member.classname, reason));
+    }
+
+    /**
+     * Whether the family of {@code parent} can be records, decided for all its members together. The parent becomes
+     * an interface and each child a record of all properties, so it must have a discriminator of its own, children
+     * that extend it directly and do not redeclare one of its properties, by schema name or by Java name (the child's
+     * definition would win in the record, but the interface and the class would disagree), no additionalProperties
+     * and no oneOf or anyOf, must not be a oneOf member itself, its mapping must not name the parent (an interface
+     * cannot be read under its own name) and the parent must not be its own Jackson default implementation.
+     * Then every member must pass the checks of a single model, also for the properties it inherits.
+     * Returns the cause that keeps the whole family as classes, or null when it qualifies.
+     */
+    private String reasonForFamily(CodegenModel parent, List<CodegenModel> members,
+                                   Map<String, String> constructedByDefault,
+                                   Map<String, List<CodegenModel>> oneOfInterfacesOfMember,
+                                   Map<String, List<Map<String, String>>> accessorsOfModel) {
+        if (parent.discriminator == null) {
+            return "the parent has no discriminator of its own";
+        }
+        for (CodegenModel member : members) {
+            if (!parent.classname.equals(member.parent)) {
+                return "the hierarchy is deeper than one level ('" + member.classname + "' extends '" + member.parent + "')";
+            }
+            if (member.isEnum || member.isAlias || Boolean.TRUE.equals(member.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))) {
+                return "'" + member.classname + "' is not a model with properties";
+            }
+            if (member.hasChildren || (member.children != null && !member.children.isEmpty())) {
+                return "'" + member.classname + "' has child models of its own";
+            }
+            // a child inherits the parent's discriminator into its model, so only the schema tells one of its own
+            Schema memberSchema = ModelUtils.getSchema(openAPI, member.schemaName);
+            if (memberSchema != null && memberSchema.getDiscriminator() != null) {
+                return "'" + member.classname + "' has a discriminator of its own";
+            }
+        }
+        if (StringUtils.isNotEmpty(parent.additionalPropertiesType)) {
+            return "the parent has additionalProperties";
+        }
+        if ((parent.oneOf != null && !parent.oneOf.isEmpty()) || (parent.anyOf != null && !parent.anyOf.isEmpty())) {
+            return "the parent is a oneOf or anyOf composition";
+        }
+        List<CodegenModel> parentInterfaces = oneOfInterfacesOfMember.get(parent.classname);
+        if (parentInterfaces != null && !parentInterfaces.isEmpty()) {
+            return "the parent is a member of the oneOf interface " + parentInterfaces.get(0).classname;
+        }
+        for (CodegenDiscriminator.MappedModel mapped : parent.discriminator.getMappedModels()) {
+            if (parent.classname.equals(mapped.getModelName())) {
+                return "the discriminator mapping names the parent itself ('" + mapped.getMappingName() + "')";
+            }
+        }
+        // the default implementation is resolved by the superclass before the records are decided, as a generated model
+        // name (prefix and suffix applied) or as an external class, so the parent's own class name is the form to compare
+        if (parent.classname.equals(parent.vendorExtensions.get(JacksonDefaultImplResolver.RESOLVED_DEFAULT_IMPL))) {
+            return "the parent is the Jackson default implementation of its own discriminator (defaultImpl would name an interface)";
+        }
+        // a child's record has one component per Java name, so a child property is a redeclaration when it has the
+        // name in the schema or the Java name of a parent property ('my_color' and 'myColor' are both 'myColor')
+        Map<String, CodegenProperty> parentByBaseName = new HashMap<>();
+        Map<String, CodegenProperty> parentByJavaName = new HashMap<>();
+        parent.vars.forEach(cp -> {
+            parentByBaseName.put(cp.baseName, cp);
+            parentByJavaName.put(cp.name, cp);
+        });
+        for (CodegenModel member : members) {
+            for (CodegenProperty cp : member.vars) {
+                if (parentByBaseName.containsKey(cp.baseName)) {
+                    return "'" + member.classname + "' redeclares the property '" + cp.baseName + "' of the parent";
+                }
+                CodegenProperty sameName = parentByJavaName.get(cp.name);
+                if (sameName != null) {
+                    return "'" + member.classname + "' has the property '" + cp.baseName + "' with the Java name '" + cp.name
+                            + "' of the parent's property '" + sameName.baseName + "'";
+                }
+            }
+        }
+        List<CodegenModel> everyone = new ArrayList<>();
+        everyone.add(parent);
+        everyone.addAll(members);
+        for (CodegenModel member : everyone) {
+            String reason = reasonForRecordFamilyMember(member);
+            if (reason != null) {
+                return reason;
+            }
+        }
+        String reason = reasonForComponents(parent, parent.vars, constructedByDefault);
+        if (reason != null) {
+            return "model '" + parent.classname + "': " + reason;
+        }
+        accessorsOfModel.put(parent.classname, new ArrayList<>());
+        for (CodegenModel member : members) {
+            List<CodegenProperty> components = recordComponentsOfChild(member, new ArrayList<>());
+            reason = reasonForComponents(member, components, constructedByDefault);
+            List<Map<String, String>> discriminatorAccessors = new ArrayList<>();
+            if (reason == null) {
+                reason = oneOfDiscriminatorAccessors(member, components,
+                        oneOfInterfacesWithEnclosing(member.classname, oneOfInterfacesOfMember), discriminatorAccessors);
+            }
+            if (reason != null) {
+                return "model '" + member.classname + "': " + reason;
+            }
+            accessorsOfModel.put(member.classname, discriminatorAccessors);
+        }
+        return null;
+    }
+
+    /**
+     * The properties of a family's parent as the accessors of its interface. Hibernate Validator rejects a cascade
+     * marker ({@code @Valid}) on a method return value that is also marked in an implementing class (HV000131), and
+     * each child record has the marker on its component, so the accessors of the interface carry none, neither on the
+     * method nor on the type argument of a container ({@code List<@Valid Pet>}). Every other annotation stays, as
+     * springdoc reads the schema of the parent from them. The accessors are copies of the properties, flagged with
+     * {@code x-record-no-cascade}, so that nothing else that holds the properties of the model sees the change.
+     */
+    private List<CodegenProperty> accessorsOfInterface(CodegenModel parent) {
+        List<CodegenProperty> accessors = new ArrayList<>();
+        for (CodegenProperty cp : parent.vars) {
+            CodegenProperty accessor = cp.clone();
+            accessor.vendorExtensions.put("x-record-no-cascade", true);
+            if (accessor.datatypeWithEnum != null) {
+                accessor.datatypeWithEnum = accessor.datatypeWithEnum.replace("@Valid ", "");
+            }
+            accessors.add(accessor);
+        }
+        return accessors;
+    }
+
+    /**
+     * All properties of a child in the class's order, the parent's first. The properties of the parent are added to
+     * {@code inherited}; the caller marks them {@code x-record-inherited} once the family qualified, so that the
+     * child's record does not declare an inline enum of its own for them: the enum is a member of the parent's
+     * interface and the record inherits it. A rejected family's properties stay untouched.
+     */
+    private List<CodegenProperty> recordComponentsOfChild(CodegenModel child, List<CodegenProperty> inherited) {
+        Set<String> own = new HashSet<>();
+        child.vars.forEach(cp -> own.add(cp.baseName));
+        List<CodegenProperty> components = new ArrayList<>();
+        for (CodegenProperty cp : child.allVars) {
+            if (!own.contains(cp.baseName)) {
+                inherited.add(cp);
+            }
+            components.add(cp);
+        }
+        return components;
+    }
+
+    /**
+     * Classnames of the models that the default value of a model-typed property constructs, each with the first
+     * property that does it. A record has only its canonical constructor, so {@code new Sub()} and the fluent
+     * {@code new Sub().x("a")} that {@code toDefaultValue} writes do not compile for a record; such a model stays a class.
+     * Only the default of a property whose type, or whose innermost items type, is a model is read, never the text
+     * of a string default. A model without properties is left out: its record has a no-argument constructor, and so
+     * is a model that gets no file.
+     */
+    private Map<String, String> modelsConstructedByDefault(Map<String, CodegenModel> allModels) {
+        Set<String> modelNames = new HashSet<>();
+        Set<String> modelsWithProperties = new HashSet<>();
+        for (CodegenModel cm : allModels.values()) {
+            modelNames.add(cm.classname);
+            if (!cm.vars.isEmpty() && !hasNoModelFile(cm)) {
+                modelsWithProperties.add(cm.classname);
+            }
+        }
+        Map<String, String> constructed = new HashMap<>();
+        for (CodegenModel cm : new TreeMap<>(allModels).values()) {
+            for (CodegenProperty cp : cm.vars) {
+                CodegenProperty inner = cp.mostInnerItems != null ? cp.mostInnerItems : cp;
+                // complexType is null when the model is named like a Java type, as a model named Integer is
+                String type = inner.complexType != null ? inner.complexType : inner.isModel ? inner.dataType : null;
+                // the initial value that the templates print, which is not the default for a nullable property
+                String initialValue = recordInitialValue(cp);
+                if (type == null || !modelNames.contains(type) || initialValue == null) {
+                    continue;
+                }
+                Matcher matcher = RECORD_DEFAULT_CONSTRUCTOR_CALL.matcher(initialValue);
+                while (matcher.find()) {
+                    if (modelsWithProperties.contains(matcher.group(1))) {
+                        constructed.putIfAbsent(matcher.group(1), "property '" + cp.name + "' in model '" + cm.classname + "'");
+                    }
+                }
+            }
+        }
+        return constructed;
+    }
+
+    /**
+     * Whether {@code DefaultGenerator} writes no file for this model: its name is type-mapped to a type that has an
+     * import mapping, as {@code URI} and {@code UUID} are (the property then has the JDK class as its type).
+     */
+    private boolean hasNoModelFile(CodegenModel cm) {
+        String mappedType = typeMapping.get(cm.schemaName);
+        return mappedType != null && importMapping.containsKey(mappedType);
+    }
+
+    /**
+     * The interface of a oneOf with a discriminator declares {@code getX()} for it, and a record has only {@code x()}.
+     * The interfaces include those the member's interfaces extend, because an interface that is itself a member of
+     * another oneOf extends that one.
+     * Collects one accessor for each distinct getter name of the interfaces this member implements: the getter name
+     * is the interface's own, it returns the component whose JSON name is the discriminator's property, and carries
+     * {@code @JsonProperty} with that JSON name like the class's getter (Jackson would otherwise derive another
+     * name from the method for names such as {@code TYPE}). Returns the reason to keep the model a class when a
+     * discriminator has no such property or a nullable one under openApiNullable (the class does not compile
+     * either), or when one getter name would have to return two components, otherwise null. A component whose
+     * Java name starts with {@code get} never gets here: {@code reasonForClass} keeps the model a class.
+     */
+    private String oneOfDiscriminatorAccessors(CodegenModel cm, List<CodegenProperty> vars, List<CodegenModel> interfaces,
+                                               List<Map<String, String>> accessors) {
+        if (interfaces == null) {
+            return null;
+        }
+        Map<String, CodegenProperty> componentOfGetter = new HashMap<>();
+        Map<String, String> interfaceOfGetter = new HashMap<>();
+        for (CodegenModel oneOfInterface : interfaces) {
+            CodegenDiscriminator discriminator = oneOfInterface.discriminator;
+            if (discriminator == null) {
+                continue;
+            }
+            CodegenProperty component = null;
+            for (CodegenProperty cp : vars) {
+                if (cp.baseName.equals(discriminator.getPropertyBaseName())) {
+                    component = cp;
+                    break;
+                }
+            }
+            if (component == null) {
+                return "it has no property '" + discriminator.getPropertyBaseName()
+                        + "', the discriminator of the oneOf interface " + oneOfInterface.classname;
+            }
+            if (openApiNullable && component.isNullable) {
+                // the component is a JsonNullable<T> while the interface declares T getX(): the class's getter
+                // returns a JsonNullable too and does not implement the interface either
+                return "its discriminator property '" + component.baseName + "' for the oneOf interface "
+                        + oneOfInterface.classname + " is nullable";
+            }
+            CodegenProperty previous = componentOfGetter.putIfAbsent(discriminator.getPropertyGetter(), component);
+            if (previous != null) {
+                if (previous != component) {
+                    return "the oneOf interfaces " + interfaceOfGetter.get(discriminator.getPropertyGetter()) + " and "
+                            + oneOfInterface.classname + " both declare " + discriminator.getPropertyGetter()
+                            + "() for different properties";
+                }
+                continue;
+            }
+            interfaceOfGetter.put(discriminator.getPropertyGetter(), oneOfInterface.classname);
+            Map<String, String> accessor = new HashMap<>();
+            accessor.put("getter", discriminator.getPropertyGetter());
+            accessor.put("component", component.name);
+            accessor.put("baseName", component.baseName);
+            accessor.put("type", component.datatypeWithEnum);
+            accessors.add(accessor);
+        }
+        return null;
+    }
+
+    /**
+     * The oneOf interfaces a member has to satisfy: those listing it in {@code oneOf}, then the interfaces each of
+     * them is itself a member of, and so on (an interface that is a oneOf member extends the interface above it).
+     * The direct interfaces come first in their order, then the enclosing ones depth-first, each interface once.
+     */
+    private static List<CodegenModel> oneOfInterfacesWithEnclosing(String member,
+                                                                   Map<String, List<CodegenModel>> interfacesOfMember) {
+        List<CodegenModel> result = new ArrayList<>();
+        collectOneOfInterfaces(member, interfacesOfMember, result, new HashSet<>());
+        return result;
+    }
+
+    private static void collectOneOfInterfaces(String member, Map<String, List<CodegenModel>> interfacesOfMember,
+                                               List<CodegenModel> result, Set<String> visited) {
+        List<CodegenModel> added = new ArrayList<>();
+        for (CodegenModel oneOfInterface : interfacesOfMember.getOrDefault(member, Collections.emptyList())) {
+            if (visited.add(oneOfInterface.classname)) {
+                result.add(oneOfInterface);
+                added.add(oneOfInterface);
+            }
+        }
+        for (CodegenModel oneOfInterface : added) {
+            collectOneOfInterfaces(oneOfInterface.classname, interfacesOfMember, result, visited);
+        }
+    }
+
+    private String reasonForClass(CodegenModel cm, Map<String, String> constructedByDefault) {
+        if (cm.parent != null) {
+            return "it has a parent (" + cm.parent + ")";
+        }
+        if (cm.hasChildren || (cm.children != null && !cm.children.isEmpty())) {
+            return "it has child models";
+        }
+        if (cm.discriminator != null) {
+            return "it is a discriminator base";
+        }
+        return reasonForComponents(cm, cm.vars, constructedByDefault);
+    }
+
+    /**
+     * The reasons that do not depend on inheritance: what the model's own shape and its properties, given as
+     * {@code vars}, cannot be as a record. For a member of an allOf family these are all properties, the parent's
+     * included.
+     */
+    private String reasonForComponents(CodegenModel cm, List<CodegenProperty> vars,
+                                       Map<String, String> constructedByDefault) {
+        if (StringUtils.isNotEmpty(cm.additionalPropertiesType)) {
+            String reason = reasonForAdditionalProperties(cm);
+            if (reason != null) {
+                return reason;
+            }
+            for (CodegenProperty cp : cm.vars) {
+                if ("additionalProperties".equals(cp.name)) {
+                    return "property '" + cp.name + "' clashes with the additionalProperties component";
+                }
+            }
+        }
+        if ((cm.oneOf != null && !cm.oneOf.isEmpty()) || (cm.anyOf != null && !cm.anyOf.isEmpty())) {
+            return "it is a oneOf or anyOf composition";
+        }
+        if (recordComponentCount(cm, vars) > RECORD_MAX_COMPONENTS) {
+            return "it has more than " + RECORD_MAX_COMPONENTS + " properties";
+        }
+        String modelReason = reasonForRecordModel(cm);
+        if (modelReason != null) {
+            return modelReason;
+        }
+        for (CodegenProperty cp : vars) {
+            if (cp.isByteArray) {
+                return "property '" + cp.name + "' is a byte[]";
+            }
+            if (RECORD_FORBIDDEN_COMPONENT_NAMES.contains(cp.name)) {
+                return "property '" + cp.name + "' cannot be a record component name";
+            }
+            if (cp.name.startsWith("get")) {
+                // the record's accessor getName() looks like a bean getter, so the bean validator checks the
+                // constraints a second time under a phantom path (measured: every name from "get" on)
+                return "property '" + cp.name + "' has a Java name that starts with 'get'";
+            }
+            if (generateBuilders && RECORD_BUILDER_CLASHING_COMPONENT_NAMES.contains(cp.name)) {
+                return "property '" + cp.name + "' clashes with a method of the record's builder";
+            }
+            if (Boolean.TRUE.equals(cp.vendorExtensions.get("x-has-json-setter-nulls-fail"))) {
+                return "property '" + cp.name + "' uses the FAIL null policy";
+            }
+            String annotationClash = reasonForAnnotationClash(cm, cp);
+            if (annotationClash != null) {
+                return annotationClash;
+            }
+            String componentReason = reasonForRecordComponent(cm, cp);
+            if (componentReason != null) {
+                return componentReason;
+            }
+        }
+        if (constructedByDefault.containsKey(cm.classname)) {
+            return "the default of " + constructedByDefault.get(cm.classname) + " constructs it with new " + cm.classname + "()";
+        }
+        return null;
+    }
+
+    private static int recordComponentCount(CodegenModel cm, List<CodegenProperty> vars) {
+        return vars.size() + (StringUtils.isNotEmpty(cm.additionalPropertiesType) ? 1 : 0);
+    }
+
+    /**
+     * A class spreads the annotation texts of {@code x-field-extra-annotation}, {@code x-extra-annotation} and
+     * {@code x-setter-extra-annotation} over a field, a getter and a setter; {@code record.mustache} puts all of them,
+     * and the annotations the templates write, on one component, where an annotation type that is not repeatable
+     * cannot appear twice. Returns the reason when a simple name occurs twice, or null.
+     */
+    private String reasonForAnnotationClash(CodegenModel cm, CodegenProperty cp) {
+        Set<String> onTheComponent = annotationsWrittenOnComponent(cm, cp);
+        for (String extension : RECORD_EXTRA_ANNOTATION_EXTENSIONS) {
+            Set<String> names = new LinkedHashSet<>();
+            Matcher annotation = RECORD_ANNOTATION_NAME.matcher(String.valueOf(cp.vendorExtensions.get(extension)));
+            while (annotation.find()) {
+                String name = annotation.group(1);
+                name = name.substring(name.lastIndexOf('.') + 1);
+                if (!name.isEmpty()) {
+                    names.add(name);
+                }
+            }
+            for (String name : names) {
+                if (onTheComponent.contains(name)) {
+                    return "property '" + cp.name + "': " + extension + " repeats @" + name + " on one record component";
+                }
+            }
+            onTheComponent.addAll(names);
+        }
+        return null;
+    }
+
+    /**
+     * The simple names of the annotation types that {@code record.mustache} writes on the component of this property,
+     * apart from the three extensions: those of the options that are on, and of the property features that turn an
+     * annotation on where the template condition is a single flag. Only the annotations that are not {@code @Repeatable}
+     * matter: a second {@code @NotNull}, {@code @Size}, {@code @Pattern}, {@code @Email}, {@code @Min}, {@code @Max},
+     * {@code @DecimalMin} or {@code @DecimalMax} compiles, {@code @Valid} does not. A repeatable annotation, or two types of
+     * one simple name, may still send a model back to a class, which is safe. The set is new on every call; the caller may add to it.
+     */
+    protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
+        Set<String> written = new HashSet<>();
+        if (!cp.required || (useJspecify && cp.isNullable)) { // nullableAnnotation.mustache
+            written.add("Nullable");
+        }
+        if (jackson) {
+            written.add("JsonProperty");
+            if (StringUtils.isNotEmpty(String.valueOf(cp.vendorExtensions.getOrDefault("x-jackson-json-include-policy", "")))) {
+                written.add("JsonInclude");
+            }
+            if (Boolean.TRUE.equals(cp.vendorExtensions.get("x-has-json-setter-nulls-skip"))) {
+                written.add("JsonSetter");
+            }
+        }
+        if (cp.deprecated) {
+            written.add("Deprecated");
+        }
+        if (useBeanValidation) {
+            written.add("Valid"); // the constraints of beanValidation.mustache are @Repeatable, @Valid is not
+        }
+        return written;
+    }
+
+    /**
+     * The expression the class gives the field of this property in {@code pojo.mustache}, or null when the
+     * field has no initialiser (the record then keeps whatever it is given). Mirrors the field declaration there.
+     */
+    protected String recordInitialValue(CodegenProperty cp) {
+        if (openApiNullable && cp.isNullable) {
+            return "JsonNullable.<" + cp.datatypeWithEnum + ">undefined()";
+        }
+        if (!openApiNullable && !cp.isContainer && cp.isNullable) {
+            return null;
+        }
+        return StringUtils.isNotEmpty(cp.defaultValue) ? cp.defaultValue : null;
     }
 
     private List<CodegenModel> getParentModelList(CodegenModel codegenModel) {
@@ -1613,7 +2301,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     instantiationTypes().getOrDefault("map", "HashMap"));
         } else if (ModelUtils.isIntegerSchema(schema) || cp.isInteger || cp.isLong) {
             if (schema.getDefault() != null) {
-                if (SchemaTypeUtil.INTEGER64_FORMAT.equals(schema.getFormat()) || cp.isLong) {
+                if ("BigInteger".equals(cp.dataType)) {
+                    return "new BigInteger(\"" + schema.getDefault().toString() + "\")";
+                } else if (SchemaTypeUtil.INTEGER64_FORMAT.equals(schema.getFormat()) || cp.isLong) {
                     return schema.getDefault().toString() + "l";
                 } else {
                     return schema.getDefault().toString();
@@ -1931,7 +2621,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             type = p.dataType;
         }
 
-        if ("String".equals(type)) {
+        Integer componentCount = p.isModel && !p.isContainer ? recordComponentCounts.get(type) : null;
+        if (componentCount != null) {
+            example = modelConstructorExample(type, componentCount);
+        } else if ("String".equals(type)) {
             if (example == null) {
                 example = p.paramName + "_example";
             }
@@ -2007,6 +2700,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     innerExample = "\"" + p.items.defaultValue + "\"";
                 } else {
                     innerExample = p.items.defaultValue;
+                    Integer itemComponentCount = recordComponentCounts.get(p.items.dataType);
+                    if (itemComponentCount != null && innerExample.equals(modelConstructorExample(p.items.dataType, 0))) {
+                        innerExample = modelConstructorExample(p.items.dataType, itemComponentCount);
+                    }
                 }
                 example = "Arrays.asList(" + innerExample + ")";
                 if (p.uniqueItems) {
@@ -2025,6 +2722,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         p.example = example;
+    }
+
+    private static String modelConstructorExample(String type, int componentCount) {
+        return "new " + type + "(" + String.join(", ", Collections.nCopies(componentCount, "null")) + ")";
     }
 
     private String escapeStringLiteral(String input) {
@@ -2058,6 +2759,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public String getSchemaType(Schema p) {
+        String widenedIntegerType = getWidenedIntegerType(p);
+        if (widenedIntegerType != null) {
+            return typeMapping.get(widenedIntegerType);
+        }
+
         String openAPIType = super.getSchemaType(p);
 
         // don't apply renaming on types from the typeMapping
@@ -2069,6 +2775,105 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             LOGGER.error("No Type defined for Schema {}", p);
         }
         return toModelName(openAPIType);
+    }
+
+    /**
+     * Widen integer schemas Java's int cannot hold: legacy, non-standard `uint32` (long) and `uint64` (BigInteger)
+     * formats, or a format-less minimum/maximum range outside int.
+     *
+     * @return the typeMapping key (long or BigInteger), or null when the default handling applies
+     */
+    private String getWidenedIntegerType(Schema p) {
+        if (!ModelUtils.isIntegerSchema(p)) {
+            return null;
+        }
+        if ("uint32".equals(p.getFormat())) {
+            return "long";
+        }
+        if ("uint64".equals(p.getFormat())) {
+            return "BigInteger";
+        }
+        if (p.getFormat() != null || (p.getMinimum() == null && p.getMaximum() == null)) {
+            return null;
+        }
+        String inferred = bestFittingIntegerType(
+                p.getMinimum(), Boolean.TRUE.equals(p.getExclusiveMinimum()),
+                p.getMaximum(), Boolean.TRUE.equals(p.getExclusiveMaximum()));
+        return "integer".equals(inferred) ? null : inferred;
+    }
+
+    /**
+     * Determine the smallest Java integer type (integer, long or BigInteger typeMapping key) that can represent
+     * every value in the given [minimum, maximum] range. Missing bounds are treated as unbounded on that side.
+     */
+    private String bestFittingIntegerType(BigDecimal minimum, boolean exclusiveMinimum,
+                                          BigDecimal maximum, boolean exclusiveMaximum) {
+        if (exclusiveMinimum && minimum != null) {
+            minimum = minimum.add(BigDecimal.ONE);
+        }
+        if (exclusiveMaximum && maximum != null) {
+            maximum = maximum.subtract(BigDecimal.ONE);
+        }
+
+        if (Optional.ofNullable(minimum).map(this::fitsInInt).orElse(true)
+                && Optional.ofNullable(maximum).map(this::fitsInInt).orElse(true)) {
+            return "integer";
+        } else if (Optional.ofNullable(minimum).map(this::fitsInLong).orElse(true)
+                && Optional.ofNullable(maximum).map(this::fitsInLong).orElse(true)) {
+            return "long";
+        }
+        return "BigInteger";
+    }
+
+    private Boolean fitsInInt(BigDecimal value) {
+        return value.compareTo(INTEGER_MIN_VALUE) >= 0 && value.compareTo(INTEGER_MAX_VALUE) <= 0;
+    }
+
+    private Boolean fitsInLong(BigDecimal value) {
+        return value.compareTo(LONG_MIN_VALUE) >= 0 && value.compareTo(LONG_MAX_VALUE) <= 0;
+    }
+
+    @Override
+    protected void updatePropertyForInteger(CodegenProperty property, Schema p) {
+        // keep the flags in sync with the widened type (see getWidenedIntegerType)
+        String widenedIntegerType = getWidenedIntegerType(p);
+        if (widenedIntegerType == null) {
+            super.updatePropertyForInteger(property, p);
+            return;
+        }
+        property.isNumeric = Boolean.TRUE;
+        property.isLong = "long".equals(widenedIntegerType);
+        if ("BigInteger".equals(widenedIntegerType)) {
+            property.vendorExtensions.put(X_IS_BIG_INTEGER, true);
+        }
+    }
+
+    @Override
+    protected void updateModelForInteger(CodegenModel model, Schema schema) {
+        // keep the flags in sync with the widened type (see getWidenedIntegerType)
+        String widenedIntegerType = getWidenedIntegerType(schema);
+        if (widenedIntegerType == null) {
+            super.updateModelForInteger(model, schema);
+            return;
+        }
+        model.isNumeric = Boolean.TRUE;
+        model.isLong = "long".equals(widenedIntegerType);
+        if ("BigInteger".equals(widenedIntegerType)) {
+            model.vendorExtensions.put(X_IS_BIG_INTEGER, true);
+        }
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        // keep isLong/isInteger in sync with the widened dataType from uint32/uint64 formats and
+        // range-inferred Long/BigInteger types (see getSchemaType/updatePropertyForInteger above)
+        if (typeMapping.get("long").equals(parameter.dataType)) {
+            parameter.isInteger = false;
+            parameter.isLong = true;
+        } else if (typeMapping.get("BigInteger").equals(parameter.dataType)) {
+            parameter.isInteger = false;
+            parameter.isLong = false;
+        }
     }
 
     @Override
@@ -2121,6 +2926,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
         if ("BigDecimal".equals(codegenModel.dataType)) {
             codegenModel.imports.add("BigDecimal");
+        }
+        if ("BigInteger".equals(codegenModel.dataType)) {
+            codegenModel.imports.add("BigInteger");
         }
 
         // additional import for different cases
@@ -2222,6 +3030,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // the response data types should not contain bean validation annotations.
         property.dataType = removeAnnotations(property.dataType);
         response.dataType = removeAnnotations(response.dataType);
+
+        if (typeMapping.get("long").equals(response.dataType)) {
+            response.isInteger = false;
+            response.isLong = true;
+        } else if (typeMapping.get("BigInteger").equals(response.dataType)) {
+            response.isInteger = false;
+            response.isLong = false;
+        }
     }
 
     /**
@@ -2543,6 +3359,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public void preprocessOpenAPI(OpenAPI openAPI) {
+        recordComponentCounts.clear();
         super.preprocessOpenAPI(openAPI);
         if (openAPI == null) {
             return;
@@ -2648,7 +3465,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         // number
-        if ("Integer".equals(datatype) || "Long".equals(datatype) ||
+        if ("Integer".equals(datatype) || "Long".equals(datatype) || "BigInteger".equals(datatype) ||
                 "Float".equals(datatype) || "Double".equals(datatype) || "BigDecimal".equals(datatype)) {
             String varName = "NUMBER_" + value;
             varName = varName.replaceAll("-", "MINUS_");
@@ -2697,6 +3514,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if ("BigDecimal".equals(datatype)) {
             // use BigDecimal String constructor
             return "new BigDecimal(\"" + value + "\")";
+        } else if ("BigInteger".equals(datatype)) {
+            // use BigInteger String constructor, the value may exceed the range of long
+            return "new BigInteger(\"" + value + "\")";
         } else if ("URI".equals(datatype)) {
             return "URI.create(\"" + escapeText(value) + "\")";
         } else if ("UUID".equals(datatype)) {

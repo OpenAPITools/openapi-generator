@@ -76,6 +76,9 @@ class Order {
      * @return {boolean} to indicate whether the JSON data is valid with respect to <code>Order</code>.
      */
     static validateJSON(data) {
+        if (data['status'] !== undefined && !["placed", "approved", "delivered"].includes(data['status'] instanceof String ? data['status'].valueOf() : data['status'])) {
+            throw new Error("Invalid enum value for field `status`: " + data['status']);
+        }
         // ensure the json data is a string
         if (data['status'] && !(typeof data['status'] === 'string' || data['status'] instanceof String)) {
             throw new Error("Expected the field `status` to be a primitive type in the JSON string but got " + data['status']);

@@ -7,6 +7,9 @@ on:
       - samples/client/petstore/scala-pekko/**
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
+      - samples/client/others/scala-sttp4-jsoniter-style-examples/**
+      - samples/client/others/scala-sttp4-jsoniter-features/**
+      - samples/client/others/scala-sttp4-jsoniter-features-options/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -18,6 +21,9 @@ on:
       - samples/client/petstore/scala-pekko/**
       - samples/client/petstore/scala-http4s/**
       - samples/client/petstore/scala-sttp4-jsoniter/**
+      - samples/client/others/scala-sttp4-jsoniter-style-examples/**
+      - samples/client/others/scala-sttp4-jsoniter-features/**
+      - samples/client/others/scala-sttp4-jsoniter-features-options/**
       - samples/client/petstore/scala-akka/**
       - samples/client/petstore/scala-sttp/**
       - samples/client/petstore/scala-sttp-circe/**
@@ -36,6 +42,9 @@ jobs:
           - samples/client/petstore/scala-pekko
           - samples/client/petstore/scala-http4s
           - samples/client/petstore/scala-sttp4-jsoniter
+          - samples/client/others/scala-sttp4-jsoniter-style-examples
+          - samples/client/others/scala-sttp4-jsoniter-features
+          - samples/client/others/scala-sttp4-jsoniter-features-options
           - samples/client/petstore/scala-akka
           - samples/client/petstore/scala-sttp
           - samples/client/petstore/scala-sttp-circe
@@ -60,14 +69,19 @@ jobs:
           java-version: 11
       - name: Setup sbt launcher
         uses: sbt/setup-sbt@v1.5.16
-      - name: Cache maven dependencies
+      - name: Cache sbt and its dependencies
         uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
         with:
+          # sbt 1.x downloads to the coursier cache, and keeps itself in ~/.sbt
           path: |
-            ~/.ivy2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/build.sbt') }}
+            ~/.sbt
+            ~/.ivy2/cache
+            ~/.cache/coursier/v1
+          # one cache per sample: a cache is never updated, so a shared one would only
+          # have the dependencies of the first job to finish
+          key: ${{ runner.os }}-scala-client-${{ matrix.sample }}-${{ hashFiles(format('{0}/**/*.sbt', matrix.sample), format('{0}/project/build.properties', matrix.sample)) }}
+          restore-keys: |
+            ${{ runner.os }}-scala-client-${{ matrix.sample }}-
       - name: Build and test
         working-directory: ${{ matrix.sample }}
         run: sbt -v test

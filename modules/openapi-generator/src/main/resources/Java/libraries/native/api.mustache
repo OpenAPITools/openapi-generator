@@ -194,8 +194,13 @@ public class {{classname}} {
     }
     File file = null;
     if (filename != null) {
-      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native");
-      java.nio.file.Path filePath = java.nio.file.Files.createFile(tempDir.resolve(filename));
+      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native").normalize();
+      java.nio.file.Path filePath = tempDir.resolve(filename).normalize();
+      if (!tempDir.equals(filePath.getParent())) {
+        java.nio.file.Files.delete(tempDir);
+        throw new IOException("Invalid filename in Content-Disposition: " + filename);
+      }
+      java.nio.file.Files.createFile(filePath);
       file = filePath.toFile();
       tempDir.toFile().deleteOnExit();   // best effort cleanup
       file.deleteOnExit(); // best effort cleanup
@@ -712,7 +717,19 @@ public class {{classname}} {
 
     {{#headerParams}}
     if ({{paramName}} != null) {
+      {{#headerIsJsonMimeType}}
+      try {
+        localVarRequestBuilder.header("{{baseName}}", memberVarObjectMapper.writer()
+            .without({{jacksonPackage}}.databind.SerializationFeature.INDENT_OUTPUT)
+            .with({{jacksonPackage}}.core.json.JsonWriteFeature.ESCAPE_NON_ASCII).writeValueAsString({{paramName}})
+            .replace("\u007f", "\\u007f")); // Jackson's non-ASCII escaping leaves DEL, which HTTP headers reject.
+      } catch ({{^useJackson3}}IOException{{/useJackson3}}{{#useJackson3}}JacksonException{{/useJackson3}} e) {
+        throw new ApiException(e);
+      }
+      {{/headerIsJsonMimeType}}
+      {{^headerIsJsonMimeType}}
       localVarRequestBuilder.header("{{baseName}}", {{paramName}}.toString());
+      {{/headerIsJsonMimeType}}
     }
     {{/headerParams}}
     {{#bodyParam}}
@@ -724,6 +741,35 @@ public class {{classname}} {
     {{/useGzipFeature}}
 
     {{#bodyParam}}
+    {{#isFile}}
+    {{^required}}
+    if ({{paramName}} == null) {
+      localVarRequestBuilder.method("{{httpMethod}}", HttpRequest.BodyPublishers.noBody());
+    } else {
+    {{/required}}
+    {{#useGzipFeature}}
+    Supplier<InputStream> localVarRequestBodySupplier = () -> {
+      try {
+        return java.nio.file.Files.newInputStream({{paramName}}.toPath());
+      } catch (IOException e) {
+        throw new java.io.UncheckedIOException(e);
+      }
+    };
+    localVarRequestBuilder.header("Content-Encoding", "gzip");
+    localVarRequestBuilder.method("{{httpMethod}}", ApiClient.gzipRequestBody(localVarRequestBodySupplier));
+    {{/useGzipFeature}}
+    {{^useGzipFeature}}
+    try {
+      localVarRequestBuilder.method("{{httpMethod}}", HttpRequest.BodyPublishers.ofFile({{paramName}}.toPath()));
+    } catch (IOException e) {
+      throw new ApiException(e);
+    }
+    {{/useGzipFeature}}
+    {{^required}}
+    }
+    {{/required}}
+    {{/isFile}}
+    {{^isFile}}
     {{#isString}}
     {{#useGzipFeature}}
     Supplier<InputStream> localVarRequestBodySupplier = () -> new ByteArrayInputStream({{paramName}}.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -749,6 +795,7 @@ public class {{classname}} {
       throw new ApiException(e);
     }
     {{/isString}}
+    {{/isFile}}
     {{/bodyParam}}
     {{^bodyParam}}
     {{#hasFormParams}}

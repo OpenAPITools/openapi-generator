@@ -1,0 +1,27 @@
+openapi: 3.1.0
+info:
+  title: Native documentation imports
+  version: 1.0.0
+paths:
+  /currency:
+    get:
+      operationId: getCurrency
+      responses:
+        '200':
+          description: Currency
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Currency'
+    delete:
+      operationId: deleteCurrency
+      responses:
+        '204':
+          description: Deleted
+components:
+  schemas:
+    Currency:
+      type: object
+      properties:
+        code:
+          type: string

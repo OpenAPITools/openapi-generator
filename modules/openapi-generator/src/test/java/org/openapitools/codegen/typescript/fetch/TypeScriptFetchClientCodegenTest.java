@@ -196,6 +196,40 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testBasicAuthUsesUtf8Base64Encoding() throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("node", "-e", "if (typeof btoa === 'undefined' || typeof TextEncoder === 'undefined') process.exit(1)").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+        }
+        File output = Files.createTempDirectory("typescript-fetch-basic-auth-runtime").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileContains(output.toPath().resolve("apis/FakeApi.ts"),
+                    "headerParameters[\"Authorization\"] = \"Basic \" + runtime.encodeBasicAuth(this.configuration.username || \"\", this.configuration.password || \"\");");
+            Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
+                    "--lib", "ES2018,DOM", "--strict", "--noUncheckedIndexedAccess", "--outDir", "compiled", "runtime.ts")
+                    .directory(output).redirectErrorStream(true).start();
+            String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(compile.waitFor(), 0, compileOutput);
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_0/typescript-fetch/basic-auth-runtime.cjs")
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .redirectErrorStream(true).start();
+            String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(test.waitFor(), 0, testOutput);
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
     public void testJsonContentHeadersWithoutRuntimeChecks() throws IOException {
         File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();
         output.deleteOnExit();
@@ -1066,8 +1100,7 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileExists(api);
         TestUtils.assertFileContains(api, "files: Array<Blob>;");
         TestUtils.assertFileContains(api, "metadata?: string;");
-        TestUtils.assertFileContains(api, "// use FormData to transmit files using content-type \"multipart/form-data\"");
-        TestUtils.assertFileContains(api, "useForm = canConsumeForm;");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
         TestUtils.assertFileContains(api, "formParams = new FormData();");
         TestUtils.assertFileContains(api, "requestParameters['files'].forEach((element) => {");
         TestUtils.assertFileContains(api, "formParams.append('files', element as any);");
@@ -1079,6 +1112,20 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(apiDocs, "metadata: 'metadata_example',");
         TestUtils.assertFileNotContains(apiDocs, "files: /path/to/file.txt");
         TestUtils.assertFileNotContains(apiDocs, "metadata: metadata_example");
+    }
+
+    @Test(description = "Verify multipart bodies without file fields use FormData")
+    public void testMultipartWithoutFileUsesFormData() throws IOException {
+        File output = generate(
+            Collections.emptyMap(),
+            "src/test/resources/3_0/typescript-fetch/multipart-without-file.yaml"
+        );
+
+        Path api = Paths.get(output + "/apis/DefaultApi.ts");
+        TestUtils.assertFileExists(api);
+        TestUtils.assertFileContains(api, "{ contentType: 'multipart/form-data' },");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
+        TestUtils.assertFileNotContains(api, "useForm = false;");
     }
 
     @Test(description = "Verify instanceOf excludes values from not: enum")
@@ -1704,6 +1751,44 @@ public class TypeScriptFetchClientCodegenTest {
         // null items must not reach instanceOfDog
         TestUtils.assertFileContains(model, "json.every(item => item !== null && typeof item === 'object')");
         TestUtils.assertFileContains(model, "value.every(item => item !== null && typeof item === 'object')");
+    }
+
+    @Test(description = "Generated runtime.ts declares fetch types without DOM-only names")
+    public void testRuntimeDeclaresFetchTypesWithoutDomNames() throws IOException {
+        Path spec = Files.createTempFile("typescript-fetch-node-fetch", ".json");
+        spec.toFile().deleteOnExit();
+        // Same minimal document as OpenAPITools/openapi-generator#25244.
+        Files.writeString(spec, String.join("\n",
+                "{",
+                "  \"openapi\": \"3.0.3\",",
+                "  \"info\": { \"title\": \"Reproduction\", \"version\": \"1.0.0\" },",
+                "  \"paths\": {",
+                "    \"/ping\": {",
+                "      \"get\": {",
+                "        \"operationId\": \"ping\",",
+                "        \"responses\": {",
+                "          \"204\": { \"description\": \"No content\" }",
+                "        }",
+                "      }",
+                "    }",
+                "  }",
+                "}",
+                ""));
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("supportsES6", true);
+        File output = generate(properties, spec.toAbsolutePath().toString());
+
+        Path runtime = Paths.get(output.getPath(), "runtime.ts");
+        // These names exist only in the DOM lib. Node's fetch types do not declare them.
+        TestUtils.assertFileNotContains(runtime,
+                "WindowOrWorkerGlobalScope",
+                "RequestCredentials");
+        TestUtils.assertFileContains(runtime,
+                "export type FetchCredentials = NonNullable<RequestInit['credentials']>;",
+                "export type FetchAPI = { fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> }['fetch'];",
+                "credentials?: FetchCredentials;",
+                "get credentials(): FetchCredentials | undefined {");
     }
 
     @Test(description = "Verify FetchError compiles with noImplicitOverride when lib includes es2022 Error.cause")

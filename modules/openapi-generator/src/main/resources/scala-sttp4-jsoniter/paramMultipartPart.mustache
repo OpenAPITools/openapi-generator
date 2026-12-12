@@ -1,0 +1,1 @@
+{{#required}}Some(multipart("{{baseName}}", ParamEncoding.json({{{paramName}}})).contentType(sttp.model.MediaType.ApplicationJson)){{/required}}{{^required}}{{{paramName}}}.map(value => multipart("{{baseName}}", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson)){{/required}}

@@ -33,7 +33,8 @@ class AdditionalPropertiesRecordsTest {
         assertThat(Typed.class.isRecord()).isTrue();
         assertThat(Lists.class.isRecord()).isTrue();
         assertThat(Holder.class.isRecord()).isTrue();
-        assertThat(Child.class.isRecord()).as("has a parent").isFalse();
+        assertThat(Base.class.isInterface()).as("parent of an allOf family").isTrue();
+        assertThat(Child.class.isRecord()).as("child of an allOf family, which has no additionalProperties of its own").isTrue();
     }
 
     @Test
@@ -89,12 +90,12 @@ class AdditionalPropertiesRecordsTest {
     }
 
     @Test
-    void theBuilderCopyOfAClassKeepsItsMap() {
-        Child child = new Child("child").putAdditionalProperty("extra", "a");
+    void theBuilderCopyOfAnAllOfMemberKeepsItsMap() {
+        Child child = Child.builder().kind("child").additionalProperties(Map.of("extra", "a")).build();
 
         Child copy = child.toBuilder().build();
 
-        assertThat(copy.getAdditionalProperties()).containsOnly(Map.entry("extra", "a"));
+        assertThat(copy.additionalProperties()).containsOnly(Map.entry("extra", "a"));
         assertThat(copy).isEqualTo(child);
     }
 

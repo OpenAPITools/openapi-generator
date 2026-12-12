@@ -30,7 +30,13 @@ All URIs are relative to *http://localhost*
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -90,7 +96,13 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -152,7 +164,13 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -212,7 +230,13 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -274,7 +298,13 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -334,7 +364,13 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -396,7 +432,13 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -456,7 +498,13 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -518,7 +566,13 @@ No authorization required
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {
@@ -582,7 +636,13 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class Example {

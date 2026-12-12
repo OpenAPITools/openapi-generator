@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: OpenAPI 3.0 nullable
+  description: >-
+    The one feature only OpenAPI 3.0 has, `nullable: true`, in each place it can appear. Every
+    other feature is tested on OpenAPI 3.1 specs, which 3.0 specs generate the same code as.
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Inner:
+      type: object
+      nullable: true
+      properties: { a: { type: string } }
+    Plain:
+      type: object
+      properties: { a: { type: string } }
+    NullableColor:
+      type: string
+      nullable: true
+      enum: [red, green, null]
+    NullableLevel:
+      type: integer
+      nullable: true
+      enum: [1, 2, null]
+    Thing:
+      type: object
+      required: [reqNullable, reqNullableArr, reqNullableRef, reqNullableEnum, allOfRef, enumRef, nullableMap]
+      properties:
+        reqNullable: { type: string, nullable: true }
+        optNullable: { type: string, nullable: true }
+        reqNullableArr: { type: array, nullable: true, items: { type: integer } }
+        reqNullableRef: { $ref: '#/components/schemas/Inner' }
+        reqNullableEnum: { type: string, nullable: true, enum: [a, b, null] }
+        # allOf [ref] with nullable: true is how OpenAPI 3.0 makes a reference nullable
+        allOfRef:
+          allOf: [ { $ref: '#/components/schemas/Plain' } ]
+          nullable: true
+        enumRef: { $ref: '#/components/schemas/NullableColor' }
+        nullableMap:
+          type: object
+          nullable: true
+          additionalProperties: { type: integer }

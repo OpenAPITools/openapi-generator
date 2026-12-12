@@ -93,6 +93,7 @@ where RawValue: Decodable, AllCases: BidirectionalCollection {}
     case requestMissing
     case requestMissingPath
     case requestMissingURL
+    case invalidFilePath
 }
 
 {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} enum RequestBuilderError: Error, Sendable {

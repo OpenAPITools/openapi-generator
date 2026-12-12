@@ -345,25 +345,79 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        var filename: String?
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-        for contentItem in items {
+        var parameters: [String: String] = [:]
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            filename = contentItem
-            return filename?
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
+            }
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return filename
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
+        }
+
+        return nil
 
     }
 
@@ -392,6 +446,13 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
     override fileprivate var supportsResponseType: Bool {
         return true
@@ -401,7 +462,7 @@ open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessio
 
         switch T.self {
         case is String.Type:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let body = data.flatMap { decodedJSONString(from: $0, response: httpResponse, codableHelper: apiConfiguration.codableHelper) ?? String(data: $0, encoding: .utf8) } ?? ""
             apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(body as! T))
             completion(.success(Response<T>(response: httpResponse, body: body as! T, bodyData: data)))
 
@@ -427,6 +488,9 @@ open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessio
                     requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                 }
 
+                guard !requestPath.split(separator: "/").contains("..") else {
+                    throw DownloadException.invalidFilePath
+                }
                 let filePath = cachesDirectory.appendingPathComponent(requestPath)
                 let directoryPath = filePath.deletingLastPathComponent().path
 
@@ -531,7 +595,14 @@ private class URLEncoding: ParameterEncoding {
         }
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
-            urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            var parameterComponents = URLComponents()
+            parameterComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            if let parameterQuery = parameterComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") {
+                urlComponents.percentEncodedQuery = [urlComponents.percentEncodedQuery, parameterQuery]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "&")
+            }
             urlRequest.url = urlComponents.url
         }
 
@@ -640,7 +711,7 @@ private class FormDataEncoding: ParameterEncoding {
 
         let mimetype = contentTypeForFormPart(fileURL) ?? mimeType(for: fileURL)
 
-        let fileName = fileURL.lastPathComponent
+        let fileName = escapedMultipartHeaderValue(fileURL.lastPathComponent)
 
         // If we already added something then we need an additional newline.
         if body.count > 0 {
@@ -651,7 +722,7 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(fileName)\"\r\n")
         body.append("Content-Type: \(mimetype)\r\n")
 
         // Separate headers and body.
@@ -681,9 +752,9 @@ private class FormDataEncoding: ParameterEncoding {
 
         // Value headers.
         if let fileName {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(escapedMultipartHeaderValue(fileName))\"\r\n")
         } else {
-            body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"\r\n")
         }
         if let mimeType {
             body.append("Content-Type: \(mimeType)\r\n")
@@ -721,6 +792,14 @@ private class FormDataEncoding: ParameterEncoding {
         return "application/octet-stream"
     }
 
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
 }
 
 private class FormURLEncoding: ParameterEncoding {

@@ -75,7 +75,13 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class DefaultApiExample {

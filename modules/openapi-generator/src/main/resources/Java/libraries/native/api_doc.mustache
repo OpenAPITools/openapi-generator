@@ -34,11 +34,15 @@ import {{{invokerPackage}}}.ApiClient;
 import {{{invokerPackage}}}.ApiException;
 import {{{invokerPackage}}}.Configuration;{{#hasAuthMethods}}
 import {{{invokerPackage}}}.auth.*;{{/hasAuthMethods}}
-import {{{invokerPackage}}}.models.*;
+{{#nativeDocImports}}
+import {{{import}}};
+{{/nativeDocImports}}
+import java.util.*;
 import {{{package}}}.{{{classname}}};{{#vendorExtensions.x-group-parameters}}
 import {{{package}}}.{{{classname}}}.*;{{/vendorExtensions.x-group-parameters}}
 {{#asyncNative}}
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 {{/asyncNative}}
 
 public class Example {
@@ -84,6 +88,26 @@ public class Example {
             {{#returnType}}
             System.out.println(result{{#asyncNative}}.get(){{/asyncNative}});
             {{/returnType}}
+            {{#asyncNative}}
+            {{^returnType}}
+            result.get();
+            {{/returnType}}
+            {{/asyncNative}}
+        {{#asyncNative}}
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
+            e.printStackTrace();
+        {{/asyncNative}}
         } catch (ApiException e) {
             System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
             System.err.println("Status code: " + e.getCode());
@@ -155,11 +179,15 @@ import {{{invokerPackage}}}.ApiException;
 import {{{invokerPackage}}}.ApiResponse;
 import {{{invokerPackage}}}.Configuration;{{#hasAuthMethods}}
 import {{{invokerPackage}}}.auth.*;{{/hasAuthMethods}}
-import {{{invokerPackage}}}.models.*;
+{{#nativeDocImports}}
+import {{{import}}};
+{{/nativeDocImports}}
+import java.util.*;
 import {{{package}}}.{{{classname}}};{{#vendorExtensions.x-group-parameters}}
 import {{{package}}}.{{{classname}}}.*;{{/vendorExtensions.x-group-parameters}}
 {{#asyncNative}}
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 {{/asyncNative}}
 
 public class Example {
@@ -208,12 +236,18 @@ public class Example {
             System.out.println("Response body: " + response{{#asyncNative}}.get(){{/asyncNative}}.getData());
             {{/returnType}}
         {{#asyncNative}}
-        } catch (InterruptedException | ExecutionException e) {
-            ApiException apiException = (ApiException)e.getCause();
-            System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
-            System.err.println("Status code: " + apiException.getCode());
-            System.err.println("Response headers: " + apiException.getResponseHeaders());
-            System.err.println("Reason: " + apiException.getResponseBody());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
             e.printStackTrace();
         {{/asyncNative}}
         } catch (ApiException e) {
