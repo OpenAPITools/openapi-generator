@@ -4277,6 +4277,80 @@ public class JavaClientCodegenTest {
         );
     }
 
+    @Test(description = "Regression test for issue #23885: restclient File responses must download the body into a file instead of asking the message converters for a java.io.File")
+    public void testRestClientBinaryResponseDownloadsToFile_issue23885() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(Map.of(
+                        CodegenConstants.API_PACKAGE, "xyz.abcdef.api"
+                ))
+                .setInputSpec("src/test/resources/3_0/java/restclient-octet-stream-download.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                // the single-File operation reads the response as a Resource (a default converter)
+                // and copies it into a file, it no longer asks the converters for a java.io.File
+                "ResponseEntity<org.springframework.core.io.Resource> localVarFileResponse = downloadFileRequestCreation().toEntity(org.springframework.core.io.Resource.class);",
+                "return apiClient.downloadFileFromResponse(localVarFileResponse.getHeaders(), localVarFileResponse.getBody());"
+        );
+        assertFileNotContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                // no File-returning operation may ask the message converters for a java.io.File
+                "downloadFileRequestCreation().body(localVarReturnType);",
+                "downloadFileRequestCreation().toEntity(localVarReturnType);"
+        );
+        // the array response keeps the plain ParameterizedTypeReference path: there is no
+        // single java.io.File to write, so the download helper must not kick in
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                "ParameterizedTypeReference<List<File>>"
+        );
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/ApiClient.java"),
+                "public File downloadFileFromResponse(HttpHeaders headers, org.springframework.core.io.Resource body)"
+        );
+        // the generated operation signatures only declare RestClientResponseException, so the
+        // download helper must not leak a checked IOException
+        assertFileNotContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                "throws IOException",
+                "throws RestClientResponseException, IOException"
+        );
+    }
+
+    @Test(description = "Regression test for issue #23885: useAbstractionForFiles keeps the Resource abstraction untouched (no download helper)")
+    public void testRestClientBinaryResponseWithAbstractionForFilesUntouched_issue23885() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setAdditionalProperties(Map.of(
+                        CodegenConstants.API_PACKAGE, "xyz.abcdef.api",
+                        JavaClientCodegen.USE_ABSTRACTION_FOR_FILES, true
+                ))
+                .setInputSpec("src/test/resources/3_0/java/restclient-octet-stream-download.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        assertFileContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                "public org.springframework.core.io.Resource downloadFile() throws RestClientResponseException {",
+                "ParameterizedTypeReference<org.springframework.core.io.Resource> localVarReturnType = new ParameterizedTypeReference<>() {};"
+        );
+        assertFileNotContains(
+                output.resolve("src/main/java/xyz/abcdef/api/DefaultApi.java"),
+                "downloadFileFromResponse"
+        );
+    }
+
     @Test
     public void testRestClientWithFreeFormInQueryParameters() {
         final Path output = newTempFolder();

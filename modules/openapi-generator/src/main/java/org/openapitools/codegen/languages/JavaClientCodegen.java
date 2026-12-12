@@ -1106,6 +1106,21 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         }
 
+        if (isLibrary(RESTCLIENT) && objs.getOperations() != null) {
+            // without useAbstractionForFiles a File return type cannot be served by any default
+            // RestClient message converter, mark the operation so the templates download the
+            // response body into a file instead (issue #23885)
+            OperationMap operations = objs.getOperations();
+            if (operations != null) {
+                for (CodegenOperation operation : operations.getOperation()) {
+                    if (Boolean.TRUE.equals(operation.isResponseFile) && !useAbstractionForFiles
+                            && "File".equals(operation.returnType)) {
+                        operation.vendorExtensions.put("x-restclient-file-return", true);
+                    }
+                }
+            }
+        }
+
         if (useRecords && objs.getOperations() != null) {
             Map<String, CodegenModel> models = ModelMap.toCodegenModelMap(allModels);
             for (CodegenOperation op : objs.getOperations().getOperation()) {
