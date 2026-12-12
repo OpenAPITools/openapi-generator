@@ -860,6 +860,18 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
+
+        // A form parameter takes its type from a property of the request body schema, which already
+        // includes the `models::` prefix that the templates add to model types.
+        if (parameter.isFormParam && parameter.dataType != null && parameter.dataType.startsWith("models::")) {
+            parameter.dataType = parameter.dataType.substring("models::".length());
+        }
+
+        // Functions of the reqwest library take `configuration` as their first argument.
+        if (REQWEST_LIBRARY.equals(getLibrary()) && !useSingleRequestParameter && "configuration".equals(parameter.paramName)) {
+            parameter.paramName = "param_configuration";
+        }
+
         // in order to avoid name conflicts, we map parameters inside the functions
         String inFunctionIdentifier = "";
         String locationSuffix = "";

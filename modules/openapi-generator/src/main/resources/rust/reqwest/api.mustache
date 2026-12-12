@@ -159,10 +159,20 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#queryParams}}
     {{#required}}
     {{#isArray}}
+    {{^isNullable}}
     req_builder = match "{{collectionFormat}}" {
         "multi" => req_builder.query(&{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
         _ => req_builder.query(&[("{{{baseName}}}", &{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
     };
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = match "{{collectionFormat}}" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("{{{baseName}}}", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    {{/isNullable}}
     {{/isArray}}
     {{^isArray}}
     {{^isNullable}}
@@ -466,6 +476,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     }
     {{/required}}
     {{#required}}
+    {{^isNullable}}
     {{#isArray}}
     for value in &{{{vendorExtensions.x-rust-param-identifier}}} {
         let file = TokioFile::open(value).await?;
@@ -482,6 +493,27 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
     multipart_form = multipart_form.part("{{{baseName}}}", file_part);
     {{/isArray}}
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        {{#isArray}}
+        for value in param_value {
+            let file = TokioFile::open(value).await?;
+            let stream = FramedRead::new(file, BytesCodec::new());
+            let file_name = value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+            multipart_form = multipart_form.part("{{{baseName}}}", file_part);
+        }
+        {{/isArray}}
+        {{^isArray}}
+        let file = TokioFile::open(param_value).await?;
+        let stream = FramedRead::new(file, BytesCodec::new());
+        let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+        multipart_form = multipart_form.part("{{{baseName}}}", file_part);
+        {{/isArray}}
+    }
+    {{/isNullable}}
     {{/required}}
     {{/supportAsync}}
     {{/isFile}}
