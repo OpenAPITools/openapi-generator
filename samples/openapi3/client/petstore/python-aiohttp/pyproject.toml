@@ -17,7 +17,6 @@ aiohttp-retry = { version = ">= 2.8.3", optional = true }
 pem = ">= 19.3.0"
 pycryptodome = ">= 3.9.0"
 pydantic = ">= 2.11"
-typing-extensions = ">= 4.7.1"
 
 [tool.poetry.extras]
 retry = ["aiohttp-retry"]
