@@ -18,7 +18,6 @@ package org.openapitools.generator.gradle.plugin.extensions
 
 import org.gradle.api.Project
 import org.gradle.api.provider.ListProperty
-import org.gradle.kotlin.dsl.listProperty
 import org.openapitools.codegen.meta.Stability
 
 /**
@@ -30,7 +29,7 @@ open class OpenApiGeneratorGeneratorsExtension(project: Project) {
     /**
      * A list of stability indexes to include (value: all,beta,stable,experimental,deprecated). Excludes deprecated by default.
      */
-    val include: ListProperty<String> = project.objects.listProperty()
+    val include: ListProperty<String> = project.objects.listProperty(String::class.java)
 
     init {
         applyDefaults()

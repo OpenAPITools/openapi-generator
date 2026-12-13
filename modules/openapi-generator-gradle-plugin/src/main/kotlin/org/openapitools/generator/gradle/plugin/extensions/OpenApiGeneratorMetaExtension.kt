@@ -19,7 +19,6 @@ package org.openapitools.generator.gradle.plugin.extensions
 import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
-import org.gradle.kotlin.dsl.property
 
 /**
  * Gradle project level extension object definition for the meta-generator task
@@ -31,12 +30,12 @@ open class OpenApiGeneratorMetaExtension(private val project: Project) {
      * The human-readable generator name of the newly created template generator.
      * Defaults to `"default"`.
      */
-    val generatorName: Property<String> = project.objects.property()
+    val generatorName: Property<String> = project.objects.property(String::class.java)
 
     /**
      * The packageName generatorName to put the main class into (defaults to org.openapitools.codegen)
      */
-    val packageName: Property<String> = project.objects.property()
+    val packageName: Property<String> = project.objects.property(String::class.java)
 
     /**
      * Where to write the generated files (current dir by default).

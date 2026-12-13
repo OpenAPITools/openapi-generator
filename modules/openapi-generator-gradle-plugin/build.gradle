@@ -6,9 +6,9 @@ plugins {
     id("com.gradle.plugin-publish") version "2.0.0"
     id("io.github.gradle-nexus.publish-plugin") version "2.0.0"
     id("java-gradle-plugin")
-    id("kotlin-dsl")
     id("maven-publish")
     id("org.jetbrains.dokka-javadoc") version "2.2.0"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("signing")
 }
 
@@ -39,7 +39,6 @@ repositories {
 }
 
 dependencies {
-    implementation(gradleApi())
     implementation("org.openapitools:openapi-generator:$openApiGeneratorVersion")
     testImplementation("org.jetbrains.kotlin:kotlin-test-testng:2.4.20")
 }
