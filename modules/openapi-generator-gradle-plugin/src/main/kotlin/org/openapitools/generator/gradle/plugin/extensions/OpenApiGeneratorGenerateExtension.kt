@@ -33,18 +33,18 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * The verbosity of generation
      */
-    val verbose = project.objects.property(Boolean::class.javaObjectTypeObjectType)
+    val verbose = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Whether generation should run in quiet mode.
      */
-    val quiet = project.objects.property(Boolean::class.javaObjectTypeObjectType)
+    val quiet = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Whether an input specification should be validated upon generation.
      * Defaults to `true`.
      */
-    val validateSpec = project.objects.property(Boolean::class.javaObjectTypeObjectType)
+    val validateSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * The name of the generator which will handle codegen. (see "openApiGenerators" task)
