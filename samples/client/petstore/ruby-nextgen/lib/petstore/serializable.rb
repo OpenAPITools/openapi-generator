@@ -5,15 +5,26 @@ module Petstore
   # `attribute` DSL (see Validations); this reads the resulting attribute table.
   module Serializable
     def to_hash
-      result = self.class.openapi_attributes.each_with_object({}) do |(name, attr), hash|
-        value = public_send(name)
+      Serializable.model_hash(self)
+    end
+
+    def self.model_hash(model, entries = nil)
+      result = model.class.openapi_attributes.each_with_object({}) do |(name, attr), hash|
+        value = model.public_send(name)
         next if value.nil? && !attr[:required]
 
-        hash[attr[:json_key]] = Serializable.serialize(value)
+        hash[attr[:json_key]] = serialize(value)
       end
-      if respond_to?(:additional_properties) && additional_properties && !additional_properties.empty?
-        # A declared attribute always wins over an overflow key of the same name.
-        result.merge!(Serializable.serialize(additional_properties)) { |_key, declared, _extra| declared }
+      # Only nested Hash models previously sent explicit entries. Keep them out of
+      # top-level bodies and query parameters. Declared fields win over entries,
+      # and entries win over additional properties with the same JSON key.
+      if entries && !entries.empty?
+        explicit = serialize(entries.transform_keys(&:to_s))
+        result.merge!(explicit) { |_key, declared, _entry| declared }
+      end
+      if model.respond_to?(:additional_properties) && model.additional_properties && !model.additional_properties.empty?
+        extras = serialize(model.additional_properties).transform_keys(&:to_s)
+        result.merge!(extras) { |_key, existing, _extra| existing }
       end
       result
     end
@@ -43,14 +54,7 @@ module Petstore
       case value
       when Array then value.map { |v| serialize(v) }
       when Hash
-        # A model with additionalProperties can inherit Hash but stores its fields
-        # separately. Keep explicit Hash entries and let model attributes win.
-        if value.is_a?(Serializable)
-          entries = { **value }.transform_keys(&:to_s)
-          entries.transform_values { |v| serialize(v) }.merge(value.to_hash)
-        else
-          value.transform_values { |v| serialize(v) }
-        end
+        value.is_a?(Serializable) ? model_hash(value, { **value }) : value.transform_values { |v| serialize(v) }
       else value.respond_to?(:to_hash) ? value.to_hash : value
       end
     end
