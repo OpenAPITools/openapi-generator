@@ -68,6 +68,11 @@ jobs:
           distribution: 'temurin'
           java-version: 11
           cache: sbt
+          cache-dependency-path: |
+            ${{ matrix.sample }}/**/*.sbt
+            ${{ matrix.sample }}/project/build.properties
+            ${{ matrix.sample }}/project/**.scala
+            ${{ matrix.sample }}/project/**.sbt
       - name: Setup sbt launcher
         uses: sbt/setup-sbt@v1.5.16
       - name: Build and test
