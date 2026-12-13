@@ -239,7 +239,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * Sets additional properties that can be referenced by the mustache templates.
      */
-    val additionalProperties = project.objects.mapProperty<String, Any>()
+    val additionalProperties = project.objects.mapProperty(String::class.java, Any::class.java)
 
     /**
      * Sets server variable for server URL template substitution, in the format of name=value,name=value.
