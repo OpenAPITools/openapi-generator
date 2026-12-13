@@ -510,7 +510,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             }
             if (StringUtils.isNotBlank(schema.getPattern())) {
                 String pattern = schema.getPattern();
-                RgxGen rgxGen = new RgxGen(patternCorrection(pattern));
+                RgxGen rgxGen = RgxGen.parse(patternCorrection(pattern));
                 // this seed makes it so if we have [a-z] we pick a
                 Random random = new Random(18);
                 String sample = rgxGen.generate(random);
