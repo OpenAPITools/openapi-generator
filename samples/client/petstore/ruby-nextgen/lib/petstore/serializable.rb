@@ -42,7 +42,15 @@ module Petstore
     def self.serialize(value)
       case value
       when Array then value.map { |v| serialize(v) }
-      when Hash  then value.transform_values { |v| serialize(v) }
+      when Hash
+        # A model with additionalProperties can inherit Hash but stores its fields
+        # separately. Keep explicit Hash entries and let model attributes win.
+        if value.is_a?(Serializable)
+          entries = { **value }.transform_keys(&:to_s)
+          entries.transform_values { |v| serialize(v) }.merge(value.to_hash)
+        else
+          value.transform_values { |v| serialize(v) }
+        end
       else value.respond_to?(:to_hash) ? value.to_hash : value
       end
     end

@@ -825,6 +825,9 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
             // models without additionalProperties are byte-for-byte unchanged.
             if (cm.getAdditionalPropertiesType() != null || cm.isAdditionalPropertiesTrue) {
                 cm.vendorExtensions.put("x-rb-additional-properties", true);
+                if ("Hash".equals(cm.parent) && cm.parentSchema == null) {
+                    cm.vendorExtensions.put("x-rb-hash-model", true);
+                }
             }
         }
         return objs;
