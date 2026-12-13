@@ -36,7 +36,7 @@ open class OpenApiGeneratorValidateExtension(private val project: Project) {
     /**
      * The remote input specification to validate. Supports URLs/URIs.
      */
-    val remoteInputSpec: Property<String> = project.objects.property()
+    val remoteInputSpec: Property<String> = project.objects.property(String::class.java)
 
     /**
      * Whether to offer recommendations related to the validated specification document.
