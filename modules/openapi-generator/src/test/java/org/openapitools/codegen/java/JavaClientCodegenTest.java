@@ -88,6 +88,42 @@ import static org.testng.Assert.*;
 
 public class JavaClientCodegenTest {
 
+    @Test
+    public void testNativeDocumentationModelNameCollisionsAndAsyncImports() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).addAdditionalProperty("asyncNative", true)
+                .setInputSpec("src/test/resources/3_1/java/native/documentation-currency.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import org.openapitools.client.model.Currency;",
+                            "import java.util.concurrent.ExecutionException;", "main(String[] args)",
+                            "catch (InterruptedException e)", "Thread.currentThread().interrupt();",
+                            "catch (ExecutionException e)", "if (cause instanceof ApiException)")
+                    .doesNotContain("import org.openapitools.client.model.*;", "throws Exception",
+                            "(ApiException)e.getCause()");
+        }
+        assertThat(output.resolve("docs/DefaultApi.md")).content().contains("result.get();");
+    }
+
+    @Test
+    public void testNativeDocumentationUsesConfiguredModelPackage() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(NATIVE).setModelPackage("review.dto").setInvokerPackage("org.openapitools.client")
+                .setInputSpec("src/test/resources/3_1/java/native/content-headers-binary.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        for (String doc : Arrays.asList("README.md", "docs/DefaultApi.md")) {
+            assertThat(output.resolve(doc)).content()
+                    .contains("import review.dto.HeaderArg;", "import java.util.*;", "import java.io.File;")
+                    .doesNotContain("org.openapitools.client.models.*", "import review.dto.*;");
+        }
+        assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java")).content()
+                .contains("connection timeout as a Duration", "Connection timeout as a Duration")
+                .doesNotContain("connect timeout (in milliseconds)", "connection timeout in milliseconds");
+    }
+
     private static final String JAVA_GENERATOR = "java";
 
     @Test
@@ -114,6 +150,35 @@ public class JavaClientCodegenTest {
                 "registerModelAdapters0(gsonBuilder);", "registerModelAdapters1(gsonBuilder);");
         for (int i = 0; i < 201; i++) {
             assertThat(code).containsOnlyOnce("new org.openapitools.client.model.Model" + i + ".CustomTypeAdapterFactory()");
+        }
+    }
+
+    @DataProvider
+    public Object[][] nativeContentOptions() {
+        return new Object[][]{{false, false}, {false, true}, {true, false}, {true, true}};
+    }
+
+    @Test(dataProvider = "nativeContentOptions")
+    public void testNativeContentHeadersAndBinaryBody(boolean jackson3, boolean gzip) {
+        Path output = newTempFolder();
+        List<File> files = new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .addAdditionalProperty("useJackson3", jackson3)
+                .addAdditionalProperty("useGzipFeature", gzip)
+                .setInputSpec("src/test/resources/3_1/java/native/content-headers-binary.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        Path api = output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java");
+        assertThat(api).content()
+                .contains("JsonWriteFeature.ESCAPE_NON_ASCII", "writeValueAsString(xJsonArg)",
+                        "writeValueAsString(xVendorJson)", "writeValueAsString(xJsonArray)",
+                        "header(\"X-Plain\", xPlain.toString())")
+                .doesNotContain("writeValueAsBytes(body)", "xJsonArg.toString()");
+        if (gzip) {
+            assertThat(api).content().contains("java.nio.file.Files.newInputStream(body.toPath())",
+                    "ApiClient.gzipRequestBody(localVarRequestBodySupplier)");
+        } else {
+            assertThat(api).content().contains("HttpRequest.BodyPublishers.ofFile(body.toPath())");
         }
     }
 

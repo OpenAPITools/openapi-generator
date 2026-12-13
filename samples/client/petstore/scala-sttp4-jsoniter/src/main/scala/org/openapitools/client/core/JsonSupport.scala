@@ -18,7 +18,12 @@ import com.github.plokhotnyuk.jsoniter_scala.core.*
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 
 object JsonSupport extends AdditionalTypeSerializers:
-  inline given CodecMakerConfig = CodecMakerConfig.withAllowRecursiveTypes(true)
+  // None is written as null and an empty collection as [] or {}, except for optional
+  // fields: their default is None and transientDefault (on by default) still leaves them
+  // out. So a required field is always sent: a nullable one as "field": null, an empty
+  // array as "field": [], as the spec requires.
+  inline given CodecMakerConfig =
+    CodecMakerConfig.withAllowRecursiveTypes(true).withTransientNone(false).withTransientEmpty(false)
 
   inline def deriveJsonCodec[A](using inline config: CodecMakerConfig): JsonValueCodec[A] =
     JsonCodecMaker.make(config)

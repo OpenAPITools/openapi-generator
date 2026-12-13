@@ -13,13 +13,10 @@ package org.openapitools.client.api
 
 import org.openapitools.client.model.Order
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormSerializable
 import org.openapitools.client.core.FormStyleFormat
-import org.openapitools.client.core.HeaderSerializable
+import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
-import org.openapitools.client.core.PathSerializable
-import org.openapitools.client.core.CookieSerializable
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -59,13 +56,12 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    * @param orderId ID of the order that needs to be deleted
    */
   def deleteOrder(orderId: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val orderIdPathParam = PathSerializable.serialize("orderId", orderId, PathStyleFormat.SIMPLE, false)
+    val orderIdPathParam = ParamEncoding.path("orderId", orderId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/store/order/${orderIdPathParam}"
+      ParamEncoding.url(baseUrl, "store", "order", orderIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -79,11 +75,10 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    */
   def getInventory(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Map[String, Int]]] =
     val requestURL =
-      uri"$baseUrl/store/inventory"
+      ParamEncoding.url(baseUrl, "store", "inventory")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
       .response(asJson[Map[String, Int]])
 
@@ -98,13 +93,12 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    * @param orderId ID of pet that needs to be fetched
    */
   def getOrderById(orderId: Long): sttp.client4.Request[Either[ResponseException[String], Order]] =
-    val orderIdPathParam = PathSerializable.serialize("orderId", orderId, PathStyleFormat.SIMPLE, false)
+    val orderIdPathParam = ParamEncoding.path("orderId", orderId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/store/order/${orderIdPathParam}"
+      ParamEncoding.url(baseUrl, "store", "order", orderIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .response(asJson[Order])
 
   /**
@@ -118,7 +112,7 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    */
   def placeOrder(order: Order): sttp.client4.Request[Either[ResponseException[String], Order]] =
     val requestURL =
-      uri"$baseUrl/store/order"
+      ParamEncoding.url(baseUrl, "store", "order")
 
     basicRequest
       .method(Method.POST, requestURL)

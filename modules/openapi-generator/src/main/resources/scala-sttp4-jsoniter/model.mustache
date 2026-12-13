@@ -4,7 +4,8 @@ package {{package}}
 {{#imports}}
 import {{import}}
 {{/imports}}
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.macros.named{{#models}}{{#model}}{{#vendorExtensions.x-sttp-stringified}}
+import com.github.plokhotnyuk.jsoniter_scala.macros.stringified{{/vendorExtensions.x-sttp-stringified}}{{/model}}{{/models}}
 
 {{#models}}
 {{#model}}
@@ -22,7 +23,7 @@ case class {{classname}}(
   {{#description}}
   /* {{{.}}} */
   {{/description}}
-  @named("{{baseName}}") {{{name}}}: {{^required}}Option[{{/required}}{{^isEnum}}{{dataType}}{{/isEnum}}{{#isEnum}}{{^isArray}}{{classname}}Enums.{{datatypeWithEnum}}{{/isArray}}{{#isArray}}Seq[{{classname}}Enums.{{datatypeWithEnum}}]{{/isArray}}{{/isEnum}}{{^required}}] = scala.None{{/required}}{{^-last}},{{/-last}}
+  {{#vendorExtensions.x-sttp-stringified}}@stringified {{/vendorExtensions.x-sttp-stringified}}@named("{{baseName}}") {{{name}}}: {{^required}}Option[{{/required}}{{#required}}{{#isNullable}}Option[{{/isNullable}}{{/required}}{{^isEnum}}{{dataType}}{{/isEnum}}{{#isEnum}}{{^isArray}}{{classname}}Enums.{{datatypeWithEnum}}{{/isArray}}{{#isArray}}Seq[{{classname}}Enums.{{datatypeWithEnum}}]{{/isArray}}{{/isEnum}}{{^required}}] = scala.None{{/required}}{{#required}}{{#isNullable}}]{{/isNullable}}{{/required}}{{^-last}},{{/-last}}
   {{/vars}}
 )
 {{/isEnum}}
@@ -53,24 +54,32 @@ end {{classname}}
 enum {{classname}}:
 {{#allowableValues}}
   {{#values}}
-  case {{#fnEnumEntry}}{{.}}{{/fnEnumEntry}}
+  case {{#fnEnumEntry}}{{{.}}}{{/fnEnumEntry}}
   {{/values}}
 {{/allowableValues}}
+  {{#enumUnknownDefaultCase}}
+  case `unknown_default_open_api`
+  {{/enumUnknownDefaultCase}}
 
 object {{classname}}:
   import com.github.plokhotnyuk.jsoniter_scala.macros.*
   import com.github.plokhotnyuk.jsoniter_scala.core.*
   {{#isString}}
-  given {{#fnCodecName}}{{classname}}{{/fnCodecName}}: JsonValueCodec[{{classname}}] = JsonCodecMaker.make {
-    CodecMakerConfig{{#allowableValues}}
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          {{#values}}
-          case "{{#fnEnumLeaf}}{{.}}{{/fnEnumLeaf}}" => "{{.}}"
-          {{/values}}
-      }{{/allowableValues}}
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given {{#fnCodecName}}{{classname}}{{/fnCodecName}}: JsonValueCodec[{{classname}}] = {{invokerPackage}}.EnumCodec{{#enumUnknownDefaultCase}}.withUnknownCase{{/enumUnknownDefaultCase}}(
+    {{classname}}.values,
+    {{#enumUnknownDefaultCase}}
+    {{classname}}.`unknown_default_open_api`,
+    {{/enumUnknownDefaultCase}}
+    {{#allowableValues}}
+    {{#values}}
+    {{#fnStringLiteral}}{{{.}}}{{/fnStringLiteral}},
+    {{/values}}
+    {{/allowableValues}}
+    {{#enumUnknownDefaultCase}}
+    "unknown_default_open_api",
+    {{/enumUnknownDefaultCase}}
+  )
   {{/isString}}
 end {{classname}}
 {{/isNumeric}}
@@ -90,24 +99,23 @@ object {{classname}}Enums:
   {{^mostInnerItems.isNumeric}}
   enum {{datatypeWithEnum}}:
     {{#_enum}}
-    case {{#fnEnumEntry}}{{.}}{{/fnEnumEntry}}
+    case {{#fnEnumEntry}}{{{.}}}{{/fnEnumEntry}}
     {{/_enum}}
+    {{#enumUnknownDefaultCase}}
+    case `unknown_default_open_api`
+    {{/enumUnknownDefaultCase}}
 
   object {{datatypeWithEnum}}:
     import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     {{#isString}}
-    given {{#fnCodecName}}{{datatypeWithEnum}}{{/fnCodecName}}: JsonValueCodec[{{datatypeWithEnum}}] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            {{#_enum}}
-            case "{{#fnEnumLeaf}}{{.}}{{/fnEnumLeaf}}" => "{{.}}"
-            {{/_enum}}
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+{{>enumStringCodec}}
     {{/isString}}
+    {{#isArray}}
+    {{#mostInnerItems.isString}}
+{{>enumStringCodec}}
+    {{/mostInnerItems.isString}}
+    {{/isArray}}
   {{/mostInnerItems.isNumeric}}
   {{/isNumeric}}
   {{/isEnum}}

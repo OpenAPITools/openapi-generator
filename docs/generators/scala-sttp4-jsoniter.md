@@ -73,6 +73,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <ul class="column-ul">
 <li>Any</li>
 <li>Array</li>
+<li>Array[Byte]</li>
 <li>Boolean</li>
 <li>Byte</li>
 <li>Double</li>

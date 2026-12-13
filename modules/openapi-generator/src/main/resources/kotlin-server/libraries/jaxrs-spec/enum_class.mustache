@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
     * {{.}}
     */
     {{/enumDescription}}
-    @JsonProperty(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
+    {{#kotlinJacksonDefaultEnum}}@com.fasterxml.jackson.annotation.JsonEnumDefaultValue {{/kotlinJacksonDefaultEnum}}@JsonProperty(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
     {{#kotlinx_serialization}}
     @SerialName(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
     {{/kotlinx_serialization}}
