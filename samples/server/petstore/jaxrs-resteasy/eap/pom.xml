@@ -139,7 +139,7 @@ for this project used jakarta.validation-api -->
         <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
-            <version>6.8.8</version>
+            <version>7.5.1</version>
             <scope>test</scope>
             <exclusions>
                 <exclusion>
