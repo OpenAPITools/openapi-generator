@@ -39,6 +39,8 @@ repositories {
 }
 
 dependencies {
+    implementation(gradleApi())
+    implementation(gradleKotlinDsl())
     implementation("org.openapitools:openapi-generator:$openApiGeneratorVersion")
     testImplementation("org.jetbrains.kotlin:kotlin-test-testng:2.4.20")
 }

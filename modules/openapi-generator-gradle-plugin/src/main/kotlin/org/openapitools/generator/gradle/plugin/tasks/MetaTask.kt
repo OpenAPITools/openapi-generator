@@ -150,7 +150,7 @@ abstract class MetaTask : DefaultTask() {
         split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "") { it.capitalize() }
 
     private fun String.hyphenatedTextOnly(): String =
-        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "-") { it.toLowerCase() }
+        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "-") { it.lowercase() }
 
     private fun dir(vararg parts: String): String = parts.joinToString(separator = File.separator)
 

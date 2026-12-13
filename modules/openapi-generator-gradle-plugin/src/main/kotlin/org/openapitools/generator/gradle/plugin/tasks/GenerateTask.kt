@@ -1082,7 +1082,9 @@ abstract class GenerateTask : DefaultTask() {
         // worker can read it. Doing it here preserves the merged input spec.
         cleanupOutput.orNull?.let { cleanup ->
             if (cleanup && outputDir.isPresent) {
-                fs.delete { delete(outputDir) }
+                fs.delete { spec ->
+                    spec.delete(outputDir)
+                }
                 val quietMode = quiet.getOrElse(false)
                 if (!quietMode) {
                     logger.lifecycle("Cleaned up output directory ${outputDir.get().asFile.path} before code generation.")
@@ -1184,9 +1186,12 @@ abstract class GenerateTask : DefaultTask() {
                                 "use workerIsolation = \"classloader\" to skip per-task JVM startup cost at the cost of increased Metaspace usage)"
                     )
                 }
-                workerExecutor.processIsolation {
-                    classpath.from(generatorClasspath)
-                    maxWorkerHeapSize.orNull?.let { forkOptions.maxHeapSize = it }
+                workerExecutor.processIsolation { spec ->
+                    spec.classpath.from(generatorClasspath)
+
+                    maxWorkerHeapSize.orNull?.let { heapSize ->
+                        spec.forkOptions.maxHeapSize = heapSize
+                    }
                 }
             }
 
@@ -1198,8 +1203,8 @@ abstract class GenerateTask : DefaultTask() {
                                 "consider workerIsolation = \"process\" if you hit metaspace pressure)"
                     )
                 }
-                workerExecutor.classLoaderIsolation {
-                    classpath.from(generatorClasspath)
+                workerExecutor.classLoaderIsolation { spec ->
+                    spec.classpath.from(generatorClasspath)
                 }
             }
 
