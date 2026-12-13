@@ -42,13 +42,13 @@ open class OpenApiGeneratorValidateExtension(private val project: Project) {
      * Whether to offer recommendations related to the validated specification document.
      * Defaults to `true`.
      */
-    val recommend: Property<Boolean> = project.objects.property(Boolean::class.java).convention(true)
+    val recommend: Property<Boolean> = project.objects.property(Boolean::class.javaObjectType).convention(true)
 
     /**
      * Whether to treat warnings as errors and fail the task.
      * Defaults to `false`.
      */
-    val treatWarningsAsErrors: Property<Boolean> = project.objects.property(Boolean::class.java).convention(false)
+    val treatWarningsAsErrors: Property<Boolean> = project.objects.property(Boolean::class.javaObjectType).convention(false)
 
     // ========================================================================
     // Backwards-compatibility bridge setter for Groovy DSL

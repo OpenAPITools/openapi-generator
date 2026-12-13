@@ -33,18 +33,18 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * The verbosity of generation
      */
-    val verbose = project.objects.property(Boolean::class.java)
+    val verbose = project.objects.property(Boolean::class.javaObjectTypeObjectType)
 
     /**
      * Whether generation should run in quiet mode.
      */
-    val quiet = project.objects.property(Boolean::class.java)
+    val quiet = project.objects.property(Boolean::class.javaObjectTypeObjectType)
 
     /**
      * Whether an input specification should be validated upon generation.
      * Defaults to `true`.
      */
-    val validateSpec = project.objects.property(Boolean::class.java)
+    val validateSpec = project.objects.property(Boolean::class.javaObjectTypeObjectType)
 
     /**
      * The name of the generator which will handle codegen. (see "openApiGenerators" task)
@@ -117,7 +117,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *
      * Default false.
      */
-    val inputSpecRootDirectorySkipMerge = project.objects.property(Boolean::class.java)
+    val inputSpecRootDirectorySkipMerge = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * The name of the merged spec file produced when [inputSpecRootDirectory] is used.
@@ -194,7 +194,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * Specifies if the existing files should be overwritten during the generation.
      */
-    val skipOverwrite = project.objects.property(Boolean::class.java)
+    val skipOverwrite = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Package for generated classes (where supported)
@@ -383,12 +383,12 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * Remove prefix of operationId, e.g. config_getId => getId
      */
-    val removeOperationIdPrefix = project.objects.property(Boolean::class.java)
+    val removeOperationIdPrefix = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Skip examples defined in the operation
      */
-    val skipOperationExample = project.objects.property(Boolean::class.java)
+    val skipOperationExample = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines which API-related files should be generated. This allows you to create a subset of generated files (or none at all).
@@ -429,7 +429,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateModelTests = project.objects.property(Boolean::class.java)
+    val generateModelTests = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether model-related _documentation_ files should be generated.
@@ -440,7 +440,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateModelDocumentation = project.objects.property(Boolean::class.java)
+    val generateModelDocumentation = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether api-related _test_ files should be generated.
@@ -451,7 +451,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateApiTests = project.objects.property(Boolean::class.java)
+    val generateApiTests = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether api-related _documentation_ files should be generated.
@@ -462,12 +462,12 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateApiDocumentation = project.objects.property(Boolean::class.java)
+    val generateApiDocumentation = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To write all log messages (not just errors) to STDERR. Defaults to `false`.
      */
-    val logToStderr = project.objects.property(Boolean::class.java)
+    val logToStderr = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To enable the file post-processing hook. This enables executing an external post-processor (usually a linter program).
@@ -476,13 +476,13 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * generator does not support this functionality.
      * Defaults to `false`.
      */
-    val enablePostProcessFile = project.objects.property(Boolean::class.java)
+    val enablePostProcessFile = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To skip spec validation. When true, we will skip the default behavior of validating a spec before generation.
      * Defaults to `false`.
      */
-    val skipValidateSpec = project.objects.property(Boolean::class.java)
+    val skipValidateSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To generate alias (array, list, map) as model. When false, top-level objects defined as array, list, or map will result in those
@@ -490,7 +490,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * When true, A model representation either containing or extending the array,list,map (depending on specific generator implementation) will be generated.
      * Defaults to `false`.
      */
-    val generateAliasAsModel = project.objects.property(Boolean::class.java)
+    val generateAliasAsModel = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * A map of options specific to a generator.
@@ -506,26 +506,26 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * Defines whether the output dir should be cleaned up before generating the output.
      * Defaults to `false`.
      */
-    val cleanupOutput = project.objects.property(Boolean::class.java)
+    val cleanupOutput = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether the generator should run in dry-run mode.
      * Defaults to `false`.
      */
-    val dryRun = project.objects.property(Boolean::class.java)
+    val dryRun = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, applies strict validation against the OpenAPI specification, failing on any deviation.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val strictSpec = project.objects.property(Boolean::class.java)
+    val strictSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, only writes output files that have changed relative to an existing generated output.
      * Reduces unnecessary file churn in version control.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val minimalUpdate = project.objects.property(Boolean::class.java)
+    val minimalUpdate = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, recursively generates all models that the selected models depend on,
@@ -533,7 +533,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * Only relevant when [modelFilesConstrainedTo] is configured.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val generateRecursiveDependentModels = project.objects.property(Boolean::class.java)
+    val generateRecursiveDependentModels = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Controls how the code generation worker is isolated from the Gradle daemon.
