@@ -8,7 +8,7 @@ plugins {
     id("java-gradle-plugin")
     id("maven-publish")
     id("org.jetbrains.dokka-javadoc") version "2.2.0"
-    id("org.jetbrains.kotlin.jvm") version "2.4.21"
+    id("org.gradle.kotlin.kotlin-dsl")
     id("signing")
 }
 
@@ -39,10 +39,11 @@ repositories {
 }
 
 dependencies {
-    compileOnly(gradleKotlinDsl())
+    implementation(gradleApi())
     implementation("org.openapitools:openapi-generator:$openApiGeneratorVersion")
     testImplementation("org.jetbrains.kotlin:kotlin-test-testng:2.4.20")
 }
+
 
 tasks.named("test", Test).configure {
     useTestNG()
