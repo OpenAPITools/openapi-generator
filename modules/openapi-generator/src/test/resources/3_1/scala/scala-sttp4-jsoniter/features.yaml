@@ -1,0 +1,655 @@
+openapi: 3.1.2
+info:
+  title: Features
+  description: >-
+    What the client does beyond parameter styles, one operation or field per feature:
+    authentication, responses of each kind, request bodies of each kind, numeric enums and
+    model JSON, written the OpenAPI 3.1 way (type arrays for null, contentMediaType and
+    contentEncoding for bytes, schema-less binary content, shared path items, webhooks).
+  version: 1.0.0
+servers:
+  - url: http://{host}/v{version}
+    variables:
+      host:
+        default: localhost
+      version:
+        default: "1"
+tags:
+  - name: features
+# every operation needs the API key unless it says otherwise
+security:
+  - apiKeyHeader: []
+webhooks:
+  # a request the API sends, so not part of the client: it must neither be generated nor
+  # replace the operations of its tag
+  thingChanged:
+    post:
+      tags: [features]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Thing'
+      responses:
+        '204':
+          description: received
+paths:
+  /auth/header:
+    get:
+      tags: [features]
+      operationId: authHeader
+      responses:
+        '204':
+          description: no content
+  /auth/query:
+    get:
+      tags: [features]
+      operationId: authQuery
+      security:
+        - apiKeyQuery: []
+      responses:
+        '204':
+          description: no content
+  /auth/cookie:
+    get:
+      tags: [features]
+      operationId: authCookie
+      security:
+        - apiKeyCookie: []
+      responses:
+        '204':
+          description: no content
+  /public:
+    get:
+      tags: [features]
+      operationId: publicInfo
+      # overrides the top-level requirement: no authentication
+      security: []
+      responses:
+        '204':
+          description: no content
+  /things/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [features]
+      operationId: getThing
+      responses:
+        '200':
+          description: the thing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thing'
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags: [features]
+      operationId: putThing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Thing'
+      responses:
+        '204':
+          description: stored
+    delete:
+      tags: [features]
+      operationId: deleteThing
+      responses:
+        '204':
+          description: deleted
+        '500':
+          description: failed
+  /things/{id}/name:
+    get:
+      tags: [features]
+      operationId: getThingName
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: the name
+          content:
+            text/plain:
+              schema:
+                type: string
+    put:
+      tags: [features]
+      operationId: renameThing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+      responses:
+        '204':
+          description: renamed
+  /things/{id}/file:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [features]
+      operationId: downloadThingFile
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '404':
+          description: not found
+    put:
+      tags: [features]
+      operationId: uploadThingFile
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              contentMediaType: application/octet-stream
+      responses:
+        '204':
+          description: stored
+  /raw:
+    post:
+      tags: [features]
+      operationId: echoRaw
+      # no schema: any bytes, in both directions
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: {}
+      responses:
+        '200':
+          description: the same bytes
+          content:
+            application/octet-stream: {}
+  /optional-body:
+    post:
+      tags: [features]
+      operationId: optionalBody
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ref'
+      responses:
+        '204':
+          description: received
+  /optional-body/array:
+    post:
+      tags: [features]
+      operationId: optionalArrayBody
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Ref'
+      responses:
+        '204':
+          description: received
+  /optional-body/map:
+    post:
+      tags: [features]
+      operationId: optionalMapBody
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        '204':
+          description: received
+  /created:
+    post:
+      tags: [features]
+      operationId: createThing
+      responses:
+        '200':
+          description: an existing thing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thing'
+        '201':
+          description: a new thing, as a reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ref'
+  /blob:
+    post:
+      tags: [features]
+      operationId: echoBlob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Blob'
+      responses:
+        '200':
+          description: the same blob
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Blob'
+  /codes/{code}:
+    put:
+      tags: [features]
+      operationId: putCode
+      # a union as a path and a query parameter, a body and a response
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Code'
+        - name: alt
+          in: query
+          schema:
+            type: [string, integer]
+        - name: moment
+          in: query
+          schema:
+            $ref: '#/components/schemas/Moment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Code'
+      responses:
+        '200':
+          description: the code stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Code'
+  /shared:
+    $ref: '#/components/pathItems/Shared'
+  /default-only:
+    get:
+      tags: [features]
+      operationId: defaultOnly
+      responses:
+        default:
+          description: the only response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ref'
+  /upload:
+    post:
+      tags: [features]
+      operationId: upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, count]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+                avatar:
+                  type: string
+                  contentMediaType: image/png
+                files:
+                  type: array
+                  items:
+                    type: string
+                    contentMediaType: application/octet-stream
+                count:
+                  type: integer
+                ratio:
+                  type: number
+                  format: double
+                when:
+                  type: string
+                  format: date-time
+                tags:
+                  type: array
+                  items:
+                    type: string
+                level:
+                  $ref: '#/components/schemas/Level'
+                signature:
+                  type: string
+                  contentEncoding: base64
+                meta:
+                  $ref: '#/components/schemas/Ref'
+                # an array is one part per item, JSON when the items are objects, maps or arrays
+                refs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Ref'
+                attributes:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties:
+                      type: string
+                grid:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: integer
+                # a union of primitives is a single value: a text part
+                code:
+                  $ref: '#/components/schemas/Code'
+      responses:
+        '204':
+          description: uploaded
+  /upload/styled:
+    post:
+      tags: [features]
+      operationId: uploadStyled
+      # style and explode lay out a multipart part as a form field (OpenAPI 3.1)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                joined:
+                  type: array
+                  items:
+                    type: string
+                piped:
+                  type: array
+                  items:
+                    type: integer
+                deep:
+                  $ref: '#/components/schemas/Error'
+                exploded:
+                  $ref: '#/components/schemas/Error'
+                flat:
+                  $ref: '#/components/schemas/Error'
+                labels:
+                  type: object
+                  additionalProperties:
+                    type: string
+                # no style has a layout for an array of objects: still a JSON part per item
+                refs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Ref'
+                # contentType alone is not a style: a JSON part
+                json:
+                  $ref: '#/components/schemas/Ref'
+            encoding:
+              joined:
+                explode: false
+              piped:
+                style: pipeDelimited
+              deep:
+                style: deepObject
+              exploded:
+                explode: true
+              flat:
+                explode: false
+              labels:
+                style: deepObject
+              refs:
+                explode: true
+              json:
+                contentType: application/json
+      responses:
+        '204':
+          description: uploaded
+  /form:
+    post:
+      tags: [features]
+      operationId: submitForm
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                ratio:
+                  type: number
+                  format: double
+                when:
+                  type: string
+                  format: date-time
+      responses:
+        '204':
+          description: submitted
+  /levels:
+    get:
+      tags: [features]
+      operationId: levels
+      parameters:
+        - name: level
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Level'
+        - name: others
+          in: query
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Level'
+      responses:
+        '204':
+          description: no content
+components:
+  pathItems:
+    Shared:
+      get:
+        tags: [features]
+        operationId: sharedPathItem
+        responses:
+          '204':
+            description: no content
+  securitySchemes:
+    apiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    apiKeyQuery:
+      type: apiKey
+      in: query
+      name: api_key
+    apiKeyCookie:
+      type: apiKey
+      in: cookie
+      name: session
+  schemas:
+    Level:
+      type: integer
+      enum: [1, 2, 3]
+    Status:
+      type: string
+      enum: [active, retired]
+    Code:
+      # a union written as a oneOf, the OpenAPI 3.0 way
+      oneOf:
+        - type: string
+        - type: integer
+          format: int64
+    Moment:
+      # formats, an enum and another name for a string: tried from the narrowest
+      oneOf:
+        - $ref: '#/components/schemas/Label'
+        - $ref: '#/components/schemas/Status'
+        - type: string
+          format: date
+        - type: string
+          format: uuid
+    Label:
+      # oneOf strings only: one Scala type, String
+      oneOf:
+        - type: string
+          format: email
+        - type: string
+    Ref:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+    Blob:
+      type: object
+      properties:
+        data:
+          type: string
+          contentEncoding: base64
+        legacy:
+          type: string
+          format: byte
+    Thing:
+      type: object
+      required: [id, name, note]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        note:
+          type: [string, "null"]
+        ratio:
+          type: number
+          format: double
+        score:
+          type: number
+          format: float
+        price:
+          type: number
+        amount:
+          # a decimal sent as a JSON string, so no precision is lost
+          type: string
+          format: decimal
+        when:
+          type: string
+          format: date-time
+        day:
+          type: string
+          format: date
+        uuid:
+          type: string
+          format: uuid
+        link:
+          type: string
+          format: uri
+        level:
+          $ref: '#/components/schemas/Level'
+        status:
+          $ref: '#/components/schemas/Status'
+        kind:
+          type: string
+          const: thing
+        type:
+          # a Scala keyword as a field name
+          type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        refs:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Ref'
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+        extra:
+          type: object
+        either:
+          type: [string, integer]
+        measure:
+          # a number is read as the first branch it fits
+          type: [integer, number]
+        code:
+          $ref: '#/components/schemas/Code'
+        stamp:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: integer
+        moment:
+          $ref: '#/components/schemas/Moment'
+        quote:
+          oneOf:
+            - type: number
+              format: decimal
+            - type: string
+        href:
+          oneOf:
+            - type: string
+              format: uri
+            - type: boolean
+        label:
+          $ref: '#/components/schemas/Label'
+        encoded:
+          # bytes as base64 and a string look the same in JSON: any JSON value
+          oneOf:
+            - type: string
+              contentEncoding: base64
+            - type: integer
+        nothing:
+          type: "null"

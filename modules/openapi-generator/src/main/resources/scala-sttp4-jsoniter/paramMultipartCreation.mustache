@@ -1,18 +1,5 @@
-{{#required}}
-    {{#isFile}}
-        Some(multipartFile("{{baseName}}", {{paramName}}))
-    {{/isFile}}
-    {{^isFile}}{{#isFormParam}}{{^isPrimitiveType}}
-        Some(multipart("{{baseName}}", FormSerializable.serialize("{{baseName}}", {{{paramName}}}{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}))){{/isPrimitiveType}}{{/isFormParam}}{{#isPrimitiveType}}
-        Some(multipart("{{baseName}}", {{paramName}}.toString)){{/isPrimitiveType}}
-    {{/isFile}}
-{{/required}}
-{{^required}}
-    {{#isFile}}
-        {{paramName}}.map(multipartFile("{{baseName}}", _))
-    {{/isFile}}
-    {{^isFile}}{{#isFormParam}}{{^isPrimitiveType}}
-        {{paramName}}.map(value => multipart("{{baseName}}", FormSerializable.serialize("{{baseName}}", value{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}))){{/isPrimitiveType}}{{/isFormParam}}{{#isPrimitiveType}}
-        {{paramName}}.map(value => multipart("{{baseName}}", value.toString)){{/isPrimitiveType}}
-    {{/isFile}}
-{{/required}}{{^-last}},{{/-last}}
+{{! One multipart part per value: a text part with its plain value (numbers, dates and enums as in
+    a query), an array one part per item, as file arrays are, and an object or map one JSON part (so
+    an array of objects, maps or arrays is one JSON part per item). An array or object whose Encoding
+    Object sets style or explode (OpenAPI 3.1) is laid out as in a urlencoded body: a text part per
+    name and value, not percent-encoded. }}{{#isFile}}{{#isArray}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/isArray}}{{^isArray}}{{#required}}Some(multipartFile("{{baseName}}", {{paramName}})){{/required}}{{^required}}{{paramName}}.map(multipartFile("{{baseName}}", _)){{/required}}{{/isArray}}{{/isFile}}{{^isFile}}{{#vendorExtensions.x-sttp-styled-part}}{{>paramFormCreation}}.map((name, value) => multipart(name, value)){{/vendorExtensions.x-sttp-styled-part}}{{^vendorExtensions.x-sttp-styled-part}}{{#isModel}}{{>paramMultipartPart}}{{/isModel}}{{^isModel}}{{#isMap}}{{>paramMultipartPart}}{{/isMap}}{{^isMap}}{{#vendorExtensions.x-sttp-json-items}}{{{paramName}}}.map(item => multipart("{{baseName}}", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)){{/vendorExtensions.x-sttp-json-items}}{{^vendorExtensions.x-sttp-json-items}}ParamEncoding.form("{{baseName}}", {{{paramName}}}, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)){{/vendorExtensions.x-sttp-json-items}}{{/isMap}}{{/isModel}}{{/vendorExtensions.x-sttp-styled-part}}{{/isFile}}{{^-last}},{{/-last}}

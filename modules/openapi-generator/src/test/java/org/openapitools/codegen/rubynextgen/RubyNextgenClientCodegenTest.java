@@ -45,11 +45,65 @@ public class RubyNextgenClientCodegenTest {
 
         TestUtils.assertFileContains(
                 target.resolve("lib/petstore/api/things.rb"),
-                "query: [(filter || {}).compact.transform_keys(&:to_s), (default_filter ||"
-                    + " {}).compact.transform_keys(&:to_s), { 'flatFilter' => flat_filter"
-                    + " }.compact, { 'deepFilter' => deep_filter }.compact, { 'limit' => limit"
-                    + " }.compact, { 'tags' => tags }.compact, { 'contentFilter' => content_filter"
-                    + " }.compact].reduce({}, :merge)");
+                "query: [Petstore::QueryParams.explode('filter', filter),"
+                    + " Petstore::QueryParams.explode('defaultFilter', default_filter),"
+                    + " Petstore::QueryParams.join('flatFilter', flat_filter),"
+                    + " Petstore::QueryParams.deep_object('deepFilter', deep_filter),"
+                    + " { 'limit' => limit }.compact, { 'tags' => tags }.compact,"
+                    + " { 'contentFilter' => content_filter }.compact].reduce({}, :merge)");
+        // Models are serialized like maps: by their properties, never as one opaque value.
+        // A referenced schema that is not an object (anyOf of scalars, enum, allOf wrapper
+        // around one of those) stays a plain value, and a quote in a name is escaped.
+        TestUtils.assertFileContains(
+                target.resolve("lib/petstore/api/widgets.rb"),
+                "query: [Petstore::QueryParams.explode('color', color),"
+                    + " Petstore::QueryParams.join('flatColor', flat_color),"
+                    + " Petstore::QueryParams.explode('shape', shape),"
+                    + " Petstore::QueryParams.join('flatShape', flat_shape),"
+                    + " Petstore::QueryParams.deep_object('deepColor', deep_color),"
+                    + " { 'consistency' => consistency }.compact, { 'level' => level }.compact,"
+                    + " Petstore::QueryParams.explode('defaultColor', default_color),"
+                    + " { 'wrappedConsistency' => wrapped_consistency }.compact,"
+                    + " { 'it\\'s' => its }.compact].reduce({}, :merge)");
+        TestUtils.assertFileExists(target.resolve("lib/petstore/query_params.rb"));
+    }
+
+    @Test
+    public void testQueryWithoutObjectParametersStaysAPlainHash() throws Exception {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        ClientOptInput input =
+                new CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .toClientOptInput();
+        new DefaultGenerator(false).opts(input).generate();
+
+        TestUtils.assertFileContains(
+                target.resolve("lib/petstore/api/pet.rb"), "query: { 'status' => status }");
+    }
+
+    @Test
+    public void testJsonStringBodyResponseIsDeserializedOnce() throws Exception {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        ClientOptInput input =
+                new CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/ruby-nextgen/json-string-body.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .toClientOptInput();
+        new DefaultGenerator(false).opts(input).generate();
+
+        TestUtils.assertFileNotContains(
+                target.resolve("lib/petstore/configuration.rb"),
+                "conn.response :json");
+        TestUtils.assertFileContains(target.resolve("lib/petstore/connection.rb"), "JSON.parse(body)");
     }
 
     @Test
@@ -95,6 +149,8 @@ public class RubyNextgenClientCodegenTest {
         assertEquals(g.toEnumVarName("100", "String"), "N100");
         assertEquals(g.toEnumVarName("1", "Integer"), "N1");
         assertEquals(g.toEnumVarName("1.5", "Float"), "N1_DOT_5");
+        assertEquals(g.toEnumVarName("unknown_default_open_api", "Integer"), "UNKNOWN_DEFAULT_OPEN_API");
+        assertEquals(g.toEnumVarName("unknown_default_open_api", "Float"), "UNKNOWN_DEFAULT_OPEN_API");
         // non-numeric values are unaffected
         assertEquals(g.toEnumVarName("available", "String"), "AVAILABLE");
         assertEquals(g.toEnumVarName("", "String"), "EMPTY");
@@ -437,7 +493,8 @@ public class RubyNextgenClientCodegenTest {
         new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
         org.openapitools.codegen.TestUtils.assertFileContains(
                 target.resolve("lib/petstore/configuration.rb"),
-                "def use(", "@middlewares.each");
+                "def use(", "@middlewares.each",
+                "*args, **kwargs, &block", "*mw_args, **mw_kwargs, &mw_block");
     }
 
     @Test
@@ -472,6 +529,31 @@ public class RubyNextgenClientCodegenTest {
                 target.resolve("lib/acme/api/dedicated_cloud.rb"),
                 "class DedicatedCloud", "def two_fa_whitelist",
                 "@two_fa_whitelist ||= DedicatedCloud::TwoFAWhitelist.new(@connection)");
+    }
+
+    @Test
+    public void testZeitwerkLoaderWhenModuleNameDiffersFromGemName() throws Exception {
+        java.nio.file.Path target = java.nio.file.Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        org.openapitools.codegen.ClientOptInput input =
+                new org.openapitools.codegen.config.CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/ruby-nextgen/acronym.yaml")
+                        .setOutputDir(target.toString())
+                        // camelized gemName would be ThingsApi, but the namespace is Things:
+                        // Zeitwerk::Loader.for_gem would target ThingsApi and autoload nothing
+                        .addAdditionalProperty("gemName", "things_api")
+                        .addAdditionalProperty("moduleName", "Things")
+                        .toClientOptInput();
+        new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
+
+        // the explicit loader targets the moduleName namespace regardless of gemName
+        org.openapitools.codegen.TestUtils.assertFileContains(
+                target.resolve("lib/things_api.rb"),
+                "Zeitwerk::Loader.new",
+                "@loader.push_dir(\"#{__dir__}/things_api\", namespace: self)");
+        org.openapitools.codegen.TestUtils.assertFileNotContains(
+                target.resolve("lib/things_api.rb"), "Zeitwerk::Loader.for_gem");
     }
 
     @Test
@@ -579,5 +661,53 @@ public class RubyNextgenClientCodegenTest {
                     + " rules[:pattern])");
         TestUtils.assertFileContains(
                 target.resolve("lib/petstore/models/pet.rb"), "pattern: /^[a-z]+$/");
+    }
+
+    @Test
+    public void testPolymorphismTimeBranchParsesRfc3339Strictly() throws Exception {
+        java.nio.file.Path target = java.nio.file.Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        org.openapitools.codegen.ClientOptInput input =
+                new org.openapitools.codegen.config.CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/ruby-nextgen/object-query-parameters.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .toClientOptInput();
+        new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
+
+        // A `format: date-time` candidate must only match RFC 3339 date-time strings:
+        // lenient Time.parse turns "12" or "may" into a Time, so the Time branch of an
+        // anyOf/oneOf swallows values that belong to its sibling candidates.
+        java.nio.file.Path polymorphism = target.resolve("lib/petstore/polymorphism.rb");
+        org.openapitools.codegen.TestUtils.assertFileContains(polymorphism, "Time.iso8601(data)");
+        org.openapitools.codegen.TestUtils.assertFileNotContains(polymorphism, "Time.parse(data)");
+    }
+
+    @Test
+    public void testEnumUnknownDefaultCaseGeneratesBuildMethod() throws Exception {
+        java.nio.file.Path target = java.nio.file.Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        org.openapitools.codegen.ClientOptInput input =
+                new org.openapitools.codegen.config.CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .addAdditionalProperty("enumUnknownDefaultCase", true)
+                        .toClientOptInput();
+        new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
+        org.openapitools.codegen.TestUtils.assertFileContains(
+                target.resolve("lib/petstore/models/enum_class.rb"),
+                "UNKNOWN_DEFAULT_OPEN_API = 'unknown_default_open_api'",
+                "def self.build(value)",
+                "valid?(value) ? value : UNKNOWN_DEFAULT_OPEN_API");
+        org.openapitools.codegen.TestUtils.assertFileContains(
+                target.resolve("lib/petstore/models/outer_enum_integer.rb"),
+                "UNKNOWN_DEFAULT_OPEN_API = 11184809",
+                "def self.build(value)",
+                "valid?(value) ? value : UNKNOWN_DEFAULT_OPEN_API");
     }
 }

@@ -9,7 +9,7 @@ Method | HTTP request | Description
 
 # **rootGet**
 ```swift
-    open class func rootGet(completion: @escaping (_ data: Fruit?, _ error: Error?) -> Void)
+    open class func rootGet(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Fruit?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 
@@ -20,15 +20,13 @@ Method | HTTP request | Description
 import PetstoreClient
 
 
-DefaultAPI.rootGet() { (response, error) in
-    guard error == nil else {
+DefaultAPI.rootGet() { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 

@@ -93,13 +93,25 @@ class EnumTest {
                 throw new Error("The required field `" + property + "` is not found in the JSON data: " + JSON.stringify(data));
             }
         }
+        if (data['enum_string'] !== undefined && !["UPPER", "lower", ""].includes(data['enum_string'] instanceof String ? data['enum_string'].valueOf() : data['enum_string'])) {
+            throw new Error("Invalid enum value for field `enum_string`: " + data['enum_string']);
+        }
         // ensure the json data is a string
         if (data['enum_string'] && !(typeof data['enum_string'] === 'string' || data['enum_string'] instanceof String)) {
             throw new Error("Expected the field `enum_string` to be a primitive type in the JSON string but got " + data['enum_string']);
         }
+        if (data['enum_string_required'] !== undefined && !["UPPER", "lower", ""].includes(data['enum_string_required'] instanceof String ? data['enum_string_required'].valueOf() : data['enum_string_required'])) {
+            throw new Error("Invalid enum value for field `enum_string_required`: " + data['enum_string_required']);
+        }
         // ensure the json data is a string
         if (data['enum_string_required'] && !(typeof data['enum_string_required'] === 'string' || data['enum_string_required'] instanceof String)) {
             throw new Error("Expected the field `enum_string_required` to be a primitive type in the JSON string but got " + data['enum_string_required']);
+        }
+        if (data['enum_integer'] !== undefined && ![1, -1].includes(data['enum_integer'])) {
+            throw new Error("Invalid enum value for field `enum_integer`: " + data['enum_integer']);
+        }
+        if (data['enum_number'] !== undefined && ![1.1, -1.2].includes(data['enum_number'])) {
+            throw new Error("Invalid enum value for field `enum_number`: " + data['enum_number']);
         }
 
         return true;

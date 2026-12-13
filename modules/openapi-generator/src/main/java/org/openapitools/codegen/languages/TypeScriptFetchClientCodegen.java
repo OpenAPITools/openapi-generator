@@ -725,7 +725,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         ExtendedCodegenParameter result = new ExtendedCodegenParameter(cp);
         Parameter resolvedParameter = ModelUtils.getReferencedParameter(openAPI, parameter);
         result.jsonHeaderUsesModelSerializer = cp.headerIsJsonMimeType && cp.isModel
-                && hasGeneratedModelHeaderSchema(openAPI, resolvedParameter);
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
+        result.jsonQueryUsesModelSerializer = cp.queryIsJsonMimeType && cp.isModel
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
         return result;
     }
 
@@ -778,7 +780,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return parameters != null && parameters.stream()
                 .map(parameter -> ModelUtils.getReferencedParameter(openAPI, parameter))
                 .anyMatch(parameter -> isJsonContentHeader(parameter)
-                        && hasGeneratedModelHeaderSchema(openAPI, parameter));
+                        && hasGeneratedModelContentSchema(openAPI, parameter));
     }
 
     private boolean isJsonContentHeader(Parameter parameter) {
@@ -793,7 +795,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return isJsonMimeType(contentType) || isJsonVendorMimeType(contentType);
     }
 
-    private boolean hasGeneratedModelHeaderSchema(OpenAPI openAPI, Parameter parameter) {
+    private boolean hasGeneratedModelContentSchema(OpenAPI openAPI, Parameter parameter) {
         if (parameter.getContent() == null || parameter.getContent().isEmpty()) {
             return false;
         }
@@ -1678,6 +1680,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public class ExtendedCodegenParameter extends CodegenParameter {
         public String dataTypeAlternate;
         public boolean jsonHeaderUsesModelSerializer;
+        public boolean jsonQueryUsesModelSerializer;
         public boolean isUniqueId; // this parameter represents a unique id (x-isUniqueId: true)
         public List<CodegenProperty> readOnlyVars; // a list of read-only properties
         public boolean hasReadOnly = false; // indicates the type has at least one read-only property
@@ -1707,6 +1710,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isPathParam = cp.isPathParam;
             this.isHeaderParam = cp.isHeaderParam;
             this.headerIsJsonMimeType = cp.headerIsJsonMimeType;
+            this.queryIsJsonMimeType = cp.queryIsJsonMimeType;
             this.isCookieParam = cp.isCookieParam;
             this.isBodyParam = cp.isBodyParam;
             this.isContainer = cp.isContainer;
@@ -1796,6 +1800,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             ExtendedCodegenParameter output = new ExtendedCodegenParameter(superCopy);
             output.dataTypeAlternate = this.dataTypeAlternate;
             output.jsonHeaderUsesModelSerializer = this.jsonHeaderUsesModelSerializer;
+            output.jsonQueryUsesModelSerializer = this.jsonQueryUsesModelSerializer;
             output.isUniqueId = this.isUniqueId;
             return output;
         }

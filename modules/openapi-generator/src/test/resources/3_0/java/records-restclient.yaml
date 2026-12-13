@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Records for the java client
+  description: Models for the java client option useRecords with library restclient
+  version: 1.0.0
+paths:
+  /pets:
+    post:
+      operationId: addPet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pet'
+      responses:
+        '200':
+          description: The stored pet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+  /pets/search:
+    get:
+      operationId: searchPets
+      parameters:
+        - name: queryObject
+          in: query
+          style: form
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+      responses:
+        '200':
+          description: The matching pets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pet'
+  /people:
+    post:
+      operationId: addPerson
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Person'
+      responses:
+        '200':
+          description: ok
+  /accounts:
+    post:
+      operationId: addAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Account'
+      responses:
+        '200':
+          description: ok
+  /counters:
+    post:
+      operationId: addCounters
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Counters'
+      responses:
+        '200':
+          description: ok
+  /blobs:
+    post:
+      operationId: addBlob
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Blob'
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    Pet:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        nickname:
+          type: string
+          nullable: true
+        nick:
+          type: string
+          nullable: true
+          default: abc
+        tag:
+          type: string
+    Person:
+      type: object
+      required:
+        - middleName
+      properties:
+        middleName:
+          type: string
+          nullable: true
+    Filter:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    Account:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    Counters:
+      type: object
+      properties:
+        id:
+          type: string
+      additionalProperties:
+        type: integer
+    Blob:
+      type: object
+      properties:
+        label:
+          type: string
+        content:
+          type: string
+          format: byte
