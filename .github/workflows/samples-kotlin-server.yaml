@@ -55,21 +55,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-          cache: gradle
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
+      - uses: gradle/actions/setup-gradle@v6
         with:
-          path: |
-            ~/.gradle
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
-      - name: Install Gradle wrapper
-        uses: eskatos/gradle-command-action@v3
-        with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
-          build-root-directory: ${{ matrix.sample }}
-          arguments: wrapper
+          gradle-version: 8.14.8
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: /bin/sh gradlew build -x test
