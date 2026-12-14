@@ -9822,14 +9822,18 @@ public class SpringCodegenTest {
             Map.of(DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, "true"));
         JavaFileAssert.assertThat(files.get("BaseConfiguration.java"))
             .assertTypeAnnotations().doesNotContainWithName("JsonIgnoreProperties");
+        JavaFileAssert.assertThat(files.get("BaseConfiguration.java"))
+            .assertMethod("getType").hasAnnotation("NotNull");
     }
 
     @Test
-    void disableDiscriminatorJsonIgnorePropertiesIsTrueThenJsonIgnorePropertiesShouldBeAdded() throws IOException {
+    void disableDiscriminatorJsonIgnorePropertiesIsFalseThenJsonIgnorePropertiesShouldBeAdded() throws IOException {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue12777.yaml", SPRING_BOOT,
             Map.of(DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, "false"));
         JavaFileAssert.assertThat(files.get("BaseConfiguration.java"))
             .assertTypeAnnotations().containsWithName("JsonIgnoreProperties");
+        JavaFileAssert.assertThat(files.get("BaseConfiguration.java"))
+            .assertMethod("getType").doesNotHaveAnnotation("NotNull");
     }
 
     // useEnumValueInterface tests
@@ -11808,7 +11812,8 @@ public class SpringCodegenTest {
         // implementing class (HV000131), so only the records cascade
         for (String spring : List.of("false", "true")) {
             Map<String, File> files = generateRecords(RECORDS_SPEC,
-                    Map.of(USE_SPRING_BOOT4, spring, USE_SEALED, "true", GENERATE_BUILDERS, "true"));
+                    Map.of(USE_SPRING_BOOT4, spring, USE_SEALED, "true", GENERATE_BUILDERS, "true",
+                            DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, "true"));
 
             assertSource(files, "Vehicle.java")
                     .contains("Owner owner();", "List<Owner> previousOwners();", "OffsetDateTime registeredAt();",
