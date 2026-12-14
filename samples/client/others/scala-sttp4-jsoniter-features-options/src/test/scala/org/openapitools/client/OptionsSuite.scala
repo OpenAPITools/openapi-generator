@@ -39,6 +39,13 @@ class OptionsSuite extends munit.FunSuite:
     assertEquals(unexpectedStatus(send(api.getThing(7), "gone", StatusCode.NotFound)), (StatusCode.NotFound, "gone"))
     assert(thrown(send(api.getThing(7), """{"id":""")).isInstanceOf[ResponseException.DeserializationException])
   }
+  test("a union: the value of a member, or a thrown error") {
+    assertEquals(send(api.replacePet(Cat("cat", "a")), """{"petType":"dog","name":"b"}"""), Dog("dog", "b"): Pet)
+    assert(thrown(send(api.replacePet(Cat("cat", "a")), """{"petType":"fish"}""")).isInstanceOf[ResponseException.DeserializationException])
+    assertEquals(unexpectedStatus(send(api.pay(Level.`1`), "{}", StatusCode.Created)), (StatusCode.Created, "{}"))
+    assertEquals(send(api.textCode(5), "2024-01-02"), java.time.LocalDate.of(2024, 1, 2): java.time.LocalDate | String)
+    assert(thrown(send(api.payAll(Seq.empty), """{"a":1}""")).isInstanceOf[ResponseException.DeserializationException])
+  }
   test("no content: Unit, or a thrown error") {
     assertEquals(send(api.deleteThing(7), status = StatusCode.NoContent), ())
     assertEquals(unexpectedStatus(send(api.deleteThing(7), "boom", StatusCode.InternalServerError)),
@@ -74,15 +81,27 @@ class OptionsSuite extends munit.FunSuite:
     val read = readFromString[Thing]("""{"id":7,"name":"x","note":null,"level":2,"status":"active","kind":"thing"}""")
     assertEquals((read.level, read.status, read.kind), (Some(Level.`2`), Some(Status.`active`), Some(ThingEnums.Kind.`thing`)))
   }
-  test("in a union, an unknown enum value is the last resort: a later branch reads it first") {
+  test("in a union, an unknown enum value is the last resort: a later member reads it first") {
     def moment(json: String) = readFromString[Thing](s"""{"id":7,"name":"x","note":null,"moment":$json}""").moment
     // String | Status | LocalDate | UUID: a string the enum does not list is a String
     assertEquals(moment("\"lost\""), Some("lost"))
     assertEquals(moment("\"active\""), Some(Status.`active`))
-    // with no later branch that reads it, the unknown case
+    // with no later member that reads it, the unknown case
     import org.openapitools.client.core.PrimitiveUnionCodec
     val statusOrUri = PrimitiveUnionCodec[Status | java.net.URI](
-      PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringToken), PrimitiveUnionCodec.uri)
+      PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringStart), PrimitiveUnionCodec.uri)
     assertEquals(readFromString("\"a b\"")(using statusOrUri), Status.`unknown_default_open_api`)
     assertEquals(readFromString("\"http://a\"")(using statusOrUri), java.net.URI("http://a"))
+  }
+  test("unknown enum values in a union: the unknown case of an enum member, but not of a constant that names the member") {
+    def status(json: String) = readFromString[ReceiptStatus](json)
+    assertEquals(status("\"frozen\""), Status.`unknown_default_open_api`: ReceiptStatus)
+    assertEquals(status("9"), Level.`unknown_default_open_api`: ReceiptStatus)
+    assertEquals(status("""{"radius":1}"""), Circle(1): ReceiptStatus)
+    // a field of the member
+    readFromString[Payment]("""{"kind":"card","amount":"1","note":null,"level":9}""") match
+      case c: Card => assertEquals(c.level, Some(Level.`unknown_default_open_api`))
+      case other   => fail(s"not a card: $other")
+    // neither a Card nor a Cash: reading it as one of them would be a guess
+    intercept[JsonReaderException](readFromString[Payment]("""{"kind":"cheque","amount":"1","note":null}"""))
   }

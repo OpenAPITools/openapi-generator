@@ -84,8 +84,8 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".headers(ParamEncoding.header(\"X-Ids\", xIds, false))",
                 ".headers(ParamEncoding.header(\"X-Flat\", xFlat, true))",
                 // cookies are sent whether or not the operation has auth methods
-                ".cookies(ParamEncoding.cookie(\"session\", session, true)*)",
-                ".cookies(ParamEncoding.cookie(\"prefs\", prefs, false)*)");
+                ".addCookies(ParamEncoding.cookie(\"session\", session, true))",
+                ".addCookies(ParamEncoding.cookie(\"prefs\", prefs, false))");
     }
 
     @Test
@@ -99,7 +99,7 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".addQuerySegments(ParamEncoding.queryJson(\"filter\", filter))",
                 ".headers(ParamEncoding.headerJson(\"X-Filter\", xFilter))",
                 // a +json media type counts as JSON too
-                ".cookies(ParamEncoding.cookieJson(\"state\", state)*)");
+                ".addCookies(ParamEncoding.cookieJson(\"state\", state))");
     }
 
     @Test
@@ -177,8 +177,8 @@ public class ScalaSttp4JsoniterParametersTest {
 
         // no Encoding Object for these fields: the SPEC's defaults, style=form and explode=true
         assertFileContains(api,
-                "ParamEncoding.form(\"name\", name, FormStyleFormat.FORM, true)",
-                "ParamEncoding.form(\"values\", values, FormStyleFormat.FORM, true)",
+                "ParamEncoding.urlencoded(\"name\", name, FormStyleFormat.FORM, true)",
+                "ParamEncoding.urlencoded(\"values\", values, FormStyleFormat.FORM, true)",
                 "meta.map(value => multipart(\"meta\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))");
     }
 
@@ -192,7 +192,9 @@ public class ScalaSttp4JsoniterParametersTest {
                 "FormSerializable", "HeaderSerializable", "PathSerializer", "CookieSerializable",
                 "type Primitive", "checkFields");
         assertFileContains(client.resolve("core/Helpers.scala"),
-                "enum FormStyleFormat:", "enum PathStyleFormat:", "object Helpers:");
+                "enum FormStyleFormat(val specName: String):",
+                "case SPACEDELIMITED extends FormStyleFormat(\"spaceDelimited\")",
+                "enum PathStyleFormat(val specName: String):", "object Helpers:");
     }
 
     @Test
@@ -202,7 +204,7 @@ public class ScalaSttp4JsoniterParametersTest {
         assertFileContains(core.resolve("ParamEncoding.scala"),
                 "package org.openapitools.client.core",
                 "object ParamEncoding:",
-                "inline def query[T]", "inline def form[T]", "inline def header[T]",
+                "inline def query[T]", "inline def multipart[T]", "inline def header[T]",
                 "inline def path[T]", "inline def cookie[T]",
                 "private final class EncoderDerivation(using val q: Quotes):",
                 "        useBuiltInSupport,", "        useImplicitWhenAvailable,", "        handleAsSealed",
@@ -251,8 +253,8 @@ public class ScalaSttp4JsoniterParametersTest {
                 ".addQuerySegments(ParamEncoding.query(\"color\", color, FormStyleFormat.SPACEDELIMITED, false))",
                 ".addQuerySegments(ParamEncoding.query(\"color\", color, FormStyleFormat.PIPEDELIMITED, false))",
                 ".addQuerySegments(ParamEncoding.query(\"color\", color, FormStyleFormat.DEEPOBJECT, true))",
-                ".cookies(ParamEncoding.cookie(\"color\", color, true)*)",
-                ".cookies(ParamEncoding.cookie(\"color\", color, false)*)");
+                ".addCookies(ParamEncoding.cookie(\"color\", color, true))",
+                ".addCookies(ParamEncoding.cookie(\"color\", color, false))");
     }
 
     /** An inline enum parameter gets a Scala enum of its own that carries the wire values. */

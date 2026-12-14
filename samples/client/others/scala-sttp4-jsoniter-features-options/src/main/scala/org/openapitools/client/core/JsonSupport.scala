@@ -30,18 +30,209 @@ object JsonSupport extends AdditionalTypeSerializers:
   inline def deriveJsonCodec[A](using inline config: CodecMakerConfig): JsonValueCodec[A] =
     JsonCodecMaker.make(config)
 
+  /** A codec of numbers that are JSON strings (`type: string, format: decimal`). */
+  inline def deriveStringNumbersCodec[A]: JsonValueCodec[A] = JsonCodecMaker.make(CodecMakerConfig.withIsStringified(true))
+
+  given animalCodec: JsonValueCodec[Animal] = ObjectUnionCodec[Animal](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("kind", Map("Cow" -> "Cow", "Hen" -> "Hen"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Cow]("Cow", cowCodec, required = Seq("kind"), optional = Seq("milk")),
+      ObjectUnionCodec.objectOf[Hen]("Hen", henCodec, required = Seq("kind"), optional = Seq("eggs"))),
+    values = Seq())
   given bigDecimalOrStringCodec: JsonValueCodec[BigDecimal | String] = PrimitiveUnionCodec[BigDecimal | String](PrimitiveUnionCodec.bigDecimal, PrimitiveUnionCodec.string)
+  given booleanOrDoubleOrSeqDoubleCodec: JsonValueCodec[Boolean | Double | Seq[Double]] = ObjectUnionCodec[Boolean | Double | Seq[Double]](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.double, PrimitiveUnionCodec.boolean, ObjectUnionCodec.array("Seq[Double]", deriveJsonCodec[Seq[Double]])))
   given booleanOrUriCodec: JsonValueCodec[Boolean | URI] = PrimitiveUnionCodec[Boolean | URI](PrimitiveUnionCodec.boolean, PrimitiveUnionCodec.uri)
+  given coloredCodec: JsonValueCodec[Colored] = ObjectUnionCodec[Colored](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[ColoredCircle]("ColoredCircle", coloredCircleCodec, required = Seq("color", "radius"), optional = Seq()),
+      ObjectUnionCodec.objectOf[ColoredSquare]("ColoredSquare", coloredSquareCodec, required = Seq("color", "side"), optional = Seq("label"))),
+    values = Seq())
+  given drawingExtraCodec: JsonValueCodec[DrawingExtra] = ObjectUnionCodec[DrawingExtra](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[PlacedCircle]("PlacedCircle", placedCircleCodec, required = Seq("x", "radius"), optional = Seq()),
+      ObjectUnionCodec.objectOf[PlacedSquare]("PlacedSquare", placedSquareCodec, required = Seq("x", "side"), optional = Seq("label"))),
+    values = Seq(ObjectUnionCodec.map("Map[String, String]", deriveJsonCodec[Map[String, String]])))
+  given drawingFreeCodec: JsonValueCodec[DrawingFree] = ObjectUnionCodec[DrawingFree](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(ObjectUnionCodec.jsonObject))
+  given drawingPartsAnyOfInnerCodec: JsonValueCodec[DrawingPartsAnyOfInner] = ObjectUnionCodec[DrawingPartsAnyOfInner](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("type", Map("text" -> "DrawingPartsAnyOfInnerOneOf", "image" -> "DrawingPartsAnyOfInnerOneOf1"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[DrawingPartsAnyOfInnerOneOf]("DrawingPartsAnyOfInnerOneOf", drawingPartsAnyOfInnerOneOfCodec, required = Seq("text", "type"), optional = Seq()),
+      ObjectUnionCodec.objectOf[DrawingPartsAnyOfInnerOneOf1]("DrawingPartsAnyOfInnerOneOf1", drawingPartsAnyOfInnerOneOf1Codec, required = Seq("type", "url"), optional = Seq())),
+    values = Seq())
+  given drawingPartsCodec: JsonValueCodec[DrawingParts] = ObjectUnionCodec[DrawingParts](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.string, ObjectUnionCodec.array("Seq[DrawingPartsAnyOfInner]", deriveJsonCodec[Seq[DrawingPartsAnyOfInner]])))
+  given herdedCodec: JsonValueCodec[Herded] = ObjectUnionCodec[Herded](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("kind", Map("Cow" -> "HerdedCow", "Hen" -> "HerdedHen"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[HerdedCow]("HerdedCow", herdedCowCodec, required = Seq("herd", "kind"), optional = Seq("milk")),
+      ObjectUnionCodec.objectOf[HerdedHen]("HerdedHen", herdedHenCodec, required = Seq("herd", "kind"), optional = Seq("eggs"))),
+    values = Seq())
   given intOrDoubleCodec: JsonValueCodec[Int | Double] = PrimitiveUnionCodec[Int | Double](PrimitiveUnionCodec.int, PrimitiveUnionCodec.double)
   given intOrStringCodec: JsonValueCodec[Int | String] = PrimitiveUnionCodec[Int | String](PrimitiveUnionCodec.int, PrimitiveUnionCodec.string)
+  given localDateOrSeqLocalDateCodec: JsonValueCodec[LocalDate | Seq[LocalDate]] = ObjectUnionCodec[LocalDate | Seq[LocalDate]](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.localDate, ObjectUnionCodec.array("Seq[LocalDate]", deriveJsonCodec[Seq[LocalDate]])))
+  given localDateOrStringCodec: JsonValueCodec[LocalDate | String] = PrimitiveUnionCodec[LocalDate | String](PrimitiveUnionCodec.localDate, PrimitiveUnionCodec.string)
   given longOrStringCodec: JsonValueCodec[Long | String] = PrimitiveUnionCodec[Long | String](PrimitiveUnionCodec.long, PrimitiveUnionCodec.string)
   given offsetDateTimeOrIntCodec: JsonValueCodec[OffsetDateTime | Int] = PrimitiveUnionCodec[OffsetDateTime | Int](PrimitiveUnionCodec.offsetDateTime, PrimitiveUnionCodec.int)
-  given uuidOrLocalDateOrStatusOrStringCodec: JsonValueCodec[UUID | LocalDate | Status | String] = PrimitiveUnionCodec[UUID | LocalDate | Status | String](PrimitiveUnionCodec.uuid, PrimitiveUnionCodec.localDate, PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringToken), PrimitiveUnionCodec.string)
-  given seqRefCodec: JsonValueCodec[Seq[Ref]] = deriveJsonCodec
+  given payByUploadRequestStatusCodec: JsonValueCodec[PayByUploadRequestStatus] = ObjectUnionCodec[PayByUploadRequestStatus](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringStart)))
+  given payByUploadRequestWhenCodec: JsonValueCodec[PayByUploadRequestWhen] = ObjectUnionCodec[PayByUploadRequestWhen](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.offsetDateTime))
+  given payLevelParameterCodec: JsonValueCodec[PayLevelParameter] = ObjectUnionCodec[PayLevelParameter](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.enumOf[Level]("Level", PrimitiveUnionCodec.numberStart), ObjectUnionCodec.array("Seq[Level]", deriveJsonCodec[Seq[Level]])))
+  given payStatusParameterCodec: JsonValueCodec[PayStatusParameter] = ObjectUnionCodec[PayStatusParameter](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringStart), ObjectUnionCodec.array("Seq[Status]", deriveJsonCodec[Seq[Status]])))
+  given payXTraceParameterCodec: JsonValueCodec[PayXTraceParameter] = ObjectUnionCodec[PayXTraceParameter](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.uuid))
+  given paymentCodec: JsonValueCodec[Payment] = ObjectUnionCodec[Payment](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("kind", Map("card" -> "Card", "cash" -> "Cash"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Card]("Card", cardCodec, required = Seq("amount", "kind", "note"), optional = Seq("at", "level", "signature")),
+      ObjectUnionCodec.objectOf[Cash]("Cash", cashCodec, required = Seq("kind"), optional = Seq("codes", "x-rate", "type"))),
+    values = Seq())
+  given petCodec: JsonValueCodec[Pet] = ObjectUnionCodec[Pet](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("petType", Map("cat" -> "Cat", "dog" -> "Dog", "Cat" -> "Cat", "Dog" -> "Dog"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Cat]("Cat", catCodec, required = Seq("name", "petType"), optional = Seq("lives")),
+      ObjectUnionCodec.objectOf[Dog]("Dog", dogCodec, required = Seq("name", "petType"), optional = Seq("bark"))),
+    values = Seq())
+  given petOrOtherCodec: JsonValueCodec[PetOrOther] = ObjectUnionCodec[PetOrOther](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("petType", Map("cat" -> "Cat", "dog" -> "Dog", "Cat" -> "Cat", "Dog" -> "Dog"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Cat]("Cat", catCodec, required = Seq("name", "petType"), optional = Seq("lives")),
+      ObjectUnionCodec.objectOf[Dog]("Dog", dogCodec, required = Seq("name", "petType"), optional = Seq("bark"))),
+    values = Seq(ObjectUnionCodec.jsonObject))
+  given placedCodec: JsonValueCodec[Placed] = ObjectUnionCodec[Placed](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[PlacedCircle]("PlacedCircle", placedCircleCodec, required = Seq("x", "radius"), optional = Seq()),
+      ObjectUnionCodec.objectOf[PlacedSquare]("PlacedSquare", placedSquareCodec, required = Seq("x", "side"), optional = Seq("label"))),
+    values = Seq())
+  given receiptCodeCodec: JsonValueCodec[ReceiptCode] = ObjectUnionCodec[ReceiptCode](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Cash]("Cash", cashCodec, required = Seq("kind"), optional = Seq("codes", "x-rate", "type"))),
+    values = Seq(PrimitiveUnionCodec.long, PrimitiveUnionCodec.string))
+  given receiptEitherCodec: JsonValueCodec[ReceiptEither] = ObjectUnionCodec[ReceiptEither](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq()),
+      ObjectUnionCodec.objectOf[ColoredRing]("ColoredRing", coloredRingCodec, required = Seq("radius", "color"), optional = Seq("hole"))),
+    values = Seq())
+  given receiptMapsCodec: JsonValueCodec[ReceiptMaps] = ObjectUnionCodec[ReceiptMaps](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.string, ObjectUnionCodec.map("Map[String, Payment]", deriveJsonCodec[Map[String, Payment]])))
+  given receiptOpenCodec: JsonValueCodec[ReceiptOpen] = ObjectUnionCodec[ReceiptOpen](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Open]("Open", openCodec, required = Seq("open"), optional = Seq()),
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq())
+  given receiptStatusCodec: JsonValueCodec[ReceiptStatus] = ObjectUnionCodec[ReceiptStatus](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.enumOf[Level]("Level", PrimitiveUnionCodec.numberStart), PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringStart)))
+  given receiptWhenCodec: JsonValueCodec[ReceiptWhen] = ObjectUnionCodec[ReceiptWhen](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.uuid, PrimitiveUnionCodec.offsetDateTime))
+  given replacePetFilterParameterCodec: JsonValueCodec[ReplacePetFilterParameter] = ObjectUnionCodec[ReplacePetFilterParameter](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.string))
+  given replacePetNearParameterCodec: JsonValueCodec[ReplacePetNearParameter] = ObjectUnionCodec[ReplacePetNearParameter](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq())),
+    values = Seq(PrimitiveUnionCodec.int))
+  given shapeCodec: JsonValueCodec[Shape] = ObjectUnionCodec[Shape](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq()),
+      ObjectUnionCodec.objectOf[Square]("Square", squareCodec, required = Seq("side"), optional = Seq("label"))),
+    values = Seq())
+  given stringOrSeqStringCodec: JsonValueCodec[String | Seq[String]] = ObjectUnionCodec[String | Seq[String]](
+    discriminators = Seq(),
+    objects = Seq(),
+    values = Seq(PrimitiveUnionCodec.string, ObjectUnionCodec.array("Seq[String]", deriveJsonCodec[Seq[String]])))
+  given taggedCodec: JsonValueCodec[Tagged] = ObjectUnionCodec[Tagged](
+    discriminators = Seq(ObjectUnionCodec.Discriminator("shape", Map("round" -> "Circle", "Circle" -> "Circle", "Square" -> "Square", "Blank" -> "Blank"))),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Circle]("Circle", circleCodec, required = Seq("radius"), optional = Seq(), undeclaredTag = Some("shape" -> "round")),
+      ObjectUnionCodec.objectOf[Square]("Square", squareCodec, required = Seq("side"), optional = Seq("label"), undeclaredTag = Some("shape" -> "Square")),
+      ObjectUnionCodec.objectOf[Blank]("Blank", blankCodec, required = Seq(), optional = Seq("why"), undeclaredTag = Some("shape" -> "Blank"))),
+    values = Seq())
+  given treeCodec: JsonValueCodec[Tree] = ObjectUnionCodec[Tree](
+    discriminators = Seq(),
+    objects = Seq(
+      ObjectUnionCodec.objectOf[Node]("Node", nodeCodec, required = Seq("children"), optional = Seq()),
+      ObjectUnionCodec.objectOf[Leaf]("Leaf", leafCodec, required = Seq("value"), optional = Seq())),
+    values = Seq())
+  given uuidOrLocalDateOrStatusOrStringCodec: JsonValueCodec[UUID | LocalDate | Status | String] = PrimitiveUnionCodec[UUID | LocalDate | Status | String](PrimitiveUnionCodec.uuid, PrimitiveUnionCodec.localDate, PrimitiveUnionCodec.enumOf[Status]("Status", PrimitiveUnionCodec.stringStart), PrimitiveUnionCodec.string)
+  given nodeCodec: JsonValueCodec[Node] = deriveJsonCodec
+  given mapStringPaymentCodec: JsonValueCodec[Map[String, Payment]] = deriveJsonCodec
+  given herdedHenCodec: JsonValueCodec[HerdedHen] = deriveJsonCodec
+  given catCodec: JsonValueCodec[Cat] = deriveJsonCodec
   given mapStringStringCodec: JsonValueCodec[Map[String, String]] = deriveJsonCodec
-  given stringCodec: JsonValueCodec[String] = deriveJsonCodec
+  given dogCodec: JsonValueCodec[Dog] = deriveJsonCodec
   given thingCodec: JsonValueCodec[Thing] = deriveJsonCodec
-  given blobCodec: JsonValueCodec[Blob] = deriveJsonCodec
   given refCodec: JsonValueCodec[Ref] = deriveJsonCodec
+  given seqBareEnumsEnumsRequestBodyCodec: JsonValueCodec[Seq[org.openapitools.client.api.BareEnumsEnums.RequestBody]] = deriveJsonCodec
+  given herdedCowCodec: JsonValueCodec[HerdedCow] = deriveJsonCodec
+  given seqRefCodec: JsonValueCodec[Seq[Ref]] = deriveJsonCodec
+  given coloredSquareCodec: JsonValueCodec[ColoredSquare] = deriveJsonCodec
+  given blankCodec: JsonValueCodec[Blank] = deriveJsonCodec
+  given placedCircleCodec: JsonValueCodec[PlacedCircle] = deriveJsonCodec
+  given cowCodec: JsonValueCodec[Cow] = deriveJsonCodec
+  given drawingCodec: JsonValueCodec[Drawing] = deriveJsonCodec
+  given circleCodec: JsonValueCodec[Circle] = deriveJsonCodec
+  given blobCodec: JsonValueCodec[Blob] = deriveJsonCodec
+  given drawingPartsAnyOfInnerOneOf1Codec: JsonValueCodec[DrawingPartsAnyOfInnerOneOf1] = deriveJsonCodec
+  given seqStringIntCodec: JsonValueCodec[Seq[String | Int]] = deriveJsonCodec
+  given uUIDCodec: JsonValueCodec[UUID] = deriveJsonCodec
+  given stringCodec: JsonValueCodec[String] = deriveJsonCodec
+  given seqPaymentCodec: JsonValueCodec[Seq[Payment]] = deriveJsonCodec
+  given coloredRingCodec: JsonValueCodec[ColoredRing] = deriveJsonCodec
+  given henCodec: JsonValueCodec[Hen] = deriveJsonCodec
+  given cashCodec: JsonValueCodec[Cash] = deriveJsonCodec
+  given openCodec: JsonValueCodec[Open] = deriveJsonCodec
+  given seqStringCodec: JsonValueCodec[Seq[String]] = deriveJsonCodec
+  given squareCodec: JsonValueCodec[Square] = deriveJsonCodec
+  given placedSquareCodec: JsonValueCodec[PlacedSquare] = deriveJsonCodec
+  given coloredCircleCodec: JsonValueCodec[ColoredCircle] = deriveJsonCodec
+  given leafCodec: JsonValueCodec[Leaf] = deriveJsonCodec
+  given drawingPartsAnyOfInnerOneOfCodec: JsonValueCodec[DrawingPartsAnyOfInnerOneOf] = deriveJsonCodec
+  given cardCodec: JsonValueCodec[Card] = deriveJsonCodec
+  given seqShapeCodec: JsonValueCodec[Seq[Shape]] = deriveJsonCodec
 
 

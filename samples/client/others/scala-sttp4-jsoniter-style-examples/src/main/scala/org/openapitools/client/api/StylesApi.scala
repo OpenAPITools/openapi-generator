@@ -15,6 +15,7 @@ import org.openapitools.client.model.Color
 import org.openapitools.client.core.JsonSupport.{*, given}
 import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
 import org.openapitools.client.core.PathStyleFormat
 import org.openapitools.client.core.Helpers.*
@@ -58,7 +59,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, true)*)
+      .addCookies(ParamEncoding.cookie("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -73,7 +74,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, true)*)
+      .addCookies(ParamEncoding.cookie("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -88,7 +89,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, true)*)
+      .addCookies(ParamEncoding.cookie("color", color, true))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -103,7 +104,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, false)*)
+      .addCookies(ParamEncoding.cookie("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -118,7 +119,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, false)*)
+      .addCookies(ParamEncoding.cookie("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -133,7 +134,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
 
     basicRequest
       .method(Method.GET, requestURL)
-      .cookies(ParamEncoding.cookie("color", color, false)*)
+      .addCookies(ParamEncoding.cookie("color", color, false))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -761,7 +762,6 @@ object HeaderSimpleNoexplodeEnumEnums:
     case `grey:light`
 
   object Color:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given colorCodec: JsonValueCodec[Color] = org.openapitools.client.core.EnumCodec(
@@ -779,7 +779,6 @@ object PathSimpleNoexplodeEnumEnums:
     case `grey:light`
 
   object Color:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given colorCodec: JsonValueCodec[Color] = org.openapitools.client.core.EnumCodec(
@@ -797,7 +796,6 @@ object QueryFormExplodeEnumEnums:
     case `grey:light`
 
   object Color:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given colorCodec: JsonValueCodec[Color] = org.openapitools.client.core.EnumCodec(
@@ -815,7 +813,6 @@ object QueryFormExplodeEnumArrayEnums:
     case `grey:light`
 
   object Color:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given colorCodec: JsonValueCodec[Color] = org.openapitools.client.core.EnumCodec(
@@ -833,7 +830,6 @@ object QueryFormNoexplodeEnumArrayEnums:
     case `grey:light`
 
   object Color:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given colorCodec: JsonValueCodec[Color] = org.openapitools.client.core.EnumCodec(

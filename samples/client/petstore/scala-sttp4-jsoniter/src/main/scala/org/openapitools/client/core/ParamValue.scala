@@ -46,16 +46,21 @@ object ParamSerializer:
   private val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
 
   /** An enum's value as it appears in JSON, without the quotes of a JSON string. */
-  def enumWireValue[T](v: T)(using codec: JsonValueCodec[T]): String =
-    val json = writeToString(v)
+  def enumWireValue[T: JsonValueCodec](v: T): String = unquoted(writeToString(v))
+
+  /** A text as a JSON string. */
+  def quoted(text: String): String = writeToString(text)(using stringCodec)
+
+  /** The text of a JSON string, and any other JSON as it is. */
+  def unquoted(json: String): String =
     if json.startsWith("\"") then readFromString(json)(using stringCodec) else json
 
-  def json[T](v: T)(using codec: JsonValueCodec[T]): String = writeToString(v)
+  def json[T: JsonValueCodec](v: T): String = writeToString(v)
 
   private val asciiOnly = WriterConfig.withEscapeUnicode(true)
 
   /** JSON with every non-ASCII character escaped as `\uXXXX`, for a header value. */
-  def asciiJson[T](v: T)(using codec: JsonValueCodec[T]): String = writeToString(v, asciiOnly)
+  def asciiJson[T: JsonValueCodec](v: T): String = writeToString(v, asciiOnly)
 
   /** A number in plain notation (`10000000000`, `0.0000001`), never in scientific notation
     * (`1.0E10`, `1E-7`), which servers that read a plain decimal reject. Values without an
@@ -155,15 +160,15 @@ object ParamSerializer:
   private def pctEncodeExcept(s: String, kept: String, keepEscapes: Boolean): String =
     def isKept(c: Int) =
       (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || kept.indexOf(c) >= 0
-    var clean = 0
-    while clean < s.length && isKept(s.charAt(clean)) do clean += 1
-    if clean == s.length then s
+    var unescapedLength = 0
+    while unescapedLength < s.length && isKept(s.charAt(unescapedLength)) do unescapedLength += 1
+    if unescapedLength == s.length then s
     else
-      // the characters before `clean` are ASCII: one byte each, at the same index
+      // the characters before `unescapedLength` are ASCII: one byte each, at the same index
       val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
       def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
-      val b = new java.lang.StringBuilder(bytes.length + 16).append(s, 0, clean)
-      var i = clean
+      val b = new java.lang.StringBuilder(bytes.length + 16).append(s, 0, unescapedLength)
+      var i = unescapedLength
       while i < bytes.length do
         val c = bytes(i) & 0xff
         if isKept(c) || (keepEscapes && c == '%' && isHex(i + 1) && isHex(i + 2)) then b.append(c.toChar)
@@ -217,8 +222,12 @@ object ParamSerializer:
   def cookieJson(name: String, json: Option[String]): Seq[(String, String)] =
     json.toSeq.map(j => name -> pctEncode(j))
 
-  /** Fields of an application/x-www-form-urlencoded or multipart body. */
-  def form(name: String, v: ParamValue, format: FormStyleFormat, explode: Boolean): Seq[(String, String)] =
+  /** An application/x-www-form-urlencoded body: its fields are encoded already, as in a query. */
+  def urlencodedBody(fields: Seq[QuerySegment]): String =
+    fields.collect { case QuerySegment.KeyValue(name, value, _, _) => s"$name=$value" }.mkString("&")
+
+  /** Fields of a multipart body. */
+  def multipart(name: String, v: ParamValue, format: FormStyleFormat, explode: Boolean): Seq[(String, String)] =
     entries(name, v, format, explode).map {
       case (k, EntryValue.Single(s))           => k -> s
       case (k, EntryValue.Delimited(items, d)) => k -> items.mkString(d)

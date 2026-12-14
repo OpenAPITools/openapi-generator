@@ -7,6 +7,7 @@ import {{import}}
 import {{invokerPackage}}.JsonSupport.{*, given}
 import {{invokerPackage}}.FormStyleFormat
 import {{invokerPackage}}.ParamEncoding
+import {{invokerPackage}}.ParamSerializer
 import {{invokerPackage}}.ApiKeyLocation
 import {{invokerPackage}}.PathStyleFormat
 import {{invokerPackage}}.Helpers.*
@@ -44,28 +45,27 @@ case class {{classname}}[Auth <: {{invokerPackage}}.Authorization] private (base
 {{>javadoc}}
 {{/javadocRenderer}}
   def {{operationId}}{{>methodParameters}}: sttp.client4.Request[{{#separateErrorChannel}}Either[ResponseException[String], {{>operationReturnType}}]{{/separateErrorChannel}}{{^separateErrorChannel}}{{>operationReturnType}}{{/separateErrorChannel}}] =
-{{#pathParams}}    val {{#fnEnumLeaf}}{{paramName}}PathParam{{/fnEnumLeaf}} = {{#vendorExtensions.x-sttp-json-content}}ParamEncoding.pathJson({{{paramName}}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.path("{{baseName}}", {{{paramName}}}{{#style}}, PathStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, PathStyleFormat.SIMPLE{{/style}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}
+{{#pathParams}}    val {{#fnStripBackticks}}{{paramName}}PathParam{{/fnStripBackticks}} = {{#vendorExtensions.x-sttp-json-content}}ParamEncoding.pathJson({{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.path("{{baseName}}", {{{paramName}}}{{#style}}, PathStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, PathStyleFormat.SIMPLE{{/style}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}
     {{/pathParams}}
     val requestURL =
       ParamEncoding.url(baseUrl{{#vendorExtensions.x-sttp-path-segments}}, {{{.}}}{{/vendorExtensions.x-sttp-path-segments}}){{#queryParams}}
-        .addQuerySegments({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.queryJson("{{baseName}}", {{{paramName}}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.query("{{baseName}}", {{{paramName}}}{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}{{#vendorExtensions.x-sttp-allow-reserved}}, allowReserved = true{{/vendorExtensions.x-sttp-allow-reserved}}){{/vendorExtensions.x-sttp-json-content}}){{/queryParams}}
+        .addQuerySegments({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.queryJson("{{baseName}}", {{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.query("{{baseName}}", {{{paramName}}}{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}{{#vendorExtensions.x-sttp-allow-reserved}}, allowReserved = true{{/vendorExtensions.x-sttp-allow-reserved}}){{/vendorExtensions.x-sttp-json-content}}){{/queryParams}}
 
     basicRequest
       .method(Method.{{httpMethod.toUpperCase}}, requestURL){{#hasBodyOrFormParams}}{{^vendorExtensions.x-sttp-optional-body}}
       .contentType({{#consumes.0}}"{{{mediaType}}}"{{/consumes.0}}{{^consumes}}"application/json"{{/consumes}}){{/vendorExtensions.x-sttp-optional-body}}{{/hasBodyOrFormParams}}{{#headerParams}}
-      .headers({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.headerJson("{{baseName}}", {{paramName}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.header("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}){{/headerParams}}{{#cookieParams}}
-      .cookies({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.cookieJson("{{baseName}}", {{paramName}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.cookie("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}*){{/cookieParams}}{{#authMethods}}
+      .headers({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.headerJson("{{baseName}}", {{paramName}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.header("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}){{/headerParams}}{{#cookieParams}}
+      .addCookies({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.cookieJson("{{baseName}}", {{paramName}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.cookie("{{baseName}}", {{paramName}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}){{/cookieParams}}{{#authMethods}}
       .auth(authConfig{{#isApiKey}}, {{invokerPackage}}.ApiKeyLocation.{{#isKeyInQuery}}QUERY{{/isKeyInQuery}}{{#isKeyInHeader}}HEADER{{/isKeyInHeader}}{{#isKeyInCookie}}COOKIE{{/isKeyInCookie}}, "{{keyParamName}}"{{/isApiKey}}){{/authMethods}}{{#formParams.0}}{{^isMultipart}}
-      .body({{#formParams}}
-        {{>paramFormCreation}}{{^-last}} ++ {{/-last}}{{/formParams}},
-        "utf-8"
-      ){{/isMultipart}}{{#isMultipart}}
+      .body(ParamSerializer.urlencodedBody({{#formParams}}
+        {{>paramFormBody}}{{^-last}} ++ {{/-last}}{{/formParams}}
+      )){{/isMultipart}}{{#isMultipart}}
       .multipartBody(Seq({{#formParams}}
         {{>paramMultipartCreation}}{{/formParams}}
       ).flatten){{/isMultipart}}{{/formParams.0}}{{#bodyParam}}{{#vendorExtensions.x-sttp-optional-body}}
-      .optionalBody({{paramName}})((request, body) => request.contentType({{#consumes.0}}"{{{mediaType}}}"{{/consumes.0}}{{^consumes}}"application/json"{{/consumes}}).body({{#vendorExtensions.x-sttp-raw-body}}body{{/vendorExtensions.x-sttp-raw-body}}{{^vendorExtensions.x-sttp-raw-body}}asJson(body){{/vendorExtensions.x-sttp-raw-body}})){{/vendorExtensions.x-sttp-optional-body}}{{^vendorExtensions.x-sttp-optional-body}}
-      .body({{#vendorExtensions.x-sttp-raw-body}}{{paramName}}{{/vendorExtensions.x-sttp-raw-body}}{{^vendorExtensions.x-sttp-raw-body}}asJson({{paramName}}){{/vendorExtensions.x-sttp-raw-body}}){{/vendorExtensions.x-sttp-optional-body}}{{/bodyParam}}
-      .response({{#vendorExtensions.x-sttp-success-codes}}onlyForStatus({{{.}}}, {{/vendorExtensions.x-sttp-success-codes}}{{>responseAs}}{{#vendorExtensions.x-sttp-success-codes}}){{/vendorExtensions.x-sttp-success-codes}}{{^separateErrorChannel}}.orFail{{/separateErrorChannel}})
+      .optionalBody({{paramName}})((request, body) => request.contentType({{#consumes.0}}"{{{mediaType}}}"{{/consumes.0}}{{^consumes}}"application/json"{{/consumes}}).body({{#vendorExtensions.x-sttp-raw-body}}body{{/vendorExtensions.x-sttp-raw-body}}{{^vendorExtensions.x-sttp-raw-body}}{{#vendorExtensions.x-sttp-text-body}}ParamSerializer.unquoted(ParamEncoding.json(body)){{/vendorExtensions.x-sttp-text-body}}{{^vendorExtensions.x-sttp-text-body}}asJson(body){{#vendorExtensions.x-sttp-codec}}(using {{{.}}}){{/vendorExtensions.x-sttp-codec}}{{/vendorExtensions.x-sttp-text-body}}{{/vendorExtensions.x-sttp-raw-body}})){{/vendorExtensions.x-sttp-optional-body}}{{^vendorExtensions.x-sttp-optional-body}}
+      .body({{#vendorExtensions.x-sttp-raw-body}}{{paramName}}{{/vendorExtensions.x-sttp-raw-body}}{{^vendorExtensions.x-sttp-raw-body}}{{#vendorExtensions.x-sttp-text-body}}ParamSerializer.unquoted(ParamEncoding.json({{paramName}})){{/vendorExtensions.x-sttp-text-body}}{{^vendorExtensions.x-sttp-text-body}}asJson({{paramName}}){{#vendorExtensions.x-sttp-codec}}(using {{{.}}}){{/vendorExtensions.x-sttp-codec}}{{/vendorExtensions.x-sttp-text-body}}{{/vendorExtensions.x-sttp-raw-body}}){{/vendorExtensions.x-sttp-optional-body}}{{/bodyParam}}
+      .response({{#vendorExtensions.x-sttp-success-condition}}onlyForStatus({{{.}}}, {{/vendorExtensions.x-sttp-success-condition}}{{>responseAs}}{{#vendorExtensions.x-sttp-success-condition}}){{/vendorExtensions.x-sttp-success-condition}}{{^separateErrorChannel}}.orFail{{/separateErrorChannel}})
 
 {{/operation}}
 {{/operations}}
@@ -83,7 +83,6 @@ object {{holder}}:
     {{/_enum}}
 
   object {{datatypeWithEnum}}:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
 {{>enumStringCodec}}
 {{/enums}}
