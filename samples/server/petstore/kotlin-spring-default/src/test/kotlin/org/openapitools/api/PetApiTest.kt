@@ -18,6 +18,8 @@ class PetApiTest {
     @Test
     fun addPetTest() {
         val pet: Pet = TODO()
+        
+        
         val response: ResponseEntity<Pet> = api.addPet(pet)
 
         // TODO: test validations
@@ -33,6 +35,8 @@ class PetApiTest {
     fun deletePetTest() {
         val petId: kotlin.Long = TODO()
         val apiKey: kotlin.String? = TODO()
+        
+        
         val response: ResponseEntity<Unit> = api.deletePet(petId, apiKey)
 
         // TODO: test validations
@@ -47,6 +51,8 @@ class PetApiTest {
     @Test
     fun findPetsByStatusTest() {
         val status: kotlin.collections.List<kotlin.String> = TODO()
+        
+        
         val response: ResponseEntity<List<Pet>> = api.findPetsByStatus(status)
 
         // TODO: test validations
@@ -61,6 +67,8 @@ class PetApiTest {
     @Test
     fun findPetsByTagsTest() {
         val tags: kotlin.collections.List<kotlin.String> = TODO()
+        
+        
         val response: ResponseEntity<List<Pet>> = api.findPetsByTags(tags)
 
         // TODO: test validations
@@ -75,6 +83,8 @@ class PetApiTest {
     @Test
     fun getPetByIdTest() {
         val petId: kotlin.Long = TODO()
+        
+        
         val response: ResponseEntity<Pet> = api.getPetById(petId)
 
         // TODO: test validations
@@ -89,6 +99,8 @@ class PetApiTest {
     @Test
     fun updatePetTest() {
         val pet: Pet = TODO()
+        
+        
         val response: ResponseEntity<Pet> = api.updatePet(pet)
 
         // TODO: test validations
@@ -105,6 +117,8 @@ class PetApiTest {
         val petId: kotlin.Long = TODO()
         val name: kotlin.String? = TODO()
         val status: kotlin.String? = TODO()
+        
+        
         val response: ResponseEntity<Unit> = api.updatePetWithForm(petId, name, status)
 
         // TODO: test validations
@@ -120,7 +134,9 @@ class PetApiTest {
     fun uploadFileTest() {
         val petId: kotlin.Long = TODO()
         val additionalMetadata: kotlin.String? = TODO()
-        val file: org.springframework.web.multipart.MultipartFile? = TODO()
+        val file: org.springframework.web.multipart.MultipartFile = TODO()
+        
+        
         val response: ResponseEntity<ModelApiResponse> = api.uploadFile(petId, additionalMetadata, file)
 
         // TODO: test validations
