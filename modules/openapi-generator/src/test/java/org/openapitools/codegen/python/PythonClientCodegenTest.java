@@ -1896,6 +1896,21 @@ public class PythonClientCodegenTest {
         Assert.assertEquals(codegen.toParamName("some-value"), "parameter_value");
     }
 
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/18398")
+    public void testUnderscoreOnlyNames() {
+        final PythonClientCodegen codegen = new PythonClientCodegen();
+
+        Assert.assertEquals(codegen.toVarName("_"), "underscore");
+        Assert.assertEquals(codegen.toVarName("__"), "underscore_underscore");
+        Assert.assertEquals(codegen.toParamName("_"), "underscore");
+        Assert.assertEquals(codegen.toParamName("__"), "underscore_underscore");
+        // leading underscores are still removed when other characters follow
+        Assert.assertEquals(codegen.toVarName("_ok"), "ok");
+
+        codegen.nameMapping().put("_", "mapped_name");
+        Assert.assertEquals(codegen.toVarName("_"), "mapped_name");
+    }
+
     @Test
     public void testGeneratedHelperAndPydanticNamesAreReserved() {
         final PythonClientCodegen codegen = new PythonClientCodegen();
