@@ -18,7 +18,6 @@ paths:
             pattern: "^[a-zA-Z0-9]$"
             type: string
           type: array
-          default: null
         style: simple
       responses:
         "200":
