@@ -299,7 +299,8 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(path.getMessage, "style=form is not allowed in a path; OpenAPI allows matrix, label, simple")
     val query = intercept[IllegalArgumentException](ParamSerializer.query("q", ParamValue.Scalar("5"), ParamStyle.LABEL, true))
     assertEquals(query.getMessage, "style=label is not allowed in a query; OpenAPI allows form, spaceDelimited, pipeDelimited, deepObject")
-    intercept[IllegalArgumentException](ParamSerializer.multipart("f", ParamValue.Scalar("5"), ParamStyle.SIMPLE, true))
+    val field = intercept[IllegalArgumentException](ParamSerializer.multipart("f", ParamValue.Scalar("5"), ParamStyle.SIMPLE, true))
+    assertEquals(field.getMessage, "style=simple is not allowed in a form field; OpenAPI allows form, spaceDelimited, pipeDelimited, deepObject")
   }
   test("oneOf value with a codec: sent as its JSON") {
     assertEquals(ParamEncoding.header("A", Dog("rex"): Animal, false), Map("A" -> """{"type":"Dog","name":"rex"}"""))
