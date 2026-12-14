@@ -2324,7 +2324,9 @@ public class OpenAPINormalizer {
             if (ModelUtils.isArraySchema(schema)) {
                 ArraySchema as = new ArraySchema();
                 as.setDescription(schema.getDescription());
-                as.setDefault(schema.getDefault());
+                if (schema.getDefault() != null) {
+                    as.setDefault(schema.getDefault());
+                }
                 as.setTitle(schema.getTitle());
                 if (schema.getExample() != null) {
                     as.setExample(schema.getExample());
