@@ -10,7 +10,6 @@ on:
       - samples/server/petstore/kotlin-server/javalin/**
       - samples/server/others/kotlin-server/jaxrs-spec/**
       - samples/server/others/kotlin-server/jaxrs-spec-array-response/**
-      - samples/server/petstore/kotlin-spring-cloud/**
       - samples/server/petstore/kotlin-misk/**
       - samples/server/petstore/kotlin-misk-config/**
       # no build.gradle file
@@ -23,7 +22,6 @@ on:
       - samples/server/petstore/kotlin-server/javalin/**
       - samples/server/others/kotlin-server/jaxrs-spec/**
       - samples/server/others/kotlin-server/jaxrs-spec-array-response/**
-      - samples/server/petstore/kotlin-spring-cloud/**
       - samples/server/petstore/kotlin-misk/**
       - samples/server/petstore/kotlin-misk-config/**
       # no build.gradle file
@@ -47,7 +45,6 @@ jobs:
           - samples/server/petstore/kotlin-server/javalin
           - samples/server/others/kotlin-server/jaxrs-spec
           - samples/server/others/kotlin-server/jaxrs-spec-array-response
-          - samples/server/petstore/kotlin-spring-cloud
           - samples/server/petstore/kotlin-misk
           - samples/server/petstore/kotlin-misk-config
           # no build.gradle file
