@@ -46,7 +46,21 @@ object ParamSerializer:
   private val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
 
   /** An enum's value as it appears in JSON, without the quotes of a JSON string. */
-  def enumWireValue[T: JsonValueCodec](v: T): String = unquoted(writeToString(v))
+  def enumWireValue[T: JsonValueCodec](v: T): String = v match
+    // a case without parameters is a singleton whose wire value never changes: written once,
+    // then read from the cache, as writing and reading back the JSON costs more than the rest
+    // of the parameter. The codec is kept with it, so another codec of the type is not misled.
+    case singleton: scala.runtime.EnumValue =>
+      val codec  = summon[JsonValueCodec[T]]
+      val cached = enumWireValues.get(singleton)
+      if cached != null && (cached._1 eq codec) then cached._2
+      else
+        val wire = unquoted(writeToString(v))
+        enumWireValues.put(singleton, (codec, wire))
+        wire
+    case _ => unquoted(writeToString(v))
+
+  private val enumWireValues = java.util.concurrent.ConcurrentHashMap[AnyRef, (JsonValueCodec[?], String)]()
 
   /** A text as a JSON string. */
   def quoted(text: String): String = writeToString(text)(using stringCodec)
@@ -77,6 +91,42 @@ object ParamSerializer:
 
   def plainNumber(b: BigDecimal): String = b.bigDecimal.toPlainString
 
+  /** A `date-time` (RFC 3339) as ISO_OFFSET_DATE_TIME writes it: seconds always, a fraction
+    * without trailing zeros, `Z` or the offset. Written directly, in under half the formatter's
+    * time; a year outside 0000-9999, which needs a sign or more digits, is left to the formatter.
+    */
+  def dateTime(t: java.time.OffsetDateTime): String =
+    val year = t.getYear
+    if year < 0 || year > 9999 then java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(t)
+    else
+      val b = new java.lang.StringBuilder(35)
+      digits(b, year, 4).append('-')
+      digits(b, t.getMonthValue, 2).append('-')
+      digits(b, t.getDayOfMonth, 2).append('T')
+      digits(b, t.getHour, 2).append(':')
+      digits(b, t.getMinute, 2).append(':')
+      digits(b, t.getSecond, 2)
+      var fraction = t.getNano
+      if fraction != 0 then
+        var width = 9
+        while fraction % 10 == 0 do
+          fraction /= 10
+          width -= 1
+        digits(b.append('.'), fraction, width)
+      b.append(t.getOffset.getId).toString
+
+  /** `value`, zero-padded to `width` digits. */
+  private def digits(b: java.lang.StringBuilder, value: Int, width: Int): java.lang.StringBuilder =
+    var divisor = 1
+    var i       = 1
+    while i < width do
+      divisor *= 10
+      i += 1
+    while divisor > 0 do
+      b.append(('0' + value / divisor % 10).toChar)
+      divisor /= 10
+    b
+
   private def plain(s: String): String =
     if s.indexOf('E') < 0 then s else java.math.BigDecimal(s).stripTrailingZeros.toPlainString
 
@@ -84,10 +134,10 @@ object ParamSerializer:
     case Scalar(s) => s
     case other     => throw IllegalArgumentException(s"$where: expected a single value, got $other")
 
-  /** Single-valued fields, absent ones dropped. */
-  private def flatFields(where: String, fs: Seq[(String, ParamValue)]): Seq[(String, String)] =
+  /** Single-valued fields, absent ones dropped, names and values passed through `encode`. */
+  private def flatFields(where: String, fs: Seq[(String, ParamValue)], encode: String => String = identity): Seq[(String, String)] =
     fs.collect {
-      case (k, Scalar(s)) => k -> s
+      case (k, Scalar(s)) => encode(k) -> encode(s)
       case (k, other) if other != Absent =>
         throw IllegalArgumentException(s"$where.$k: expected a single value, got $other")
     }
@@ -95,8 +145,22 @@ object ParamSerializer:
   /** Exploded: `k=v` pairs joined by pairSep; otherwise `k,v,k,v`, as RFC 6570 lists them. */
   private def joinPairs(
       kvs: Seq[(String, String)], explode: Boolean, keyValueSep: String, pairSep: String): String =
-    if explode then kvs.map((k, s) => s"$k$keyValueSep$s").mkString(pairSep)
-    else kvs.flatMap((k, s) => Seq(k, s)).mkString(",")
+    val b  = new java.lang.StringBuilder
+    val it = kvs.iterator
+    while it.hasNext do
+      val (k, s) = it.next()
+      b.append(k).append(if explode then keyValueSep else ",").append(s)
+      if it.hasNext then b.append(if explode then pairSep else ",")
+    b.toString
+
+  /** The items joined by `separator`, each passed through `encode`. */
+  private def joinItems(xs: Seq[String], separator: String, encode: String => String): String =
+    val b  = new java.lang.StringBuilder
+    val it = xs.iterator
+    while it.hasNext do
+      b.append(encode(it.next()))
+      if it.hasNext then b.append(separator)
+    b.toString
 
   /** One query or form entry: a single value, or items joined by a delimiter. Kept apart so
     * a query can escape a delimiter inside an item but not the one between items.
@@ -151,63 +215,156 @@ object ParamSerializer:
     * `%20`. So a literal `,` `.` `;` `=` `|` can only be a style's own delimiter, never part of
     * a value.
     */
-  private def pctEncode(s: String): String = pctEncodeExcept(s, "-._~", keepEscapes = false)
+  private def pctEncode(s: String): String = pctEncodeExcept(s, unreserved, keepEscapes = false)
 
-  /** Percent-encodes the UTF-8 bytes of `s`, but for ASCII letters, digits, the characters of
-    * `kept` and, with keepEscapes, `%XX` escapes that are there already. A value that needs no
-    * escape is returned as it is.
+  /** The ASCII characters a mode leaves as they are: letters, digits and those of `others`. */
+  private def asciiSet(others: String): Array[Boolean] =
+    val kept = new Array[Boolean](128)
+    for c <- ('a' to 'z') ++ ('A' to 'Z') ++ ('0' to '9') ++ others do kept(c) = true
+    kept
+
+  private val unreserved   = asciiSet("-._~")
+  private val reservedKept = asciiSet("-._~:/?#[]@!$&'()*+,;=")
+
+  private def isHexDigit(b: Byte): Boolean =
+    (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
+
+  /** Percent-encodes the UTF-8 bytes of `s`, but for the ASCII characters of `kept` and, with
+    * keepEscapes, `%XX` escapes that are there already. A value that needs no escape is returned
+    * as it is. Otherwise one pass writes into an array large enough for every byte escaped: a
+    * second pass to size it exactly costs more than the bytes it saves.
     */
-  private def pctEncodeExcept(s: String, kept: String, keepEscapes: Boolean): String =
-    def isKept(c: Int) =
-      (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || kept.indexOf(c) >= 0
-    var unescapedLength = 0
-    while unescapedLength < s.length && isKept(s.charAt(unescapedLength)) do unescapedLength += 1
-    if unescapedLength == s.length then s
+  private def pctEncodeExcept(s: String, kept: Array[Boolean], keepEscapes: Boolean): String =
+    var i = 0
+    while i < s.length && { val c = s.charAt(i); c < 128 && kept(c) } do i += 1
+    if i == s.length then s
     else
-      // the characters before `unescapedLength` are ASCII: one byte each, at the same index
+      // the characters before `i` are ASCII: one byte each, at the same index
       val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
-      def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
-      val b = new java.lang.StringBuilder(bytes.length + 16).append(s, 0, unescapedLength)
-      var i = unescapedLength
-      while i < bytes.length do
-        val c = bytes(i) & 0xff
-        if isKept(c) || (keepEscapes && c == '%' && isHex(i + 1) && isHex(i + 2)) then b.append(c.toChar)
-        else b.append('%').append(hexDigits.charAt(c >> 4)).append(hexDigits.charAt(c & 0xf))
-        i += 1
-      b.toString
+      val out   = new Array[Byte](i + (bytes.length - i) * 3)
+      System.arraycopy(bytes, 0, out, 0, i)
+      var o = i
+      var j = i
+      while j < bytes.length do
+        val b = bytes(j)
+        if (b >= 0 && kept(b)) ||
+            (keepEscapes && b == '%' && j + 2 < bytes.length && isHexDigit(bytes(j + 1)) && isHexDigit(bytes(j + 2)))
+        then
+          out(o) = b
+          o += 1
+        else
+          val c = b & 0xff
+          out(o) = '%'
+          out(o + 1) = hexDigits(c >> 4)
+          out(o + 2) = hexDigits(c & 0xf)
+          o += 3
+        j += 1
+      // every byte written is ASCII, so ISO-8859-1 decodes it as a plain copy
+      new String(out, 0, o, java.nio.charset.StandardCharsets.ISO_8859_1)
 
-  private val hexDigits = "0123456789ABCDEF"
+  private val hexDigits: Array[Byte] = "0123456789ABCDEF".getBytes(java.nio.charset.StandardCharsets.US_ASCII)
 
   /** allowReserved=true: RFC 6570 reserved expansion. RFC 3986's reserved characters and existing
     * `%XX` escapes pass through unchanged; everything else is encoded as by pctEncode. Only the
     * caller knows which reserved characters are data: OpenAPI leaves it to them to escape those
     * that a query does not allow (`#` `[` `]`) or gives a meaning (`&` `=` `+`), e.g. as `%23`.
     */
-  private def pctEncodeAllowingReserved(s: String): String =
-    pctEncodeExcept(s, "-._~:/?#[]@!$&'()*+,;=", keepEscapes = true)
+  private def pctEncodeAllowingReserved(s: String): String = pctEncodeExcept(s, reservedKept, keepEscapes = true)
+
+  // the encoders as function values, made once rather than on every call that passes one
+  private val unreservedEncoder: String => String = pctEncode
+  private val reservedEncoder: String => String   = pctEncodeAllowingReserved
+  private val pathEncoder: String => String       = pctEncodePath
 
   /** Query parameters. */
   def query(
       name: String, v: ParamValue, style: ParamStyle, explode: Boolean, allowReserved: Boolean = false
   ): Seq[QuerySegment] =
     requireStyle(style, ParamStyle.inQuery, "a query")
-    val encode: String => String = if allowReserved then pctEncodeAllowingReserved else pctEncode
-    entries(name, v, style, explode).map {
-      case (k, EntryValue.Single(s))           => keyValue(k, encode(s))
-      case (k, EntryValue.Delimited(items, d)) =>
-        val sep = if d == "," then d else pctEncode(d)
-        keyValue(k, items.map(encode).mkString(sep))
+    v match
+      // the common cases, kept in this small method so the JIT inlines it into the caller
+      case Absent                           => Nil
+      case Scalar(s)                        => keyValue(pctEncode(name), encodeValue(s, allowReserved)) :: Nil
+      case Items(xs) if explode && xs.nonEmpty =>
+        val encodedName = pctEncode(name)
+        xs.map(x => keyValue(encodedName, encodeValue(x, allowReserved)))
+      case _                                => structuredQuery(name, v, style, explode, allowReserved)
+
+  /** Delimited arrays and objects, written straight to segments: names and brackets are encoded
+    * part by part, which gives the same text as encoding the whole key, as percent-encoding works
+    * byte by byte.
+    */
+  private def structuredQuery(
+      name: String, v: ParamValue, style: ParamStyle, explode: Boolean, allowReserved: Boolean): Seq[QuerySegment] =
+    val encode = if allowReserved then reservedEncoder else unreservedEncoder
+    v match
+      case Items(xs) if xs.isEmpty => Nil
+      case Items(xs)               => keyValue(pctEncode(name), joinItems(xs, encodedDelimiter(style), encode)) :: Nil
+      case Fields(fs) if style == ParamStyle.DEEPOBJECT =>
+        val out = List.newBuilder[QuerySegment]
+        deepObjectSegments(out, pctEncode(name), fs, encode)
+        out.result()
+      case Fields(fs) if explode =>
+        // style=form: every property under its own name; an array repeats the name, and a nested
+        // object, which the spec leaves undefined, uses deepObject's brackets
+        val out = List.newBuilder[QuerySegment]
+        fs.foreach {
+          case (_, Absent)     => ()
+          case (k, Scalar(s))  => out += keyValue(pctEncode(k), encode(s))
+          case (k, Items(xs))  =>
+            val encodedKey = pctEncode(k)
+            xs.foreach(x => out += keyValue(encodedKey, encode(x)))
+          case (k, Fields(nf)) => deepObjectSegments(out, pctEncode(k), nf, encode)
+        }
+        out.result()
+      case Fields(fs) =>
+        val kvs = flatFields(name, fs, encode)
+        if kvs.isEmpty then Nil
+        else keyValue(pctEncode(name), joinItems(kvs.flatMap((k, s) => k :: s :: Nil), encodedDelimiter(style), identity)) :: Nil
+      case _ => Nil // Absent and Scalar are handled by query
+
+  private def encodeValue(s: String, allowReserved: Boolean): String =
+    if allowReserved then pctEncodeAllowingReserved(s) else pctEncode(s)
+
+  /** The delimiter between items, as RFC 6570 writes it: `,` as it is, the others percent-encoded. */
+  private def encodedDelimiter(style: ParamStyle): String = style match
+    case ParamStyle.SPACEDELIMITED => "%20"
+    case ParamStyle.PIPEDELIMITED  => "%7C"
+    case _                         => ","
+
+  /** style=deepObject: `name[a][b]=v`; array items are indexed, `name[a][0]=v`. */
+  private def deepObjectSegments(
+      out: collection.mutable.Builder[QuerySegment, ?], encodedPrefix: String, fs: Seq[(String, ParamValue)],
+      encode: String => String): Unit =
+    fs.foreach {
+      case (_, Absent)     => ()
+      case (k, Scalar(s))  => out += keyValue(bracketed(encodedPrefix, pctEncode(k)), encode(s))
+      case (k, Fields(nf)) => deepObjectSegments(out, bracketed(encodedPrefix, pctEncode(k)), nf, encode)
+      case (k, Items(xs))  =>
+        val key = bracketed(encodedPrefix, pctEncode(k))
+        val it  = xs.iterator
+        var i   = 0
+        while it.hasNext do
+          out += keyValue(bracketed(key, Integer.toString(i)), encode(it.next()))
+          i += 1
     }
 
-  /** A query entry whose value is already encoded. The name is encoded like a value, so a
-    * space in it is `%20` too, not sttp's `+`.
+  /** `prefix[key]`, its brackets percent-encoded. */
+  private def bracketed(encodedPrefix: String, encodedKey: String): String =
+    new java.lang.StringBuilder(encodedPrefix.length + encodedKey.length + 6)
+      .append(encodedPrefix).append("%5B").append(encodedKey).append("%5D").toString
+
+  /** A query entry whose name and value are percent-encoded already. The name is encoded like
+    * a value, so a space in it is `%20` too, not sttp's `+`.
     */
-  private def keyValue(name: String, encodedValue: String): QuerySegment =
-    QuerySegment.KeyValue(pctEncode(name), encodedValue, keyEncoding = identity, valueEncoding = identity)
+  private def keyValue(encodedName: String, encodedValue: String): QuerySegment =
+    QuerySegment.KeyValue(encodedName, encodedValue, keyEncoding = identity, valueEncoding = identity)
 
   /** A query parameter with `content: application/json`: the value as JSON, or nothing. */
   def queryJson(name: String, json: Option[String]): Seq[QuerySegment] =
-    json.toSeq.map(j => keyValue(name, pctEncode(j)))
+    json match
+      case Some(j) => keyValue(pctEncode(name), pctEncode(j)) :: Nil
+      case None    => Nil
 
   /** A header parameter with `content: application/json`: the JSON as is (written ASCII-only). */
   def headerJson(name: String, json: Option[String]): Map[String, String] =
@@ -223,17 +380,32 @@ object ParamSerializer:
   def cookieJson(name: String, json: Option[String]): Seq[(String, String)] =
     json.toSeq.map(j => name -> pctEncode(j))
 
-  /** An application/x-www-form-urlencoded body: its fields are encoded already, as in a query. */
-  def urlencodedBody(fields: Seq[QuerySegment]): String =
-    fields.collect { case QuerySegment.KeyValue(name, value, _, _) => s"$name=$value" }.mkString("&")
+  /** An application/x-www-form-urlencoded body, from the segments of each field: they are
+    * encoded already, as in a query.
+    */
+  def urlencodedBody(fields: Seq[QuerySegment]*): String =
+    val b = new java.lang.StringBuilder
+    fields.foreach(_.foreach {
+      case QuerySegment.KeyValue(name, value, _, _) =>
+        if b.length > 0 then b.append('&')
+        b.append(name).append('=').append(value)
+      case _ => ()
+    })
+    b.toString
 
   /** Fields of a multipart body. */
   def multipart(name: String, v: ParamValue, style: ParamStyle, explode: Boolean): Seq[(String, String)] =
     requireStyle(style, ParamStyle.inFormField, "a form field")
-    entries(name, v, style, explode).map {
-      case (k, EntryValue.Single(s))           => k -> s
-      case (k, EntryValue.Delimited(items, d)) => k -> items.mkString(d)
-    }
+    v match
+      // the common cases, without the entries in between
+      case Absent               => Nil
+      case Scalar(s)            => (name -> s) :: Nil
+      case Items(xs) if explode => xs.map(name -> _)
+      case _ =>
+        entries(name, v, style, explode).map {
+          case (k, EntryValue.Single(s))           => k -> s
+          case (k, EntryValue.Delimited(items, d)) => k -> items.mkString(d)
+        }
 
   /** Header parameters: style=simple. Values are sent as they are, not percent-encoded, so a
     * control character (CR and LF above all, which would end the header) is rejected rather
@@ -255,12 +427,6 @@ object ParamSerializer:
     }
     values
 
-  private def pctEncodeValue(v: ParamValue, encode: String => String = pctEncode): ParamValue = v match
-    case Scalar(s)  => Scalar(encode(s))
-    case Items(xs)  => Items(xs.map(encode))
-    case Fields(fs) => Fields(fs.map((k, x) => encode(k) -> pctEncodeValue(x, encode)))
-    case Absent     => Absent
-
   /** A path value. `.` and `..` are unreserved, so RFC 6570 leaves them as they are, but as a
     * whole segment clients, proxies and servers remove them as dot segments (RFC 3986 §5.2.4)
     * and the request goes to another path. As a value they are sent as `%2E` and `%2E%2E`, the
@@ -276,28 +442,33 @@ object ParamSerializer:
     */
   def path(rawName: String, v: ParamValue, style: ParamStyle, explode: Boolean): String =
     requireStyle(style, ParamStyle.inPath, "a path")
-    val name = pctEncode(rawName)
-    (style, pctEncodeValue(v, pctEncodePath)) match
-      case (_, Absent)                     => ""
-      case (_, Items(xs)) if xs.isEmpty    => ""
-      case (ParamStyle.SIMPLE, Scalar(s))  => s
-      case (ParamStyle.LABEL, Scalar(s))   => s".$s"
-      case (ParamStyle.MATRIX, Scalar("")) => s";$name"
-      case (ParamStyle.MATRIX, Scalar(s))  => s";$name=$s"
-      case (ParamStyle.SIMPLE, Items(xs))  => xs.mkString(",")
-      case (ParamStyle.LABEL, Items(xs))   => xs.mkString(".", if explode then "." else ",", "")
-      case (ParamStyle.MATRIX, Items(xs))  =>
-        if explode then xs.map(s => s";$name=$s").mkString else xs.mkString(s";$name=", ",", "")
-      case (_, Fields(fs)) =>
-        val kvs = flatFields(name, fs)
+    // each part is encoded as it is written, with no encoded copy of the value in between
+    v match
+      case Absent                  => ""
+      case Items(xs) if xs.isEmpty => ""
+      case Scalar(raw) =>
+        val s = pctEncodePath(raw)
+        style match
+          case ParamStyle.SIMPLE => s
+          case ParamStyle.LABEL  => "." + s
+          case _                 => if s.isEmpty then ";" + pctEncode(rawName) else ";" + pctEncode(rawName) + "=" + s
+      case Items(xs) =>
+        style match
+          case ParamStyle.SIMPLE => joinItems(xs, ",", pathEncoder)
+          case ParamStyle.LABEL  => "." + joinItems(xs, if explode then "." else ",", pathEncoder)
+          case _ =>
+            val name = pctEncode(rawName)
+            if explode then ";" + name + "=" + joinItems(xs, ";" + name + "=", pathEncoder)
+            else ";" + name + "=" + joinItems(xs, ",", pathEncoder)
+      case Fields(fs) =>
+        val kvs = flatFields(rawName, fs, pathEncoder)
         if kvs.isEmpty then ""
         else style match
           case ParamStyle.SIMPLE => joinPairs(kvs, explode, "=", ",")
           case ParamStyle.LABEL  => "." + joinPairs(kvs, explode, "=", ".")
-          case ParamStyle.MATRIX =>
-            if explode then kvs.map((k, s) => s";$k=$s").mkString else s";$name=" + joinPairs(kvs, explode, "", "")
-          case other => styleNotAllowed(other, ParamStyle.inPath, "a path")
-      case (other, _) => styleNotAllowed(other, ParamStyle.inPath, "a path")
+          case _ =>
+            if explode then ";" + joinPairs(kvs, explode = true, "=", ";")
+            else ";" + pctEncode(rawName) + "=" + joinPairs(kvs, explode = false, "", "")
 
   /** Cookie parameters. Their default style, and the only one the parser reads, is `form`: values
     * are percent-encoded as RFC 6570 does (OAS 3.2.0: `greeting=Hello%2C%20world%21`). With
@@ -305,14 +476,14 @@ object ParamSerializer:
     * otherwise they are joined with commas into one.
     */
   def cookie(name: String, v: ParamValue, explode: Boolean): Seq[(String, String)] =
-    pctEncodeValue(v) match
-      case Absent                  => Seq.empty
-      case Scalar(s)               => Seq(name -> s)
-      case Items(xs) if xs.isEmpty => Seq.empty
-      case Items(xs) if explode    => xs.map(name -> _)
-      case Items(xs)               => Seq(name -> xs.mkString(","))
+    v match
+      case Absent                  => Nil
+      case Scalar(s)               => (name -> pctEncode(s)) :: Nil
+      case Items(xs) if xs.isEmpty => Nil
+      case Items(xs) if explode    => xs.map(x => name -> pctEncode(x))
+      case Items(xs)               => (name -> joinItems(xs, ",", unreservedEncoder)) :: Nil
       case Fields(fs) =>
-        val kvs = flatFields(name, fs)
-        if kvs.isEmpty then Seq.empty
+        val kvs = flatFields(name, fs, unreservedEncoder)
+        if kvs.isEmpty then Nil
         else if explode then kvs
-        else Seq(name -> joinPairs(kvs, explode = false, "", ""))
+        else (name -> joinPairs(kvs, explode = false, "", "")) :: Nil

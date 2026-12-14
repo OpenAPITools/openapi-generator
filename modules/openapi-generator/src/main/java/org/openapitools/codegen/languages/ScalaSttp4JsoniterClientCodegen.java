@@ -122,9 +122,11 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 .excludeSchemaSupportFeatures(
                         SchemaSupportFeature.Polymorphism)
                 .includeSchemaSupportFeatures(
+                        SchemaSupportFeature.allOf,
                         SchemaSupportFeature.oneOf,
                         SchemaSupportFeature.anyOf,
                         SchemaSupportFeature.Union)
+                .includeDataTypeFeatures(DataTypeFeature.Null)
                 .includeClientModificationFeatures(
                         ClientModificationFeature.BasePath,
                         ClientModificationFeature.UserAgent));
@@ -387,12 +389,19 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         }
     }
 
-    /** Whether null is a value of a schema: by itself, by what it refers to, or by a member of its oneOf/anyOf. */
+    /**
+     * Whether null is a value of a schema: by itself, by what it refers to, or by a member of its
+     * oneOf/anyOf. The normalizer makes {@code oneOf: [{$ref: X}, {type: 'null'}]} a reference to X
+     * that is nullable itself, so a reference's own flag counts too.
+     */
     private static boolean canBeNull(OpenAPI openAPI, Schema<?> schema, Set<String> seen) {
         if (schema == null) {
             return false;
         }
         if (schema.get$ref() != null) {
+            if (ModelUtils.isNullable(schema)) {
+                return true;
+            }
             return seen.add(schema.get$ref()) && canBeNull(openAPI, ModelUtils.getReferencedSchema(openAPI, schema), seen);
         }
         return ModelUtils.isNullable(schema)
@@ -1407,10 +1416,29 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 if (field != null && hasStringNumbers(openAPI, field)) {
                     parameter.vendorExtensions.put(STRING_NUMBERS, true);
                 }
+                if (parameter.required && !parameter.isFile) {
+                    markNullable(parameter, field);
+                }
             }
         }
         return parameters;
     }
+
+    /**
+     * Marks a required parameter, form field or body whose schema allows null: its Scala type is
+     * an Option, with no default. A None is what RFC 6570 calls undefined, left out of a URL, a
+     * header, a cookie and a form; a JSON body or JSON content sends it as null. Not for any JSON
+     * value, which has a null of its own.
+     */
+    private void markNullable(CodegenParameter parameter, Schema<?> schema) {
+        if (schema != null && canBeNull(openAPI, schema, new HashSet<>()) && parameter.dataType != null
+                && !jsonValueClass.equals(parameter.dataType) && !parameter.dataType.startsWith("Option[")) {
+            parameter.vendorExtensions.put(NULLABLE, true);
+        }
+    }
+
+    /** Marks a required parameter, form field or body whose schema allows null, see markNullable. */
+    private static final String NULLABLE = "x-sttp-nullable";
 
     private List<CodegenParameter> formParametersWithFiles(RequestBody body, Set<String> imports) {
         String contentType = getContentType(body);
@@ -1842,6 +1870,9 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
         if (p != null && schema != null && hasStringNumbers(openAPI, schema)) {
             p.vendorExtensions.put(STRING_NUMBERS, true);
         }
+        if (p != null && p.required) {
+            markNullable(p, schema);
+        }
         if (p != null && schema != null && schema.get$ref() != null) {
             Schema<?> target = ModelUtils.getReferencedSchema(openAPI, schema);
             if (target != null && target.getEnum() != null && !target.getEnum().isEmpty()) {
@@ -1872,6 +1903,13 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
             if (parameter.getContent().values().stream().anyMatch(m -> m.getSchema() != null && hasStringNumbers(openAPI, m.getSchema()))) {
                 p.vendorExtensions.put(STRING_NUMBERS, true);
             }
+        }
+        if (p.required) {
+            Parameter resolved = ModelUtils.getReferencedParameter(openAPI, parameter);
+            Schema<?> schema = resolved.getSchema() != null ? resolved.getSchema()
+                    : resolved.getContent() == null ? null
+                    : resolved.getContent().values().stream().map(MediaType::getSchema).filter(Objects::nonNull).findFirst().orElse(null);
+            markNullable(p, schema);
         }
         // reserved expansion (RFC 6570): only the query styles percent-encode values in the URL
         if (p.isQueryParam && Boolean.TRUE.equals(parameter.getAllowReserved())) {
@@ -2029,6 +2067,13 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 } else if (sentAsText && isSentAsOneText(body.dataType, enumModels)) {
                     body.vendorExtensions.put("x-sttp-text-body", true);
                 }
+                if (sentAsText || body.isFile) {
+                    // text has no null to send: the body is its value. allParams, which writes the
+                    // method's signature, has a copy of its own
+                    body.vendorExtensions.remove(NULLABLE);
+                    java.util.stream.Stream.concat(operation.allParams.stream(), operation.bodyParams.stream())
+                            .filter(p -> p.isBodyParam).forEach(p -> p.vendorExtensions.remove(NULLABLE));
+                }
                 // an optional body is an Option: None sends no body. An array or a map too, unlike an
                 // optional parameter: an empty one is a body, [] or {}
                 if (!body.required) {
@@ -2042,7 +2087,17 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 operation.vendorExtensions.put("x-sttp-success-condition", successCondition);
             }
 
-            if (operation.returnType != null && operation.responses.stream().anyMatch(r -> operation.returnType.equals(r.dataType)
+            // a JSON response that can be null is an Option: null is read as None
+            String returned = operation.returnType;
+            if (returned != null && !"File".equals(returned) && !jsonValueClass.equals(returned) && !returned.startsWith("Option[")
+                    && !operation.vendorExtensions.containsKey("x-sttp-text-response")
+                    && !operation.vendorExtensions.containsKey("x-sttp-text-value-response")
+                    && operation.responses.stream().anyMatch(r -> r.is2xx && returned.equals(r.dataType)
+                    && r.schema instanceof Schema && canBeNull(openAPI, (Schema<?>) r.schema, new HashSet<>()))) {
+                operation.returnType = "Option[" + returned + "]";
+            }
+
+            if (returned != null && operation.responses.stream().anyMatch(r -> returned.equals(r.dataType)
                     && r.schema instanceof Schema && hasStringNumbers(openAPI, (Schema<?>) r.schema))) {
                 operation.vendorExtensions.put(STRING_NUMBERS, true);
             }
@@ -2101,6 +2156,12 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
      * the call names the codec. One in JsonSupport would also be taken for the models' fields.
      */
     private void addJsonCodec(String type, Set<String> enumModels, Map<String, Object> extensions) {
+        if (type.startsWith("Option[")) {
+            // a response that can be null: derived where it is read. A given in JsonSupport would
+            // also be taken for every Option field of that type
+            extensions.put("x-sttp-codec", (extensions.containsKey(STRING_NUMBERS) ? "deriveStringNumbersCodec" : "deriveJsonCodec") + "[" + type + "]");
+            return;
+        }
         if (NO_JSON_CODEC_TYPES.contains(type) || enumModels.contains(type) || namedUnionImports.containsKey(type)
                 || inlineUnionTypes.containsValue(type)) {
             return;
@@ -2529,7 +2590,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
     private static class HandleDownloadLambda extends CustomLambda {
         @Override
         public String formatFragment(String fragment) {
-            if (fragment.equals("asJson[File]")) {
+            if (fragment.equals("asJsonBody[File]")) {
                 // asFile gives Left with the body for a non-2xx status: an unexpected status, not a
                 // body that failed to parse
                 return "asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata)))";

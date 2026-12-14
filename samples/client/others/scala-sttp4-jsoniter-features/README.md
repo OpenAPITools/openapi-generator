@@ -73,21 +73,27 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **payAll** | **POST** /payments | 
 *FeaturesApi* | **payByForm** | **POST** /payments/form | 
 *FeaturesApi* | **payByUpload** | **POST** /payments/upload | 
+*FeaturesApi* | **printLabel** | **POST** /shipments/label | 
 *FeaturesApi* | **publicInfo** | **GET** /public | 
 *FeaturesApi* | **putCode** | **PUT** /codes/${codePathParam} | 
 *FeaturesApi* | **putThing** | **PUT** /things/${idPathParam} | 
 *FeaturesApi* | **renameThing** | **PUT** /things/${idPathParam}/name | 
 *FeaturesApi* | **replacePet** | **POST** /pets | 
+*FeaturesApi* | **saveDraft** | **PUT** /shipments/draft | 
 *FeaturesApi* | **sharedPathItem** | **GET** /shared | 
+*FeaturesApi* | **ship** | **POST** /shipments | 
 *FeaturesApi* | **submitForm** | **POST** /form | 
 *FeaturesApi* | **textCode** | **POST** /codes | 
+*FeaturesApi* | **trackShipment** | **GET** /shipments/${carrierPathParam}/track | 
 *FeaturesApi* | **upload** | **POST** /upload | 
+*FeaturesApi* | **uploadLabel** | **POST** /shipments/label/upload | 
 *FeaturesApi* | **uploadStyled** | **POST** /upload/styled | 
 *FeaturesApi* | **uploadThingFile** | **PUT** /things/${idPathParam}/file | 
 
 
 ## Documentation for Models
 
+ - [Address](Address.md)
  - [Animal](Animal.md)
  - [Blank](Blank.md)
  - [Blob](Blob.md)
@@ -145,6 +151,8 @@ Class | Method | HTTP request | Description
  - [ReplacePetFilterParameter](ReplacePetFilterParameter.md)
  - [ReplacePetNearParameter](ReplacePetNearParameter.md)
  - [Shape](Shape.md)
+ - [Shipment](Shipment.md)
+ - [ShippingAddress](ShippingAddress.md)
  - [Square](Square.md)
  - [Status](Status.md)
  - [Tagged](Tagged.md)

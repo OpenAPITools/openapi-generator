@@ -109,7 +109,7 @@ class SchemaTypesSuite extends munit.FunSuite:
   private inline def read[T](s: String): T = readFromString[T](s)(using codecOf[T])
 
   private def body(request: Request[?]): String = request.body match
-    case StringBody(s, _, _) => s
+    case BodyText(s) => s
     case other               => fail(s"not a string body: $other")
 
   private def assertJson(sent: String, expected: String)(using munit.Location): Unit = assertEquals(json(sent), json(expected))
@@ -118,7 +118,11 @@ class SchemaTypesSuite extends munit.FunSuite:
   private def assertRead(request: Request[?], response: String, expected: String, codec: JsonValueCodec[?]): Unit =
     request.asInstanceOf[Request[Either[ResponseException[String], Any]]]
       .send(SyncBackendStub.whenAnyRequest.thenRespondAdjust(response)).body match
-      case Right(value) =>
+      case Right(read) =>
+        // a response that can be null is an Option
+        val value = read match
+          case Some(x) => x
+          case x       => x
         // the response of an inline enum is a String
         val written = value match
           case s: String                                      => Json.fromString(s).noSpaces
@@ -181,7 +185,7 @@ class SchemaTypesSuite extends munit.FunSuite:
       test(s"$name: a multipart field") {
         part(typed, value).body match
           case m: MultipartBody[?] =>
-            val sent = m.parts.map(p => (p.body.asInstanceOf[StringBody].s, p.contentType.exists(_.startsWith("application/json"))))
+            val sent = m.parts.map(p => (p.body.asText, p.contentType.exists(_.startsWith("application/json"))))
             assertEquals(sent.map(_._2), expected.parts.map(_._2))
             sent.zip(expected.parts).foreach { case ((s, isJson), (e, _)) => if isJson then assertJson(s, e) else assertEquals(s, e) }
           case other => fail(s"not a multipart body: $other")
@@ -421,12 +425,34 @@ class SchemaTypesSuite extends munit.FunSuite:
     text = (v, json) => types2.aliasText(v))
 
   schemaType[String]("nullable", """"a note"""", Shape.Single, codecOf[String])(
-    everywhere = (v, json) => types2.nullableEverywhere(v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v),
+    everywhere = (v, json) => types2.nullableEverywhere(Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v)),
     optional = (v, json) => types2.nullableOptional(Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v)),
     unset = types2.nullableOptional(),
-    form = (v, json) => types2.nullableForm(v, v),
-    part = (v, json) => types2.nullablePart(v),
+    form = (v, json) => types2.nullableForm(Some(v), Some(v)),
+    part = (v, json) => types2.nullablePart(Some(v)),
     text = (v, json) => types2.nullableText(v))
+
+  // null is what RFC 6570 calls undefined: a styled parameter that is None is left out (a path
+  // parameter expands to nothing), JSON content and a JSON body say null, and so may the response
+  test("nullable: a required parameter that is None is left out, JSON says null, a null response is None") {
+    val n       = Option.empty[String]
+    val request = types2.nullableEverywhere(n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
+    assertEquals(request.uri.toString, s"$base/types/nullable///////null?jsonQuery=null")
+    assertEquals(request.headers.filter(h => h.name.startsWith("h") || h.name.startsWith("json")).map(h => h.name -> h.value),
+      Seq("jsonHeader" -> "null"))
+    assertEquals(request.headers.filter(_.name == "Cookie").map(_.value), Seq("jsonCookie=null"))
+    assertEquals(body(request), "null")
+    assertEquals(request.send(SyncBackendStub.whenAnyRequest.thenRespondAdjust("null")).body, Right(None))
+    assertEquals(request.send(SyncBackendStub.whenAnyRequest.thenRespondAdjust("\"a\"")).body, Right(Some("a")))
+  }
+  test("nullable: a form field or text part that is None is left out, a JSON part says null") {
+    assertEquals(body(types2.nullableForm(None, None)), "")
+    assertEquals(types2.nullablePart(None).body.asInstanceOf[MultipartBody[?]].parts, Seq())
+    val parts = types4.orNullPart(None).body.asInstanceOf[MultipartBody[?]].parts
+    assertEquals(parts.map(p => (p.name, p.body.asText, p.contentType.exists(_.startsWith("application/json")))),
+      Seq(("part", "null", true)))
+    assertEquals(body(types4.orNullForm(None, None, None, None, None)), "")
+  }
 
   schemaType[String | Int]("typeArray", """"either"""", Shape.Single, codecOf[String | Int])(
     everywhere = (v, json) => types2.typeArrayEverywhere(v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v),
@@ -653,11 +679,11 @@ class SchemaTypesSuite extends munit.FunSuite:
     text = null)
 
   schemaType[OrNullEverywhereRequest]("orNull", """{"number":1}""", Shape.Object, codecOf[OrNullEverywhereRequest])(
-    everywhere = (v, json) => types4.orNullEverywhere(v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v),
+    everywhere = (v, json) => types4.orNullEverywhere(Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v)),
     optional = (v, json) => types4.orNullOptional(Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v), Some(v)),
     unset = types4.orNullOptional(),
-    form = (v, json) => types4.orNullForm(v, v, v, v, v),
-    part = (v, json) => types4.orNullPart(v),
+    form = (v, json) => types4.orNullForm(Some(v), Some(v), Some(v), Some(v), Some(v)),
+    part = (v, json) => types4.orNullPart(Some(v)),
     text = null)
 
   schemaType[Seq[Address]]("objectArray", """[{"number":1,"street":"Elm"},{"number":2}]""", Shape.Nested, codecOf[Seq[Address]])(

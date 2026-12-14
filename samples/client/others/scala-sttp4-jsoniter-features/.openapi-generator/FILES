@@ -10,6 +10,7 @@ src/main/scala/org/openapitools/client/core/Helpers.scala
 src/main/scala/org/openapitools/client/core/JsonSupport.scala
 src/main/scala/org/openapitools/client/core/ParamEncoding.scala
 src/main/scala/org/openapitools/client/core/ParamValue.scala
+src/main/scala/org/openapitools/client/model/Address.scala
 src/main/scala/org/openapitools/client/model/Animal.scala
 src/main/scala/org/openapitools/client/model/Blank.scala
 src/main/scala/org/openapitools/client/model/Blob.scala
@@ -67,6 +68,8 @@ src/main/scala/org/openapitools/client/model/Ref.scala
 src/main/scala/org/openapitools/client/model/ReplacePetFilterParameter.scala
 src/main/scala/org/openapitools/client/model/ReplacePetNearParameter.scala
 src/main/scala/org/openapitools/client/model/Shape.scala
+src/main/scala/org/openapitools/client/model/Shipment.scala
+src/main/scala/org/openapitools/client/model/ShippingAddress.scala
 src/main/scala/org/openapitools/client/model/Square.scala
 src/main/scala/org/openapitools/client/model/Status.scala
 src/main/scala/org/openapitools/client/model/Tagged.scala

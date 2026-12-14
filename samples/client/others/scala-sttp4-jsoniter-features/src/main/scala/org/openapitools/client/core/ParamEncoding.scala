@@ -62,11 +62,11 @@ object ParamEncoding:
   inline def path[T](inline name: String, value: T, inline style: ParamStyle, inline explode: Boolean): String =
     ${ ParamDerivation.pathImpl[T]('name, 'value, 'style, 'explode) }
 
-  /** The request URL: the base URL, then path segments that are already percent-encoded (the
-    * generator encodes the spec's literal text, `path` the parameter values).
+  /** The request URL: the base URL, parsed once by the API, then path segments that are already
+    * percent-encoded (the generator encodes the spec's literal text, `path` the parameter values).
     */
-  def url(baseUrl: String, segments: String*): sttp.model.Uri =
-    sttp.model.Uri.unsafeParse(baseUrl).addPathSegments(segments.map(sttp.model.Uri.Segment(_, identity)))
+  def url(base: sttp.model.Uri, segments: String*): sttp.model.Uri =
+    base.addPathSegments(segments.map(sttp.model.Uri.Segment(_, identity)))
 
   inline def cookie[T](inline name: String, value: T, inline explode: Boolean): Seq[(String, String)] =
     ${ ParamDerivation.cookieImpl[T]('name, 'value, 'explode) }
@@ -160,11 +160,17 @@ object ParamDerivation:
       case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.fold("null")(v => ${ jsonImpl[e]('v, stringNumbers) }) }
       case _            => '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
 
-  /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. */
+  /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. A
+    * required parameter whose schema allows null is passed as `Some(value)`: its `None` is the
+    * JSON `null`.
+    */
   private def jsonContent[T: Type](value: Expr[T], stringNumbers: Boolean, asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =
     def write[A: Type](v: Expr[A])(using Quotes): Expr[String] =
-      if asciiOnly then '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A](stringNumbers) }) }
-      else '{ ParamSerializer.json($v)(using ${ codecFor[A](stringNumbers) }) }
+      Type.of[A] match
+        // jsoniter writes nothing at all for a None that is not in a field or an array
+        case '[Option[e]] => '{ ${ v.asExprOf[Option[e]] }.fold("null")(x => ${ write[e]('x) }) }
+        case _ if asciiOnly => '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A](stringNumbers) }) }
+        case _              => '{ ParamSerializer.json($v)(using ${ codecFor[A](stringNumbers) }) }
     Type.of[T] match
       case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.map(v => ${ write[e]('v) }) }
       case _            => '{ Some(${ write[T](value) }) }
@@ -323,10 +329,9 @@ object ParamDerivation:
       "scala.math.BigDecimal"    -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[BigDecimal] }) }),
       "java.util.UUID"           -> (x => '{ ${ x.asExprOf[java.util.UUID] }.toString }),
       "java.net.URI"             -> (x => '{ ${ x.asExprOf[java.net.URI] }.toString }),
-      "java.time.LocalDate"      ->
-        (x => '{ java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(${ x.asExprOf[java.time.LocalDate] }) }),
-      "java.time.OffsetDateTime" ->
-        (x => '{ java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(${ x.asExprOf[java.time.OffsetDateTime] }) })
+      // toString is ISO_LOCAL_DATE, written without the formatter
+      "java.time.LocalDate"      -> (x => '{ ${ x.asExprOf[java.time.LocalDate] }.toString }),
+      "java.time.OffsetDateTime" -> (x => '{ ParamSerializer.dateTime(${ x.asExprOf[java.time.OffsetDateTime] }) })
     )
 
     // Class symbols for the container rules: `derivesFrom` is a flag check, cheaper than `<:<`.

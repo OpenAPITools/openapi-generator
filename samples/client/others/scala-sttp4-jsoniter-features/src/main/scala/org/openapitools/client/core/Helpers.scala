@@ -79,6 +79,52 @@ object Helpers:
       asItIs.map(Right(_)).getOrElse(scala.util.Try(readFromString[T](quoted)).toEither.left.map(e => Exception(e)))
     })
 
+  /** A JSON request body, written straight to UTF-8 bytes. sttp's asJson writes a String, which
+    * the backend then encodes to send: twice the time and several times the memory.
+    */
+  def jsonBody[T: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec](value: T): sttp.client4.ByteArrayBody =
+    sttp.client4.ByteArrayBody(com.github.plokhotnyuk.jsoniter_scala.core.writeToArray(value), sttp.model.MediaType.ApplicationJson)
+
+  /** A JSON response, read from the body's bytes. sttp's asJson makes a String of them first,
+    * which jsoniter then encodes back to UTF-8 to read: twice the time and memory. The results
+    * are asJson's: an error status is an UnexpectedStatusCode with the body as text, JSON that
+    * cannot be read a DeserializationException, and an empty body is `null` for an Option. A
+    * body in a charset other than UTF-8 is decoded as asJson does.
+    */
+  def asJsonBody[T: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec: sttp.client4.IsOption]
+      : sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]] =
+    import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReaderException, readFromArray, readFromString}
+    import sttp.client4.ResponseException.{DeserializationException, UnexpectedStatusCode}
+    sttp.client4.asByteArrayAlways.mapWithMetadata { (bytes, meta) =>
+      val charset = meta.contentType.flatMap(charsetOf).getOrElse("utf-8")
+      def text    = new String(bytes, charset)
+      if !meta.isSuccess then Left(UnexpectedStatusCode(text, meta))
+      else
+        val isOption = summon[sttp.client4.IsOption[T]].isOption
+        try
+          if charset.equalsIgnoreCase("utf-8") || charset.equalsIgnoreCase("utf8") then
+            Right(if isOption && isBlank(bytes) then readFromString[T]("null") else readFromArray[T](bytes))
+          else
+            val decoded = text
+            Right(readFromString[T](if isOption && decoded.trim.isEmpty then "null" else decoded))
+        catch case e: JsonReaderException => Left(DeserializationException(text, e, meta))
+    }.showAs("either(as string, as json)")
+
+  /** The charset of a Content-Type, as sttp reads it: unquoted, or None if there is none. */
+  private def charsetOf(contentType: String): Option[String] =
+    contentType.split(";").iterator.map(_.trim.toLowerCase).collectFirst {
+      case s if s.startsWith("charset=") && s.substring(8).trim.nonEmpty => s.substring(8).trim
+    }.map { c =>
+      val unquoted = if c.startsWith("\"") then c.substring(1) else c
+      if unquoted.endsWith("\"") then unquoted.dropRight(1) else unquoted
+    }
+
+  /** Whether the bytes are all whitespace, as String.trim sees it: characters up to a space. */
+  private def isBlank(bytes: Array[Byte]): Boolean =
+    var i = 0
+    while i < bytes.length && bytes(i) >= 0 && bytes(i) <= ' ' do i += 1
+    i == bytes.length
+
   /** A multipart part from a value's JSON: an object, an array or null is sent as JSON, and a
     * single value as plain text, without the quotes of a JSON string.
     */

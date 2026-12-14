@@ -295,8 +295,16 @@ public class ScalaSttp4JsoniterParametersTest {
     public void pathSegmentsArePercentEncodedOnce() throws IOException {
         Path api = generate(SPEC).resolve("api/DefaultApi.scala");
         assertFileContains(api,
-                "ParamEncoding.url(baseUrl, \"items\", idPathParam, labelsPathParam)",
-                "ParamEncoding.url(baseUrl, \"files\", s\"${namePathParam}.${extPathParam}\", \"raw%20$data\", \"\")");
+                "ParamEncoding.url(baseUri, \"items\", idPathParam, labelsPathParam)",
+                "ParamEncoding.url(baseUri, \"files\", s\"${namePathParam}.${extPathParam}\", \"raw%20$data\", \"\")");
         assertFileNotContains(api, "uri\"$baseUrl");
+    }
+
+    /** The base URL is parsed once, by the API, not again for every request. */
+    @Test
+    public void theBaseUrlIsParsedOnce() throws IOException {
+        Path api = generate(SPEC).resolve("api/DefaultApi.scala");
+        assertFileContains(api, "private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)");
+        assertFileNotContains(api, "ParamEncoding.url(baseUrl");
     }
 }
