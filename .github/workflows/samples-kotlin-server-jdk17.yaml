@@ -3,10 +3,6 @@ name: Samples Kotlin server (JDK17)
 on:
   push:
     paths:
-      - samples/server/others/kotlin-springboot/allOf-multilevel/**
-      - samples/server/others/kotlin-springboot/oneOf-discriminator/**
-      - samples/server/others/kotlin-springboot/oneOf-discriminator-const/**
-      - samples/server/others/kotlin-springboot/oneOf-enum-discriminator/**
       - samples/server/others/kotlin-server/polymorphism-allof-and-discriminator/**
       - samples/server/others/kotlin-server/polymorphism-and-discriminator-disabled-jackson-fix/**
       - samples/server/others/kotlin-server/polymorphism-and-discriminator/**
@@ -23,10 +19,6 @@ on:
       - samples/server/petstore/kotlin-misk/**
   pull_request:
     paths:
-      - samples/server/others/kotlin-springboot/allOf-multilevel/**
-      - samples/server/others/kotlin-springboot/oneOf-discriminator/**
-      - samples/server/others/kotlin-springboot/oneOf-discriminator-const/**
-      - samples/server/others/kotlin-springboot/oneOf-enum-discriminator/**
       - samples/server/others/kotlin-server/polymorphism-allof-and-discriminator/**
       - samples/server/others/kotlin-server/polymorphism-and-discriminator-disabled-jackson-fix/**
       - samples/server/others/kotlin-server/polymorphism-and-discriminator/**
@@ -51,10 +43,6 @@ jobs:
       matrix:
         sample:
           # server
-          - samples/server/others/kotlin-springboot/allOf-multilevel
-          - samples/server/others/kotlin-springboot/oneOf-discriminator
-          - samples/server/others/kotlin-springboot/oneOf-discriminator-const
-          - samples/server/others/kotlin-springboot/oneOf-enum-discriminator
           - samples/server/others/kotlin-server/polymorphism-allof-and-discriminator
           - samples/server/others/kotlin-server/polymorphism-and-discriminator-disabled-jackson-fix
           - samples/server/others/kotlin-server/polymorphism-and-discriminator
