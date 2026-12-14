@@ -99,7 +99,7 @@ class SecondCircularAllOfRef(BaseModel):
             "_name": obj.get("_name"),
             "circularAllOfRef": [CircularAllOfRef.from_dict(_item) for _item in obj["circularAllOfRef"]] if obj.get("circularAllOfRef") is not None else None
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -92,7 +92,7 @@ class WithNestedOneOf(BaseModel):
             "nested_\npig": Pig.from_dict(obj["nested_\npig"]) if obj.get("nested_\npig") is not None else None,
             "nested_oneof_enum_string": obj.get("nested_oneof_enum_string")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

@@ -91,7 +91,7 @@ class AdditionalPropertiesAnyType(BaseModel):
         _values = {
             "name": obj.get("name")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

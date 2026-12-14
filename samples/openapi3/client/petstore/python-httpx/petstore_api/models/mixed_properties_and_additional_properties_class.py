@@ -101,7 +101,7 @@ class MixedPropertiesAndAdditionalPropertiesClass(BaseModel):
             if obj.get("map") is not None
             else None
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

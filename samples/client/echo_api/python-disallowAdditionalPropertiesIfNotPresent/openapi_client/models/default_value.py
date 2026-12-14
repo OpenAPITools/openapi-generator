@@ -130,7 +130,7 @@ class DefaultValue(BaseModel):
             "array_string_extension_nullable": obj.get("array_string_extension_nullable"),
             "string_nullable": obj.get("string_nullable")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

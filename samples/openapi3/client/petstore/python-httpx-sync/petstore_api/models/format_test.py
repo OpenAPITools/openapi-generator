@@ -159,7 +159,7 @@ class FormatTest(BaseModel):
             "pattern_with_digits": obj.get("pattern_with_digits"),
             "pattern_with_digits_and_delimiter": obj.get("pattern_with_digits_and_delimiter")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

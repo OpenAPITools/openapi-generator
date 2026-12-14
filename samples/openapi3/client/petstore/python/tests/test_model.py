@@ -592,6 +592,11 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(a.model_fields_set, {"required_integer_prop", "string_prop"})
         self.assertEqual(a.to_dict(), d)
 
+    def test_from_dict_fills_absent_required_field_with_spec_default(self):
+        a = petstore_api.Category.from_dict({"id": 1})
+        assert a is not None
+        self.assertEqual(a.to_dict(), {"id": 1, "name": "default-name"})
+
     def test_freeform_object(self):
         # Allows dict[str, Any] and is nullable
         a = InnerDictWithProperty.from_dict({"aProperty": {"a": 12}})

@@ -91,7 +91,7 @@ class ObjectToTestAdditionalProperties(BaseModel):
         _values = {
             "property": obj.get("property") if obj.get("property") is not None else False
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

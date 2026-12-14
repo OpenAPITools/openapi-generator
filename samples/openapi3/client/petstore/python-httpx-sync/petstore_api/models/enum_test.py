@@ -185,7 +185,7 @@ class EnumTest(BaseModel):
             "enumNumberVendorExt": obj.get("enumNumberVendorExt"),
             "enumStringVendorExt": obj.get("enumStringVendorExt")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

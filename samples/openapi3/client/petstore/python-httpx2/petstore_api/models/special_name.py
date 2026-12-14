@@ -101,7 +101,7 @@ class SpecialName(BaseModel):
             "async": Category.from_dict(obj["async"]) if obj.get("async") is not None else None,
             "schema": obj.get("schema")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

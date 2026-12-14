@@ -100,7 +100,7 @@ class MapTest(BaseModel):
             "direct_map": obj.get("direct_map"),
             "indirect_map": obj.get("indirect_map")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

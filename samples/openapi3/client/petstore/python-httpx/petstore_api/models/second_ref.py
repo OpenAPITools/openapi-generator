@@ -88,7 +88,7 @@ class SecondRef(BaseModel):
             "category": obj.get("category"),
             "circular_ref": CircularReferenceModel.from_dict(obj["circular_ref"]) if obj.get("circular_ref") is not None else None
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 from petstore_api.models.circular_reference_model import CircularReferenceModel

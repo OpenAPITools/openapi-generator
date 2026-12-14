@@ -83,7 +83,7 @@ class InnerDictWithProperty(BaseModel):
         _values = {
             "aProperty": obj.get("aProperty")
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

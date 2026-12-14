@@ -92,7 +92,7 @@ class EnumRefWithDefaultValue(BaseModel):
         _values = {
             "report_format": obj.get("report_format") if obj.get("report_format") is not None else DataOutputFormat.JSON
         }
-        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:
