@@ -166,9 +166,10 @@ class LegacyBase(BaseModel):
             ),
         )
 
-        _obj = cls.model_validate({
+        _values = {
             "inheritedValue": obj.get("inheritedValue")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj})
         return _obj
 
 
