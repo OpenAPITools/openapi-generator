@@ -24,11 +24,11 @@ case class Order(
   @named("quantity") quantity: Option[Int] = scala.None,
   @named("shipDate") shipDate: Option[OffsetDateTime] = scala.None,
   /* Order Status */
-  @named("status") status: Option[OrderEnums.Status] = scala.None,
+  @named("status") status: Option[Order.Status] = scala.None,
   @named("complete") complete: Option[Boolean] = scala.None
 )
 
-object OrderEnums:
+object Order:
   enum Status:
     case `placed`
     case `approved`
@@ -43,4 +43,4 @@ object OrderEnums:
       "approved",
       "delivered",
     )
-end OrderEnums
+end Order

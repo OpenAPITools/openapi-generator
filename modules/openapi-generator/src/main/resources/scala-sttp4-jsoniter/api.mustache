@@ -5,11 +5,10 @@ package {{package}}
 import {{import}}
 {{/imports}}
 import {{invokerPackage}}.JsonSupport.{*, given}
-import {{invokerPackage}}.FormStyleFormat
 import {{invokerPackage}}.ParamEncoding
 import {{invokerPackage}}.ParamSerializer
 import {{invokerPackage}}.ApiKeyLocation
-import {{invokerPackage}}.PathStyleFormat
+import {{invokerPackage}}.ParamStyle
 import {{invokerPackage}}.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -45,11 +44,11 @@ case class {{classname}}[Auth <: {{invokerPackage}}.Authorization] private (base
 {{>javadoc}}
 {{/javadocRenderer}}
   def {{operationId}}{{>methodParameters}}: sttp.client4.Request[{{#separateErrorChannel}}Either[ResponseException[String], {{>operationReturnType}}]{{/separateErrorChannel}}{{^separateErrorChannel}}{{>operationReturnType}}{{/separateErrorChannel}}] =
-{{#pathParams}}    val {{#fnStripBackticks}}{{paramName}}PathParam{{/fnStripBackticks}} = {{#vendorExtensions.x-sttp-json-content}}ParamEncoding.pathJson({{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.path("{{baseName}}", {{{paramName}}}{{#style}}, PathStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, PathStyleFormat.SIMPLE{{/style}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}
+{{#pathParams}}    val {{#fnStripBackticks}}{{paramName}}PathParam{{/fnStripBackticks}} = {{#vendorExtensions.x-sttp-json-content}}ParamEncoding.pathJson({{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.path("{{baseName}}", {{{paramName}}}{{#style}}, ParamStyle.{{style.toUpperCase}}{{/style}}{{^style}}, ParamStyle.SIMPLE{{/style}}, {{isExplode}}){{/vendorExtensions.x-sttp-json-content}}
     {{/pathParams}}
     val requestURL =
       ParamEncoding.url(baseUrl{{#vendorExtensions.x-sttp-path-segments}}, {{{.}}}{{/vendorExtensions.x-sttp-path-segments}}){{#queryParams}}
-        .addQuerySegments({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.queryJson("{{baseName}}", {{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.query("{{baseName}}", {{{paramName}}}{{#style}}, FormStyleFormat.{{style.toUpperCase}}{{/style}}{{^style}}, FormStyleFormat.FORM{{/style}}, {{isExplode}}{{#vendorExtensions.x-sttp-allow-reserved}}, allowReserved = true{{/vendorExtensions.x-sttp-allow-reserved}}){{/vendorExtensions.x-sttp-json-content}}){{/queryParams}}
+        .addQuerySegments({{#vendorExtensions.x-sttp-json-content}}ParamEncoding.queryJson("{{baseName}}", {{{paramName}}}{{#vendorExtensions.x-sttp-string-numbers}}, stringNumbers = true{{/vendorExtensions.x-sttp-string-numbers}}){{/vendorExtensions.x-sttp-json-content}}{{^vendorExtensions.x-sttp-json-content}}ParamEncoding.query("{{baseName}}", {{{paramName}}}{{#style}}, ParamStyle.{{style.toUpperCase}}{{/style}}{{^style}}, ParamStyle.FORM{{/style}}, {{isExplode}}{{#vendorExtensions.x-sttp-allow-reserved}}, allowReserved = true{{/vendorExtensions.x-sttp-allow-reserved}}){{/vendorExtensions.x-sttp-json-content}}){{/queryParams}}
 
     basicRequest
       .method(Method.{{httpMethod.toUpperCase}}, requestURL){{#hasBodyOrFormParams}}{{^vendorExtensions.x-sttp-optional-body}}

@@ -20,8 +20,8 @@ class UnionCombinationsSuite extends munit.FunSuite:
   private given JsonValueCodec[Receipt] = JsonSupport.deriveJsonCodec
 
   private val api  = FeaturesApi().withApiKeyAuth("key")
-  private val card = Card(CardEnums.Kind.`card`, BigDecimal("1.10"), None)
-  private val cash = Cash(CashEnums.Kind.`cash`)
+  private val card = Card(Card.Kind.`card`, BigDecimal("1.10"), None)
+  private val cash = Cash(Cash.Kind.`cash`)
 
   private def receipt(field: String): Receipt =
     readFromString[Receipt](s"""{"payment":{"kind":"cash"},"refund":null,"code":"c",$field}""")
@@ -45,7 +45,7 @@ class UnionCombinationsSuite extends munit.FunSuite:
   }
   test("a member with a union of primitives in it") {
     val json = """{"kind":"cash","codes":["a",1],"x-rate":0.5,"type":"t"}"""
-    assertEquals(readFromString[Payment](json), Cash(CashEnums.Kind.`cash`, Some(Seq("a", 1)), Some(0.5), Some("t")): Payment)
+    assertEquals(readFromString[Payment](json), Cash(Cash.Kind.`cash`, Some(Seq("a", 1)), Some(0.5), Some("t")): Payment)
     assertEquals(writeToString(readFromString[Payment](json)), json)
   }
   test("required and nullable: null is None, and is written") {

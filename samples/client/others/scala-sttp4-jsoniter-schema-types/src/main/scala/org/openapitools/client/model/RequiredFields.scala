@@ -45,11 +45,11 @@ case class RequiredFields(
   @named("decimal") decimal: Double,
   @named("boolean") boolean: Boolean,
   @named("enumRef") enumRef: OrderStatus,
-  @named("enumInline") enumInline: RequiredFieldsEnums.EnumInline,
+  @named("enumInline") enumInline: RequiredFields.EnumInline,
   @named("integerEnumRef") integerEnumRef: Priority,
-  @named("integerEnumInline") integerEnumInline: RequiredFieldsEnums.IntegerEnumInline,
+  @named("integerEnumInline") integerEnumInline: RequiredFields.IntegerEnumInline,
   @named("numberEnumRef") numberEnumRef: Scale,
-  @named("const") const: RequiredFieldsEnums.Const,
+  @named("const") const: RequiredFields.Const,
   @named("alias") alias: String,
   @named("nullable") nullable: Option[String],
   @named("typeArray") typeArray: String | Int,
@@ -62,7 +62,7 @@ case class RequiredFields(
   @named("integers") integers: Seq[Int],
   @named("dates") dates: Seq[LocalDate],
   @named("enumRefs") enumRefs: Seq[OrderStatus],
-  @named("enumInlines") enumInlines: Seq[RequiredFieldsEnums.EnumInlines],
+  @named("enumInlines") enumInlines: Seq[RequiredFields.EnumInlines],
   @named("integerEnumRefs") integerEnumRefs: Seq[Priority],
   @named("uniqueStrings") uniqueStrings: Set[String],
   @named("arrayAlias") arrayAlias: Seq[Int],
@@ -92,7 +92,7 @@ case class RequiredFields(
   @named("any") any: Option[io.circe.Json]
 )
 
-object RequiredFieldsEnums:
+object RequiredFields:
   enum EnumInline:
     case `small`
     case `extra large`
@@ -142,4 +142,4 @@ object RequiredFieldsEnums:
       "email",
       "sms",
     )
-end RequiredFieldsEnums
+end RequiredFields

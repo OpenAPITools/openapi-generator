@@ -99,7 +99,7 @@ public class ScalaSttp4JsoniterClientCodegenTest {
                 "case `3000000000` extends L(3000000000L)",
                 "enum D(val value: Double):",
                 "enum Ia(val value: Int):",
-                "Option[Seq[HolderEnums.Ia]]");
+                "Option[Seq[Holder.Ia]]");
         assertFileNotContains(holder, "ordinal");
     }
 

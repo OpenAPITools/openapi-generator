@@ -62,7 +62,7 @@ class FeaturesSuite extends munit.FunSuite:
     ratio = Some(0.5), score = Some(1.5f), price = Some(9.99), amount = Some(BigDecimal("12.50")),
     when = Some(OffsetDateTime.parse("2024-01-02T03:04:00Z")), day = Some(LocalDate.of(2024, 1, 2)),
     uuid = Some(UUID.fromString("123e4567-e89b-12d3-a456-426614174000")), link = Some(URI.create("https://example.com/a?b=c")),
-    level = Some(Level.`2`), status = Some(Status.`retired`), kind = Some(ThingEnums.Kind.`thing`), `type` = Some("t"),
+    level = Some(Level.`2`), status = Some(Status.`retired`), kind = Some(Thing.Kind.`thing`), `type` = Some("t"),
     labels = Some(Map("env" -> "prod")), refs = Some(Map("a" -> Ref(1L))),
     grid = Some(Seq(Seq(1, 2), Seq(), Seq(3))), extra = Some(Json.obj("k" -> Json.fromInt(1))),
     either = Some(3), measure = Some(2.5), code = Some(9000000000L)
@@ -344,11 +344,16 @@ class FeaturesSuite extends munit.FunSuite:
     given JsonValueCodec[Containers] = org.openapitools.client.core.JsonSupport.deriveJsonCodec
     val json = """{"sizes":{"a":"large"},"grid":[["x","o"],[]],"marks":[2],"prices":{"eur":["1.10","2.00"]}}"""
     val read = readFromString[Containers](json)
-    assertEquals(read.sizes, Some(Map("a" -> ContainersEnums.Sizes.`large`)))
-    assertEquals(read.grid, Some(Seq(Seq(ContainersEnums.Grid.`x`, ContainersEnums.Grid.`o`), Seq())))
-    assertEquals(read.marks, Some(Set(ContainersEnums.Marks.`2`)))
+    assertEquals(read.sizes, Some(Map("a" -> Containers.Sizes.`large`)))
+    assertEquals(read.grid, Some(Seq(Seq(Containers.Grid.`x`, Containers.Grid.`o`), Seq())))
+    assertEquals(read.marks, Some(Set(Containers.Marks.`2`)))
     assertEquals(read.prices, Some(Map("eur" -> Seq(BigDecimal("1.10"), BigDecimal("2.00")))))
     assertEquals(writeToString(read), json)
+  }
+  test("models: an inline enum named like its model is the model's Mode.Mode") {
+    given JsonValueCodec[Mode] = org.openapitools.client.core.JsonSupport.deriveJsonCodec
+    assertEquals(readFromString[Mode]("""{"mode":"off"}"""), Mode(Mode.Mode.`off`))
+    assertEquals(writeToString(Mode(Mode.Mode.`on`)), """{"mode":"on"}""")
   }
 
   // ---- paths ---------------------------------------------------------------------------

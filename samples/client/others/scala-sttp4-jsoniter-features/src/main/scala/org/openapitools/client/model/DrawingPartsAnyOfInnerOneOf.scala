@@ -14,11 +14,11 @@ package org.openapitools.client.model
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DrawingPartsAnyOfInnerOneOf(
-  @named("type") `type`: DrawingPartsAnyOfInnerOneOfEnums.Type,
+  @named("type") `type`: DrawingPartsAnyOfInnerOneOf.Type,
   @named("text") text: String
 )
 
-object DrawingPartsAnyOfInnerOneOfEnums:
+object DrawingPartsAnyOfInnerOneOf:
   enum Type:
     case `text`
 
@@ -29,4 +29,4 @@ object DrawingPartsAnyOfInnerOneOfEnums:
       Type.values,
       "text",
     )
-end DrawingPartsAnyOfInnerOneOfEnums
+end DrawingPartsAnyOfInnerOneOf

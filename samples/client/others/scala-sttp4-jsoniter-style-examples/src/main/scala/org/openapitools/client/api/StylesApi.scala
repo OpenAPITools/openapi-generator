@@ -13,11 +13,10 @@ package org.openapitools.client.api
 
 import org.openapitools.client.model.Color
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -249,7 +248,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelExplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "true", "array", colorPathParam)
 
@@ -264,7 +263,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "true", "object", colorPathParam)
 
@@ -279,7 +278,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelExplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "true", "string", colorPathParam)
 
@@ -294,7 +293,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "false", "array", colorPathParam)
 
@@ -309,7 +308,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "false", "object", colorPathParam)
 
@@ -324,7 +323,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathLabelNoexplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.LABEL, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.LABEL, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "label", "false", "string", colorPathParam)
 
@@ -339,7 +338,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixExplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "true", "array", colorPathParam)
 
@@ -354,7 +353,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "true", "object", colorPathParam)
 
@@ -369,7 +368,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixExplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "true", "string", colorPathParam)
 
@@ -384,7 +383,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "false", "array", colorPathParam)
 
@@ -399,7 +398,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "false", "object", colorPathParam)
 
@@ -414,7 +413,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathMatrixNoexplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.MATRIX, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.MATRIX, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "matrix", "false", "string", colorPathParam)
 
@@ -429,7 +428,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleExplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "true", "array", colorPathParam)
 
@@ -444,7 +443,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "true", "object", colorPathParam)
 
@@ -459,7 +458,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleExplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, true)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, true)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "true", "string", colorPathParam)
 
@@ -474,7 +473,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "false", "array", colorPathParam)
 
@@ -489,7 +488,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleNoexplodeEnum(color: PathSimpleNoexplodeEnumEnums.Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "false", "enum", colorPathParam)
 
@@ -504,7 +503,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "false", "object", colorPathParam)
 
@@ -519,7 +518,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
    * @param color 
    */
   def pathSimpleNoexplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val colorPathParam = ParamEncoding.path("color", color, PathStyleFormat.SIMPLE, false)
+    val colorPathParam = ParamEncoding.path("color", color, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "simple", "false", "string", colorPathParam)
 
@@ -536,7 +535,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryDeepObjectDefaultObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "deepObject", "default", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.DEEPOBJECT, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.DEEPOBJECT, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -551,7 +550,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryDeepObjectExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "deepObject", "true", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.DEEPOBJECT, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -566,7 +565,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormExplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "true", "array")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -581,7 +580,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormExplodeEnum(color: QueryFormExplodeEnumEnums.Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "true", "enum")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -596,7 +595,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormExplodeEnumArray(color: Seq[QueryFormExplodeEnumArrayEnums.Color]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "true", "enumArray")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -611,7 +610,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormExplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "true", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -626,7 +625,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormExplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "true", "string")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -641,7 +640,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "false", "array")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -656,7 +655,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormNoexplodeEnumArray(color: Seq[QueryFormNoexplodeEnumArrayEnums.Color]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "false", "enumArray")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -671,7 +670,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "false", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -686,7 +685,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryFormNoexplodeString(color: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "form", "false", "string")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -701,7 +700,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryPipeDelimitedNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "pipeDelimited", "false", "array")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.PIPEDELIMITED, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -716,7 +715,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def queryPipeDelimitedNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "pipeDelimited", "false", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.PIPEDELIMITED, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -731,7 +730,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def querySpaceDelimitedNoexplodeArray(color: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "spaceDelimited", "false", "array")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.SPACEDELIMITED, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -746,7 +745,7 @@ case class StylesApi[Auth <: org.openapitools.client.core.Authorization] private
   def querySpaceDelimitedNoexplodeObject(color: Color): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "spaceDelimited", "false", "object")
-        .addQuerySegments(ParamEncoding.query("color", color, FormStyleFormat.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("color", color, ParamStyle.SPACEDELIMITED, false))
 
     basicRequest
       .method(Method.GET, requestURL)

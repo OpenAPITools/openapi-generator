@@ -1191,508 +1191,508 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("string") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("dateTime") {
     val value: OffsetDateTime = null.asInstanceOf[OffsetDateTime]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("date") {
     val value: LocalDate = null.asInstanceOf[LocalDate]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("uuid") {
     val value: UUID = null.asInstanceOf[UUID]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("uri") {
     val value: URI = null.asInstanceOf[URI]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("byte") {
     val value: Array[Byte] = null.asInstanceOf[Array[Byte]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("base64") {
     val value: Array[Byte] = null.asInstanceOf[Array[Byte]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("email") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("password") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("decimalText") {
     val value: BigDecimal = null.asInstanceOf[BigDecimal]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("integer") {
     val value: Int = null.asInstanceOf[Int]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("int32") {
     val value: Int = null.asInstanceOf[Int]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("int64") {
     val value: Long = null.asInstanceOf[Long]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("number") {
     val value: Double = null.asInstanceOf[Double]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("double") {
     val value: Double = null.asInstanceOf[Double]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("float") {
     val value: Float = null.asInstanceOf[Float]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("decimal") {
     val value: Double = null.asInstanceOf[Double]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("boolean") {
     val value: Boolean = null.asInstanceOf[Boolean]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("enumRef") {
     val value: OrderStatus = null.asInstanceOf[OrderStatus]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("enumInline") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("integerEnumRef") {
     val value: Priority = null.asInstanceOf[Priority]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("integerEnumInline") {
     val value: Int = null.asInstanceOf[Int]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("numberEnumRef") {
     val value: Scale = null.asInstanceOf[Scale]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("const") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("alias") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("nullable") {
     val value: String = null.asInstanceOf[String]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("typeArray") {
     val value: String | Int = null.asInstanceOf[String | Int]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("primitives") {
     val value: String | Int = null.asInstanceOf[String | Int]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("formats") {
     val value: UUID | LocalDate = null.asInstanceOf[UUID | LocalDate]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("enums") {
     val value: OrderStatus | Priority = null.asInstanceOf[OrderStatus | Priority]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("stringOrArray") {
     val value: String | Seq[String] = null.asInstanceOf[String | Seq[String]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("strings") {
     val value: Seq[String] = null.asInstanceOf[Seq[String]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("integers") {
     val value: Seq[Int] = null.asInstanceOf[Seq[Int]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("dates") {
     val value: Seq[LocalDate] = null.asInstanceOf[Seq[LocalDate]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("enumRefs") {
     val value: Seq[OrderStatus] = null.asInstanceOf[Seq[OrderStatus]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("enumInlines") {
     val value: Seq[EnumInlinesEverywhereEnums.RequestBody] = null.asInstanceOf[Seq[EnumInlinesEverywhereEnums.RequestBody]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("integerEnumRefs") {
     val value: Seq[Priority] = null.asInstanceOf[Seq[Priority]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("uniqueStrings") {
     val value: Set[String] = null.asInstanceOf[Set[String]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("arrayAlias") {
     val value: Seq[Int] = null.asInstanceOf[Seq[Int]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("decimalTexts") {
     val value: Seq[BigDecimal] = null.asInstanceOf[Seq[BigDecimal]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("nullables") {
     val value: Seq[Option[String]] = null.asInstanceOf[Seq[Option[String]]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("unions") {
     val value: Seq[String | Int] = null.asInstanceOf[Seq[String | Int]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("arrayOrString") {
     val value: String | Seq[String] = null.asInstanceOf[String | Seq[String]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""))
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""))
   }
   rejected("objectArray") {
     val value: Seq[Address] = null.asInstanceOf[Seq[Address]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1701,27 +1701,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("nullableObjects") {
     val value: Seq[Option[Address]] = null.asInstanceOf[Seq[Option[Address]]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1730,27 +1730,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("arrays") {
     val value: Seq[Seq[Int]] = null.asInstanceOf[Seq[Seq[Int]]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1759,27 +1759,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("unionArray") {
     val value: Seq[Contact] = null.asInstanceOf[Seq[Contact]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1788,27 +1788,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("objectMap") {
     val value: Map[String, Address] = null.asInstanceOf[Map[String, Address]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1817,27 +1817,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("unionMap") {
     val value: Map[String, Contact] = null.asInstanceOf[Map[String, Contact]]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),
@@ -1846,27 +1846,27 @@ class SchemaTypesSuite extends munit.FunSuite:
   rejected("recursive") {
     val value: Category = null.asInstanceOf[Category]
     Seq(
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, true)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.FORM, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.SPACEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.PIPEDELIMITED, false)"""),
-      typeCheckErrors("""ParamEncoding.query("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.multipart("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.urlencoded("v", value, FormStyleFormat.DEEPOBJECT, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.SIMPLE, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.LABEL, true)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, false)"""),
-      typeCheckErrors("""ParamEncoding.path("v", value, PathStyleFormat.MATRIX, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, true)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.FORM, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.SPACEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.PIPEDELIMITED, false)"""),
+      typeCheckErrors("""ParamEncoding.query("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.multipart("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.urlencoded("v", value, ParamStyle.DEEPOBJECT, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.SIMPLE, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.LABEL, true)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, false)"""),
+      typeCheckErrors("""ParamEncoding.path("v", value, ParamStyle.MATRIX, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.cookie("v", value, true)"""),
       typeCheckErrors("""ParamEncoding.header("v", value, false)"""),

@@ -118,6 +118,7 @@ Class | Method | HTTP request | Description
  - [HerdedHen](HerdedHen.md)
  - [Leaf](Leaf.md)
  - [Level](Level.md)
+ - [Mode](Mode.md)
  - [Node](Node.md)
  - [Open](Open.md)
  - [PayByUploadRequestExtrasInner](PayByUploadRequestExtrasInner.md)

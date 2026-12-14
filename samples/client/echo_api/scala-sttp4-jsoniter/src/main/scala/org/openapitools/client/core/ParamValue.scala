@@ -43,6 +43,16 @@ object ParamEncoder:
 object ParamSerializer:
   import ParamValue.*
 
+  /** A style the location does not allow. The generated code never passes one, and the macro
+    * rejects it at compile time: this is for a call written by hand.
+    */
+  private def styleNotAllowed(style: ParamStyle, allowed: Seq[ParamStyle], location: String): Nothing =
+    throw IllegalArgumentException(
+      s"style=${style.specName} is not allowed in $location; OpenAPI allows ${allowed.map(_.specName).mkString(", ")}")
+
+  private def requireStyle(style: ParamStyle, allowed: Seq[ParamStyle], location: String): Unit =
+    if !allowed.contains(style) then styleNotAllowed(style, allowed, location)
+
   private val stringCodec: JsonValueCodec[String] = JsonCodecMaker.make
 
   /** An enum's value as it appears in JSON, without the quotes of a JSON string. */
@@ -106,20 +116,20 @@ object ParamSerializer:
     case Delimited(items: Seq[String], delimiter: String)
 
   private def entries(
-      name: String, v: ParamValue, format: FormStyleFormat, explode: Boolean): Seq[(String, EntryValue)] =
+      name: String, v: ParamValue, style: ParamStyle, explode: Boolean): Seq[(String, EntryValue)] =
     v match
       case Absent                  => Seq.empty
       case Scalar(s)               => Seq(name -> EntryValue.Single(s))
       case Items(xs) if xs.isEmpty => Seq.empty
       case Items(xs) if explode    => xs.map(name -> EntryValue.Single(_))
-      case Items(xs)               => Seq(name -> EntryValue.Delimited(xs, delimiter(format)))
-      case Fields(fs) if format == FormStyleFormat.DEEPOBJECT =>
+      case Items(xs)               => Seq(name -> EntryValue.Delimited(xs, delimiter(style)))
+      case Fields(fs) if style == ParamStyle.DEEPOBJECT =>
         deepObjectEntries(name, fs).map((k, s) => k -> EntryValue.Single(s))
       case Fields(fs) if explode   => explodedEntries(fs)
       case Fields(fs) =>
         val kvs = flatFields(name, fs)
         if kvs.isEmpty then Seq.empty
-        else Seq(name -> EntryValue.Delimited(kvs.flatMap((k, s) => Seq(k, s)), delimiter(format)))
+        else Seq(name -> EntryValue.Delimited(kvs.flatMap((k, s) => Seq(k, s)), delimiter(style)))
 
   /** style=form, explode=true: every property under its own name. An array repeats the name;
     * a nested object, which the spec leaves undefined, uses deepObject's brackets.
@@ -141,10 +151,10 @@ object ParamSerializer:
       case (k, Items(xs))  => xs.zipWithIndex.map((x, i) => s"$prefix[$k][$i]" -> x)
     }
 
-  private def delimiter(format: FormStyleFormat): String = format match
-    case FormStyleFormat.SPACEDELIMITED => " "
-    case FormStyleFormat.PIPEDELIMITED  => "|"
-    case _                              => ","
+  private def delimiter(style: ParamStyle): String = style match
+    case ParamStyle.SPACEDELIMITED => " "
+    case ParamStyle.PIPEDELIMITED  => "|"
+    case _                         => ","
 
   /** RFC 6570 expansion, which OAS uses for every style, with allowReserved=false (the
     * default): every character but RFC 3986's unreserved ones is percent-encoded, a space as
@@ -188,10 +198,11 @@ object ParamSerializer:
 
   /** Query parameters. */
   def query(
-      name: String, v: ParamValue, format: FormStyleFormat, explode: Boolean, allowReserved: Boolean = false
+      name: String, v: ParamValue, style: ParamStyle, explode: Boolean, allowReserved: Boolean = false
   ): Seq[QuerySegment] =
+    requireStyle(style, ParamStyle.inQuery, "a query")
     val encode: String => String = if allowReserved then pctEncodeAllowingReserved else pctEncode
-    entries(name, v, format, explode).map {
+    entries(name, v, style, explode).map {
       case (k, EntryValue.Single(s))           => keyValue(k, encode(s))
       case (k, EntryValue.Delimited(items, d)) =>
         val sep = if d == "," then d else pctEncode(d)
@@ -227,8 +238,9 @@ object ParamSerializer:
     fields.collect { case QuerySegment.KeyValue(name, value, _, _) => s"$name=$value" }.mkString("&")
 
   /** Fields of a multipart body. */
-  def multipart(name: String, v: ParamValue, format: FormStyleFormat, explode: Boolean): Seq[(String, String)] =
-    entries(name, v, format, explode).map {
+  def multipart(name: String, v: ParamValue, style: ParamStyle, explode: Boolean): Seq[(String, String)] =
+    requireStyle(style, ParamStyle.inFormField, "a form field")
+    entries(name, v, style, explode).map {
       case (k, EntryValue.Single(s))           => k -> s
       case (k, EntryValue.Delimited(items, d)) => k -> items.mkString(d)
     }
@@ -272,27 +284,30 @@ object ParamSerializer:
     * empty array or object is undefined in RFC 6570 (§2.3), so it expands to nothing: no `.`
     * or `;name=` prefix.
     */
-  def path(rawName: String, v: ParamValue, style: PathStyleFormat, explode: Boolean): String =
+  def path(rawName: String, v: ParamValue, style: ParamStyle, explode: Boolean): String =
+    requireStyle(style, ParamStyle.inPath, "a path")
     val name = pctEncode(rawName)
     (style, pctEncodeValue(v, pctEncodePath)) match
-      case (_, Absent)                          => ""
-      case (_, Items(xs)) if xs.isEmpty         => ""
-      case (PathStyleFormat.SIMPLE, Scalar(s))  => s
-      case (PathStyleFormat.LABEL, Scalar(s))   => s".$s"
-      case (PathStyleFormat.MATRIX, Scalar("")) => s";$name"
-      case (PathStyleFormat.MATRIX, Scalar(s))  => s";$name=$s"
-      case (PathStyleFormat.SIMPLE, Items(xs))  => xs.mkString(",")
-      case (PathStyleFormat.LABEL, Items(xs))   => xs.mkString(".", if explode then "." else ",", "")
-      case (PathStyleFormat.MATRIX, Items(xs))  =>
+      case (_, Absent)                     => ""
+      case (_, Items(xs)) if xs.isEmpty    => ""
+      case (ParamStyle.SIMPLE, Scalar(s))  => s
+      case (ParamStyle.LABEL, Scalar(s))   => s".$s"
+      case (ParamStyle.MATRIX, Scalar("")) => s";$name"
+      case (ParamStyle.MATRIX, Scalar(s))  => s";$name=$s"
+      case (ParamStyle.SIMPLE, Items(xs))  => xs.mkString(",")
+      case (ParamStyle.LABEL, Items(xs))   => xs.mkString(".", if explode then "." else ",", "")
+      case (ParamStyle.MATRIX, Items(xs))  =>
         if explode then xs.map(s => s";$name=$s").mkString else xs.mkString(s";$name=", ",", "")
       case (_, Fields(fs)) =>
         val kvs = flatFields(name, fs)
         if kvs.isEmpty then ""
         else style match
-          case PathStyleFormat.SIMPLE => joinPairs(kvs, explode, "=", ",")
-          case PathStyleFormat.LABEL  => "." + joinPairs(kvs, explode, "=", ".")
-          case PathStyleFormat.MATRIX =>
+          case ParamStyle.SIMPLE => joinPairs(kvs, explode, "=", ",")
+          case ParamStyle.LABEL  => "." + joinPairs(kvs, explode, "=", ".")
+          case ParamStyle.MATRIX =>
             if explode then kvs.map((k, s) => s";$k=$s").mkString else s";$name=" + joinPairs(kvs, explode, "", "")
+          case other => styleNotAllowed(other, ParamStyle.inPath, "a path")
+      case (other, _) => styleNotAllowed(other, ParamStyle.inPath, "a path")
 
   /** Cookie parameters. Their default style, and the only one the parser reads, is `form`: values
     * are percent-encoded as RFC 6570 does (OAS 3.2.0: `greeting=Hello%2C%20world%21`). With

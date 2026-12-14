@@ -45,11 +45,11 @@ case class ArrayFields(
   @named("decimal") decimal: Option[Seq[Double]] = scala.None,
   @named("boolean") boolean: Option[Seq[Boolean]] = scala.None,
   @named("enumRef") enumRef: Option[Seq[OrderStatus]] = scala.None,
-  @named("enumInline") enumInline: Option[Seq[ArrayFieldsEnums.EnumInline]] = scala.None,
+  @named("enumInline") enumInline: Option[Seq[ArrayFields.EnumInline]] = scala.None,
   @named("integerEnumRef") integerEnumRef: Option[Seq[Priority]] = scala.None,
-  @named("integerEnumInline") integerEnumInline: Option[Seq[ArrayFieldsEnums.IntegerEnumInline]] = scala.None,
+  @named("integerEnumInline") integerEnumInline: Option[Seq[ArrayFields.IntegerEnumInline]] = scala.None,
   @named("numberEnumRef") numberEnumRef: Option[Seq[Scale]] = scala.None,
-  @named("const") const: Option[Seq[ArrayFieldsEnums.Const]] = scala.None,
+  @named("const") const: Option[Seq[ArrayFields.Const]] = scala.None,
   @named("alias") alias: Option[Seq[String]] = scala.None,
   @named("nullable") nullable: Option[Seq[Option[String]]] = scala.None,
   @named("typeArray") typeArray: Option[Seq[String | Int]] = scala.None,
@@ -62,7 +62,7 @@ case class ArrayFields(
   @named("integers") integers: Option[Seq[Seq[Int]]] = scala.None,
   @named("dates") dates: Option[Seq[Seq[LocalDate]]] = scala.None,
   @named("enumRefs") enumRefs: Option[Seq[Seq[OrderStatus]]] = scala.None,
-  @named("enumInlines") enumInlines: Option[Seq[Seq[ArrayFieldsEnums.EnumInlines]]] = scala.None,
+  @named("enumInlines") enumInlines: Option[Seq[Seq[ArrayFields.EnumInlines]]] = scala.None,
   @named("integerEnumRefs") integerEnumRefs: Option[Seq[Seq[Priority]]] = scala.None,
   @named("uniqueStrings") uniqueStrings: Option[Seq[Set[String]]] = scala.None,
   @named("arrayAlias") arrayAlias: Option[Seq[Seq[Int]]] = scala.None,
@@ -92,7 +92,7 @@ case class ArrayFields(
   @named("any") any: Option[Seq[io.circe.Json]] = scala.None
 )
 
-object ArrayFieldsEnums:
+object ArrayFields:
   enum EnumInline:
     case `small`
     case `extra large`
@@ -142,4 +142,4 @@ object ArrayFieldsEnums:
       "email",
       "sms",
     )
-end ArrayFieldsEnums
+end ArrayFields

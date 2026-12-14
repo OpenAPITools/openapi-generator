@@ -45,11 +45,11 @@ case class OptionalFields(
   @named("decimal") decimal: Option[Double] = scala.None,
   @named("boolean") boolean: Option[Boolean] = scala.None,
   @named("enumRef") enumRef: Option[OrderStatus] = scala.None,
-  @named("enumInline") enumInline: Option[OptionalFieldsEnums.EnumInline] = scala.None,
+  @named("enumInline") enumInline: Option[OptionalFields.EnumInline] = scala.None,
   @named("integerEnumRef") integerEnumRef: Option[Priority] = scala.None,
-  @named("integerEnumInline") integerEnumInline: Option[OptionalFieldsEnums.IntegerEnumInline] = scala.None,
+  @named("integerEnumInline") integerEnumInline: Option[OptionalFields.IntegerEnumInline] = scala.None,
   @named("numberEnumRef") numberEnumRef: Option[Scale] = scala.None,
-  @named("const") const: Option[OptionalFieldsEnums.Const] = scala.None,
+  @named("const") const: Option[OptionalFields.Const] = scala.None,
   @named("alias") alias: Option[String] = scala.None,
   @named("nullable") nullable: Option[String] = scala.None,
   @named("typeArray") typeArray: Option[String | Int] = scala.None,
@@ -62,7 +62,7 @@ case class OptionalFields(
   @named("integers") integers: Option[Seq[Int]] = scala.None,
   @named("dates") dates: Option[Seq[LocalDate]] = scala.None,
   @named("enumRefs") enumRefs: Option[Seq[OrderStatus]] = scala.None,
-  @named("enumInlines") enumInlines: Option[Seq[OptionalFieldsEnums.EnumInlines]] = scala.None,
+  @named("enumInlines") enumInlines: Option[Seq[OptionalFields.EnumInlines]] = scala.None,
   @named("integerEnumRefs") integerEnumRefs: Option[Seq[Priority]] = scala.None,
   @named("uniqueStrings") uniqueStrings: Option[Set[String]] = scala.None,
   @named("arrayAlias") arrayAlias: Option[Seq[Int]] = scala.None,
@@ -92,7 +92,7 @@ case class OptionalFields(
   @named("any") any: Option[io.circe.Json] = scala.None
 )
 
-object OptionalFieldsEnums:
+object OptionalFields:
   enum EnumInline:
     case `small`
     case `extra large`
@@ -142,4 +142,4 @@ object OptionalFieldsEnums:
       "email",
       "sms",
     )
-end OptionalFieldsEnums
+end OptionalFields

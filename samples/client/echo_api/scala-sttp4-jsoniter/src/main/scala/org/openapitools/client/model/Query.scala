@@ -16,10 +16,10 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 case class Query(
   /* Query */
   @named("id") id: Option[Long] = scala.None,
-  @named("outcomes") outcomes: Option[Seq[QueryEnums.Outcomes]] = scala.None
+  @named("outcomes") outcomes: Option[Seq[Query.Outcomes]] = scala.None
 )
 
-object QueryEnums:
+object Query:
   enum Outcomes:
     case `SUCCESS`
     case `FAILURE`
@@ -34,4 +34,4 @@ object QueryEnums:
       "FAILURE",
       "SKIPPED",
     )
-end QueryEnums
+end Query

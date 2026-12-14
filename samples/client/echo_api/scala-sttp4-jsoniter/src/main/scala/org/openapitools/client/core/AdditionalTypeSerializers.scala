@@ -138,8 +138,8 @@ object PrimitiveUnionCodec:
       case null => out.writeNull()
       case value =>
         members.find(_.accepts(value)) match
-          case Some(b) => b.write(value, out)
-          case None    => out.encodeError(s"$value is not one of $expected")
+          case Some(member) => member.write(value, out)
+          case None         => out.encodeError(s"$value is not one of $expected")
 
 /** The codec of a union with objects, arrays or maps, such as `Cat | Dog` or `String | Seq[String]`.
   * A value that is not a JSON object is read by `values`, as a union of primitives is, where an
@@ -232,20 +232,20 @@ object ObjectUnionCodec:
             more = member.isEmpty && in.isNextToken(',')
         in.rollbackToMark()
         member match
-          case Some(b)                                    => read(b, in)
+          case Some(found)                                => read(found, in)
           case None if unknown.isDefined && !hasAnyObject => in.decodeError(unknown.get)
           case None if unknown.isDefined                  => valuesCodec.decodeValue(in, null)
           case None                                       => decodeByFields(in, keys)
 
       private def decodeByFields(in: JsonReader, keys: collection.Set[String]): Any =
-        def fieldsPresent(b: ObjectMember) = b.required.count(keys) + b.optional.count(keys)
+        def fieldsPresent(member: ObjectMember) = member.required.count(keys) + member.optional.count(keys)
         // sortBy is stable: as many fields, the first listed
         val candidates = objects.filter(_.required.forall(keys)).sortBy(-fieldsPresent(_))
         if candidates.isEmpty then
           if hasAnyObject then valuesCodec.decodeValue(in, null)
           else
             in.decodeError(s"expected one of $expected, but " + objects
-              .map(b => s"${b.name} requires ${b.required.filterNot(keys).mkString(", ")}").mkString("; "))
+              .map(member => s"${member.name} requires ${member.required.filterNot(keys).mkString(", ")}").mkString("; "))
         else if candidates.sizeIs == 1 && !hasAnyObject then read(candidates.head, in)
         else
           // each from a copy: a reader has one mark, which a union inside the member needs
@@ -257,21 +257,21 @@ object ObjectUnionCodec:
             catch case e: JsonReaderException =>
               if error == null then error = e
               None
-          candidates.iterator.map(b => attempt(b.codec)).collectFirst { case Some(value) => value }
+          candidates.iterator.map(member => attempt(member.codec)).collectFirst { case Some(value) => value }
             .orElse(if hasAnyObject then attempt(valuesCodec) else None)
             .getOrElse(in.decodeError(s"expected one of $expected, but ${candidates.head.name}: ${error.getMessage.takeWhile(_ != '\n').replaceFirst(", offset: .*", "")}"))
 
-      private def read(b: ObjectMember, in: JsonReader): Any = b.codec.decodeValue(in, b.codec.nullValue)
+      private def read(member: ObjectMember, in: JsonReader): Any = member.codec.decodeValue(in, member.codec.nullValue)
 
       def encodeValue(x: T, out: JsonWriter): Unit = (x: Any) match
         case null  => out.writeNull()
         case value =>
           objects.find(_.accepts(value)) match
-            case Some(b) =>
-              b.undeclaredTag match
-                case None => b.codec.encodeValue(value, out)
+            case Some(member) =>
+              member.undeclaredTag match
+                case None => member.codec.encodeValue(value, out)
                 case Some((property, tag)) =>
-                  val json = writeToArrayReentrant(value)(using b.codec)
+                  val json = writeToArrayReentrant(value)(using member.codec)
                   val tagJson = s"{\"${escaped(property)}\":\"${escaped(tag)}\"" + (if json.length == 2 then "" else ",")
                   out.writeRawVal(tagJson.getBytes(java.nio.charset.StandardCharsets.UTF_8) ++ json.drop(1))
             case None => valuesCodec.encodeValue(value, out)

@@ -75,11 +75,11 @@ class OptionsSuite extends munit.FunSuite:
     val read = send(api.getThing(7), """{"id":7,"name":"x","note":null,"level":9,"status":"lost","kind":"other"}""")
     assertEquals(read.level, Some(Level.`unknown_default_open_api`))
     assertEquals(read.status, Some(Status.`unknown_default_open_api`))
-    assertEquals(read.kind, Some(ThingEnums.Kind.`unknown_default_open_api`))
+    assertEquals(read.kind, Some(Thing.Kind.`unknown_default_open_api`))
   }
   test("known enum values are still read as their case") {
     val read = readFromString[Thing]("""{"id":7,"name":"x","note":null,"level":2,"status":"active","kind":"thing"}""")
-    assertEquals((read.level, read.status, read.kind), (Some(Level.`2`), Some(Status.`active`), Some(ThingEnums.Kind.`thing`)))
+    assertEquals((read.level, read.status, read.kind), (Some(Level.`2`), Some(Status.`active`), Some(Thing.Kind.`thing`)))
   }
   test("in a union, an unknown enum value is the last resort: a later member reads it first") {
     def moment(json: String) = readFromString[Thing](s"""{"id":7,"name":"x","note":null,"moment":$json}""").moment

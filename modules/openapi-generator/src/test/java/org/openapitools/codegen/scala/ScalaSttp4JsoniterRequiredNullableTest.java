@@ -58,7 +58,7 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "@named(\"reqNullable\") reqNullable: Option[String],",
                 "@named(\"reqNullableArr\") reqNullableArr: Option[Seq[Int]],",
                 "@named(\"reqNullableRef\") reqNullableRef: Option[Inner],",
-                "@named(\"reqNullableEnum\") reqNullableEnum: Option[ThingEnums.ReqNullableEnum]");
+                "@named(\"reqNullableEnum\") reqNullableEnum: Option[Thing.ReqNullableEnum]");
         assertFileNotContains(thing,
                 "reqNullable: Option[String] = scala.None",
                 "reqNullable: String");
@@ -110,7 +110,7 @@ public class ScalaSttp4JsoniterRequiredNullableTest {
                 "@named(\"optNullable\") optNullable: Option[String] = scala.None,",
                 "@named(\"reqNullableArr\") reqNullableArr: Option[Seq[Int]],",
                 "@named(\"reqNullableRef\") reqNullableRef: Option[Inner],",
-                "@named(\"reqNullableEnum\") reqNullableEnum: Option[ThingEnums.ReqNullableEnum],",
+                "@named(\"reqNullableEnum\") reqNullableEnum: Option[Thing.ReqNullableEnum],",
                 "@named(\"allOfRef\") allOfRef: Option[Plain],",
                 "@named(\"enumRef\") enumRef: Option[NullableColor],",
                 "@named(\"nullableMap\") nullableMap: Option[Map[String, Int]]");

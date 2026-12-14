@@ -17,13 +17,13 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 import com.github.plokhotnyuk.jsoniter_scala.macros.stringified
 
 case class Containers(
-  @named("sizes") sizes: Option[Map[String, ContainersEnums.Sizes]] = scala.None,
-  @named("grid") grid: Option[Seq[Seq[ContainersEnums.Grid]]] = scala.None,
-  @named("marks") marks: Option[Set[ContainersEnums.Marks]] = scala.None,
+  @named("sizes") sizes: Option[Map[String, Containers.Sizes]] = scala.None,
+  @named("grid") grid: Option[Seq[Seq[Containers.Grid]]] = scala.None,
+  @named("marks") marks: Option[Set[Containers.Marks]] = scala.None,
   @stringified @named("prices") prices: Option[Map[String, Seq[BigDecimal]]] = scala.None
 )
 
-object ContainersEnums:
+object Containers:
   enum Sizes:
     case `small`
     case `large`
@@ -63,4 +63,4 @@ object ContainersEnums:
         Marks.values.find(_.value == x).getOrElse(in.decodeError(s"unexpected value: $x"))
 
       override def encodeValue(x: Marks, out: JsonWriter): Unit = out.writeVal(x.value)
-end ContainersEnums
+end Containers
