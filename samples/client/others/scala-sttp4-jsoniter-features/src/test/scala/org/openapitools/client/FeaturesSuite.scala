@@ -134,6 +134,16 @@ class FeaturesSuite extends munit.FunSuite:
     // an error's body is its text, in its charset
     assertEquals(unexpectedStatus(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=ISO-8859-1",
       StatusCode.NotFound)), (StatusCode.NotFound, json))
+    // a charset the JVM does not know, or a name no charset can have, is an error, not an exception;
+    // the body is shown as UTF-8
+    for (charset, error) <- Seq("x-no-such-charset" -> "UnsupportedCharsetException", "bad name!" -> "IllegalCharsetNameException") do
+      respond(api.getThing(7), json.getBytes(UTF_8), s"application/json; charset=$charset") match
+        case Left(e: ResponseException.DeserializationException) =>
+          assertEquals((e.body, e.cause.getClass.getSimpleName), (json, error))
+        case other => fail(s"expected a deserialization error for charset $charset, got $other")
+    // with an error status, the status is what matters
+    assertEquals(unexpectedStatus(respond(api.getThing(7), json.getBytes(UTF_8), "application/json; charset=x-no-such-charset",
+      StatusCode.NotFound)), (StatusCode.NotFound, json))
     // an empty or blank body is null for an Option, so None
     assertEquals(respond(api.trackShipment(None, None, None, None, None, None), " \n".getBytes(UTF_8), "application/json"),
       Right(None))

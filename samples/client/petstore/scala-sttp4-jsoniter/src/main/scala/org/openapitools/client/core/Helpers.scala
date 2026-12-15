@@ -89,22 +89,36 @@ object Helpers:
     * which jsoniter then encodes back to UTF-8 to read: twice the time and memory. The results
     * are asJson's: an error status is an UnexpectedStatusCode with the body as text, JSON that
     * cannot be read a DeserializationException, and an empty or blank body (as String.trim sees
-    * it) is `null` for an Option. A body in a charset other than UTF-8 is decoded as asJson does.
+    * it) is `null` for an Option. A body in a charset other than UTF-8 is decoded as asJson does;
+    * one the JVM does not know is a DeserializationException, not a thrown exception, with the
+    * body shown as UTF-8.
     */
   def asJsonBody[T: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec: sttp.client4.IsOption]
       : sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]] =
     import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReaderException, readFromArray, readFromString}
     import sttp.client4.ResponseException.{DeserializationException, UnexpectedStatusCode}
+    import java.nio.charset.StandardCharsets.UTF_8
     sttp.client4.asByteArrayAlways.mapWithMetadata { (bytes, meta) =>
-      val charset = meta.contentType.flatMap(charsetOf).getOrElse("utf-8")
-      def text    = new String(bytes, charset)
+      val name = meta.contentType.flatMap(charsetOf).getOrElse("utf-8")
+      // charsetOf lowercases
+      val utf8 = name == "utf-8" || name == "utf8"
+      // IllegalCharsetNameException or UnsupportedCharsetException
+      var unknown: IllegalArgumentException | Null = null
+      val charset =
+        if utf8 then UTF_8
+        else
+          try java.nio.charset.Charset.forName(name)
+          catch
+            case e: IllegalArgumentException =>
+              unknown = e
+              UTF_8
+      def text = new String(bytes, charset)
       if !meta.isSuccess then Left(UnexpectedStatusCode(text, meta))
+      else if unknown != null then Left(DeserializationException(text, unknown.nn, meta))
       else
         val isOption = summon[sttp.client4.IsOption[T]].isOption
         try
-          // charsetOf lowercases
-          if charset == "utf-8" || charset == "utf8" then
-            Right(if isOption && isBlank(bytes) then readFromString[T]("null") else readFromArray[T](bytes))
+          if utf8 then Right(if isOption && isBlank(bytes) then readFromString[T]("null") else readFromArray[T](bytes))
           else
             val decoded = text
             Right(readFromString[T](if isOption && decoded.trim.isEmpty then "null" else decoded))
