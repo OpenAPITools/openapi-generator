@@ -787,6 +787,48 @@ public class ScalaSttp4JsoniterFeaturesTest {
     }
 
     /**
+     * A scheme the client has no credentials for (HTTP digest or signature, OpenID Connect) is left
+     * to the caller: the client's own credentials are not sent for it, whatever they are.
+     */
+    @Test
+    public void unsupportedSecuritySchemesSendNoCredentials() throws IOException {
+        String spec = String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: auth, version: '1'}",
+                "paths:",
+                "  /digest: {get: {operationId: digestOnly, tags: [auth], security: [{digest: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "  /oidc: {get: {operationId: oidcOnly, tags: [auth], security: [{oidc: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "  /mixed: {get: {operationId: digestOrKey, tags: [auth], security: [{digest: []}, {key: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "components:",
+                "  securitySchemes:",
+                "    digest: {type: http, scheme: digest}",
+                "    oidc: {type: openIdConnect, openIdConnectUrl: 'https://example.com/.well-known/openid-configuration'}",
+                "    key: {type: apiKey, in: header, name: X-Key}");
+        Path file = Files.createTempFile("auth", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, spec);
+        String api = Files.readString(generate(file.toString()).resolve("api/AuthApi.scala"));
+        java.util.function.Function<String, String> method = name -> {
+            int start = api.indexOf("def " + name);
+            assertTrue(start >= 0, name);
+            int end = api.indexOf("\n  def ", start + 1);
+            return api.substring(start, end < 0 ? api.length() : end);
+        };
+        for (String name : List.of("digestOnly", "oidcOnly")) {
+            String body = method.apply(name);
+            assertTrue(body.startsWith("def " + name + ": sttp.client4.Request"), body);
+            assertFalse(body.contains(".auth("), body);
+        }
+        String mixed = method.apply("digestOrKey");
+        assertTrue(mixed.startsWith("def digestOrKey(using Auth <:< org.openapitools.client.core.Authorization.ApiKey)"), mixed);
+        assertEquals(mixed.split("\\.auth\\(", -1).length - 1, 1, mixed);
+        assertTrue(mixed.contains(".auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, \"X-Key\")"), mixed);
+    }
+
+    /**
      * The generated code changes case with Locale.ROOT: with the JVM's default locale, Turkish
      * lowercases ISO-8859-1 to ıso-8859-1, which names no charset. Mustache expressions run in the
      * generator and are left out.

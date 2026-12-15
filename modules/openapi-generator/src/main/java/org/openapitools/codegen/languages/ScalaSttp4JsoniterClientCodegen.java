@@ -1537,7 +1537,9 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
      * The credentials an operation accepts, as the type its client's Auth must conform to: one
      * per kind of scheme, the alternatives of its security requirements (OAS 3.1.1 4.8.10.1), and
      * NoAuthorization when an empty requirement makes security optional. A union is in
-     * parentheses: in a type, {@code <:<} binds tighter than {@code |}.
+     * parentheses: in a type, {@code <:<} binds tighter than {@code |}. A scheme of another kind
+     * (HTTP digest or signature, OpenID Connect) is left to the caller, on the request the method
+     * returns: the client's credentials are not sent for it.
      */
     private void setAuthType(CodegenOperation operation) {
         if (operation.authMethods == null || operation.authMethods.isEmpty()) {
@@ -1555,6 +1557,9 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
             }
         }
         if (types.isEmpty()) {
+            LOGGER.warn("Operation {} accepts only security schemes this generator does not support ({}): its method"
+                            + " sends no credentials, add them to the request it returns", operation.operationId,
+                    operation.authMethods.stream().map(method -> method.name).collect(java.util.stream.Collectors.joining(", ")));
             return;
         }
         if (operation.vendorExtensions.containsKey("x-sttp-optional-auth")) {
