@@ -87,6 +87,35 @@ components:
               number:
                 type: string
 
+        # an inline object inside an array nested within an array
+        phoneMatrix:
+          type: array
+          items:
+            type: array
+            items:
+              type: object
+              required:
+                - number
+              properties:
+                countryCode:
+                  type: string
+                number:
+                  type: string
+
+        # two identical nullable inline objects: the second one is deduplicated
+        nullablePhone1:
+          type: object
+          nullable: true
+          properties:
+            area:
+              type: string
+        nullablePhone2:
+          type: object
+          nullable: true
+          properties:
+            area:
+              type: string
+
         optionalNumber:
           type: object
           properties:

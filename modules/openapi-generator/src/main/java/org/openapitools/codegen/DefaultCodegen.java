@@ -4465,8 +4465,12 @@ public class DefaultCodegen implements CodegenConfig {
             // If this property replaced an inline schema that InlineModelResolver deduplicated, the resolver recorded
             // the original inline name (only for generators that opted in via RECORD_ALIAS_NAMES). Expose it so that
             // generators supporting type aliases can use it.
-            if (p.get$ref() != null && original != null && original.getExtensions() != null) {
-                Object dedupedName = original.getExtensions().get(InlineModelResolver.X_ALIAS_NAME);
+            if (p.get$ref() != null) {
+                // the marker is on the $ref; for a single-item allOf wrapper it is on the inner $ref (p)
+                Object dedupedName = p.getExtensions() != null ? p.getExtensions().get(InlineModelResolver.X_ALIAS_NAME) : null;
+                if (dedupedName == null && original != null && original.getExtensions() != null) {
+                    dedupedName = original.getExtensions().get(InlineModelResolver.X_ALIAS_NAME);
+                }
                 if (dedupedName instanceof String && ModelUtils.isModel(referencedSchema)) {
                     property.dataTypeAlias = toModelName((String) dedupedName);
                 }

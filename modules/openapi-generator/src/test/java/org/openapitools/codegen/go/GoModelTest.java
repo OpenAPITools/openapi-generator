@@ -446,6 +446,29 @@ public class GoModelTest {
         Assert.assertEquals(phoneHistory.items.dataTypeAlias, phoneHistory.items.dataType);
         Assert.assertEquals(phoneHistory.dataType, "[]DemoResponsePhoneHistoryInner");
 
+        // phoneMatrix: an inline object inside an array nested within an array is deduplicated at the innermost level
+        final CodegenProperty phoneMatrix = demoModel.vars.stream()
+                .filter(v -> v.baseName.equals("phoneMatrix"))
+                .findFirst()
+                .orElse(null);
+        Assert.assertNotNull(phoneMatrix);
+        Assert.assertTrue(phoneMatrix.isContainer);
+        Assert.assertEquals(phoneMatrix.items.items.dataType, "DemoResponsePhoneMatrixInnerInner");
+        Assert.assertEquals(phoneMatrix.items.items.dataTypeAlias, "DemoResponsePhoneMatrixInnerInner");
+        Assert.assertEquals(phoneMatrix.items.dataType, "[]DemoResponsePhoneMatrixInnerInner");
+        Assert.assertEquals(phoneMatrix.dataType, "[][]DemoResponsePhoneMatrixInnerInner");
+
+        // nullablePhone2 is deduplicated with nullablePhone1, but nullable properties keep the shared type:
+        // the generated Nullable<Type> wrapper does not exist for an alias
+        final CodegenProperty nullablePhone2 = demoModel.vars.stream()
+                .filter(v -> v.baseName.equals("nullablePhone2"))
+                .findFirst()
+                .orElse(null);
+        Assert.assertNotNull(nullablePhone2);
+        Assert.assertTrue(nullablePhone2.isNullable);
+        Assert.assertEquals(nullablePhone2.dataType, "NullableDemoResponseNullablePhone1");
+        Assert.assertEquals(nullablePhone2.vendorExtensions.get("x-go-base-type"), "DemoResponseNullablePhone1");
+
         // optionalNumber has different structure (no required fields)
         final CodegenProperty optionalNumber = demoModel.vars.stream()
                 .filter(v -> v.baseName.equals("optionalNumber"))
@@ -546,6 +569,8 @@ public class GoModelTest {
             Assert.assertTrue(Arrays.asList("DemoResponseInlinePhone1", "DemoResponseTransactOptionsInner").contains(alias.get("originalType")), alias.toString());
         }
         Assert.assertTrue(declared.contains("DemoResponseInlinePhone2"));
+        Assert.assertTrue(declared.contains("DemoResponsePhoneMatrixInnerInner"));
+        Assert.assertFalse(declared.contains("DemoResponseNullablePhone2"), "nullable properties get no alias");
 
         // the other model uses its own alias for the same type, declared in its own file
         final List<Map<String, String>> otherAliases = postProcessAliases(codegen, openAPI, "OtherResponse", model);
@@ -601,5 +626,20 @@ public class GoModelTest {
         Assert.assertEquals(p.dataTypeAlias, "OwnerP");
         Assert.assertEquals(p.vendorExtensions.get("x-custom"), "kept");
         Assert.assertFalse(p.vendorExtensions.containsKey(InlineModelResolver.X_ALIAS_NAME));
+    }
+
+    @Test(description = "the alias name is also found on the $ref wrapped in a single-item allOf")
+    public void aliasNameOnSingleItemAllOfTest() {
+        final GoClientCodegen codegen = new GoClientCodegen();
+        codegen.processOpts();
+        final OpenAPI openAPI = TestUtils.createOpenAPI();
+        openAPI.getComponents().addSchemas("Shared", new ObjectSchema().addProperty("a", new StringSchema()));
+        final Schema ref = new Schema().$ref("#/components/schemas/Shared");
+        ref.addExtension(InlineModelResolver.X_ALIAS_NAME, "OwnerP");
+        final Schema owner = new ObjectSchema().addProperty("p", new ComposedSchema().addAllOfItem(ref));
+        openAPI.getComponents().addSchemas("Owner", owner);
+        codegen.setOpenAPI(openAPI);
+
+        Assert.assertEquals(codegen.fromModel("Owner", owner).vars.get(0).dataTypeAlias, "OwnerP");
     }
 }

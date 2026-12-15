@@ -1878,4 +1878,23 @@ public class InlineModelResolverTest {
         assertRewritten("encoding headers", response.getContent().get("application/json")
                 .getEncoding().get("ok").getHeaders().get("X-Encoding").getSchema());
     }
+
+    @Test
+    public void testAliasNameOnlyRecordedWhereGeneratorsReadIt() {
+        // alias names are read for properties, array items and map values, not for oneOf members
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+        Schema inline = new ObjectSchema().addProperty("f", new StringSchema());
+        openapi.getComponents().addSchemas("A", new ObjectSchema().addProperty("p", inline));
+        openapi.getComponents().addSchemas("B", new ComposedSchema().addOneOfItem(
+                new ObjectSchema().addProperty("f", new StringSchema())));
+
+        InlineModelResolver resolver = new InlineModelResolver();
+        resolver.setInlineSchemaOptions(Collections.singletonMap(InlineModelResolver.RECORD_ALIAS_NAMES, "true"));
+        resolver.flatten(openapi);
+
+        Schema member = (Schema) ((ComposedSchema) openapi.getComponents().getSchemas().get("B")).getOneOf().get(0);
+        assertEquals("#/components/schemas/A_p", member.get$ref());
+        assertTrue(member.getExtensions() == null || !member.getExtensions().containsKey("x-alias-name"));
+    }
 }

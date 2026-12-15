@@ -433,7 +433,7 @@ public class InlineModelResolver {
                         continue;
                     }
 
-                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName);
+                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName, true);
                     if (refSchema != null) {
                         props.put(propName, refSchema);
                     } else if (ModelUtils.isComposedSchema(prop)) {
@@ -456,7 +456,7 @@ public class InlineModelResolver {
                 if (schema.getAdditionalProperties() instanceof Schema) {
                     Schema inner = (Schema) schema.getAdditionalProperties();
                     if (inner != null) {
-                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
+                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"), true);
                         if (refSchema != null) {
                             schema.setAdditionalProperties(refSchema);
                         }
@@ -489,7 +489,7 @@ public class InlineModelResolver {
                 LOGGER.debug("prefixItems in array schema is not supported at the moment: {}", schema.toString());
                 return;
             }
-            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
+            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"), true);
             if (refSchema != null) {
                 schema.setItems(refSchema);
             }
@@ -508,7 +508,7 @@ public class InlineModelResolver {
                     gatherInlineModels((Schema) inner, schemaName);
                     if (isModelNeeded((Schema) inner)) {
                         if (Boolean.TRUE.equals(this.refactorAllOfInlineSchemas)) {
-                            newAllOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
+                            newAllOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner, false)); // replace with ref
                             atLeastOneModel = true;
                         } else { // do not refactor allOf inline schemas
                             newAllOf.add((Schema) inner);
@@ -577,10 +577,19 @@ public class InlineModelResolver {
      * @return the $ref schema that replaces {@code schema}, or null when it stays inline
      */
     private Schema extractInlineModel(Schema schema, String title, String fallbackName) {
+        return extractInlineModel(schema, title, fallbackName, false);
+    }
+
+    /**
+     * Same as {@link #extractInlineModel(Schema, String, String)}, optionally recording the name of a deduplicated
+     * schema (see {@link #X_ALIAS_NAME}). Only the places that code generators read it from (properties, array items
+     * and map values) ask for it.
+     */
+    private Schema extractInlineModel(Schema schema, String title, String fallbackName, boolean recordAlias) {
         String schemaName = resolveModelName(title, fallbackName);
         // Recurse to create $refs for inner models
         gatherInlineModels(schema, schemaName);
-        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
+        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema, recordAlias) : null;
     }
 
     /**
@@ -1135,12 +1144,14 @@ public class InlineModelResolver {
      * @param schema schema to move to components or find existing ref
      * @return {@link Schema} $ref schema to new or existing schema
      */
-    private Schema makeSchemaInComponents(String name, Schema schema) {
+    private Schema makeSchemaInComponents(String name, Schema schema, boolean recordAlias) {
         String existing = matchGenerated(schema);
         Schema refSchema;
         if (existing != null) {
             refSchema = new Schema().$ref(existing);
-            recordAliasName(refSchema, name);
+            if (recordAlias) {
+                recordAliasName(refSchema, name);
+            }
         } else {
             if (resolveInlineEnums && isEnumSchema(schema)) {
                 LOGGER.warn("Model " + name + " promoted to its own schema due to resolveInlineEnums=true");
