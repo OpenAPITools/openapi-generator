@@ -511,20 +511,29 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
             property.isString = false;
         }
 
+        widenIntegerProperty(property);
+    }
+
+    private void widenIntegerProperty(CodegenProperty property) {
+        String originalDataType = property.dataType;
         Double maximum = asDouble(property.maximum);
-        if (property.dataType.equals("int") && maximum != null) {
+        if ((property.dataType.equals("int") || property.dataType.equals("int?")) && maximum != null) {
             if ((!property.exclusiveMaximum && asInteger(property.maximum) == null) || (property.exclusiveMaximum && asInteger((maximum + 1) + "") == null)) {
-                property.dataType = "long";
-                property.datatypeWithEnum = "long";
+                property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
         }
 
         Double minimum = asDouble(property.minimum);
-        if (property.dataType.equals("int") && minimum != null) {
+        if ((property.dataType.equals("int") || property.dataType.equals("int?")) && minimum != null) {
             if ((!property.exclusiveMinimum && asInteger(property.minimum) == null) || (property.exclusiveMinimum && asInteger((minimum - 1) + "") == null)) {
-                property.dataType = "long";
-                property.datatypeWithEnum = "long";
+                property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
+        }
+        if (!originalDataType.equals(property.dataType)) {
+            property.datatypeWithEnum = property.dataType;
+            property.baseType = property.dataType;
+            property.isInteger = false;
+            property.isLong = true;
         }
     }
 
@@ -940,6 +949,11 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     }
 
     protected void patchProperty(Map<String, CodegenModel> enumRefs, CodegenModel model, CodegenProperty property) {
+        // Constructor and property lists contain independent copies of scalar metadata.
+        if (!property.isEnum && !property.isEnumRef) {
+            widenIntegerProperty(property);
+        }
+
         if (enumRefs.containsKey(property.dataType)) {
             // Handle any enum properties referred to by $ref.
             // This is different in C# than most other generators, because enums in C# are compiled to integral types,
