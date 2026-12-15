@@ -1142,7 +1142,7 @@ case class Types4Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", Some(jsonCookie)))
-      .body(ParamEncoding.json(orNullEverywhereRequest))
+      .body(ParamEncoding.jsonBody(orNullEverywhereRequest))
       .response(asJsonBody[Option[OrNullEverywhereRequest]](using deriveJsonCodec[Option[OrNullEverywhereRequest]], summon))
 
   /**

@@ -576,6 +576,9 @@ class FeaturesSuite extends munit.FunSuite:
     assert(cleared.header("Content-Type").exists(_.startsWith("application/json")), cleared.headers)
     val (saved, _) = exchange(api.saveDraft(Some(shipment)), "null")
     assertEquals(readFromString[Shipment](saved.body.asText), shipment)
+    // written as bytes, as any other JSON body, not as a String the backend encodes again
+    assert(cleared.body.isInstanceOf[sttp.client4.ByteArrayBody], cleared.body)
+    assert(saved.body.isInstanceOf[sttp.client4.ByteArrayBody], saved.body)
   }
   test("null: a form field that is None is left out; a multipart JSON part says null, a text part is left out") {
     assertEquals(exchange(api.printLabel(None, None))._1.body.asText, "")

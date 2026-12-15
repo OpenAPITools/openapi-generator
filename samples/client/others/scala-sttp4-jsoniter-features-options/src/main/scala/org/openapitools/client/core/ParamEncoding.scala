@@ -56,6 +56,10 @@ object ParamEncoding:
   inline def json[T](value: T, inline stringNumbers: Boolean = false): String =
     ${ ParamDerivation.jsonImpl[T]('value, 'stringNumbers) }
 
+  /** A JSON request body whose schema allows null, as bytes; `None` is `null`. */
+  inline def jsonBody[T](value: T, inline stringNumbers: Boolean = false): sttp.client4.ByteArrayBody =
+    ${ ParamDerivation.jsonBodyImpl[T]('value, 'stringNumbers) }
+
   inline def header[T](inline name: String, value: T, inline explode: Boolean): Map[String, String] =
     ${ ParamDerivation.headerImpl[T]('name, 'value, 'explode) }
 
@@ -159,6 +163,13 @@ object ParamDerivation:
       // jsoniter writes nothing at all for a None that is not in a field or an array
       case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.fold("null")(v => ${ jsonImpl[e]('v, stringNumbers) }) }
       case _            => '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
+
+  def jsonBodyImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[sttp.client4.ByteArrayBody] =
+    Type.of[T] match
+      case '[Option[e]] =>
+        // jsoniter writes nothing at all for a None that is not in a field or an array
+        '{ ${ value.asExprOf[Option[e]] }.fold(sttp.client4.ByteArrayBody("null".getBytes(java.nio.charset.StandardCharsets.US_ASCII), sttp.model.MediaType.ApplicationJson))(v => ${ jsonBodyImpl[e]('v, stringNumbers) }) }
+      case _ => '{ Helpers.jsonBody($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
 
   /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. A
     * required parameter whose schema allows null is passed as `Some(value)`: its `None` is the

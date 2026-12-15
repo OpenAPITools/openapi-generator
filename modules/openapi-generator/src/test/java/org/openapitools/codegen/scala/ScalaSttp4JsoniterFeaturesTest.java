@@ -660,7 +660,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 ".response(asJsonBody[Option[Shipment]](using deriveJsonCodec[Option[Shipment]], summon))",
                 "def saveDraft(shipment: Option[Shipment])",
                 "Request[Either[ResponseException[String], Option[Seq[Shipment]]]]",
-                ".body(ParamEncoding.json(shipment))",
+                ".body(ParamEncoding.jsonBody(shipment))",
                 "def printLabel(format: Option[String], copies: Option[Int])",
                 "def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]])",
                 "extras.toSeq.flatten.map(item =>",

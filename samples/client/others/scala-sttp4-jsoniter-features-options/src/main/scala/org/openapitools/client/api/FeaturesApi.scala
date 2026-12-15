@@ -769,7 +769,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(ParamEncoding.json(shipment))
+      .body(ParamEncoding.jsonBody(shipment))
       .response(asJsonBody[Option[Seq[Shipment]]](using deriveJsonCodec[Option[Seq[Shipment]]], summon).orFail)
 
   /**
