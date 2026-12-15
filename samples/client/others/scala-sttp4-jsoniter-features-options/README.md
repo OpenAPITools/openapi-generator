@@ -63,10 +63,12 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **draw** | **POST** /drawings | 
 *FeaturesApi* | **echoBlob** | **POST** /blob | 
 *FeaturesApi* | **echoRaw** | **POST** /raw | 
+*FeaturesApi* | **eitherAuthThing** | **GET** /things/either-auth | 
 *FeaturesApi* | **getThing** | **GET** /things/${idPathParam} | 
 *FeaturesApi* | **getThingName** | **GET** /things/${idPathParam}/name | 
 *FeaturesApi* | **levels** | **GET** /levels | 
 *FeaturesApi* | **optionalArrayBody** | **POST** /optional-body/array | 
+*FeaturesApi* | **optionalAuthThing** | **GET** /things/optional-auth | 
 *FeaturesApi* | **optionalBody** | **POST** /optional-body | 
 *FeaturesApi* | **optionalMapBody** | **POST** /optional-body/map | 
 *FeaturesApi* | **pay** | **POST** /payments/${levelPathParam} | 
@@ -186,6 +188,11 @@ Authentication schemes defined for the API:
     - **API key parameter name**: session
     - **Location**: HTTP cookie
                 
+    <a id="bearerAuth"></a>
+    ### bearerAuth
+
+            - **Type**: HTTP Bearer Token authentication
+        
 
 ## Author
 

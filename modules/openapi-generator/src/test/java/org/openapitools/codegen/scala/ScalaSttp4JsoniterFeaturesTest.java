@@ -663,9 +663,17 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 ".body(ParamEncoding.nullableJsonBody(shipment))",
                 "def printLabel(format: Option[String], copies: Option[Int])",
                 "def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], "
-                        + "scan: Option[File], pages: Option[Seq[File]])",
-                "scan.map(multipartFile(\"scan\", _))",
-                "pages.toSeq.flatten.map(multipartFile(\"pages\", _))",
+                        + "scan: Option[File], pages: Option[Seq[File]], stamp: Option[Array[Byte]] = scala.None)",
+                // each part as its Encoding Object says, and a contentEncoding as application/octet-stream
+                "scan.map(multipartFile(\"scan\", _).contentType(\"application/pdf\"))",
+                "pages.toSeq.flatten.map(multipartFile(\"pages\", _).contentType(\"image/png\"))",
+                "multipart(name, value).contentType(\"application/octet-stream\"))",
+                // security: [{}, ...] allows the call without credentials
+                // in parentheses: <:< binds tighter than |
+                "def optionalAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.ApiKey"
+                        + " | org.openapitools.client.core.Authorization.NoAuthorization.type))",
+                "def eitherAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.BearerToken"
+                        + " | org.openapitools.client.core.Authorization.ApiKey))",
                 "extras.toSeq.flatten.map(item =>",
                 // what may not be null is as it was, and a text body has no null to send
                 "def renameThing(id: Long, body: String)",
@@ -708,6 +716,63 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "implicit final lazy val ByteArrayCodec: JsonValueCodec[Array[Byte]]",
                 "in.readBase64AsBytes(default)",
                 "out.writeBase64Val(x, true)");
+    }
+
+    /**
+     * A multipart part's Content-Type is its Encoding Object's contentType when that names one
+     * media type the part can be: any for a file, a JSON one for a JSON part, another for text.
+     * A list or a wildcard names none, and a JSON part asked to be XML stays JSON, with a warning.
+     */
+    @Test
+    public void multipartPartsTakeTheirEncodingsContentType() throws IOException {
+        String spec = String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: parts, version: '1'}",
+                "paths:",
+                "  /parts:",
+                "    post:",
+                "      operationId: upload",
+                "      tags: [parts]",
+                "      requestBody:",
+                "        required: true",
+                "        content:",
+                "          multipart/form-data:",
+                "            schema:",
+                "              type: object",
+                "              required: [vendorJson, xml, csv, quoted, anyImage, either, text]",
+                "              properties:",
+                "                vendorJson: {$ref: '#/components/schemas/Point'}",
+                "                xml: {$ref: '#/components/schemas/Point'}",
+                "                csv: {type: string}",
+                "                quoted: {type: string}",
+                "                anyImage: {type: string, format: binary}",
+                "                either: {type: string, format: binary}",
+                "                text: {type: string}",
+                "            encoding:",
+                "              vendorJson: {contentType: application/vnd.point+json}",
+                "              xml: {contentType: application/xml}",
+                "              csv: {contentType: text/csv}",
+                "              quoted: {contentType: 'text/plain; charset=\"utf-8\"'}",
+                "              anyImage: {contentType: 'image/*'}",
+                "              either: {contentType: 'image/png, image/jpeg'}",
+                "              text: {contentType: application/json}",
+                "      responses: {'204': {description: ok}}",
+                "components: {schemas: {Point: {type: object, properties: {x: {type: integer}}}}}");
+        Path file = Files.createTempFile("parts", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, spec);
+        Path api = generate(file.toString()).resolve("api/PartsApi.scala");
+        assertFileContains(api,
+                "Some(multipart(\"vendorJson\", ParamEncoding.json(vendorJson)).contentType(\"application/vnd.point+json\"))",
+                // written as JSON: an XML type would mislabel it
+                "Some(multipart(\"xml\", ParamEncoding.json(xml)).contentType(sttp.model.MediaType.ApplicationJson))",
+                "ParamEncoding.multipart(\"csv\", csv, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType(\"text/csv\"))",
+                "multipart(name, value).contentType(\"text/plain; charset=\\\"utf-8\\\"\"))",
+                // a wildcard or a list names no one type: the default stays
+                "Some(multipartFile(\"anyImage\", anyImage)),",
+                "Some(multipartFile(\"either\", either)),",
+                // text is not written as JSON, so not labelled so
+                "ParamEncoding.multipart(\"text\", text, ParamStyle.FORM, true).map((name, value) => multipart(name, value))");
     }
 
     /**

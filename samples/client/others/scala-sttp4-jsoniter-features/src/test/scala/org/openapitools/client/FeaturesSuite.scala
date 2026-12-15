@@ -91,6 +91,16 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(r.header("X-API-Key"), None)
     assertEquals(r.uri.toString, "http://localhost/v1/public")
   }
+  test("auth: security: [{}, ...] makes the key optional: sent when configured, the call allowed without") {
+    assertEquals(exchange(api.withApiKeyAuth("k1").optionalAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), Some("k1"))
+    assertEquals(exchange(FeaturesApi().optionalAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), None)
+  }
+  test("auth: alternative security requirements: either credential is enough") {
+    assertEquals(exchange(api.withApiKeyAuth("k1").eitherAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), Some("k1"))
+    val (bearer, _) = exchange(FeaturesApi().withBearerTokenAuth("t").eitherAuthThing, status = StatusCode.NoContent)
+    assertEquals((bearer.header("Authorization"), bearer.header("X-API-Key")), (Some("Bearer t"), None))
+    assert(compileErrors("FeaturesApi().eitherAuthThing").nonEmpty)
+  }
   test("auth: an operation that needs a key does not compile on a client without one") {
     assert(compileErrors("FeaturesApi().getThing(7)").nonEmpty)
     assert(compileErrors("FeaturesApi().withBearerTokenAuth(\"t\").getThing(7)").nonEmpty)
@@ -297,7 +307,7 @@ class FeaturesSuite extends munit.FunSuite:
       ("tags", "a b", Some("text/plain")),               // a part per item, not percent-encoded
       ("tags", "c,d", Some("text/plain")),
       ("level", "3", Some("text/plain")),                // an enum's wire value
-      ("signature", "c2ln", Some("text/plain")),         // contentEncoding: base64
+      ("signature", "c2ln", Some("application/octet-stream")), // contentEncoding: bytes, not text
       ("meta", """{"id":5}""", Some("application/json"))
     ))
   }
@@ -592,10 +602,17 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(exchange(api.printLabel(None, None))._1.body.asText, "")
     assertEquals(exchange(api.printLabel(Some("pdf"), Some(2)))._1.body.asText, "format=pdf&copies=2")
     assertEquals(parts(exchange(api.uploadLabel(None, None, None, None, None))._1), Seq(("to", "null", Some("application/json"))))
-    // a file has no null either: a None leaves its part out
+    // a file has no null either: a None leaves its part out. Each file part has the Content-Type
+    // its Encoding Object gives
     val (scan, page) = (tempFile("scan"), tempFile("page"))
-    assertEquals(parts(exchange(api.uploadLabel(None, None, None, Some(scan), Some(Seq(page, page))))._1).map((n, c, _) => (n, c)),
-      Seq(("to", "null"), ("scan", s"file:${scan.getName}"), ("pages", s"file:${page.getName}"), ("pages", s"file:${page.getName}")))
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, Some(scan), Some(Seq(page, page))))._1), Seq(
+      ("to", "null", Some("application/json")),
+      ("scan", s"file:${scan.getName}", Some("application/pdf")),
+      ("pages", s"file:${page.getName}", Some("image/png")),
+      ("pages", s"file:${page.getName}", Some("image/png"))))
+    // a string with a contentEncoding is application/octet-stream (OAS 3.1.1 4.8.15.1.1)
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, None, None, Some("hi".getBytes)))._1).last,
+      ("stamp", "aGk=", Some("application/octet-stream")))
     assertEquals(parts(exchange(api.uploadLabel(Some("fragile"), Some(home), Some(Seq(home)), None, None))._1), Seq(
       ("note", "fragile", Some("text/plain; charset=utf-8")),
       ("to", """{"street":"1 Main St","city":"Springfield"}""", Some("application/json")),

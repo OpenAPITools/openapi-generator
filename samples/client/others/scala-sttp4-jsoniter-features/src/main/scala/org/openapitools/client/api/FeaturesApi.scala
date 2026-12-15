@@ -399,6 +399,24 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
 
   /**
    * Expected answers:
+   *   code 204 :  (no content)
+   * 
+   * Available security schemes:
+   *   bearerAuth (http)
+   *   apiKeyHeader (apiKey)
+   */
+  def eitherAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.BearerToken | org.openapitools.client.core.Authorization.ApiKey)): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "things", "either-auth")
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
+
+  /**
+   * Expected answers:
    *   code 200 : Thing (the thing)
    *   code 404 : Error (not found)
    * 
@@ -474,6 +492,22 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .optionalBody(ref)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
+
+  /**
+   * Expected answers:
+   *   code 204 :  (no content)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   */
+  def optionalAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.ApiKey | org.openapitools.client.core.Authorization.NoAuthorization.type)): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "things", "optional-auth")
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -926,7 +960,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("when", when, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("tags", tags, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("level", level, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("signature", signature, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("signature", signature, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType("application/octet-stream")),
         meta.map(value => multipart("meta", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
         attributes.map(item => multipart("attributes", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
@@ -949,8 +983,9 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param extras 
    * @param scan 
    * @param pages 
+   * @param stamp 
    */
-  def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], scan: Option[File], pages: Option[Seq[File]])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], scan: Option[File], pages: Option[Seq[File]], stamp: Option[Array[Byte]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUri, "shipments", "label", "upload")
 
@@ -962,8 +997,9 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("note", note, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         Some(multipart("to", ParamEncoding.json(to)).contentType(sttp.model.MediaType.ApplicationJson)),
         extras.toSeq.flatten.map(item => multipart("extras", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
-        scan.map(multipartFile("scan", _)),
-        pages.toSeq.flatten.map(multipartFile("pages", _))
+        scan.map(multipartFile("scan", _).contentType("application/pdf")),
+        pages.toSeq.flatten.map(multipartFile("pages", _).contentType("image/png")),
+        ParamEncoding.multipart("stamp", stamp, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType("application/octet-stream"))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -999,7 +1035,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("flat", flat, ParamStyle.FORM, false).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("labels", labels, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
-        json.map(value => multipart("json", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))
+        json.map(value => multipart("json", ParamEncoding.json(value)).contentType("application/json"))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 

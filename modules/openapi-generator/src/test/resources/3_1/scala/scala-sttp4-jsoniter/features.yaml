@@ -961,6 +961,24 @@ paths:
       responses:
         '204':
           description: printed
+  /things/optional-auth:
+    get:
+      tags: [features]
+      operationId: optionalAuthThing
+      # {} makes security optional: the call is allowed with or without the key
+      security: [{}, {apiKeyHeader: []}]
+      responses:
+        '204':
+          description: no content
+  /things/either-auth:
+    get:
+      tags: [features]
+      operationId: eitherAuthThing
+      # alternatives: either one is enough
+      security: [{apiKeyHeader: []}, {bearerAuth: []}]
+      responses:
+        '204':
+          description: no content
   /shipments/label/upload:
     post:
       tags: [features]
@@ -978,6 +996,12 @@ paths:
                 extras: {type: [array, "null"], items: {$ref: '#/components/schemas/Address'}}
                 scan: {type: [string, "null"], format: binary}
                 pages: {type: [array, "null"], items: {type: string, contentMediaType: image/png}}
+                # with contentEncoding, a part is application/octet-stream
+                stamp: {type: string, contentEncoding: base64}
+            encoding:
+              # each part as its Encoding Object says
+              scan: {contentType: application/pdf}
+              pages: {contentType: image/png}
       responses:
         '204':
           description: uploaded
@@ -1003,6 +1027,9 @@ components:
       type: apiKey
       in: cookie
       name: session
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     # ---- oneOf/anyOf with objects and arrays ----
     Cat:
