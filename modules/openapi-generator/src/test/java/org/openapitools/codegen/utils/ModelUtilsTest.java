@@ -640,6 +640,8 @@ public class ModelUtilsTest {
         assertEquals(simplified.getTypes(), Set.of("string"));
         assertNotSame(simplified, shared);
         assertNull(shared.getNullable());
+        // the parent holds the copy, for callers that keep the parent (an allOf item)
+        assertSame(parent.getOneOf().get(0), simplified);
 
         // nothing to change: the member itself, as before
         Schema<?> plain = new JsonSchema().oneOf(new ArrayList<>(List.of(shared)));

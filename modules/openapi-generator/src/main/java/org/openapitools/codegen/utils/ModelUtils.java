@@ -2815,6 +2815,11 @@ public class ModelUtils {
                     || subSchema.getDescription() == null && schema.getDescription() != null;
             if (subSchema.get$ref() != null || changesChild) {
                 subSchema = cloneSchema(subSchema, openapi31);
+                if (subSchema.get$ref() == null) {
+                    // the copy takes the original's place in the parent, which callers that do not
+                    // use the returned schema (allOf items) still see, as when it was changed in place
+                    subSchemas.set(0, subSchema);
+                }
             }
             // Preserve parent-level docs when anyOf/oneOf collapses to a single child schema.
             // Exception: a non-nullable collapse to a $ref is a pure alias. Adding the parent
