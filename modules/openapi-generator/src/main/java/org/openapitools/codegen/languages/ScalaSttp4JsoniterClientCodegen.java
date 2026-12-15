@@ -1419,8 +1419,10 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 if (parameter.required) {
                     markNullable(parameter, field);
                 }
-                Schema<?> value = field == null ? null
-                        : ModelUtils.isArraySchema(field) ? ModelUtils.getReferencedSchema(openAPI, field.getItems()) : field;
+                // the field, or an array's items, may be a reference to the schema that says it
+                Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, field);
+                Schema<?> value = resolved == null ? null
+                        : ModelUtils.isArraySchema(resolved) ? ModelUtils.getReferencedSchema(openAPI, resolved.getItems()) : resolved;
                 if (value != null && !parameter.isFile && value.getContentEncoding() != null) {
                     parameter.vendorExtensions.put(CONTENT_ENCODED, true);
                 }

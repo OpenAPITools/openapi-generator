@@ -739,7 +739,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "          multipart/form-data:",
                 "            schema:",
                 "              type: object",
-                "              required: [vendorJson, xml, csv, quoted, anyImage, either, text]",
+                "              required: [vendorJson, xml, csv, quoted, anyImage, either, text, stamp, stamps]",
                 "              properties:",
                 "                vendorJson: {$ref: '#/components/schemas/Point'}",
                 "                xml: {$ref: '#/components/schemas/Point'}",
@@ -748,6 +748,9 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "                anyImage: {type: string, format: binary}",
                 "                either: {type: string, format: binary}",
                 "                text: {type: string}",
+                // base64 bytes said by the schema a field refers to, or by an array's
+                "                stamp: {$ref: '#/components/schemas/Stamp'}",
+                "                stamps: {$ref: '#/components/schemas/Stamps'}",
                 "            encoding:",
                 "              vendorJson: {contentType: application/vnd.point+json}",
                 "              xml: {contentType: application/xml}",
@@ -757,7 +760,11 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "              either: {contentType: 'image/png, image/jpeg'}",
                 "              text: {contentType: application/json}",
                 "      responses: {'204': {description: ok}}",
-                "components: {schemas: {Point: {type: object, properties: {x: {type: integer}}}}}");
+                "components:",
+                "  schemas:",
+                "    Point: {type: object, properties: {x: {type: integer}}}",
+                "    Stamp: {type: string, contentEncoding: base64}",
+                "    Stamps: {type: array, items: {$ref: '#/components/schemas/Stamp'}}");
         Path file = Files.createTempFile("parts", ".yaml");
         file.toFile().deleteOnExit();
         Files.writeString(file, spec);
@@ -772,7 +779,11 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "Some(multipartFile(\"anyImage\", anyImage)),",
                 "Some(multipartFile(\"either\", either)),",
                 // text is not written as JSON, so not labelled so
-                "ParamEncoding.multipart(\"text\", text, ParamStyle.FORM, true).map((name, value) => multipart(name, value))");
+                "ParamEncoding.multipart(\"text\", text, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),",
+                "ParamEncoding.multipart(\"stamp\", stamp, ParamStyle.FORM, true)"
+                        + ".map((name, value) => multipart(name, value).contentType(\"application/octet-stream\")),",
+                "ParamEncoding.multipart(\"stamps\", stamps, ParamStyle.FORM, true)"
+                        + ".map((name, value) => multipart(name, value).contentType(\"application/octet-stream\"))");
     }
 
     /**
