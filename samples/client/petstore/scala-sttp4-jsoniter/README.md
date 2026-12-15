@@ -86,13 +86,13 @@ Class | Method | HTTP request | Description
 
 
 Authentication schemes defined for the API:
-    <a id="api_key"></a>
-    ### api_key
 
-    - **Type**: API key
-    - **API key parameter name**: api_key
-    - **Location**: HTTP header
-                
+<a id="api_key"></a>
+### api_key
+
+- **Type**: API key
+- **API key parameter name**: api_key
+- **Location**: HTTP header
 
 ## Author
 

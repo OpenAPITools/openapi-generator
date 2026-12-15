@@ -114,9 +114,14 @@ public class ScalaSttp4JsoniterFeaturesTest {
         Path project = generate().resolve("../../../../../..").normalize();
 
         assertFileContains(project.resolve("README.md"),
-                "- **API key parameter name**: X-API-Key\n    - **Location**: HTTP header",
-                "- **API key parameter name**: api_key\n    - **Location**: URL query string",
-                "- **API key parameter name**: session\n    - **Location**: HTTP cookie");
+                "- **API key parameter name**: X-API-Key\n- **Location**: HTTP header",
+                "- **API key parameter name**: api_key\n- **Location**: URL query string",
+                "- **API key parameter name**: session\n- **Location**: HTTP cookie",
+                "### bearerAuth\n\n- **Type**: HTTP Bearer Token authentication");
+        // not indented: four spaces would make the section a code block
+        String readme = Files.readString(project.resolve("README.md"));
+        String auth = readme.substring(readme.indexOf("Authentication schemes defined for the API:"), readme.indexOf("## Author"));
+        assertEquals(auth.lines().filter(line -> line.startsWith(" ")).collect(Collectors.toList()), List.of());
     }
 
     @Test

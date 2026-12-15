@@ -167,32 +167,32 @@ Class | Method | HTTP request | Description
 
 
 Authentication schemes defined for the API:
-    <a id="apiKeyHeader"></a>
-    ### apiKeyHeader
 
-    - **Type**: API key
-    - **API key parameter name**: X-API-Key
-    - **Location**: HTTP header
-                
-    <a id="apiKeyQuery"></a>
-    ### apiKeyQuery
+<a id="apiKeyHeader"></a>
+### apiKeyHeader
 
-    - **Type**: API key
-    - **API key parameter name**: api_key
-    - **Location**: URL query string
-                
-    <a id="apiKeyCookie"></a>
-    ### apiKeyCookie
+- **Type**: API key
+- **API key parameter name**: X-API-Key
+- **Location**: HTTP header
 
-    - **Type**: API key
-    - **API key parameter name**: session
-    - **Location**: HTTP cookie
-                
-    <a id="bearerAuth"></a>
-    ### bearerAuth
+<a id="apiKeyQuery"></a>
+### apiKeyQuery
 
-            - **Type**: HTTP Bearer Token authentication
-        
+- **Type**: API key
+- **API key parameter name**: api_key
+- **Location**: URL query string
+
+<a id="apiKeyCookie"></a>
+### apiKeyCookie
+
+- **Type**: API key
+- **API key parameter name**: session
+- **Location**: HTTP cookie
+
+<a id="bearerAuth"></a>
+### bearerAuth
+
+- **Type**: HTTP Bearer Token authentication
 
 ## Author
 
