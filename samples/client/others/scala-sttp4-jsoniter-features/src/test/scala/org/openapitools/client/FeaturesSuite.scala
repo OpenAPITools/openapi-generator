@@ -583,8 +583,12 @@ class FeaturesSuite extends munit.FunSuite:
   test("null: a form field that is None is left out; a multipart JSON part says null, a text part is left out") {
     assertEquals(exchange(api.printLabel(None, None))._1.body.asText, "")
     assertEquals(exchange(api.printLabel(Some("pdf"), Some(2)))._1.body.asText, "format=pdf&copies=2")
-    assertEquals(parts(exchange(api.uploadLabel(None, None, None))._1), Seq(("to", "null", Some("application/json"))))
-    assertEquals(parts(exchange(api.uploadLabel(Some("fragile"), Some(home), Some(Seq(home))))._1), Seq(
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, None, None))._1), Seq(("to", "null", Some("application/json"))))
+    // a file has no null either: a None leaves its part out
+    val (scan, page) = (tempFile("scan"), tempFile("page"))
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, Some(scan), Some(Seq(page, page))))._1).map((n, c, _) => (n, c)),
+      Seq(("to", "null"), ("scan", s"file:${scan.getName}"), ("pages", s"file:${page.getName}"), ("pages", s"file:${page.getName}")))
+    assertEquals(parts(exchange(api.uploadLabel(Some("fragile"), Some(home), Some(Seq(home)), None, None))._1), Seq(
       ("note", "fragile", Some("text/plain; charset=utf-8")),
       ("to", """{"street":"1 Main St","city":"Springfield"}""", Some("application/json")),
       ("extras", """{"street":"1 Main St","city":"Springfield"}""", Some("application/json"))))

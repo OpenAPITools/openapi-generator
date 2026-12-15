@@ -1416,7 +1416,7 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
                 if (field != null && hasStringNumbers(openAPI, field)) {
                     parameter.vendorExtensions.put(STRING_NUMBERS, true);
                 }
-                if (parameter.required && !parameter.isFile) {
+                if (parameter.required) {
                     markNullable(parameter, field);
                 }
             }

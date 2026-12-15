@@ -971,11 +971,13 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [note, to, extras]
+              required: [note, to, extras, scan, pages]
               properties:
                 note: {type: [string, "null"]}
                 to: {oneOf: [{$ref: '#/components/schemas/Address'}, {type: "null"}]}
                 extras: {type: [array, "null"], items: {$ref: '#/components/schemas/Address'}}
+                scan: {type: [string, "null"], format: binary}
+                pages: {type: [array, "null"], items: {type: string, contentMediaType: image/png}}
       responses:
         '204':
           description: uploaded

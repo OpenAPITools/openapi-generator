@@ -947,8 +947,10 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param note 
    * @param to 
    * @param extras 
+   * @param scan 
+   * @param pages 
    */
-  def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+  def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], scan: Option[File], pages: Option[Seq[File]])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
       ParamEncoding.url(baseUri, "shipments", "label", "upload")
 
@@ -959,7 +961,9 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .multipartBody(Seq(
         ParamEncoding.multipart("note", note, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         Some(multipart("to", ParamEncoding.json(to)).contentType(sttp.model.MediaType.ApplicationJson)),
-        extras.toSeq.flatten.map(item => multipart("extras", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))
+        extras.toSeq.flatten.map(item => multipart("extras", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        scan.map(multipartFile("scan", _)),
+        pages.toSeq.flatten.map(multipartFile("pages", _))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
