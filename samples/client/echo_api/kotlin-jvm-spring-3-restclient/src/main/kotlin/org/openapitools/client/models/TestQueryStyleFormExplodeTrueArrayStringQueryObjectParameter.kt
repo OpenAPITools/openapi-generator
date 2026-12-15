@@ -28,14 +28,13 @@ import com.fasterxml.jackson.annotation.JsonEnumDefaultValue
 import com.fasterxml.jackson.annotation.JsonProperty
 
 /**
- * 
- *
- * @param propertyValues 
+ * @param propertyValues
  */
 
 
 data class TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter (
 
+    @param:JsonProperty("values")
     @get:JsonProperty("values")
     val propertyValues: kotlin.collections.List<kotlin.String>? = null
 

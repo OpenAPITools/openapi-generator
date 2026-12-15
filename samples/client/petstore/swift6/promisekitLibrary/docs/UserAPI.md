@@ -16,7 +16,7 @@ Method | HTTP request | Description
 
 # **createUser**
 ```swift
-    open class func createUser( body: User) -> Promise<Void>
+    open class func createUser(body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Create user
@@ -27,16 +27,14 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Created user object
 
 // Create user
-UserAPI.createUser(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.createUser(body: body).done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -63,7 +61,7 @@ No authorization required
 
 # **createUsersWithArrayInput**
 ```swift
-    open class func createUsersWithArrayInput( body: [User]) -> Promise<Void>
+    open class func createUsersWithArrayInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Creates list of users with given input array
@@ -72,16 +70,14 @@ Creates list of users with given input array
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let body = [User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
 // Creates list of users with given input array
-UserAPI.createUsersWithArrayInput(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.createUsersWithArrayInput(body: body).done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -108,7 +104,7 @@ No authorization required
 
 # **createUsersWithListInput**
 ```swift
-    open class func createUsersWithListInput( body: [User]) -> Promise<Void>
+    open class func createUsersWithListInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Creates list of users with given input array
@@ -117,16 +113,14 @@ Creates list of users with given input array
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let body = [User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
 // Creates list of users with given input array
-UserAPI.createUsersWithListInput(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.createUsersWithListInput(body: body).done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -153,7 +147,7 @@ No authorization required
 
 # **deleteUser**
 ```swift
-    open class func deleteUser( username: String) -> Promise<Void>
+    open class func deleteUser(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Delete user
@@ -164,16 +158,14 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let username = "username_example" // String | The name that needs to be deleted
 
 // Delete user
-UserAPI.deleteUser(username: username).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.deleteUser(username: username).done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -200,7 +192,7 @@ No authorization required
 
 # **getUserByName**
 ```swift
-    open class func getUserByName( username: String) -> Promise<User>
+    open class func getUserByName(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<User>
 ```
 
 Get user by user name
@@ -209,16 +201,15 @@ Get user by user name
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let username = "username_example" // String | The name that needs to be fetched. Use user1 for testing.
 
 // Get user by user name
-UserAPI.getUserByName(username: username).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.getUserByName(username: username).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -245,7 +236,7 @@ No authorization required
 
 # **loginUser**
 ```swift
-    open class func loginUser( username: String,  password: String) -> Promise<String>
+    open class func loginUser(username: String, password: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<String>
 ```
 
 Logs user into the system
@@ -254,17 +245,16 @@ Logs user into the system
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let username = "username_example" // String | The user name for login
 let password = "password_example" // String | The password for login in clear text
 
 // Logs user into the system
-UserAPI.loginUser(username: username, password: password).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.loginUser(username: username, password: password).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -292,7 +282,7 @@ No authorization required
 
 # **logoutUser**
 ```swift
-    open class func logoutUser() -> Promise<Void>
+    open class func logoutUser(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Logs out current logged in user session
@@ -301,15 +291,13 @@ Logs out current logged in user session
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 
 // Logs out current logged in user session
-UserAPI.logoutUser().then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.logoutUser().done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 
@@ -333,7 +321,7 @@ No authorization required
 
 # **updateUser**
 ```swift
-    open class func updateUser( username: String,  body: User) -> Promise<Void>
+    open class func updateUser(username: String, body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Promise<Void>
 ```
 
 Updated user
@@ -344,17 +332,15 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
 
 let username = "username_example" // String | name that need to be deleted
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Updated user object
 
 // Updated user
-UserAPI.updateUser(username: username, body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+UserAPI.updateUser(username: username, body: body).done { _ in
+}.catch { error in
+    print(error)
 }
 ```
 

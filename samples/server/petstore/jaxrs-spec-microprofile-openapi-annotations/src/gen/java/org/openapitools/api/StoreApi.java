@@ -8,8 +8,6 @@ import javax.ws.rs.core.Response;
 
 
 
-
-
 import java.io.InputStream;
 import java.util.Map;
 import java.util.List;
@@ -46,7 +44,7 @@ import javax.validation.Valid;
     )
 })
 @Path("/store")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.22.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class StoreApi {
 
     @DELETE
@@ -62,9 +60,11 @@ public class StoreApi {
                 
             })
         })
-    public Response deleteOrder(@PathParam("orderId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="ID of the order that needs to be deleted") String orderId) {
+    public Response deleteOrder(@PathParam("orderId") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="ID of the order that needs to be deleted") String orderId
+) {
         return Response.ok().entity("magic!").build();
     }
+
 
     @GET
     @Path("/inventory")
@@ -82,6 +82,7 @@ public class StoreApi {
     public Response getInventory() {
         return Response.ok().entity("magic!").build();
     }
+
 
     @GET
     @Path("/order/{orderId}")
@@ -103,9 +104,11 @@ public class StoreApi {
                 @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType="application/json")
             })
         })
-    public Response getOrderById(@PathParam("orderId") @Min(1L) @Max(5L) @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="ID of pet that needs to be fetched") Long orderId) {
+    public Response getOrderById(@PathParam("orderId") @Min(1L) @Max(5L) @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description="ID of pet that needs to be fetched") Long orderId
+) {
         return Response.ok().entity("magic!").build();
     }
+
 
     @POST
     @Path("/order")
@@ -124,7 +127,9 @@ public class StoreApi {
                 @org.eclipse.microprofile.openapi.annotations.media.Content(mediaType="application/json")
             })
         })
-    public Response placeOrder(@Valid @NotNull Order order) {
+    public Response placeOrder(@Valid @NotNull Order order
+) {
         return Response.ok().entity("magic!").build();
     }
+
 }

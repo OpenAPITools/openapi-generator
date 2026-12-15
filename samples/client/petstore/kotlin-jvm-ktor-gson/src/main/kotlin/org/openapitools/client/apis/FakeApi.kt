@@ -88,15 +88,15 @@ import java.text.DateFormat
          * @param status2 number type (optional)
          * @return void
         */
-        open suspend fun updatePetWithFormNumber(petId: kotlin.Long, name: kotlin.String?, status: kotlin.Int?, status2: java.math.BigDecimal?): HttpResponse<Unit> {
+        open suspend fun updatePetWithFormNumber(petId: kotlin.Long, name: kotlin.String? = null, status: kotlin.Int? = null, status2: java.math.BigDecimal? = null): HttpResponse<Unit> {
 
             val localVariableAuthNames = listOf<String>("petstore_auth")
 
             val localVariableBody = 
-                        ParametersBuilder().also {
-                        name?.apply { it.append("name", name) }
-                        status?.apply { it.append("status", status.toString()) }
-                        status2?.apply { it.append("status2", status2.toString()) }
+                        ParametersBuilder().also { localVariableBuilder ->
+                        name?.apply { localVariableBuilder.append("name", name) }
+                        status?.apply { localVariableBuilder.append("status", status.toString()) }
+                        status2?.apply { localVariableBuilder.append("status2", status2.toString()) }
                         }.build()
 
             val localVariableQuery = mutableMapOf<String, List<String>>()

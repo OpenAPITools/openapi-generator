@@ -1,5 +1,8 @@
 {{#isKtor}}
 import kotlinx.serialization.Serializable
+{{#delegatePattern}}
+import {{packageName}}.infrastructure.BadParameterException
+{{/delegatePattern}}
 {{/isKtor}}
 {{^isKtor}}
     {{#parcelizeModels}}
@@ -65,7 +68,17 @@ import java.io.Serializable
 {{/vars}}
 {{/hasEnums}}
 {{#vendorExtensions.x-has-data-class-body}}
+    {{#delegatePattern}}
+        {{>_data_class_validate}}
+    {{/delegatePattern}}
 }
+{{/vendorExtensions.x-has-data-class-body}}
+{{^vendorExtensions.x-has-data-class-body}}
+    {{#delegatePattern}}
+{
+        {{>_data_class_validate}}
+}
+    {{/delegatePattern}}
 {{/vendorExtensions.x-has-data-class-body}}
 {{/isKtor}}
 {{^isKtor}}
@@ -105,7 +118,7 @@ sealed class {{classname}}
     enum class {{{nameInPascalCase}}}(val value: {{{dataType}}}){
     {{#allowableValues}}
     {{#enumVars}}
-        {{&name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
+        {{#kotlinJacksonDefaultEnum}}@com.fasterxml.jackson.annotation.JsonEnumDefaultValue {{/kotlinJacksonDefaultEnum}}{{#kotlinJacksonStringEnum}}@com.fasterxml.jackson.annotation.JsonProperty(value = {{{value}}}) {{/kotlinJacksonStringEnum}}{{&name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
     {{/enumVars}}
     {{/allowableValues}}
     }
@@ -113,7 +126,17 @@ sealed class {{classname}}
 {{/vars}}
 {{/hasEnums}}
 {{#vendorExtensions.x-has-data-class-body}}
+    {{#delegatePattern}}
+        {{#lambda.indented}}{{>_data_class_validate}}{{/lambda.indented}}
+    {{/delegatePattern}}
 }
+{{/vendorExtensions.x-has-data-class-body}}
+{{^vendorExtensions.x-has-data-class-body}}
+{{#delegatePattern}}
+{
+{{#lambda.indented}}{{>_data_class_validate}}{{/lambda.indented}}
+}
+{{/delegatePattern}}
 {{/vendorExtensions.x-has-data-class-body}}
 {{/discriminator}}
 {{/isKtor}}

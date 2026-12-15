@@ -28,18 +28,18 @@ import com.fasterxml.jackson.annotation.JsonEnumDefaultValue
 import com.fasterxml.jackson.annotation.JsonProperty
 
 /**
- * 
- *
- * @param id 
- * @param name 
+ * @param id
+ * @param name
  */
 
 
 data class Category (
 
+    @param:JsonProperty("id")
     @get:JsonProperty("id")
     val id: kotlin.Long? = null,
 
+    @param:JsonProperty("name")
     @get:JsonProperty("name")
     val name: kotlin.String? = null
 

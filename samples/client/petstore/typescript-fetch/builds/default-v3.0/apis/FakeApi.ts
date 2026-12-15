@@ -12,159 +12,344 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  ChildWithNullable,
-  Client,
-  EnumClass,
-  FakeBigDecimalMap200Response,
-  FileSchemaTestClass,
-  HealthCheckResult,
-  OuterComposite,
-  OuterObjectWithEnumProperty,
-  Pet,
-  TestInlineFreeformAdditionalPropertiesRequest,
-  User,
-} from '../models/index';
 import {
+    type ChildWithNullable,
     ChildWithNullableFromJSON,
     ChildWithNullableToJSON,
+} from '../models/ChildWithNullable';
+import {
+    type Client,
     ClientFromJSON,
     ClientToJSON,
+} from '../models/Client';
+import {
+    type EnumClass,
     EnumClassFromJSON,
     EnumClassToJSON,
+} from '../models/EnumClass';
+import {
+    type FakeBigDecimalMap200Response,
     FakeBigDecimalMap200ResponseFromJSON,
     FakeBigDecimalMap200ResponseToJSON,
+} from '../models/FakeBigDecimalMap200Response';
+import {
+    type FileSchemaTestClass,
     FileSchemaTestClassFromJSON,
     FileSchemaTestClassToJSON,
+} from '../models/FileSchemaTestClass';
+import {
+    type HealthCheckResult,
     HealthCheckResultFromJSON,
     HealthCheckResultToJSON,
+} from '../models/HealthCheckResult';
+import {
+    type OuterComposite,
     OuterCompositeFromJSON,
     OuterCompositeToJSON,
+} from '../models/OuterComposite';
+import {
+    type OuterObjectWithEnumProperty,
     OuterObjectWithEnumPropertyFromJSON,
     OuterObjectWithEnumPropertyToJSON,
+} from '../models/OuterObjectWithEnumProperty';
+import {
+    type Pet,
     PetFromJSON,
     PetToJSON,
+} from '../models/Pet';
+import {
+    type TestInlineFreeformAdditionalPropertiesRequest,
     TestInlineFreeformAdditionalPropertiesRequestFromJSON,
     TestInlineFreeformAdditionalPropertiesRequestToJSON,
+} from '../models/TestInlineFreeformAdditionalPropertiesRequest';
+import {
+    type User,
     UserFromJSON,
     UserToJSON,
-} from '../models/index';
+} from '../models/User';
 
 export interface FakeHttpSignatureTestRequest {
+    /**
+     * Pet object that needs to be added to the store
+     */
     pet: Pet;
+    /**
+     * query parameter
+     */
     query1?: string;
+    /**
+     * header parameter
+     */
     header1?: string;
 }
 
 export interface FakeOuterBooleanSerializeRequest {
+    /**
+     * Input boolean as post body
+     */
     body?: boolean;
 }
 
 export interface FakeOuterCompositeSerializeRequest {
+    /**
+     * Input composite as post body
+     */
     outerComposite?: OuterComposite;
 }
 
 export interface FakeOuterNumberSerializeRequest {
+    /**
+     * Input number as post body
+     */
     body?: number;
 }
 
 export interface FakeOuterStringSerializeRequest {
+    /**
+     * Input string as post body
+     */
     body?: string;
 }
 
 export interface FakePropertyEnumIntegerSerializeRequest {
+    /**
+     * Input enum (int) as post body
+     */
     outerObjectWithEnumProperty: OuterObjectWithEnumProperty;
 }
 
 export interface TestAdditionalPropertiesReferenceRequest {
+    /**
+     * request body
+     */
     requestBody: { [key: string]: any; };
 }
 
 export interface TestBodyWithBinaryRequest {
+    /**
+     * image to upload
+     */
     body: Blob | null;
 }
 
 export interface TestBodyWithFileSchemaRequest {
+    /**
+     * 
+     */
     fileSchemaTestClass: FileSchemaTestClass;
 }
 
 export interface TestBodyWithQueryParamsRequest {
+    /**
+     * 
+     */
     query: string;
+    /**
+     * 
+     */
     user: User;
 }
 
 export interface TestClientModelRequest {
+    /**
+     * client model
+     */
     client: Client;
 }
 
 export interface TestEndpointParametersRequest {
+    /**
+     * None
+     */
     number: number;
+    /**
+     * None
+     */
     _double: number;
+    /**
+     * None
+     */
     patternWithoutDelimiter: string;
+    /**
+     * None
+     */
     _byte: string;
+    /**
+     * None
+     */
     integer?: number;
+    /**
+     * None
+     */
     int32?: number;
+    /**
+     * None
+     */
     int64?: number;
+    /**
+     * None
+     */
     _float?: number;
+    /**
+     * None
+     */
     string?: string;
+    /**
+     * None
+     */
     binary?: Blob;
+    /**
+     * None
+     */
     date?: Date;
+    /**
+     * None
+     */
     dateTime?: Date;
+    /**
+     * None
+     */
     password?: string;
+    /**
+     * None
+     */
     callback?: string;
 }
 
 export interface TestEnumParametersRequest {
+    /**
+     * Header parameter enum test (string array)
+     */
     enumHeaderStringArray?: Array<TestEnumParametersEnumHeaderStringArrayEnum>;
+    /**
+     * Header parameter enum test (string)
+     */
     enumHeaderString?: TestEnumParametersEnumHeaderStringEnum;
+    /**
+     * Query parameter enum test (string array)
+     */
     enumQueryStringArray?: Array<TestEnumParametersEnumQueryStringArrayEnum>;
+    /**
+     * Query parameter enum test (string)
+     */
     enumQueryString?: TestEnumParametersEnumQueryStringEnum;
+    /**
+     * Query parameter enum test (double)
+     */
     enumQueryInteger?: TestEnumParametersEnumQueryIntegerEnum;
+    /**
+     * Query parameter enum test (double)
+     */
     enumQueryDouble?: TestEnumParametersEnumQueryDoubleEnum;
+    /**
+     * 
+     */
     enumQueryModelArray?: Array<EnumClass>;
+    /**
+     * Form parameter enum test (string array)
+     */
     enumFormStringArray?: Array<TestEnumParametersEnumFormStringArrayEnum>;
+    /**
+     * Form parameter enum test (string)
+     */
     enumFormString?: TestEnumParametersEnumFormStringEnum;
 }
 
 export interface TestGroupParametersRequest {
+    /**
+     * Required String in group parameters
+     */
     requiredStringGroup: number;
+    /**
+     * Required Boolean in group parameters
+     */
     requiredBooleanGroup: boolean;
+    /**
+     * Required Integer in group parameters
+     */
     requiredInt64Group: number;
+    /**
+     * String in group parameters
+     */
     stringGroup?: number;
+    /**
+     * Boolean in group parameters
+     */
     booleanGroup?: boolean;
+    /**
+     * Integer in group parameters
+     */
     int64Group?: number;
 }
 
 export interface TestInlineAdditionalPropertiesRequest {
+    /**
+     * request body
+     */
     requestBody: { [key: string]: string; };
 }
 
 export interface TestInlineFreeformAdditionalPropertiesOperationRequest {
+    /**
+     * request body
+     */
     testInlineFreeformAdditionalPropertiesRequest: TestInlineFreeformAdditionalPropertiesRequest;
 }
 
 export interface TestJsonFormDataRequest {
+    /**
+     * field1
+     */
     param: string;
+    /**
+     * field2
+     */
     param2: string;
 }
 
 export interface TestNullableRequest {
+    /**
+     * request body
+     */
     childWithNullable: ChildWithNullable;
 }
 
 export interface TestQueryParameterCollectionFormatRequest {
+    /**
+     * 
+     */
     pipe: Array<string>;
+    /**
+     * 
+     */
     ioutil: Array<string>;
+    /**
+     * 
+     */
     http: Array<string>;
+    /**
+     * 
+     */
     url: Array<string>;
+    /**
+     * 
+     */
     context: Array<string>;
+    /**
+     * 
+     */
     allowEmpty: string;
+    /**
+     * 
+     */
     language?: { [key: string]: string; };
 }
 
 export interface TestStringMapReferenceRequest {
+    /**
+     * request body
+     */
     requestBody: { [key: string]: string; };
 }
 
@@ -572,10 +757,10 @@ export class FakeApi extends runtime.BaseAPI {
      * Creates request options for testBodyWithBinary without sending the request
      */
     async testBodyWithBinaryRequestOpts(requestParameters: TestBodyWithBinaryRequest): Promise<runtime.RequestOpts> {
-        if (requestParameters['body'] == null) {
+        if (requestParameters['body'] === undefined) {
             throw new runtime.RequiredError(
                 'body',
-                'Required parameter "body" was null or undefined when calling testBodyWithBinary().'
+                'Required parameter "body" was undefined when calling testBodyWithBinary().'
             );
         }
 
@@ -801,19 +986,15 @@ export class FakeApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
         if (this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa(this.configuration.username + ":" + this.configuration.password);
+            headerParameters["Authorization"] = "Basic " + runtime.encodeBasicAuth(this.configuration.username || "", this.configuration.password || "");
         }
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -860,11 +1041,11 @@ export class FakeApi extends runtime.BaseAPI {
         }
 
         if (requestParameters['date'] != null) {
-            formParams.append('date', requestParameters['date'] as any);
+            formParams.append('date', runtime.serializeDate(requestParameters['date'] as any));
         }
 
         if (requestParameters['dateTime'] != null) {
-            formParams.append('dateTime', (requestParameters['dateTime'] as any).toISOString());
+            formParams.append('dateTime', runtime.serializeDateTime(requestParameters['dateTime'] as any));
         }
 
         if (requestParameters['password'] != null) {
@@ -945,12 +1126,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1207,12 +1386,10 @@ export class FakeApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -1375,7 +1552,10 @@ export class FakeApi extends runtime.BaseAPI {
 
         if (requestParameters['language'] != null) {
             for (let key of Object.keys(requestParameters['language'])) {
-                queryParameters[key] = requestParameters['language'][key];
+                const value = (requestParameters['language'] as any)[key];
+                if (value != null) {
+                    Object.defineProperty(queryParameters, key, { value, enumerable: true, writable: true, configurable: true });
+                }
             }
         }
 
@@ -1468,7 +1648,7 @@ export class FakeApi extends runtime.BaseAPI {
  */
 export const TestEnumParametersEnumHeaderStringArrayEnum = {
     GreaterThan: '>',
-    Dollar: '$'
+    Dollar: '$',
 } as const;
 export type TestEnumParametersEnumHeaderStringArrayEnum = typeof TestEnumParametersEnumHeaderStringArrayEnum[keyof typeof TestEnumParametersEnumHeaderStringArrayEnum];
 /**
@@ -1477,7 +1657,7 @@ export type TestEnumParametersEnumHeaderStringArrayEnum = typeof TestEnumParamet
 export const TestEnumParametersEnumHeaderStringEnum = {
     Abc: '_abc',
     Efg: '-efg',
-    Xyz: '(xyz)'
+    Xyz: '(xyz)',
 } as const;
 export type TestEnumParametersEnumHeaderStringEnum = typeof TestEnumParametersEnumHeaderStringEnum[keyof typeof TestEnumParametersEnumHeaderStringEnum];
 /**
@@ -1485,7 +1665,7 @@ export type TestEnumParametersEnumHeaderStringEnum = typeof TestEnumParametersEn
  */
 export const TestEnumParametersEnumQueryStringArrayEnum = {
     GreaterThan: '>',
-    Dollar: '$'
+    Dollar: '$',
 } as const;
 export type TestEnumParametersEnumQueryStringArrayEnum = typeof TestEnumParametersEnumQueryStringArrayEnum[keyof typeof TestEnumParametersEnumQueryStringArrayEnum];
 /**
@@ -1494,7 +1674,7 @@ export type TestEnumParametersEnumQueryStringArrayEnum = typeof TestEnumParamete
 export const TestEnumParametersEnumQueryStringEnum = {
     Abc: '_abc',
     Efg: '-efg',
-    Xyz: '(xyz)'
+    Xyz: '(xyz)',
 } as const;
 export type TestEnumParametersEnumQueryStringEnum = typeof TestEnumParametersEnumQueryStringEnum[keyof typeof TestEnumParametersEnumQueryStringEnum];
 /**
@@ -1502,7 +1682,7 @@ export type TestEnumParametersEnumQueryStringEnum = typeof TestEnumParametersEnu
  */
 export const TestEnumParametersEnumQueryIntegerEnum = {
     NUMBER_1: 1,
-    NUMBER_MINUS_2: -2
+    NUMBER_MINUS_2: -2,
 } as const;
 export type TestEnumParametersEnumQueryIntegerEnum = typeof TestEnumParametersEnumQueryIntegerEnum[keyof typeof TestEnumParametersEnumQueryIntegerEnum];
 /**
@@ -1510,7 +1690,7 @@ export type TestEnumParametersEnumQueryIntegerEnum = typeof TestEnumParametersEn
  */
 export const TestEnumParametersEnumQueryDoubleEnum = {
     NUMBER_1_DOT_1: 1.1,
-    NUMBER_MINUS_1_DOT_2: -1.2
+    NUMBER_MINUS_1_DOT_2: -1.2,
 } as const;
 export type TestEnumParametersEnumQueryDoubleEnum = typeof TestEnumParametersEnumQueryDoubleEnum[keyof typeof TestEnumParametersEnumQueryDoubleEnum];
 /**
@@ -1518,7 +1698,7 @@ export type TestEnumParametersEnumQueryDoubleEnum = typeof TestEnumParametersEnu
  */
 export const TestEnumParametersEnumFormStringArrayEnum = {
     GreaterThan: '>',
-    Dollar: '$'
+    Dollar: '$',
 } as const;
 export type TestEnumParametersEnumFormStringArrayEnum = typeof TestEnumParametersEnumFormStringArrayEnum[keyof typeof TestEnumParametersEnumFormStringArrayEnum];
 /**
@@ -1527,6 +1707,6 @@ export type TestEnumParametersEnumFormStringArrayEnum = typeof TestEnumParameter
 export const TestEnumParametersEnumFormStringEnum = {
     Abc: '_abc',
     Efg: '-efg',
-    Xyz: '(xyz)'
+    Xyz: '(xyz)',
 } as const;
 export type TestEnumParametersEnumFormStringEnum = typeof TestEnumParametersEnumFormStringEnum[keyof typeof TestEnumParametersEnumFormStringEnum];

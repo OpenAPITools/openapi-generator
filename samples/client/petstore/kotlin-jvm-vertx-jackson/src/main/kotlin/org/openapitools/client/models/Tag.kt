@@ -29,16 +29,18 @@ import com.fasterxml.jackson.annotation.JsonProperty
 /**
  * A tag for a pet
  *
- * @param id 
- * @param name 
+ * @param id
+ * @param name
  */
 
 
 data class Tag (
 
+    @param:JsonProperty("id")
     @get:JsonProperty("id")
     val id: kotlin.Long? = null,
 
+    @param:JsonProperty("name")
     @get:JsonProperty("name")
     val name: kotlin.String? = null
 

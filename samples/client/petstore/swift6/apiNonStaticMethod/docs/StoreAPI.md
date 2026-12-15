@@ -12,8 +12,12 @@ Method | HTTP request | Description
 
 # **deleteOrder**
 ```swift
-    open class func deleteOrder( orderId: String) -> Promise<Void>
-    open class func deleteOrder(orderId: String) -> Observable<Void>
+    open func deleteOrder(orderId: String, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func deleteOrder(orderId: String) -> Promise<Void>
+    open func deleteOrder(orderId: String) -> Observable<Void>
+    open func deleteOrder(orderId: String) -> AnyPublisher<Void, Error>
+    open func deleteOrder(orderId: String) async throws(ErrorResponse)
+    open func deleteOrder(orderId: String, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Delete purchase order by ID
@@ -24,18 +28,53 @@ For valid response try integer IDs with value < 1000. Anything above 1000 or non
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let orderId = "orderId_example" // String | ID of the order that needs to be deleted
 
 // Delete purchase order by ID
-StoreAPI.deleteOrder(orderId: orderId).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+StoreAPI().deleteOrder(orderId: orderId) { response, error in
+    if let error {
+        print(error)
+        return
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Delete purchase order by ID
+StoreAPI().deleteOrder(orderId: orderId).done { _ in
+}.catch { error in
+    print(error)
+}
+// Delete purchase order by ID
+let disposable = StoreAPI().deleteOrder(orderId: orderId)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Delete purchase order by ID
+let cancellable = StoreAPI().deleteOrder(orderId: orderId)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
+// Delete purchase order by ID
+do {
+    try await StoreAPI().deleteOrder(orderId: orderId)
+} catch {
+    print(error)
+}
+// Delete purchase order by ID
+StoreAPI().deleteOrder(orderId: orderId) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
+}
 ```
 
 ### Parameters
@@ -61,8 +100,12 @@ No authorization required
 
 # **getInventory**
 ```swift
-    open class func getInventory() -> Promise<[String: Int]>
-    open class func getInventory() -> Observable<[String: Int]>
+    open func getInventory(completion: @Sendable @escaping (_ data: [String: Int]?, _ error: Error?) -> Void) -> RequestTask
+    open func getInventory() -> Promise<[String: Int]>
+    open func getInventory() -> Observable<[String: Int]>
+    open func getInventory() -> AnyPublisher<[String: Int], Error>
+    open func getInventory() async throws(ErrorResponse) -> [String: Int]
+    open func getInventory(completion: @Sendable @escaping (_ result: Swift.Result<[String: Int], ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Returns pet inventories by status
@@ -73,17 +116,58 @@ Returns a map of status codes to quantities
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 
 // Returns pet inventories by status
-StoreAPI.getInventory().then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+StoreAPI().getInventory() { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Returns pet inventories by status
+StoreAPI().getInventory().done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Returns pet inventories by status
+let disposable = StoreAPI().getInventory()
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Returns pet inventories by status
+let cancellable = StoreAPI().getInventory()
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
+// Returns pet inventories by status
+do {
+    let response = try await StoreAPI().getInventory()
+    dump(response)
+} catch {
+    print(error)
+}
+// Returns pet inventories by status
+StoreAPI().getInventory() { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
+}
 ```
 
 ### Parameters
@@ -106,8 +190,12 @@ This endpoint does not need any parameter.
 
 # **getOrderById**
 ```swift
-    open class func getOrderById( orderId: Int64) -> Promise<Order>
-    open class func getOrderById(orderId: Int64) -> Observable<Order>
+    open func getOrderById(orderId: Int64, completion: @Sendable @escaping (_ data: Order?, _ error: Error?) -> Void) -> RequestTask
+    open func getOrderById(orderId: Int64) -> Promise<Order>
+    open func getOrderById(orderId: Int64) -> Observable<Order>
+    open func getOrderById(orderId: Int64) -> AnyPublisher<Order, Error>
+    open func getOrderById(orderId: Int64) async throws(ErrorResponse) -> Order
+    open func getOrderById(orderId: Int64, completion: @Sendable @escaping (_ result: Swift.Result<Order, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Find purchase order by ID
@@ -118,18 +206,59 @@ For valid response try integer IDs with value <= 5 or > 10. Other values will ge
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let orderId = 987 // Int64 | ID of pet that needs to be fetched
 
 // Find purchase order by ID
-StoreAPI.getOrderById(orderId: orderId).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+StoreAPI().getOrderById(orderId: orderId) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Find purchase order by ID
+StoreAPI().getOrderById(orderId: orderId).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Find purchase order by ID
+let disposable = StoreAPI().getOrderById(orderId: orderId)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Find purchase order by ID
+let cancellable = StoreAPI().getOrderById(orderId: orderId)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
+// Find purchase order by ID
+do {
+    let response = try await StoreAPI().getOrderById(orderId: orderId)
+    dump(response)
+} catch {
+    print(error)
+}
+// Find purchase order by ID
+StoreAPI().getOrderById(orderId: orderId) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
+}
 ```
 
 ### Parameters
@@ -155,8 +284,12 @@ No authorization required
 
 # **placeOrder**
 ```swift
-    open class func placeOrder( body: Order) -> Promise<Order>
-    open class func placeOrder(body: Order) -> Observable<Order>
+    open func placeOrder(body: Order, completion: @Sendable @escaping (_ data: Order?, _ error: Error?) -> Void) -> RequestTask
+    open func placeOrder(body: Order) -> Promise<Order>
+    open func placeOrder(body: Order) -> Observable<Order>
+    open func placeOrder(body: Order) -> AnyPublisher<Order, Error>
+    open func placeOrder(body: Order) async throws(ErrorResponse) -> Order
+    open func placeOrder(body: Order, completion: @Sendable @escaping (_ result: Swift.Result<Order, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Place an order for a pet
@@ -165,18 +298,59 @@ Place an order for a pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = Order(id: 123, petId: 123, quantity: 123, shipDate: Date(), status: "status_example", complete: false) // Order | order placed for purchasing the pet
 
 // Place an order for a pet
-StoreAPI.placeOrder(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+StoreAPI().placeOrder(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Place an order for a pet
+StoreAPI().placeOrder(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Place an order for a pet
+let disposable = StoreAPI().placeOrder(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Place an order for a pet
+let cancellable = StoreAPI().placeOrder(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
+// Place an order for a pet
+do {
+    let response = try await StoreAPI().placeOrder(body: body)
+    dump(response)
+} catch {
+    print(error)
+}
+// Place an order for a pet
+StoreAPI().placeOrder(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
+}
 ```
 
 ### Parameters

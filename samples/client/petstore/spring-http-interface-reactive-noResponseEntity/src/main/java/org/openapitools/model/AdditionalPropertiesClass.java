@@ -1,60 +1,59 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.annotation.Generated;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.lang.Nullable;
-import java.util.NoSuchElementException;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.constraints.NotNull;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
 
 /**
  * AdditionalPropertiesClass
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.22.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class AdditionalPropertiesClass {
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, String> mapString = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, BigDecimal> mapNumber = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, Integer> mapInteger = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, Boolean> mapBoolean = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, List<Integer>> mapArrayInteger = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, List<Object>> mapArrayAnytype = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, Map<String, String>> mapMapString = new HashMap<>();
 
-  
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Map<String, Map<String, Object>> mapMapAnytype = new HashMap<>();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Object anytype1;
 
   private JsonNullable<Object> anytype2 = JsonNullable.<Object>undefined();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Object anytype3;
 
   public AdditionalPropertiesClass mapString(Map<String, String> mapString) {
@@ -74,7 +73,6 @@ public class AdditionalPropertiesClass {
    * Get mapString
    * @return mapString
    */
-  
   @JsonProperty("map_string")
   public Map<String, String> getMapString() {
     return mapString;
@@ -102,7 +100,6 @@ public class AdditionalPropertiesClass {
    * Get mapNumber
    * @return mapNumber
    */
-  
   @JsonProperty("map_number")
   public Map<String, BigDecimal> getMapNumber() {
     return mapNumber;
@@ -130,7 +127,6 @@ public class AdditionalPropertiesClass {
    * Get mapInteger
    * @return mapInteger
    */
-  
   @JsonProperty("map_integer")
   public Map<String, Integer> getMapInteger() {
     return mapInteger;
@@ -158,7 +154,6 @@ public class AdditionalPropertiesClass {
    * Get mapBoolean
    * @return mapBoolean
    */
-  
   @JsonProperty("map_boolean")
   public Map<String, Boolean> getMapBoolean() {
     return mapBoolean;
@@ -186,7 +181,6 @@ public class AdditionalPropertiesClass {
    * Get mapArrayInteger
    * @return mapArrayInteger
    */
-  
   @JsonProperty("map_array_integer")
   public Map<String, List<Integer>> getMapArrayInteger() {
     return mapArrayInteger;
@@ -214,7 +208,6 @@ public class AdditionalPropertiesClass {
    * Get mapArrayAnytype
    * @return mapArrayAnytype
    */
-  
   @JsonProperty("map_array_anytype")
   public Map<String, List<Object>> getMapArrayAnytype() {
     return mapArrayAnytype;
@@ -242,7 +235,6 @@ public class AdditionalPropertiesClass {
    * Get mapMapString
    * @return mapMapString
    */
-  
   @JsonProperty("map_map_string")
   public Map<String, Map<String, String>> getMapMapString() {
     return mapMapString;
@@ -270,7 +262,6 @@ public class AdditionalPropertiesClass {
    * Get mapMapAnytype
    * @return mapMapAnytype
    */
-  
   @JsonProperty("map_map_anytype")
   public Map<String, Map<String, Object>> getMapMapAnytype() {
     return mapMapAnytype;
@@ -290,7 +281,6 @@ public class AdditionalPropertiesClass {
    * Get anytype1
    * @return anytype1
    */
-  
   @JsonProperty("anytype_1")
   public @Nullable Object getAnytype1() {
     return anytype1;
@@ -310,7 +300,6 @@ public class AdditionalPropertiesClass {
    * Get anytype2
    * @return anytype2
    */
-  
   @JsonProperty("anytype_2")
   public JsonNullable<Object> getAnytype2() {
     return anytype2;
@@ -329,7 +318,6 @@ public class AdditionalPropertiesClass {
    * Get anytype3
    * @return anytype3
    */
-  
   @JsonProperty("anytype_3")
   public @Nullable Object getAnytype3() {
     return anytype3;

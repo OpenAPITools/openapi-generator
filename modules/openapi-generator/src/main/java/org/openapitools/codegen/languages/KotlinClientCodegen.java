@@ -31,16 +31,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import lombok.Getter;
-import lombok.Setter;
 import org.openapitools.codegen.CliOption;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.CodegenModel;
@@ -61,6 +62,12 @@ import org.openapitools.codegen.templating.mustache.ReplaceAllLambda;
 
 import static java.util.Collections.sort;
 
+/**
+ * <p>Mustache templates are located in
+ * {@code src/main/resources/kotlin-client/} (root templates shared across all libraries) and
+ * {@code src/main/resources/kotlin-client/libraries/} (library-specific overrides).
+ * A library-specific template shadows a root-level template of the same name.
+ */
 public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
     private final Logger LOGGER = LoggerFactory.getLogger(KotlinClientCodegen.class);
@@ -76,6 +83,12 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     protected static final String JVM_SPRING = "jvm-spring";
     protected static final String JVM_SPRING_WEBCLIENT = "jvm-spring-webclient";
     protected static final String JVM_SPRING_RESTCLIENT = "jvm-spring-restclient";
+    public static final String JVM_MICROPROFILE = "jvm-microprofile";
+
+    public static final String MICROPROFILE_REST_CLIENT_VERSION = "microprofileRestClientVersion";
+    public static final String MICROPROFILE_MUTINY = "microprofileMutiny";
+    public static final String CONFIG_KEY = "configKey";
+    public static final String CONFIG_KEY_FROM_CLASS_NAME = "configKeyFromClassName";
 
     public static final String USE_RX_JAVA3 = "useRxJava3";
     public static final String USE_COROUTINES = "useCoroutines";
@@ -88,6 +101,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public static final String USE_SETTINGS_GRADLE = "useSettingsGradle";
     public static final String IDEA = "idea";
     public static final String USE_SPRING_BOOT3 = "useSpringBoot3";
+    public static final String USE_SPRING_BOOT4 = "useSpringBoot4";
     public static final String USE_RESPONSE_AS_RETURN_TYPE = "useResponseAsReturnType";
 
     public static final String DATE_LIBRARY = "dateLibrary";
@@ -126,6 +140,8 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     @Setter protected boolean generateOneOfAnyOfWrappers = true;
     @Getter @Setter protected boolean failOnUnknownProperties = false;
     @Setter protected boolean companionObject = false;
+
+    protected Map<String, String> typeInfoDefaultImpls = new HashMap<>();
 
     protected String authFolder;
 
@@ -247,12 +263,13 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         supportedLibraries.put(JVM_KTOR, "Platform: Java Virtual Machine. HTTP client: Ktor 1.6.7. JSON processing: Gson, Jackson (default).");
         supportedLibraries.put(JVM_OKHTTP4, "[DEFAULT] Platform: Java Virtual Machine. HTTP client: OkHttp 4.2.0 (Android 5.0+ and Java 8+). JSON processing: Moshi 1.8.0.");
-        supportedLibraries.put(JVM_SPRING_WEBCLIENT, "Platform: Java Virtual Machine. HTTP: Spring 5 (or 6 with useSpringBoot3 enabled) WebClient. JSON processing: Jackson.");
-        supportedLibraries.put(JVM_SPRING_RESTCLIENT, "Platform: Java Virtual Machine. HTTP: Spring 6 RestClient. JSON processing: Jackson.");
+        supportedLibraries.put(JVM_SPRING_WEBCLIENT, "Platform: Java Virtual Machine. HTTP: Spring 5 (or 6 with useSpringBoot3, 7 with useSpringBoot4 enabled) WebClient. JSON processing: Jackson.");
+        supportedLibraries.put(JVM_SPRING_RESTCLIENT, "Platform: Java Virtual Machine. HTTP: Spring 6 (or 7 with useSpringBoot4 enabled) RestClient. JSON processing: Jackson.");
         supportedLibraries.put(JVM_RETROFIT2, "Platform: Java Virtual Machine. HTTP client: Retrofit 2.6.2.");
         supportedLibraries.put(MULTIPLATFORM, "Platform: Kotlin multiplatform. HTTP client: Ktor 1.6.7. JSON processing: Kotlinx Serialization: 1.2.1.");
         supportedLibraries.put(JVM_VOLLEY, "Platform: JVM for Android. HTTP client: Volley 1.2.1. JSON processing: gson 2.8.9 (Deprecated)");
         supportedLibraries.put(JVM_VERTX, "Platform: Java Virtual Machine. HTTP client: Vert.x Web Client. JSON processing: Moshi, Gson or Jackson.");
+        supportedLibraries.put(JVM_MICROPROFILE, "Platform: Java Virtual Machine. HTTP client: MicroProfile Rest Client 3.0 (Jakarta) or 2.0 (javax). JSON processing: Jackson. Optional SmallRye Mutiny support.");
 
         CliOption libraryOption = new CliOption(CodegenConstants.LIBRARY, "Library template (sub-template) to use");
         libraryOption.setEnum(supportedLibraries);
@@ -271,6 +288,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library."));
         cliOptions.add(CliOption.newBoolean(USE_COROUTINES, "Whether to use the Coroutines adapter with the retrofit2 library."));
         cliOptions.add(CliOption.newBoolean(USE_SPRING_BOOT3, "Whether to use the Spring Boot 3 with the jvm-spring-webclient library."));
+        cliOptions.add(CliOption.newBoolean(USE_SPRING_BOOT4, "Whether to use the Spring Boot 4 with the jvm-spring-webclient and jvm-spring-restclient libraries."));
         cliOptions.add(CliOption.newBoolean(OMIT_GRADLE_PLUGIN_VERSIONS, "Whether to declare Gradle plugin versions in build files."));
         cliOptions.add(CliOption.newBoolean(OMIT_GRADLE_WRAPPER, "Whether to omit Gradle wrapper for creating a sub project."));
         cliOptions.add(CliOption.newBoolean(USE_SETTINGS_GRADLE, "Whether the project uses settings.gradle."));
@@ -290,6 +308,14 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         cliOptions.add(new CliOption(MAP_FILE_BINARY_TO_BYTE_ARRAY, "Map File and Binary to ByteArray (default: false)").defaultValue(Boolean.FALSE.toString()));
 
         cliOptions.add(CliOption.newBoolean(GENERATE_ONEOF_ANYOF_WRAPPERS, "Generate oneOf, anyOf schemas as wrappers. Only `jvm-retrofit2`(library) with `gson` or `kotlinx_serialization`(serializationLibrary) support this option."));
+        cliOptions.add(new CliOption(CodegenConstants.TYPE_INFO_DEFAULT_IMPLS,
+                "Map of schema name to default Jackson deserialization class for @JsonTypeInfo(defaultImpl=...). "
+                        + "For kotlin-client this applies to discriminator-based oneOf interfaces only "
+                        + "(deduction-based oneOf is not supported by the kotlin-client templates). "
+                        + "Overrides x-jackson-default-impl when both are set for the same schema. "
+                        + "Requires the jackson serialization library. "
+                        + "Example: yaml `typeInfoDefaultImpls: {PostRegistrationRequest: PostRegistrationBasicRequest}`")
+                .defaultValue("empty map"));
 
         cliOptions.add(CliOption.newBoolean(COMPANION_OBJECT, "Whether to generate companion objects in data classes, enabling companion extensions.", false));
 
@@ -298,9 +324,26 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         cliOptions.add(CliOption.newBoolean(USE_NON_ASCII_HEADERS, "Allow to use non-ascii headers with the okhttp library"));
         cliOptions.add(CliOption.newBoolean(USE_RESPONSE_AS_RETURN_TYPE, "When using retrofit2 and coroutines, use `Response`<`T`> as return type instead of `T`.", true));
+        cliOptions.add(new CliOption(MICROPROFILE_REST_CLIENT_VERSION,
+                "MicroProfile Rest Client API version for jvm-microprofile. Supported values: 2.0 (javax, useJakartaEe=false), 3.0 (Jakarta, useJakartaEe=true). If specified, useJakartaEe must match the version.").defaultValue("3.0"));
+        cliOptions.add(CliOption.newBoolean(MICROPROFILE_MUTINY, "Return SmallRye Mutiny Uni types with jvm-microprofile. This library does not support useCoroutines or useRxJava3.", false));
+        cliOptions.add(new CliOption(CONFIG_KEY, "Configuration key in @RegisterRestClient for jvm-microprofile. Mutually exclusive with configKeyFromClassName=true."));
+        cliOptions.add(CliOption.newBoolean(CONFIG_KEY_FROM_CLASS_NAME, "Derive the jvm-microprofile configuration key from the API class name. Mutually exclusive with configKey.", false));
 
-        cliOptions.add(CliOption.newBoolean(USE_JACKSON_3,
-            "Use Jackson 3 dependencies (tools.jackson package). Not yet supported for kotlin-client; reserved for future use."));
+        cliOptions.add(CliOption.newBoolean(USE_JACKSON_3, "Use Jackson 3 dependencies (tools.jackson package). Requires serializationLibrary=jackson. Incompatible with openApiNullable. Supported by jvm-okhttp4, jvm-spring-restclient and jvm-spring-webclient; for the Spring libraries it requires useSpringBoot4 and defaults to true when useSpringBoot4 is enabled."));
+
+        // AbstractKotlinCodegen calls cliOptions.clear(), dropping DefaultCodegen's registration.
+        // Re-registered on kotlin alone: no other Kotlin generator's templates implement the fallback.
+        CliOption enumUnknownDefaultCaseOpt = CliOption.newBoolean(
+                CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE,
+                "Add an `unknown_default_open_api` enum case as a fallback for unrecognized values. Only `moshi`(serializationLibrary) decodes every unknown value to it: `jackson` skips nullable enums, `kotlinx_serialization` and `multiplatform`(library) skip top-level non-string enums, and `gson`(serializationLibrary) does not decode to it at all.");
+        Map<String, String> enumUnknownDefaultCaseOpts = new HashMap<>();
+        enumUnknownDefaultCaseOpts.put("false",
+                "No changes to the enums are made, this is the default option.");
+        enumUnknownDefaultCaseOpts.put("true",
+                "Each enum gains an `unknown_default_open_api` case.");
+        enumUnknownDefaultCaseOpt.setEnum(enumUnknownDefaultCaseOpts);
+        cliOptions.add(enumUnknownDefaultCaseOpt);
     }
 
     @Override
@@ -412,6 +455,15 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             additionalProperties.put(CodegenConstants.SOURCE_FOLDER, this.sourceFolder);
         }
 
+        // super.processOpts() always writes useJackson3 back, so remember whether the user set it
+        boolean useJackson3Configured = additionalProperties.containsKey(USE_JACKSON_3);
+
+        if (JVM_MICROPROFILE.equals(getLibrary())) {
+            additionalProperties.putIfAbsent(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_TYPE.jackson.name());
+            additionalProperties.putIfAbsent("useJakartaEe",
+                    "3.0".equals(additionalProperties.getOrDefault(MICROPROFILE_REST_CLIENT_VERSION, "3.0").toString()));
+        }
+
         super.processOpts();
 
         boolean hasRx3 = additionalProperties.containsKey(USE_RX_JAVA3);
@@ -469,9 +521,13 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             convertPropertyToBooleanAndWriteBack(USE_SPRING_BOOT3);
         }
 
-        if (isUseJackson3()) {
-            throw new IllegalArgumentException(
-                "useJackson3 is not yet supported for kotlin-client. Jackson 3 support for kotlin-client will be added in a future release.");
+        boolean useSpringBoot4 = additionalProperties.containsKey(USE_SPRING_BOOT4)
+                && convertPropertyToBooleanAndWriteBack(USE_SPRING_BOOT4);
+        if ((JVM_SPRING_RESTCLIENT.equals(getLibrary()) || JVM_SPRING_WEBCLIENT.equals(getLibrary()))
+                && useSpringBoot4 && !useJackson3Configured) {
+            setUseJackson3(true);
+            additionalProperties.put(USE_JACKSON_3, true);
+            applyJackson3Package();
         }
 
         if (additionalProperties.containsKey(CodegenConstants.SERIALIZATION_LIBRARY)) {
@@ -479,6 +535,22 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             additionalProperties.put(this.serializationLibrary.name(), true);
         } else {
             additionalProperties.put(this.serializationLibrary.name(), true);
+        }
+
+        if (isUseJackson3()) {
+            if (this.serializationLibrary != SERIALIZATION_LIBRARY_TYPE.jackson) {
+                throw new IllegalArgumentException("useJackson3 requires serializationLibrary=jackson");
+            }
+            if (additionalProperties.containsKey("openApiNullable")
+                    && Boolean.parseBoolean(additionalProperties.get("openApiNullable").toString())) {
+                throw new IllegalArgumentException("openApiNullable cannot be set with useJackson3");
+            }
+            if (!JVM_OKHTTP4.equals(getLibrary()) && !JVM_SPRING_RESTCLIENT.equals(getLibrary()) && !JVM_SPRING_WEBCLIENT.equals(getLibrary())) {
+                throw new IllegalArgumentException("useJackson3 is only supported for the jvm-okhttp4, jvm-spring-restclient and jvm-spring-webclient libraries at this time.");
+            }
+            if ((JVM_SPRING_RESTCLIENT.equals(getLibrary()) || JVM_SPRING_WEBCLIENT.equals(getLibrary())) && !useSpringBoot4) {
+                throw new IllegalArgumentException("useJackson3 with " + getLibrary() + " requires useSpringBoot4=true.");
+            }
         }
 
         if (additionalProperties.containsKey(MAP_FILE_BINARY_TO_BYTE_ARRAY)) {
@@ -492,6 +564,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (additionalProperties.containsKey(GENERATE_ONEOF_ANYOF_WRAPPERS)) {
             setGenerateOneOfAnyOfWrappers(convertPropertyToBooleanAndWriteBack(GENERATE_ONEOF_ANYOF_WRAPPERS));
+        }
+
+        if (additionalProperties.containsKey(CodegenConstants.TYPE_INFO_DEFAULT_IMPLS)) {
+            typeInfoDefaultImpls.putAll(getPropertyAsStringMap(CodegenConstants.TYPE_INFO_DEFAULT_IMPLS));
         }
 
         if (additionalProperties.containsKey(FAIL_ON_UNKNOWN_PROPERTIES)) {
@@ -533,6 +609,9 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
             case JVM_VERTX:
                 processJVMVertXLibrary(infrastructureFolder);
+                break;
+            case JVM_MICROPROFILE:
+                processJvmMicroprofileLibrary();
                 break;
             default:
                 break;
@@ -591,6 +670,43 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         additionalProperties.put("sanitizePathComment", new ReplaceAllLambda("\\/\\*", "/<*>"));
         additionalProperties.put("fnToOneOfWrapperName", new ToOneOfWrapperName());
         additionalProperties.put("fnToValueClassName", new ToValueClassName());
+    }
+
+    private void processJvmMicroprofileLibrary() {
+        if (generateRoomModels || (additionalProperties.containsKey(GENERATE_ROOM_MODELS)
+                && convertPropertyToBooleanAndWriteBack(GENERATE_ROOM_MODELS))) {
+            throw new IllegalArgumentException("jvm-microprofile does not support generateRoomModels (JVM Volley library only)");
+        }
+        if (serializationLibrary != SERIALIZATION_LIBRARY_TYPE.jackson) {
+            throw new IllegalArgumentException("jvm-microprofile requires serializationLibrary=jackson");
+        }
+        if (useCoroutines || useRxJava3) {
+            throw new IllegalArgumentException("jvm-microprofile supports microprofileMutiny, not useCoroutines or useRxJava3");
+        }
+        String version = additionalProperties.getOrDefault(MICROPROFILE_REST_CLIENT_VERSION, "3.0").toString();
+        if (!"2.0".equals(version) && !"3.0".equals(version)) {
+            throw new IllegalArgumentException("jvm-microprofile supports microprofileRestClientVersion 2.0 or 3.0");
+        }
+        boolean jakarta = "3.0".equals(version);
+        if (additionalProperties.containsKey("useJakartaEe")
+                && convertPropertyToBoolean("useJakartaEe") != jakarta) {
+            throw new IllegalArgumentException("useJakartaEe must match microprofileRestClientVersion (3.0: true, 2.0: false)");
+        }
+        boolean configKeyFromClassName = additionalProperties.containsKey(CONFIG_KEY_FROM_CLASS_NAME)
+                && convertPropertyToBooleanAndWriteBack(CONFIG_KEY_FROM_CLASS_NAME);
+        if (configKeyFromClassName && additionalProperties.containsKey(CONFIG_KEY)) {
+            throw new IllegalArgumentException("Specify either configKey or configKeyFromClassName, not both");
+        }
+        additionalProperties.put(MICROPROFILE_REST_CLIENT_VERSION, version);
+        additionalProperties.put("useJakartaEe", jakarta);
+        additionalProperties.put("rootJavaEEPackage", jakarta ? "jakarta" : "javax");
+        additionalProperties.put(JVM_MICROPROFILE, true);
+        additionalProperties.put(JVM, true);
+        additionalProperties.put(MICROPROFILE_MUTINY, additionalProperties.containsKey(MICROPROFILE_MUTINY)
+                && convertPropertyToBooleanAndWriteBack(MICROPROFILE_MUTINY));
+        supportingFiles.add(new SupportingFile("beans.xml.mustache", "src/main/resources/META-INF", "beans.xml"));
+        // HTTP transport, providers and authentication are supplied by the MicroProfile runtime.
+        apiTestTemplateFiles.clear();
     }
 
     private void processDateLibrary() {
@@ -864,8 +980,9 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     }
 
     private void processJvmSpringRestClientLibrary(final String infrastructureFolder) {
-        if (additionalProperties.getOrDefault(USE_SPRING_BOOT3, false).equals(false)) {
-            throw new RuntimeException("This library must use Spring Boot 3. Try adding '--additional-properties useSpringBoot3=true' to your command.");
+        if (additionalProperties.getOrDefault(USE_SPRING_BOOT3, false).equals(false)
+                && additionalProperties.getOrDefault(USE_SPRING_BOOT4, false).equals(false)) {
+            throw new RuntimeException("This library requires Spring Boot 3 or 4. Try adding '--additional-properties useSpringBoot3=true' or '--additional-properties useSpringBoot4=true' to your command.");
         }
 
         processJvmSpring(infrastructureFolder);
@@ -987,6 +1104,50 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
+
+        if (JVM_MICROPROFILE.equals(getLibrary())) {
+            Map<String, CodegenModel> models = getAllModels(objs);
+            Map<String, List<String>> unionInterfaces = new HashMap<>();
+            for (CodegenModel model : models.values()) {
+                if (model.discriminator == null || (model.oneOf.isEmpty() && model.anyOf.isEmpty())) {
+                    continue;
+                }
+                // Union alternatives do not share the properties merged by the normalizer.
+                getAllVarProperties(model).forEach(List::clear);
+                for (CodegenDiscriminator.MappedModel mapped : model.discriminator.getMappedModels()) {
+                    CodegenModel child = models.get(mapped.getModelName());
+                    if (child != null && !model.classname.equals(child.parent)) {
+                        List<String> interfaces = unionInterfaces.computeIfAbsent(child.classname, key -> new ArrayList<>());
+                        if (!interfaces.contains(model.classname)) {
+                            interfaces.add(model.classname);
+                        }
+                        child.imports.add(model.classname);
+                    }
+                }
+                unionInterfaces.forEach((name, interfaces) -> models.get(name).vendorExtensions.put(
+                        "x-kotlin-microprofile-union-interfaces", String.join(", ", interfaces)));
+            }
+        }
+
+        // Resolve x-jackson-default-impl / typeInfoDefaultImpls into x-jackson-resolved-default-impl.
+        // kotlin-client only supports discriminator-based oneOf (via @JsonTypeInfo + @JsonSubTypes);
+        // deduction-based is not supported by these templates.
+        if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.jackson) {
+            Map<String, CodegenModel> allModelsMap = getAllModels(objs);
+            for (CodegenModel cm : allModelsMap.values()) {
+                if (cm.discriminator == null) {
+                    continue;
+                }
+                String resolved = JacksonDefaultImplResolver.resolve(
+                        typeInfoDefaultImpls, cm, this::toModelName, allModelsMap.keySet(), LOGGER::warn);
+                if (resolved != null && !resolved.isBlank()) {
+                    // typeInfoAnnotation.mustache is rendered inside {{#discriminator}},
+                    // so JMustache resolves 'vendorExtensions' against CodegenDiscriminator.
+                    cm.discriminator.getVendorExtensions().put(JacksonDefaultImplResolver.RESOLVED_DEFAULT_IMPL, resolved);
+                }
+            }
+        }
+
         if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.kotlinx_serialization || getLibrary().equals(MULTIPLATFORM)) {
             // The loop removes unneeded variables so commas are handled correctly in the related templates
             for (Map.Entry<String, ModelsMap> modelsMap : objs.entrySet()) {
@@ -1048,8 +1209,36 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         OperationMap operations = objs.getOperations();
         boolean isResponseFile = false;
         if (operations != null) {
+            if (JVM_MICROPROFILE.equals(getLibrary())
+                    && Boolean.TRUE.equals(additionalProperties.get(CONFIG_KEY_FROM_CLASS_NAME))) {
+                operations.put(CONFIG_KEY, operations.getClassname().replaceFirst("Api$", "")
+                        .toLowerCase(Locale.ROOT) + "-api");
+            }
             List<CodegenOperation> ops = operations.getOperation();
             for (CodegenOperation operation : ops) {
+                if (JVM_MICROPROFILE.equals(getLibrary()) && operation.returnProperty != null
+                        && operation.returnProperty.isNullable) {
+                    operation.vendorExtensions.put("x-kotlin-microprofile-nullable-return", true);
+                }
+                if (JVM_MICROPROFILE.equals(getLibrary()) && operation.consumes != null
+                        && operation.consumes.stream().map(mediaType -> mediaType.get("mediaType"))
+                        .filter(Objects::nonNull)
+                        .anyMatch(mediaType -> mediaType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT).startsWith("multipart/"))) {
+                    throw new IllegalArgumentException("jvm-microprofile does not support multipart operations: " + operation.operationId);
+                }
+                if (JVM_MICROPROFILE.equals(getLibrary())) {
+                    for (CodegenParameter parameter : operation.queryParams) {
+                        if ((parameter.style != null && !"form".equals(parameter.style))
+                                || parameter.contentType != null
+                                || parameter.isModel || parameter.isMap || parameter.isFreeFormObject || parameter.isAnyType
+                                || (parameter.isArray && (!parameter.isCollectionFormatMulti || parameter.items == null
+                                || parameter.items.isContainer || parameter.items.isModel
+                                || parameter.items.isFreeFormObject || parameter.items.isAnyType))) {
+                            throw new IllegalArgumentException("jvm-microprofile supports only scalar query parameters and "
+                                    + "form-style exploded arrays of scalars: " + operation.operationId + "." + parameter.baseName);
+                        }
+                    }
+                }
                 isResponseFile = isResponseFile || operation.isResponseFile;
 
                 if (JVM_RETROFIT2.equals(getLibrary()) && StringUtils.isNotEmpty(operation.path) && operation.path.startsWith("/")) {
@@ -1085,6 +1274,14 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                             .filter(isSerializable)
                             .collect(Collectors.toList());
                     operation.hasProduces = operation.produces != null && !operation.produces.isEmpty();
+
+                    // form style with explode puts a map-typed query parameter on the wire as one parameter
+                    // per entry; api.mustache adds those after the declared query parameters
+                    for (CodegenParameter param : operation.queryParams) {
+                        if (param.isMap && param.isExplode && !param.isDeepObject) {
+                            param.vendorExtensions.put("x-kotlin-explode-form-object", true);
+                        }
+                    }
                 }
 
                 // set multipart against all relevant operations
@@ -1140,7 +1337,24 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             }
         }
         objs.put("isResponseFile", isResponseFile);
+        removeEnumUnknownDefaultCaseFromOperationParameters(objs);
         return objs;
+    }
+
+    /**
+     * Removes any injected unknown default enum value that stem from {@link DefaultCodegen#enumUnknownDefaultCase}
+     * from an operation's enum parameters.
+     * Applies to the {@value KotlinClientCodegen#MULTIPLATFORM} library since it generates enums locally within the api,
+     * and there we have no need for a defined fallback, since it is values that we only send.
+     * 
+     * @param objs the map containing all the defined operations
+     */
+    private void removeEnumUnknownDefaultCaseFromOperationParameters(OperationsMap objs) {
+        if (enumUnknownDefaultCase && library.equals(MULTIPLATFORM)) {
+            for (CodegenOperation operation : objs.getOperations().getOperation()) {
+                removeEnumUnknownDefaultCase(operation);
+            }
+        }
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {
@@ -1155,6 +1369,33 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         adjustEnumRefDefault(parameter);
+        propagateParamBaseNameToVars(parameter);
+    }
+
+    /**
+     * For query parameters with `type: object, properties: ...`, expose the
+     * parameter's OAS baseName on each generated field via the
+     * `x-kotlin-param-base-name` vendor extension. Templates that iterate
+     * `vars` (e.g. jvm-ktor) need the outer baseName to build URL keys like
+     * `paramBaseName[fieldBaseName]` per the OAS deepObject style, and
+     * Mustache provides no access to the outer scope from inside `{{#vars}}`.
+     *
+     * <p>The vars come from {@code DefaultCodegen.fromProperty()}'s cache, so
+     * the same instance can back multiple parameters; they are cloned before
+     * the parameter-local extension is attached to avoid leaking one
+     * parameter's baseName into another's wire keys.
+     */
+    private void propagateParamBaseNameToVars(CodegenParameter param) {
+        if (!param.isQueryParam || !param.isModel || param.vars == null) {
+            return;
+        }
+        List<CodegenProperty> vars = new ArrayList<>(param.vars.size());
+        for (CodegenProperty v : param.vars) {
+            CodegenProperty copy = v.clone();
+            copy.vendorExtensions.put("x-kotlin-param-base-name", param.baseName);
+            vars.add(copy);
+        }
+        param.vars = vars;
     }
 
     /**
@@ -1163,7 +1404,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
      * @param param codegen parameter
      */
     private void adjustEnumRefDefault(CodegenParameter param) {
-        if (StringUtils.isEmpty(param.defaultValue) || !(param.isEnum || param.isEnumRef)) {
+        if (StringUtils.isEmpty(param.defaultValue) || param.isContainer || !(param.isEnum || param.isEnumRef)) {
             return;
         }
 
@@ -1203,14 +1444,16 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator's contributed by Jim Schubert (https://github.com/jimschubert)#");
-        System.out.println("# Please support his work directly via https://patreon.com/jimschubert \uD83D\uDE4F      #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donating to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator's contributed by Jim Schubert (https://github.com/jimschubert)#");
+            System.out.println("# Please support his work directly via https://patreon.com/jimschubert \uD83D\uDE4F      #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override
@@ -1218,6 +1461,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         var extensions = super.getSupportedVendorExtensions();
         extensions.add(VendorExtension.X_CLASS_EXTRA_ANNOTATION);
         extensions.add(VendorExtension.X_FIELD_EXTRA_ANNOTATION);
+        extensions.add(VendorExtension.X_JACKSON_DEFAULT_IMPL);
         return extensions;
     }
 }

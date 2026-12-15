@@ -6,19 +6,23 @@ title: Generators List
 The following generators are available:
 
 ## CLIENT generators
+
+<div className="generators-list">
+
 * [ada](generators/ada.md)  
 * [android](generators/android.md)  
 * [apex](generators/apex.md)  
 * [bash](generators/bash.md)  
 * [c](generators/c.md)  
 * [clojure](generators/clojure.md)  
+* [cpp-boost-beast-client](generators/cpp-boost-beast-client.md)  
 * [cpp-oatpp-client](generators/cpp-oatpp-client.md)  
 * [cpp-qt-client](generators/cpp-qt-client.md)  
 * [cpp-restsdk](generators/cpp-restsdk.md)  
 * [cpp-tiny (beta)](generators/cpp-tiny.md)  
 * [cpp-tizen](generators/cpp-tizen.md)  
 * [cpp-ue4 (beta)](generators/cpp-ue4.md)  
-* [crystal (beta)](generators/crystal.md)  
+* [crystal](generators/crystal.md)  
 * [csharp](generators/csharp.md)  
 * [dart](generators/dart.md)  
 * [dart-dio](generators/dart-dio.md)  
@@ -46,6 +50,7 @@ The following generators are available:
 * [kotlin](generators/kotlin.md)  
 * [lua (beta)](generators/lua.md)  
 * [n4js (beta)](generators/n4js.md)  
+* [n8n (beta)](generators/n8n.md)  
 * [nim (beta)](generators/nim.md)  
 * [objc](generators/objc.md)  
 * [ocaml](generators/ocaml.md)  
@@ -53,11 +58,12 @@ The following generators are available:
 * [php](generators/php.md)  
 * [php-dt (beta)](generators/php-dt.md)  
 * [php-nextgen (beta)](generators/php-nextgen.md)  
-* [powershell (beta)](generators/powershell.md)  
+* [powershell](generators/powershell.md)  
 * [python](generators/python.md)  
 * [python-pydantic-v1](generators/python-pydantic-v1.md)  
 * [r](generators/r.md)  
 * [ruby](generators/ruby.md)  
+* [ruby-nextgen (beta)](generators/ruby-nextgen.md)  
 * [rust](generators/rust.md)  
 * [scala-akka](generators/scala-akka.md)  
 * [scala-gatling](generators/scala-gatling.md)  
@@ -80,16 +86,23 @@ The following generators are available:
 * [typescript-jquery](generators/typescript-jquery.md)  
 * [typescript-nestjs (experimental)](generators/typescript-nestjs.md)  
 * [typescript-node](generators/typescript-node.md)  
+* [typescript-playwright (beta)](generators/typescript-playwright.md)  
 * [typescript-redux-query](generators/typescript-redux-query.md)  
 * [typescript-rxjs](generators/typescript-rxjs.md)  
 * [xojo-client](generators/xojo-client.md)  
 * [zapier (beta)](generators/zapier.md)  
 
+</div>
+
 
 ## SERVER generators
+
+<div className="generators-list">
+
 * [ada-server](generators/ada-server.md)  
 * [aspnet-fastendpoints](generators/aspnet-fastendpoints.md)  
 * [aspnetcore](generators/aspnetcore.md)  
+* [cpp-boost-beast-server (beta)](generators/cpp-boost-beast-server.md)  
 * [cpp-httplib-server](generators/cpp-httplib-server.md)  
 * [cpp-oatpp-server](generators/cpp-oatpp-server.md)  
 * [cpp-pistache-server](generators/cpp-pistache-server.md)  
@@ -147,6 +160,7 @@ The following generators are available:
 * [ruby-on-rails](generators/ruby-on-rails.md)  
 * [ruby-sinatra](generators/ruby-sinatra.md)  
 * [rust-axum (beta)](generators/rust-axum.md)  
+* [rust-salvo (beta)](generators/rust-salvo.md)  
 * [rust-server](generators/rust-server.md)  
 * [rust-server-deprecated](generators/rust-server-deprecated.md)  
 * [scala-akka-http-server (beta)](generators/scala-akka-http-server.md)  
@@ -159,8 +173,13 @@ The following generators are available:
 * [spring](generators/spring.md)  
 * [typescript-nestjs-server (beta)](generators/typescript-nestjs-server.md)  
 
+</div>
+
 
 ## DOCUMENTATION generators
+
+<div className="generators-list">
+
 * [asciidoc](generators/asciidoc.md)  
 * [cwiki](generators/cwiki.md)  
 * [dynamic-html](generators/dynamic-html.md)  
@@ -171,8 +190,13 @@ The following generators are available:
 * [openapi-yaml](generators/openapi-yaml.md)  
 * [plantuml (beta)](generators/plantuml.md)  
 
+</div>
+
 
 ## SCHEMA generators
+
+<div className="generators-list">
+
 * [avro-schema (beta)](generators/avro-schema.md)  
 * [graphql-schema](generators/graphql-schema.md)  
 * [ktorm-schema (beta)](generators/ktorm-schema.md)  
@@ -182,9 +206,16 @@ The following generators are available:
 * [protobuf-schema (beta)](generators/protobuf-schema.md)  
 * [wsdl-schema (beta)](generators/wsdl-schema.md)  
 
+</div>
+
 
 ## CONFIG generators
+
+<div className="generators-list">
+
 * [apache2](generators/apache2.md)  
+
+</div>
 
 
 

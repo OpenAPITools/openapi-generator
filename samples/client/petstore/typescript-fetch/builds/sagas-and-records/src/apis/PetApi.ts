@@ -12,82 +12,143 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  Category,
-  FindPetsByStatusResponse,
-  FindPetsByUserResponse,
-  ModelApiResponse,
-  Pet,
-  PetRegionsResponse,
-} from '../models/index';
 import {
+    type Category,
     CategoryFromJSON,
     CategoryToJSON,
+} from '../models/Category';
+import {
+    type FindPetsByStatusResponse,
     FindPetsByStatusResponseFromJSON,
     FindPetsByStatusResponseToJSON,
+} from '../models/FindPetsByStatusResponse';
+import {
+    type FindPetsByUserResponse,
     FindPetsByUserResponseFromJSON,
     FindPetsByUserResponseToJSON,
+} from '../models/FindPetsByUserResponse';
+import {
+    type ModelApiResponse,
     ModelApiResponseFromJSON,
     ModelApiResponseToJSON,
+} from '../models/ModelApiResponse';
+import {
+    type Pet,
     PetFromJSON,
     PetToJSON,
+} from '../models/Pet';
+import {
+    type PetRegionsResponse,
     PetRegionsResponseFromJSON,
     PetRegionsResponseToJSON,
-} from '../models/index';
+} from '../models/PetRegionsResponse';
 
 export interface AddPetRequest {
+    /**
+     * dummy category for testing
+     */
     dummyCat: Category;
 }
 
 export interface DeletePetRequest {
+    /**
+     * Pet id to delete
+     */
     petId: number;
+    /**
+     * 
+     */
     apiKey?: string;
 }
 
 export interface FindPetsByIdsRequest {
+    /**
+     * Ids to filter by
+     */
     ids: Array<number>;
 }
 
 export interface FindPetsByStatusRequest {
+    /**
+     * Status values that need to be considered for filter
+     */
     status: Array<FindPetsByStatusStatusEnum>;
 }
 
 export interface FindPetsByTagsRequest {
+    /**
+     * Tags to filter by
+     */
     tags: Array<string>;
 }
 
 export interface FindPetsByUserIdsRequest {
+    /**
+     * Ids to filter by
+     */
     ids: Array<number>;
 }
 
 export interface GetPetByIdRequest {
+    /**
+     * ID of pet to return
+     */
     petId: number;
 }
 
 export interface GetPetRegionsRequest {
+    /**
+     * ID of pet
+     */
     petId: number;
 }
 
 export interface UpdatePetRequest {
+    /**
+     * Pet object that needs to be updated in the store
+     */
     body: Pet;
 }
 
 export interface UpdatePetRegionsRequest {
+    /**
+     * ID of pet
+     */
     petId: number;
+    /**
+     * 
+     */
     newRegions: Array<Array<number | null>>;
 }
 
 export interface UpdatePetWithFormRequest {
+    /**
+     * ID of pet that needs to be updated
+     */
     petId: number;
+    /**
+     * Updated name of the pet
+     */
     name?: string;
+    /**
+     * Updated status of the pet
+     */
     status?: string;
 }
 
 export interface UploadFileRequest {
+    /**
+     * ID of pet to update
+     */
     petId: number;
+    /**
+     * Additional data to pass to server
+     */
     additionalMetadata?: string;
+    /**
+     * file to upload
+     */
     file?: Blob;
 }
 
@@ -654,12 +715,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -726,14 +785,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -786,6 +841,6 @@ export class PetApi extends runtime.BaseAPI {
 export const FindPetsByStatusStatusEnum = {
     Available: 'available',
     Pending: 'pending',
-    Sold: 'sold'
+    Sold: 'sold',
 } as const;
 export type FindPetsByStatusStatusEnum = typeof FindPetsByStatusStatusEnum[keyof typeof FindPetsByStatusStatusEnum];

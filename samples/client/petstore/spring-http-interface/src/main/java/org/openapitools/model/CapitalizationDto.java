@@ -1,37 +1,40 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.constraints.NotNull;
-
-
-import java.util.*;
 import jakarta.annotation.Generated;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * CapitalizationDto
  */
 
 @JsonTypeName("Capitalization")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.22.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class CapitalizationDto {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String smallCamel;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String capitalCamel;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String smallSnake;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String capitalSnake;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String scAETHFlowPoints;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String ATT_NAME;
 
   public CapitalizationDto smallCamel(@Nullable String smallCamel) {
@@ -43,7 +46,6 @@ public class CapitalizationDto {
    * Get smallCamel
    * @return smallCamel
    */
-  
   @JsonProperty("smallCamel")
   public @Nullable String getSmallCamel() {
     return smallCamel;
@@ -63,7 +65,6 @@ public class CapitalizationDto {
    * Get capitalCamel
    * @return capitalCamel
    */
-  
   @JsonProperty("CapitalCamel")
   public @Nullable String getCapitalCamel() {
     return capitalCamel;
@@ -83,7 +84,6 @@ public class CapitalizationDto {
    * Get smallSnake
    * @return smallSnake
    */
-  
   @JsonProperty("small_Snake")
   public @Nullable String getSmallSnake() {
     return smallSnake;
@@ -103,7 +103,6 @@ public class CapitalizationDto {
    * Get capitalSnake
    * @return capitalSnake
    */
-  
   @JsonProperty("Capital_Snake")
   public @Nullable String getCapitalSnake() {
     return capitalSnake;
@@ -123,7 +122,6 @@ public class CapitalizationDto {
    * Get scAETHFlowPoints
    * @return scAETHFlowPoints
    */
-  
   @JsonProperty("SCA_ETH_Flow_Points")
   public @Nullable String getScAETHFlowPoints() {
     return scAETHFlowPoints;
@@ -143,7 +141,6 @@ public class CapitalizationDto {
    * Name of the pet 
    * @return ATT_NAME
    */
-  
   @JsonProperty("ATT_NAME")
   public @Nullable String getATTNAME() {
     return ATT_NAME;

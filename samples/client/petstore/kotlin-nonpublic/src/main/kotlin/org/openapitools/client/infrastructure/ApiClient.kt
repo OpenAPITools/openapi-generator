@@ -26,7 +26,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.OffsetTime
-import java.util.Locale
 import java.util.regex.Pattern
 import com.squareup.moshi.adapter
 
@@ -118,6 +117,9 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
         @JvmStatic
         val builder: OkHttpClient.Builder = OkHttpClient.Builder()
     }
+
+    var userCredentialsProvider: () -> Pair<String?, String?> = { username to password }
+    var accessTokenProvider: () -> String? = { accessToken }
 
     /**
      * Guess Content-Type header from the given byteArray (defaults to "application/octet-stream").
@@ -295,20 +297,12 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
             // return tempFile
             val contentDisposition = response.header("Content-Disposition")
 
-            val fileName = if (contentDisposition != null) {
-                // Get filename from the Content-Disposition header.
-                val pattern = Pattern.compile("filename=['\"]?([^'\"\\s]+)['\"]?")
-                val matcher = pattern.matcher(contentDisposition)
-                if (matcher.find()) {
-                    matcher.group(1)
-                        ?.replace(".*[/\\\\]", "")
-                        ?.replace(";", "")
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
+            // Get filename from the Content-Disposition header.
+            val fileName = contentDisposition
+                ?.let { Regex("filename=['\"]?([^'\"\\s]+)['\"]?").find(it) }
+                ?.groupValues?.get(1)
+                ?.replace(Regex(".*[/\\\\]"), "")
+                ?.replace(";", "")
 
             var prefix: String?
             val suffix: String?
@@ -357,8 +351,8 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
 
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
         if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
-            accessToken?.let { accessToken ->
-                requestConfig.headers[AUTHORIZATION] = "Bearer $accessToken "
+            accessTokenProvider()?.let { token ->
+                requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
         }
         if (requestConfig.headers["api_key"].isNullOrEmpty()) {
@@ -403,7 +397,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
 
         val contentType = if (headers[CONTENT_TYPE] != null) {
             // TODO: support multiple contentType options here.
-            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase(Locale.US)
+            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
         } else {
             null
         }
@@ -426,7 +420,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
 
         val response = client.newCall(request).execute()
 
-        val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase(Locale.US)
+        val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
         // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")

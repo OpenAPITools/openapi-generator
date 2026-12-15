@@ -18,9 +18,7 @@
 package org.openapitools.codegen.languages;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
@@ -30,7 +28,6 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.examples.Example;
-import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -48,20 +45,24 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.DocumentationProviderFeatures;
 import org.openapitools.codegen.meta.features.*;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.templating.mustache.EscapeJavaDocLambda;
+import org.openapitools.codegen.templating.mustache.OrganizeImportsLambda;
 import org.openapitools.codegen.utils.CamelizeOption;
+import org.openapitools.codegen.utils.EnumUtils;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.lang.model.SourceVersion;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -75,8 +76,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-import static org.openapitools.codegen.CodegenConstants.X_IMPLEMENTS;
+import static org.openapitools.codegen.CodegenConstants.*;
 import static org.openapitools.codegen.utils.CamelizeOption.*;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
 import static org.openapitools.codegen.utils.ModelUtils.getSchemaItems;
 import static org.openapitools.codegen.utils.OnceLogger.once;
 import static org.openapitools.codegen.utils.StringUtils.*;
@@ -88,6 +90,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     private static final String ARTIFACT_VERSION_DEFAULT_VALUE = "1.0.0";
     private static final ZoneId UTC = ZoneId.of("UTC");
 
+    // set on properties/models whose integer schema is widened to BigInteger (see getWidenedIntegerType)
+    private static final String X_IS_BIG_INTEGER = "x-is-big-integer";
+    private static final BigDecimal INTEGER_MIN_VALUE = BigDecimal.valueOf(Integer.MIN_VALUE);
+    private static final BigDecimal INTEGER_MAX_VALUE = BigDecimal.valueOf(Integer.MAX_VALUE);
+    private static final BigDecimal LONG_MIN_VALUE = BigDecimal.valueOf(Long.MIN_VALUE);
+    private static final BigDecimal LONG_MAX_VALUE = BigDecimal.valueOf(Long.MAX_VALUE);
+
     public static final String DEFAULT_LIBRARY = "<default>";
     public static final String DATE_LIBRARY = "dateLibrary";
     public static final String SUPPORT_ASYNC = "supportAsync";
@@ -96,12 +105,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String BOOLEAN_GETTER_PREFIX = "booleanGetterPrefix";
     public static final String IGNORE_ANYOF_IN_ENUM = "ignoreAnyOfInEnum";
     public static final String ADDITIONAL_MODEL_TYPE_ANNOTATIONS = "additionalModelTypeAnnotations";
+    public static final String ADDITIONAL_ITEMS_ANNOTATIONS = "additionalItemsAnnotations";
     public static final String X_IMPLEMENTS_SKIP = "xImplementsSkip";
     public static final String SCHEMA_IMPLEMENTS = "schemaImplements";
     public static final String ADDITIONAL_ONE_OF_TYPE_ANNOTATIONS = "additionalOneOfTypeAnnotations";
     public static final String ADDITIONAL_ENUM_TYPE_ANNOTATIONS = "additionalEnumTypeAnnotations";
     public static final String DISCRIMINATOR_CASE_SENSITIVE = "discriminatorCaseSensitive";
-    public static final String OPENAPI_NULLABLE = "openApiNullable";
+    public static final String OPENAPI_NULLABLE = CodegenConstants.OPENAPI_NULLABLE;
     public static final String JACKSON = "jackson";
     public static final String TEST_OUTPUT = "testOutput";
     public static final String IMPLICIT_HEADERS = "implicitHeaders";
@@ -110,6 +120,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String USE_JAKARTA_EE = "useJakartaEe";
     public static final String USE_JSPECIFY = "useJspecify";
     public static final String CONTAINER_DEFAULT_TO_NULL = "containerDefaultToNull";
+    /**
+     * Vendor extension set on array, set and map properties: the class their {@code add<Name>Item} and
+     * {@code put<Name>Item} helpers instantiate when the container is still {@code null}. It is the configured
+     * {@code instantiationTypes} entry for the property's container type, {@code ArrayList}, {@code LinkedHashSet}
+     * or {@code HashMap} unless overridden.
+     */
+    public static final String X_JAVA_CONTAINER_INSTANTIATION_TYPE = "x-java-container-instantiation-type";
     public static final String DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES = "disableDiscriminatorJsonIgnoreProperties";
 
     public static final String CAMEL_CASE_DOLLAR_SIGN = "camelCaseDollarSign";
@@ -118,6 +135,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String DEFAULT_TEST_FOLDER = "${project.build.directory}/generated-test-sources/openapi";
     public static final String GENERATE_CONSTRUCTOR_WITH_ALL_ARGS = "generateConstructorWithAllArgs";
     public static final String GENERATE_BUILDERS = "generateBuilders";
+    public static final String USE_RECORDS = "useRecords";
 
     @Getter @Setter
     protected String dateLibrary = "java8";
@@ -197,6 +215,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     @Getter @Setter
     protected List<String> additionalOneOfTypeAnnotations = new LinkedList<>();
     @Setter protected List<String> additionalEnumTypeAnnotations = new LinkedList<>();
+    @Setter protected List<String> additionalItemsAnnotations = new LinkedList<>();
+    @Setter protected boolean itemsNotNullByDefault;
     @Getter @Setter
     protected boolean openApiNullable = true;
     @Setter protected String outputTestFolder = "";
@@ -204,6 +224,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     protected AnnotationLibrary annotationLibrary;
     @Setter protected boolean implicitHeaders = false;
     @Setter protected String implicitHeadersRegex = null;
+    private Pattern implicitHeadersPattern = null;
     @Setter protected boolean camelCaseDollarSign = false;
     @Setter protected boolean useJakartaEe = false;
     @Setter protected boolean containerDefaultToNull = false;
@@ -213,6 +234,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     protected boolean jackson = false;
     @Getter @Setter
     protected boolean generateBuilders;
+    @Setter protected boolean useRecords = false;
+    // only a generator that offers the option reads it; elsewhere useRecords stays ignored, as before records moved here
+    private boolean useRecordsOptionOffered = false;
+    private final Map<String, Integer> recordComponentCounts = new HashMap<>();
     @Getter @Setter
     protected boolean disableDiscriminatorJsonIgnoreProperties = false;
     /**
@@ -225,6 +250,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     @Setter
     protected boolean useJspecify;
     protected JSpecifyNullableLambda jSpecifyNullableLambda;
+    protected RemoveAnnotationLambda removeAnnotationLambda;
+
+    @Getter @Setter
+    protected boolean useDeductionForOneOfInterfaces = false;
+
+    protected Map<String, String> typeInfoDefaultImpls = new HashMap<>();
 
     private Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
 
@@ -300,8 +331,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         typeMapping.put("date", "Date");
         typeMapping.put("file", "File");
         typeMapping.put("AnyType", "Object");
+        typeMapping.put("BigInteger", "BigInteger");
+        typeMapping.put("null", "Object");
+        typeMapping.put("enum", "Enum");
 
         importMapping.put("BigDecimal", "java.math.BigDecimal");
+        importMapping.put("BigInteger", "java.math.BigInteger");
         importMapping.put("UUID", "java.util.UUID");
         importMapping.put("URI", "java.net.URI");
         importMapping.put("File", "java.io.File");
@@ -358,10 +393,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         cliOptions.add(CliOption.newBoolean(IGNORE_ANYOF_IN_ENUM, "Ignore anyOf keyword in enum", ignoreAnyOfInEnum));
         cliOptions.add(CliOption.newString(ADDITIONAL_ENUM_TYPE_ANNOTATIONS, "Additional annotations for enum type(class level annotations)"));
         cliOptions.add(CliOption.newString(ADDITIONAL_MODEL_TYPE_ANNOTATIONS, "Additional annotations for model type(class level annotations). List separated by semicolon(;) or new line (Linux or Windows)"));
+        cliOptions.add(CliOption.newString(ADDITIONAL_ITEMS_ANNOTATIONS, "Additional annotations for list items. List separated by semicolon(;) or new line (Linux or Windows)"));
         cliOptions.add(CliOption.newString(ADDITIONAL_ONE_OF_TYPE_ANNOTATIONS, "Additional annotations for oneOf interfaces(class level annotations). List separated by semicolon(;) or new line (Linux or Windows)"));
         cliOptions.add(CliOption.newBoolean(OPENAPI_NULLABLE, "Enable OpenAPI Jackson Nullable library. Not supported by `microprofile` library.", this.openApiNullable));
         cliOptions.add(CliOption.newBoolean(IMPLICIT_HEADERS, "Skip header parameters in the generated API methods using @ApiImplicitParams annotation.", implicitHeaders));
-        cliOptions.add(CliOption.newString(IMPLICIT_HEADERS_REGEX, "Skip header parameters that matches given regex in the generated API methods using @ApiImplicitParams annotation. Note: this parameter is ignored when implicitHeaders=true"));
+        cliOptions.add(CliOption.newString(IMPLICIT_HEADERS_REGEX, "Skip header parameters that matches given regex in the generated API methods using @ApiImplicitParams annotation. The match is case insensitive, like HTTP header names. Note: this parameter is ignored when implicitHeaders=true"));
         cliOptions.add(CliOption.newBoolean(CAMEL_CASE_DOLLAR_SIGN, "Fix camelCase when starting with $ sign. when true : $Value when false : $value"));
         cliOptions.add(CliOption.newBoolean(USE_JAKARTA_EE, "whether to use Jakarta EE namespace instead of javax"));
         cliOptions.add(CliOption.newBoolean(CONTAINER_DEFAULT_TO_NULL, "Set containers (array, set, map) default to null"));
@@ -400,6 +436,29 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         cliOptions.add(enumPropertyNamingOpt.defaultValue(enumPropertyNaming.name()));
 
         cliOptions.add(CliOption.newString(CodegenConstants.DEFAULT_TO_EMPTY_CONTAINER, CodegenConstants.DEFAULT_TO_EMPTY_CONTAINER_DESC));
+    }
+
+    /**
+     * Offers the record option. The generator must check {@link #unsupportedRecordsReason()} during option validation.
+     */
+    protected void addUseRecordsOption(String description) {
+        addSwitch(USE_RECORDS, description, useRecords);
+        useRecordsOptionOffered = true;
+    }
+
+    protected void removeUseRecordsOption() {
+        removeOption(USE_RECORDS);
+        useRecordsOptionOffered = false;
+    }
+
+    protected boolean isRecordsSupported() {
+        return false;
+    }
+
+    protected String unsupportedRecordsReason() {
+        return useRecords && !isRecordsSupported()
+                ? USE_RECORDS + " is not supported by the " + getName() + " generator"
+                : null;
     }
 
     @Override
@@ -449,6 +508,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
         convertPropertyToBooleanAndWriteBack(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, this::setGenerateConstructorWithAllArgs);
         convertPropertyToBooleanAndWriteBack(GENERATE_BUILDERS, this::setGenerateBuilders);
+        if (useRecordsOptionOffered) {
+            convertPropertyToBooleanAndWriteBack(USE_RECORDS, this::setUseRecords);
+        }
         convertPropertyToBooleanAndWriteBack(DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES, this::setDisableDiscriminatorJsonIgnoreProperties);
         if (StringUtils.isEmpty(System.getenv("JAVA_POST_PROCESS_FILE"))) {
             LOGGER.info("Environment variable JAVA_POST_PROCESS_FILE not defined so the Java code may not be properly formatted. To define it, try 'export JAVA_POST_PROCESS_FILE=\"/usr/local/bin/clang-format -i\"' (Linux/Mac)");
@@ -461,15 +523,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         convertPropertyToBooleanAndWriteBack(DISABLE_HTML_ESCAPING, this::setDisableHtmlEscaping);
         convertPropertyToStringAndWriteBack(BOOLEAN_GETTER_PREFIX, this::setBooleanGetterPrefix);
         convertPropertyToBooleanAndWriteBack(IGNORE_ANYOF_IN_ENUM, this::setIgnoreAnyOfInEnum);
-        convertPropertyToTypeAndWriteBack(ADDITIONAL_MODEL_TYPE_ANNOTATIONS,
-                annotations -> Arrays.asList(annotations.trim().split("\\s*(;|\\r?\\n)\\s*")),
-                this::setAdditionalModelTypeAnnotations);
-        convertPropertyToTypeAndWriteBack(ADDITIONAL_ONE_OF_TYPE_ANNOTATIONS,
-                annotations -> Arrays.asList(annotations.trim().split("\\s*(;|\\r?\\n)\\s*")),
-                this::setAdditionalOneOfTypeAnnotations);
+        convertPropertyToTypeAndWriteBack(ADDITIONAL_MODEL_TYPE_ANNOTATIONS, AbstractJavaCodegen::multiLineSplit, this::setAdditionalModelTypeAnnotations);
+        convertPropertyToTypeAndWriteBack(ADDITIONAL_ONE_OF_TYPE_ANNOTATIONS, AbstractJavaCodegen::multiLineSplit, this::setAdditionalOneOfTypeAnnotations);
         convertPropertyToTypeAndWriteBack(ADDITIONAL_ENUM_TYPE_ANNOTATIONS,
                 annotations -> Arrays.asList(annotations.split(";")),
                 this::setAdditionalEnumTypeAnnotations);
+        convertPropertyToTypeAndWriteBack(ADDITIONAL_ITEMS_ANNOTATIONS, AbstractJavaCodegen::multiLineSplit, this::setAdditionalItemsAnnotations);
         if (additionalProperties.containsKey(X_IMPLEMENTS_SKIP)) {
             this.setXImplementsSkip(getPropertyAsStringList(X_IMPLEMENTS_SKIP));
         }
@@ -608,6 +667,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         convertPropertyToBooleanAndWriteBack(USE_ONE_OF_INTERFACES, this::setUseOneOfInterfaces);
         convertPropertyToStringAndWriteBack(CodegenConstants.ENUM_PROPERTY_NAMING, this::setEnumPropertyNaming);
         convertPropertyToBooleanAndWriteBack(USE_JSPECIFY, this::setUseJspecify);
+        convertPropertyToBooleanAndWriteBack(USE_DEDUCTION_FOR_ONE_OF_INTERFACES, this::setUseDeductionForOneOfInterfaces);
 
         if (!StringUtils.isEmpty(parentGroupId) && !StringUtils.isEmpty(parentArtifactId) && !StringUtils.isEmpty(parentVersion)) {
             additionalProperties.put("parentOverridden", true);
@@ -672,10 +732,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             additionalProperties.put("jsr310", "true");
             typeMapping.put("date", "LocalDate");
             importMapping.put("LocalDate", "java.time.LocalDate");
+            typeMapping.put("time-local","LocalTime");
             importMapping.put("LocalTime", "java.time.LocalTime");
+            typeMapping.put("date-time-local", "LocalDateTime");
+            importMapping.put("LocalDateTime", "java.time.LocalDateTime");
             if ("java8-localdatetime".equals(dateLibrary)) {
                 typeMapping.put("DateTime", "LocalDateTime");
-                importMapping.put("LocalDateTime", "java.time.LocalDateTime");
             } else {
                 typeMapping.put("DateTime", "OffsetDateTime");
                 importMapping.put("OffsetDateTime", "java.time.OffsetDateTime");
@@ -691,6 +753,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else {
             applyJavaxPackage();
         }
+        if (!additionalItemsAnnotations.isEmpty()) {
+            // detect if @NotNull is present in the additionalItemsAnnotations
+            setItemsNotNullByDefault(additionalItemsAnnotations.contains("@NotNull") ||
+                    additionalItemsAnnotations.contains("@" + additionalProperties.get(JAVAX_PACKAGE)+".validation.constraints.NotNull"));
+        }
 
         convertPropertyToBooleanAndWriteBack(CONTAINER_DEFAULT_TO_NULL, this::setContainerDefaultToNull);
 
@@ -701,12 +768,15 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             }
             writer.write(content);
         });
-        additionalProperties.put("removeAnnotations", (Mustache.Lambda) (fragment, writer) -> {
-            writer.write(removeAnnotations(fragment.execute()));
-        });
+        this.removeAnnotationLambda = new RemoveAnnotationLambda();
+        additionalProperties.put("removeAnnotations", removeAnnotationLambda);
         additionalProperties.put("sanitizeDataType", (Mustache.Lambda) (fragment, writer) -> {
             writer.write(sanitizeDataType(fragment.execute()));
         });
+    }
+
+    private static List<String> multiLineSplit(String value) {
+        return Arrays.asList(value.trim().split("\\s*(;|\\r?\\n)\\s*"));
     }
 
     /**
@@ -743,6 +813,26 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             }
         }
 
+        // Resolve x-jackson-default-impl and typeInfoDefaultImpls into x-jackson-resolved-default-impl
+        // on each model. This drives defaultImpl = ... in @JsonTypeInfo for both deduction-based
+        // and discriminator-based oneOf interfaces.
+        if (!typeInfoDefaultImpls.isEmpty() || allModels.values().stream()
+                .anyMatch(cm -> cm.vendorExtensions.containsKey(VendorExtension.X_JACKSON_DEFAULT_IMPL.getName()))) {
+            for (CodegenModel cm : allModels.values()) {
+                String resolved = JacksonDefaultImplResolver.resolve(
+                        typeInfoDefaultImpls, cm, this::toModelName, allModels.keySet(), LOGGER::warn);
+                if (resolved != null && !resolved.isBlank()) {
+                    cm.vendorExtensions.put(JacksonDefaultImplResolver.RESOLVED_DEFAULT_IMPL, resolved);
+                    // When a discriminator is present, the typeInfoAnnotation partial is rendered
+                    // inside {{#discriminator}}, so the template engine resolves 'vendorExtensions'
+                    // against CodegenDiscriminator (not CodegenModel). Store there too.
+                    if (cm.discriminator != null) {
+                        cm.discriminator.getVendorExtensions().put(JacksonDefaultImplResolver.RESOLVED_DEFAULT_IMPL, resolved);
+                    }
+                }
+            }
+        }
+
         /*
          Add parentVars and parentRequiredVars to every Model which has a parent.
          Add isInherited to every model which has children.
@@ -760,6 +850,20 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     propertyHash.put(property.name, property);
                 }
                 List<CodegenModel> parentModelList = getParentModelList(codegenModel);
+                if (generateBuilders && codegenModel.additionalPropertiesType == null) {
+                    // a builder reaches the map of the nearest ancestor that declares one
+                    parentModelList.stream()
+                            .map(parentCodegenModel -> parentCodegenModel.additionalPropertiesType)
+                            .filter(Objects::nonNull)
+                            .findFirst()
+                            .ifPresent(type -> {
+                                codegenModel.vendorExtensions.put("x-inherited-additional-properties-type", type);
+                                // the builder setter takes a Map
+                                if (codegenModel.getImports().add("Map")) {
+                                    inheritedImports.add("Map");
+                                }
+                            });
+                }
                 for (CodegenModel parentCodegenModel : parentModelList) {
                     for (final CodegenProperty property : parentCodegenModel.vars) {
                         // helper list of parentVars simplifies templating
@@ -814,6 +918,652 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         return objs;
+    }
+
+    /**
+     * Largest number of components of a generated record. Measured: javac accepts 254 constructor parameters, but
+     * Jackson's method-handle path on Spring Boot 4 fails for 254 ("bad parameter count 256") and works for 253;
+     * the rest is margin.
+     */
+    private static final int RECORD_MAX_COMPONENTS = 250;
+
+    /** Component names whose accessor would clash with the static {@code builder()} and {@code toBuilder()} of a record. */
+    private static final Set<String> RECORD_BUILDER_CLASHING_COMPONENT_NAMES = new HashSet<>(Arrays.asList(
+            "builder", "toBuilder"));
+
+    /** Names that a record component cannot have (JLS 8.10.1). */
+    private static final Set<String> RECORD_FORBIDDEN_COMPONENT_NAMES = new HashSet<>(Arrays.asList(
+            "clone", "finalize", "getClass", "hashCode", "notify", "notifyAll", "toString", "wait"));
+
+    /** The extensions of a property that carry annotation texts, in the order of the targets of a class: field, getter, setter. */
+    private static final List<String> RECORD_EXTRA_ANNOTATION_EXTENSIONS = Collections.unmodifiableList(Arrays.asList(
+            "x-field-extra-annotation", "x-extra-annotation", "x-setter-extra-annotation"));
+
+    /** A constructor call in a default value, as {@code toDefaultValue} writes it: {@code new Sub()}, {@code new Sub().x("a")}. */
+    private static final Pattern RECORD_DEFAULT_CONSTRUCTOR_CALL = Pattern.compile("(?<![\\w.])new (\\w+)\\(");
+
+    /** An annotation in an extension text: {@code @Name} or {@code @pkg.Name}, group 1 is the dotted name, the simple name is its last segment; a match inside an argument or a string only keeps a model a class. */
+    private static final Pattern RECORD_ANNOTATION_NAME = Pattern.compile("@([\\p{L}\\p{N}_$.]+)");
+
+    /** Returns an extra reason to keep the model a class, or null. */
+    protected String reasonForRecordModel(CodegenModel cm) {
+        return null;
+    }
+
+    /** A family reason may name the affected member. */
+    protected String reasonForRecordFamilyMember(CodegenModel cm) {
+        return null;
+    }
+
+    protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        return null;
+    }
+
+    protected void adjustRecordReasons(List<CodegenModel> candidates, Map<String, String> reasons) {
+    }
+
+    protected void decorateRecord(CodegenModel cm) {
+    }
+
+    protected String reasonForAdditionalProperties(CodegenModel cm) {
+        return "it has additionalProperties, which a record receives only through Jackson 2.18 or later";
+    }
+
+    /**
+     * Decides for every model whether it is generated as a record and stores the decision in the vendor
+     * extension {@code x-is-record}. A model that stays a class is logged with the reason. A generator that offers
+     * the option calls it from its {@code postProcessAllModels} when {@code useRecords} is set.
+     */
+    protected void markRecordModels(Map<String, CodegenModel> allModels) {
+        Map<String, List<CodegenModel>> oneOfInterfacesOfMember = new HashMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            if (Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE)) && cm.oneOf != null) {
+                for (String member : cm.oneOf) {
+                    oneOfInterfacesOfMember.computeIfAbsent(member, k -> new ArrayList<>()).add(cm);
+                }
+            }
+        }
+
+        Map<String, String> constructedByDefault = modelsConstructedByDefault(allModels);
+
+        // an allOf family (a parent with a discriminator of its own and the models that extend it) is decided as a whole
+        Map<String, List<CodegenModel>> familyOfParent = allOfFamilies(allModels);
+        Map<String, String> parentOfMember = new HashMap<>();
+        familyOfParent.forEach((parent, members) -> members.forEach(member -> parentOfMember.putIfAbsent(member.classname, parent)));
+
+        List<CodegenModel> candidates = new ArrayList<>();
+        Map<String, String> reasons = new HashMap<>();
+        Map<String, List<Map<String, String>>> accessorsOfModel = new HashMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            // enums and oneOf interfaces are untouched; aliases (a schema that is only a $ref or a primitive) are
+            // never written as a model file (DefaultGenerator skips CodegenModel.isAlias), so they get no decision
+            if (cm.isEnum || cm.isAlias || Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))) {
+                continue;
+            }
+            candidates.add(cm);
+            if (familyOfParent.containsKey(cm.classname) || parentOfMember.containsKey(cm.classname)) {
+                continue;
+            }
+            List<Map<String, String>> discriminatorAccessors = new ArrayList<>();
+            String reason = reasonForClass(cm, constructedByDefault);
+            if (reason == null) {
+                reason = oneOfDiscriminatorAccessors(cm, cm.vars, oneOfInterfacesWithEnclosing(cm.classname, oneOfInterfacesOfMember),
+                        discriminatorAccessors);
+            }
+            if (reason != null) {
+                reasons.put(cm.classname, reason);
+            }
+            accessorsOfModel.put(cm.classname, discriminatorAccessors);
+        }
+        Map<String, String> familyCauses = new HashMap<>();
+        for (Map.Entry<String, List<CodegenModel>> family : familyOfParent.entrySet()) {
+            String cause = reasonForFamily(allModels.get(family.getKey()), family.getValue(),
+                    constructedByDefault, oneOfInterfacesOfMember, accessorsOfModel);
+            if (cause != null) {
+                keepFamilyAsClasses(family.getKey(), family.getValue(), cause, reasons);
+                familyCauses.put(family.getKey(), cause);
+            }
+        }
+        // a family whose member stays a class for a reason found below (a parameter object) stays classes as a whole,
+        // and what that puts below a parameter object is decided again
+        int decided;
+        do {
+            decided = reasons.size();
+            adjustRecordReasons(candidates, reasons);
+            for (Map.Entry<String, List<CodegenModel>> family : familyOfParent.entrySet()) {
+                if (familyCauses.containsKey(family.getKey())) {
+                    continue;
+                }
+                List<CodegenModel> everyone = new ArrayList<>(family.getValue());
+                everyone.add(allModels.get(family.getKey()));
+                for (CodegenModel member : everyone) {
+                    String reason = reasons.get(member.classname);
+                    if (reason != null) {
+                        String cause = "model '" + member.classname + "' is generated as a class: " + reason;
+                        keepFamilyAsClasses(family.getKey(), family.getValue(), cause, reasons);
+                        familyCauses.put(family.getKey(), cause);
+                        break;
+                    }
+                }
+            }
+            keepParentsOfClassesAsClasses(candidates, allModels, familyOfParent, reasons);
+        } while (reasons.size() != decided);
+
+        Logger logger = LoggerFactory.getLogger(getClass());
+        for (CodegenModel cm : candidates) {
+            String reason = reasons.get(cm.classname);
+            if (reason != null) {
+                logger.info("{}: model '{}' is generated as a class: {}", USE_RECORDS, cm.classname, reason);
+                continue;
+            }
+            if (familyOfParent.containsKey(cm.classname)) {
+                // the parent of a family becomes an interface with one accessor for each property
+                cm.vendorExtensions.put("x-is-record-interface", true);
+                cm.vars = accessorsOfInterface(cm);
+                continue;
+            }
+            cm.vendorExtensions.put("x-is-record", true);
+            String parentName = parentOfMember.get(cm.classname);
+            if (parentName != null) {
+                // a child is a flat record of all properties, the parent's first, and implements the parent
+                List<CodegenProperty> inherited = new ArrayList<>();
+                cm.vars = recordComponentsOfChild(cm, inherited);
+                inherited.forEach(cp -> cp.vendorExtensions.put("x-record-inherited", true));
+                cm.hasVars = !cm.vars.isEmpty();
+                List<String> implemented = new ArrayList<>();
+                implemented.add(parentName);
+                implemented.addAll(getObjectAsStringList(cm.vendorExtensions.get(CodegenConstants.X_IMPLEMENTS)));
+                cm.vendorExtensions.put(CodegenConstants.X_IMPLEMENTS, implemented);
+            }
+            decorateRecord(cm);
+            recordComponentCounts.put(cm.classname, recordComponentCount(cm, cm.vars));
+            boolean hasInitialValue = false;
+            for (CodegenProperty cp : cm.vars) {
+                String initialValue = recordInitialValue(cp);
+                if (initialValue != null) {
+                    cp.vendorExtensions.put("x-record-initial-value", initialValue);
+                    hasInitialValue = true;
+                }
+            }
+            // the compact constructor also gives the additionalProperties component its empty map
+            cm.vendorExtensions.put("x-record-has-initial-values", hasInitialValue || StringUtils.isNotEmpty(cm.additionalPropertiesType));
+            cm.vendorExtensions.put("x-record-discriminator-accessors", accessorsOfModel.get(cm.classname));
+            cm.vendorExtensions.put("x-record-masks-password", cm.vars.stream().anyMatch(cp -> cp.isPassword));
+        }
+    }
+
+    /**
+     * The allOf families: a model without a parent that has children, keyed by its class name, with every model
+     * that extends it directly or through another (the children the codegen collects). Only a model that is not an
+     * enum, alias or oneOf interface heads a family; the children of any other model keep their own reason.
+     */
+    private Map<String, List<CodegenModel>> allOfFamilies(Map<String, CodegenModel> allModels) {
+        Map<String, List<CodegenModel>> families = new TreeMap<>();
+        for (CodegenModel cm : allModels.values()) {
+            if (cm.isEnum || cm.isAlias || Boolean.TRUE.equals(cm.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))
+                    || cm.parent != null || cm.children == null || cm.children.isEmpty()) {
+                continue;
+            }
+            List<CodegenModel> members = new ArrayList<>(cm.children);
+            members.sort(Comparator.comparing(m -> m.classname));
+            families.put(cm.classname, members);
+        }
+        return families;
+    }
+
+    /**
+     * Defence in depth: a class cannot extend a record or an interface that is generated for its parent, so a model
+     * that stays a class keeps its parent (and the parent's family) a class too.
+     */
+    private void keepParentsOfClassesAsClasses(List<CodegenModel> candidates, Map<String, CodegenModel> allModels,
+                                               Map<String, List<CodegenModel>> familyOfParent, Map<String, String> reasons) {
+        for (CodegenModel cm : candidates) {
+            if (cm.parent == null || !reasons.containsKey(cm.classname) || reasons.containsKey(cm.parent)) {
+                continue;
+            }
+            String cause = "its child '" + cm.classname + "' is generated as a class";
+            List<CodegenModel> members = familyOfParent.get(cm.parent);
+            if (members != null) {
+                keepFamilyAsClasses(cm.parent, members, cause, reasons);
+            } else {
+                reasons.put(cm.parent, cause);
+            }
+        }
+    }
+
+    private void keepFamilyAsClasses(String parent, List<CodegenModel> members, String cause, Map<String, String> reasons) {
+        reasons.putIfAbsent(parent, "it is the parent of a family that cannot be records: " + cause);
+        String reason = "its family, with the parent '" + parent + "', cannot be records: " + cause;
+        members.forEach(member -> reasons.putIfAbsent(member.classname, reason));
+    }
+
+    /**
+     * Whether the family of {@code parent} can be records, decided for all its members together. The parent becomes
+     * an interface and each child a record of all properties, so it must have a discriminator of its own, children
+     * that extend it directly and do not redeclare one of its properties, by schema name or by Java name (the child's
+     * definition would win in the record, but the interface and the class would disagree), no additionalProperties
+     * and no oneOf or anyOf, must not be a oneOf member itself, its mapping must not name the parent (an interface
+     * cannot be read under its own name) and the parent must not be its own Jackson default implementation.
+     * Then every member must pass the checks of a single model, also for the properties it inherits.
+     * Returns the cause that keeps the whole family as classes, or null when it qualifies.
+     */
+    private String reasonForFamily(CodegenModel parent, List<CodegenModel> members,
+                                   Map<String, String> constructedByDefault,
+                                   Map<String, List<CodegenModel>> oneOfInterfacesOfMember,
+                                   Map<String, List<Map<String, String>>> accessorsOfModel) {
+        if (parent.discriminator == null) {
+            return "the parent has no discriminator of its own";
+        }
+        for (CodegenModel member : members) {
+            if (!parent.classname.equals(member.parent)) {
+                return "the hierarchy is deeper than one level ('" + member.classname + "' extends '" + member.parent + "')";
+            }
+            if (member.isEnum || member.isAlias || Boolean.TRUE.equals(member.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))) {
+                return "'" + member.classname + "' is not a model with properties";
+            }
+            if (member.hasChildren || (member.children != null && !member.children.isEmpty())) {
+                return "'" + member.classname + "' has child models of its own";
+            }
+            // a child inherits the parent's discriminator into its model, so only the schema tells one of its own
+            Schema memberSchema = ModelUtils.getSchema(openAPI, member.schemaName);
+            if (memberSchema != null && memberSchema.getDiscriminator() != null) {
+                return "'" + member.classname + "' has a discriminator of its own";
+            }
+        }
+        if (StringUtils.isNotEmpty(parent.additionalPropertiesType)) {
+            return "the parent has additionalProperties";
+        }
+        if ((parent.oneOf != null && !parent.oneOf.isEmpty()) || (parent.anyOf != null && !parent.anyOf.isEmpty())) {
+            return "the parent is a oneOf or anyOf composition";
+        }
+        List<CodegenModel> parentInterfaces = oneOfInterfacesOfMember.get(parent.classname);
+        if (parentInterfaces != null && !parentInterfaces.isEmpty()) {
+            return "the parent is a member of the oneOf interface " + parentInterfaces.get(0).classname;
+        }
+        for (CodegenDiscriminator.MappedModel mapped : parent.discriminator.getMappedModels()) {
+            if (parent.classname.equals(mapped.getModelName())) {
+                return "the discriminator mapping names the parent itself ('" + mapped.getMappingName() + "')";
+            }
+        }
+        // the default implementation is resolved by the superclass before the records are decided, as a generated model
+        // name (prefix and suffix applied) or as an external class, so the parent's own class name is the form to compare
+        if (parent.classname.equals(parent.vendorExtensions.get(JacksonDefaultImplResolver.RESOLVED_DEFAULT_IMPL))) {
+            return "the parent is the Jackson default implementation of its own discriminator (defaultImpl would name an interface)";
+        }
+        // a child's record has one component per Java name, so a child property is a redeclaration when it has the
+        // name in the schema or the Java name of a parent property ('my_color' and 'myColor' are both 'myColor')
+        Map<String, CodegenProperty> parentByBaseName = new HashMap<>();
+        Map<String, CodegenProperty> parentByJavaName = new HashMap<>();
+        parent.vars.forEach(cp -> {
+            parentByBaseName.put(cp.baseName, cp);
+            parentByJavaName.put(cp.name, cp);
+        });
+        for (CodegenModel member : members) {
+            for (CodegenProperty cp : member.vars) {
+                if (parentByBaseName.containsKey(cp.baseName)) {
+                    return "'" + member.classname + "' redeclares the property '" + cp.baseName + "' of the parent";
+                }
+                CodegenProperty sameName = parentByJavaName.get(cp.name);
+                if (sameName != null) {
+                    return "'" + member.classname + "' has the property '" + cp.baseName + "' with the Java name '" + cp.name
+                            + "' of the parent's property '" + sameName.baseName + "'";
+                }
+            }
+        }
+        List<CodegenModel> everyone = new ArrayList<>();
+        everyone.add(parent);
+        everyone.addAll(members);
+        for (CodegenModel member : everyone) {
+            String reason = reasonForRecordFamilyMember(member);
+            if (reason != null) {
+                return reason;
+            }
+        }
+        String reason = reasonForComponents(parent, parent.vars, constructedByDefault);
+        if (reason != null) {
+            return "model '" + parent.classname + "': " + reason;
+        }
+        accessorsOfModel.put(parent.classname, new ArrayList<>());
+        for (CodegenModel member : members) {
+            List<CodegenProperty> components = recordComponentsOfChild(member, new ArrayList<>());
+            reason = reasonForComponents(member, components, constructedByDefault);
+            List<Map<String, String>> discriminatorAccessors = new ArrayList<>();
+            if (reason == null) {
+                reason = oneOfDiscriminatorAccessors(member, components,
+                        oneOfInterfacesWithEnclosing(member.classname, oneOfInterfacesOfMember), discriminatorAccessors);
+            }
+            if (reason != null) {
+                return "model '" + member.classname + "': " + reason;
+            }
+            accessorsOfModel.put(member.classname, discriminatorAccessors);
+        }
+        return null;
+    }
+
+    /**
+     * The properties of a family's parent as the accessors of its interface. Hibernate Validator rejects a cascade
+     * marker ({@code @Valid}) on a method return value that is also marked in an implementing class (HV000131), and
+     * each child record has the marker on its component, so the accessors of the interface carry none, neither on the
+     * method nor on the type argument of a container ({@code List<@Valid Pet>}). Every other annotation stays, as
+     * springdoc reads the schema of the parent from them. The accessors are copies of the properties, flagged with
+     * {@code x-record-no-cascade}, so that nothing else that holds the properties of the model sees the change.
+     */
+    private List<CodegenProperty> accessorsOfInterface(CodegenModel parent) {
+        List<CodegenProperty> accessors = new ArrayList<>();
+        for (CodegenProperty cp : parent.vars) {
+            CodegenProperty accessor = cp.clone();
+            accessor.vendorExtensions.put("x-record-no-cascade", true);
+            if (accessor.datatypeWithEnum != null) {
+                accessor.datatypeWithEnum = accessor.datatypeWithEnum.replace("@Valid ", "");
+            }
+            accessors.add(accessor);
+        }
+        return accessors;
+    }
+
+    /**
+     * All properties of a child in the class's order, the parent's first. The properties of the parent are added to
+     * {@code inherited}; the caller marks them {@code x-record-inherited} once the family qualified, so that the
+     * child's record does not declare an inline enum of its own for them: the enum is a member of the parent's
+     * interface and the record inherits it. A rejected family's properties stay untouched.
+     */
+    private List<CodegenProperty> recordComponentsOfChild(CodegenModel child, List<CodegenProperty> inherited) {
+        Set<String> own = new HashSet<>();
+        child.vars.forEach(cp -> own.add(cp.baseName));
+        List<CodegenProperty> components = new ArrayList<>();
+        for (CodegenProperty cp : child.allVars) {
+            if (!own.contains(cp.baseName)) {
+                inherited.add(cp);
+            }
+            components.add(cp);
+        }
+        return components;
+    }
+
+    /**
+     * Classnames of the models that the default value of a model-typed property constructs, each with the first
+     * property that does it. A record has only its canonical constructor, so {@code new Sub()} and the fluent
+     * {@code new Sub().x("a")} that {@code toDefaultValue} writes do not compile for a record; such a model stays a class.
+     * Only the default of a property whose type, or whose innermost items type, is a model is read, never the text
+     * of a string default. A model without properties is left out: its record has a no-argument constructor, and so
+     * is a model that gets no file.
+     */
+    private Map<String, String> modelsConstructedByDefault(Map<String, CodegenModel> allModels) {
+        Set<String> modelNames = new HashSet<>();
+        Set<String> modelsWithProperties = new HashSet<>();
+        for (CodegenModel cm : allModels.values()) {
+            modelNames.add(cm.classname);
+            if (!cm.vars.isEmpty() && !hasNoModelFile(cm)) {
+                modelsWithProperties.add(cm.classname);
+            }
+        }
+        Map<String, String> constructed = new HashMap<>();
+        for (CodegenModel cm : new TreeMap<>(allModels).values()) {
+            for (CodegenProperty cp : cm.vars) {
+                CodegenProperty inner = cp.mostInnerItems != null ? cp.mostInnerItems : cp;
+                // complexType is null when the model is named like a Java type, as a model named Integer is
+                String type = inner.complexType != null ? inner.complexType : inner.isModel ? inner.dataType : null;
+                // the initial value that the templates print, which is not the default for a nullable property
+                String initialValue = recordInitialValue(cp);
+                if (type == null || !modelNames.contains(type) || initialValue == null) {
+                    continue;
+                }
+                Matcher matcher = RECORD_DEFAULT_CONSTRUCTOR_CALL.matcher(initialValue);
+                while (matcher.find()) {
+                    if (modelsWithProperties.contains(matcher.group(1))) {
+                        constructed.putIfAbsent(matcher.group(1), "property '" + cp.name + "' in model '" + cm.classname + "'");
+                    }
+                }
+            }
+        }
+        return constructed;
+    }
+
+    /**
+     * Whether {@code DefaultGenerator} writes no file for this model: its name is type-mapped to a type that has an
+     * import mapping, as {@code URI} and {@code UUID} are (the property then has the JDK class as its type).
+     */
+    private boolean hasNoModelFile(CodegenModel cm) {
+        String mappedType = typeMapping.get(cm.schemaName);
+        return mappedType != null && importMapping.containsKey(mappedType);
+    }
+
+    /**
+     * The interface of a oneOf with a discriminator declares {@code getX()} for it, and a record has only {@code x()}.
+     * The interfaces include those the member's interfaces extend, because an interface that is itself a member of
+     * another oneOf extends that one.
+     * Collects one accessor for each distinct getter name of the interfaces this member implements: the getter name
+     * is the interface's own, it returns the component whose JSON name is the discriminator's property, and carries
+     * {@code @JsonProperty} with that JSON name like the class's getter (Jackson would otherwise derive another
+     * name from the method for names such as {@code TYPE}). Returns the reason to keep the model a class when a
+     * discriminator has no such property or a nullable one under openApiNullable (the class does not compile
+     * either), or when one getter name would have to return two components, otherwise null. A component whose
+     * Java name starts with {@code get} never gets here: {@code reasonForClass} keeps the model a class.
+     */
+    private String oneOfDiscriminatorAccessors(CodegenModel cm, List<CodegenProperty> vars, List<CodegenModel> interfaces,
+                                               List<Map<String, String>> accessors) {
+        if (interfaces == null) {
+            return null;
+        }
+        Map<String, CodegenProperty> componentOfGetter = new HashMap<>();
+        Map<String, String> interfaceOfGetter = new HashMap<>();
+        for (CodegenModel oneOfInterface : interfaces) {
+            CodegenDiscriminator discriminator = oneOfInterface.discriminator;
+            if (discriminator == null) {
+                continue;
+            }
+            CodegenProperty component = null;
+            for (CodegenProperty cp : vars) {
+                if (cp.baseName.equals(discriminator.getPropertyBaseName())) {
+                    component = cp;
+                    break;
+                }
+            }
+            if (component == null) {
+                return "it has no property '" + discriminator.getPropertyBaseName()
+                        + "', the discriminator of the oneOf interface " + oneOfInterface.classname;
+            }
+            if (openApiNullable && component.isNullable) {
+                // the component is a JsonNullable<T> while the interface declares T getX(): the class's getter
+                // returns a JsonNullable too and does not implement the interface either
+                return "its discriminator property '" + component.baseName + "' for the oneOf interface "
+                        + oneOfInterface.classname + " is nullable";
+            }
+            CodegenProperty previous = componentOfGetter.putIfAbsent(discriminator.getPropertyGetter(), component);
+            if (previous != null) {
+                if (previous != component) {
+                    return "the oneOf interfaces " + interfaceOfGetter.get(discriminator.getPropertyGetter()) + " and "
+                            + oneOfInterface.classname + " both declare " + discriminator.getPropertyGetter()
+                            + "() for different properties";
+                }
+                continue;
+            }
+            interfaceOfGetter.put(discriminator.getPropertyGetter(), oneOfInterface.classname);
+            Map<String, String> accessor = new HashMap<>();
+            accessor.put("getter", discriminator.getPropertyGetter());
+            accessor.put("component", component.name);
+            accessor.put("baseName", component.baseName);
+            accessor.put("type", component.datatypeWithEnum);
+            accessors.add(accessor);
+        }
+        return null;
+    }
+
+    /**
+     * The oneOf interfaces a member has to satisfy: those listing it in {@code oneOf}, then the interfaces each of
+     * them is itself a member of, and so on (an interface that is a oneOf member extends the interface above it).
+     * The direct interfaces come first in their order, then the enclosing ones depth-first, each interface once.
+     */
+    private static List<CodegenModel> oneOfInterfacesWithEnclosing(String member,
+                                                                   Map<String, List<CodegenModel>> interfacesOfMember) {
+        List<CodegenModel> result = new ArrayList<>();
+        collectOneOfInterfaces(member, interfacesOfMember, result, new HashSet<>());
+        return result;
+    }
+
+    private static void collectOneOfInterfaces(String member, Map<String, List<CodegenModel>> interfacesOfMember,
+                                               List<CodegenModel> result, Set<String> visited) {
+        List<CodegenModel> added = new ArrayList<>();
+        for (CodegenModel oneOfInterface : interfacesOfMember.getOrDefault(member, Collections.emptyList())) {
+            if (visited.add(oneOfInterface.classname)) {
+                result.add(oneOfInterface);
+                added.add(oneOfInterface);
+            }
+        }
+        for (CodegenModel oneOfInterface : added) {
+            collectOneOfInterfaces(oneOfInterface.classname, interfacesOfMember, result, visited);
+        }
+    }
+
+    private String reasonForClass(CodegenModel cm, Map<String, String> constructedByDefault) {
+        if (cm.parent != null) {
+            return "it has a parent (" + cm.parent + ")";
+        }
+        if (cm.hasChildren || (cm.children != null && !cm.children.isEmpty())) {
+            return "it has child models";
+        }
+        if (cm.discriminator != null) {
+            return "it is a discriminator base";
+        }
+        return reasonForComponents(cm, cm.vars, constructedByDefault);
+    }
+
+    /**
+     * The reasons that do not depend on inheritance: what the model's own shape and its properties, given as
+     * {@code vars}, cannot be as a record. For a member of an allOf family these are all properties, the parent's
+     * included.
+     */
+    private String reasonForComponents(CodegenModel cm, List<CodegenProperty> vars,
+                                       Map<String, String> constructedByDefault) {
+        if (StringUtils.isNotEmpty(cm.additionalPropertiesType)) {
+            String reason = reasonForAdditionalProperties(cm);
+            if (reason != null) {
+                return reason;
+            }
+            for (CodegenProperty cp : cm.vars) {
+                if ("additionalProperties".equals(cp.name)) {
+                    return "property '" + cp.name + "' clashes with the additionalProperties component";
+                }
+            }
+        }
+        if ((cm.oneOf != null && !cm.oneOf.isEmpty()) || (cm.anyOf != null && !cm.anyOf.isEmpty())) {
+            return "it is a oneOf or anyOf composition";
+        }
+        if (recordComponentCount(cm, vars) > RECORD_MAX_COMPONENTS) {
+            return "it has more than " + RECORD_MAX_COMPONENTS + " properties";
+        }
+        String modelReason = reasonForRecordModel(cm);
+        if (modelReason != null) {
+            return modelReason;
+        }
+        for (CodegenProperty cp : vars) {
+            if (cp.isByteArray) {
+                return "property '" + cp.name + "' is a byte[]";
+            }
+            if (RECORD_FORBIDDEN_COMPONENT_NAMES.contains(cp.name)) {
+                return "property '" + cp.name + "' cannot be a record component name";
+            }
+            if (cp.name.startsWith("get")) {
+                // the record's accessor getName() looks like a bean getter, so the bean validator checks the
+                // constraints a second time under a phantom path (measured: every name from "get" on)
+                return "property '" + cp.name + "' has a Java name that starts with 'get'";
+            }
+            if (generateBuilders && RECORD_BUILDER_CLASHING_COMPONENT_NAMES.contains(cp.name)) {
+                return "property '" + cp.name + "' clashes with a method of the record's builder";
+            }
+            if (Boolean.TRUE.equals(cp.vendorExtensions.get("x-has-json-setter-nulls-fail"))) {
+                return "property '" + cp.name + "' uses the FAIL null policy";
+            }
+            String annotationClash = reasonForAnnotationClash(cm, cp);
+            if (annotationClash != null) {
+                return annotationClash;
+            }
+            String componentReason = reasonForRecordComponent(cm, cp);
+            if (componentReason != null) {
+                return componentReason;
+            }
+        }
+        if (constructedByDefault.containsKey(cm.classname)) {
+            return "the default of " + constructedByDefault.get(cm.classname) + " constructs it with new " + cm.classname + "()";
+        }
+        return null;
+    }
+
+    private static int recordComponentCount(CodegenModel cm, List<CodegenProperty> vars) {
+        return vars.size() + (StringUtils.isNotEmpty(cm.additionalPropertiesType) ? 1 : 0);
+    }
+
+    /**
+     * A class spreads the annotation texts of {@code x-field-extra-annotation}, {@code x-extra-annotation} and
+     * {@code x-setter-extra-annotation} over a field, a getter and a setter; {@code record.mustache} puts all of them,
+     * and the annotations the templates write, on one component, where an annotation type that is not repeatable
+     * cannot appear twice. Returns the reason when a simple name occurs twice, or null.
+     */
+    private String reasonForAnnotationClash(CodegenModel cm, CodegenProperty cp) {
+        Set<String> onTheComponent = annotationsWrittenOnComponent(cm, cp);
+        for (String extension : RECORD_EXTRA_ANNOTATION_EXTENSIONS) {
+            Set<String> names = new LinkedHashSet<>();
+            Matcher annotation = RECORD_ANNOTATION_NAME.matcher(String.valueOf(cp.vendorExtensions.get(extension)));
+            while (annotation.find()) {
+                String name = annotation.group(1);
+                name = name.substring(name.lastIndexOf('.') + 1);
+                if (!name.isEmpty()) {
+                    names.add(name);
+                }
+            }
+            for (String name : names) {
+                if (onTheComponent.contains(name)) {
+                    return "property '" + cp.name + "': " + extension + " repeats @" + name + " on one record component";
+                }
+            }
+            onTheComponent.addAll(names);
+        }
+        return null;
+    }
+
+    /**
+     * The simple names of the annotation types that {@code record.mustache} writes on the component of this property,
+     * apart from the three extensions: those of the options that are on, and of the property features that turn an
+     * annotation on where the template condition is a single flag. Only the annotations that are not {@code @Repeatable}
+     * matter: a second {@code @NotNull}, {@code @Size}, {@code @Pattern}, {@code @Email}, {@code @Min}, {@code @Max},
+     * {@code @DecimalMin} or {@code @DecimalMax} compiles, {@code @Valid} does not. A repeatable annotation, or two types of
+     * one simple name, may still send a model back to a class, which is safe. The set is new on every call; the caller may add to it.
+     */
+    protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
+        Set<String> written = new HashSet<>();
+        if (!cp.required || (useJspecify && cp.isNullable)) { // nullableAnnotation.mustache
+            written.add("Nullable");
+        }
+        if (jackson) {
+            written.add("JsonProperty");
+            if (StringUtils.isNotEmpty(String.valueOf(cp.vendorExtensions.getOrDefault("x-jackson-json-include-policy", "")))) {
+                written.add("JsonInclude");
+            }
+            if (Boolean.TRUE.equals(cp.vendorExtensions.get("x-has-json-setter-nulls-skip"))) {
+                written.add("JsonSetter");
+            }
+        }
+        if (cp.deprecated) {
+            written.add("Deprecated");
+        }
+        if (useBeanValidation) {
+            written.add("Valid"); // the constraints of beanValidation.mustache are @Repeatable, @Valid is not
+        }
+        return written;
+    }
+
+    /**
+     * The expression the class gives the field of this property in {@code pojo.mustache}, or null when the
+     * field has no initialiser (the record then keeps whatever it is given). Mirrors the field declaration there.
+     */
+    protected String recordInitialValue(CodegenProperty cp) {
+        if (openApiNullable && cp.isNullable) {
+            return "JsonNullable.<" + cp.datatypeWithEnum + ">undefined()";
+        }
+        if (!openApiNullable && !cp.isContainer && cp.isNullable) {
+            return null;
+        }
+        return StringUtils.isNotEmpty(cp.defaultValue) ? cp.defaultValue : null;
     }
 
     private List<CodegenModel> getParentModelList(CodegenModel codegenModel) {
@@ -876,6 +1626,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     (sourceFolder + File.separator + apiPackage).replace(".", java.io.File.separator),
                     "package-info.java"));
         }
+        // simplify mustache template for jspecify. @Nullable is kept
+        this.removeAnnotationLambda.keepAnnotation("@Nullable");
     }
 
     @Override
@@ -914,11 +1666,6 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     @Override
     public String modelDocFileFolder() {
         return (outputFolder + File.separator + modelDocPath).replace('/', File.separatorChar);
-    }
-
-    @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
     }
 
     @Override
@@ -1091,8 +1838,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         Schema<?> target = ModelUtils.isGenerateAliasAsModel() ? p : schema;
         if (ModelUtils.isArraySchema(target)) {
             Schema<?> items = getSchemaItems(schema);
-            String typeDeclaration = getTypeDeclarationForArray(items);
-            return getSchemaType(target) + "<" + typeDeclaration + ">";
+            String typeDeclaration = getTypeDeclarationWithBeanValidation(items);
+            // add custom annotations on List<>
+            String extraAnnotation = getExtraListAnnotation(items);
+            String annotations = typeDeclaration;
+            if (!extraAnnotation.isEmpty()) {
+                annotations = extraAnnotation + " " + typeDeclaration;
+            }
+            return getSchemaType(target) + "<" + annotations + ">";
         } else if (ModelUtils.isMapSchema(target)) {
             // Note: ModelUtils.isMapSchema(p) returns true when p is a composed schema that also defines
             // additionalproperties: true
@@ -1102,20 +1855,53 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 inner = new StringSchema().description("TODO default missing map inner type to string");
                 p.setAdditionalProperties(inner);
             }
-            return getSchemaType(target) + "<String, " + getTypeDeclaration(inner) + ">";
+            // Unlike arrays/sets, map values never received a type-argument bean
+            // validation before, so this is gated: only generators that have dropped the
+            // deprecated container-level @Valid (HV000271) opt in, to avoid silently adding
+            // new validation to generators that still cascade via the container.
+            String valueDeclaration = useBeanValidationOnMapValueType()
+                    ? getTypeDeclarationWithBeanValidation(inner)
+                    : getTypeDeclaration(inner);
+            return getSchemaType(target) + "<String, " + valueDeclaration + ">";
         }
         return super.getTypeDeclaration(target);
     }
 
-    private String getTypeDeclarationForArray(Schema<?> items) {
-        String typeDeclaration = getTypeDeclaration(items);
+    /**
+     * Whether bean validation of map values is expressed on the value type argument
+     * ({@code Map<String, @Valid V>}) instead of on the map itself. Generators that have migrated
+     * off the deprecated container-level {@code @Valid} (Hibernate Validator HV000271)
+     * override this to return {@code true}. Arrays/sets always place bean validation on the
+     * type argument, so they are not gated by this method.
+     *
+     * @return {@code true} to emit map-value bean validation on the type argument;
+     *         {@code false} by default
+     */
+    protected boolean useBeanValidationOnMapValueType() {
+        return false;
+    }
 
+    /**
+     * Renders the type declaration of a container element (array/set item or map value) with its
+     * bean validation applied to the type argument, e.g. {@code @Valid Pet} or
+     * {@code @Size(max = 3) String}. Hibernate Validator 9.1+ expects cascade/constraints on the
+     * type argument; a container-level {@code @Valid} is deprecated and logs HV000271, so the
+     * annotation is placed here instead of on the container.
+     *
+     * @param items the array/set item or map value schema
+     * @return the element type declaration prefixed with its bean validation (no prefix if none)
+     */
+    protected String getTypeDeclarationWithBeanValidation(Schema<?> items) {
+        String typeDeclaration = getTypeDeclaration(items);
         String beanValidation = getBeanValidation(items);
         if (StringUtils.isEmpty(beanValidation)) {
             return typeDeclaration;
         }
-        int idxLt = typeDeclaration.indexOf('<');
+        return applyBeanValidation(typeDeclaration, beanValidation);
+    }
 
+    protected String applyBeanValidation(String typeDeclaration, String beanValidation) {
+        int idxLt = typeDeclaration.indexOf('<');
         int idx = idxLt < 0 ?
                 typeDeclaration.lastIndexOf('.') :
                 // last dot before the generic like in List<com.mycompany.Container<java.lang.Object>
@@ -1131,13 +1917,38 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     /**
-     * This method stand for resolve bean validation for container(array, set).
+     * get the annotations for list items.
+     *
+     * @param items the Schema of the array items.
+     * @return a String with the concatened annotations, or empty if none
+     */
+    protected String getExtraListAnnotation(Schema<?> items) {
+        List<String> customAnnotations = getObjectAsStringList(VendorExtension.X_FIELD_EXTRA_ANNOTATION.getValue(items.getExtensions()));
+        if (!additionalItemsAnnotations.isEmpty() || !customAnnotations.isEmpty()) {
+            Set<String> annotations = new LinkedHashSet<>(additionalItemsAnnotations);
+            if (items.getNullable() != null) {
+                if (items.getNullable() && itemsNotNullByDefault) {
+                    // remove the global @NotNull annotation if nullable: true
+                    // Caveat: does not work for space separated annotations. Use a list instead.
+                    annotations.remove("@NotNull");
+                    annotations.remove("@" + additionalProperties.get(JAVAX_PACKAGE)+".validation.constraints.NotNull");
+                }
+            }
+            annotations.addAll(customAnnotations);
+            return String.join(" ", annotations);
+        }
+        return "";
+    }
+
+    /**
+     * This method stand for resolve bean validation for a container element
+     * (array/set item or map value).
      * Return empty if there's no bean validation for requested type or prop useBeanValidation false or missed.
      *
      * @param items type
-     * @return BeanValidation for declared type in container(array, set)
+     * @return BeanValidation for declared element type of a container (array, set, map value)
      */
-    private String getBeanValidation(Schema<?> items) {
+    protected String getBeanValidation(Schema<?> items) {
         if (!isUseBeanValidation()) {
             return "";
         }
@@ -1147,12 +1958,22 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             return "";
         }
 
-        if (items.get$ref() != null) {
+        String itemsRef = items.get$ref();
+        if (itemsRef == null && items.getAllOf() != null && items.getAllOf().size() == 1) {
+            // $ref with siblings is wrapped by the normalizer into allOf: [$ref]
+            // -> ensure that @Valid is used below
+            itemsRef = items.getAllOf().get(0).get$ref();
+        }
+        if (itemsRef != null) {
             Map<String, Schema> schemas = this.openAPI.getComponents().getSchemas();
-            String ref = ModelUtils.getSimpleRef(items.get$ref());
+            String ref = ModelUtils.getSimpleRef(itemsRef);
             if (ref != null) {
                 Schema<?> schema = schemas.get(ref);
-                if (schema == null || ModelUtils.isObjectSchema(schema)) {
+                // objects and oneOf/anyOf/allOf models cascade validation into their elements;
+                // a oneOf of constants generates an enum, which is not cascadable.
+                boolean composedModel = ModelUtils.isComposedSchema(schema)
+                        && !ModelUtils.isOneOfOfConsts(schema);
+                if (schema == null || ModelUtils.isObjectSchema(schema) || composedModel) {
                     return "@Valid ";
                 }
                 items = schema;
@@ -1247,7 +2068,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                             .replace("\\", "\\\\")
                             .replace("\"", "\\\""));
 
-            validations = String.format(Locale.ROOT, "@Pattern(regexp = \"%s\")", pattern);
+            String patternMessage = (items.getExtensions() != null)
+                    ? (String) items.getExtensions().get("x-pattern-message")
+                    : null;
+            validations = String.format(Locale.ROOT, "@Pattern(regexp = \"%s\"%s)",
+                    pattern,
+                    (patternMessage != null ? ", message=\"" + patternMessage + "\"" : ""));
         }
 
         if (ModelUtils.isEmailSchema(items)) {
@@ -1368,8 +2194,71 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     @Override
+    public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
+        CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
+        if (property != null) {
+            String instantiationType = containerInstantiationType(property.containerType);
+            if (instantiationType != null) {
+                property.vendorExtensions.put(X_JAVA_CONTAINER_INSTANTIATION_TYPE, instantiationType);
+            }
+        }
+        return property;
+    }
+
+    /**
+     * Import the class the {@code add<Name>Item}/{@code put<Name>Item} helpers instantiate. A fully qualified name
+     * needs no import; a simple name is imported through {@code importMapping}, which gets a {@code java.util} entry
+     * when the name is a {@code java.util} collection or map that isn't mapped yet.
+     */
+    private void addContainerInstantiationTypeImport(CodegenModel model, CodegenProperty property) {
+        Object type = property.vendorExtensions.get(X_JAVA_CONTAINER_INSTANTIATION_TYPE);
+        if (!(type instanceof String) || ((String) type).contains(".")) {
+            return;
+        }
+        String simpleName = (String) type;
+        if (!importMapping.containsKey(simpleName) && isJavaUtilContainer(simpleName)) {
+            importMapping.put(simpleName, "java.util." + simpleName);
+        }
+        if (importMapping.containsKey(simpleName)) {
+            model.imports.add(simpleName);
+        }
+    }
+
+    private static boolean isJavaUtilContainer(String simpleName) {
+        try {
+            Class<?> type = Class.forName("java.util." + simpleName);
+            return Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private String containerInstantiationType(String containerType) {
+        if ("array".equals(containerType)) {
+            return instantiationTypes().getOrDefault("array", "ArrayList");
+        }
+        if ("set".equals(containerType)) {
+            return instantiationTypes().getOrDefault("set", "LinkedHashSet");
+        }
+        if ("map".equals(containerType)) {
+            return instantiationTypes().getOrDefault("map", "HashMap");
+        }
+        return null;
+    }
+
+    @Override
     public String toDefaultValue(CodegenProperty cp, Schema schema) {
-        schema = ModelUtils.getReferencedSchema(this.openAPI, schema);
+        Schema originalSchema = schema;
+        Schema resolvedSchema = ModelUtils.getReferencedSchema(this.openAPI, schema);
+        if (hasOptionalNullableExplicitNullDefault(cp, originalSchema, resolvedSchema)) {
+            return null;
+        }
+        String complexDefault = renderComplexDefaultValue(cp, originalSchema, resolvedSchema);
+        if (complexDefault != null) {
+            return complexDefault;
+        }
+
+        schema = resolvedSchema;
         if (ModelUtils.isArraySchema(schema)) {
             if (defaultToEmptyContainer) {
                 // if default to empty container option is set, respect the default values provided in the spec
@@ -1383,7 +2272,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             }
             return toArrayDefaultValue(cp, schema);
         } else if (ModelUtils.isMapSchema(schema) && !(ModelUtils.isComposedSchema(schema))) {
-            if (schema.getProperties() != null && schema.getProperties().size() > 0) {
+            if (ModelUtils.hasProperties(schema)) {
                 // object is complex object with free-form additional properties
                 if (schema.getDefault() != null) {
                     return super.toDefaultValue(schema);
@@ -1414,7 +2303,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     instantiationTypes().getOrDefault("map", "HashMap"));
         } else if (ModelUtils.isIntegerSchema(schema) || cp.isInteger || cp.isLong) {
             if (schema.getDefault() != null) {
-                if (SchemaTypeUtil.INTEGER64_FORMAT.equals(schema.getFormat()) || cp.isLong) {
+                if ("BigInteger".equals(cp.dataType)) {
+                    return "new BigInteger(\"" + schema.getDefault().toString() + "\")";
+                } else if (SchemaTypeUtil.INTEGER64_FORMAT.equals(schema.getFormat()) || cp.isLong) {
                     return schema.getDefault().toString() + "l";
                 } else {
                     return schema.getDefault().toString();
@@ -1440,6 +2331,20 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if (ModelUtils.isURISchema(schema)) {
             if (schema.getDefault() != null) {
                 return "URI.create(\"" + escapeText(String.valueOf(schema.getDefault())) + "\")";
+            }
+            return null;
+        } else if (ModelUtils.isTimeLocalSchema(schema)) {
+            if (schema.getDefault() != null) {
+                if ("java8".equals(getDateLibrary())) {
+                    return String.format(Locale.ROOT, "LocalTime.parse(\"%s\")", schema.getDefault());
+                }
+            }
+            return null;
+        } else if (ModelUtils.isDateTimeLocalSchema(schema)) {
+            if (schema.getDefault() != null) {
+                if ("java8".equals(getDateLibrary())) {
+                    return String.format(Locale.ROOT, "LocalDateTime.parse(\"%s\")", String.valueOf(schema.getDefault()));
+                }
             }
             return null;
         } else if (ModelUtils.isStringSchema(schema)) {
@@ -1477,84 +2382,100 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             return null;
         } else if (ModelUtils.isObjectSchema(schema)) {
             if (schema.getDefault() != null) {
-                try {
-                    StringBuilder stringBuilder = new StringBuilder();
-                    stringBuilder.append("new " + cp.datatypeWithEnum + "()");
-                    Map<String, Schema> propertySchemas = schema.getProperties();
-                    if(propertySchemas != null) {
-                        // With `parseOptions.setResolve(true)`, objects with 1 key-value pair are LinkedHashMap and objects with more than 1 are ObjectNode
-                        // When not set, objects of any size are ObjectNode
-                        ObjectMapper objectMapper = new ObjectMapper();
-                        ObjectNode objectNode;
-                        if(!(schema.getDefault() instanceof ObjectNode)) {
-                            objectNode = objectMapper.valueToTree(schema.getDefault());
-                        } else {
-                            objectNode = (ObjectNode) schema.getDefault();
-
-                        }
-                        Set<Map.Entry<String, JsonNode>> defaultProperties = objectNode.properties();
-                        for (Map.Entry<String, JsonNode> defaultProperty : defaultProperties) {
-                            String key = defaultProperty.getKey();
-                            JsonNode value = defaultProperty.getValue();
-                            Schema propertySchema = propertySchemas.get(key);
-                            if (!value.isValueNode() || propertySchema == null) { //Skip complex objects for now
-                                continue;
-                            }
-
-                            String defaultPropertyExpression = null;
-                            if(ModelUtils.isLongSchema(propertySchema)) {
-                                defaultPropertyExpression = value.asText()+"l";
-                            } else if(ModelUtils.isIntegerSchema(propertySchema)) {
-                                defaultPropertyExpression = value.asText();
-                            } else if(ModelUtils.isDoubleSchema(propertySchema)) {
-                                defaultPropertyExpression = value.asText()+"d";
-                            } else if(ModelUtils.isFloatSchema(propertySchema)) {
-                                defaultPropertyExpression = value.asText()+"f";
-                            } else if(ModelUtils.isNumberSchema(propertySchema)) {
-                                defaultPropertyExpression = "new java.math.BigDecimal(\"" + value.asText() + "\")";
-                            } else if(ModelUtils.isURISchema(propertySchema)) {
-                                defaultPropertyExpression = "java.net.URI.create(\"" + escapeText(value.asText()) + "\")";
-                            } else if(ModelUtils.isDateSchema(propertySchema)) {
-                                if("java8".equals(getDateLibrary())) {
-                                    defaultPropertyExpression = String.format(Locale.ROOT, "java.time.LocalDate.parse(\"%s\")", value.asText());
-                                }
-                            } else if(ModelUtils.isDateTimeSchema(propertySchema)) {
-                                if("java8".equals(getDateLibrary())) {
-                                    defaultPropertyExpression = String.format(Locale.ROOT, "java.time.OffsetDateTime.parse(\"%s\", %s)",
-                                            value.asText(),
-                                            "java.time.format.DateTimeFormatter.ISO_ZONED_DATE_TIME.withZone(java.time.ZoneId.systemDefault())");
-                                }
-                            } else if(ModelUtils.isUUIDSchema(propertySchema)) {
-                                defaultPropertyExpression = "java.util.UUID.fromString(\"" + value.asText() + "\")";
-                            } else if(ModelUtils.isStringSchema(propertySchema)) {
-                                defaultPropertyExpression = "\"" + value.asText() + "\"";
-                            } else if(ModelUtils.isBooleanSchema(propertySchema)) {
-                                defaultPropertyExpression = value.asText();
-                            }
-                            if(defaultPropertyExpression != null) {
-                                stringBuilder
-//                                        .append(System.lineSeparator())
-                                        .append(".")
-                                        .append(toVarName(key))
-                                        .append("(").append(defaultPropertyExpression).append(")");
-                            }
-                        }
-                    }
-                    return stringBuilder.toString();
-                } catch (ClassCastException e) {
-                    LOGGER.error("Can't resolve default value: "+schema.getDefault(), e);
-                    return null;
-                }
+                return renderComplexDefaultValue(cp, schema, schema);
             }
             return null;
         } else if (ModelUtils.isComposedSchema(schema)) {
             if (schema.getDefault() != null) {
+                // A `$ref` to an object schema combined with a sibling `default` (or an explicit `allOf`)
+                // is parsed as a composed schema, so the object's properties live in the `allOf` members
+                // rather than directly on the schema. Resolve them and render the default the same way as a
+                // plain object schema. Falling through to `super.toDefaultValue(...)` here would emit the raw
+                // default (e.g. `{"one":"one"}`) as Java, which does not compile (see #23795).
+                Map<String, Schema> propertySchemas = getComposedSchemaProperties(schema);
+                if (!propertySchemas.isEmpty()) {
+                    return renderComplexDefaultValue(cp, schema, schema);
+                }
+                // No object properties resolved: the composition wraps a non-object, e.g. an `allOf`
+                // to an enum or scalar (`allOf: [{$ref: '#/.../CurrencyCode'}]` + sibling `default`).
+                // There is nothing to build via the complex default renderer, so defer to the base behavior,
+                // which emits the raw default for later enum var-name / scalar conversion. Returning
+                // null here dropped the default and regressed enum defaults (see #24384).
                 return super.toDefaultValue(schema);
             }
             return null;
         }
 
         return super.toDefaultValue(schema);
+    }
+
+    private String renderComplexDefaultValue(CodegenProperty property, Schema schema, Schema resolvedSchema) {
+        JavaDefaultValueRenderer.Context context = new JavaDefaultValueRenderer.Context(
+                openAPI,
+                dateLibrary,
+                useOneOfInterfaces,
+                this::escapeText,
+                this::toVarName,
+                this::toEnumVarName,
+                this::fromProperty,
+                this::getDefaultCollectionType,
+                this::getComposedSchemaProperties);
+        return new JavaDefaultValueRenderer(context).render(property, schema, resolvedSchema);
+    }
+
+    private boolean hasOptionalNullableExplicitNullDefault(CodegenProperty property, Schema originalSchema,
+                                                            Schema resolvedSchema) {
+        return openApiNullable && property != null && !property.required && property.isNullable
+                && isExplicitNullDefault(originalSchema, resolvedSchema);
+    }
+
+    private boolean isExplicitNullDefault(Schema originalSchema, Schema resolvedSchema) {
+        return isNullNode(originalSchema == null ? null : originalSchema.getDefault())
+                || isNullNode(resolvedSchema == null ? null : resolvedSchema.getDefault());
+    }
+
+    private boolean isNullNode(Object defaultValue) {
+        return defaultValue instanceof JsonNode && ((JsonNode) defaultValue).isNull();
+    }
+
+    /**
+     * Collects the property schemas of a composed schema by merging the schema's own properties with the
+     * properties of every {@code allOf} member (dereferencing {@code $ref}s as needed). This is used to
+     * render object defaults declared via a `$ref` + sibling `default` or an explicit `allOf`.
+     *
+     * @param schema the composed schema
+     * @return the merged property schemas (never {@code null}; empty when none can be resolved)
+     */
+    private Map<String, Schema> getComposedSchemaProperties(Schema schema) {
+        Map<String, Schema> propertySchemas = new LinkedHashMap<>();
+        if (schema.getProperties() != null) {
+            propertySchemas.putAll(schema.getProperties());
+        }
+        Set<Schema> visitedSchemas = Collections.newSetFromMap(new IdentityHashMap<>());
+        visitedSchemas.add(schema);
+        addComposedSchemaProperties(propertySchemas, schema.getAllOf(), visitedSchemas);
+        addComposedSchemaProperties(propertySchemas, schema.getOneOf(), visitedSchemas);
+        addComposedSchemaProperties(propertySchemas, schema.getAnyOf(), visitedSchemas);
+        return propertySchemas;
+    }
+
+    private void addComposedSchemaProperties(Map<String, Schema> propertySchemas, List<Schema> members,
+                                             Set<Schema> visitedSchemas) {
+        if (members == null) {
+            return;
+        }
+        for (Schema member : members) {
+            Schema resolved = ModelUtils.getReferencedSchema(this.openAPI, member);
+            if (resolved == null || !visitedSchemas.add(resolved)) {
+                continue;
+            }
+            if (resolved.getProperties() != null) {
+                propertySchemas.putAll(resolved.getProperties());
+            }
+            addComposedSchemaProperties(propertySchemas, resolved.getAllOf(), visitedSchemas);
+            addComposedSchemaProperties(propertySchemas, resolved.getOneOf(), visitedSchemas);
+            addComposedSchemaProperties(propertySchemas, resolved.getAnyOf(), visitedSchemas);
+        }
     }
 
     private String getDefaultCollectionType(Schema schema) {
@@ -1670,36 +2591,16 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public void setParameterExampleValue(CodegenParameter codegenParameter, RequestBody requestBody) {
         boolean isModel = (codegenParameter.isModel || (codegenParameter.isContainer && codegenParameter.getItems().isModel));
 
-        Content content = requestBody.getContent();
-
-        if (content.size() > 1) {
-            // @see ModelUtils.getSchemaFromContent()
-            LOGGER.debug("Multiple MediaTypes found, using only the first one");
-        }
-
-        MediaType mediaType = content.values().iterator().next();
-        if (mediaType.getExample() != null) {
-            if (isModel) {
+        MediaType mediaType = requestBody.getContent().values().iterator().next();
+        boolean hasExample = mediaType.getExample() != null || (mediaType.getExamples() != null && !mediaType.getExamples().isEmpty());
+        if (isModel) {
+            if (hasExample) {
                 once(LOGGER).warn("Ignoring complex example on request body");
-            } else {
-                codegenParameter.example = mediaType.getExample().toString();
-                return;
             }
+            setParameterExampleValue(codegenParameter);
+        } else {
+            super.setParameterExampleValue(codegenParameter, requestBody);
         }
-
-        if (mediaType.getExamples() != null && !mediaType.getExamples().isEmpty()) {
-            Example example = mediaType.getExamples().values().iterator().next();
-            if (example.getValue() != null) {
-                if (isModel) {
-                    once(LOGGER).warn("Ignoring complex example on request body");
-                } else {
-                    codegenParameter.example = example.getValue().toString();
-                    return;
-                }
-            }
-        }
-
-        setParameterExampleValue(codegenParameter);
     }
 
     @Override
@@ -1709,7 +2610,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         boolean hasAllowableValues = p.allowableValues != null && !p.allowableValues.isEmpty();
         if (hasAllowableValues) {
             //support examples for inline enums
-            final List<Object> values = (List<Object>) p.allowableValues.get("values");
+            final List<Object> values = getEnumValues(p.allowableValues);
             example = String.valueOf(values.get(0));
         } else if (p.defaultValue == null) {
             example = p.example;
@@ -1722,11 +2623,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             type = p.dataType;
         }
 
-        if ("String".equals(type)) {
+        Integer componentCount = p.isModel && !p.isContainer ? recordComponentCounts.get(type) : null;
+        if (componentCount != null) {
+            example = modelConstructorExample(type, componentCount);
+        } else if ("String".equals(type)) {
             if (example == null) {
                 example = p.paramName + "_example";
             }
-            example = "\"" + escapeText(example) + "\"";
+            example = "\"" + escapeStringLiteral(example) + "\"";
         } else if ("Integer".equals(type) || "Short".equals(type)) {
             if (example == null) {
                 example = "56";
@@ -1798,6 +2702,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     innerExample = "\"" + p.items.defaultValue + "\"";
                 } else {
                     innerExample = p.items.defaultValue;
+                    Integer itemComponentCount = recordComponentCounts.get(p.items.dataType);
+                    if (itemComponentCount != null && innerExample.equals(modelConstructorExample(p.items.dataType, 0))) {
+                        innerExample = modelConstructorExample(p.items.dataType, itemComponentCount);
+                    }
                 }
                 example = "Arrays.asList(" + innerExample + ")";
                 if (p.uniqueItems) {
@@ -1818,6 +2726,26 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         p.example = example;
     }
 
+    private static String modelConstructorExample(String type, int componentCount) {
+        return "new " + type + "(" + String.join(", ", Collections.nCopies(componentCount, "null")) + ")";
+    }
+
+    private String escapeStringLiteral(String input) {
+        if (input == null) {
+            return null;
+        }
+
+        // Escapes text for use inside a double-quoted Java string literal.
+        // Unlike escapeText(), this deliberately keeps "*/" and "/*" intact
+        // because they are harmless within a string literal (e.g. "*/*" media types).
+        return StringEscapeUtils.unescapeJava(
+                        StringEscapeUtils.escapeJava(input)
+                                .replace("\\/", "/"))
+                .replaceAll("[\\t\\n\\r]", " ")
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"");
+    }
+
     @Override
     public String toExampleValue(Schema p) {
         if (p.getExample() != null) {
@@ -1833,6 +2761,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public String getSchemaType(Schema p) {
+        String widenedIntegerType = getWidenedIntegerType(p);
+        if (widenedIntegerType != null) {
+            return typeMapping.get(widenedIntegerType);
+        }
+
         String openAPIType = super.getSchemaType(p);
 
         // don't apply renaming on types from the typeMapping
@@ -1844,6 +2777,105 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             LOGGER.error("No Type defined for Schema {}", p);
         }
         return toModelName(openAPIType);
+    }
+
+    /**
+     * Widen integer schemas Java's int cannot hold: legacy, non-standard `uint32` (long) and `uint64` (BigInteger)
+     * formats, or a format-less minimum/maximum range outside int.
+     *
+     * @return the typeMapping key (long or BigInteger), or null when the default handling applies
+     */
+    private String getWidenedIntegerType(Schema p) {
+        if (!ModelUtils.isIntegerSchema(p)) {
+            return null;
+        }
+        if ("uint32".equals(p.getFormat())) {
+            return "long";
+        }
+        if ("uint64".equals(p.getFormat())) {
+            return "BigInteger";
+        }
+        if (p.getFormat() != null || (p.getMinimum() == null && p.getMaximum() == null)) {
+            return null;
+        }
+        String inferred = bestFittingIntegerType(
+                p.getMinimum(), Boolean.TRUE.equals(p.getExclusiveMinimum()),
+                p.getMaximum(), Boolean.TRUE.equals(p.getExclusiveMaximum()));
+        return "integer".equals(inferred) ? null : inferred;
+    }
+
+    /**
+     * Determine the smallest Java integer type (integer, long or BigInteger typeMapping key) that can represent
+     * every value in the given [minimum, maximum] range. Missing bounds are treated as unbounded on that side.
+     */
+    private String bestFittingIntegerType(BigDecimal minimum, boolean exclusiveMinimum,
+                                          BigDecimal maximum, boolean exclusiveMaximum) {
+        if (exclusiveMinimum && minimum != null) {
+            minimum = minimum.add(BigDecimal.ONE);
+        }
+        if (exclusiveMaximum && maximum != null) {
+            maximum = maximum.subtract(BigDecimal.ONE);
+        }
+
+        if (Optional.ofNullable(minimum).map(this::fitsInInt).orElse(true)
+                && Optional.ofNullable(maximum).map(this::fitsInInt).orElse(true)) {
+            return "integer";
+        } else if (Optional.ofNullable(minimum).map(this::fitsInLong).orElse(true)
+                && Optional.ofNullable(maximum).map(this::fitsInLong).orElse(true)) {
+            return "long";
+        }
+        return "BigInteger";
+    }
+
+    private Boolean fitsInInt(BigDecimal value) {
+        return value.compareTo(INTEGER_MIN_VALUE) >= 0 && value.compareTo(INTEGER_MAX_VALUE) <= 0;
+    }
+
+    private Boolean fitsInLong(BigDecimal value) {
+        return value.compareTo(LONG_MIN_VALUE) >= 0 && value.compareTo(LONG_MAX_VALUE) <= 0;
+    }
+
+    @Override
+    protected void updatePropertyForInteger(CodegenProperty property, Schema p) {
+        // keep the flags in sync with the widened type (see getWidenedIntegerType)
+        String widenedIntegerType = getWidenedIntegerType(p);
+        if (widenedIntegerType == null) {
+            super.updatePropertyForInteger(property, p);
+            return;
+        }
+        property.isNumeric = Boolean.TRUE;
+        property.isLong = "long".equals(widenedIntegerType);
+        if ("BigInteger".equals(widenedIntegerType)) {
+            property.vendorExtensions.put(X_IS_BIG_INTEGER, true);
+        }
+    }
+
+    @Override
+    protected void updateModelForInteger(CodegenModel model, Schema schema) {
+        // keep the flags in sync with the widened type (see getWidenedIntegerType)
+        String widenedIntegerType = getWidenedIntegerType(schema);
+        if (widenedIntegerType == null) {
+            super.updateModelForInteger(model, schema);
+            return;
+        }
+        model.isNumeric = Boolean.TRUE;
+        model.isLong = "long".equals(widenedIntegerType);
+        if ("BigInteger".equals(widenedIntegerType)) {
+            model.vendorExtensions.put(X_IS_BIG_INTEGER, true);
+        }
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        // keep isLong/isInteger in sync with the widened dataType from uint32/uint64 formats and
+        // range-inferred Long/BigInteger types (see getSchemaType/updatePropertyForInteger above)
+        if (typeMapping.get("long").equals(parameter.dataType)) {
+            parameter.isInteger = false;
+            parameter.isLong = true;
+        } else if (typeMapping.get("BigInteger").equals(parameter.dataType)) {
+            parameter.isInteger = false;
+            parameter.isLong = false;
+        }
     }
 
     @Override
@@ -1892,10 +2924,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         if (allDefinitions != null && codegenModel.parentSchema != null && codegenModel.hasEnums) {
             final Schema parentModel = allDefinitions.get(codegenModel.parentSchema);
             final CodegenModel parentCodegenModel = super.fromModel(codegenModel.parent, parentModel);
-            codegenModel = AbstractJavaCodegen.reconcileInlineEnums(codegenModel, parentCodegenModel);
+            codegenModel = reconcileInlineEnums(codegenModel, parentCodegenModel);
         }
         if ("BigDecimal".equals(codegenModel.dataType)) {
             codegenModel.imports.add("BigDecimal");
+        }
+        if ("BigInteger".equals(codegenModel.dataType)) {
+            codegenModel.imports.add("BigInteger");
         }
 
         // additional import for different cases
@@ -1960,6 +2995,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if ("map".equals(property.containerType)) {
             model.imports.add("HashMap");
         }
+        addContainerInstantiationTypeImport(model, property);
 
         if (!BooleanUtils.toBoolean(model.isEnum)) {
             // needed by all pojos, but not enums
@@ -1996,6 +3032,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // the response data types should not contain bean validation annotations.
         property.dataType = removeAnnotations(property.dataType);
         response.dataType = removeAnnotations(response.dataType);
+
+        if (typeMapping.get("long").equals(response.dataType)) {
+            response.isInteger = false;
+            response.isLong = true;
+        } else if (typeMapping.get("BigInteger").equals(response.dataType)) {
+            response.isInteger = false;
+            response.isLong = false;
+        }
     }
 
     /**
@@ -2003,6 +3047,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * <p>
      * For example:
      * <ul>
+     *     <li>{@code @jakarta.annotation.Nullable String} -> {@code String}</li>
      *     <li>{@code @Min(0) @Max(10)Integer} -> {@code Integer}</li>
      *     <li>{@code @Pattern(regexp = "^[a-z]$")String>} -> {@code String}</li>
      *     <li>{@code List<@Pattern(regexp = "^[a-z]$")String>}" -> "{@code List<String>}"</li>
@@ -2014,7 +3059,38 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      */
     public String removeAnnotations(String dataType) {
         if (dataType != null && dataType.contains("@")) {
-            return dataType.replaceAll("(?:(?i)@[a-z0-9]*+([(].*[)]|\\s*))*+", "");
+            return dataType.replaceAll("(?:(?i)@[a-z0-9\\.]*+([(].*[)]|\\s*))*+", "");
+        }
+        return dataType;
+    }
+
+    /**
+     * Remove annotations from the given data type string except annotationToKeep.
+     * <p>
+     * For example:
+     * <ul>
+     *     <li>{@code @Nullable @Min(0) @Max(10)Integer} -> {@code @Nullable Integer}</li>
+     *     <li>{@code @Nullable List<@Valid Pet>}" -> "{@code @Nullable List<Pet>}"</li>
+     * </ul>
+     *
+     * @param dataType the data type string
+     * @param annotationToKeep annotation to keep. For example @Nullable
+     * @return the data type string without annotations.
+     */
+    public String removeAnnotationsWithExclusion(String dataType, String annotationToKeep) {
+        if (dataType != null && dataType.contains("@")) {
+            if (annotationToKeep == null) {
+                return dataType.replaceAll("(?:(?i)@[a-z0-9\\.]*+([(].*[)]|\\s*))*+", "");
+            }
+            annotationToKeep += " ";
+            boolean annotationPresent = dataType.indexOf(annotationToKeep) >=0;
+            if (annotationPresent) {
+                dataType = dataType.replace( annotationToKeep, "%%");
+            }
+            dataType = dataType.replaceAll("(?:(?i)@[a-z0-9\\.]*+([(].*[)]|\\s*))*+", "");
+            if (annotationPresent) {
+                dataType = dataType.replace("%%", annotationToKeep);
+            }
         }
         return dataType;
     }
@@ -2055,13 +3131,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
         // make sure the x-implements is always a List and always at least empty
         for (ModelMap mo : objs.getModels()) {
-            CodegenModel cm = mo.getModel();
-            if (cm.getVendorExtensions().containsKey(X_IMPLEMENTS)) {
-                List<String> xImplements = getObjectAsStringList(cm.getVendorExtensions().get(X_IMPLEMENTS));
-                cm.getVendorExtensions().replace(X_IMPLEMENTS, xImplements);
-            } else {
-                cm.getVendorExtensions().put(X_IMPLEMENTS, new ArrayList<String>());
-            }
+            normalizeVendorExtensionWithStringList(mo.getModel().getVendorExtensions(), X_IMPLEMENTS);
+        }
+
+        // make sure the x-class-extra-annotation is always a List and always at least empty
+        for (ModelMap mo : objs.getModels()) {
+            CodegenModel model = mo.getModel();
+            normalizeVendorExtensionWithStringList(model.getVendorExtensions(), VendorExtension.X_CLASS_EXTRA_ANNOTATION.getName());
+            normalizeModelPropertyVendorExtensions(model, VendorExtension.X_FIELD_EXTRA_ANNOTATION.getName());
         }
 
         // skip interfaces predefined in open api spec in x-implements via additional property xImplementsSkip
@@ -2105,11 +3182,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         if (this.serializableModel) {
             for (ModelMap mo : objs.getModels()) {
                 CodegenModel cm = mo.getModel();
-                List<String> xImplements = new ArrayList<>(getObjectAsStringList(cm.getVendorExtensions().get(X_IMPLEMENTS)));
-                if (!xImplements.contains("Serializable")) {
-                    xImplements.add("Serializable");
-                }
-                cm.getVendorExtensions().replace(X_IMPLEMENTS, xImplements);
+                addInterfaceToVendorExtensions(cm.getVendorExtensions(), "Serializable");
+                forEachModelPropertyRecursively(cm, property -> {
+                    if (property.isEnum) {
+                        addInterfaceToVendorExtensions(property.getVendorExtensions(), "Serializable");
+                    }
+                });
             }
         }
 
@@ -2122,6 +3200,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             if (matcher.find()) {
                 String className = matcher.group("ClassName");
                 lombokOptions.put(className, true);
+                if ("Data".equals(className)) {
+                    lombokOptions.put("Getter", true);
+                    lombokOptions.put("Setter", true);
+                    lombokOptions.put("ToString", true);
+                    lombokOptions.put("EqualsAndHashCode", true);
+                    lombokOptions.put("RequiredArgsConstructor", true);
+                }
             }
         }
         if (!lombokOptions.isEmpty()) {
@@ -2162,13 +3247,121 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
             handleImplicitHeaders(op);
             handleConstantParams(op);
+            normalizeOperationParameterVendorExtensions(op, VendorExtension.X_FIELD_EXTRA_ANNOTATION.getName());
         }
 
         return objs;
     }
 
+    /**
+     * Applies string-based enum rendering adjustments to a property that has already
+     * been marked with {@code x-enum-as-string} by upstream processing.
+     * <p>
+     * This method updates Java generation details by switching
+     * {@code datatypeWithEnum} to the plain data type, converting enum constant
+     * defaults to their string literal values, and adding {@code Set}/{@code HashSet}
+     * imports used by string-value validation logic in Java templates.
+     * <p>
+     * It does not set the {@code x-enum-as-string} vendor extension itself.
+     */
+    protected void handleEnumAsString(CodegenProperty var, CodegenModel cm, List<Map<String, String>> imports) {
+        // treat enum string as just string
+        var.datatypeWithEnum = var.dataType;
+
+        if (StringUtils.isNotEmpty(var.defaultValue)) { // has default value
+            String defaultValue = var.defaultValue.substring(var.defaultValue.lastIndexOf('.') + 1);
+            for (EnumVarMap enumVars : EnumUtils.getEnumVars(var.allowableValues)) {
+                if (defaultValue.equals(enumVars.getEnumName())) {
+                    // update default to use the string directly instead of enum string
+                    var.defaultValue = (String) enumVars.getEnumValue();
+                }
+            }
+        }
+
+        // add import for Set, HashSet
+        cm.imports.add("Set");
+        Map<String, String> importsSet = new HashMap<>();
+        importsSet.put("import", "java.util.Set");
+        imports.add(importsSet);
+        Map<String, String> importsHashSet = new HashMap<>();
+        importsHashSet.put("import", "java.util.HashSet");
+        imports.add(importsHashSet);
+    }
+
+    /**
+     * Normalizes a model property vendor extension across all property collections.
+     * In this context, normalization means converting a missing value, a single string, or a list value
+     * into a predictable mutable {@code List<String>} on each property. The same property can appear in
+     * several model collections, so the collections are de-duplicated before updating the extension map.
+     *
+     * @param model model whose properties should be updated
+     * @param name  vendor extension name
+     */
+    private void normalizeModelPropertyVendorExtensions(CodegenModel model, String name) {
+        Set<CodegenProperty> properties = Collections.newSetFromMap(new IdentityHashMap<>());
+        properties.addAll(model.vars);
+        properties.addAll(model.allVars);
+        properties.addAll(model.requiredVars);
+        properties.addAll(model.optionalVars);
+        properties.addAll(model.readOnlyVars);
+        properties.addAll(model.readWriteVars);
+        properties.addAll(model.parentVars);
+        properties.addAll(model.parentRequiredVars);
+        properties.addAll(model.nonNullableVars);
+
+        for (CodegenProperty property : properties) {
+            normalizeVendorExtensionWithStringList(property.vendorExtensions, name);
+        }
+    }
+
+    /**
+     * Adds an interface to the {@code x-implements} vendor extension if it is not already present.
+     * The existing extension value is normalized to a mutable list of strings before it is updated.
+     *
+     * @param vendorExtensions vendor extension map to update
+     * @param interfaceName    interface name to add
+     */
+    private void addInterfaceToVendorExtensions(Map<String, Object> vendorExtensions, String interfaceName) {
+        List<String> interfaces = new ArrayList<>(getObjectAsStringList(vendorExtensions.get(X_IMPLEMENTS)));
+        if (!interfaces.contains(interfaceName)) {
+            interfaces.add(interfaceName);
+        }
+        vendorExtensions.put(X_IMPLEMENTS, interfaces);
+    }
+
+    /**
+     * Normalizes an operation parameter vendor extension across all parameter collections.
+     * In this context, normalization means converting a missing value, a single string, or a list value
+     * into a predictable mutable {@code List<String>} on each parameter. The same parameter can appear in
+     * several operation collections, so the collections are de-duplicated before updating the extension map.
+     *
+     * @param operation operation whose parameters should be updated
+     * @param name      vendor extension name
+     */
+    protected void normalizeOperationParameterVendorExtensions(CodegenOperation operation, String name) {
+        Set<CodegenParameter> parameters = Collections.newSetFromMap(new IdentityHashMap<>());
+        parameters.addAll(operation.allParams);
+        parameters.addAll(operation.bodyParams);
+        parameters.addAll(operation.pathParams);
+        parameters.addAll(operation.queryParams);
+        parameters.addAll(operation.headerParams);
+        parameters.addAll(operation.implicitHeadersParams);
+        parameters.addAll(operation.constantParams);
+        parameters.addAll(operation.formParams);
+        parameters.addAll(operation.cookieParams);
+        parameters.addAll(operation.requiredParams);
+        parameters.addAll(operation.optionalParams);
+        parameters.addAll(operation.requiredAndNotNullableParams);
+        parameters.addAll(operation.notNullableParams);
+
+        for (CodegenParameter parameter : parameters) {
+            normalizeVendorExtensionWithStringList(parameter.vendorExtensions, name);
+        }
+    }
+
     @Override
     public void preprocessOpenAPI(OpenAPI openAPI) {
+        recordComponentCounts.clear();
         super.preprocessOpenAPI(openAPI);
         if (openAPI == null) {
             return;
@@ -2182,14 +3375,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 }
                 for (Operation operation : path.readOperations()) {
                     LOGGER.info("Processing operation {}", operation.getOperationId());
-                    if (hasBodyParameter(operation) || hasFormParameter(operation)) {
-                        String defaultContentType = hasFormParameter(operation) ? "application/x-www-form-urlencoded" : "application/json";
-                        List<String> consumes = new ArrayList<>(getConsumesInfo(openAPI, operation));
-                        String contentType = consumes.isEmpty() ? defaultContentType : consumes.get(0);
-                        operation.addExtension("x-content-type", contentType);
-                    }
-                    String[] accepts = getAccepts(openAPI, operation);
-                    operation.addExtension("x-accepts", accepts);
+                    addContentTypeExtensions(openAPI, operation);
                 }
             }
         }
@@ -2281,7 +3467,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         // number
-        if ("Integer".equals(datatype) || "Long".equals(datatype) ||
+        if ("Integer".equals(datatype) || "Long".equals(datatype) || "BigInteger".equals(datatype) ||
                 "Float".equals(datatype) || "Double".equals(datatype) || "BigDecimal".equals(datatype)) {
             String varName = "NUMBER_" + value;
             varName = varName.replaceAll("-", "MINUS_");
@@ -2330,11 +3516,45 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if ("BigDecimal".equals(datatype)) {
             // use BigDecimal String constructor
             return "new BigDecimal(\"" + value + "\")";
+        } else if ("BigInteger".equals(datatype)) {
+            // use BigInteger String constructor, the value may exceed the range of long
+            return "new BigInteger(\"" + value + "\")";
         } else if ("URI".equals(datatype)) {
             return "URI.create(\"" + escapeText(value) + "\")";
+        } else if ("UUID".equals(datatype)) {
+            return "UUID.fromString(\"" + escapeText(value) + "\")";
         } else {
             return "\"" + escapeText(value) + "\"";
         }
+    }
+
+    /**
+     * Records on the operation the Content-Type ({@code x-content-type}) and Accept ({@code x-accepts}) the
+     * generated client sends for it, which the templates read.
+     */
+    private void addContentTypeExtensions(OpenAPI openAPI, Operation operation) {
+        if (hasBodyParameter(operation) || hasFormParameter(operation)) {
+            String defaultContentType = hasFormParameter(operation) ? "application/x-www-form-urlencoded" : "application/json";
+            List<String> consumes = new ArrayList<>(getConsumesInfo(openAPI, operation));
+            String contentType = consumes.isEmpty() ? defaultContentType : consumes.get(0);
+            operation.addExtension(VendorExtension.X_CONTENT_TYPE.getName(), contentType);
+        }
+        String[] accepts = getAccepts(openAPI, operation);
+        operation.addExtension(VendorExtension.X_ACCEPTS.getName(), accepts);
+    }
+
+    /**
+     * A content-type variant is split off after {@link #preprocessOpenAPI} stamped the operation it comes
+     * from, so it carries that operation's Content-Type and Accept, for every media-type it declares: the
+     * variants are stamped again here, each with the single media-type it was narrowed to on each axis.
+     */
+    @Override
+    public List<Operation> divideOperationsByContentType(OpenAPI openAPI, String path, String httpMethod, Operation operation) {
+        List<Operation> variants = super.divideOperationsByContentType(openAPI, path, httpMethod, operation);
+        if (variants.size() > 1) {
+            variants.forEach(variant -> addContentTypeExtensions(openAPI, variant));
+        }
+        return variants;
     }
 
     @Override
@@ -2342,48 +3562,6 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         CodegenOperation op = super.fromOperation(path, httpMethod, operation, servers);
         op.path = sanitizePath(op.path);
         return op;
-    }
-
-    private static CodegenModel reconcileInlineEnums(CodegenModel codegenModel, CodegenModel parentCodegenModel) {
-        // This generator uses inline classes to define enums, which breaks when
-        // dealing with models that have subTypes. To clean this up, we will analyze
-        // the parent and child models, look for enums that match, and remove
-        // them from the child models and leave them in the parent.
-        // Because the child models extend the parents, the enums will be available via the parent.
-
-        // Only bother with reconciliation if the parent model has enums.
-        if (!parentCodegenModel.hasEnums) {
-            return codegenModel;
-        }
-
-        // Get the properties for the parent and child models
-        final List<CodegenProperty> parentModelCodegenProperties = parentCodegenModel.vars;
-        List<CodegenProperty> codegenProperties = codegenModel.vars;
-
-        // Iterate over all of the parent model properties
-        boolean removedChildEnum = false;
-        for (CodegenProperty parentModelCodegenProperty : parentModelCodegenProperties) {
-            // Look for enums
-            if (parentModelCodegenProperty.isEnum) {
-                // Now that we have found an enum in the parent class,
-                // and search the child class for the same enum.
-                Iterator<CodegenProperty> iterator = codegenProperties.iterator();
-                while (iterator.hasNext()) {
-                    CodegenProperty codegenProperty = iterator.next();
-                    if (codegenProperty.isEnum && codegenProperty.equals(parentModelCodegenProperty)) {
-                        // We found an enum in the child class that is
-                        // a duplicate of the one in the parent, so remove it.
-                        iterator.remove();
-                        removedChildEnum = true;
-                    }
-                }
-            }
-        }
-
-        if (removedChildEnum) {
-            codegenModel.vars = codegenProperties;
-        }
-        return codegenModel;
     }
 
     private static String sanitizePackageName(String packageName) {
@@ -2612,7 +3790,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private boolean shouldBeImplicitHeader(CodegenParameter parameter) {
-        return StringUtils.isNotBlank(implicitHeadersRegex) && parameter.baseName.matches(implicitHeadersRegex);
+        if (StringUtils.isBlank(implicitHeadersRegex)) {
+            return false;
+        }
+        // Compiled once and kept in step with the field. HTTP header names are case insensitive, so the regex is too
+        if (implicitHeadersPattern == null || !implicitHeadersPattern.pattern().equals(implicitHeadersRegex)) {
+            implicitHeadersPattern = Pattern.compile(implicitHeadersRegex, Pattern.CASE_INSENSITIVE);
+        }
+        return implicitHeadersPattern.matcher(parameter.baseName).matches();
     }
 
     @Override
@@ -2647,9 +3832,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             boolean isOptionalNullable = Boolean.FALSE.equals(var.required) && Boolean.TRUE.equals(var.isNullable);
             // only add JsonNullable and related imports to optional and nullable values
             addImports |= isOptionalNullable;
-            var.getVendorExtensions().put("x-is-jackson-optional-nullable", isOptionalNullable);
+            var.getVendorExtensions().put(X_IS_JACKSON_OPTIONAL_NULLABLE, isOptionalNullable);
             findByName(var.name, cm.readOnlyVars)
-                    .ifPresent(p -> p.getVendorExtensions().put("x-is-jackson-optional-nullable", isOptionalNullable));
+                    .ifPresent(p -> p.getVendorExtensions().put(X_IS_JACKSON_OPTIONAL_NULLABLE, isOptionalNullable));
         }
         return addImports;
     }
@@ -2712,7 +3897,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         Mustache.Lambda jSpecifyDatatypeLambda = (fragment, writer) -> {
             String dataType = fragment.execute();
             if (jSpecifyNullableLambda.isSetAndClear()) {
-                int idx = dataType.lastIndexOf('.');
+                int idx = getLastIndex(dataType);
                 if (idx > 0) {
                     // generate declaration like java.time.@Nullable Timestamp
                     writer.write(dataType.substring(0, idx + 1));
@@ -2726,16 +3911,29 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 writer.write(dataType);
             }
         };
+        Mustache.Lambda javaStringLiteralLambda = (fragment, writer) ->
+                writer.write(toEnumValue(fragment.execute(), "String"));
         return super.addMustacheLambdas()
+                .put("javaStringLiteral", javaStringLiteralLambda)
                 .put("jSpecifyDatatype", jSpecifyDatatypeLambda)
-                .put("jSpecifyNullable", jSpecifyNullableLambda);
+                .put("jSpecifyNullable", jSpecifyNullableLambda)
+                .put("escapeJavaDoc", new EscapeJavaDocLambda())
+                .put("organizeImports", new OrganizeImportsLambda());
 
+    }
+
+    private int getLastIndex(String dataType) {
+        int index = dataType.indexOf('<');
+        if (index >= 0) {
+            dataType = dataType.substring(0, index);
+        }
+        return dataType.lastIndexOf('.');
     }
 
     /**
      * for Jspecify, remove @Nullable before the datatype and set keptNullable to true if done.
      */
-    class JSpecifyNullableLambda implements Mustache.Lambda {
+    protected class JSpecifyNullableLambda implements Mustache.Lambda {
         private String nullableAnnotation = "@Nullable";
         // remember @Nullable annotation value when jspecify is used.
         private String keptNullable = null;
@@ -2754,9 +3952,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             keptNullable = null;
             String value = fragment.execute();
             if (useJspecify) {
-                if (value.startsWith(nullableAnnotation)) {
+                // extract @Nullable annotation (starting with @ and ending with space)
+                String patternToFind = nullableAnnotation + " ";
+                if (value.startsWith(patternToFind)) {
                     keptNullable = value;
-                    int idx = nullableAnnotation.length();
+                    int idx = patternToFind.length();
                     // trim left
                     while (idx < value.length() && value.charAt(idx) == ' ') {
                         idx ++;
@@ -2782,5 +3982,22 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 .filter(CodegenParameter::notRequiredOrIsNullable)
                 .findAny()
                 .ifPresent(param -> codegenOperation.imports.add("Nullable"));
+    }
+
+    /**
+     * Simplify the removeAnnotations lambda for custom removal.
+     */
+    protected class RemoveAnnotationLambda implements Mustache.Lambda {
+
+        private String keep;
+
+        @Override
+        public void execute(Template.Fragment fragment, Writer writer) throws IOException {
+            writer.write(removeAnnotationsWithExclusion(fragment.execute(), keep));
+        }
+
+        public void keepAnnotation(String keep) {
+            this.keep = keep;
+        }
     }
 }

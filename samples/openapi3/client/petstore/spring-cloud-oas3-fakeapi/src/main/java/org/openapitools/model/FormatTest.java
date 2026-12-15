@@ -1,63 +1,74 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import jakarta.annotation.Generated;
 
 /**
  * FormatTest
  */
 
 @JsonTypeName("format_test")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.22.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class FormatTest {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Integer integer;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Integer int32;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Long int64;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private BigDecimal number;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Float _float;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Double _double;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String string;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private byte[] _byte;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable org.springframework.core.io.Resource binary;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   private LocalDate date;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
   private @Nullable OffsetDateTime dateTime;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable UUID uuid;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String password;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable BigDecimal bigDecimal;
 
   public FormatTest() {
@@ -209,7 +220,7 @@ public class FormatTest {
    * Get string
    * @return string
    */
-  @Pattern(regexp = "/[a-z]/i") 
+  @Pattern(regexp = "[a-zA-Z]") 
   @Schema(name = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("string")
   public @Nullable String getString() {

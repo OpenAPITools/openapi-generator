@@ -24,9 +24,10 @@ import com.samskivert.mustache.Template;
 import io.swagger.v3.oas.models.media.Discriminator;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.parser.util.SchemaTypeUtil;
-import joptsimple.internal.Strings;
 import lombok.AccessLevel;
 import lombok.Setter;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
@@ -35,7 +36,6 @@ import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.templating.mustache.ReplaceAllLambda;
 import org.openapitools.codegen.utils.ModelUtils;
-import org.openapitools.codegen.utils.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,10 +44,17 @@ import java.io.IOException;
 import java.io.Writer;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.utils.StringUtils.camelize;
+
+
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/rust/}.
+ */
 public class RustClientCodegen extends AbstractRustCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(RustClientCodegen.class);
     @Setter(AccessLevel.PRIVATE) private boolean useSingleRequestParameter = false;
@@ -298,7 +305,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                     String mappedName = names.remove(0);
                     oneOf.setBaseName(mappedName);
                     oneOf.setName(toModelName(mappedName));
-                } else if (!org.apache.commons.lang3.StringUtils.isEmpty(schema.get$ref())) {
+                } else if (!StringUtils.isEmpty(schema.get$ref())) {
                     // use $ref if it's reference
                     String refName = ModelUtils.getSimpleRef(schema.get$ref());
                     if (refName != null) {
@@ -316,8 +323,10 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                 }
                 else {
                     // In-placed type (primitive), because there is no mapping or ref for it.
-                    // use camelized `title` if present, otherwise use `type`
-                    String oneOfName = Optional.ofNullable(schema.getTitle()).orElseGet(schema::getType);
+                    // use camelized `title` if present, otherwise use `type`, otherwise the property's base type
+                    String oneOfName = Optional.ofNullable(schema.getTitle())
+                            .or(() -> Optional.ofNullable(ModelUtils.getType(schema)))
+                            .orElse(oneOf.baseType);
                     oneOf.setName(toModelName(oneOfName));
                 }
             }
@@ -326,6 +335,56 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         }
 
         return mdl;
+    }
+
+    @Override
+    public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
+        objs = super.postProcessAllModels(objs);
+
+        for (ModelsMap modelsMap : objs.values()) {
+            for (ModelMap modelMap : modelsMap.getModels()) {
+                CodegenModel cm = modelMap.getModel();
+                CodegenDiscriminator discriminator = cm.discriminator;
+                if (discriminator == null || discriminator.getMappedModels() == null) {
+                    continue;
+                }
+                // a oneOf variant whose tag is an enum (inline or $ref) cannot default it after serde consumed it, and
+                // its copy would be written next to the tag: keep the tag in the content the variant deserializes
+                // from and serialize the variant as is, so the variant structs are untouched
+                if (!cm.oneOf.isEmpty() && cm.getComposedSchemas() != null && cm.getComposedSchemas().getOneOf() != null
+                        && discriminator.getMappedModels().stream()
+                        .map(CodegenDiscriminator.MappedModel::getModel)
+                        .filter(Objects::nonNull)
+                        .flatMap(m -> m.vars.stream())
+                        .anyMatch(v -> discriminator.getPropertyBaseName().equals(v.baseName) && v.getIsEnumOrRef())) {
+                    discriminator.getVendorExtensions().put("x-rust-tagged-content", true);
+                    // the variants' own vendorExtensions shadow the discriminator's inside their loop
+                    cm.getComposedSchemas().getOneOf().forEach(v -> v.vendorExtensions.put("x-rust-tagged-content", true));
+                    continue;
+                }
+                // a mapping that names the base itself leaves no struct to wrap, and an enum-typed tag would be
+                // written twice (the child's copy keeps its default): keep the inline variants
+                if (discriminator.getMappedModels().stream().anyMatch(m -> cm.name.equals(m.getSchemaName()))
+                        || cm.allVars.stream().anyMatch(v -> discriminator.getPropertyBaseName().equals(v.baseName) && v.getIsEnumOrRef())) {
+                    discriminator.getVendorExtensions().put("x-rust-inline-variants", true);
+                    continue;
+                }
+                // a mapped child's discriminator doubles as the union's serde tag, which is consumed before the
+                // child deserializes: mark it so the template defaults it and skips it while unset
+                for (CodegenDiscriminator.MappedModel mapped : discriminator.getMappedModels()) {
+                    if (mapped.getModel() == null) {
+                        continue;
+                    }
+                    for (CodegenProperty var : mapped.getModel().vars) {
+                        if (discriminator.getPropertyBaseName().equals(var.baseName)) {
+                            var.isDiscriminator = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return objs;
     }
 
     @Override
@@ -362,7 +421,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                                 LOGGER.debug("Found duplicated enum model (" + s.getKey() + ") in model " + cm.name + ". Adding suffix to model names.");
                                 for (var m : cm.discriminator.getMappedModels()) {
                                     if (s.getValue().contains(m.getMappingName())) {
-                                        m.setModelName(m.getModelName() + StringUtils.camelize(m.getMappingName()));
+                                        m.setModelName(m.getModelName() + camelize(m.getMappingName()));
                                     }
                                 }
                             }
@@ -376,6 +435,16 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                 if (cp.isByteArray) {
                     cm.vendorExtensions.put("x-rust-has-byte-array", true);
                     break;
+                }
+            }
+
+            // Flag structs with integer-enum properties so the template can emit serde_repr import once
+            if (!cm.isEnum) {
+                for (CodegenProperty cp : cm.vars) {
+                    if (cp.isEnum && cp.isInteger) {
+                        cm.vendorExtensions.put("x-rust-has-integer-property-enum", true);
+                        break;
+                    }
                 }
             }
 
@@ -423,8 +492,64 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     }
 
     @Override
+    public void postProcessFile(File file, String fileType) {
+        super.postProcessFile(file, fileType);
+        if (file == null) {
+            return;
+        }
+
+        final String fileName = file.toString();
+
+        String[] command;
+
+        String cmd = System.getenv("RUST_POST_PROCESS_FILE");
+        if (!StringUtils.isEmpty(cmd)) {
+            command = new String[]{cmd, fileName};
+        } else {
+            return;
+        }
+
+        // only process files with .rs extension
+        if ("rs".equals(FilenameUtils.getExtension(fileName))) {
+            this.executePostProcessor(command);
+        }
+    }
+
+    @Override 
+    public void postProcess() {
+        if (isEnablePostProcessFile()) {
+            File cargoToml = Paths.get(outputFolder(), "Cargo.toml").toFile();
+            if (cargoToml.exists()) {
+                final String[] clippyFix = {
+                    "cargo", "clippy", "--fix",
+                    "--allow-dirty",
+                    "--allow-no-vcs",
+                    "--manifest-path", cargoToml.toString(),
+                };
+                executePostProcessor(clippyFix);
+                final String[] cargoFmt = {
+                    "cargo", "fmt",
+                    "--manifest-path", cargoToml.toString(),
+                };
+                executePostProcessor(cargoFmt);
+            }
+        }
+        super.postProcess();
+    }
+
+    @Override
     public void processOpts() {
         super.processOpts();
+
+        if (StringUtils.isEmpty(System.getenv("RUST_POST_PROCESS_FILE"))) {
+            LOGGER.info("Environment variable RUST_POST_PROCESS_FILE not defined. rustfmt will be used" +
+                    " by default. To choose a different tool, try" +
+                    " 'export RUST_POST_PROCESS_FILE=\"/usr/local/bin/rustfmt\"' (Linux/Mac)");
+            LOGGER.info("NOTE: To enable file post-processing, 'enablePostProcessFile' must be set to `true` " +
+                    " (--enable-post-process-file for CLI).");
+        } else if (!this.isEnablePostProcessFile()) {
+            LOGGER.info("Warning: Environment variable 'RUST_POST_PROCESS_FILE' is set but file post-processing is not enabled. To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
+        }
 
         if (additionalProperties.containsKey(CodegenConstants.WITH_AWSV4_SIGNATURE_COMMENT)) {
             withAWSV4Signature = Boolean.parseBoolean(additionalProperties.get(CodegenConstants.WITH_AWSV4_SIGNATURE_COMMENT).toString());
@@ -542,16 +667,16 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         supportingFiles.add(new SupportingFile("git_push.sh.mustache", "", "git_push.sh"));
         supportingFiles.add(new SupportingFile("gitignore.mustache", "", ".gitignore"));
         supportingFiles.add(new SupportingFile(".travis.yml", "", ".travis.yml"));
-        supportingFiles.add(new SupportingFile("model_mod.mustache", modelFolder, "mod.rs"));
-        supportingFiles.add(new SupportingFile("lib.mustache", "src", "lib.rs"));
         supportingFiles.add(new SupportingFile("Cargo.mustache", "", "Cargo.toml"));
 
-        supportingFiles.add(new SupportingFile(getLibrary() + "/api_mod.mustache", apiFolder, "mod.rs"));
         supportingFiles.add(new SupportingFile(getLibrary() + "/configuration.mustache", apiFolder, "configuration.rs"));
+        supportingFiles.add(new SupportingFile(getLibrary() + "/api_mod.mustache", apiFolder, "mod.rs"));
         if (HYPER_LIBRARY.equals(getLibrary())) {
             supportingFiles.add(new SupportingFile("request.rs", apiFolder, "request.rs"));
             supportingFiles.add(new SupportingFile(getLibrary() + "/client.mustache", apiFolder, "client.rs"));
         }
+        supportingFiles.add(new SupportingFile("model_mod.mustache", modelFolder, "mod.rs"));
+        supportingFiles.add(new SupportingFile("lib.mustache", "src", "lib.rs"));
 
         // add lambda for sanitize version (e.g. v1.2.3-beta => 1.2.3-beta)
         additionalProperties.put("lambdaVersion", new Mustache.Lambda() {
@@ -670,7 +795,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
 
             boolean unsigned = preferUnsigned && canFitIntoUnsigned(minimum, exclusiveMinimum);
 
-            if (Strings.isNullOrEmpty(p.getFormat())) {
+            if (org.apache.commons.lang3.StringUtils.isEmpty(p.getFormat())) {
                 if (bestFit) {
                     return bestFittingIntegerType(
                             minimum,
@@ -683,10 +808,22 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                 }
             } else {
                 switch (p.getFormat()) {
+                    case "int8":
+                        return unsigned ? "u8" : "i8";
+                    case "int16":
+                        return unsigned ? "u16" : "i16";
                     case "int32":
                         return unsigned ? "u32" : "i32";
                     case "int64":
                         return unsigned ? "u64" : "i64";
+                    case "uint8":
+                        return "u8";
+                    case "uint16":
+                        return "u16";
+                    case "uint32":
+                        return "u32";
+                    case "uint64":
+                        return "u64";
                 }
             }
         }
@@ -753,6 +890,12 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         if (!parameter.vendorExtensions.containsKey(this.VENDOR_EXTENSION_PARAM_IDENTIFIER)) { // allow to overwrite this value
             parameter.vendorExtensions.put(this.VENDOR_EXTENSION_PARAM_IDENTIFIER, inFunctionIdentifier);
         }
+
+        // chrono's `Display` for `DateTime` is not RFC 3339 (e.g. "2024-01-02 03:04:05 +00:00"),
+        // so path, query and header params of that type are serialized with `to_rfc3339()` instead.
+        if (parameter.isDateTime && parameter.dataType != null && parameter.dataType.startsWith("chrono::DateTime")) {
+            parameter.vendorExtensions.put("x-rust-chrono-date-time", true);
+        }
     }
 
     @Override
@@ -761,19 +904,25 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         boolean useAsyncFileStream = false;
         List<CodegenOperation> operations = objectMap.getOperation();
         for (CodegenOperation operation : operations) {
-            if (operation.pathParams != null && operation.pathParams.size() > 0) {
-
-                // For types with `isAnyType` we assume it's a `serde_json::Value` type.
-                // However for path, query, and headers it's unlikely to be JSON so we default to `String`.
-                // Note that we keep the default `serde_json::Value` for body parameters.
-                for (var param : operation.allParams) {
-                    if (param.isAnyType && (param.isPathParam || param.isQueryParam || param.isHeaderParam)) {
-                        param.dataType = "String";
-                        param.isPrimitiveType = true;
-                        param.isString = true;
-                    }
+            // For types with `isAnyType` we assume it's a `serde_json::Value` type.
+            // However for path, query, and headers it's unlikely to be JSON so we default to `String`.
+            // Note that we keep the default `serde_json::Value` for body parameters.
+            for (var param : operation.allParams) {
+                if (param.isAnyType && (param.isPathParam || param.isQueryParam || param.isHeaderParam)) {
+                    param.dataType = "String";
+                    param.isPrimitiveType = true;
+                    param.isString = true;
                 }
 
+                // Free-form objects are `serde_json::Value`, which is not in `models`: mark them primitive, as
+                // DefaultCodegen.updateRequestBodyForObject does for bodies, so no `models::` prefix is added.
+                // Free-form maps (`additionalProperties`) are containers and keep their handling.
+                if (param.isFreeFormObject && !param.isContainer) {
+                    param.isPrimitiveType = true;
+                }
+            }
+
+            if (operation.pathParams != null && operation.pathParams.size() > 0) {
                 for (var pathParam : operation.pathParams) {
                     if (!pathParam.baseName.contains("-")) {
                         continue;
@@ -830,7 +979,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
 
             // http method verb conversion, depending on client library (e.g. Hyper: PUT => Put, Reqwest: PUT => put)
             if (HYPER_LIBRARY.equals(getLibrary())) {
-                operation.httpMethod = StringUtils.camelize(operation.httpMethod.toLowerCase(Locale.ROOT));
+                operation.httpMethod = camelize(operation.httpMethod.toLowerCase(Locale.ROOT));
             } else if (REQWEST_LIBRARY.equals(getLibrary()) || REQWEST_TRAIT_LIBRARY.equals(getLibrary())) {
                 operation.httpMethod = operation.httpMethod.toUpperCase(Locale.ROOT);
             }

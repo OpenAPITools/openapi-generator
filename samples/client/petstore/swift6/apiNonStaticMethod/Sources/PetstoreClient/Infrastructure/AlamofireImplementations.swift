@@ -6,6 +6,12 @@
 
 import Foundation
 import Alamofire
+#if canImport(MobileCoreServices)
+import MobileCoreServices
+#endif
+#if canImport(UniformTypeIdentifiers)
+import UniformTypeIdentifiers
+#endif
 
 public final class AlamofireRequestBuilderFactory: RequestBuilderFactory, Sendable {
     public init() {}
@@ -19,12 +25,21 @@ public final class AlamofireRequestBuilderFactory: RequestBuilderFactory, Sendab
     }
 }
 
+private let responseProcessingQueue = DispatchQueue(label: "PetstoreClient.responseProcessing", qos: .userInitiated, attributes: .concurrent)
+
 fileprivate class AlamofireRequestBuilderConfiguration: @unchecked Sendable {
     private init() {}
     static let shared = AlamofireRequestBuilderConfiguration()
     
     // Store manager to retain its reference
     let managerStore = SynchronizedDictionary<String, Alamofire.Session>()
+}
+
+private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, emptyValue: Value) -> Result<Value, AFError> {
+    if case let .failure(error) = result, case .responseSerializationFailed(reason: .inputDataNilOrZeroLength) = error {
+        return .success(emptyValue)
+    }
+    return result
 }
 
 open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
@@ -59,7 +74,7 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             encoding = JSONDataEncoding()
 
         default:
-            fatalError("Unsupported HTTPMethod - \(xMethod.rawValue)")
+            return nil
         }
 
         guard let originalRequest = try? URLRequest(url: URLString, method: xMethod, headers: HTTPHeaders(buildHeaders())) else { return nil }
@@ -88,9 +103,18 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
     @discardableResult
     override open func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
         let managerId = UUID().uuidString
+
+        guard supportsResponseType else {
+            return failBeforeSending(.unsupportedResponseType(String(describing: T.self)), managerId: managerId, completion: completion)
+        }
+
         // Create a new manager for each request to customize its request header
         let manager = createAlamofireSession()
         AlamofireRequestBuilderConfiguration.shared.managerStore[managerId] = manager
+
+        if let bodyEncodingError = parameters?[JSONEncodingHelper.encodingErrorParameterKey] as? RequestBuilderError {
+            return failBeforeSending(bodyEncodingError, managerId: managerId, completion: completion)
+        }
 
         let xMethod = Alamofire.HTTPMethod(rawValue: method)
 
@@ -108,30 +132,38 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             } else if contentType.hasPrefix("multipart/form-data") {
                 encoding = nil
 
-                let upload = manager.upload(multipartFormData: { mpForm in
-                    for (k, v) in self.parameters! {
-                        for v in (v as? Array ?? [v]) {
-                            switch v {
-                            case let fileURL as URL:
-                                if let mimeType = self.contentTypeForFormPart(fileURL: fileURL) {
-                                    mpForm.append(fileURL, withName: k, fileName: fileURL.lastPathComponent, mimeType: mimeType)
-                                } else {
-                                    mpForm.append(fileURL, withName: k)
-                                }
-                            case let string as String:
-                                mpForm.append(string.data(using: String.Encoding.utf8)!, withName: k)
-                            case let number as NSNumber:
-                                mpForm.append(number.stringValue.data(using: String.Encoding.utf8)!, withName: k)
-                            case let data as Data:
-                                mpForm.append(data, withName: k)
-                            case let uuid as UUID:
-                                mpForm.append(uuid.uuidString.data(using: String.Encoding.utf8)!, withName: k)
-                            default:
-                                fatalError("Unprocessable value \(v) with key \(k)")
+                let mpForm = MultipartFormData()
+                for (k, v) in self.parameters ?? [:] {
+                    let name = escapedMultipartHeaderValue(k)
+                    for v in (v as? Array ?? [v]) {
+                        switch v {
+                        case let fileURL as URL:
+                            let contentType = self.contentTypeForFormPart(fileURL: fileURL) ?? mimeType(for: fileURL)
+                            mpForm.append(fileURL, withName: name, fileName: escapedMultipartHeaderValue(fileURL.lastPathComponent), mimeType: contentType)
+                        case let string as String:
+                            guard let stringData = string.data(using: .utf8) else {
+                                return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                             }
+                            mpForm.append(stringData, withName: name)
+                        case let number as NSNumber:
+                            guard let numberData = number.stringValue.data(using: .utf8) else {
+                                return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
+                            }
+                            mpForm.append(numberData, withName: name)
+                        case let data as Data:
+                            mpForm.append(data, withName: name, fileName: name, mimeType: "application/octet-stream")
+                        case let uuid as UUID:
+                            guard let uuidData = uuid.uuidString.data(using: .utf8) else {
+                                return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
+                            }
+                            mpForm.append(uuidData, withName: name)
+                        default:
+                            return failBeforeSending(.unsupportedParameterValue(key: k), managerId: managerId, completion: completion)
                         }
                     }
-                }, to: URLString, method: xMethod, headers: nil)
+                }
+
+                let upload = manager.upload(multipartFormData: mpForm, to: URLString, method: xMethod, headers: nil)
                 .uploadProgress { progress in
                     if let onProgressReady = self.onProgressReady {
                         onProgressReady(progress)
@@ -144,11 +176,11 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             } else if contentType.hasPrefix("application/x-www-form-urlencoded") {
                 encoding = URLEncoding(destination: .httpBody)
             } else {
-                fatalError("Unsupported Media Type - \(contentType)")
+                return failBeforeSending(.unsupportedMediaType(contentType), managerId: managerId, completion: completion)
             }
 
         default:
-            fatalError("Unsupported HTTPMethod - \(xMethod.rawValue)")
+            return failBeforeSending(.unsupportedHTTPMethod(xMethod.rawValue), managerId: managerId, completion: completion)
         }
 
         if let encoding = encoding {
@@ -174,24 +206,35 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
         let validatedRequest = request.validate(statusCode: apiConfiguration.successfulStatusCodeRange)
 
-        switch T.self {
-        case is Void.Type:
-            validatedRequest.response(queue: apiConfiguration.apiResponseQueue,
-                          responseSerializer: apiConfiguration.dataResponseSerializer,
-                          completionHandler: { voidResponse in
-                cleanupRequest()
+        validatedRequest.response(queue: apiConfiguration.apiResponseQueue,
+                      responseSerializer: apiConfiguration.dataResponseSerializer,
+                      completionHandler: { voidResponse in
+            cleanupRequest()
 
-                switch voidResponse.result {
-                case .success:
-                    completion(.success(Response(response: voidResponse.response!, body: () as! T, bodyData: voidResponse.data)))
-                case let .failure(error):
-                    completion(.failure(ErrorResponse.error(voidResponse.response?.statusCode ?? 500, voidResponse.data, voidResponse.response, error)))
+            switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
+            case .success:
+                if let httpResponse = voidResponse.response {
+                    completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
+                } else {
+                    completion(.failure(ErrorResponse.error(-2, voidResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
                 }
+            case let .failure(error):
+                completion(.failure(ErrorResponse.error(voidResponse.response?.statusCode ?? -1, voidResponse.data, voidResponse.response, error)))
+            }
 
-            })
-        default:
-            fatalError("Unsupported Response Body Type - \(String(describing: T.self))")
+        })
+    }
+
+    fileprivate var supportsResponseType: Bool {
+        return T.self is Void.Type
+    }
+
+    fileprivate func failBeforeSending(_ error: RequestBuilderError, managerId: String, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        AlamofireRequestBuilderConfiguration.shared.managerStore[managerId] = nil
+        apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(415, nil, nil, error)))
         }
+        return requestTask
     }
 
     open func buildHeaders() -> [String: String] {
@@ -208,25 +251,79 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        var filename: String?
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-        for contentItem in items {
+        var parameters: [String: String] = [:]
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            filename = contentItem
-            return filename?
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
+            }
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return filename
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
+        }
+
+        return nil
 
     }
 
@@ -255,7 +352,18 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireRequestBuilder<T>, @unchecked Sendable {
+
+    override fileprivate var supportsResponseType: Bool {
+        return true
+    }
 
     override fileprivate func processRequest(request: DataRequest, managerId: String, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
         if let credential = self.credential {
@@ -275,24 +383,40 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { stringResponse in
                 cleanupRequest()
 
-                switch stringResponse.result {
+                switch resultAllowingEmptyBody(stringResponse.result, emptyValue: "") {
                 case let .success(value):
-                    completion(.success(Response(response: stringResponse.response!, body: value as! T, bodyData: stringResponse.data)))
+                    if let httpResponse = stringResponse.response {
+                        let body = decodedJSONString(from: Data(value.utf8), response: httpResponse, codableHelper: self.apiConfiguration.codableHelper) ?? value
+                        completion(.success(Response(response: httpResponse, body: body as! T, bodyData: stringResponse.data)))
+                    } else {
+                        completion(.failure(ErrorResponse.error(-2, stringResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
+                    }
                 case let .failure(error):
-                    completion(.failure(ErrorResponse.error(stringResponse.response?.statusCode ?? 500, stringResponse.data, stringResponse.response, error)))
+                    completion(.failure(ErrorResponse.error(stringResponse.response?.statusCode ?? -1, stringResponse.data, stringResponse.response, error)))
                 }
 
             })
         case is URL.Type:
-            validatedRequest.response(queue: apiConfiguration.apiResponseQueue,
+            let responseQueue = apiConfiguration.apiResponseQueue
+            let deliver = completion
+            validatedRequest.response(queue: responseProcessingQueue,
                           responseSerializer: apiConfiguration.dataResponseSerializer,
                           completionHandler: { dataResponse in
+                let completion: @Sendable (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void = { result in
+                    responseQueue.async { deliver(result) }
+                }
                 cleanupRequest()
 
                 do {
 
-                    guard case .success = dataResponse.result else {
-                        throw DownloadException.responseFailed
+                    if case let .failure(error) = dataResponse.result {
+                        completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? -1, dataResponse.data, dataResponse.response, error)))
+                        return
+                    }
+
+                    guard let httpResponse = dataResponse.response else {
+                        completion(.failure(ErrorResponse.error(-2, dataResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
+                        return
                     }
 
                     guard let data = dataResponse.data else {
@@ -310,19 +434,22 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
 
                     var requestPath = try self.getPath(from: requestURL)
 
-                    if let headerFileName = self.getFileName(fromContentDisposition: dataResponse.response?.allHeaderFields["Content-Disposition"] as? String) {
+                    if let headerFileName = self.getFileName(fromContentDisposition: httpResponse.allHeaderFields["Content-Disposition"] as? String) {
                         requestPath = requestPath.appending("/\(headerFileName)")
                     } else {
                         requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                     }
 
+                    guard !requestPath.split(separator: "/").contains("..") else {
+                        throw DownloadException.invalidFilePath
+                    }
                     let filePath = cachesDirectory.appendingPathComponent(requestPath)
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
                     try data.write(to: filePath, options: .atomic)
 
-                    completion(.success(Response(response: dataResponse.response!, body: filePath as! T, bodyData: data)))
+                    completion(.success(Response(response: httpResponse, body: filePath as! T, bodyData: data)))
 
                 } catch let requestParserError as DownloadException {
                     completion(.failure(ErrorResponse.error(400, dataResponse.data, dataResponse.response, requestParserError)))
@@ -337,11 +464,15 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { voidResponse in
                 cleanupRequest()
 
-                switch voidResponse.result {
+                switch resultAllowingEmptyBody(voidResponse.result, emptyValue: Data()) {
                 case .success:
-                    completion(.success(Response(response: voidResponse.response!, body: () as! T, bodyData: voidResponse.data)))
+                    if let httpResponse = voidResponse.response {
+                        completion(.success(Response(response: httpResponse, body: () as! T, bodyData: voidResponse.data)))
+                    } else {
+                        completion(.failure(ErrorResponse.error(-2, voidResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
+                    }
                 case let .failure(error):
-                    completion(.failure(ErrorResponse.error(voidResponse.response?.statusCode ?? 500, voidResponse.data, voidResponse.response, error)))
+                    completion(.failure(ErrorResponse.error(voidResponse.response?.statusCode ?? -1, voidResponse.data, voidResponse.response, error)))
                 }
 
             })
@@ -351,22 +482,31 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                           completionHandler: { dataResponse in
                 cleanupRequest()
 
-                switch dataResponse.result {
+                switch resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
                 case .success:
-                    completion(.success(Response(response: dataResponse.response!, body: dataResponse.data as! T, bodyData: dataResponse.data)))
+                    if let httpResponse = dataResponse.response {
+                        completion(.success(Response(response: httpResponse, body: (dataResponse.data ?? Data()) as! T, bodyData: dataResponse.data)))
+                    } else {
+                        completion(.failure(ErrorResponse.error(-2, dataResponse.data, nil, DecodableRequestBuilderError.nilHTTPResponse)))
+                    }
                 case let .failure(error):
-                    completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? 500, dataResponse.data, dataResponse.response, error)))
+                    completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? -1, dataResponse.data, dataResponse.response, error)))
                 }
 
             })
         default:
-            validatedRequest.response(queue: apiConfiguration.apiResponseQueue,
+            let responseQueue = apiConfiguration.apiResponseQueue
+            let deliver = completion
+            validatedRequest.response(queue: responseProcessingQueue,
                           responseSerializer: apiConfiguration.dataResponseSerializer,
                           completionHandler: { dataResponse in
+                let completion: @Sendable (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void = { result in
+                    responseQueue.async { deliver(result) }
+                }
                 cleanupRequest()
 
-                if case let .failure(error) = dataResponse.result {
-                    completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? 500, dataResponse.data, dataResponse.response, error)))
+                if case let .failure(error) = resultAllowingEmptyBody(dataResponse.result, emptyValue: Data()) {
+                    completion(.failure(ErrorResponse.error(dataResponse.response?.statusCode ?? -1, dataResponse.data, dataResponse.response, error)))
                     return
                 }
 
@@ -417,4 +557,32 @@ extension JSONDataEncoding: ParameterEncoding {
 
         return encode(request: urlRequest, with: parameters)
     }
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
+}
+
+private func mimeType(for url: URL) -> String {
+    let pathExtension = url.pathExtension
+
+    if #available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *) {
+        #if canImport(UniformTypeIdentifiers)
+        if let utType = UTType(filenameExtension: pathExtension) {
+            return utType.preferredMIMEType ?? "application/octet-stream"
+        }
+        #endif
+    } else {
+        #if canImport(MobileCoreServices)
+        if let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, pathExtension as NSString, nil)?.takeRetainedValue(),
+                let mimetype = UTTypeCopyPreferredTagWithClass(uti, kUTTagClassMIMEType)?.takeRetainedValue() {
+            return mimetype as String
+        }
+        #endif
+    }
+    return "application/octet-stream"
 }

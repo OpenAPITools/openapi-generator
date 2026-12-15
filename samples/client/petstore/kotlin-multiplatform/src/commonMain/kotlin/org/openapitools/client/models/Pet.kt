@@ -33,11 +33,11 @@ import kotlinx.serialization.encoding.*
 /**
  * A pet for sale in the pet store
  *
- * @param name 
- * @param photoUrls 
- * @param id 
- * @param category 
- * @param tags 
+ * @param name
+ * @param photoUrls
+ * @param id
+ * @param category
+ * @param tags
  * @param status pet status in the store
  */
 @Serializable
@@ -69,6 +69,7 @@ data class Pet (
         @SerialName(value = "available") available("available"),
         @SerialName(value = "pending") pending("pending"),
         @SerialName(value = "sold") sold("sold");
+        override fun toString(): kotlin.String = value
     }
 
 }

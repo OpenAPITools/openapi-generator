@@ -1,32 +1,32 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import java.math.BigDecimal;
-import org.springframework.lang.Nullable;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.constraints.NotNull;
-
-
-import java.util.*;
 import jakarta.annotation.Generated;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * OuterCompositeDto
  */
 
 @JsonTypeName("OuterComposite")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.22.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class OuterCompositeDto {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable BigDecimal myNumber;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String myString;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Boolean myBoolean;
 
   public OuterCompositeDto myNumber(@Nullable BigDecimal myNumber) {
@@ -38,7 +38,6 @@ public class OuterCompositeDto {
    * Get myNumber
    * @return myNumber
    */
-  
   @JsonProperty("my_number")
   public @Nullable BigDecimal getMyNumber() {
     return myNumber;
@@ -58,7 +57,6 @@ public class OuterCompositeDto {
    * Get myString
    * @return myString
    */
-  
   @JsonProperty("my_string")
   public @Nullable String getMyString() {
     return myString;
@@ -78,7 +76,6 @@ public class OuterCompositeDto {
    * Get myBoolean
    * @return myBoolean
    */
-  
   @JsonProperty("my_boolean")
   public @Nullable Boolean getMyBoolean() {
     return myBoolean;

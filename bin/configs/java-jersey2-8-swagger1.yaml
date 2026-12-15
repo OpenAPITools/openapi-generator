@@ -1,7 +1,7 @@
 generatorName: java
 outputDir: samples/openapi3/client/petstore/java/jersey2-java8-swagger1
 library: jersey2
-inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore.yaml
+inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore-addpet-only.yaml
 templateDir: modules/openapi-generator/src/main/resources/Java
 additionalProperties:
   artifactId: petstore-openapi3-jersey2-java8

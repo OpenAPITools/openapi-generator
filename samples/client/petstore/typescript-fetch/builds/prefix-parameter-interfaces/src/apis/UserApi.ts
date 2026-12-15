@@ -12,43 +12,67 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  User,
-} from '../models/index';
 import {
+    type User,
     UserFromJSON,
     UserToJSON,
-} from '../models/index';
+} from '../models/User';
 
 export interface UserApiCreateUserRequest {
+    /**
+     * Created user object
+     */
     body: User;
 }
 
 export interface UserApiCreateUsersWithArrayInputRequest {
+    /**
+     * List of user object
+     */
     body: Array<User>;
 }
 
 export interface UserApiCreateUsersWithListInputRequest {
+    /**
+     * List of user object
+     */
     body: Array<User>;
 }
 
 export interface UserApiDeleteUserRequest {
+    /**
+     * The name that needs to be deleted
+     */
     username: string;
 }
 
 export interface UserApiGetUserByNameRequest {
+    /**
+     * The name that needs to be fetched. Use user1 for testing.
+     */
     username: string;
 }
 
 export interface UserApiLoginUserRequest {
+    /**
+     * The user name for login
+     */
     username: string;
+    /**
+     * The password for login in clear text
+     */
     password: string;
 }
 
 export interface UserApiUpdateUserRequest {
+    /**
+     * name that need to be deleted
+     */
     username: string;
+    /**
+     * Updated user object
+     */
     body: User;
 }
 

@@ -32,9 +32,14 @@ import java.io.File;
 import java.util.*;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
+import static org.openapitools.codegen.utils.ModelUtils.isEnumSchema;
+import static org.openapitools.codegen.utils.ModelUtils.isEnum;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/C-libcurl/}.
+ */
 public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(CLibcurlClientCodegen.class);
 
@@ -491,7 +496,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
             return example;
         }
 
-        if (schema.getEnum() != null && !schema.getEnum().isEmpty()) {
+        if (isEnumSchema(schema)) {
             // Enum case:
             example = schema.getEnum().get(0).toString();
 /*            if (ModelUtils.isStringSchema(schema)) {
@@ -687,11 +692,6 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
 
         // e.g. PhoneNumberApi.rb => phone_number_api.rb
         return camelize(name) + "API";
-    }
-
-    @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
     }
 
     @Override
@@ -910,7 +910,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         CodegenProperty cm = super.fromProperty(name, p, required);
         Schema ref = ModelUtils.getReferencedSchema(openAPI, p);
         if (ref != null) {
-            if (ref.getEnum() != null) {
+            if (isEnum(ref)) {
                 cm.isEnum = true;
             }
         }
@@ -951,17 +951,19 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator is contributed by Hemant Zope (https://github.com/zhemant)    #");
-        System.out.println("# and Niklas Werner (https://github.com/PowerOfCreation).                      #");
-        System.out.println("# Please support their work directly \uD83D\uDE4F                                        #");
-        System.out.println("# > Hemant Zope - https://www.patreon.com/zhemant                              #");
-        System.out.println("# > Niklas Werner - https://paypal.me/wernerdevelopment                        #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator is contributed by Hemant Zope (https://github.com/zhemant)    #");
+            System.out.println("# and Niklas Werner (https://github.com/PowerOfCreation).                      #");
+            System.out.println("# Please support their work directly \uD83D\uDE4F                                        #");
+            System.out.println("# > Hemant Zope - https://www.patreon.com/zhemant                              #");
+            System.out.println("# > Niklas Werner - https://paypal.me/wernerdevelopment                        #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override

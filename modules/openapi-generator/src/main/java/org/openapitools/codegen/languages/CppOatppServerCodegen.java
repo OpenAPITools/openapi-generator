@@ -37,6 +37,9 @@ import java.util.function.Predicate;
 
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/cpp-oatpp-server/}.
+ */
 public class CppOatppServerCodegen extends AbstractCppCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(CppOatppServerCodegen.class);
 
@@ -269,21 +272,6 @@ public class CppOatppServerCodegen extends AbstractCppCodegen {
         Predicate<String> importNotInImportMapping = hdr -> !importMapping.containsKey(hdr);
         if (op.imports.stream().anyMatch(importNotInImportMapping)) {
             operations.put("hasModelImport", true);
-        }
-    }
-
-    /**
-     * postProcessSingleParam - Modifies a single parameter, adjusting generated
-     * data types for Header and Query parameters.
-     *
-     * @param param CodegenParameter to be modified.
-     */
-    private static void postProcessSingleParam(CodegenParameter param) {
-        if (param.isQueryParam) {
-            param.dataType = "std::optional<" + param.dataType + ">";
-            if (!param.isPrimitiveType) {
-                param.baseType = "std::optional<" + param.baseType + ">";
-            }
         }
     }
 

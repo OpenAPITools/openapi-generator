@@ -69,6 +69,12 @@
                         <plugin>spring</plugin>
                     </compilerPlugins>
                     <jvmTarget>11</jvmTarget>
+{{#useBeanValidation}}
+                    <args>
+                        <!-- emit type annotations such as List<@Valid Pet> so Bean Validation can see them at runtime -->
+                        <arg>-Xemit-jvm-type-annotations</arg>
+                    </args>
+{{/useBeanValidation}}
                 </configuration>
                 <executions>
                     <execution>
@@ -200,6 +206,13 @@
             <artifactId>validation-api</artifactId>
         </dependency>
         {{/useBeanValidation}}
+        {{#openApiNullable}}
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+            <version>0.2.13</version>
+        </dependency>
+        {{/openApiNullable}}
         <dependency>
             <groupId>javax.annotation</groupId>
             <artifactId>javax.annotation-api</artifactId>
@@ -210,6 +223,11 @@
             <groupId>org.jetbrains.kotlin</groupId>
             <artifactId>kotlin-test-junit5</artifactId>
             <version>${kotlin-test-junit5.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

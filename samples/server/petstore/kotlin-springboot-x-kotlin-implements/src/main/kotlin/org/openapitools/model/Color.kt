@@ -4,6 +4,7 @@ import java.util.Objects
 import com.fasterxml.jackson.annotation.JsonValue
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
+import org.openapitools.model.GetPetColorResponse
 import javax.validation.constraints.DecimalMax
 import javax.validation.constraints.DecimalMin
 import javax.validation.constraints.Email
@@ -16,10 +17,10 @@ import javax.validation.Valid
 import io.swagger.annotations.ApiModelProperty
 
 /**
-* 
-* Values: black,white,brown,yellow,violet
-*/
-enum class Color(@get:JsonValue val value: kotlin.String) : com.some.pack.WithDefaultMethods , java.io.Serializable {
+ * 
+ * Values: black,white,brown,yellow,violet
+ */
+enum class Color(@get:JsonValue val value: kotlin.String) : com.some.pack.WithDefaultMethods, java.io.Serializable, GetPetColorResponse {
 
     black("black"),
     white("white"),
@@ -31,9 +32,8 @@ enum class Color(@get:JsonValue val value: kotlin.String) : com.some.pack.WithDe
         @JvmStatic
         @JsonCreator
         fun forValue(value: kotlin.String): Color {
-                return values().firstOrNull{it -> it.value == value}
-                    ?: throw IllegalArgumentException("Unexpected value '$value' for enum 'Color'")
+            return entries.firstOrNull{ it.value == value }
+                ?: throw IllegalArgumentException("Unexpected value '$value' for enum 'Color'")
         }
     }
 }
-

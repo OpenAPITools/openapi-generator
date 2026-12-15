@@ -7,7 +7,7 @@
     <name>{{artifactId}}</name>
     <version>{{artifactVersion}}</version>
     <properties>{{#reactive}}
-        <kotlinx-coroutines.version>1.10.1
+        <kotlinx-coroutines.version>1.11.0
         </kotlinx-coroutines.version>{{/reactive}}{{#springDocDocumentationProvider}}
         <springdoc-openapi.version>2.8.6
         </springdoc-openapi.version>{{/springDocDocumentationProvider}}{{#useSwaggerUI}}{{^springDocDocumentationProvider}}
@@ -17,11 +17,13 @@
         </swagger-annotations.version>{{/swagger1AnnotationLibrary}}{{#swagger2AnnotationLibrary}}
         <swagger-annotations.version>2.2.28
         </swagger-annotations.version>{{/swagger2AnnotationLibrary}}{{/springDocDocumentationProvider}}
-        <findbugs-jsr305.version>3.0.2</findbugs-jsr305.version>
+        <findbugs-jsr305.version>3.0.2</findbugs-jsr305.version>{{#useJackson3}}
+        <jackson3.version>3.1.6</jackson3.version>{{/useJackson3}}
         <jakarta-annotation.version>3.0.0</jakarta-annotation.version>
-        <kotlin-test-junit5.version>2.2.0</kotlin-test-junit5.version>
+        <kotlin-test-junit5.version>2.4.20</kotlin-test-junit5.version>
 
-        <kotlin.version>2.2.0</kotlin.version>
+        <kotlin.version>2.4.20</kotlin.version>
+
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <parent>
@@ -75,6 +77,12 @@
                         <plugin>spring</plugin>
                     </compilerPlugins>
                     <jvmTarget>17</jvmTarget>
+{{#useBeanValidation}}
+                    <args>
+                        <!-- emit type annotations such as List<@Valid Pet> so Bean Validation can see them at runtime -->
+                        <arg>-Xemit-jvm-type-annotations</arg>
+                    </args>
+{{/useBeanValidation}}
                 </configuration>
                 <executions>
                     <execution>
@@ -179,6 +187,31 @@
             <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
         {{/hasAuthMethods}}
+        {{^hasAuthMethods}}
+        {{#clientRegistrationId}}
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
+        {{/clientRegistrationId}}
+        {{/hasAuthMethods}}
+{{#useJackson3}}
+        <dependency>
+            <groupId>{{jacksonPackage}}.dataformat</groupId>
+            <artifactId>jackson-dataformat-yaml</artifactId>
+            <version>${jackson3.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>{{jacksonPackage}}.dataformat</groupId>
+            <artifactId>jackson-dataformat-xml</artifactId>
+            <version>${jackson3.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>{{jacksonPackage}}.module</groupId>
+            <artifactId>jackson-module-kotlin</artifactId>
+            <version>${jackson3.version}</version>
+        </dependency>
+{{/useJackson3}}{{^useJackson3}}
         <dependency>
             <groupId>{{jacksonPackage}}.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
@@ -186,20 +219,26 @@
         <dependency>
             <groupId>{{jacksonPackage}}.dataformat</groupId>
             <artifactId>jackson-dataformat-xml</artifactId>
-        </dependency>{{^useJackson3}}
+        </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>{{/useJackson3}}
+        </dependency>
         <dependency>
             <groupId>{{jacksonPackage}}.module</groupId>
             <artifactId>jackson-module-kotlin</artifactId>
         </dependency>
+{{/useJackson3}}
 {{#useBeanValidation}}
         <!-- Bean Validation API support -->
         <dependency>
             <groupId>jakarta.validation</groupId>
             <artifactId>jakarta.validation-api</artifactId>
+        </dependency>
+        <!-- Bean Validation implementation (server-side execution) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>{{/useBeanValidation}}
         <dependency>
             <groupId>jakarta.annotation</groupId>
@@ -211,6 +250,11 @@
             <groupId>org.jetbrains.kotlin</groupId>
             <artifactId>kotlin-test-junit5</artifactId>
             <version>${kotlin-test-junit5.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -12,59 +12,107 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  ModelApiResponse,
-  Pet,
-} from '../models/index';
 import {
+    type ModelApiResponse,
     ModelApiResponseFromJSON,
     ModelApiResponseToJSON,
+} from '../models/ModelApiResponse';
+import {
+    type Pet,
     PetFromJSON,
     PetToJSON,
-} from '../models/index';
+} from '../models/Pet';
 
 export interface AddPetRequest {
+    /**
+     * Pet object that needs to be added to the store
+     */
     pet: Pet;
 }
 
 export interface DeletePetRequest {
+    /**
+     * Pet id to delete
+     */
     petId: number;
+    /**
+     * 
+     */
     apiKey?: string;
 }
 
 export interface FindPetsByStatusRequest {
+    /**
+     * Status values that need to be considered for filter
+     * @deprecated
+     */
     status: Array<FindPetsByStatusStatusEnum>;
 }
 
 export interface FindPetsByTagsRequest {
+    /**
+     * Tags to filter by
+     */
     tags: Set<string>;
 }
 
 export interface GetPetByIdRequest {
+    /**
+     * ID of pet to return
+     */
     petId: number;
 }
 
 export interface UpdatePetRequest {
+    /**
+     * Pet object that needs to be added to the store
+     */
     pet: Pet;
 }
 
 export interface UpdatePetWithFormRequest {
+    /**
+     * ID of pet that needs to be updated
+     */
     petId: number;
+    /**
+     * Updated name of the pet
+     */
     name?: string;
+    /**
+     * Updated status of the pet
+     */
     status?: string;
 }
 
 export interface UploadFileRequest {
+    /**
+     * ID of pet to update
+     */
     petId: number;
+    /**
+     * Additional data to pass to server
+     */
     additionalMetadata?: string;
+    /**
+     * file to upload
+     */
     file?: Blob;
 }
 
 export interface UploadFileWithRequiredFileRequest {
+    /**
+     * ID of pet to update
+     */
     petId: number;
+    /**
+     * file to upload
+     */
     requiredFile: Blob;
+    /**
+     * Additional data to pass to server
+     */
     additionalMetadata?: string;
 }
 
@@ -421,12 +469,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -495,14 +541,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -579,14 +621,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -641,6 +679,6 @@ export class PetApi extends runtime.BaseAPI {
 export const FindPetsByStatusStatusEnum = {
     Available: 'available',
     Pending: 'pending',
-    Sold: 'sold'
+    Sold: 'sold',
 } as const;
 export type FindPetsByStatusStatusEnum = typeof FindPetsByStatusStatusEnum[keyof typeof FindPetsByStatusStatusEnum];

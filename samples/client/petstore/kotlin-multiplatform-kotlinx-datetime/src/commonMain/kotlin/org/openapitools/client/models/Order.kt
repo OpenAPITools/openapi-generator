@@ -31,12 +31,12 @@ import kotlinx.serialization.encoding.*
 /**
  * An order for a pets from the pet store
  *
- * @param id 
- * @param petId 
- * @param quantity 
- * @param shipDate 
+ * @param id
+ * @param petId
+ * @param quantity
+ * @param shipDate
  * @param status Order Status
- * @param complete 
+ * @param complete
  */
 @Serializable
 
@@ -67,6 +67,7 @@ data class Order (
         @SerialName(value = "placed") placed("placed"),
         @SerialName(value = "approved") approved("approved"),
         @SerialName(value = "delivered") delivered("delivered");
+        override fun toString(): kotlin.String = value
     }
 
 }

@@ -1,14 +1,16 @@
 generatorName: kotlin-spring
 outputDir: samples/server/petstore/kotlin-spring-declarative-interface-reactive-coroutines
 library: spring-declarative-http-interface
-inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore.yaml
+inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore-addpet-only.yaml
 templateDir: modules/openapi-generator/src/main/resources/kotlin-spring
 additionalProperties:
+  generateJsonIncludeAnnotations: "true"
+  generateJsonSetterNullsAnnotations: "true"
   documentationProvider: springDoc
   annotationLibrary: swagger2
   useSwaggerUI: "false"
   serializableModel: "true"
-  beanValidations: "true"
+  useBeanValidation: "true"
   interfaceOnly: true
   reactive: true
   useResponseEntity: false
