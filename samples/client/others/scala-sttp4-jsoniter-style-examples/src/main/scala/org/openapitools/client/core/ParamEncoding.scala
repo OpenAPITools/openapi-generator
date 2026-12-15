@@ -168,7 +168,11 @@ object ParamDerivation:
     Type.of[T] match
       case '[Option[e]] =>
         // jsoniter writes nothing at all for a None that is not in a field or an array
-        '{ ${ value.asExprOf[Option[e]] }.fold(sttp.client4.ByteArrayBody("null".getBytes(java.nio.charset.StandardCharsets.US_ASCII), sttp.model.MediaType.ApplicationJson))(v => ${ jsonBodyImpl[e]('v, stringNumbers) }) }
+        '{
+          ${ value.asExprOf[Option[e]] }.fold(
+            sttp.client4.ByteArrayBody("null".getBytes(java.nio.charset.StandardCharsets.US_ASCII), sttp.model.MediaType.ApplicationJson)
+          )(v => ${ jsonBodyImpl[e]('v, stringNumbers) })
+        }
       case _ => '{ Helpers.jsonBody($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
 
   /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. A

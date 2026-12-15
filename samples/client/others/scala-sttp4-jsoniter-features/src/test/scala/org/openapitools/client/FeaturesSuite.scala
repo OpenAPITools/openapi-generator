@@ -131,13 +131,6 @@ class FeaturesSuite extends munit.FunSuite:
       Right("café"))
     assertEquals(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=\"iso-8859-1\"").map(_.name),
       Right("café"))
-    // whatever the default locale: in Turkish, "I".toLowerCase is a dotless ı, which names no charset
-    val locale = java.util.Locale.getDefault
-    java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr"))
-    try
-      assertEquals(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=ISO-8859-1").map(_.name),
-        Right("café"))
-    finally java.util.Locale.setDefault(locale)
     // an error's body is its text, in its charset
     assertEquals(unexpectedStatus(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=ISO-8859-1",
       StatusCode.NotFound)), (StatusCode.NotFound, json))

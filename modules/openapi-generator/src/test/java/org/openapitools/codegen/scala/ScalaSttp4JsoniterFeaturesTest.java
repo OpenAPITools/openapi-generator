@@ -710,4 +710,27 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "out.writeBase64Val(x, true)");
     }
 
+    /**
+     * The generated code changes case with Locale.ROOT: with the JVM's default locale, Turkish
+     * lowercases ISO-8859-1 to ıso-8859-1, which names no charset. Mustache expressions run in the
+     * generator and are left out.
+     */
+    @Test
+    public void generatedCodeChangesCaseWhateverTheDefaultLocale() throws IOException {
+        java.util.regex.Pattern defaultLocale =
+                java.util.regex.Pattern.compile("\\.to(?:Lower|Upper)Case\\b(?!\\((?:java\\.util\\.)?Locale\\.ROOT\\))");
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> templates = Files.list(Path.of("src/main/resources/scala-sttp4-jsoniter"))) {
+            for (Path template : templates.filter(p -> p.toString().endsWith(".mustache")).sorted().collect(Collectors.toList())) {
+                List<String> lines = Files.readAllLines(template);
+                for (int i = 0; i < lines.size(); i++) {
+                    if (defaultLocale.matcher(lines.get(i).replaceAll("\\{\\{[^}]*}}}?", "")).find()) {
+                        found.add(template.getFileName() + ":" + (i + 1) + ": " + lines.get(i).trim());
+                    }
+                }
+            }
+        }
+        assertTrue(found.isEmpty(), String.join("\n", found));
+    }
+
 }

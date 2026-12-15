@@ -78,8 +78,8 @@ object Helpers:
   /** A JSON response, read from the body's bytes. sttp's asJson makes a String of them first,
     * which jsoniter then encodes back to UTF-8 to read: twice the time and memory. The results
     * are asJson's: an error status is an UnexpectedStatusCode with the body as text, JSON that
-    * cannot be read a DeserializationException, and an empty body is `null` for an Option. A
-    * body in a charset other than UTF-8 is decoded as asJson does.
+    * cannot be read a DeserializationException, and an empty or blank body (as String.trim sees
+    * it) is `null` for an Option. A body in a charset other than UTF-8 is decoded as asJson does.
     */
   def asJsonBody[T: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec: sttp.client4.IsOption]
       : sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]] =
@@ -92,7 +92,8 @@ object Helpers:
       else
         val isOption = summon[sttp.client4.IsOption[T]].isOption
         try
-          if charset.equalsIgnoreCase("utf-8") || charset.equalsIgnoreCase("utf8") then
+          // charsetOf lowercases
+          if charset == "utf-8" || charset == "utf8" then
             Right(if isOption && isBlank(bytes) then readFromString[T]("null") else readFromArray[T](bytes))
           else
             val decoded = text
