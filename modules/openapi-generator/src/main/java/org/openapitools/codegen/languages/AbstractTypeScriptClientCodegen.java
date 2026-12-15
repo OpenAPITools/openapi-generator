@@ -248,6 +248,7 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
         }
     }
 
+    private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractTypeScriptClientCodegen.class);
 
     private static final String X_DISCRIMINATOR_TYPE = "x-discriminator-value";
@@ -427,6 +428,7 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
     @Override
     public void processOpts() {
         super.processOpts();
+        schemaKeyToModelNameCache.clear();
 
         if (StringUtils.isEmpty(System.getenv("TS_POST_PROCESS_FILE"))) {
             LOGGER.info("Hint: Environment variable 'TS_POST_PROCESS_FILE' (optional) not defined. E.g. to format the source code, please try 'export TS_POST_PROCESS_FILE=\"/usr/local/bin/prettier --write\"' (Linux/Mac)");
@@ -626,7 +628,7 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
         String fullModelName = name;
         fullModelName = addPrefix(fullModelName, modelNamePrefix);
         fullModelName = addSuffix(fullModelName, modelNameSuffix);
-        return toTypescriptTypeName(fullModelName, "Model");
+        return schemaKeyToModelNameCache.computeIfAbsent(fullModelName, key -> toTypescriptTypeName(key, "Model"));
     }
 
     protected String addPrefix(String name, String prefix) {
