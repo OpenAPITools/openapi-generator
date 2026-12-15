@@ -147,6 +147,11 @@ class FeaturesSuite extends munit.FunSuite:
     // an empty or blank body is null for an Option, so None
     assertEquals(respond(api.trackShipment(None, None, None, None, None, None), " \n".getBytes(UTF_8), "application/json"),
       Right(None))
+    // an empty body is empty in any charset, even an unknown one; whether other bytes are blank
+    // depends on the charset, so with one the JVM does not know they are an error
+    val unknownCharset = "application/json; charset=x-no-such-charset"
+    assertEquals(respond(api.trackShipment(None, None, None, None, None, None), Array.emptyByteArray, unknownCharset), Right(None))
+    assert(respond(api.trackShipment(None, None, None, None, None, None), " ".getBytes(UTF_8), unknownCharset).isLeft)
     // bytes that are not UTF-8 are an error, with the body's text: they are not replaced unseen
     val malformed = """{"id":7,"name":"caf""".getBytes(UTF_8) ++ Array(0xff.toByte) ++ "\"}".getBytes(UTF_8)
     respond(api.getThing(7), malformed, "application/json") match

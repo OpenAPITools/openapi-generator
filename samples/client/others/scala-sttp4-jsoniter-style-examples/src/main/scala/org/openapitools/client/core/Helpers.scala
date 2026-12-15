@@ -89,9 +89,10 @@ object Helpers:
     * which jsoniter then encodes back to UTF-8 to read: twice the time and memory. The results
     * are asJson's: an error status is an UnexpectedStatusCode with the body as text, JSON that
     * cannot be read a DeserializationException, and an empty or blank body (as String.trim sees
-    * it) is `null` for an Option. A body in a charset other than UTF-8 is decoded as asJson does;
-    * one the JVM does not know is a DeserializationException, not a thrown exception, with the
-    * body shown as UTF-8.
+    * it) is `null` for an Option. A body in a charset other than UTF-8 is decoded as asJson does.
+    * A charset the JVM does not know is a DeserializationException, not a thrown exception, with
+    * the body shown as UTF-8; only an empty body, empty in any charset, is still `null` for an
+    * Option (whether other bytes are blank depends on the charset).
     */
   def asJsonBody[T: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec: sttp.client4.IsOption]
       : sttp.client4.ResponseAs[Either[sttp.client4.ResponseException[String], T]] =
@@ -112,11 +113,11 @@ object Helpers:
             case e: IllegalArgumentException =>
               unknown = e
               UTF_8
-      def text = new String(bytes, charset)
+      def text     = new String(bytes, charset)
+      val isOption = summon[sttp.client4.IsOption[T]].isOption
       if !meta.isSuccess then Left(UnexpectedStatusCode(text, meta))
-      else if unknown != null then Left(DeserializationException(text, unknown.nn, meta))
+      else if unknown != null && !(isOption && bytes.isEmpty) then Left(DeserializationException(text, unknown.nn, meta))
       else
-        val isOption = summon[sttp.client4.IsOption[T]].isOption
         try
           if utf8 then Right(if isOption && isBlank(bytes) then readFromString[T]("null") else readFromArray[T](bytes))
           else
