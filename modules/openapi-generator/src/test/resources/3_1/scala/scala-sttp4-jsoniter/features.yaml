@@ -1087,6 +1087,14 @@ components:
             items:
               type: string
               format: decimal
+    Mode:
+      # an inline enum named like its model: Mode.Mode, in the companion of the case class
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: ['on', 'off']
     Card:
       # a constant, a number sent as a string, a date, an enum, bytes and a nullable field
       type: object

@@ -138,17 +138,17 @@ public class ScalaSttp4JsoniterFeaturesTest {
         Path file = Files.createTempFile("styles", ".yaml");
         file.toFile().deleteOnExit();
         // explode: true on an object, not only on an array or a map
-        String explodedField = "ParamEncoding.urlencoded(\"point\", point, FormStyleFormat.FORM, true)";
+        String explodedField = "ParamEncoding.urlencoded(\"point\", point, ParamStyle.FORM, true)";
 
         Files.writeString(file, spec);
         assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
-                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value))",
-                "ParamEncoding.multipart(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"tags\", tags, ParamStyle.FORM, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"point\", point, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
                 explodedField);
 
         Files.writeString(file, spec.replace("3.1.0", "3.0.3"));
         assertFileContains(generate(file.toString()).resolve("api/StylesApi.scala"),
-                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"tags\", tags, ParamStyle.FORM, true).map((name, value) => multipart(name, value))",
                 "point.map(value => multipart(\"point\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))",
                 explodedField);
     }
@@ -181,8 +181,8 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "attributes.map(item => multipart(\"attributes\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
                 "grid.map(item => multipart(\"grid\", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson))",
                 // of single values: a text part per item; a union of primitives is one too
-                "ParamEncoding.multipart(\"tags\", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))",
-                "ParamEncoding.multipart(\"code\", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))");
+                "ParamEncoding.multipart(\"tags\", tags, ParamStyle.FORM, true).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"code\", code, ParamStyle.FORM, true).map((name, value) => multipart(name, value))");
         // a text body is the text, not JSON-encoded
         assertFileContains(api, "      .contentType(\"text/plain\")\n"
                 + "      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, \"X-API-Key\")\n"
@@ -222,7 +222,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "@named(\"encoded\") encoded: Option[io.circe.Json] = scala.None",
                 "@named(\"nothing\") nothing: Option[io.circe.Json] = scala.None",
                 // const is an enum of one value
-                "@named(\"kind\") kind: Option[ThingEnums.Kind] = scala.None",
+                "@named(\"kind\") kind: Option[Thing.Kind] = scala.None",
                 "@stringified @named(\"amount\") amount: Option[BigDecimal] = scala.None",
                 "@named(\"type\") `type`: Option[String] = scala.None");
         assertFileNotContains(models.resolve("Thing.scala"), "ModelNull", "ThingStamp");
@@ -271,7 +271,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "import java.time.LocalDate",
                 "import java.util.UUID",
                 "import org.openapitools.client.model.Status",
-                "ParamEncoding.path(\"code\", code, PathStyleFormat.SIMPLE, false)",
+                "ParamEncoding.path(\"code\", code, ParamStyle.SIMPLE, false)",
                 ".body(asJson(code2))",
                 ".response(asJson[String | Long])");
         // neither a union nor the model it was resolved into is imported
@@ -425,7 +425,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "components: {schemas: {Point: {type: object, x-note: shared, properties: {x: {type: integer}}}}}"));
 
         assertFileContains(generate(file.toString()).resolve("api/SharedApi.scala"),
-                "ParamEncoding.multipart(\"point\", point, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
+                "ParamEncoding.multipart(\"point\", point, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value))",
                 "point.map(value => multipart(\"point\", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))");
     }
 
@@ -597,4 +597,5 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "in.readBase64AsBytes(default)",
                 "out.writeBase64Val(x, true)");
     }
+
 }

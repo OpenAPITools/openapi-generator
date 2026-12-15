@@ -38,11 +38,10 @@ import java.time.LocalDate
 import org.openapitools.client.model.Status
 import scala.collection.immutable.Seq
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -304,7 +303,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param id 
    */
   def deleteThing(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam)
 
@@ -324,7 +323,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param id 
    */
   def downloadThingFile(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam, "file")
 
@@ -404,7 +403,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param id 
    */
   def getThing(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Thing]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam)
 
@@ -423,7 +422,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param id 
    */
   def getThingName(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], String]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam, "name")
 
@@ -445,8 +444,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def levels(level: Level, others: Seq[Level] = Seq.empty)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "levels")
-        .addQuerySegments(ParamEncoding.query("level", level, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("others", others, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("level", level, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("others", others, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -527,12 +526,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param payment 
    */
   def pay(level: PayLevelParameter, status: Option[PayStatusParameter] = scala.None, days: Option[LocalDate | Seq[LocalDate]] = scala.None, codes: Seq[String | Int] = Seq.empty, xTrace: Option[PayXTraceParameter] = scala.None, seen: Option[String | Seq[String]] = scala.None, payment: Option[Payment] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Payment]] =
-    val levelPathParam = ParamEncoding.path("level", level, PathStyleFormat.SIMPLE, false)
+    val levelPathParam = ParamEncoding.path("level", level, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "payments", levelPathParam)
-        .addQuerySegments(ParamEncoding.query("status", status, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("days", days, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("codes", codes, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("days", days, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("codes", codes, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -581,8 +580,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .contentType("application/x-www-form-urlencoded")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("by", by, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("tags", tags, FormStyleFormat.FORM, false)
+        ParamEncoding.urlencoded("by", by, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("tags", tags, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -611,7 +610,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         Some(multipartFile("receipt", receipt)),
         when.map(value => multipartValue("when", ParamEncoding.json(value))),
         status.map(value => multipartValue("status", ParamEncoding.json(value))),
-        ParamEncoding.multipart("styled", styled, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("styled", styled, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
         extras.map(item => multipartValue("extras", ParamEncoding.json(item)))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -641,11 +640,11 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param moment 
    */
   def putCode(code: String | Long, code2: String | Long, alt: Option[String | Int] = scala.None, moment: Option[String | Status | LocalDate | UUID] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], String | Long]] =
-    val codePathParam = ParamEncoding.path("code", code, PathStyleFormat.SIMPLE, false)
+    val codePathParam = ParamEncoding.path("code", code, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "codes", codePathParam)
-        .addQuerySegments(ParamEncoding.query("alt", alt, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("moment", moment, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("alt", alt, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("moment", moment, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -665,7 +664,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param thing 
    */
   def putThing(id: Long, thing: Thing)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam)
 
@@ -687,7 +686,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param body 
    */
   def renameThing(id: Long, body: String)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam, "name")
 
@@ -713,8 +712,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def replacePet(pet: Pet, ids: Option[String | Seq[String]] = scala.None, filter: Option[ReplacePetFilterParameter] = scala.None, near: Option[ReplacePetNearParameter] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "pets")
-        .addQuerySegments(ParamEncoding.query("ids", ids, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("filter", filter, FormStyleFormat.DEEPOBJECT, false))
+        .addQuerySegments(ParamEncoding.query("ids", ids, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("filter", filter, ParamStyle.DEEPOBJECT, false))
         .addQuerySegments(ParamEncoding.queryJson("near", near))
 
     basicRequest
@@ -761,10 +760,10 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .contentType("application/x-www-form-urlencoded")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("name", name, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("ids", ids, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("ratio", ratio, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("when", when, FormStyleFormat.FORM, true)
+        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("ids", ids, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("ratio", ratio, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("when", when, ParamStyle.FORM, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -824,17 +823,17 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         Some(multipartFile("file", file)),
         avatar.map(multipartFile("avatar", _)),
         files.map(multipartFile("files", _)),
-        ParamEncoding.multipart("count", count, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("ratio", ratio, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("when", when, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("tags", tags, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("level", level, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("signature", signature, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("count", count, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("ratio", ratio, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("when", when, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("tags", tags, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("level", level, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("signature", signature, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         meta.map(value => multipart("meta", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
         attributes.map(item => multipart("attributes", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
         grid.map(item => multipart("grid", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
-        ParamEncoding.multipart("code", code, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("code", code, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         attachment.map(value => multipartValue("attachment", ParamEncoding.json(value))),
         attachments.map(item => multipartValue("attachments", ParamEncoding.json(item)))
       ).flatten)
@@ -865,12 +864,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .contentType("multipart/form-data")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .multipartBody(Seq(
-        ParamEncoding.multipart("joined", joined, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("piped", piped, FormStyleFormat.PIPEDELIMITED, false).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("deep", deep, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("exploded", exploded, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("flat", flat, FormStyleFormat.FORM, false).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("labels", labels, FormStyleFormat.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("joined", joined, ParamStyle.FORM, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("piped", piped, ParamStyle.PIPEDELIMITED, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("deep", deep, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("exploded", exploded, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("flat", flat, ParamStyle.FORM, false).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("labels", labels, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
         json.map(value => multipart("json", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))
       ).flatten)
@@ -887,7 +886,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    * @param body 
    */
   def uploadThingFile(id: Long, body: File)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+    val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "things", idPathParam, "file")
 

@@ -14,11 +14,10 @@ package org.openapitools.client.api
 import org.openapitools.client.model.StringEnumRef.*
 import org.openapitools.client.model.StringEnumRef
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -60,10 +59,10 @@ case class PathApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param enumRefStringPath 
    */
   def testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString: String, pathInteger: Int, enumNonrefStringPath: TestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathEnums.EnumNonrefStringPath, enumRefStringPath: StringEnumRef): sttp.client4.Request[Either[ResponseException[String], String]] =
-    val pathStringPathParam = ParamEncoding.path("path_string", pathString, PathStyleFormat.SIMPLE, false)
-    val pathIntegerPathParam = ParamEncoding.path("path_integer", pathInteger, PathStyleFormat.SIMPLE, false)
-    val enumNonrefStringPathPathParam = ParamEncoding.path("enum_nonref_string_path", enumNonrefStringPath, PathStyleFormat.SIMPLE, false)
-    val enumRefStringPathPathParam = ParamEncoding.path("enum_ref_string_path", enumRefStringPath, PathStyleFormat.SIMPLE, false)
+    val pathStringPathParam = ParamEncoding.path("path_string", pathString, ParamStyle.SIMPLE, false)
+    val pathIntegerPathParam = ParamEncoding.path("path_integer", pathInteger, ParamStyle.SIMPLE, false)
+    val enumNonrefStringPathPathParam = ParamEncoding.path("enum_nonref_string_path", enumNonrefStringPath, ParamStyle.SIMPLE, false)
+    val enumRefStringPathPathParam = ParamEncoding.path("enum_ref_string_path", enumRefStringPath, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "path", "string", pathStringPathParam, "integer", pathIntegerPathParam, enumNonrefStringPathPathParam, enumRefStringPathPathParam)
 

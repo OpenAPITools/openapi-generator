@@ -20,10 +20,10 @@ case class Pet(
   @named("photoUrls") photoUrls: Seq[String],
   @named("tags") tags: Option[Seq[Tag]] = scala.None,
   /* pet status in the store */
-  @named("status") status: Option[PetEnums.Status] = scala.None
+  @named("status") status: Option[Pet.Status] = scala.None
 )
 
-object PetEnums:
+object Pet:
   enum Status:
     case `available`
     case `pending`
@@ -38,4 +38,4 @@ object PetEnums:
       "pending",
       "sold",
     )
-end PetEnums
+end Pet

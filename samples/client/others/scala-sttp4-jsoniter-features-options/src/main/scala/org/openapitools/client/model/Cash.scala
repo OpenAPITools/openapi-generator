@@ -14,13 +14,13 @@ package org.openapitools.client.model
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cash(
-  @named("kind") kind: CashEnums.Kind,
+  @named("kind") kind: Cash.Kind,
   @named("codes") codes: Option[Seq[String | Int]] = scala.None,
   @named("x-rate") xRate: Option[Double] = scala.None,
   @named("type") `type`: Option[String] = scala.None
 )
 
-object CashEnums:
+object Cash:
   enum Kind:
     case `cash`
     case `unknown_default_open_api`
@@ -34,4 +34,4 @@ object CashEnums:
       "cash",
       "unknown_default_open_api",
     )
-end CashEnums
+end Cash

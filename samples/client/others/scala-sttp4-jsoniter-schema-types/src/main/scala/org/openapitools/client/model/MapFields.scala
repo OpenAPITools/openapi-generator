@@ -45,11 +45,11 @@ case class MapFields(
   @named("decimal") decimal: Option[Map[String, Double]] = scala.None,
   @named("boolean") boolean: Option[Map[String, Boolean]] = scala.None,
   @named("enumRef") enumRef: Option[Map[String, OrderStatus]] = scala.None,
-  @named("enumInline") enumInline: Option[Map[String, MapFieldsEnums.EnumInline]] = scala.None,
+  @named("enumInline") enumInline: Option[Map[String, MapFields.EnumInline]] = scala.None,
   @named("integerEnumRef") integerEnumRef: Option[Map[String, Priority]] = scala.None,
-  @named("integerEnumInline") integerEnumInline: Option[Map[String, MapFieldsEnums.IntegerEnumInline]] = scala.None,
+  @named("integerEnumInline") integerEnumInline: Option[Map[String, MapFields.IntegerEnumInline]] = scala.None,
   @named("numberEnumRef") numberEnumRef: Option[Map[String, Scale]] = scala.None,
-  @named("const") const: Option[Map[String, MapFieldsEnums.Const]] = scala.None,
+  @named("const") const: Option[Map[String, MapFields.Const]] = scala.None,
   @named("alias") alias: Option[Map[String, String]] = scala.None,
   @named("nullable") nullable: Option[Map[String, Option[String]]] = scala.None,
   @named("typeArray") typeArray: Option[Map[String, String | Int]] = scala.None,
@@ -62,7 +62,7 @@ case class MapFields(
   @named("integers") integers: Option[Map[String, Seq[Int]]] = scala.None,
   @named("dates") dates: Option[Map[String, Seq[LocalDate]]] = scala.None,
   @named("enumRefs") enumRefs: Option[Map[String, Seq[OrderStatus]]] = scala.None,
-  @named("enumInlines") enumInlines: Option[Map[String, Seq[MapFieldsEnums.EnumInlines]]] = scala.None,
+  @named("enumInlines") enumInlines: Option[Map[String, Seq[MapFields.EnumInlines]]] = scala.None,
   @named("integerEnumRefs") integerEnumRefs: Option[Map[String, Seq[Priority]]] = scala.None,
   @named("uniqueStrings") uniqueStrings: Option[Map[String, Set[String]]] = scala.None,
   @named("arrayAlias") arrayAlias: Option[Map[String, Seq[Int]]] = scala.None,
@@ -92,7 +92,7 @@ case class MapFields(
   @named("any") any: Option[Map[String, io.circe.Json]] = scala.None
 )
 
-object MapFieldsEnums:
+object MapFields:
   enum EnumInline:
     case `small`
     case `extra large`
@@ -142,4 +142,4 @@ object MapFieldsEnums:
       "email",
       "sms",
     )
-end MapFieldsEnums
+end MapFields

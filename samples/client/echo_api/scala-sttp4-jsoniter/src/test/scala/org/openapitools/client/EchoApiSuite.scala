@@ -29,7 +29,7 @@ class EchoApiSuite extends munit.FunSuite:
     id = Some(12345L),
     name = "Hello World",
     photoUrls = Seq("http://a.com", "http://b.com"),
-    status = Some(PetEnums.Status.available)
+    status = Some(Pet.Status.available)
   )
 
   // ---- path ----------------------------------------------------------------------
@@ -132,7 +132,7 @@ class EchoApiSuite extends munit.FunSuite:
   test("query: style=form, explode=true, allOf object") {
     val q = DataQuery(
       id = Some(1L),
-      outcomes = Some(Seq(DataQueryEnums.Outcomes.SUCCESS, DataQueryEnums.Outcomes.FAILURE)),
+      outcomes = Some(Seq(DataQuery.Outcomes.SUCCESS, DataQuery.Outcomes.FAILURE)),
       text = Some("Some text"),
       date = Some(OffsetDateTime.parse("2020-01-02T03:04:05Z")))
     val e = echo(QueryApi().testQueryStyleFormExplodeTrueObjectAllOf(Some(q)))

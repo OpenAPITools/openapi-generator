@@ -21,11 +21,10 @@ import org.openapitools.client.model.Priority
 import scala.collection.immutable.Set
 import scala.collection.immutable.Seq
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
 import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -80,19 +79,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def arrayAliasEverywhere(pSimple: Seq[Int], pSimpleExploded: Seq[Int], pLabel: Seq[Int], pLabelExploded: Seq[Int], pMatrix: Seq[Int], pMatrixExploded: Seq[Int], qForm: Seq[Int], qFormJoined: Seq[Int], qSpace: Seq[Int], qPipe: Seq[Int], hJoined: Seq[Int], cJoined: Seq[Int], hExploded: Seq[Int], cExploded: Seq[Int], jsonPath: Seq[Int], jsonQuery: Seq[Int], jsonHeader: Seq[Int], jsonCookie: Seq[Int], requestBody: Seq[Int]): sttp.client4.Request[Either[ResponseException[String], Seq[Int]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "arrayAlias", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -124,10 +123,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -151,10 +150,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def arrayAliasOptional(qForm: Seq[Int] = Seq.empty, qFormJoined: Seq[Int] = Seq.empty, qSpace: Seq[Int] = Seq.empty, qPipe: Seq[Int] = Seq.empty, hJoined: Seq[Int] = Seq.empty, cJoined: Seq[Int] = Seq.empty, hExploded: Seq[Int] = Seq.empty, cExploded: Seq[Int] = Seq.empty, jsonQuery: Option[Seq[Int]] = scala.None, jsonHeader: Option[Seq[Int]] = scala.None, jsonCookie: Option[Seq[Int]] = scala.None, requestBody: Option[Seq[Int]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[Int]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "arrayAlias", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -182,7 +181,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -211,19 +210,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param stringOrArrayEverywhereRequest 
    */
   def arrayOrStringEverywhere(pSimple: String | Seq[String], pSimpleExploded: String | Seq[String], pLabel: String | Seq[String], pLabelExploded: String | Seq[String], pMatrix: String | Seq[String], pMatrixExploded: String | Seq[String], qForm: String | Seq[String], qFormJoined: String | Seq[String], qSpace: String | Seq[String], qPipe: String | Seq[String], hJoined: String | Seq[String], cJoined: String | Seq[String], hExploded: String | Seq[String], cExploded: String | Seq[String], jsonPath: String | Seq[String], jsonQuery: String | Seq[String], jsonHeader: String | Seq[String], jsonCookie: String | Seq[String], stringOrArrayEverywhereRequest: String | Seq[String]): sttp.client4.Request[Either[ResponseException[String], String | Seq[String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "arrayOrString", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -255,10 +254,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -282,10 +281,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def arrayOrStringOptional(qForm: Option[String | Seq[String]] = scala.None, qFormJoined: Option[String | Seq[String]] = scala.None, qSpace: Option[String | Seq[String]] = scala.None, qPipe: Option[String | Seq[String]] = scala.None, hJoined: Option[String | Seq[String]] = scala.None, cJoined: Option[String | Seq[String]] = scala.None, hExploded: Option[String | Seq[String]] = scala.None, cExploded: Option[String | Seq[String]] = scala.None, jsonQuery: Option[String | Seq[String]] = scala.None, jsonHeader: Option[String | Seq[String]] = scala.None, jsonCookie: Option[String | Seq[String]] = scala.None, stringOrArrayEverywhereRequest: Option[String | Seq[String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], String | Seq[String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "arrayOrString", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -313,7 +312,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -342,19 +341,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param localDate 
    */
   def datesEverywhere(pSimple: Seq[LocalDate], pSimpleExploded: Seq[LocalDate], pLabel: Seq[LocalDate], pLabelExploded: Seq[LocalDate], pMatrix: Seq[LocalDate], pMatrixExploded: Seq[LocalDate], qForm: Seq[LocalDate], qFormJoined: Seq[LocalDate], qSpace: Seq[LocalDate], qPipe: Seq[LocalDate], hJoined: Seq[LocalDate], cJoined: Seq[LocalDate], hExploded: Seq[LocalDate], cExploded: Seq[LocalDate], jsonPath: Seq[LocalDate], jsonQuery: Seq[LocalDate], jsonHeader: Seq[LocalDate], jsonCookie: Seq[LocalDate], localDate: Seq[LocalDate]): sttp.client4.Request[Either[ResponseException[String], Seq[LocalDate]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "dates", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -386,10 +385,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -413,10 +412,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def datesOptional(qForm: Seq[LocalDate] = Seq.empty, qFormJoined: Seq[LocalDate] = Seq.empty, qSpace: Seq[LocalDate] = Seq.empty, qPipe: Seq[LocalDate] = Seq.empty, hJoined: Seq[LocalDate] = Seq.empty, cJoined: Seq[LocalDate] = Seq.empty, hExploded: Seq[LocalDate] = Seq.empty, cExploded: Seq[LocalDate] = Seq.empty, jsonQuery: Option[Seq[LocalDate]] = scala.None, jsonHeader: Option[Seq[LocalDate]] = scala.None, jsonCookie: Option[Seq[LocalDate]] = scala.None, localDate: Option[Seq[LocalDate]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[LocalDate]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "dates", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -444,7 +443,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -473,19 +472,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param bigDecimal 
    */
   def decimalTextsEverywhere(pSimple: Seq[BigDecimal], pSimpleExploded: Seq[BigDecimal], pLabel: Seq[BigDecimal], pLabelExploded: Seq[BigDecimal], pMatrix: Seq[BigDecimal], pMatrixExploded: Seq[BigDecimal], qForm: Seq[BigDecimal], qFormJoined: Seq[BigDecimal], qSpace: Seq[BigDecimal], qPipe: Seq[BigDecimal], hJoined: Seq[BigDecimal], cJoined: Seq[BigDecimal], hExploded: Seq[BigDecimal], cExploded: Seq[BigDecimal], jsonPath: Seq[BigDecimal], jsonQuery: Seq[BigDecimal], jsonHeader: Seq[BigDecimal], jsonCookie: Seq[BigDecimal], bigDecimal: Seq[BigDecimal]): sttp.client4.Request[Either[ResponseException[String], Seq[BigDecimal]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath, stringNumbers = true)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "decimalTexts", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery, stringNumbers = true))
 
     basicRequest
@@ -517,10 +516,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -544,10 +543,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def decimalTextsOptional(qForm: Seq[BigDecimal] = Seq.empty, qFormJoined: Seq[BigDecimal] = Seq.empty, qSpace: Seq[BigDecimal] = Seq.empty, qPipe: Seq[BigDecimal] = Seq.empty, hJoined: Seq[BigDecimal] = Seq.empty, cJoined: Seq[BigDecimal] = Seq.empty, hExploded: Seq[BigDecimal] = Seq.empty, cExploded: Seq[BigDecimal] = Seq.empty, jsonQuery: Option[Seq[BigDecimal]] = scala.None, jsonHeader: Option[Seq[BigDecimal]] = scala.None, jsonCookie: Option[Seq[BigDecimal]] = scala.None, bigDecimal: Option[Seq[BigDecimal]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[BigDecimal]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "decimalTexts", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery, stringNumbers = true))
 
     basicRequest
@@ -575,7 +574,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -604,19 +603,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def enumInlinesEverywhere(pSimple: Seq[EnumInlinesEverywhereEnums.PSimple], pSimpleExploded: Seq[EnumInlinesEverywhereEnums.PSimpleExploded], pLabel: Seq[EnumInlinesEverywhereEnums.PLabel], pLabelExploded: Seq[EnumInlinesEverywhereEnums.PLabelExploded], pMatrix: Seq[EnumInlinesEverywhereEnums.PMatrix], pMatrixExploded: Seq[EnumInlinesEverywhereEnums.PMatrixExploded], qForm: Seq[EnumInlinesEverywhereEnums.QForm], qFormJoined: Seq[EnumInlinesEverywhereEnums.QFormJoined], qSpace: Seq[EnumInlinesEverywhereEnums.QSpace], qPipe: Seq[EnumInlinesEverywhereEnums.QPipe], hJoined: Seq[EnumInlinesEverywhereEnums.HJoined], cJoined: Seq[EnumInlinesEverywhereEnums.CJoined], hExploded: Seq[EnumInlinesEverywhereEnums.HExploded], cExploded: Seq[EnumInlinesEverywhereEnums.CExploded], jsonPath: Seq[EnumInlinesEverywhereEnums.JsonPath], jsonQuery: Seq[EnumInlinesEverywhereEnums.JsonQuery], jsonHeader: Seq[EnumInlinesEverywhereEnums.JsonHeader], jsonCookie: Seq[EnumInlinesEverywhereEnums.JsonCookie], requestBody: Seq[EnumInlinesEverywhereEnums.RequestBody]): sttp.client4.Request[Either[ResponseException[String], Seq[String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "enumInlines", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -648,10 +647,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -675,10 +674,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def enumInlinesOptional(qForm: Seq[EnumInlinesOptionalEnums.QForm] = Seq.empty, qFormJoined: Seq[EnumInlinesOptionalEnums.QFormJoined] = Seq.empty, qSpace: Seq[EnumInlinesOptionalEnums.QSpace] = Seq.empty, qPipe: Seq[EnumInlinesOptionalEnums.QPipe] = Seq.empty, hJoined: Seq[EnumInlinesOptionalEnums.HJoined] = Seq.empty, cJoined: Seq[EnumInlinesOptionalEnums.CJoined] = Seq.empty, hExploded: Seq[EnumInlinesOptionalEnums.HExploded] = Seq.empty, cExploded: Seq[EnumInlinesOptionalEnums.CExploded] = Seq.empty, jsonQuery: Option[Seq[EnumInlinesOptionalEnums.JsonQuery]] = scala.None, jsonHeader: Option[Seq[EnumInlinesOptionalEnums.JsonHeader]] = scala.None, jsonCookie: Option[Seq[EnumInlinesOptionalEnums.JsonCookie]] = scala.None, requestBody: Option[Seq[EnumInlinesOptionalEnums.RequestBody]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "enumInlines", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -706,7 +705,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -735,19 +734,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param orderStatus 
    */
   def enumRefsEverywhere(pSimple: Seq[OrderStatus], pSimpleExploded: Seq[OrderStatus], pLabel: Seq[OrderStatus], pLabelExploded: Seq[OrderStatus], pMatrix: Seq[OrderStatus], pMatrixExploded: Seq[OrderStatus], qForm: Seq[OrderStatus], qFormJoined: Seq[OrderStatus], qSpace: Seq[OrderStatus], qPipe: Seq[OrderStatus], hJoined: Seq[OrderStatus], cJoined: Seq[OrderStatus], hExploded: Seq[OrderStatus], cExploded: Seq[OrderStatus], jsonPath: Seq[OrderStatus], jsonQuery: Seq[OrderStatus], jsonHeader: Seq[OrderStatus], jsonCookie: Seq[OrderStatus], orderStatus: Seq[OrderStatus]): sttp.client4.Request[Either[ResponseException[String], Seq[OrderStatus]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "enumRefs", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -779,10 +778,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -806,10 +805,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def enumRefsOptional(qForm: Seq[OrderStatus] = Seq.empty, qFormJoined: Seq[OrderStatus] = Seq.empty, qSpace: Seq[OrderStatus] = Seq.empty, qPipe: Seq[OrderStatus] = Seq.empty, hJoined: Seq[OrderStatus] = Seq.empty, cJoined: Seq[OrderStatus] = Seq.empty, hExploded: Seq[OrderStatus] = Seq.empty, cExploded: Seq[OrderStatus] = Seq.empty, jsonQuery: Option[Seq[OrderStatus]] = scala.None, jsonHeader: Option[Seq[OrderStatus]] = scala.None, jsonCookie: Option[Seq[OrderStatus]] = scala.None, orderStatus: Option[Seq[OrderStatus]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[OrderStatus]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "enumRefs", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -837,7 +836,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -866,19 +865,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param priority 
    */
   def integerEnumRefsEverywhere(pSimple: Seq[Priority], pSimpleExploded: Seq[Priority], pLabel: Seq[Priority], pLabelExploded: Seq[Priority], pMatrix: Seq[Priority], pMatrixExploded: Seq[Priority], qForm: Seq[Priority], qFormJoined: Seq[Priority], qSpace: Seq[Priority], qPipe: Seq[Priority], hJoined: Seq[Priority], cJoined: Seq[Priority], hExploded: Seq[Priority], cExploded: Seq[Priority], jsonPath: Seq[Priority], jsonQuery: Seq[Priority], jsonHeader: Seq[Priority], jsonCookie: Seq[Priority], priority: Seq[Priority]): sttp.client4.Request[Either[ResponseException[String], Seq[Priority]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integerEnumRefs", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -910,10 +909,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -937,10 +936,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def integerEnumRefsOptional(qForm: Seq[Priority] = Seq.empty, qFormJoined: Seq[Priority] = Seq.empty, qSpace: Seq[Priority] = Seq.empty, qPipe: Seq[Priority] = Seq.empty, hJoined: Seq[Priority] = Seq.empty, cJoined: Seq[Priority] = Seq.empty, hExploded: Seq[Priority] = Seq.empty, cExploded: Seq[Priority] = Seq.empty, jsonQuery: Option[Seq[Priority]] = scala.None, jsonHeader: Option[Seq[Priority]] = scala.None, jsonCookie: Option[Seq[Priority]] = scala.None, priority: Option[Seq[Priority]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[Priority]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integerEnumRefs", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -968,7 +967,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -998,20 +997,20 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def integerMapEverywhere(pSimple: Map[String, Int], pSimpleExploded: Map[String, Int], pLabel: Map[String, Int], pLabelExploded: Map[String, Int], pMatrix: Map[String, Int], pMatrixExploded: Map[String, Int], qForm: Map[String, Int], qFormJoined: Map[String, Int], qSpace: Map[String, Int], qPipe: Map[String, Int], qDeep: Map[String, Int], hJoined: Map[String, Int], cJoined: Map[String, Int], hExploded: Map[String, Int], cExploded: Map[String, Int], jsonPath: Map[String, Int], jsonQuery: Map[String, Int], jsonHeader: Map[String, Int], jsonCookie: Map[String, Int], requestBody: Map[String, Int]): sttp.client4.Request[Either[ResponseException[String], Map[String, Int]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integerMap", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1044,11 +1043,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fDeep", fDeep, FormStyleFormat.DEEPOBJECT, true)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fDeep", fDeep, ParamStyle.DEEPOBJECT, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1073,11 +1072,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def integerMapOptional(qForm: Map[String, Int] = Map.empty, qFormJoined: Map[String, Int] = Map.empty, qSpace: Map[String, Int] = Map.empty, qPipe: Map[String, Int] = Map.empty, qDeep: Map[String, Int] = Map.empty, hJoined: Map[String, Int] = Map.empty, cJoined: Map[String, Int] = Map.empty, hExploded: Map[String, Int] = Map.empty, cExploded: Map[String, Int] = Map.empty, jsonQuery: Option[Map[String, Int]] = scala.None, jsonHeader: Option[Map[String, Int]] = scala.None, jsonCookie: Option[Map[String, Int]] = scala.None, requestBody: Option[Map[String, Int]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Map[String, Int]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integerMap", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1134,19 +1133,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def integersEverywhere(pSimple: Seq[Int], pSimpleExploded: Seq[Int], pLabel: Seq[Int], pLabelExploded: Seq[Int], pMatrix: Seq[Int], pMatrixExploded: Seq[Int], qForm: Seq[Int], qFormJoined: Seq[Int], qSpace: Seq[Int], qPipe: Seq[Int], hJoined: Seq[Int], cJoined: Seq[Int], hExploded: Seq[Int], cExploded: Seq[Int], jsonPath: Seq[Int], jsonQuery: Seq[Int], jsonHeader: Seq[Int], jsonCookie: Seq[Int], requestBody: Seq[Int]): sttp.client4.Request[Either[ResponseException[String], Seq[Int]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integers", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1178,10 +1177,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1205,10 +1204,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def integersOptional(qForm: Seq[Int] = Seq.empty, qFormJoined: Seq[Int] = Seq.empty, qSpace: Seq[Int] = Seq.empty, qPipe: Seq[Int] = Seq.empty, hJoined: Seq[Int] = Seq.empty, cJoined: Seq[Int] = Seq.empty, hExploded: Seq[Int] = Seq.empty, cExploded: Seq[Int] = Seq.empty, jsonQuery: Option[Seq[Int]] = scala.None, jsonHeader: Option[Seq[Int]] = scala.None, jsonCookie: Option[Seq[Int]] = scala.None, requestBody: Option[Seq[Int]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[Int]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "integers", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1236,7 +1235,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1266,20 +1265,20 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def mapAliasEverywhere(pSimple: Map[String, String], pSimpleExploded: Map[String, String], pLabel: Map[String, String], pLabelExploded: Map[String, String], pMatrix: Map[String, String], pMatrixExploded: Map[String, String], qForm: Map[String, String], qFormJoined: Map[String, String], qSpace: Map[String, String], qPipe: Map[String, String], qDeep: Map[String, String], hJoined: Map[String, String], cJoined: Map[String, String], hExploded: Map[String, String], cExploded: Map[String, String], jsonPath: Map[String, String], jsonQuery: Map[String, String], jsonHeader: Map[String, String], jsonCookie: Map[String, String], requestBody: Map[String, String]): sttp.client4.Request[Either[ResponseException[String], Map[String, String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "mapAlias", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1312,11 +1311,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fDeep", fDeep, FormStyleFormat.DEEPOBJECT, true)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fDeep", fDeep, ParamStyle.DEEPOBJECT, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1341,11 +1340,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def mapAliasOptional(qForm: Map[String, String] = Map.empty, qFormJoined: Map[String, String] = Map.empty, qSpace: Map[String, String] = Map.empty, qPipe: Map[String, String] = Map.empty, qDeep: Map[String, String] = Map.empty, hJoined: Map[String, String] = Map.empty, cJoined: Map[String, String] = Map.empty, hExploded: Map[String, String] = Map.empty, cExploded: Map[String, String] = Map.empty, jsonQuery: Option[Map[String, String]] = scala.None, jsonHeader: Option[Map[String, String]] = scala.None, jsonCookie: Option[Map[String, String]] = scala.None, requestBody: Option[Map[String, String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Map[String, String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "mapAlias", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1403,20 +1402,20 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def mapEverywhere(pSimple: Map[String, String], pSimpleExploded: Map[String, String], pLabel: Map[String, String], pLabelExploded: Map[String, String], pMatrix: Map[String, String], pMatrixExploded: Map[String, String], qForm: Map[String, String], qFormJoined: Map[String, String], qSpace: Map[String, String], qPipe: Map[String, String], qDeep: Map[String, String], hJoined: Map[String, String], cJoined: Map[String, String], hExploded: Map[String, String], cExploded: Map[String, String], jsonPath: Map[String, String], jsonQuery: Map[String, String], jsonHeader: Map[String, String], jsonCookie: Map[String, String], requestBody: Map[String, String]): sttp.client4.Request[Either[ResponseException[String], Map[String, String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "map", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1449,11 +1448,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fDeep", fDeep, FormStyleFormat.DEEPOBJECT, true)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fDeep", fDeep, ParamStyle.DEEPOBJECT, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1478,11 +1477,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def mapOptional(qForm: Map[String, String] = Map.empty, qFormJoined: Map[String, String] = Map.empty, qSpace: Map[String, String] = Map.empty, qPipe: Map[String, String] = Map.empty, qDeep: Map[String, String] = Map.empty, hJoined: Map[String, String] = Map.empty, cJoined: Map[String, String] = Map.empty, hExploded: Map[String, String] = Map.empty, cExploded: Map[String, String] = Map.empty, jsonQuery: Option[Map[String, String]] = scala.None, jsonHeader: Option[Map[String, String]] = scala.None, jsonCookie: Option[Map[String, String]] = scala.None, requestBody: Option[Map[String, String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Map[String, String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "map", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1540,20 +1539,20 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def nullableMapEverywhere(pSimple: Map[String, Option[Int]], pSimpleExploded: Map[String, Option[Int]], pLabel: Map[String, Option[Int]], pLabelExploded: Map[String, Option[Int]], pMatrix: Map[String, Option[Int]], pMatrixExploded: Map[String, Option[Int]], qForm: Map[String, Option[Int]], qFormJoined: Map[String, Option[Int]], qSpace: Map[String, Option[Int]], qPipe: Map[String, Option[Int]], qDeep: Map[String, Option[Int]], hJoined: Map[String, Option[Int]], cJoined: Map[String, Option[Int]], hExploded: Map[String, Option[Int]], cExploded: Map[String, Option[Int]], jsonPath: Map[String, Option[Int]], jsonQuery: Map[String, Option[Int]], jsonHeader: Map[String, Option[Int]], jsonCookie: Map[String, Option[Int]], requestBody: Map[String, Option[Int]]): sttp.client4.Request[Either[ResponseException[String], Map[String, Option[Int]]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "nullableMap", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1586,11 +1585,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fDeep", fDeep, FormStyleFormat.DEEPOBJECT, true)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fDeep", fDeep, ParamStyle.DEEPOBJECT, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1615,11 +1614,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def nullableMapOptional(qForm: Map[String, Option[Int]] = Map.empty, qFormJoined: Map[String, Option[Int]] = Map.empty, qSpace: Map[String, Option[Int]] = Map.empty, qPipe: Map[String, Option[Int]] = Map.empty, qDeep: Map[String, Option[Int]] = Map.empty, hJoined: Map[String, Option[Int]] = Map.empty, cJoined: Map[String, Option[Int]] = Map.empty, hExploded: Map[String, Option[Int]] = Map.empty, cExploded: Map[String, Option[Int]] = Map.empty, jsonQuery: Option[Map[String, Option[Int]]] = scala.None, jsonHeader: Option[Map[String, Option[Int]]] = scala.None, jsonCookie: Option[Map[String, Option[Int]]] = scala.None, requestBody: Option[Map[String, Option[Int]]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Map[String, Option[Int]]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "nullableMap", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1676,19 +1675,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def nullablesEverywhere(pSimple: Seq[Option[String]], pSimpleExploded: Seq[Option[String]], pLabel: Seq[Option[String]], pLabelExploded: Seq[Option[String]], pMatrix: Seq[Option[String]], pMatrixExploded: Seq[Option[String]], qForm: Seq[Option[String]], qFormJoined: Seq[Option[String]], qSpace: Seq[Option[String]], qPipe: Seq[Option[String]], hJoined: Seq[Option[String]], cJoined: Seq[Option[String]], hExploded: Seq[Option[String]], cExploded: Seq[Option[String]], jsonPath: Seq[Option[String]], jsonQuery: Seq[Option[String]], jsonHeader: Seq[Option[String]], jsonCookie: Seq[Option[String]], requestBody: Seq[Option[String]]): sttp.client4.Request[Either[ResponseException[String], Seq[Option[String]]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "nullables", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1720,10 +1719,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1747,10 +1746,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def nullablesOptional(qForm: Seq[Option[String]] = Seq.empty, qFormJoined: Seq[Option[String]] = Seq.empty, qSpace: Seq[Option[String]] = Seq.empty, qPipe: Seq[Option[String]] = Seq.empty, hJoined: Seq[Option[String]] = Seq.empty, cJoined: Seq[Option[String]] = Seq.empty, hExploded: Seq[Option[String]] = Seq.empty, cExploded: Seq[Option[String]] = Seq.empty, jsonQuery: Option[Seq[Option[String]]] = scala.None, jsonHeader: Option[Seq[Option[String]]] = scala.None, jsonCookie: Option[Seq[Option[String]]] = scala.None, requestBody: Option[Seq[Option[String]]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[Option[String]]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "nullables", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1778,7 +1777,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1808,20 +1807,20 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param address 
    */
   def objectEverywhere(pSimple: Address, pSimpleExploded: Address, pLabel: Address, pLabelExploded: Address, pMatrix: Address, pMatrixExploded: Address, qForm: Address, qFormJoined: Address, qSpace: Address, qPipe: Address, qDeep: Address, hJoined: Address, cJoined: Address, hExploded: Address, cExploded: Address, jsonPath: Address, jsonQuery: Address, jsonHeader: Address, jsonCookie: Address, address: Address): sttp.client4.Request[Either[ResponseException[String], Address]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "object", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1854,11 +1853,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fDeep", fDeep, FormStyleFormat.DEEPOBJECT, true)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fDeep", fDeep, ParamStyle.DEEPOBJECT, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -1883,11 +1882,11 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def objectOptional(qForm: Option[Address] = scala.None, qFormJoined: Option[Address] = scala.None, qSpace: Option[Address] = scala.None, qPipe: Option[Address] = scala.None, qDeep: Option[Address] = scala.None, hJoined: Option[Address] = scala.None, cJoined: Option[Address] = scala.None, hExploded: Option[Address] = scala.None, cExploded: Option[Address] = scala.None, jsonQuery: Option[Address] = scala.None, jsonHeader: Option[Address] = scala.None, jsonCookie: Option[Address] = scala.None, address: Option[Address] = scala.None): sttp.client4.Request[Either[ResponseException[String], Address]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "object", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qDeep", qDeep, ParamStyle.DEEPOBJECT, true))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1944,19 +1943,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def stringsEverywhere(pSimple: Seq[String], pSimpleExploded: Seq[String], pLabel: Seq[String], pLabelExploded: Seq[String], pMatrix: Seq[String], pMatrixExploded: Seq[String], qForm: Seq[String], qFormJoined: Seq[String], qSpace: Seq[String], qPipe: Seq[String], hJoined: Seq[String], cJoined: Seq[String], hExploded: Seq[String], cExploded: Seq[String], jsonPath: Seq[String], jsonQuery: Seq[String], jsonHeader: Seq[String], jsonCookie: Seq[String], requestBody: Seq[String]): sttp.client4.Request[Either[ResponseException[String], Seq[String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "strings", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -1988,10 +1987,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -2015,10 +2014,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def stringsOptional(qForm: Seq[String] = Seq.empty, qFormJoined: Seq[String] = Seq.empty, qSpace: Seq[String] = Seq.empty, qPipe: Seq[String] = Seq.empty, hJoined: Seq[String] = Seq.empty, cJoined: Seq[String] = Seq.empty, hExploded: Seq[String] = Seq.empty, cExploded: Seq[String] = Seq.empty, jsonQuery: Option[Seq[String]] = scala.None, jsonHeader: Option[Seq[String]] = scala.None, jsonCookie: Option[Seq[String]] = scala.None, requestBody: Option[Seq[String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "strings", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -2046,7 +2045,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -2075,19 +2074,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param stringInt 
    */
   def unionsEverywhere(pSimple: Seq[String | Int], pSimpleExploded: Seq[String | Int], pLabel: Seq[String | Int], pLabelExploded: Seq[String | Int], pMatrix: Seq[String | Int], pMatrixExploded: Seq[String | Int], qForm: Seq[String | Int], qFormJoined: Seq[String | Int], qSpace: Seq[String | Int], qPipe: Seq[String | Int], hJoined: Seq[String | Int], cJoined: Seq[String | Int], hExploded: Seq[String | Int], cExploded: Seq[String | Int], jsonPath: Seq[String | Int], jsonQuery: Seq[String | Int], jsonHeader: Seq[String | Int], jsonCookie: Seq[String | Int], stringInt: Seq[String | Int]): sttp.client4.Request[Either[ResponseException[String], Seq[String | Int]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "unions", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -2119,10 +2118,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -2146,10 +2145,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def unionsOptional(qForm: Seq[String | Int] = Seq.empty, qFormJoined: Seq[String | Int] = Seq.empty, qSpace: Seq[String | Int] = Seq.empty, qPipe: Seq[String | Int] = Seq.empty, hJoined: Seq[String | Int] = Seq.empty, cJoined: Seq[String | Int] = Seq.empty, hExploded: Seq[String | Int] = Seq.empty, cExploded: Seq[String | Int] = Seq.empty, jsonQuery: Option[Seq[String | Int]] = scala.None, jsonHeader: Option[Seq[String | Int]] = scala.None, jsonCookie: Option[Seq[String | Int]] = scala.None, stringInt: Option[Seq[String | Int]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Seq[String | Int]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "unions", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -2177,7 +2176,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -2206,19 +2205,19 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param requestBody 
    */
   def uniqueStringsEverywhere(pSimple: Set[String], pSimpleExploded: Set[String], pLabel: Set[String], pLabelExploded: Set[String], pMatrix: Set[String], pMatrixExploded: Set[String], qForm: Set[String], qFormJoined: Set[String], qSpace: Set[String], qPipe: Set[String], hJoined: Set[String], cJoined: Set[String], hExploded: Set[String], cExploded: Set[String], jsonPath: Set[String], jsonQuery: Set[String], jsonHeader: Set[String], jsonCookie: Set[String], requestBody: Set[String]): sttp.client4.Request[Either[ResponseException[String], Set[String]]] =
-    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, PathStyleFormat.SIMPLE, false)
-    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, PathStyleFormat.SIMPLE, true)
-    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, PathStyleFormat.LABEL, false)
-    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, PathStyleFormat.LABEL, true)
-    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, PathStyleFormat.MATRIX, false)
-    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, PathStyleFormat.MATRIX, true)
+    val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
+    val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
+    val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
+    val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
+    val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
+    val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "uniqueStrings", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -2250,10 +2249,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.urlencoded("fFormJoined", fFormJoined, FormStyleFormat.FORM, false) ++ 
-        ParamEncoding.urlencoded("fSpace", fSpace, FormStyleFormat.SPACEDELIMITED, false) ++ 
-        ParamEncoding.urlencoded("fPipe", fPipe, FormStyleFormat.PIPEDELIMITED, false)
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fSpace", fSpace, ParamStyle.SPACEDELIMITED, false) ++ 
+        ParamEncoding.urlencoded("fPipe", fPipe, ParamStyle.PIPEDELIMITED, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -2277,10 +2276,10 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
   def uniqueStringsOptional(qForm: Set[String] = Set.empty, qFormJoined: Set[String] = Set.empty, qSpace: Set[String] = Set.empty, qPipe: Set[String] = Set.empty, hJoined: Set[String] = Set.empty, cJoined: Set[String] = Set.empty, hExploded: Set[String] = Set.empty, cExploded: Set[String] = Set.empty, jsonQuery: Option[Set[String]] = scala.None, jsonHeader: Option[Set[String]] = scala.None, jsonCookie: Option[Set[String]] = scala.None, requestBody: Option[Set[String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], Set[String]]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "types", "uniqueStrings", "optional")
-        .addQuerySegments(ParamEncoding.query("qForm", qForm, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, FormStyleFormat.FORM, false))
-        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, FormStyleFormat.SPACEDELIMITED, false))
-        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, FormStyleFormat.PIPEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
+        .addQuerySegments(ParamEncoding.query("qSpace", qSpace, ParamStyle.SPACEDELIMITED, false))
+        .addQuerySegments(ParamEncoding.query("qPipe", qPipe, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
 
     basicRequest
@@ -2308,7 +2307,7 @@ case class Types3Api[Auth <: org.openapitools.client.core.Authorization] private
       .method(Method.POST, requestURL)
       .contentType("multipart/form-data")
       .multipartBody(Seq(
-        ParamEncoding.multipart("part", part, FormStyleFormat.FORM, true).map((name, value) => multipart(name, value))
+        ParamEncoding.multipart("part", part, ParamStyle.FORM, true).map((name, value) => multipart(name, value))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 

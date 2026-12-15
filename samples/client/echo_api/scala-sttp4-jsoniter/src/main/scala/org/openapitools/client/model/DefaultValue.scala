@@ -19,7 +19,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class DefaultValue(
   @named("array_string_enum_ref_default") arrayStringEnumRefDefault: Option[Seq[StringEnumRef]] = scala.None,
-  @named("array_string_enum_default") arrayStringEnumDefault: Option[Seq[DefaultValueEnums.ArrayStringEnumDefault]] = scala.None,
+  @named("array_string_enum_default") arrayStringEnumDefault: Option[Seq[DefaultValue.ArrayStringEnumDefault]] = scala.None,
   @named("array_string_default") arrayStringDefault: Option[Seq[String]] = scala.None,
   @named("array_integer_default") arrayIntegerDefault: Option[Seq[Int]] = scala.None,
   @named("array_string") arrayString: Option[Seq[String]] = scala.None,
@@ -28,7 +28,7 @@ case class DefaultValue(
   @named("string_nullable") stringNullable: Option[String] = scala.None
 )
 
-object DefaultValueEnums:
+object DefaultValue:
   enum ArrayStringEnumDefault:
     case `success`
     case `failure`
@@ -43,4 +43,4 @@ object DefaultValueEnums:
       "failure",
       "unclassified",
     )
-end DefaultValueEnums
+end DefaultValue

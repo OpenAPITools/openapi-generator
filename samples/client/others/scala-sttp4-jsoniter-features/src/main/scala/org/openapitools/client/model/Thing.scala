@@ -36,7 +36,7 @@ case class Thing(
   @named("link") link: Option[URI] = scala.None,
   @named("level") level: Option[Level] = scala.None,
   @named("status") status: Option[Status] = scala.None,
-  @named("kind") kind: Option[ThingEnums.Kind] = scala.None,
+  @named("kind") kind: Option[Thing.Kind] = scala.None,
   @named("type") `type`: Option[String] = scala.None,
   @named("labels") labels: Option[Map[String, String]] = scala.None,
   @named("refs") refs: Option[Map[String, Ref]] = scala.None,
@@ -54,7 +54,7 @@ case class Thing(
   @named("nothing") nothing: Option[io.circe.Json] = scala.None
 )
 
-object ThingEnums:
+object Thing:
   enum Kind:
     case `thing`
 
@@ -65,4 +65,4 @@ object ThingEnums:
       Kind.values,
       "thing",
     )
-end ThingEnums
+end Thing

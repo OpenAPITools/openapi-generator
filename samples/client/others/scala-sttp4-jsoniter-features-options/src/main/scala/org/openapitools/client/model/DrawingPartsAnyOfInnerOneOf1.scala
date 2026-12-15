@@ -14,11 +14,11 @@ package org.openapitools.client.model
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DrawingPartsAnyOfInnerOneOf1(
-  @named("type") `type`: DrawingPartsAnyOfInnerOneOf1Enums.Type,
+  @named("type") `type`: DrawingPartsAnyOfInnerOneOf1.Type,
   @named("url") url: String
 )
 
-object DrawingPartsAnyOfInnerOneOf1Enums:
+object DrawingPartsAnyOfInnerOneOf1:
   enum Type:
     case `image`
     case `unknown_default_open_api`
@@ -32,4 +32,4 @@ object DrawingPartsAnyOfInnerOneOf1Enums:
       "image",
       "unknown_default_open_api",
     )
-end DrawingPartsAnyOfInnerOneOf1Enums
+end DrawingPartsAnyOfInnerOneOf1

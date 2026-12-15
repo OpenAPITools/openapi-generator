@@ -40,6 +40,7 @@ src/main/scala/org/openapitools/client/model/HerdedCow.scala
 src/main/scala/org/openapitools/client/model/HerdedHen.scala
 src/main/scala/org/openapitools/client/model/Leaf.scala
 src/main/scala/org/openapitools/client/model/Level.scala
+src/main/scala/org/openapitools/client/model/Mode.scala
 src/main/scala/org/openapitools/client/model/Node.scala
 src/main/scala/org/openapitools/client/model/Open.scala
 src/main/scala/org/openapitools/client/model/PayByUploadRequestExtrasInner.scala

@@ -45,11 +45,11 @@ case class NestedArrayFields(
   @named("decimal") decimal: Option[Seq[Seq[Double]]] = scala.None,
   @named("boolean") boolean: Option[Seq[Seq[Boolean]]] = scala.None,
   @named("enumRef") enumRef: Option[Seq[Seq[OrderStatus]]] = scala.None,
-  @named("enumInline") enumInline: Option[Seq[Seq[NestedArrayFieldsEnums.EnumInline]]] = scala.None,
+  @named("enumInline") enumInline: Option[Seq[Seq[NestedArrayFields.EnumInline]]] = scala.None,
   @named("integerEnumRef") integerEnumRef: Option[Seq[Seq[Priority]]] = scala.None,
-  @named("integerEnumInline") integerEnumInline: Option[Seq[Seq[NestedArrayFieldsEnums.IntegerEnumInline]]] = scala.None,
+  @named("integerEnumInline") integerEnumInline: Option[Seq[Seq[NestedArrayFields.IntegerEnumInline]]] = scala.None,
   @named("numberEnumRef") numberEnumRef: Option[Seq[Seq[Scale]]] = scala.None,
-  @named("const") const: Option[Seq[Seq[NestedArrayFieldsEnums.Const]]] = scala.None,
+  @named("const") const: Option[Seq[Seq[NestedArrayFields.Const]]] = scala.None,
   @named("alias") alias: Option[Seq[Seq[String]]] = scala.None,
   @named("nullable") nullable: Option[Seq[Seq[Option[String]]]] = scala.None,
   @named("typeArray") typeArray: Option[Seq[Seq[String | Int]]] = scala.None,
@@ -62,7 +62,7 @@ case class NestedArrayFields(
   @named("integers") integers: Option[Seq[Seq[Seq[Int]]]] = scala.None,
   @named("dates") dates: Option[Seq[Seq[Seq[LocalDate]]]] = scala.None,
   @named("enumRefs") enumRefs: Option[Seq[Seq[Seq[OrderStatus]]]] = scala.None,
-  @named("enumInlines") enumInlines: Option[Seq[Seq[Seq[NestedArrayFieldsEnums.EnumInlines]]]] = scala.None,
+  @named("enumInlines") enumInlines: Option[Seq[Seq[Seq[NestedArrayFields.EnumInlines]]]] = scala.None,
   @named("integerEnumRefs") integerEnumRefs: Option[Seq[Seq[Seq[Priority]]]] = scala.None,
   @named("uniqueStrings") uniqueStrings: Option[Seq[Seq[Set[String]]]] = scala.None,
   @named("arrayAlias") arrayAlias: Option[Seq[Seq[Seq[Int]]]] = scala.None,
@@ -92,7 +92,7 @@ case class NestedArrayFields(
   @named("any") any: Option[Seq[Seq[io.circe.Json]]] = scala.None
 )
 
-object NestedArrayFieldsEnums:
+object NestedArrayFields:
   enum EnumInline:
     case `small`
     case `extra large`
@@ -142,4 +142,4 @@ object NestedArrayFieldsEnums:
       "email",
       "sms",
     )
-end NestedArrayFieldsEnums
+end NestedArrayFields

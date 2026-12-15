@@ -17,7 +17,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 case class DataQuery(
   /* Query */
   @named("id") id: Option[Long] = scala.None,
-  @named("outcomes") outcomes: Option[Seq[DataQueryEnums.Outcomes]] = scala.None,
+  @named("outcomes") outcomes: Option[Seq[DataQuery.Outcomes]] = scala.None,
   /* test suffix */
   @named("suffix") suffix: Option[String] = scala.None,
   /* Some text containing white spaces */
@@ -26,7 +26,7 @@ case class DataQuery(
   @named("date") date: Option[OffsetDateTime] = scala.None
 )
 
-object DataQueryEnums:
+object DataQuery:
   enum Outcomes:
     case `SUCCESS`
     case `FAILURE`
@@ -41,4 +41,4 @@ object DataQueryEnums:
       "FAILURE",
       "SKIPPED",
     )
-end DataQueryEnums
+end DataQuery

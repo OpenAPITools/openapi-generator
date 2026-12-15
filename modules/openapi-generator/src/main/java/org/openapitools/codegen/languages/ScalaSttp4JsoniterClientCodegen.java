@@ -1637,11 +1637,12 @@ public class ScalaSttp4JsoniterClientCodegen extends AbstractScalaCodegen implem
 
     /**
      * The type of a property that is an inline enum, or an array or map of one at any depth: the
-     * containers it is in, around the enum that is declared in the model's holder object.
+     * containers it is in, around the enum that is declared in the model's companion object, as
+     * {@code Action.Status}, the way Java and Kotlin nest it in the model.
      */
     private static void setInlineEnumType(CodegenModel model, CodegenProperty property) {
         String enumName = property.enumName;
-        String type = model.classname + "Enums." + enumName;
+        String type = model.classname + "." + enumName;
         if (property.mostInnerItems != null) {
             int at = property.dataType.lastIndexOf(property.mostInnerItems.dataType);
             type = property.dataType.substring(0, at) + type

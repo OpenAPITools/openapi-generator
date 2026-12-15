@@ -18,7 +18,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 import com.github.plokhotnyuk.jsoniter_scala.macros.stringified
 
 case class Card(
-  @named("kind") kind: CardEnums.Kind,
+  @named("kind") kind: Card.Kind,
   @stringified @named("amount") amount: BigDecimal,
   @named("note") note: Option[String],
   @named("at") at: Option[OffsetDateTime] = scala.None,
@@ -26,7 +26,7 @@ case class Card(
   @named("signature") signature: Option[Array[Byte]] = scala.None
 )
 
-object CardEnums:
+object Card:
   enum Kind:
     case `card`
     case `unknown_default_open_api`
@@ -40,4 +40,4 @@ object CardEnums:
       "card",
       "unknown_default_open_api",
     )
-end CardEnums
+end Card
