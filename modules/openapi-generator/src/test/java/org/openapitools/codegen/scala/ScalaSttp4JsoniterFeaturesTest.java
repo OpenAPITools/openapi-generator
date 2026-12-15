@@ -662,7 +662,8 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "Request[Either[ResponseException[String], Option[Seq[Shipment]]]]",
                 ".body(ParamEncoding.jsonBody(shipment))",
                 "def printLabel(format: Option[String], copies: Option[Int])",
-                "def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], scan: Option[File], pages: Option[Seq[File]])",
+                "def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], "
+                        + "scan: Option[File], pages: Option[Seq[File]])",
                 "scan.map(multipartFile(\"scan\", _))",
                 "pages.toSeq.flatten.map(multipartFile(\"pages\", _))",
                 "extras.toSeq.flatten.map(item =>",
