@@ -102,7 +102,7 @@ object Helpers:
 
   /** The charset of a Content-Type, as sttp reads it: unquoted, or None if there is none. */
   private def charsetOf(contentType: String): Option[String] =
-    contentType.split(";").iterator.map(_.trim.toLowerCase).collectFirst {
+    contentType.split(";").iterator.map(_.trim.toLowerCase(java.util.Locale.ROOT)).collectFirst {
       case s if s.startsWith("charset=") && s.substring(8).trim.nonEmpty => s.substring(8).trim
     }.map { c =>
       val unquoted = if c.startsWith("\"") then c.substring(1) else c
