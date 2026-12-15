@@ -550,7 +550,7 @@ class FeaturesSuite extends munit.FunSuite:
   }
 
   // ---- null (OpenAPI 3.1: type [T, "null"], or oneOf T and {type: "null"}) ------------------
-  test("null: a required parameter that may be null is an Option; None is undefined and left out (RFC 6570)") {
+  test("null: a required parameter that may be null is an Option; None is undefined (RFC 6570), so sent as nothing, or as null if its content is JSON") {
     val (r, _) = exchange(api.trackShipment(None, None, None, None, None, None), "null")
     // an undefined path value expands to nothing; JSON content says null
     assertEquals(r.uri.toString, "http://localhost/v1/shipments//track?near=null")
