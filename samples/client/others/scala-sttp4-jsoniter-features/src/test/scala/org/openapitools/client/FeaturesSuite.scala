@@ -161,7 +161,10 @@ class FeaturesSuite extends munit.FunSuite:
     // depends on the charset, so with one the JVM does not know they are an error
     val unknownCharset = "application/json; charset=x-no-such-charset"
     assertEquals(respond(api.trackShipment(None, None, None, None, None, None), Array.emptyByteArray, unknownCharset), Right(None))
-    assert(respond(api.trackShipment(None, None, None, None, None, None), " ".getBytes(UTF_8), unknownCharset).isLeft)
+    respond(api.trackShipment(None, None, None, None, None, None), " ".getBytes(UTF_8), unknownCharset) match
+      case Left(e: ResponseException.DeserializationException) =>
+        assertEquals((e.body, e.cause.getClass.getSimpleName), (" ", "UnsupportedCharsetException"))
+      case other => fail(s"expected a deserialization error for a blank body in an unknown charset, got $other")
     // bytes that are not UTF-8 are an error, with the body's text: they are not replaced unseen
     val malformed = """{"id":7,"name":"caf""".getBytes(UTF_8) ++ Array(0xff.toByte) ++ "\"}".getBytes(UTF_8)
     respond(api.getThing(7), malformed, "application/json") match
