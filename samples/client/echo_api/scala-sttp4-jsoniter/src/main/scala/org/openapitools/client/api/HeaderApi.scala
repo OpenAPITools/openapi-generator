@@ -14,10 +14,10 @@ package org.openapitools.client.api
 import org.openapitools.client.model.StringEnumRef.*
 import org.openapitools.client.model.StringEnumRef
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -82,7 +82,6 @@ object TestHeaderIntegerBooleanStringEnumsEnums:
     case `unclassified`
 
   object EnumNonrefStringHeader:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given enumNonrefStringHeaderCodec: JsonValueCodec[EnumNonrefStringHeader] = org.openapitools.client.core.EnumCodec(

@@ -17,7 +17,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 case class DataQuery(
   /* Query */
   @named("id") id: Option[Long] = scala.None,
-  @named("outcomes") outcomes: Option[Seq[DataQueryEnums.Outcomes]] = scala.None,
+  @named("outcomes") outcomes: Option[Seq[DataQuery.Outcomes]] = scala.None,
   /* test suffix */
   @named("suffix") suffix: Option[String] = scala.None,
   /* Some text containing white spaces */
@@ -26,14 +26,13 @@ case class DataQuery(
   @named("date") date: Option[OffsetDateTime] = scala.None
 )
 
-object DataQueryEnums:
+object DataQuery:
   enum Outcomes:
     case `SUCCESS`
     case `FAILURE`
     case `SKIPPED`
 
   object Outcomes:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given outcomesCodec: JsonValueCodec[Outcomes] = org.openapitools.client.core.EnumCodec(
@@ -42,4 +41,4 @@ object DataQueryEnums:
       "FAILURE",
       "SKIPPED",
     )
-end DataQueryEnums
+end DataQuery

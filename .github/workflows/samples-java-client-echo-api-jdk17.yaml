@@ -23,6 +23,7 @@ jobs:
           - samples/client/echo_api/java/resteasy
           - samples/client/echo_api/java/restclient
           - samples/client/echo_api/java/restclient-records
+          - samples/client/echo_api/java/webclient-records
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

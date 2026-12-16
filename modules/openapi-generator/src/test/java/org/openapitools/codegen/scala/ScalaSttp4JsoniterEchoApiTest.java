@@ -67,7 +67,7 @@ public class ScalaSttp4JsoniterEchoApiTest {
     @Test
     public void enumArrayPropertiesGetACodec() {
         assertFileContains(client.resolve("model/DataQuery.scala"),
-                "outcomes: Option[Seq[DataQueryEnums.Outcomes]]",
+                "outcomes: Option[Seq[DataQuery.Outcomes]]",
                 "given outcomesCodec: JsonValueCodec[Outcomes] = org.openapitools.client.core.EnumCodec(",
                 "      Outcomes.values,",
                 "      \"SUCCESS\",");

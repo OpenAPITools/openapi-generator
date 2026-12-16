@@ -67,6 +67,7 @@ data class Pet (
     /* pet status in the store */
     @param:JsonProperty("status")
     @get:JsonProperty("status")
+    @Deprecated(message = "This property is deprecated.")
     val status: Pet.Status? = null
 
 ) {

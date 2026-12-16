@@ -36,7 +36,7 @@ case class Thing(
   @named("link") link: Option[URI] = scala.None,
   @named("level") level: Option[Level] = scala.None,
   @named("status") status: Option[Status] = scala.None,
-  @named("kind") kind: Option[ThingEnums.Kind] = scala.None,
+  @named("kind") kind: Option[Thing.Kind] = scala.None,
   @named("type") `type`: Option[String] = scala.None,
   @named("labels") labels: Option[Map[String, String]] = scala.None,
   @named("refs") refs: Option[Map[String, Ref]] = scala.None,
@@ -54,13 +54,12 @@ case class Thing(
   @named("nothing") nothing: Option[io.circe.Json] = scala.None
 )
 
-object ThingEnums:
+object Thing:
   enum Kind:
     case `thing`
     case `unknown_default_open_api`
 
   object Kind:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given kindCodec: JsonValueCodec[Kind] = org.openapitools.client.core.EnumCodec.withUnknownCase(
@@ -69,4 +68,4 @@ object ThingEnums:
       "thing",
       "unknown_default_open_api",
     )
-end ThingEnums
+end Thing

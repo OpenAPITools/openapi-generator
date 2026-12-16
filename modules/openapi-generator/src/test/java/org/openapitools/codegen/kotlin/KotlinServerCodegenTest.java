@@ -1,6 +1,9 @@
 package org.openapitools.codegen.kotlin;
 
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -76,6 +79,82 @@ public class KotlinServerCodegenTest {
                 "Mercury is the first planet from the Sun and the smallest in the Solar System",
                 "The planet we all live on"
         );
+    }
+
+    @DataProvider(name = "enumFallbackLibraries")
+    public Object[][] enumFallbackLibraries() {
+        return new Object[][]{
+                {JAXRS_SPEC, false, false},
+                {JAXRS_SPEC, true, true},
+                {JAVALIN5, true, true},
+                {JAVALIN6, true, true},
+                {KTOR, true, false},
+        };
+    }
+
+    @Test(dataProvider = "enumFallbackLibraries")
+    public void kotlinServerEnumFallback(String library, boolean enabled, boolean expected) throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(LIBRARY, library);
+        codegen.additionalProperties().put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, enabled);
+
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/enum-description.yaml");
+        api.getComponents().getSchemas().get("Pony")
+                .addProperty("state", new StringSchema()._enum(List.of("ready", "waiting")));
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(api).config(codegen)).generate();
+
+        Path models = output.toPath().resolve("src/main/kotlin/org/openapitools/server/models");
+        for (String model : List.of("Type.kt", "Pony.kt")) {
+            Path file = models.resolve(model);
+            if (expected) {
+                assertFileContains(file, "@com.fasterxml.jackson.annotation.JsonEnumDefaultValue", "unknown_default_open_api");
+            } else {
+                assertFileNotContains(file, "JsonEnumDefaultValue", "unknown_default_open_api");
+            }
+        }
+    }
+
+    @Test
+    public void kotlinServerEnumFallbackAvoidsExistingValuesAndNames() throws IOException {
+        Path output = Files.createTempDirectory("test");
+        output.toFile().deleteOnExit();
+        KotlinServerCodegen codegen = new KotlinServerCodegen();
+        codegen.setOutputDir(output.toString());
+        codegen.additionalProperties().put(LIBRARY, JAXRS_SPEC);
+        codegen.additionalProperties().put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, true);
+
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/enum-description.yaml");
+        StringSchema state = new StringSchema();
+        state.setEnum(List.of("unknown_default_open_api", "unknown_default_open_api_2"));
+        IntegerSchema number = new IntegerSchema();
+        number.setEnum(List.of(11184809, 11184810));
+        StringSchema custom = new StringSchema();
+        custom.setEnum(List.of("ready", "waiting"));
+        custom.addExtension("x-enum-varnames", List.of("`unknown_default_open_api`", "Waiting"));
+        api.getComponents()
+                .addSchemas("StateCollision", state)
+                .addSchemas("NumericCollision", number)
+                .addSchemas("CustomName", custom);
+        api.getComponents().getSchemas().get("Pony")
+                .addProperty("state", new StringSchema()._enum(List.of("unknown_default_open_api", "ready")));
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(api).config(codegen)).generate();
+
+        Path models = output.resolve("src/main/kotlin/org/openapitools/server/models");
+        assertFileContains(models.resolve("StateCollision.kt"),
+                "@JsonProperty(value = \"unknown_default_open_api\")",
+                "@JsonProperty(value = \"unknown_default_open_api_2\")",
+                "@JsonProperty(value = \"unknown_default_open_api_3\")");
+        assertFileContains(models.resolve("NumericCollision.kt"),
+                "@JsonProperty(value = \"11184809\")", "@JsonProperty(value = \"11184810\")");
+        assertFileNotContains(models.resolve("NumericCollision.kt"), "JsonEnumDefaultValue");
+        assertFileContains(models.resolve("CustomName.kt"),
+                "`unknown_default_open_api`(\"ready\")", "unknown_default_open_api_2(\"unknown_default_open_api\")");
+        assertFileContains(models.resolve("Pony.kt"),
+                "@JsonProperty(value = \"unknown_default_open_api\")",
+                "@JsonProperty(value = \"unknown_default_open_api_2\")");
     }
 
     @Test

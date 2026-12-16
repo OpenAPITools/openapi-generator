@@ -13,10 +13,10 @@ package org.openapitools.client.api
 
 import org.openapitools.client.model.TestFormObjectMultipartRequestMarker
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -63,12 +63,11 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
-      .body(
-        ParamEncoding.form("integer_form", integerForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("boolean_form", booleanForm, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("string_form", stringForm, FormStyleFormat.FORM, true),
-        "utf-8"
-      )
+      .body(ParamSerializer.urlencodedBody(
+        ParamEncoding.urlencoded("integer_form", integerForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("boolean_form", booleanForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("string_form", stringForm, ParamStyle.FORM, true)
+      ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -111,15 +110,14 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
-      .body(
-        ParamEncoding.form("form1", form1, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("form2", form2, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("form3", form3, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("form4", form4, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("id", id, FormStyleFormat.FORM, true) ++ 
-        ParamEncoding.form("name", name, FormStyleFormat.FORM, true),
-        "utf-8"
-      )
+      .body(ParamSerializer.urlencodedBody(
+        ParamEncoding.urlencoded("form1", form1, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("form2", form2, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("form3", form3, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("form4", form4, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("id", id, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true)
+      ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
 end FormApi
