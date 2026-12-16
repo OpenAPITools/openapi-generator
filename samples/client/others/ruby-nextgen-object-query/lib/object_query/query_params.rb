@@ -75,6 +75,15 @@ module ObjectQuery
       pairs.empty? ? {} : { name => pairs }
     end
 
+    # `content: application/json`: one entry under the parameter name, holding the whole
+    # value encoded as JSON (`?filter={"tld":"com"}`). Models come out under their JSON
+    # names, and a nil entry of a Hash or an Array is kept as JSON `null`.
+    def json(name, value)
+      return {} if value.nil?
+
+      { name => JSON.generate(plain(value, compact: false)) }
+    end
+
     # The non-nil properties of `value` (`plain` drops the nil ones), keyed by String. A model is read through its
     # `to_hash`, so its declared attributes come out under their JSON names; so are the
     # models nested in the properties.
@@ -88,15 +97,16 @@ module ObjectQuery
     end
 
     # `value` with every model in it, at any depth, replaced by its `to_hash`, and the nil
-    # entries of every Hash dropped. A value whose `to_hash` is not a Hash is left as it is.
-    def plain(value)
-      return value.map { |item| plain(item) } if value.is_a?(Array)
+    # entries of every Hash dropped unless `compact` is false. A value whose `to_hash` is not
+    # a Hash is left as it is.
+    def plain(value, compact: true)
+      return value.map { |item| plain(item, compact: compact) } if value.is_a?(Array)
       return value unless value.respond_to?(:to_hash)
 
       hash = value.to_hash
       return value unless hash.is_a?(Hash)
 
-      hash.compact.transform_values { |item| plain(item) }
+      (compact ? hash.compact : hash).transform_values { |item| plain(item, compact: compact) }
     end
   end
 end

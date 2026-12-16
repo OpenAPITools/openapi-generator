@@ -241,6 +241,69 @@ RSpec.describe 'object query parameters' do
     end
   end
 
+  describe 'a parameter with content: application/json' do
+    it 'sends a map as one JSON-encoded value' do
+      client.things.list(filter: {}, content_filter: { 'a' => 'b', 'c' => 'd' })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"a":"b","c":"d"}'])
+    end
+
+    it 'sends an array as one JSON-encoded value' do
+      client.things.list(filter: {}, content_tags: %w[a b])
+
+      expect(sent_query).to contain_exactly(['contentTags', '["a","b"]'])
+    end
+
+    it 'sends a model by its JSON names' do
+      client.things.list(filter: {}, content_color: ObjectQuery::Models::Color.new(red: 1, line_width: 2))
+
+      expect(sent_query).to contain_exactly(['contentColor', '{"red":1,"lineWidth":2}'])
+    end
+
+    it 'serializes the models nested in the value' do
+      nested = ObjectQuery::Models::Color.new(line_width: 3)
+      client.things.list(filter: {}, content_filter: { 'primary' => nested })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"primary":{"lineWidth":3}}'])
+    end
+
+    it 'sends a string as a JSON string' do
+      client.things.list(filter: {}, content_name: 'x y')
+
+      expect(sent_query).to contain_exactly(['contentName', '"x y"'])
+    end
+
+    it 'JSON-encodes a vendor media type with a +json suffix' do
+      client.things.list(filter: {}, vendor_filter: { 'a' => 'b' })
+
+      expect(sent_query).to contain_exactly(['vendorFilter', '{"a":"b"}'])
+    end
+
+    it 'JSON-encodes a +json media type that carries parameters' do
+      client.things.list(filter: {}, patch_filter: { 'a' => 'b' })
+
+      expect(sent_query).to contain_exactly(['patchFilter', '{"a":"b"}'])
+    end
+
+    it 'keeps a nil entry as JSON null' do
+      client.things.list(filter: {}, content_filter: { 'a' => nil })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"a":null}'])
+    end
+
+    it 'sends an empty map as an empty JSON object' do
+      client.things.list(filter: {}, content_filter: {})
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{}'])
+    end
+
+    it 'omits a nil value' do
+      client.things.list(filter: {}, content_filter: nil)
+
+      expect(sent_query).to be_empty
+    end
+  end
+
   describe 'a form body (application/x-www-form-urlencoded)' do
     # Sends `form` through the client's connection and returns the decoded body pairs.
     def sent_form(form, encoding: :repeat)

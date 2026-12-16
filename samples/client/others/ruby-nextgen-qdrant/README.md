@@ -96,6 +96,14 @@ its properties are sent without the parameter name. When two of them carry the s
 name, the one declared last in the OpenAPI document wins, and an API key sent in the
 query overrides both.
 
+## JSON query parameters
+
+A query parameter declared with `content: application/json`, or a `+json` media type
+(`application/vnd.example+json`), is sent as one JSON-encoded value, whatever its schema:
+`?filter={"tld":"com"}`, shown decoded (on the wire it is percent-encoded). A string is
+sent as a JSON string, quotes included. A model comes out under its JSON names, a `nil`
+entry of a Hash or an Array as `null`, and an omitted (`nil`) parameter is not sent.
+
 ## Array query parameters
 
 A query parameter whose schema is an array takes an `Array` and is serialized according

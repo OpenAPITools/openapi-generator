@@ -56,7 +56,12 @@ public class RubyNextgenClientCodegenTest {
                     + " Petstore::QueryParams.delimited('spaceTags', space_tags, ' '),"
                     + " Petstore::QueryParams.delimited('pipeTags', pipe_tags, '|'),"
                     + " Petstore::QueryParams.delimited('defaultPipeTags', default_pipe_tags, '|'),"
-                    + " { 'contentFilter' => content_filter }.compact].reduce({}, :merge)");
+                    + " Petstore::QueryParams.json('contentFilter', content_filter),"
+                    + " Petstore::QueryParams.json('contentTags', content_tags),"
+                    + " Petstore::QueryParams.json('contentColor', content_color),"
+                    + " Petstore::QueryParams.json('contentName', content_name),"
+                    + " Petstore::QueryParams.json('vendorFilter', vendor_filter),"
+                    + " Petstore::QueryParams.json('patchFilter', patch_filter)].reduce({}, :merge)");
         // Models are serialized like maps: by their properties, never as one opaque value.
         // A referenced schema that is not an object (anyOf of scalars, enum, allOf wrapper
         // around one of those) stays a plain value, and a quote in a name is escaped.
