@@ -35,11 +35,13 @@ public class GitPushScriptTest {
         final int exit;
         final String[] arguments;
         final String origin;
+        final String token;
 
-        Result(int exit, String[] arguments, String origin) {
+        Result(int exit, String[] arguments, String origin, String token) {
             this.exit = exit;
             this.arguments = arguments;
             this.origin = origin;
+            this.token = token;
         }
     }
 
@@ -64,7 +66,9 @@ public class GitPushScriptTest {
                 + "  if [ \"$2\" = add ] || [ \"$2\" = set-url ]; then printf '%s' \"$4\" > \"$ORIGIN_FILE\"; exit 0; fi\n"
                 + "fi\n"
                 + "if [ \"$1\" = config ] && [ \"$2\" = --get ]; then cat \"$ORIGIN_FILE\"; exit 0; fi\n"
+                + "if [ \"$1\" = credential ]; then exec \"$REAL_GIT\" \"$@\"; fi\n"
                 + "if [ \"$1\" = push ]; then\n"
+                + "  printf '%s' \"${GIT_TOKEN:-}\" > \"$TOKEN_FILE\"\n"
                 + "  echo 'To https://example.invalid/review-user/example.git'\n"
                 + "  if [ \"$PUSH_RESULT\" != 0 ]; then echo 'error: rejected'; fi\n"
                 + "  exit \"$PUSH_RESULT\"\n"
@@ -81,6 +85,10 @@ public class GitPushScriptTest {
         command.environment().put("COMMAND_LOG", directory.resolve("arguments").toString());
         command.environment().put("ORIGIN_FILE", originFile.toString());
         command.environment().put("PUSH_RESULT", Integer.toString(pushResult));
+        command.environment().put("TOKEN_FILE", directory.resolve("token").toString());
+        Process gitPath = new ProcessBuilder("/bin/sh", "-c", "command -v git").start();
+        command.environment().put("REAL_GIT", new String(gitPath.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim());
+        assertEquals(gitPath.waitFor(), 0);
         if (token) command.environment().put("GIT_TOKEN", TEST_TOKEN);
         else command.environment().remove("GIT_TOKEN");
         Process process = command.start();
@@ -88,7 +96,7 @@ public class GitPushScriptTest {
         int exit = process.waitFor();
         assertFalse(output.contains(TEST_TOKEN));
         String[] arguments = Files.readString(directory.resolve("arguments")).split(String.valueOf((char) 0));
-        return new Result(exit, arguments, Files.readString(originFile));
+        return new Result(exit, arguments, Files.readString(originFile), Files.readString(directory.resolve("token")));
     }
 
     @DataProvider
@@ -121,6 +129,15 @@ public class GitPushScriptTest {
         assertTrue(Arrays.stream(result.arguments).anyMatch(a -> a.contains(".helper=!")));
         for (String argument : result.arguments) assertFalse(argument.contains("old-dummy-token"));
         if (!explicitToken) assertTrue(Arrays.asList(result.arguments).contains("credential.https://example.invalid.username=legacy-user"));
+    }
+
+    @Test
+    public void decodesLegacyUrlCredentialsBeforeUsingHelper() throws Exception {
+        Result result = runScript(false, 0, "https://legacy%40user:old%40dummy%2Ftoken@example.invalid/keep.git");
+        assertEquals(result.exit, 0);
+        assertEquals(result.origin, "https://example.invalid/keep.git");
+        assertEquals(result.token, "old@dummy/token");
+        assertTrue(Arrays.asList(result.arguments).contains("credential.https://example.invalid.username=legacy@user"));
     }
 
     @Test

@@ -55,9 +55,18 @@ case "$origin_url" in
         case "$origin_authority" in
             *:?*@"${git_host}")
                 if [ -z "${GIT_TOKEN:-}" ]; then
-                    origin_credentials=${origin_authority%@*}
-                    git_credential_username=${origin_credentials%%:*}
-                    GIT_TOKEN=${origin_credentials#*:}
+                    # Let Git decode URL userinfo without consulting helpers or prompting.
+                    origin_credentials=$(printf 'url=%s\n\n' "$origin_url" |
+                        GIT_TERMINAL_PROMPT=0 git -c credential.helper= credential fill) || exit $?
+                    while IFS= read -r credential; do
+                        case "$credential" in
+                            username=*) git_credential_username=${credential#username=} ;;
+                            password=*) GIT_TOKEN=${credential#password=} ;;
+                        esac
+                    done <<EOF
+$origin_credentials
+EOF
+                    unset origin_credentials credential
                     export GIT_TOKEN
                 fi
                 origin_path=${origin_url#https://}
