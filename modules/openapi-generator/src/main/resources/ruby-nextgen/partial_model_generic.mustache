@@ -26,7 +26,8 @@
       def initialize(**attrs)
 {{#vendorExtensions.x-rb-additional-properties}}
         attrs.each do |k, v|
-          if respond_to?("#{k}=")
+          # A method like == or != is not an attribute writer.
+          if k.to_s == 'additional_properties' || self.class.openapi_attributes.key?(k.to_s.to_sym)
             public_send("#{k}=", v)
           else
             # additionalProperties is permitted: stash unknown keys rather than raise.

@@ -17,6 +17,12 @@ RSpec.describe ObjectQuery::Models::Shape do
     expect(shape.to_hash).to eq('default' => 'x', 'default_proc' => 'y')
   end
 
+  it 'keeps additional keys that look like Ruby operators' do
+    extras = { '=' => 'equal', '!' => 'bang', '<' => 'less', '>' => 'greater' }
+
+    expect(described_class.new(**extras).to_hash).to eq(extras)
+  end
+
   it 'gives declared fields precedence over additional keys with the same JSON name' do
     shape = described_class.new(kind: 'round', additional_properties: { kind: 'square', size: 'big' })
 
