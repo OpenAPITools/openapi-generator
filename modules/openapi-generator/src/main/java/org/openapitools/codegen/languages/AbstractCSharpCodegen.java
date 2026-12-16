@@ -518,20 +518,21 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
         String originalDataType = property.dataType;
         Double maximum = asDouble(property.maximum);
         if ((property.dataType.equals("int") || property.dataType.equals("int?")) && maximum != null) {
-            if ((!property.exclusiveMaximum && asInteger(property.maximum) == null) || (property.exclusiveMaximum && asInteger((maximum + 1) + "") == null)) {
+            if (asInteger(property.maximum) == null
+                    || (property.exclusiveMaximum && maximum - 1 < Integer.MIN_VALUE)) {
                 property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
         }
 
         Double minimum = asDouble(property.minimum);
         if ((property.dataType.equals("int") || property.dataType.equals("int?")) && minimum != null) {
-            if ((!property.exclusiveMinimum && asInteger(property.minimum) == null) || (property.exclusiveMinimum && asInteger((minimum - 1) + "") == null)) {
+            if (asInteger(property.minimum) == null
+                    || (property.exclusiveMinimum && minimum + 1 > Integer.MAX_VALUE)) {
                 property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
         }
         if (!originalDataType.equals(property.dataType)) {
             property.datatypeWithEnum = property.dataType;
-            property.baseType = property.dataType;
             property.isInteger = false;
             property.isLong = true;
         }

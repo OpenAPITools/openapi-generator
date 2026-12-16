@@ -26,3 +26,15 @@ components:
         plainMinimum:
           type: integer
           minimum: -2147483649
+        exclusiveMaximum:
+          type: [integer, 'null']
+          exclusiveMaximum: 2147483647
+        exclusiveMinimum:
+          type: [integer, 'null']
+          exclusiveMinimum: -2147483648
+        outsideMaximum:
+          type: [integer, 'null']
+          exclusiveMaximum: -2147483648
+        outsideMinimum:
+          type: [integer, 'null']
+          exclusiveMinimum: 2147483647
