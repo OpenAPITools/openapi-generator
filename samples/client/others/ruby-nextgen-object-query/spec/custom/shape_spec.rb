@@ -15,46 +15,12 @@ RSpec.describe ObjectQuery::Models::Shape do
     shape = described_class.new(default: 'x', default_proc: 'y')
 
     expect(shape.to_hash).to eq('default' => 'x', 'default_proc' => 'y')
-    expect(shape[:missing]).to be_nil
   end
 
-  it 'checks both model attributes and Hash entries for emptiness' do
-    expect(described_class.new).to be_empty
-    expect(described_class.new(kind: 'round')).not_to be_empty
-    expect(described_class.new(size: 'big')).not_to be_empty
-  end
-
-  it 'preserves nested Hash entries but gives model properties precedence' do
-    shape = described_class.new(kind: 'round')
-    shape[:kind] = 'square'
-    shape['size'] = 'big'
-
-    expect(ObjectQuery::Serializable.serialize(shape)).to eq('kind' => 'round', 'size' => 'big')
-  end
-
-  it 'counts entries written directly to the Hash' do
-    shape = described_class.new
-    shape[:extra] = 'value'
-
-    expect(shape).not_to be_empty
-  end
-
-  it 'keeps explicit Hash entries on the nested path without adding them to request parameters' do
-    shape = described_class.from_hash('size' => 'big')
-    shape['size'] = 'small'
-    shape[:extra] = 'value'
-
-    expect(ObjectQuery::Serializable.serialize([shape])).to eq([{ 'size' => 'small', 'extra' => 'value' }])
-    expect(shape.to_body).to eq('size' => 'big')
-    expect(ObjectQuery::QueryParams.explode('shape', shape)).to eq('size' => 'big')
-  end
-
-  it 'resolves symbol and string keys before encoding JSON' do
+  it 'gives declared fields precedence over additional keys with the same JSON name' do
     shape = described_class.new(kind: 'round', additional_properties: { kind: 'square', size: 'big' })
-    shape['size'] = 'small'
 
-    expect(shape.to_hash).to eq('kind' => 'round', 'size' => 'big')
-    expect(ObjectQuery::Serializable.serialize(shape)).to eq('kind' => 'round', 'size' => 'small')
+    expect(ObjectQuery::Serializable.serialize([shape])).to eq([{ 'kind' => 'round', 'size' => 'big' }])
   end
 
   it 'round-trips additional properties without setting optional fields' do

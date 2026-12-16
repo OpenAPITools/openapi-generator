@@ -7,7 +7,7 @@
 
 module ObjectQuery
   module Models
-    class Shape < Hash
+    class Shape
       include ObjectQuery::Serializable
       include ObjectQuery::Validations
 
@@ -20,15 +20,9 @@ module ObjectQuery
         json_key: 'kind',
         required: false
 
-      def empty?
-        super && to_hash.empty?
-      end
-
       def initialize(**attrs)
-        super()
         attrs.each do |k, v|
-          # Hash setters such as default= are not model attributes.
-          if self.class.openapi_attributes.key?(k.to_s.to_sym) || k.to_s == 'additional_properties'
+          if respond_to?("#{k}=")
             public_send("#{k}=", v)
           else
             # additionalProperties is permitted: stash unknown keys rather than raise.

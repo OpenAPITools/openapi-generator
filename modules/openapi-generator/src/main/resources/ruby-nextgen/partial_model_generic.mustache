@@ -23,20 +23,10 @@
         pattern: {{{pattern}}}{{/pattern}}{{/vendorExtensions.x-rb-validated}}
 
 {{/vars}}
-{{#vendorExtensions.x-rb-hash-model}}
-      def empty?
-        super && to_hash.empty?
-      end
-
-{{/vendorExtensions.x-rb-hash-model}}
       def initialize(**attrs)
-{{#vendorExtensions.x-rb-hash-model}}
-        super()
-{{/vendorExtensions.x-rb-hash-model}}
 {{#vendorExtensions.x-rb-additional-properties}}
         attrs.each do |k, v|
-          # Hash setters such as default= are not model attributes.
-          if self.class.openapi_attributes.key?(k.to_s.to_sym) || k.to_s == 'additional_properties'
+          if respond_to?("#{k}=")
             public_send("#{k}=", v)
           else
             # additionalProperties is permitted: stash unknown keys rather than raise.
