@@ -29,3 +29,7 @@ jobs:
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: gradle build
+      - name: Maven tests
+        working-directory: ${{ matrix.sample }}
+        if: hashFiles('pom.xml') != ''
+        run: mvn clean test
