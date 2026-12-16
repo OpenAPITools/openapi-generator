@@ -67,6 +67,50 @@ public class CodegenOperation {
     public String operationIdSnakeCase;
 
     /**
+     * Whether the source operation was restored from an OpenAPI 3.2
+     * member (the {@code query} method or an {@code additionalOperations}
+     * entry) by the compatibility loader's consumers. Such an operation
+     * declares its wire method's capitalization, and wire method names
+     * are case-sensitive, so {@link #wireMethodIs} matches it exactly —
+     * unlike other operations, which generators may rewrite in any case
+     * (e.g. Erlang lowercases the method for its own output) and which
+     * therefore keep master's case-insensitive classification.
+     *
+     * <p>The mark is an internal field rather than a vendor extension:
+     * {@code fromOperation} copies the authored extensions into {@link
+     * #vendorExtensions}, so an extension-named marker could be declared
+     * by any plain 3.0/3.1 document — flipping the operation to
+     * exact-case matching once a generator rewrites {@link #httpMethod}'s
+     * case — and would also be visible to templates. Private so neither
+     * happens; set only on the restored-operation paths ({@link
+     * DefaultGenerator#processRestoredOperations} and the callback branch
+     * of {@link DefaultCodegen#fromCallback}) and carried across the
+     * language codegens' field-by-field copy constructors by {@link
+     * #inheritInternalMarksFrom}.
+     */
+    private boolean declaredWireMethod;
+
+    /**
+     * Marks this operation as restored from an OpenAPI 3.2 member (see
+     * {@link #declaredWireMethod}). Called only by the
+     * restored-operation paths — an authored document cannot set it.
+     */
+    public void setDeclaredWireMethod(boolean declaredWireMethod) {
+        this.declaredWireMethod = declaredWireMethod;
+    }
+
+    /**
+     * Copies the internal marks {@code source} carries into this instance
+     * (see {@link #declaredWireMethod}). The field-copying constructors
+     * of the language codegens' {@code CodegenOperation} subclasses call
+     * this so a wrapped operation keeps the classification of the
+     * operation it was copied from.
+     */
+    protected void inheritInternalMarksFrom(CodegenOperation source) {
+        this.declaredWireMethod = source.declaredWireMethod;
+    }
+
+    /**
      * Check if there's at least one parameter
      *
      * @return true if parameter exists, false otherwise
@@ -298,12 +342,30 @@ public class CodegenOperation {
     }
 
     /**
+     * Whether {@link #httpMethod} is the given canonical method name. An
+     * operation restored from an OpenAPI 3.2 member (see {@link
+     * #declaredWireMethod}) declares its wire method's capitalization,
+     * and wire method names are case-sensitive, so the name must match
+     * exactly — a differently cased wire method ("get") is a distinct
+     * method. Every other operation is matched case-insensitively as it
+     * always was: generators rewrite {@link #httpMethod}'s case for their
+     * own output (e.g. Erlang lowercases it), and the REST predicates
+     * must keep classifying those operations the way master did.
+     */
+    private boolean wireMethodIs(String method) {
+        if (declaredWireMethod) {
+            return method.equals(httpMethod);
+        }
+        return method.equalsIgnoreCase(httpMethod);
+    }
+
+    /**
      * Check if act as Restful index method
      *
      * @return true if act as Restful index method, false otherwise
      */
     public boolean isRestfulIndex() {
-        return "GET".equalsIgnoreCase(httpMethod) && "".equals(pathWithoutBaseName());
+        return wireMethodIs("GET") && "".equals(pathWithoutBaseName());
     }
 
     /**
@@ -312,7 +374,7 @@ public class CodegenOperation {
      * @return true if act as Restful show method, false otherwise
      */
     public boolean isRestfulShow() {
-        return "GET".equalsIgnoreCase(httpMethod) && isMemberPath();
+        return wireMethodIs("GET") && isMemberPath();
     }
 
     /**
@@ -321,7 +383,7 @@ public class CodegenOperation {
      * @return true if act as Restful create method, false otherwise
      */
     public boolean isRestfulCreate() {
-        return "POST".equalsIgnoreCase(httpMethod) && "".equals(pathWithoutBaseName());
+        return wireMethodIs("POST") && "".equals(pathWithoutBaseName());
     }
 
     /**
@@ -330,7 +392,7 @@ public class CodegenOperation {
      * @return true if act as Restful update method, false otherwise
      */
     public boolean isRestfulUpdate() {
-        return Arrays.asList("PUT", "PATCH").contains(httpMethod.toUpperCase(Locale.ROOT)) && isMemberPath();
+        return (wireMethodIs("PUT") || wireMethodIs("PATCH")) && isMemberPath();
     }
 
     /**
@@ -339,7 +401,7 @@ public class CodegenOperation {
      * @return true request method is PUT, PATCH or POST; false otherwise
      */
     public boolean isBodyAllowed() {
-        return Arrays.asList("PUT", "PATCH", "POST").contains(httpMethod.toUpperCase(Locale.ROOT));
+        return wireMethodIs("PUT") || wireMethodIs("PATCH") || wireMethodIs("POST");
     }
 
     /**
@@ -348,7 +410,7 @@ public class CodegenOperation {
      * @return true if act as Restful destroy method, false otherwise
      */
     public boolean isRestfulDestroy() {
-        return "DELETE".equalsIgnoreCase(httpMethod) && isMemberPath();
+        return wireMethodIs("DELETE") && isMemberPath();
     }
 
     /**
@@ -421,6 +483,7 @@ public class CodegenOperation {
         sb.append(", hasErrorResponseObject=").append(hasErrorResponseObject);
         sb.append(", isDeprecated=").append(isDeprecated);
         sb.append(", isCallbackRequest=").append(isCallbackRequest);
+        sb.append(", declaredWireMethod=").append(declaredWireMethod);
         sb.append(", uniqueItems='").append(uniqueItems);
         sb.append(", path='").append(path).append('\'');
         sb.append(", operationId='").append(operationId).append('\'');
@@ -492,6 +555,7 @@ public class CodegenOperation {
                 hasErrorResponseObject == that.hasErrorResponseObject &&
                 isDeprecated == that.isDeprecated &&
                 isCallbackRequest == that.isCallbackRequest &&
+                declaredWireMethod == that.declaredWireMethod &&
                 uniqueItems == that.uniqueItems &&
                 Objects.equals(returnProperty, that.returnProperty) &&
                 Objects.equals(responseHeaders, that.responseHeaders) &&
@@ -546,7 +610,7 @@ public class CodegenOperation {
         return Objects.hash(responseHeaders, hasAuthMethods, hasConsumes, hasProduces, hasOptionalParams,
                 returnTypeIsPrimitive, returnSimpleType, subresourceOperation, isMap,
                 isArray, isMultipart, isVoid, isResponseBinary, isResponseFile, isResponseOptional, hasReference,
-                isDeprecated, isCallbackRequest, uniqueItems, path, operationId, returnType, httpMethod,
+                isDeprecated, isCallbackRequest, declaredWireMethod, uniqueItems, path, operationId, returnType, httpMethod,
                 returnBaseType, returnContainer, summary, unescapedNotes, notes, baseName, defaultResponse,
                 discriminator, consumes, produces, prioritizedContentTypes, servers, bodyParam, allParams, bodyParams,
                 pathParams, queryParams, headerParams, formParams, cookieParams, requiredParams, returnProperty, optionalParams,

@@ -1,0 +1,30 @@
+openapi: 3.2.0
+info:
+  title: erlang proper restored custom wire method
+  version: '1'
+paths:
+  /pets/{petId}:
+    parameters:
+      - name: petId
+        in: path
+        required: true
+        schema:
+          type: string
+    # a wire method that merely spells a fixed name in a different case is
+    # a distinct method, not PUT — the restored operation is classified on
+    # the declared case, so no body is rendered for it
+    additionalOperations:
+      put:
+        operationId: wildPut
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+        responses:
+          '200':
+            description: ok

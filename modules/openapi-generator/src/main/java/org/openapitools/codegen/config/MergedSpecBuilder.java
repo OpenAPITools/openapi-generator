@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.google.common.collect.ImmutableMap;
-import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.parser.OpenAPIResolver;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Yaml;
@@ -255,8 +254,8 @@ public class MergedSpecBuilder {
         for (String absolutePath : absolutePaths) {
             try {
                 LOGGER.info("Reading spec: {}", absolutePath);
-                OpenAPI result = new OpenAPIParser()
-                        .readLocation(absolutePath, AuthParser.parse(auth), options)
+                OpenAPI result = SpecLoader.forInputSpec(absolutePath)
+                        .load(absolutePath, AuthParser.parse(auth), options)
                         .getOpenAPI();
                 if (result == null) {
                     LOGGER.error("Failed to read file: {}. It would be ignored", absolutePath);
@@ -280,7 +279,7 @@ public class MergedSpecBuilder {
                 specs.add(result);
                 parsedPaths.add(absolutePath);
             } catch (Exception e) {
-                LOGGER.error("Failed to read file: {}. It would be ignored", absolutePath);
+                LOGGER.error("Failed to read file: {}. It would be ignored", absolutePath, e);
             }
         }
 

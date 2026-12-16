@@ -551,6 +551,8 @@ public class ErlangProperCodegen extends DefaultCodegen implements CodegenConfig
             this.nickname = o.nickname;
             this.operationIdLowerCase = o.operationIdLowerCase;
             this.operationIdCamelCase = o.operationIdCamelCase;
+            // internal (non-template) marks live in private fields — carry them explicitly
+            inheritInternalMarksFrom(o);
         }
 
     }
