@@ -81,20 +81,22 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
 {{#useJackson3}}
             String discriminatorValue = tree.path("{{{propertyBaseName}}}").asText(null);
 {{/useJackson3}}
-            switch (discriminatorValue) {
-            {{#mappedModels}}
-                case "{{{mappingName}}}":
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                {{#mappedModels}}
+                    case "{{{mappingName}}}":
 {{^useJackson3}}
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs({{{modelName}}}.class);
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs({{{modelName}}}.class);
 {{/useJackson3}}
 {{#useJackson3}}
-                    deserialized = ctxt.readTreeAsValue(tree, {{{modelName}}}.class);
+                        deserialized = ctxt.readTreeAsValue(tree, {{{modelName}}}.class);
 {{/useJackson3}}
-                    new{{classname}}.setActualInstance(deserialized);
-                    return new{{classname}};
-            {{/mappedModels}}
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for {{classname}}. Possible values:{{#mappedModels}} {{{mappingName}}}{{/mappedModels}}", discriminatorValue));
+                        new{{classname}}.setActualInstance(deserialized);
+                        return new{{classname}};
+                {{/mappedModels}}
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for {{classname}}. Possible values:{{#mappedModels}} {{{mappingName}}}{{/mappedModels}}", discriminatorValue));
+                }
             }
 
             {{/discriminator}}
@@ -136,7 +138,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                 return ret;
             }
 {{^useJackson3}}
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for {{classname}}: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for {{classname}}: %d classes match result, expected 1", match));
 {{/useJackson3}}
 {{#useJackson3}}
             throw DatabindException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for {{classname}}: %d classes match result, expected 1", match));
