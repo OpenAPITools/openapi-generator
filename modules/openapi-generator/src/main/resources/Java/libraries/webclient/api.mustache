@@ -116,9 +116,16 @@ public class {{classname}} {
             {{^queryIsJsonMimeType}}
             {{#isExplode}}
                 {{#hasVars}}
+                    {{#vendorExtensions.x-is-record}}
+                    {{#vars}}
+        localVarQueryParams.putAll(apiClient.parameterToMultiValueMap({{#collectionFormat}}ApiClient.CollectionFormat.valueOf("{{{.}}}".toUpperCase(Locale.ROOT)){{/collectionFormat}}{{^collectionFormat}}null{{/collectionFormat}}, "{{baseName}}", {{paramName}}.{{name}}(){{#vendorExtensions.x-is-jackson-optional-nullable}}.orElse(null){{/vendorExtensions.x-is-jackson-optional-nullable}}));
+                    {{/vars}}
+                    {{/vendorExtensions.x-is-record}}
+                    {{^vendorExtensions.x-is-record}}
                     {{#vars}}
         localVarQueryParams.putAll(apiClient.parameterToMultiValueMap({{#collectionFormat}}ApiClient.CollectionFormat.valueOf("{{{.}}}".toUpperCase(Locale.ROOT)){{/collectionFormat}}{{^collectionFormat}}null{{/collectionFormat}}, "{{baseName}}", {{paramName}}.{{getter}}()));
                     {{/vars}}
+                    {{/vendorExtensions.x-is-record}}
                 {{/hasVars}}
                 {{^hasVars}}
         localVarQueryParams.putAll(apiClient.parameterToMultiValueMap({{#collectionFormat}}ApiClient.CollectionFormat.valueOf("{{{.}}}".toUpperCase(Locale.ROOT)){{/collectionFormat}}{{^collectionFormat}}null{{/collectionFormat}}, "{{baseName}}", {{paramName}}));
