@@ -902,21 +902,25 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
             // guard block followed by a single blank line (and omit both when there are none).
             boolean hasRequired = co.allParams.stream().anyMatch(p -> p.required);
             co.vendorExtensions.put("x-rb-has-required-params", hasRequired);
-            // An object query parameter contributes zero, one or several query entries depending
-            // on its style/explode, so it cannot be a fixed `'name' => value` pair. As soon as
-            // an operation has one, api_operations.mustache merges one Hash per parameter
-            // (x-rb-query-expr); otherwise it keeps the plain Hash literal.
-            boolean hasObjectQuery = false;
+            // An object or delimited-array query parameter contributes zero, one or several
+            // query entries depending on its style/explode, so it cannot be a fixed
+            // `'name' => value` pair. As soon as an operation has one, api_operations.mustache
+            // merges one Hash per parameter (x-rb-query-expr); otherwise it keeps the plain
+            // Hash literal.
+            boolean hasSerializedQuery = false;
             for (CodegenParameter p : co.queryParams) {
-                String objectExpression = objectQueryExpression(p, objectModelNames);
-                hasObjectQuery |= objectExpression != null;
+                String expression = objectQueryExpression(p, objectModelNames);
+                if (expression == null) {
+                    expression = arrayQueryExpression(p);
+                }
+                hasSerializedQuery |= expression != null;
                 p.vendorExtensions.put(
                         "x-rb-query-expr",
-                        objectExpression != null
-                                ? objectExpression
+                        expression != null
+                                ? expression
                                 : "{ " + rubyString(p.baseName) + " => " + p.paramName + " }.compact");
             }
-            co.vendorExtensions.put("x-rb-has-object-query", hasObjectQuery);
+            co.vendorExtensions.put("x-rb-has-serialized-query", hasSerializedQuery);
         }
         return objs;
     }
@@ -985,6 +989,40 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
                 + rubyString(p.baseName)
                 + ", "
                 + p.paramName
+                + ")";
+    }
+
+    /**
+     * Ruby expression serializing an array query parameter whose style sends it as a single
+     * delimited value ({@code form} with {@code explode: false}, {@code spaceDelimited},
+     * {@code pipeDelimited}), through the generated {@code QueryParams} module. An exploded
+     * array needs no expression: the client's query encoder repeats its name for each item.
+     *
+     * @param p a query parameter
+     * @return the expression, or null when the parameter is not an array, is sent as JSON
+     *     content, or is exploded
+     */
+    private String arrayQueryExpression(CodegenParameter p) {
+        if (!p.isArray || p.queryIsJsonMimeType || p.isExplode) {
+            return null;
+        }
+        String delimiter;
+        if (p.isSpaceDelimited) {
+            delimiter = " ";
+        } else if (p.isPipeDelimited) {
+            delimiter = "|";
+        } else if (p.isFormStyle) {
+            delimiter = ",";
+        } else {
+            return null;
+        }
+        return moduleName
+                + "::QueryParams.delimited("
+                + rubyString(p.baseName)
+                + ", "
+                + p.paramName
+                + ", "
+                + rubyString(delimiter)
                 + ")";
     }
 }

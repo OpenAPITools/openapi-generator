@@ -50,6 +50,42 @@ paths:
             type: array
             items:
               type: string
+        - name: explodedTags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: formTags
+          in: query
+          style: form
+          schema:
+            type: array
+            items:
+              type: string
+        - name: spaceTags
+          in: query
+          style: spaceDelimited
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: pipeTags
+          in: query
+          style: pipeDelimited
+          explode: false
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: defaultPipeTags
+          in: query
+          style: pipeDelimited
+          schema:
+            type: array
+            items:
+              type: string
         - name: contentFilter
           in: query
           content:
