@@ -357,15 +357,6 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
         }
-        if (requestConfig.headers["api_key"].isNullOrEmpty()) {
-            if (apiKey["api_key"] != null) {
-                if (apiKeyPrefix["api_key"] != null) {
-                    requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!
-                } else {
-                    requestConfig.headers["api_key"] = apiKey["api_key"]!!
-                }
-            }
-        }
     }
 
     protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
