@@ -28,4 +28,4 @@ jobs:
           gradle-version: 8.14.8
       - name: Build
         working-directory: ${{ matrix.sample }}
-        run: gradlew build -x test
+        run: gradle build -x test
