@@ -28,4 +28,8 @@ jobs:
           gradle-version: 8.14.8
       - name: Build
         working-directory: ${{ matrix.sample }}
-        run: gradle build -x test
+        run: gradle build
+      - name: Maven tests
+        working-directory: ${{ matrix.sample }}
+        if: hashFiles('pom.xml') != ''
+        run: mvn clean test
