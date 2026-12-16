@@ -14,6 +14,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.AbstractTypeScriptClientCodegen;
 import org.openapitools.codegen.languages.TypeScriptFetchClientCodegen;
+import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
@@ -344,6 +345,24 @@ public class TypeScriptFetchClientCodegenTest {
         CodegenModel model = codegen.fromModel("pet_model", schema);
 
         Assert.assertEquals(model.schemaName, "pet_model");
+    }
+
+    @Test
+    public void testGrandchildIsRegisteredOnBaseModel() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/python/model-attribute-alias.yaml");
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        codegen.processOpts();
+        codegen.setOpenAPI(openAPI);
+        Map<String, ModelsMap> models = new HashMap<>();
+        for (String name : List.of("MangledBase", "MangledChild", "MangledGrandchild")) {
+            CodegenModel model = codegen.fromModel(name, openAPI.getComponents().getSchemas().get(name));
+            models.put(name, TestUtils.createCodegenModelWrapper(model));
+        }
+
+        codegen.updateAllModels(models);
+
+        CodegenModel base = codegen.getAllModels(models).get("MangledBase");
+        assertThat(base.getChildren()).extracting(child -> child.name).contains("MangledGrandchild");
     }
 
     @Test
