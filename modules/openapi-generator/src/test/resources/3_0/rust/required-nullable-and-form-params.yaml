@@ -34,6 +34,14 @@ paths:
                   properties:
                     url:
                       type: string
+                color:
+                  description: An enum form field, sent with Display as before.
+                  $ref: "#/components/schemas/Color"
+                pets:
+                  description: An array of models in a urlencoded form.
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Pet"
       responses:
         "201":
           description: created
@@ -56,3 +64,15 @@ paths:
       responses:
         "201":
           description: created
+components:
+  schemas:
+    Color:
+      type: string
+      enum:
+        - red
+        - green
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

@@ -569,28 +569,81 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{^isFile}}
     {{#required}}
     {{^isNullable}}
-    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string());
+    // Models and maps don't implement Display, so they are sent as JSON.
+    {{#isArray}}
+    {{#items.isModel}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/items.isModel}}
+    {{^items.isModel}}
+    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+    {{/items.isModel}}
+    {{/isArray}}
+    {{^isArray}}
+    {{#isModel}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isModel}}
+    {{^isModel}}
+    {{#isMap}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isMap}}
+    {{^isMap}}
+    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}.to_string());
+    {{/isMap}}
+    {{/isModel}}
+    {{/isArray}}
     {{/isNullable}}
     {{#isNullable}}
     match {{{vendorExtensions.x-rust-param-identifier}}} {
-        Some(param_value) => { multipart_form_params.insert("{{{baseName}}}", param_value{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string()); },
-        None => { multipart_form_params.insert("{{{baseName}}}", ""); },
+        Some(param_value) => {
+            {{#isArray}}
+            {{#items.isModel}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/items.isModel}}
+            {{^items.isModel}}
+            multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+            {{/items.isModel}}
+            {{/isArray}}
+            {{^isArray}}
+            {{#isModel}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/isModel}}
+            {{^isModel}}
+            {{#isMap}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/isMap}}
+            {{^isMap}}
+            multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
+            {{/isMap}}
+            {{/isModel}}
+            {{/isArray}}
+        },
+        None => { multipart_form_params.insert("{{{baseName}}}", "".to_string()); },
     }
     {{/isNullable}}
     {{/required}}
     {{^required}}
     if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-    {{#isArray}}
-        multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string());
-    {{/isArray}}
-    {{^isArray}}
-    {{#isPrimitiveType}}
-        multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
-    {{/isPrimitiveType}}
-    {{^isPrimitiveType}}
+        {{#isArray}}
+        {{#items.isModel}}
         multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
-    {{/isPrimitiveType}}
-    {{/isArray}}
+        {{/items.isModel}}
+        {{^items.isModel}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+        {{/items.isModel}}
+        {{/isArray}}
+        {{^isArray}}
+        {{#isModel}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+        {{/isModel}}
+        {{^isModel}}
+        {{#isMap}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+        {{/isMap}}
+        {{^isMap}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
+        {{/isMap}}
+        {{/isModel}}
+        {{/isArray}}
     }
     {{/required}}
     {{/isFile}}

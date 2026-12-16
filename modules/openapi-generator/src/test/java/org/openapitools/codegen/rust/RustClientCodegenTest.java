@@ -699,16 +699,19 @@ public class RustClientCodegenTest {
             if (library.equals("reqwest")) {
                 // `configuration` is the first argument of every function, so the form field is renamed.
                 TestUtils.assertFileContains(outputPath,
-                        "pub async fn create_import(configuration: &configuration::Configuration, param_configuration: Option<models::CreateImportRequestConfiguration>)");
+                        "pub async fn create_import(configuration: &configuration::Configuration, param_configuration: Option<models::CreateImportRequestConfiguration>, color: Option<models::Color>, pets: Option<Vec<models::Pet>>)");
                 // Required nullable parameters are `Option`s.
                 TestUtils.assertFileContains(outputPath,
                         "pub async fn delete_variables(configuration: &configuration::Configuration, paths: Option<Vec<String>>)",
                         "if let Some(ref param_value) = p_query_paths {",
                         "pub async fn upload(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>)",
                         "if let Some(ref param_value) = p_form_file {");
-                // A model in a urlencoded form is sent as JSON, as in a multipart form, since models don't implement Display.
+                // Models and arrays of models in a urlencoded form are sent as JSON, since they don't implement Display.
+                // Other types, such as enums, keep using Display.
                 TestUtils.assertFileContains(outputPath,
-                        "multipart_form_params.insert(\"configuration\", serde_json::to_string(&param_value)?);");
+                        "multipart_form_params.insert(\"configuration\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"pets\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"color\", param_value.to_string());");
             }
         }
     }
