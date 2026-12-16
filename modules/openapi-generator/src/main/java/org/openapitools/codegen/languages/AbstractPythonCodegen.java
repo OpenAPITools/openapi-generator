@@ -332,6 +332,11 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
         // petId => pet_id
         name = underscore(name);
 
+        // a name made only of underscores would be empty once the leading underscores are removed
+        if (name.matches("^_+$")) {
+            name = name.replace("_", "_underscore");
+        }
+
         // remove leading underscore
         name = name.replaceAll("^_*", "");
 
