@@ -580,7 +580,17 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{/required}}
     {{^required}}
     if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        multipart_form_params.insert("{{{baseName}}}", param_value{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string());
+    {{#isArray}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string());
+    {{/isArray}}
+    {{^isArray}}
+    {{#isPrimitiveType}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
+    {{/isPrimitiveType}}
+    {{^isPrimitiveType}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+    {{/isPrimitiveType}}
+    {{/isArray}}
     }
     {{/required}}
     {{/isFile}}

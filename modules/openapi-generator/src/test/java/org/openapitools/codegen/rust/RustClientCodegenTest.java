@@ -706,6 +706,9 @@ public class RustClientCodegenTest {
                         "if let Some(ref param_value) = p_query_paths {",
                         "pub async fn upload(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>)",
                         "if let Some(ref param_value) = p_form_file {");
+                // A model in a urlencoded form is sent as JSON, as in a multipart form, since models don't implement Display.
+                TestUtils.assertFileContains(outputPath,
+                        "multipart_form_params.insert(\"configuration\", serde_json::to_string(&param_value)?);");
             }
         }
     }
