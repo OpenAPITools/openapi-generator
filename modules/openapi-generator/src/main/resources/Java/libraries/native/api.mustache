@@ -675,18 +675,22 @@ public class {{classname}} {
         {{^isDeepObject}}
             {{#isExplode}}
                 {{#hasVars}}
+    if ({{paramName}} != null) {
                     {{#vars}}
                         {{#isArray}}
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{getter}}()));
                         {{/isArray}}
                         {{^isArray}}
-    localVarQueryParams.addAll(ApiClient.parameterToPairs("{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("{{baseName}}", {{paramName}}.{{getter}}()));
                         {{/isArray}}
                     {{/vars}}
+    }
                 {{/hasVars}}
                 {{^hasVars}}
                 {{#isModel}}
-    localVarQueryStringJoiner.add({{paramName}}.toUrlQueryString());
+    if ({{paramName}} != null) {
+      localVarQueryStringJoiner.add({{paramName}}.toUrlQueryString());
+    }
                 {{/isModel}}
                 {{^isModel}}
     localVarQueryParams.addAll(ApiClient.parameterToPairs("{{baseName}}", {{paramName}}));
