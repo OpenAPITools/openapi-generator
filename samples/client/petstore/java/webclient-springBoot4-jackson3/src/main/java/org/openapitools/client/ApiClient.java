@@ -13,6 +13,7 @@
 
 package org.openapitools.client;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import tools.jackson.databind.DeserializationFeature;
 
 import tools.jackson.core.JacksonException;
@@ -20,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 import org.springframework.http.codec.json.JacksonJsonDecoder;
 import org.springframework.http.codec.json.JacksonJsonEncoder;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
@@ -649,7 +651,98 @@ public class ApiClient extends JavaTimeFormatter {
         } else if(MediaType.MULTIPART_FORM_DATA.equals(contentType)) {
             return BodyInserters.fromMultipartData(formParams);
         } else {
+            ParameterizedTypeReference<Object> bodyType = collectionBodyType(obj);
+            if (bodyType != null) {
+                return BodyInserters.fromPublisher(Mono.just(obj), bodyType);
+            }
             return obj != null ? BodyInserters.fromValue(obj) : null;
+        }
+    }
+
+    /**
+     * Find the type of a collection body that keeps the closest type shared by its elements
+     * @param obj the body object
+     * @return the collection type, or null when the body is not a collection with a non-null element
+     */
+    private ParameterizedTypeReference<Object> collectionBodyType(Object obj) {
+        if (!(obj instanceof Collection)) {
+            return null;
+        }
+        Class<?> elementType = findElementType((Collection<?>) obj);
+        if (elementType == null) {
+            return null;
+        }
+        return ParameterizedTypeReference.forType(ResolvableType.forClassWithGenerics(Collection.class, elementType).getType());
+    }
+
+    /**
+     * Find the closest type shared by all non-null elements of a collection
+     * @param collection the collection
+     * @return the shared type, or null when the collection has no non-null element
+     */
+    private Class<?> findElementType(Collection<?> collection) {
+        Class<?> firstType = null;
+        Class<?> elementType = null;
+        for (Object element : collection) {
+            if (element == null) {
+                continue;
+            }
+            if (elementType == null) {
+                firstType = element.getClass();
+                elementType = firstType;
+            }
+            while (!elementType.isInstance(element)) {
+                elementType = elementType.getSuperclass();
+            }
+        }
+        if (elementType == null) {
+            return null;
+        }
+        for (Class<?> type = elementType; !type.getName().startsWith("java."); type = type.getSuperclass()) {
+            if (type.isAnnotationPresent(JsonTypeInfo.class)) {
+                return type;
+            }
+        }
+        List<Class<?>> candidates = new ArrayList<>();
+        for (Class<?> type = firstType; type != null; type = type.getSuperclass()) {
+            addInterfaces(candidates, type);
+        }
+        List<Class<?>> shared = new ArrayList<>();
+        for (int i = 0; i < candidates.size(); i++) {
+            Class<?> candidate = candidates.get(i);
+            if (!candidate.getName().startsWith("java.") && collection.stream().allMatch(element -> element == null || candidate.isInstance(element))) {
+                shared.add(candidate);
+            }
+            addInterfaces(candidates, candidate);
+        }
+        Class<?> sharedType = null;
+        for (Class<?> candidate : shared) {
+            if (shared.stream().anyMatch(other -> other != candidate && candidate.isAssignableFrom(other))) {
+                continue;
+            }
+            if (candidate.isAnnotationPresent(JsonTypeInfo.class)) {
+                return candidate;
+            }
+            if (sharedType == null) {
+                sharedType = candidate;
+            }
+        }
+        if (sharedType == null || !elementType.getName().startsWith("java.")) {
+            return elementType;
+        }
+        return sharedType;
+    }
+
+    /**
+     * Add the interfaces of a type that are not in the list yet
+     * @param candidates the interfaces found so far
+     * @param type the type
+     */
+    private void addInterfaces(List<Class<?>> candidates, Class<?> type) {
+        for (Class<?> candidate : type.getInterfaces()) {
+            if (!candidates.contains(candidate)) {
+                candidates.add(candidate);
+            }
         }
     }
 
