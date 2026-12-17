@@ -30,7 +30,7 @@ pub enum GetWidgetSummaryByIdError {
 }
 
 
-pub async fn get_widget_summary(configuration: &configuration::Configuration, kind: Option<&str>, sort: Option<&str>) -> Result<models::WidgetSummary, Error<GetWidgetSummaryError>> {
+pub async fn get_widget_summary(configuration: &configuration::Configuration, kind: Option<models::WidgetKind>, sort: Option<models::SortDirection>) -> Result<models::WidgetSummary, Error<GetWidgetSummaryError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_kind = kind;
     let p_query_sort = sort;
@@ -73,7 +73,7 @@ pub async fn get_widget_summary(configuration: &configuration::Configuration, ki
     }
 }
 
-pub async fn get_widget_summary_by_id(configuration: &configuration::Configuration, widget_id: &str, kind: Option<&str>) -> Result<models::WidgetSummary, Error<GetWidgetSummaryByIdError>> {
+pub async fn get_widget_summary_by_id(configuration: &configuration::Configuration, widget_id: &str, kind: Option<models::WidgetKind>) -> Result<models::WidgetSummary, Error<GetWidgetSummaryByIdError>> {
     // add a prefix to parameters to efficiently prevent name collisions
     let p_path_widget_id = widget_id;
     let p_query_kind = kind;
