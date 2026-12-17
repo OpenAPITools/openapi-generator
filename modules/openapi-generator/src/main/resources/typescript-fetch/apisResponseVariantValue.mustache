@@ -17,6 +17,10 @@
 {{#returnSimpleType}}
             if (this.isJsonMime(responseContentType)) {
                 return new runtime.JSONApiResponse<{{{returnType}}}>(response) as any;
+            {{#isNumberResponse}}
+            } else if (responseContentType === 'text/plain') {
+                return new runtime.NumberApiResponse(response);
+            {{/isNumberResponse}}
             } else {
                 return new runtime.TextApiResponse(response) as any;
             }

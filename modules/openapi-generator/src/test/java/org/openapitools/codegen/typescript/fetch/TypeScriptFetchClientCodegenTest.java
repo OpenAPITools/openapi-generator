@@ -1601,6 +1601,29 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Plain text numbers use the numeric reader, including split response variants")
+    public void testPlainTextNumbers() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/typescript-fetch/text-responses.yaml")
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+        int create = api.indexOf("async createItemRaw(");
+        int code = api.indexOf("async getCodeRaw(");
+        int price = api.indexOf("async getPriceRaw(");
+        assertThat(api.substring(create, code))
+                .contains("new runtime.JSONApiResponse<number>(response)", "new runtime.NumberApiResponse(response)");
+        assertThat(api.substring(code, price))
+                .contains("new runtime.TextApiResponse(response)").doesNotContain("NumberApiResponse");
+        assertThat(api.substring(price))
+                .contains("new runtime.NumberApiResponse(response)", "new runtime.JSONApiResponse<string>(response)");
+    }
+
     @Test(description = "Generated runtime.ts declares fetch types without DOM-only names")
     public void testRuntimeDeclaresFetchTypesWithoutDomNames() throws IOException {
         Path spec = Files.createTempFile("typescript-fetch-node-fetch", ".json");

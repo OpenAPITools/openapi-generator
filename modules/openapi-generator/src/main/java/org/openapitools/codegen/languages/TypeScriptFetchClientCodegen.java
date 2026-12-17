@@ -1403,6 +1403,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // response axis
         public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, uniqueItems;
         public String returnType, returnBaseType;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
     }
 
     /**
@@ -2014,6 +2018,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
          * which only holds the surviving variant's parameters.
          */
         public List<CodegenParameter> contentTypeMergedEnumParams;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
 
         public ExtendedCodegenOperation(CodegenOperation o) {
             super();
