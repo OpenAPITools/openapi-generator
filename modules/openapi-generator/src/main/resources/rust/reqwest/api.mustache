@@ -666,11 +666,22 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#hasBodyParam}}
     {{#bodyParams}}
     {{#isFile}}
+    {{#required}}
     {{#consumes}}
     {{#-first}}
     req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{{mediaType}}}");
     {{/-first}}
     {{/consumes}}
+    {{/required}}
+    {{^required}}
+    if {{{vendorExtensions.x-rust-param-identifier}}}.is_some() {
+    {{#consumes}}
+    {{#-first}}
+        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{{mediaType}}}");
+    {{/-first}}
+    {{/consumes}}
+    }
+    {{/required}}
     {{#supportAsync}}
     {{#required}}
     let file = TokioFile::open({{{vendorExtensions.x-rust-param-identifier}}}).await?;

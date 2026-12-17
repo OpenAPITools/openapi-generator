@@ -787,7 +787,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         String type = typeMapping.getOrDefault(schemaType, schemaType);
 
         // Implement integer type fitting (when property is enabled)
-        if (ModelUtils.isIntegerSchema(p)) {
+        if (ModelUtils.getTypes(p).contains("integer")) {
             boolean bestFit = convertPropertyToBoolean(BEST_FIT_INT);
             boolean preferUnsigned = convertPropertyToBoolean(PREFER_UNSIGNED_INT);
 

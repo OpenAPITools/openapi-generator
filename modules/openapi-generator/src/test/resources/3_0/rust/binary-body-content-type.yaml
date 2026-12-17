@@ -21,3 +21,13 @@ paths:
             schema: {type: string, format: binary}
       responses:
         '204': {description: Accepted}
+  /optional:
+    post:
+      operationId: uploadOptional
+      requestBody:
+        required: false
+        content:
+          application/custom:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}

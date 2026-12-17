@@ -33,8 +33,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.openapitools.codegen.TestUtils.linearize;
 
@@ -44,13 +44,15 @@ public class RustClientCodegenTest {
     public void testOpenAPI31IntegerFormatWithoutLegacyType() {
         RustClientCodegen codegen = new RustClientCodegen();
         codegen.processOpts();
-        JsonSchema schema = new JsonSchema();
-        schema.setTypes(Set.of("integer"));
-        Assert.assertNull(schema.getType());
-        schema.setFormat("uint64");
-        Assert.assertEquals(codegen.getSchemaType(schema), "u64");
-        schema.setFormat("int64");
-        Assert.assertEquals(codegen.getSchemaType(schema), "i64");
+        for (List<String> types : List.of(List.of("integer"), List.of("null", "integer"), List.of("integer", "null"))) {
+            JsonSchema schema = new JsonSchema();
+            schema.setTypes(new LinkedHashSet<>(types));
+            Assert.assertNull(schema.getType());
+            schema.setFormat("uint64");
+            Assert.assertEquals(codegen.getSchemaType(schema), "u64");
+            schema.setFormat("int64");
+            Assert.assertEquals(codegen.getSchemaType(schema), "i64");
+        }
     }
 
     @Test
@@ -120,6 +122,8 @@ public class RustClientCodegenTest {
             TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
                     "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream\")",
                     "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/pdf\")");
+            TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
+                    "if p_body_body.is_some() {\n        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, \"application/custom\");\n    }");
         }
     }
 
