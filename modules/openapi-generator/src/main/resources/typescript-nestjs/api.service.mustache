@@ -9,12 +9,14 @@ import { HttpService } from '@nestjs/axios';
 import { HttpService, Injectable, Optional } from '@nestjs/common';
 {{/useAxiosHttpModule}}
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
-import { Observable, from, of, switchMap } from 'rxjs';
+import { Observable, {{#hasSomeAccessTokenAuth}}from, {{/hasSomeAccessTokenAuth}}of, switchMap } from 'rxjs';
 {{#imports}}
 import type { {{classname}} } from '../{{filename}}';
 {{/imports}}
 import { Configuration } from '../configuration';
+{{#hasSomeCollectionFormatParams}}
 import { COLLECTION_FORMATS } from '../variables';
+{{/hasSomeCollectionFormatParams}}
 {{#withInterfaces}}
 import type { {{classname}}Interface } from './{{classFilename}}Interface';
 {{/withInterfaces}}
@@ -70,6 +72,7 @@ export class {{classname}} {
         this.httpClient = configuration?.httpClient || httpClient;
     }
 
+{{#hasSomeFileFormParams}}
     /**
      * @param consumes string[] mime-types
      * @return true: consumes contains 'multipart/form-data', false: otherwise
@@ -79,6 +82,7 @@ export class {{classname}} {
         return consumes.includes(form);
     }
 
+{{/hasSomeFileFormParams}}
 {{#operation}}
     /**
      * {{summary}}
@@ -222,12 +226,14 @@ export class {{classname}} {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
+{{#vendorExtensions.x-uses-consumes}}
         // to determine the Content-Type header
         const consumes: string[] = [
             {{#consumes}}
             '{{{mediaType}}}'{{^-last}},{{/-last}}
             {{/consumes}}
         ];
+{{/vendorExtensions.x-uses-consumes}}
 {{#bodyParam}}
         const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
         if (httpContentTypeSelected != undefined) {
@@ -235,12 +241,18 @@ export class {{classname}} {
         }
 {{/bodyParam}}
 {{#hasFormParams}}
+{{#vendorExtensions.x-has-file-form-params}}
 
         const canConsumeForm = this.canConsumeForm(consumes);
 
+{{/vendorExtensions.x-has-file-form-params}}
         let formParams: { append(param: string, value: any): void; };
         let useForm = false;
+{{#isBodyAllowed}}
+{{^bodyParam}}
         let convertFormParamsToString = false;
+{{/bodyParam}}
+{{/isBodyAllowed}}
 {{#formParams}}
 {{#isFile}}
 

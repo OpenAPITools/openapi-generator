@@ -55,3 +55,19 @@ jobs:
         run: |
           npm ci
           npm test
+
+  strictest:
+    name: Typecheck typescript-nestjs with the strictest compiler options
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Run type checker
+        working-directory: samples/client/petstore/typescript-nestjs/tests/strictest
+        run: |
+          npm ci
+          npm test

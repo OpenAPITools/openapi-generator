@@ -141,9 +141,6 @@ export class PetService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -200,9 +197,6 @@ export class PetService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -260,9 +254,6 @@ export class PetService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -313,9 +304,6 @@ export class PetService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -427,13 +415,6 @@ export class PetService {
         if (httpHeaderAcceptSelected != undefined) {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/x-www-form-urlencoded'
-        ];
-
-        const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
         let useForm = false;

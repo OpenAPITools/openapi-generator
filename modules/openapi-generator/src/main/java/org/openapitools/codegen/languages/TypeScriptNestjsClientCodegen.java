@@ -33,6 +33,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
@@ -46,6 +47,8 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
 
     private static String CLASS_NAME_SUFFIX_PATTERN = "^[a-zA-Z0-9]*$";
     private static String FILE_NAME_SUFFIX_PATTERN = "^[a-zA-Z0-9.-]*$";
+    // everything that cannot be part of a TypeScript identifier
+    private static final Pattern TYPE_NAME_SEPARATOR = Pattern.compile("[^\\p{L}\\p{N}_$]+");
 
     public static final String NPM_REPOSITORY = "npmRepository";
     public static final String WITH_INTERFACES = "withInterfaces";
@@ -289,10 +292,25 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
 
         List<CodegenOperation> ops = objs.getOperation();
         boolean hasSomeFormParams = false;
+        boolean hasSomeFileFormParams = false;
+        boolean hasSomeAccessTokenAuth = false;
+        boolean hasSomeCollectionFormatParams = false;
         for (CodegenOperation op : ops) {
             if (op.getHasFormParams()) {
                 hasSomeFormParams = true;
             }
+
+            // The flags below mirror the places where api.service.mustache reads the code they gate.
+            // A template change that reads that code somewhere else has to be reflected here.
+            boolean hasFileFormParams = hasFileFormParams(op);
+            // only a file form parameter reads the local and the private canConsumeForm
+            op.vendorExtensions.put("x-has-file-form-params", hasFileFormParams);
+            // consumes selects the content type of a body and is the argument of canConsumeForm
+            op.vendorExtensions.put("x-uses-consumes", op.bodyParam != null || hasFileFormParams);
+            hasSomeFileFormParams |= hasFileFormParams;
+            hasSomeAccessTokenAuth |= usesAccessTokenAuth(op);
+            hasSomeCollectionFormatParams |= usesCollectionFormats(op);
+
             op.httpMethod = op.httpMethod.toLowerCase(Locale.ENGLISH);
 
             // Prep a string buffer where we're going to set up our new version of the string.
@@ -347,15 +365,88 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         }
 
         operations.put("hasSomeFormParams", hasSomeFormParams);
+        operations.put("hasSomeFileFormParams", hasSomeFileFormParams);
+        operations.put("hasSomeAccessTokenAuth", hasSomeAccessTokenAuth);
+        operations.put("hasSomeCollectionFormatParams", hasSomeCollectionFormatParams);
 
-        // Add additional filename information for model imports in the services
-        List<Map<String, String>> imports = operations.getImports();
-        for (Map<String, String> im : imports) {
+        // Only keep the imports of the models the service refers to. The operations also list the models
+        // of their other responses, such as errors, and importing those would leave them unused.
+        // This mirrors the two fields api.service.mustache and apiInterface.mustache print types from:
+        // the dataType of the parameters and the returnType. A template change that prints the type of
+        // another field has to add that field here.
+        Set<String> referencedTypeNames = new HashSet<>();
+        for (CodegenOperation op : ops) {
+            addTypeNames(referencedTypeNames, op.returnType);
+            for (CodegenParameter param : op.allParams) {
+                addTypeNames(referencedTypeNames, param.dataType);
+            }
+        }
+        List<Map<String, String>> imports = new ArrayList<>();
+        for (Map<String, String> im : operations.getImports()) {
+            if (!referencedTypeNames.contains(im.get("classname"))) {
+                continue;
+            }
+            // Add additional filename information for model imports in the services
             im.put("filename", im.get("import"));
             im.put("classname", im.get("classname"));
+            imports.add(im);
+        }
+        operations.setImports(imports);
+        if (imports.isEmpty()) {
+            operations.remove("hasImport");
         }
 
         return operations;
+    }
+
+    /**
+     * Tells whether an operation has a file form parameter. Only then the service looks at the
+     * consumed content types to decide between FormData and a plain form.
+     *
+     * @param operation the operation
+     * @return true if one of the form parameters is a file
+     */
+    private static boolean hasFileFormParams(CodegenOperation operation) {
+        return operation.formParams.stream().anyMatch(param -> param.isFile);
+    }
+
+    /**
+     * Tells whether an operation is secured by a bearer token or by OAuth. These are the schemes
+     * that resolve the access token with the rxjs function {@code from}.
+     *
+     * @param operation the operation
+     * @return true if one of the security schemes of the operation needs an access token
+     */
+    private static boolean usesAccessTokenAuth(CodegenOperation operation) {
+        return operation.authMethods != null && operation.authMethods.stream()
+                .anyMatch(auth -> Boolean.TRUE.equals(auth.isBasicBearer) || Boolean.TRUE.equals(auth.isOAuth));
+    }
+
+    /**
+     * Tells whether an operation joins an array parameter with a separator of COLLECTION_FORMATS.
+     * That is the case for every header array, and for query and form arrays unless their collection
+     * format is multi, which sends one entry per element instead.
+     *
+     * @param operation the operation
+     * @return true if one of the parameters is joined with a separator
+     */
+    private static boolean usesCollectionFormats(CodegenOperation operation) {
+        return operation.queryParams.stream().anyMatch(param -> param.isArray && !param.isCollectionFormatMulti)
+                || operation.headerParams.stream().anyMatch(param -> param.isArray)
+                || operation.formParams.stream().anyMatch(param -> param.isArray && !param.isCollectionFormatMulti);
+    }
+
+    /**
+     * Adds every identifier of a TypeScript type to the given names, for example {@code Pet} for
+     * {@code Array<Pet>} and {@code Cat} and {@code Dog} for {@code Cat | Dog}.
+     *
+     * @param names the names to add to
+     * @param type  the type, may be null
+     */
+    private static void addTypeNames(Set<String> names, String type) {
+        if (type != null) {
+            names.addAll(Arrays.asList(TYPE_NAME_SEPARATOR.split(type)));
+        }
     }
 
     /**

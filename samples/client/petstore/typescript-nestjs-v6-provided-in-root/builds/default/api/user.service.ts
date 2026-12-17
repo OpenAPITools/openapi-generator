@@ -13,10 +13,9 @@
 
 import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
-import { Observable, from, of, switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import type { User } from '../model/user';
 import { Configuration } from '../configuration';
-import { COLLECTION_FORMATS } from '../variables';
 
 
 @Injectable()
@@ -31,15 +30,6 @@ export class UserService {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
-    }
-
-    /**
-     * @param consumes string[] mime-types
-     * @return true: consumes contains 'multipart/form-data', false: otherwise
-     */
-    private canConsumeForm(consumes: string[]): boolean {
-        const form = 'multipart/form-data';
-        return consumes.includes(form);
     }
 
     /**
@@ -241,9 +231,6 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -288,9 +275,6 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -348,9 +332,6 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {
@@ -394,9 +375,6 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {

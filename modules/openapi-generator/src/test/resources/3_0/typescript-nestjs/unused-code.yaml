@@ -1,0 +1,224 @@
+openapi: 3.0.0
+info:
+  description: Each tag needs a different part of the service template, so that code which is never read can be told apart
+  version: 1.0.0
+  title: Unused code
+paths:
+  /plain:
+    get:
+      tags:
+        - plain
+      security:
+        - apiKeyAuth: []
+      summary: Needs neither a content type nor an access token nor a collection format
+      operationId: getPlain
+      parameters:
+        - name: tags
+          in: query
+          description: Sent as one entry per element
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plain'
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlainError'
+  /body:
+    post:
+      tags:
+        - body
+      security:
+        - oauth:
+            - write
+      summary: Needs the content type, an access token and a collection format
+      operationId: createBody
+      parameters:
+        - name: ids
+          in: query
+          description: Joined with a separator
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BodyRequest'
+      responses:
+        '204':
+          description: successful operation
+  /form:
+    get:
+      tags:
+        - form
+      summary: A method without a body never passes the form on
+      operationId: searchForm
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '204':
+          description: successful operation
+    post:
+      tags:
+        - form
+      summary: A form without a file never looks at the content type
+      operationId: submitForm
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '204':
+          description: successful operation
+  /file:
+    post:
+      tags:
+        - file
+      security:
+        - bearerAuth: []
+      summary: A form with a file looks at the content type to pick FormData
+      operationId: uploadFile
+      parameters:
+        - name: X-Trace
+          in: header
+          description: Joined with a separator
+          schema:
+            type: array
+            items:
+              type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '204':
+          description: successful operation
+  /file/description:
+    post:
+      tags:
+        - file
+      summary: Shares the service with the file upload, but has no file itself
+      operationId: describeFile
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+      responses:
+        '204':
+          description: successful operation
+  /containers/list:
+    get:
+      tags:
+        - containers
+      summary: Returns a model inside an array
+      operationId: getList
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListItem'
+        '500':
+          description: server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContainerError'
+  /containers/map:
+    get:
+      tags:
+        - containers
+      summary: Returns a model inside a map
+      operationId: getMap
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/MapItem'
+components:
+  securitySchemes:
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    bearerAuth:
+      type: http
+      scheme: bearer
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost/token
+          scopes:
+            write: write access
+  schemas:
+    Plain:
+      type: object
+      properties:
+        id:
+          type: string
+    PlainError:
+      type: object
+      properties:
+        message:
+          type: string
+    BodyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+    ListItem:
+      type: object
+      properties:
+        id:
+          type: string
+    MapItem:
+      type: object
+      properties:
+        id:
+          type: string
+    ContainerError:
+      type: object
+      properties:
+        message:
+          type: string

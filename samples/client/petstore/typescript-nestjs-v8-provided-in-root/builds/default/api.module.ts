@@ -74,5 +74,5 @@ export class ApiModule {
         };
     }
 
-    constructor( httpService: HttpService) { }
+    constructor( _httpService: HttpService) { }
 }

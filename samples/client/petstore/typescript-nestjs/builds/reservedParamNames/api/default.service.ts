@@ -16,7 +16,6 @@ import { HttpService } from '@nestjs/axios';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
 import { Configuration } from '../configuration';
-import { COLLECTION_FORMATS } from '../variables';
 
 /**
  * Request parameters for testReservedParamNames operation in DefaultService.
@@ -59,15 +58,6 @@ export class DefaultService {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
-    }
-
-    /**
-     * @param consumes string[] mime-types
-     * @return true: consumes contains 'multipart/form-data', false: otherwise
-     */
-    private canConsumeForm(consumes: string[]): boolean {
-        const form = 'multipart/form-data';
-        return consumes.includes(form);
     }
 
     /**
@@ -125,9 +115,6 @@ export class DefaultService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
         return accessTokenObservable.pipe(
             switchMap((accessToken) => {
                 if (accessToken) {

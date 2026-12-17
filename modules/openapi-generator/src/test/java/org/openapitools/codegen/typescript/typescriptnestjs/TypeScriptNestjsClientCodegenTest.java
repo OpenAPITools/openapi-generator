@@ -13,9 +13,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.openapitools.codegen.CodegenOperation;
 import org.openapitools.codegen.CodegenParameter;
+import org.openapitools.codegen.CodegenSecurity;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.config.CodegenConfigurator;
@@ -281,6 +286,224 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import { HttpService, Injectable, Optional } from '@nestjs/common';");
     }
 
+    @Test
+    public void testOnlyUsedCodeIsGenerated() throws IOException {
+        // a service must only contain what its operations read, everything else fails
+        // with TS6133 when noUnusedLocals or noUnusedParameters is enabled
+        File output = Files.createTempDirectory("nestjs-unused-code").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-nestjs")
+                .setInputSpec("src/test/resources/3_0/typescript-nestjs/unused-code.yaml")
+                .setOutputDir(output.getAbsolutePath())
+                .addAdditionalProperty(TypeScriptNestjsClientCodegen.WITH_INTERFACES, true);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        Path root = output.toPath();
+
+        String rxjsWithFrom = "import { Observable, from, of, switchMap } from 'rxjs';";
+        String rxjsWithoutFrom = "import { Observable, of, switchMap } from 'rxjs';";
+        String collectionFormats = "import { COLLECTION_FORMATS } from '../variables';";
+
+        // no body and no form, an api key, a query array that is sent as one entry per element
+        Path plain = root.resolve("api/plain.service.ts");
+        TestUtils.assertFileContains(plain, rxjsWithoutFrom);
+        TestUtils.assertFileNotContains(plain, "consumes", "canConsumeForm", "COLLECTION_FORMATS");
+
+        // a body reads the content types, OAuth resolves an access token, the query array is joined
+        Path body = root.resolve("api/body.service.ts");
+        TestUtils.assertFileContains(body, rxjsWithFrom, collectionFormats,
+                "const consumes: string[] = [",
+                "this.configuration.selectHeaderContentType(consumes);");
+        TestUtils.assertFileNotContains(body, "canConsumeForm");
+
+        // a form without a file never reads the content types
+        Path form = root.resolve("api/form.service.ts");
+        TestUtils.assertFileContains(form, rxjsWithoutFrom,
+                "let formParams: { append(param: string, value: any): void; };");
+        TestUtils.assertFileNotContains(form, "consumes", "canConsumeForm", "COLLECTION_FORMATS");
+        // the service has one form on a POST and one on a GET. A GET has no body to pass the form in,
+        // so only the POST declares and reads convertFormParamsToString
+        String formService = Files.readString(form);
+        assertThat(TestUtils.countOccurrences(formService, "let formParams: ")).isEqualTo(2);
+        assertThat(TestUtils.countOccurrences(formService, "let convertFormParamsToString = false;")).isEqualTo(1);
+        assertThat(TestUtils.countOccurrences(formService, "convertFormParamsToString \\? ")).isEqualTo(1);
+
+        // a form with a file reads the content types to pick FormData, a bearer token is an access token,
+        // the header array is joined. The service has a second form without a file, which must not add
+        // the lines a second time.
+        Path file = root.resolve("api/file.service.ts");
+        TestUtils.assertFileContains(file, rxjsWithFrom, collectionFormats, "useForm = canConsumeForm;");
+        String fileService = Files.readString(file);
+        assertThat(TestUtils.countOccurrences(fileService, "let formParams: ")).isEqualTo(2);
+        assertThat(TestUtils.countOccurrences(fileService, "const consumes: ")).isEqualTo(1);
+        assertThat(TestUtils.countOccurrences(fileService, "const canConsumeForm = ")).isEqualTo(1);
+        assertThat(TestUtils.countOccurrences(fileService, "private canConsumeForm\\(")).isEqualTo(1);
+
+        // only the models of the parameters and of the returned response are imported, the service
+        // and its interface never name the model of an error response
+        for (String suffix : new String[]{".service.ts", ".serviceInterface.ts"}) {
+            TestUtils.assertFileContains(root.resolve("api/plain" + suffix),
+                    "import type { Plain } from '../model/plain';");
+            TestUtils.assertFileNotContains(root.resolve("api/plain" + suffix), "PlainError");
+            TestUtils.assertFileContains(root.resolve("api/body" + suffix),
+                    "import type { BodyRequest } from '../model/bodyRequest';");
+            TestUtils.assertFileContains(root.resolve("api/containers" + suffix),
+                    "import type { ListItem } from '../model/listItem';",
+                    "import type { MapItem } from '../model/mapItem';",
+                    "Array<ListItem>",
+                    "{ [key: string]: MapItem; }");
+            TestUtils.assertFileNotContains(root.resolve("api/containers" + suffix), "ContainerError");
+        }
+        // the error models themselves are still generated
+        assertThat(root.resolve("model/plainError.ts")).exists();
+        assertThat(root.resolve("model/containerError.ts")).exists();
+
+        // none of this relies on suppressing a compiler error
+        for (String service : new String[]{"plain", "body", "form", "file", "containers"}) {
+            for (String suffix : new String[]{".service.ts", ".serviceInterface.ts"}) {
+                TestUtils.assertFileNotContains(root.resolve("api/" + service + suffix),
+                        "@ts-ignore", "@ts-expect-error", "@ts-nocheck");
+            }
+        }
+
+        // Nest injects the constructor parameter of the module by its type, and the leading
+        // underscore exempts a parameter that is never read from noUnusedParameters
+        TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                "constructor( _httpService: HttpService) { }");
+    }
+
+    @Test
+    public void testUsageFlagsMirrorTemplate() {
+        // each flag has to be set exactly when api.service.mustache reads the code it guards
+
+        // the content types: read for a body and for a form with a file, not for a form without one
+        CodegenOperation noBody = createOperation();
+        CodegenOperation body = createOperation();
+        body.bodyParam = createParam("Pet");
+        CodegenOperation form = createOperation();
+        form.formParams.add(createParam("string"));
+        CodegenOperation fileForm = createOperation();
+        CodegenParameter file = createParam("Blob");
+        file.isFile = true;
+        fileForm.formParams.addAll(Arrays.asList(createParam("string"), file));
+
+        assertThat(postProcess(List.of(), noBody, body))
+                .containsEntry("hasSomeFormParams", false)
+                .containsEntry("hasSomeFileFormParams", false);
+        assertThat(postProcess(List.of(), noBody, body, form))
+                .containsEntry("hasSomeFormParams", true)
+                .containsEntry("hasSomeFileFormParams", false);
+        assertThat(postProcess(List.of(), noBody, body, form, fileForm))
+                .containsEntry("hasSomeFormParams", true)
+                .containsEntry("hasSomeFileFormParams", true);
+        assertThat(noBody.vendorExtensions)
+                .containsEntry("x-uses-consumes", false)
+                .containsEntry("x-has-file-form-params", false);
+        assertThat(body.vendorExtensions)
+                .containsEntry("x-uses-consumes", true)
+                .containsEntry("x-has-file-form-params", false);
+        assertThat(form.vendorExtensions)
+                .containsEntry("x-uses-consumes", false)
+                .containsEntry("x-has-file-form-params", false);
+        assertThat(fileForm.vendorExtensions)
+                .containsEntry("x-uses-consumes", true)
+                .containsEntry("x-has-file-form-params", true);
+
+        // COLLECTION_FORMATS: every header array, and the query and form arrays that are joined
+        // instead of being sent as one entry per element
+        String collectionFormats = "hasSomeCollectionFormatParams";
+        assertThat(serviceFlag(collectionFormats, op -> { }))
+                .as("no parameters").isEqualTo(false);
+        assertThat(serviceFlag(collectionFormats, op -> op.queryParams.add(createParam("string"))))
+                .as("query parameter that is not an array").isEqualTo(false);
+        assertThat(serviceFlag(collectionFormats, op -> op.queryParams.add(createArrayParam(true))))
+                .as("query array, multi").isEqualTo(false);
+        assertThat(serviceFlag(collectionFormats, op -> op.queryParams.add(createArrayParam(false))))
+                .as("query array, csv").isEqualTo(true);
+        assertThat(serviceFlag(collectionFormats, op -> op.headerParams.add(createParam("string"))))
+                .as("header parameter that is not an array").isEqualTo(false);
+        assertThat(serviceFlag(collectionFormats, op -> op.headerParams.add(createArrayParam(false))))
+                .as("header array").isEqualTo(true);
+        assertThat(serviceFlag(collectionFormats, op -> op.formParams.add(createArrayParam(true))))
+                .as("form array, multi").isEqualTo(false);
+        assertThat(serviceFlag(collectionFormats, op -> op.formParams.add(createArrayParam(false))))
+                .as("form array, csv").isEqualTo(true);
+        assertThat(serviceFlag(collectionFormats, op -> op.pathParams.add(createArrayParam(false))))
+                .as("path array").isEqualTo(false);
+
+        // rxjs from: only a bearer token and OAuth resolve an access token
+        CodegenSecurity apiKey = new CodegenSecurity();
+        apiKey.isApiKey = true;
+        CodegenSecurity basic = new CodegenSecurity();
+        basic.isBasic = true;
+        basic.isBasicBasic = true;
+        basic.isBasicBearer = false;
+        CodegenSecurity bearer = new CodegenSecurity();
+        bearer.isBasic = true;
+        bearer.isBasicBasic = false;
+        bearer.isBasicBearer = true;
+        CodegenSecurity oauth = new CodegenSecurity();
+        oauth.isOAuth = true;
+
+        String accessToken = "hasSomeAccessTokenAuth";
+        assertThat(serviceFlag(accessToken, op -> { }))
+                .as("no security at all, authMethods is null").isEqualTo(false);
+        assertThat(serviceFlag(accessToken, op -> op.authMethods = List.of(apiKey, basic)))
+                .as("api key and basic").isEqualTo(false);
+        assertThat(serviceFlag(accessToken, op -> op.authMethods = List.of(bearer)))
+                .as("bearer").isEqualTo(true);
+        assertThat(serviceFlag(accessToken, op -> op.authMethods = List.of(oauth)))
+                .as("OAuth").isEqualTo(true);
+        assertThat(serviceFlag(accessToken, op -> op.authMethods = List.of(apiKey, bearer)))
+                .as("api key and bearer").isEqualTo(true);
+    }
+
+    @Test
+    public void testImportsOnlyHoldReferencedModels() {
+        // api.service.mustache and apiInterface.mustache name a model only through the return type and
+        // the types of the parameters, so the import of any other model would never be read
+        CodegenOperation operation = createOperation();
+        operation.returnType = "Array<Pet>";
+        CodegenParameter map = createParam("{ [key: string]: Order; }");
+        CodegenParameter union = createParam("Cat | Dog");
+        CodegenParameter cookie = createParam("Session");
+        operation.allParams.addAll(Arrays.asList(map, union, cookie));
+        operation.queryParams.addAll(Arrays.asList(map, union));
+        operation.cookieParams.add(cookie);
+
+        CodegenOperation other = createOperation();
+        other.returnType = "UserDto";
+        CodegenParameter header = createParam("Array<Array<Tag>>");
+        other.allParams.add(header);
+        other.headerParams.add(header);
+
+        OperationsMap res = postProcess(Arrays.asList(
+                // only the model of an error response
+                createImport("ApiError"),
+                createImport("Cat"),
+                createImport("Dog"),
+                createImport("Order"),
+                createImport("Pet"),
+                // Pet is referenced, but a name is only a match as a whole
+                createImport("PetDto"),
+                createImport("Session"),
+                createImport("Tag"),
+                // UserDto is referenced, but a name is only a match as a whole
+                createImport("User"),
+                createImport("UserDto")), operation, other);
+
+        assertThat(res.getImports().stream().map(im -> im.get("classname")).collect(Collectors.toList()))
+                .containsExactly("Cat", "Dog", "Order", "Pet", "Session", "Tag", "UserDto");
+        assertThat(res.getImports()).allSatisfy(im -> assertThat(im).containsEntry("filename", im.get("import")));
+        assertThat(res).containsEntry("hasImport", true);
+
+        // operations that name no model leave nothing to import
+        res = postProcess(List.of(createImport("ApiError")), createOperation());
+
+        assertThat(res.getImports()).isEmpty();
+        assertThat(res).doesNotContainKey("hasImport");
+    }
+
     private CodegenParameter createPathParam(String paramName, String baseName) {
         CodegenParameter codegenParameter = new CodegenParameter();
         codegenParameter.paramName = paramName;
@@ -288,6 +511,62 @@ public class TypeScriptNestjsClientCodegenTest {
         codegenParameter.dataType = "String";
         codegenParameter.isPathParam = true;
         return codegenParameter;
+    }
+
+    private CodegenOperation createOperation() {
+        CodegenOperation codegenOperation = new CodegenOperation();
+        codegenOperation.httpMethod = "GET";
+        codegenOperation.path = "test";
+        return codegenOperation;
+    }
+
+    private CodegenParameter createParam(String dataType) {
+        CodegenParameter codegenParameter = new CodegenParameter();
+        codegenParameter.paramName = "param";
+        codegenParameter.baseName = "param";
+        codegenParameter.dataType = dataType;
+        return codegenParameter;
+    }
+
+    private CodegenParameter createArrayParam(boolean isCollectionFormatMulti) {
+        CodegenParameter codegenParameter = createParam("Array<string>");
+        codegenParameter.isArray = true;
+        codegenParameter.isCollectionFormatMulti = isCollectionFormatMulti;
+        return codegenParameter;
+    }
+
+    private Map<String, String> createImport(String classname) {
+        Map<String, String> im = new LinkedHashMap<>();
+        im.put("import", "model/" + classname);
+        im.put("classname", classname);
+        return im;
+    }
+
+    /**
+     * Runs the operations of one service through the generator, the way DefaultGenerator hands them over.
+     */
+    private OperationsMap postProcess(List<Map<String, String>> imports, CodegenOperation... codegenOperations) {
+        OperationMap operations = new OperationMap();
+        operations.setOperation(Arrays.asList(codegenOperations));
+        operations.setClassname("TestService");
+
+        OperationsMap objs = new OperationsMap();
+        objs.setOperation(operations);
+        objs.setImports(imports);
+        if (!imports.isEmpty()) {
+            objs.put("hasImport", true);
+        }
+
+        return new TypeScriptNestjsClientCodegen().postProcessOperationsWithModels(objs, Collections.emptyList());
+    }
+
+    /**
+     * Returns a flag of a service that has an operation without anything and the given one.
+     */
+    private Object serviceFlag(String flag, Consumer<CodegenOperation> setUp) {
+        CodegenOperation codegenOperation = createOperation();
+        setUp.accept(codegenOperation);
+        return postProcess(List.of(), createOperation(), codegenOperation).get(flag);
     }
 
 }
