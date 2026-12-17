@@ -345,6 +345,17 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     }
     {{#hasHeaderParams}}
     {{#headerParams}}
+    {{#vendorExtensions.x-rust-json-header}}
+    {{#required}}
+    req_builder = req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/required}}
+    {{^required}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&param_value)?);
+    }
+    {{/required}}
+    {{/vendorExtensions.x-rust-json-header}}
+    {{^vendorExtensions.x-rust-json-header}}
     {{#required}}
     {{^isNullable}}
     req_builder = req_builder.header("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
@@ -361,6 +372,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
         req_builder = req_builder.header("{{{baseName}}}", param_value{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
     }
     {{/required}}
+    {{/vendorExtensions.x-rust-json-header}}
     {{/headerParams}}
     {{/hasHeaderParams}}
     {{#hasAuthMethods}}
@@ -654,6 +666,11 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#hasBodyParam}}
     {{#bodyParams}}
     {{#isFile}}
+    {{#consumes}}
+    {{#-first}}
+    req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{{mediaType}}}");
+    {{/-first}}
+    {{/consumes}}
     {{#supportAsync}}
     {{#required}}
     let file = TokioFile::open({{{vendorExtensions.x-rust-param-identifier}}}).await?;

@@ -18,6 +18,8 @@
 package org.openapitools.codegen.rust;
 
 import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.JsonSchema;
+import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
@@ -32,10 +34,94 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static org.openapitools.codegen.TestUtils.linearize;
 
 public class RustClientCodegenTest {
+
+    @Test
+    public void testOpenAPI31IntegerFormatWithoutLegacyType() {
+        RustClientCodegen codegen = new RustClientCodegen();
+        codegen.processOpts();
+        JsonSchema schema = new JsonSchema();
+        schema.setTypes(Set.of("integer"));
+        Assert.assertNull(schema.getType());
+        schema.setFormat("uint64");
+        Assert.assertEquals(codegen.getSchemaType(schema), "u64");
+        schema.setFormat("int64");
+        Assert.assertEquals(codegen.getSchemaType(schema), "i64");
+    }
+
+    @Test
+    public void testComposedIntegerFormats() throws IOException {
+        Path target = Files.createTempDirectory("rust-composed-integers");
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("rust")
+                .setInputSpec("src/test/resources/3_1/rust-composed-integer-formats.yaml")
+                .setOutputDir(target.toString()).toClientOptInput()).generate();
+        for (String model : List.of("file_metadata", "tagged_file_metadata")) {
+            TestUtils.assertFileContains(target.resolve("src/models/" + model + ".rs"),
+                    "pub size: Option<u64>", "pub offset: Option<i64>");
+        }
+    }
+
+    @Test
+    public void testJsonContentHeaders() throws IOException {
+        for (String library : List.of("reqwest", "reqwest-trait")) {
+            Path target = Files.createTempDirectory("rust-json-headers");
+            new DefaultGenerator().opts(new CodegenConfigurator()
+                    .setGeneratorName("rust").setLibrary(library)
+                    .setInputSpec("src/test/resources/3_0/rust/json-content-headers.yaml")
+                    .setOutputDir(target.toString()).toClientOptInput()).generate();
+            Path api = target.resolve("src/apis/default_api.rs");
+            String prefix = library.equals("reqwest") ? "p_header_" : "";
+            TestUtils.assertFileContains(api,
+                    "x_composed_json: models::ComposedHeaderArg",
+                    ".header(\"X-Composed-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_composed_json)?)",
+                    ".header(\"X-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_json)?)",
+                    ".header(\"X-Nullable-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_nullable_json)?)",
+                    ".header(\"X-Optional-Json\", crate::apis::parameter_to_json_header(&param_value)?)",
+                    ".header(\"X-Vendor-Json\", crate::apis::parameter_to_json_header(&param_value)?)",
+                    ".header(\"X-Plain\", " + prefix + "x_plain.to_string())");
+            TestUtils.assertFileNotContains(api, prefix + "x_json.to_string()", prefix + "x_nullable_json.to_string()");
+            TestUtils.assertFileContains(target.resolve("src/apis/mod.rs"),
+                    "fn parameter_to_json_header", "serde_json::to_string(value)?", "encode_utf16");
+        }
+    }
+
+    @Test
+    public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
+        RustClientCodegen codegen = new RustClientCodegen();
+        for (String spec : List.of("src/test/resources/3_0/rust/json-content-headers.yaml",
+                "src/test/resources/3_0/rust/petstore.yaml")) {
+            Path target = Files.createTempDirectory("rust-json-header-reuse");
+            codegen.setOutputDir(target.toString());
+            new DefaultGenerator().opts(new ClientOptInput()
+                    .config(codegen).openAPI(TestUtils.parseFlattenSpec(spec))).generate();
+            Path api = target.resolve("src/apis/mod.rs");
+            if (spec.contains("json-content")) {
+                TestUtils.assertFileContains(api, "fn parameter_to_json_header");
+            } else {
+                TestUtils.assertFileNotContains(api, "fn parameter_to_json_header");
+            }
+        }
+    }
+
+    @Test
+    public void testBinaryBodyUsesDeclaredContentType() throws IOException {
+        for (boolean supportAsync : List.of(false, true)) {
+            Path target = Files.createTempDirectory("rust-binary-content-type");
+            new DefaultGenerator().opts(new CodegenConfigurator()
+                    .setGeneratorName("rust").setLibrary("reqwest")
+                    .addAdditionalProperty("supportAsync", supportAsync)
+                    .setInputSpec("src/test/resources/3_0/rust/binary-body-content-type.yaml")
+                    .setOutputDir(target.toString()).toClientOptInput()).generate();
+            TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream\")",
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/pdf\")");
+        }
+    }
 
     @Test
     public void testInitialConfigValues() throws Exception {
