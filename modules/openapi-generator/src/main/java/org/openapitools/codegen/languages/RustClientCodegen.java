@@ -1143,6 +1143,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     @Override
     protected ImmutableMap.Builder<String, Lambda> addMustacheLambdas() {
         return super.addMustacheLambdas()
+                .put("escapeDoubleQuotedString", new ReplaceAllLambda("([\\\\\"])", "\\\\$1"))
                 // Convert variable names to lifetime names.
                 // Generally they are the same, but `#` is not valid in lifetime names.
                 // Rust uses `r#` prefix for variables that are also keywords.

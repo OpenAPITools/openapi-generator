@@ -121,9 +121,10 @@ public class RustClientCodegenTest {
                     .setOutputDir(target.toString()).toClientOptInput()).generate();
             TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
                     "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream\")",
-                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/pdf\")");
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/pdf\")",
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream; profile=\\\"foo\\\\\\\\bar\\\\\\\"baz\\\"\")");
             TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
-                    "if p_body_body.is_some() {\n        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, \"application/custom\");\n    }");
+                    "if p_body_body.is_some() {\n        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream; profile=\\\"foo\\\\\\\\bar\\\\\\\"baz\\\"\");\n    }");
         }
     }
 

@@ -669,7 +669,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#required}}
     {{#consumes}}
     {{#-first}}
-    req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{{mediaType}}}");
+    req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{#lambda.escapeDoubleQuotedString}}{{{rawMediaType}}}{{/lambda.escapeDoubleQuotedString}}");
     {{/-first}}
     {{/consumes}}
     {{/required}}
@@ -677,7 +677,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     if {{{vendorExtensions.x-rust-param-identifier}}}.is_some() {
     {{#consumes}}
     {{#-first}}
-        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{{mediaType}}}");
+        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{#lambda.escapeDoubleQuotedString}}{{{rawMediaType}}}{{/lambda.escapeDoubleQuotedString}}");
     {{/-first}}
     {{/consumes}}
     }

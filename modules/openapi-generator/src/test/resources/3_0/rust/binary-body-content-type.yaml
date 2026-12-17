@@ -27,7 +27,17 @@ paths:
       requestBody:
         required: false
         content:
-          application/custom:
+          'application/octet-stream; profile="foo\\bar\"baz"':
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}
+  /quoted:
+    post:
+      operationId: uploadQuoted
+      requestBody:
+        required: true
+        content:
+          'application/octet-stream; profile="foo\\bar\"baz"':
             schema: {type: string, format: binary}
       responses:
         '204': {description: Accepted}
