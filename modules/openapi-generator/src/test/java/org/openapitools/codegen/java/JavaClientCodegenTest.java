@@ -6028,6 +6028,11 @@ public class JavaClientCodegenTest {
         return new Object[]{RESTCLIENT, WEBCLIENT};
     }
 
+    @DataProvider(name = "recordsLibraries")
+    public static Object[] recordsLibraries() {
+        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE};
+    }
+
     @Test(description = "test oneOf (OAS3)")
     public void oneOfTest() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/oneOf.yaml");
@@ -7543,7 +7548,7 @@ public class JavaClientCodegenTest {
         return Files.readString(files.get(name).toPath());
     }
 
-    @Test(description = "useRecords with library restclient and webclient: one row per generated shape", dataProvider = "springClients")
+    @Test(description = "useRecords with library restclient, webclient and resttemplate: one row per generated shape", dataProvider = "recordsLibraries")
     @SuppressWarnings("unchecked")
     public void useRecordsOutputTable(String library) throws IOException {
         Map<String, Object> properties = new HashMap<>();
@@ -7573,9 +7578,9 @@ public class JavaClientCodegenTest {
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         );
-        if (JavaClientCodegen.WEBCLIENT.equals(library)) {
+        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library)) {
             rows = new ArrayList<>(rows);
-            rows.add(new Object[]{"webclient project is generated with the Java 17 setting", "pom.xml",
+            rows.add(new Object[]{library + " project is generated with the Java 17 setting", "pom.xml",
                     List.of("<source>17</source>", "<target>17</target>"), List.of()});
         }
         for (Object[] row : rows) {
@@ -7587,23 +7592,38 @@ public class JavaClientCodegenTest {
                 assertThat(source).as(row[0] + ": " + row[1]).doesNotContain(unexpected);
             }
         }
+        if (JavaClientCodegen.RESTTEMPLATE.equals(library)) {
+            // row: the variants of a tagged oneOf stay classes and the sources compile
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName(JAVA_GENERATOR)
+                    .setLibrary(library)
+                    .addAdditionalProperty("useRecords", true)
+                    .addAdditionalProperty("serializationLibrary", "jackson")
+                    .setInputSpec("src/test/resources/3_1/java/feign-jackson-tagged-oneof.yaml")
+                    .setOutputDir(newTempFolder().toString());
+            List<File> generated = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            validateJavaSourceFiles(generated);
+            String folder = Files.readString(generated.stream()
+                    .filter(f -> f.getName().equals("Folder.java")).findFirst().orElseThrow().toPath());
+            assertThat(folder).contains("public class Folder").doesNotContain("public record Folder");
+        }
     }
 
-    @Test(dataProvider = "springClients")
+    @Test(dataProvider = "recordsLibraries")
     public void apiDocUsesCanonicalConstructorForRecordBody(String library) throws IOException {
         Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
 
         assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null);");
     }
 
-    @Test(dataProvider = "springClients")
+    @Test(dataProvider = "recordsLibraries")
     public void apiDocUsesNoArgConstructorForClassBody(String library) throws IOException {
         Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", false));
 
         assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet();");
     }
 
-    @Test(description = "useRecords with library restclient and webclient refuses what a record cannot carry", dataProvider = "springClients")
+    @Test(description = "useRecords with library restclient, webclient and resttemplate refuses what a record cannot carry", dataProvider = "recordsLibraries")
     public void useRecordsRefusalTable(String library) {
         for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",
                 "parcelableModel", "generateBuilders")) {
