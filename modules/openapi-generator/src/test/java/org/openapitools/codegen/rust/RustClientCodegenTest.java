@@ -677,4 +677,42 @@ public class RustClientCodegenTest {
                 "#[serde(rename = \"unknown_default_open_api\")] #[serde(other)] UnknownDefaultOpenApi,",
                 "#[serde(other)] UnknownDefaultOpenApi = 11184809,");
     }
+
+    @Test
+    public void testRequiredNullableParamsAndModelFormFields() throws IOException {
+        for (String library : List.of("reqwest", "hyper", "hyper0x", "reqwest-trait")) {
+            Path target = Files.createTempDirectory("test");
+            target.toFile().deleteOnExit();
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("rust")
+                    .setLibrary(library)
+                    .setInputSpec("src/test/resources/3_0/rust/required-nullable-and-form-params.yaml")
+                    .setSkipOverwrite(false)
+                    .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
+            List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            files.forEach(File::deleteOnExit);
+            Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
+            TestUtils.assertFileExists(outputPath);
+            // A form field that is a model already has the `models::` prefix.
+            TestUtils.assertFileContains(outputPath, "Option<models::CreateImportRequestConfiguration>");
+            TestUtils.assertFileNotContains(outputPath, "models::models::");
+            if (library.equals("reqwest")) {
+                // `configuration` is the first argument of every function, so the form field is renamed.
+                TestUtils.assertFileContains(outputPath,
+                        "pub async fn create_import(configuration: &configuration::Configuration, param_configuration: Option<models::CreateImportRequestConfiguration>, color: Option<models::Color>, pets: Option<Vec<models::Pet>>)");
+                // Required nullable parameters are `Option`s.
+                TestUtils.assertFileContains(outputPath,
+                        "pub async fn delete_variables(configuration: &configuration::Configuration, paths: Option<Vec<String>>)",
+                        "if let Some(ref param_value) = p_query_paths {",
+                        "pub async fn upload(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>)",
+                        "if let Some(ref param_value) = p_form_file {");
+                // Models and arrays of models in a urlencoded form are sent as JSON, since they don't implement Display.
+                // Other types, such as enums, keep using Display.
+                TestUtils.assertFileContains(outputPath,
+                        "multipart_form_params.insert(\"configuration\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"pets\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"color\", param_value.to_string());");
+            }
+        }
+    }
 }
