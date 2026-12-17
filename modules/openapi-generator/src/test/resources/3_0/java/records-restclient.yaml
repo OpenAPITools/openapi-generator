@@ -101,6 +101,8 @@ components:
           default: abc
         tag:
           type: string
+        owner:
+          $ref: '#/components/schemas/Person'
     Person:
       type: object
       required:
@@ -143,3 +145,32 @@ components:
         content:
           type: string
           format: byte
+    Drawing:
+      type: object
+      properties:
+        shape:
+          $ref: '#/components/schemas/Shape'
+    Shape:
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+    NullableDrawing:
+      type: object
+      properties:
+        shape:
+          $ref: '#/components/schemas/NullableShape'
+    NullableShape:
+      nullable: true
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+    Circle:
+      type: object
+      properties:
+        radius:
+          type: integer
+    Square:
+      type: object
+      properties:
+        side:
+          type: integer

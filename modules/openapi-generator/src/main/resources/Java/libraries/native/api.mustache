@@ -678,10 +678,10 @@ public class {{classname}} {
     if ({{paramName}} != null) {
                     {{#vars}}
                         {{#isArray}}
-      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{>url_query_value}}));
                         {{/isArray}}
                         {{^isArray}}
-      localVarQueryParams.addAll(ApiClient.parameterToPairs("{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(ApiClient.parameterToPairs("{{baseName}}", {{paramName}}.{{>url_query_value}}));
                         {{/isArray}}
                     {{/vars}}
     }

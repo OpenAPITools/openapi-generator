@@ -273,10 +273,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
-                + "restclient, webclient and resttemplate libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "restclient, webclient, resttemplate and native libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
                 + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
                 + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
-                + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery, generateBuilders, or a "
+                + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery outside the native library, generateBuilders, or a "
                 + "serializationLibrary other than jackson.");
         cliOptions.add(CliOption.newBoolean(PARCELABLE_MODEL, "Whether to generate models for Android that implement Parcelable with the okhttp-gson library."));
         cliOptions.add(CliOption.newBoolean(USE_VERTX_5, "Whether to use Vert.x 5 syntax."));
@@ -1019,7 +1019,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected boolean isRecordsSupported() {
-        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE);
+        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE) || isLibrary(NATIVE);
     }
 
     private void validateUseRecords() {
@@ -1028,8 +1028,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
         String unsupportedReason = unsupportedRecordsReason();
         if (unsupportedReason != null) {
-            LOGGER.warn("{} with library '{}'. Ignoring {} (supported library: {}).",
-                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE);
+            LOGGER.warn("{} with library '{}'. Ignoring {} (supported libraries: {}).",
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE + ", " + NATIVE);
             setUseRecords(false);
             writePropertyBack(USE_RECORDS, false);
             return;
@@ -1047,8 +1047,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         if (parcelableModel) {
             throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + PARCELABLE_MODEL);
         }
-        if (Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))) {
-            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + SUPPORT_URL_QUERY);
+        if (!isLibrary(NATIVE) && Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + SUPPORT_URL_QUERY + " outside the " + NATIVE + " library");
         }
         if (generateBuilders) {
             throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + GENERATE_BUILDERS);
@@ -1073,7 +1073,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected String reasonForAdditionalProperties(CodegenModel cm) {
-        return null; // restclient, webclient and resttemplate ship Jackson 2.18 or later
+        return null; // the supported libraries ship Jackson 2.18 or later
     }
 
     @Override
@@ -1089,6 +1089,41 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             written.add("Schema");
         }
         return written;
+    }
+
+    /**
+     * Class names of the non-nullable oneOf and anyOf models, filled before the record decision. The wrapper's
+     * Jackson {@code getNullValue} throws for these only, so a record component of such a type cannot be absent.
+     */
+    private final Set<String> nullRejectingWrapperNames = new HashSet<>();
+
+    /** True when the library's oneOf/anyOf wrapper throws from getNullValue when not nullable (native: oneof_model.mustache, anyof_model.mustache). */
+    private boolean wrapperRejectsNull() {
+        return isLibrary(NATIVE);
+    }
+
+    @Override
+    protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        if (wrapperRejectsNull() && !cp.isContainer && cp.complexType != null && nullRejectingWrapperNames.contains(cp.complexType)) {
+            // the native wrapper's deserializer throws from getNullValue, and a record constructor gets null for an absent component
+            return "its component " + cp.name + " is a non-nullable oneOf/anyOf model, whose deserializer rejects null";
+        }
+        if (isLibrary(NATIVE) && Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))
+                && "toUrlQueryString".equals(cp.name)) {
+            return "its component accessor clashes with toUrlQueryString()";
+        }
+        return null;
+    }
+
+    @Override
+    protected void decorateRecord(CodegenModel cm) {
+        if (isLibrary(NATIVE)) {
+            // A native record has no inherited properties. Render its query string from the decorated components.
+            cm.allVars = cm.vars;
+            for (CodegenProperty cp : cm.vars) {
+                cp.vendorExtensions.put("x-is-record-component", true);
+            }
+        }
     }
 
     @Override
@@ -1581,7 +1616,14 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             pruneUnusedOkHttpModelImports(objs);
         }
         if (useRecords) {
-            markRecordModels(getAllModels(objs));
+            Map<String, CodegenModel> allModels = getAllModels(objs);
+            nullRejectingWrapperNames.clear();
+            for (CodegenModel model : allModels.values()) {
+                if (!model.isNullable && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
+                    nullRejectingWrapperNames.add(model.classname);
+                }
+            }
+            markRecordModels(allModels);
         }
         return objs;
     }
