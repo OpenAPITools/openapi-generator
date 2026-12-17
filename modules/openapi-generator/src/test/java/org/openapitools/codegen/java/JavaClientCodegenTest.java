@@ -6863,12 +6863,12 @@ public class JavaClientCodegenTest {
     }
 
     @DataProvider
-    Iterator<Library> urlQueryLibraries() {
+    Iterator<Library> uniqueItemsUrlQueryLibraries() {
         return List.of(Library.NATIVE, Library.OKHTTP, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
                 Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
     }
 
-    @Test(dataProvider = "urlQueryLibraries")
+    @Test(dataProvider = "uniqueItemsUrlQueryLibraries")
     public void testUniqueItemsAdvanceUrlQueryIndexes(Library library) throws IOException {
         Path output = newTempFolder();
         CodegenConfigurator configurator = new CodegenConfigurator()
