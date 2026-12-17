@@ -4,7 +4,7 @@ import type { ModuleMetadata, Type } from '@nestjs/common';
 {{/useAxiosHttpModule}}
 {{^useAxiosHttpModule}}
 import type { HttpService } from '@nestjs/common';
-import { ModuleMetadata, Type } from '@nestjs/common/interfaces';
+import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';
 {{/useAxiosHttpModule}}
 
 export interface ConfigurationParameters {
