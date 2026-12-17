@@ -6130,7 +6130,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider(name = "recordsLibraries")
     public static Object[] recordsLibraries() {
-        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE};
+        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3};
     }
 
     @Test(description = "test oneOf (OAS3)")
@@ -7736,17 +7736,31 @@ public class JavaClientCodegenTest {
                         List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
                 new Object[]{"password is masked in toString", "Account.java",
                         List.of("public record Account(", "password=\" + \"*\""), List.of("password=\" + password")},
-                new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
-                        List.of("queryObject.id()"), List.of("queryObject.getId()")},
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         ));
+        if (JERSEY3.equals(library)) {
+            rows.add(new Object[]{"jersey3 passes the entire query object to the API client", "DefaultApi.java",
+                    List.of("parameterToPairs(\"\", \"queryObject\", queryObject)"), List.of("getId()")});
+            rows.add(new Object[]{"jersey3 README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
+            rows.add(new Object[]{"jersey3 record model test does not construct an empty Filter or call its setter", "FilterTest.java",
+                    List.of("class FilterTest"), List.of("new Filter()", "model.set")});
+            rows.add(new Object[]{"jersey3 record model test does not construct an empty Pet or call its setter", "PetTest.java",
+                    List.of("class PetTest"), List.of("new Pet()", "model.set")});
+            rows.add(new Object[]{"jersey3 record keeps the optional nullable array default", "Pet.java",
+                    List.of("labels == null || !labels.isPresent()",
+                            "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"),
+                    List.of("labels = JsonNullable.<List<String>>undefined()")});
+        } else {
+            rows.add(new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
+                    List.of("queryObject.id()"), List.of("queryObject.getId()")});
+        }
         if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library)) {
             rows.add(new Object[]{library + " project is generated with the Java 17 setting", "pom.xml",
                     List.of("<source>17</source>", "<target>17</target>"), List.of()});
         }
-        if (NATIVE.equals(library)) {
-            rows.add(new Object[]{"native model with a oneOf component stays a class", "Drawing.java",
+        if (NATIVE.equals(library) || "jersey3".equals(library)) {
+            rows.add(new Object[]{library + " model with a oneOf component stays a class", "Drawing.java",
                     List.of("public class Drawing"), List.of("public record Drawing")});
         } else {
             rows.add(new Object[]{library + " model with a oneOf component is a record", "Drawing.java",
@@ -7754,8 +7768,8 @@ public class JavaClientCodegenTest {
         }
         rows.add(new Object[]{library + " model with a nullable oneOf component is a record", "NullableDrawing.java",
                 List.of("public record NullableDrawing("), List.of("public class NullableDrawing")});
-        if (NATIVE.equals(library)) {
-            rows.add(new Object[]{"native nullable oneOf wrapper returns null for a JSON null", "NullableShape.java",
+        if (NATIVE.equals(library) || "jersey3".equals(library)) {
+            rows.add(new Object[]{library + " nullable oneOf wrapper returns null for a JSON null", "NullableShape.java",
                     List.of("getNullValue(", "return null;"), List.of()});
         }
         if (NATIVE.equals(library)) {
@@ -7815,7 +7829,7 @@ public class JavaClientCodegenTest {
     public void apiDocUsesCanonicalConstructorForRecordBody(String library) throws IOException {
         Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
 
-        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null, null);");
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null, null, null);");
     }
 
     @Test(dataProvider = "recordsLibraries")
@@ -7845,6 +7859,14 @@ public class JavaClientCodegenTest {
             Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
             softly.assertThat(readGenerated(files, "Pet.java")).as("native accepts supportUrlQuery enabled by default")
                     .contains("public record Pet(", "public String toUrlQueryString(String prefix)");
+        } else if (JERSEY3.equals(library)) {
+            List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
+                Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, JERSEY2, Map.of("useRecords", true));
+                softly.assertThat(files.get("Pet.java")).as("jersey2 ignores useRecords").content()
+                        .contains("public class Pet").doesNotContain("public record Pet");
+            });
+            softly.assertThat(messages).as("jersey2 warns when useRecords is requested")
+                    .anySatisfy(message -> assertThat(message).contains("library 'jersey2'", "Ignoring useRecords"));
         }
         softly.assertAll();
     }
