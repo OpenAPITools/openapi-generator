@@ -1,5 +1,5 @@
 import type { HttpService } from '@nestjs/common';
-import { ModuleMetadata, Type } from '@nestjs/common/interfaces';
+import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';
 
 export interface ConfigurationParameters {
     apiKeys?: {[ key: string ]: string};
