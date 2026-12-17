@@ -551,9 +551,6 @@ export class NumberApiResponse {
     async value(): Promise<number> {
         const text = (await this.raw.text()).trim();
         const value = Number(text);
-        if (!text || !Number.isFinite(value)) {
-            throw new SyntaxError('Expected a number in the text/plain response');
-        }
         return value;
     }
 }

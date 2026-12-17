@@ -4,11 +4,13 @@
 
 import * as runtime from '../runtime{{importFileExtension}}';
 {{#withoutRuntimeChecks}}
+{{#imports.0}}
 import type {
 {{#imports}}
     {{className}},
 {{/imports}}
 } from '../models/index{{importFileExtension}}';
+{{/imports.0}}
 {{#jsonHeaderModelSerializers}}
 {{#imports}}
 import { {{className}}ToJSON } from '../models/{{classFileName}}{{importFileExtension}}';
