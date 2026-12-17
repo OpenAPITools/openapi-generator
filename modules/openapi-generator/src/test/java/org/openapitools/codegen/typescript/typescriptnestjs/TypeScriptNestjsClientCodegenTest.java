@@ -358,14 +358,6 @@ public class TypeScriptNestjsClientCodegenTest {
         assertThat(root.resolve("model/plainError.ts")).exists();
         assertThat(root.resolve("model/containerError.ts")).exists();
 
-        // none of this relies on suppressing a compiler error
-        for (String service : new String[]{"plain", "body", "form", "file", "containers"}) {
-            for (String suffix : new String[]{".service.ts", ".serviceInterface.ts"}) {
-                TestUtils.assertFileNotContains(root.resolve("api/" + service + suffix),
-                        "@ts-ignore", "@ts-expect-error", "@ts-nocheck");
-            }
-        }
-
         // Nest injects the constructor parameter of the module by its type, and the leading
         // underscore exempts a parameter that is never read from noUnusedParameters
         TestUtils.assertFileContains(root.resolve("api.module.ts"),

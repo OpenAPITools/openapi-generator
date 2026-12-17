@@ -303,7 +303,7 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
             // The flags below mirror the places where api.service.mustache reads the code they gate.
             // A template change that reads that code somewhere else has to be reflected here.
             boolean hasFileFormParams = hasFileFormParams(op);
-            // only a file form parameter reads the local and the private canConsumeForm
+            // only a file form parameter reads the local constant and the private method canConsumeForm
             op.vendorExtensions.put("x-has-file-form-params", hasFileFormParams);
             // consumes selects the content type of a body and is the argument of canConsumeForm
             op.vendorExtensions.put("x-uses-consumes", op.bodyParam != null || hasFileFormParams);
