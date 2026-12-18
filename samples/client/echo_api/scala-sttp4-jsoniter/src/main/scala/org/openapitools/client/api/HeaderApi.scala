@@ -35,6 +35,9 @@ object HeaderApi:
     HeaderApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class HeaderApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): HeaderApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -61,7 +64,7 @@ case class HeaderApi[Auth <: org.openapitools.client.core.Authorization] private
    */
   def testHeaderIntegerBooleanStringEnums(integerHeader: Option[Int] = scala.None, booleanHeader: Option[Boolean] = scala.None, stringHeader: Option[String] = scala.None, enumNonrefStringHeader: Option[TestHeaderIntegerBooleanStringEnumsEnums.EnumNonrefStringHeader] = scala.None, enumRefStringHeader: Option[StringEnumRef] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "header", "integer", "boolean", "string", "enums")
+      ParamEncoding.url(baseUri, "header", "integer", "boolean", "string", "enums")
 
     basicRequest
       .method(Method.GET, requestURL)

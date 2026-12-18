@@ -39,6 +39,9 @@ object BodyApi:
     BodyApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): BodyApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -59,7 +62,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testBinaryGif: sttp.client4.Request[Either[ResponseException[String], File]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "binary", "gif")
+      ParamEncoding.url(baseUri, "binary", "gif")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -75,7 +78,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testBodyApplicationOctetstreamBinary(body: Option[File] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "body", "application", "octetstream", "binary")
+      ParamEncoding.url(baseUri, "body", "application", "octetstream", "binary")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -92,7 +95,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testBodyMultipartFormdataArrayOfBinary(files: Seq[File]): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "body", "application", "octetstream", "array_of_binary")
+      ParamEncoding.url(baseUri, "body", "application", "octetstream", "array_of_binary")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -112,7 +115,7 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testBodyMultipartFormdataSingleBinary(myFile: Option[File] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "body", "application", "octetstream", "single_binary")
+      ParamEncoding.url(baseUri, "body", "application", "octetstream", "single_binary")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -132,12 +135,12 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyAllOfPet(pet: Option[Pet] = scala.None): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "allOf", "Pet")
+      ParamEncoding.url(baseUri, "echo", "body", "allOf", "Pet")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Pet])
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Pet])
 
   /**
    * Test free form object
@@ -149,11 +152,11 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyFreeFormObjectResponseString(body: Option[io.circe.Json] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "FreeFormObject", "response_string")
+      ParamEncoding.url(baseUri, "echo", "body", "FreeFormObject", "response_string")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -166,12 +169,12 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyPet(pet: Option[Pet] = scala.None): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "Pet")
+      ParamEncoding.url(baseUri, "echo", "body", "Pet")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Pet])
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Pet])
 
   /**
    * Test empty response body
@@ -183,11 +186,11 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyPetResponseString(pet: Option[Pet] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "Pet", "response_string")
+      ParamEncoding.url(baseUri, "echo", "body", "Pet", "response_string")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(pet)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(pet)((request, body) => request.contentType("application/json").body(jsonBody(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
   /**
@@ -200,12 +203,12 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyStringEnum(body: Option[StringEnumRef] = scala.None): sttp.client4.Request[Either[ResponseException[String], StringEnumRef]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "string_enum")
+      ParamEncoding.url(baseUri, "echo", "body", "string_enum")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[StringEnumRef])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[StringEnumRef])
 
   /**
    * Test empty json (request body)
@@ -217,11 +220,11 @@ case class BodyApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testEchoBodyTagResponseString(tag: Option[Tag] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "echo", "body", "Tag", "response_string")
+      ParamEncoding.url(baseUri, "echo", "body", "Tag", "response_string")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .optionalBody(tag)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(tag)((request, body) => request.contentType("application/json").body(jsonBody(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
 
 end BodyApi

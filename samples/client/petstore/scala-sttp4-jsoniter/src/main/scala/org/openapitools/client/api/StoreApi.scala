@@ -34,6 +34,9 @@ object StoreApi:
     StoreApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): StoreApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -58,7 +61,7 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
   def deleteOrder(orderId: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val orderIdPathParam = ParamEncoding.path("orderId", orderId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "store", "order", orderIdPathParam)
+      ParamEncoding.url(baseUri, "store", "order", orderIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
@@ -75,12 +78,12 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    */
   def getInventory(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Map[String, Int]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "store", "inventory")
+      ParamEncoding.url(baseUri, "store", "inventory")
 
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
-      .response(asJson[Map[String, Int]])
+      .response(asJsonBody[Map[String, Int]])
 
   /**
    * For valid response try integer IDs with value <= 5 or > 10. Other values will generate exceptions
@@ -95,11 +98,11 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
   def getOrderById(orderId: Long): sttp.client4.Request[Either[ResponseException[String], Order]] =
     val orderIdPathParam = ParamEncoding.path("orderId", orderId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "store", "order", orderIdPathParam)
+      ParamEncoding.url(baseUri, "store", "order", orderIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .response(asJson[Order])
+      .response(asJsonBody[Order])
 
   /**
    * 
@@ -112,12 +115,12 @@ case class StoreApi[Auth <: org.openapitools.client.core.Authorization] private 
    */
   def placeOrder(order: Order): sttp.client4.Request[Either[ResponseException[String], Order]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "store", "order")
+      ParamEncoding.url(baseUri, "store", "order")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
-      .body(asJson(order))
-      .response(asJson[Order])
+      .body(jsonBody(order))
+      .response(asJsonBody[Order])
 
 end StoreApi

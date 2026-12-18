@@ -30,7 +30,7 @@ class UnionCombinationsSuite extends munit.FunSuite:
     request.send(SyncBackendStub.whenAnyRequest.thenRespondAdjust(body, status)).body
 
   private def text(body: GenericRequestBody[?]): String = body match
-    case StringBody(s, _, _) => s
+    case BodyText(s) => s
     case other               => fail(s"not a string body: $other")
 
   // ---- in models -------------------------------------------------------------------------
@@ -146,7 +146,7 @@ class UnionCombinationsSuite extends munit.FunSuite:
   test("multipart: next to a file, as text, JSON or a style's fields") {
     val file = Files.createTempFile("receipt", ".bin").toFile
     def parts(request: Request[?]) = request.body match
-      case m: MultipartBody[?] => m.parts.tail.map(p => (p.name, p.body.asInstanceOf[StringBody].s, p.contentType.map(_.takeWhile(_ != ';'))))
+      case m: MultipartBody[?] => m.parts.tail.map(p => (p.name, p.body.asText, p.contentType.map(_.takeWhile(_ != ';'))))
       case other               => fail(s"not a multipart body: $other")
     assertEquals(parts(api.payByUpload(file, Some(OffsetDateTime.parse("2024-01-02T03:04:00Z")), Some(Status.`active`), Some(Square(1, Some("s"))))), Seq(
       ("when", "2024-01-02T03:04:00Z", Some("text/plain")),

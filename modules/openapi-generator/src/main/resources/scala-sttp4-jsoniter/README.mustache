@@ -66,27 +66,33 @@ Class | Method | HTTP request | Description
 {{^authMethods}}Endpoints do not require authorization.{{/authMethods}}
 {{#hasAuthMethods}}Authentication schemes defined for the API:{{/hasAuthMethods}}
 {{#authMethods}}
-    <a id="{{name}}"></a>
-    ### {{name}}
 
-    {{#isApiKey}}- **Type**: API key
-    - **API key parameter name**: {{keyParamName}}
-    - **Location**: {{#isKeyInQuery}}URL query string{{/isKeyInQuery}}{{#isKeyInHeader}}HTTP header{{/isKeyInHeader}}{{#isKeyInCookie}}HTTP cookie{{/isKeyInCookie}}
-    {{/isApiKey}}
-    {{#isBasicBasic}}- **Type**: HTTP basic authentication
-    {{/isBasicBasic}}
-    {{#isBasicBearer}}- **Type**: HTTP Bearer Token authentication{{#bearerFormat}} ({{{.}}}){{/bearerFormat}}
-    {{/isBasicBearer}}
-    {{#isHttpSignature}}- **Type**: HTTP signature authentication
-    {{/isHttpSignature}}
-    {{#isOAuth}}- **Type**: OAuth
-    - **Flow**: {{flow}}
-    - **Authorization URL**: {{authorizationUrl}}
-    - **Scopes**: {{^scopes}}N/A{{/scopes}}
-    {{#scopes}}  - {{scope}}: {{description}}
-    {{/scopes}}
-    {{/isOAuth}}
+<a id="{{name}}"></a>
+### {{name}}
 
+{{#isApiKey}}
+- **Type**: API key
+- **API key parameter name**: {{keyParamName}}
+- **Location**: {{#isKeyInQuery}}URL query string{{/isKeyInQuery}}{{#isKeyInHeader}}HTTP header{{/isKeyInHeader}}{{#isKeyInCookie}}HTTP cookie{{/isKeyInCookie}}
+{{/isApiKey}}
+{{#isBasicBasic}}
+- **Type**: HTTP basic authentication
+{{/isBasicBasic}}
+{{#isBasicBearer}}
+- **Type**: HTTP Bearer Token authentication{{#bearerFormat}} ({{{.}}}){{/bearerFormat}}
+{{/isBasicBearer}}
+{{#isHttpSignature}}
+- **Type**: HTTP signature authentication
+{{/isHttpSignature}}
+{{#isOAuth}}
+- **Type**: OAuth
+- **Flow**: {{flow}}
+- **Authorization URL**: {{authorizationUrl}}
+- **Scopes**: {{^scopes}}N/A{{/scopes}}
+{{#scopes}}
+  - {{scope}}: {{description}}
+{{/scopes}}
+{{/isOAuth}}
 {{/authMethods}}
 
 ## Author

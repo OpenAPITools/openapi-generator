@@ -34,6 +34,9 @@ object FormApi:
     FormApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): FormApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -58,14 +61,14 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testFormIntegerBooleanString(integerForm: Option[Int] = scala.None, booleanForm: Option[Boolean] = scala.None, stringForm: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "form", "integer", "boolean", "string")
+      ParamEncoding.url(baseUri, "form", "integer", "boolean", "string")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("integer_form", integerForm, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("boolean_form", booleanForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("integer_form", integerForm, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("boolean_form", booleanForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("string_form", stringForm, ParamStyle.FORM, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))
@@ -80,7 +83,7 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testFormObjectMultipart(marker: TestFormObjectMultipartRequestMarker): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "form", "object", "multipart")
+      ParamEncoding.url(baseUri, "form", "object", "multipart")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -105,17 +108,17 @@ case class FormApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testFormOneof(form1: Option[String] = scala.None, form2: Option[Int] = scala.None, form3: Option[String] = scala.None, form4: Option[Boolean] = scala.None, id: Option[Long] = scala.None, name: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "form", "oneof")
+      ParamEncoding.url(baseUri, "form", "oneof")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("form1", form1, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("form2", form2, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("form3", form3, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("form4", form4, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("id", id, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("form1", form1, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("form2", form2, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("form3", form3, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("form4", form4, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("id", id, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))

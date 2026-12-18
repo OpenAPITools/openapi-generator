@@ -623,6 +623,31 @@ public class ModelUtilsTest {
         assertEquals(((Schema) oneOfWithSeveralSubSchemas.getProperties().get("number")).getOneOf().size(), 2);
     }
 
+    /**
+     * The parser can give two places one schema instance: making the member of
+     * {@code oneOf: [{type: string}, {type: 'null'}]} nullable must not make the other place nullable.
+     */
+    @Test
+    public void simplifyOneOfWithOnlyOneNonNullSubSchemaLeavesASharedMemberAlone() {
+        OpenAPI openAPI = new OpenAPI().specVersion(SpecVersion.V31);
+        Schema<?> shared = new JsonSchema().types(new LinkedHashSet<>(List.of("string")));
+        Schema<?> nullOnly = new JsonSchema().types(new LinkedHashSet<>(List.of("null")));
+        Schema<?> parent = new JsonSchema().oneOf(new ArrayList<>(List.of(shared, nullOnly)));
+
+        Schema<?> simplified = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, parent, parent.getOneOf());
+
+        assertTrue(simplified.getNullable());
+        assertEquals(simplified.getTypes(), Set.of("string"));
+        assertNotSame(simplified, shared);
+        assertNull(shared.getNullable());
+        // the parent holds the copy, for callers that keep the parent (an allOf item)
+        assertSame(parent.getOneOf().get(0), simplified);
+
+        // nothing to change: the member itself, as before
+        Schema<?> plain = new JsonSchema().oneOf(new ArrayList<>(List.of(shared)));
+        assertSame(ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, plain, plain.getOneOf()), shared);
+    }
+
     @Test
     public void simplifyOneOfWithOnlyOneNonNullSubSchemaKeepsReadOnlyWriteOnlyAttribute() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/simplifyOneOfAnyOf_test.yaml");

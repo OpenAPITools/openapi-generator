@@ -103,9 +103,9 @@ public class ScalaSttp4JsoniterEchoApiTest {
     public void textPlainStringResponsesAreReadAsText() {
         Path query = client.resolve("api/QueryApi.scala");
         assertFileContains(query, ".response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(body => Right(body))))");
-        assertFileNotContains(query, "asJson[String]");
+        assertFileNotContains(query, "asJsonBody[String]");
         // a JSON response is still decoded as JSON
-        assertFileContains(client.resolve("api/BodyApi.scala"), "asJson[Pet]");
+        assertFileContains(client.resolve("api/BodyApi.scala"), "asJsonBody[Pet]");
     }
 
     @Test
