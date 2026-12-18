@@ -71,6 +71,20 @@ public class InlineModelResolver {
     public boolean resolveInlineEnums = false;
     public boolean skipSchemaReuse = false; // skip reusing inline schema if set to true
     public Boolean refactorAllOfInlineSchemas = null; // refactor allOf inline schemas into $ref
+    public boolean recordAliasNames = false; // record the original inline name on $ref schemas created by deduplication
+
+    /**
+     * Vendor extension set on a {@code $ref} schema that replaced a deduplicated inline schema. Its value is the
+     * name the inline schema would have had if it had not been deduplicated. Only set when the inline schema
+     * option {@value #RECORD_ALIAS_NAMES} is enabled, so that generators that do not use it are unaffected.
+     */
+    public static final String X_ALIAS_NAME = "x-alias-name";
+
+    /**
+     * Inline schema option that makes the resolver record {@link #X_ALIAS_NAME} when it deduplicates a schema.
+     * Generators that can declare type aliases (e.g. Go) enable it from their {@code processOpts()}.
+     */
+    public static final String RECORD_ALIAS_NAMES = "RECORD_ALIAS_NAMES";
 
     // structure mapper sorts properties alphabetically on write to ensure models are
     // serialized consistently for lookup of existing models
@@ -169,6 +183,9 @@ public class InlineModelResolver {
         } else {
             // not set so default to null;
         }
+
+        this.recordAliasNames = "true".equalsIgnoreCase(
+                this.inlineSchemaOptions.getOrDefault(RECORD_ALIAS_NAMES, "false"));
 
         if (this.inlineSchemaOptions.containsKey("RESOLVE_INLINE_ENUMS")) {
             this.resolveInlineEnums = Boolean.valueOf(this.inlineSchemaOptions.get("RESOLVE_INLINE_ENUMS"));
@@ -416,7 +433,7 @@ public class InlineModelResolver {
                         continue;
                     }
 
-                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName);
+                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName, true);
                     if (refSchema != null) {
                         props.put(propName, refSchema);
                     } else if (ModelUtils.isComposedSchema(prop)) {
@@ -439,7 +456,7 @@ public class InlineModelResolver {
                 if (schema.getAdditionalProperties() instanceof Schema) {
                     Schema inner = (Schema) schema.getAdditionalProperties();
                     if (inner != null) {
-                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
+                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"), true);
                         if (refSchema != null) {
                             schema.setAdditionalProperties(refSchema);
                         }
@@ -472,7 +489,7 @@ public class InlineModelResolver {
                 LOGGER.debug("prefixItems in array schema is not supported at the moment: {}", schema.toString());
                 return;
             }
-            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
+            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"), true);
             if (refSchema != null) {
                 schema.setItems(refSchema);
             }
@@ -491,7 +508,7 @@ public class InlineModelResolver {
                     gatherInlineModels((Schema) inner, schemaName);
                     if (isModelNeeded((Schema) inner)) {
                         if (Boolean.TRUE.equals(this.refactorAllOfInlineSchemas)) {
-                            newAllOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
+                            newAllOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner, false)); // replace with ref
                             atLeastOneModel = true;
                         } else { // do not refactor allOf inline schemas
                             newAllOf.add((Schema) inner);
@@ -560,10 +577,19 @@ public class InlineModelResolver {
      * @return the $ref schema that replaces {@code schema}, or null when it stays inline
      */
     private Schema extractInlineModel(Schema schema, String title, String fallbackName) {
+        return extractInlineModel(schema, title, fallbackName, false);
+    }
+
+    /**
+     * Same as {@link #extractInlineModel(Schema, String, String)}, optionally recording the name of a deduplicated
+     * schema (see {@link #X_ALIAS_NAME}). Only the places that code generators read it from (properties, array items
+     * and map values) ask for it.
+     */
+    private Schema extractInlineModel(Schema schema, String title, String fallbackName, boolean recordAlias) {
         String schemaName = resolveModelName(title, fallbackName);
         // Recurse to create $refs for inner models
         gatherInlineModels(schema, schemaName);
-        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
+        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema, recordAlias) : null;
     }
 
     /**
@@ -748,6 +774,7 @@ public class InlineModelResolver {
                         listIterator.set(schema);
                     } else {
                         Schema schema = new Schema().$ref(existing);
+                        recordAliasName(schema, innerModelName);
                         schema.setRequired(component.getRequired());
                         listIterator.set(schema);
                     }
@@ -922,6 +949,7 @@ public class InlineModelResolver {
                 String existing = matchGenerated(model);
                 if (existing != null) {
                     Schema schema = new Schema().$ref(existing);
+                    recordAliasName(schema, modelName);
                     schema.setRequired(op.getRequired());
                     propsToUpdate.put(key, schema);
                 } else {
@@ -942,6 +970,7 @@ public class InlineModelResolver {
                         String existing = matchGenerated(innerModel);
                         if (existing != null) {
                             Schema schema = new Schema().$ref(existing);
+                            recordAliasName(schema, modelName);
                             schema.setRequired(op.getRequired());
                             property.setItems(schema);
                         } else {
@@ -972,6 +1001,7 @@ public class InlineModelResolver {
                         String existing = matchGenerated(innerModel);
                         if (existing != null) {
                             Schema schema = new Schema().$ref(existing);
+                            recordAliasName(schema, modelName);
                             schema.setRequired(op.getRequired());
                             property.setAdditionalProperties(schema);
                         } else {
@@ -1082,6 +1112,31 @@ public class InlineModelResolver {
     }
 
     /**
+     * Record on a {@code $ref} schema the name the deduplicated inline schema would have had (if enabled).
+     *
+     * @param refSchema  the {@code $ref} schema that replaced the inline schema
+     * @param inlineName the name of the inline schema that was deduplicated
+     */
+    private void recordAliasName(Schema refSchema, String inlineName) {
+        if (recordAliasNames) {
+            refSchema.addExtension(X_ALIAS_NAME, applyInlineSchemaNameMapping(inlineName));
+        }
+    }
+
+    /**
+     * Apply inlineSchemaNameMapping if configured.
+     *
+     * @param name the inline schema name to map
+     * @return the mapped name if mapping exists, otherwise the original name
+     */
+    private String applyInlineSchemaNameMapping(String name) {
+        if (inlineSchemaNameMapping.containsKey(name)) {
+            return inlineSchemaNameMapping.get(name);
+        }
+        return name;
+    }
+
+    /**
      * Move schema to components (if new) and return $ref to schema or
      * existing schema.
      *
@@ -1089,11 +1144,14 @@ public class InlineModelResolver {
      * @param schema schema to move to components or find existing ref
      * @return {@link Schema} $ref schema to new or existing schema
      */
-    private Schema makeSchemaInComponents(String name, Schema schema) {
+    private Schema makeSchemaInComponents(String name, Schema schema, boolean recordAlias) {
         String existing = matchGenerated(schema);
         Schema refSchema;
         if (existing != null) {
             refSchema = new Schema().$ref(existing);
+            if (recordAlias) {
+                recordAliasName(refSchema, name);
+            }
         } else {
             if (resolveInlineEnums && isEnumSchema(schema)) {
                 LOGGER.warn("Model " + name + " promoted to its own schema due to resolveInlineEnums=true");
@@ -1118,6 +1176,10 @@ public class InlineModelResolver {
             return;
         }
         for (String extName : vendorExtensions.keySet()) {
+            // Don't overwrite the alias name that was set during deduplication
+            if (X_ALIAS_NAME.equals(extName) && target.getExtensions() != null && target.getExtensions().containsKey(X_ALIAS_NAME)) {
+                continue;
+            }
             target.addExtension(extName, vendorExtensions.get(extName));
         }
     }
