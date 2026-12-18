@@ -1,10 +1,11 @@
 {{#useAxiosHttpModule}}
 import type { HttpService } from '@nestjs/axios';
+import type { ModuleMetadata, Type } from '@nestjs/common';
 {{/useAxiosHttpModule}}
 {{^useAxiosHttpModule}}
 import type { HttpService } from '@nestjs/common';
+import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';
 {{/useAxiosHttpModule}}
-import { ModuleMetadata, Type } from '@nestjs/common/interfaces';
 
 export interface ConfigurationParameters {
     apiKeys?: {[ key: string ]: string};

@@ -6,18 +6,22 @@ from aiohttp import web
 
 {{#imports}}{{import}}
 {{/imports}}
+{{#hasObjectHeaderParam}}
+from {{packageName}} import param_parsing
+{{/hasObjectHeaderParam}}
 from {{packageName}} import util
 {{#operations}}
 {{#operation}}
 
 
-async def {{operationId}}(request: web.Request, {{#vendorExtensions.x-handler-params}}{{paramName}}{{^required}}=None{{/required}}{{^-last}}, {{/-last}}{{/vendorExtensions.x-handler-params}}) -> web.Response:
+async def {{operationId}}({{connexionContextArgName}}: web.Request, {{#vendorExtensions.x-handler-params}}{{paramName}}{{^required}}=None{{/required}}{{^-last}}, {{/-last}}{{/vendorExtensions.x-handler-params}}) -> web.Response:
     """{{summary}}{{^summary}}{{operationId}}{{/summary}}
 
     {{notes}}
 
     {{#allParams}}
-    :param {{paramName}}: {{description}}
+        {{^vendorExtensions.x-python-connexion-form-field}}
+    :param {{paramName}}: {{description}}{{#vendorExtensions.x-python-connexion-form-body}}{{>form_fields_doc}}{{/vendorExtensions.x-python-connexion-form-body}}
         {{^isContainer}}
             {{#isPrimitiveType}}
     :type {{paramName}}: {{>param_type}}
@@ -31,7 +35,12 @@ async def {{operationId}}(request: web.Request, {{#vendorExtensions.x-handler-pa
                 {{/isFile}}
                 {{^isFile}}
                     {{^isUuid}}
+                        {{#vendorExtensions.x-python-connexion-form-body}}
+    :type {{paramName}}: dict
+                        {{/vendorExtensions.x-python-connexion-form-body}}
+                        {{^vendorExtensions.x-python-connexion-form-body}}
     :type {{paramName}}: dict | bytes
+                        {{/vendorExtensions.x-python-connexion-form-body}}
                     {{/isUuid}}
                 {{/isFile}}
             {{/isPrimitiveType}}
@@ -56,15 +65,25 @@ async def {{operationId}}(request: web.Request, {{#vendorExtensions.x-handler-pa
                 {{/isPrimitiveType}}
             {{/items}}
         {{/isMap}}
+        {{/vendorExtensions.x-python-connexion-form-field}}
     {{/allParams}}
 
     """
     {{#allParams}}
+        {{#vendorExtensions.x-python-connexion-form-dict-init}}
+    {{vendorExtensions.x-python-connexion-form-dict-local}} = {{{vendorExtensions.x-python-connexion-form-dict-init}}}
+        {{/vendorExtensions.x-python-connexion-form-dict-init}}
+        {{#vendorExtensions.x-python-connexion-form-field}}
+    {{paramName}} = {{vendorExtensions.x-python-connexion-form-dict-local}}.get({{{vendorExtensions.x-python-connexion-form-field-key}}})
+        {{/vendorExtensions.x-python-connexion-form-field}}
         {{#isHeaderParam}}
-    {{paramName}} = request.headers.get('{{baseName}}'{{#defaultValue}}, {{{defaultValue}}}{{/defaultValue}})
+    {{paramName}} = {{connexionContextArgName}}.headers.get('{{{vendorExtensions.x-python-connexion-quoted-name}}}'{{#defaultValue}}, {{{defaultValue}}}{{/defaultValue}})
+        {{#vendorExtensions.x-python-connexion-object-style}}
+    {{paramName}} = param_parsing.parse_simple_object({{paramName}}, explode={{#vendorExtensions.x-python-connexion-object-explode}}True{{/vendorExtensions.x-python-connexion-object-explode}}{{^vendorExtensions.x-python-connexion-object-explode}}False{{/vendorExtensions.x-python-connexion-object-explode}}, model={{baseType}}{{^baseType}}{{#dataType}}{{.}}{{/dataType}}{{/baseType}})
+        {{/vendorExtensions.x-python-connexion-object-style}}
         {{/isHeaderParam}}
         {{#isCookieParam}}
-    {{paramName}} = request.cookies.get('{{baseName}}'{{#defaultValue}}, {{{defaultValue}}}{{/defaultValue}})
+    {{paramName}} = {{connexionContextArgName}}.cookies.get('{{{vendorExtensions.x-python-connexion-quoted-name}}}'{{#defaultValue}}, {{{defaultValue}}}{{/defaultValue}})
         {{/isCookieParam}}
         {{#vendorExtensions.x-python-connexion-cast-int}}
     if {{paramName}} is not None:
@@ -112,7 +131,7 @@ async def {{operationId}}(request: web.Request, {{#vendorExtensions.x-handler-pa
                     {{^isUuid}}
                         {{#isBodyParam}}
                             {{^vendorExtensions.x-python-connexion-skip-from-dict}}
-    {{paramName}} = {{baseType}}.from_dict({{paramName}})
+    {{paramName}} = {{baseType}}{{^baseType}}{{#dataType}}{{.}}{{/dataType}}{{/baseType}}.from_dict({{paramName}})
                             {{/vendorExtensions.x-python-connexion-skip-from-dict}}
                         {{/isBodyParam}}
                         {{^isBodyParam}}

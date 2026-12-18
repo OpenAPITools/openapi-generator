@@ -322,7 +322,7 @@ public class TypeScriptClientCodegen extends AbstractTypeScriptClientCodegen imp
         if ("number".equals(datatype)) {
             return value;
         } else {
-            return "\'" + escapeText(value) + "\'";
+            return "\'" + escapeTextForStringLiteral(value) + "\'";
         }
     }
 
@@ -553,7 +553,7 @@ public class TypeScriptClientCodegen extends AbstractTypeScriptClientCodegen imp
         if (ModelUtils.isMapSchema(p)) {
             Schema<?> inner = getSchemaAdditionalProperties(p);
             String postfix = "";
-            if (Boolean.TRUE.equals(inner.getNullable())) {
+            if (isNullableItem(inner)) {
                 postfix = " | null";
             }
             return "{ [key: string]: " + this.getTypeDeclaration(unaliasSchema(inner)) + postfix + "; }";
@@ -818,7 +818,7 @@ public class TypeScriptClientCodegen extends AbstractTypeScriptClientCodegen imp
                     return fullPrefix + example + closeChars;
                 } else if (StringUtils.isNotBlank(schema.getPattern())) {
                     String pattern = schema.getPattern();
-                    RgxGen rgxGen = new RgxGen(pattern);
+                    RgxGen rgxGen = RgxGen.parse(pattern);
 
                     // this seed makes it so if we have [a-z] we pick a
                     Random random = new Random(18);

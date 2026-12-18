@@ -35,7 +35,7 @@ const request: PetApiAddPetRequest = {
     id: 1,
     category: {
       id: 1,
-      name: "CbUUGjjNSwg0_bs9ZayIMrKdgNvb6gvxmPb9GcsM61ate1RA89q3w1l4eH4XxEz.5awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
+      name: "CbTTFjjMRwg.Zbs8YayHLrJdgMvb5gvxmOb8FcsL50ate0Q978q2w0l3eG3WxDz-4awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
     },
     name: "doggie",
     photoUrls: [
@@ -329,7 +329,7 @@ const request: PetApiUpdatePetRequest = {
     id: 1,
     category: {
       id: 1,
-      name: "CbUUGjjNSwg0_bs9ZayIMrKdgNvb6gvxmPb9GcsM61ate1RA89q3w1l4eH4XxEz.5awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
+      name: "CbTTFjjMRwg.Zbs8YayHLrJdgMvb5gvxmOb8FcsL50ate0Q978q2w0l3eG3WxDz-4awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
     },
     name: "doggie",
     photoUrls: [

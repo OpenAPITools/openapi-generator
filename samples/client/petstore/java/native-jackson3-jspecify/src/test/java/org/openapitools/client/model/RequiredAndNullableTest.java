@@ -18,7 +18,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
@@ -68,6 +70,14 @@ class RequiredAndNullableTest {
     @Test
     void onlyRequiredTest() {
         // TODO: test onlyRequired
+    }
+
+    /**
+     * Test the property '_list'
+     */
+    @Test
+    void _listTest() {
+        // TODO: test _list
     }
 
 }

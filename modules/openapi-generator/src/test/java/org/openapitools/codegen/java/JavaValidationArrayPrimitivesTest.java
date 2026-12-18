@@ -448,6 +448,7 @@ public class JavaValidationArrayPrimitivesTest {
                 .collect(Collectors.toMap(File::getName, Function.identity()));
 
         String arrayMapping = typeMappings.getOrDefault("array", "List");
+        String myItemType = typeMappings.getOrDefault("MyItem", "MyItem");
         // The container parameter no longer carries a parameter-level @Valid: Hibernate Validator 9.1+
         // deprecates @Valid on a container (HV000271). Element validation is preserved via the
         // type-argument @Valid / element constraints; the @Size list-size constraint stays on the parameter.
@@ -468,17 +469,16 @@ public class JavaValidationArrayPrimitivesTest {
                         arrayMapping + "<@Valid ListOfObjectsInner> listOfObjectsInner")
                 .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
 
-        String myItem = typeMappings.getOrDefault("MyItem", "MyItem");
         JavaFileAssert.assertThat(files.get("ListOfQualifiedItemApi.java"))
                 .fileContains(
-                        "ResponseEntity<" + arrayMapping + "<" + myItem + ">>",
+                        "ResponseEntity<" + arrayMapping + "<" + myItemType + ">>",
                         arrayMapping + "<" + expectedMyItemArgument + ">");
 
         if (!typeMappings.containsKey("array")) {
             // the mapping to Set is done automatically with uniqueItems: true
             JavaFileAssert.assertThat(files.get("ListOfUniqueItemApi.java"))
                     .fileContains(
-                            "ResponseEntity<Set<" + myItem + ">>",
+                            "ResponseEntity<Set<" + myItemType + ">>",
                             "Set<" + expectedMyItemArgument + "> ");
         }
     }

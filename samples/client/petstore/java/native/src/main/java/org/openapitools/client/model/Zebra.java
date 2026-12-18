@@ -42,7 +42,7 @@ import org.openapitools.client.ApiClient;
   Zebra.JSON_PROPERTY_TYPE,
   Zebra.JSON_PROPERTY_CLASS_NAME
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.27.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class Zebra {
   /**
    * Gets or Sets type
@@ -282,6 +282,11 @@ public class Zebra {
     }
 
 
+    public Zebra.Builder additionalProperties(Map<String, Object> additionalProperties) {
+      this.instance.additionalProperties = additionalProperties;
+      return this;
+    }
+
     /**
     * returns a built Zebra instance.
     *
@@ -315,7 +320,8 @@ public class Zebra {
   public Zebra.Builder toBuilder() {
     return new Zebra.Builder()
       .type(getType())
-      .className(getClassName());
+      .className(getClassName())
+      .additionalProperties(getAdditionalProperties());
   }
 
 }

@@ -730,11 +730,20 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private Set<String> getOperationInputModels() {
         Set<String> operationInputModels = new HashSet<>();
         Set<String> visitedModels = new HashSet<>();
-        if (openAPI == null || openAPI.getPaths() == null) {
+        if (openAPI == null) {
             return operationInputModels;
         }
 
-        for (PathItem pathItem : openAPI.getPaths().values()) {
+        List<PathItem> pathItems = new ArrayList<>();
+        if (openAPI.getPaths() != null) {
+            pathItems.addAll(openAPI.getPaths().values());
+        }
+        // top-level webhooks are also PathItems and may reference models
+        if (openAPI.getWebhooks() != null) {
+            pathItems.addAll(openAPI.getWebhooks().values());
+        }
+
+        for (PathItem pathItem : pathItems) {
             collectOperationInputModels(pathItem.getParameters(), operationInputModels, visitedModels);
             for (Operation operation : pathItem.readOperations()) {
                 collectOperationInputModels(operation.getParameters(), operationInputModels, visitedModels);
@@ -1678,7 +1687,9 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
             }
         } else if (ModelUtils.isStringSchema(p)) {
             if (p.getDefault() != null) {
-                String _default = String.valueOf(p.getDefault());
+                String _default = p.getDefault() instanceof byte[]
+                        ? Base64.getEncoder().encodeToString((byte[]) p.getDefault())
+                        : String.valueOf(p.getDefault());
                 if (p.getEnum() == null) {
                     return "\"" + _default + "\"";
                 } else {
