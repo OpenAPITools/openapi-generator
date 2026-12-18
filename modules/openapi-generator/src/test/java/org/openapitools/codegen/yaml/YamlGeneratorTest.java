@@ -92,6 +92,22 @@ public class YamlGeneratorTest {
     }
 
     @Test
+    public void testOutputFileOutsideOutputDir() throws Exception {
+        Path root = Files.createTempDirectory("test");
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(OpenAPIYamlGenerator.OUTPUT_NAME, "../escaped.yaml");
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("openapi-yaml")
+                .setAdditionalProperties(properties)
+                .setInputSpec("src/test/resources/3_0/ping.yaml")
+                .setOutputDir(root.resolve("out").toAbsolutePath().toString().replace("\\", "/"));
+
+        Assert.assertThrows(RuntimeException.class, () -> new DefaultGenerator().opts(configurator.toClientOptInput()).generate());
+        Assert.assertFalse(Files.exists(root.resolve("escaped.yaml")));
+    }
+
+    @Test
     public void testIssue9086() throws Exception {
         Map<String, Object> properties = new HashMap<>();
         properties.put(OpenAPIYamlGenerator.OUTPUT_NAME, "issue_9086.yaml");
