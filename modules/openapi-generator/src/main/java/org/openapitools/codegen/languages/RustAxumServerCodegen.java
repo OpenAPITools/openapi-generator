@@ -1539,7 +1539,6 @@ public class RustAxumServerCodegen extends AbstractRustCodegen implements Codege
         final String fileName = file.toString();
 
         String[] command;
-
         String cmd = System.getenv("RUST_POST_PROCESS_FILE");
         if (StringUtils.isEmpty(cmd)) {
             cmd = "rustfmt";
@@ -1612,6 +1611,13 @@ public class RustAxumServerCodegen extends AbstractRustCodegen implements Codege
             return toModelName(refName);
         }
         return null;
+    }
+
+    @Override
+    public List<VendorExtension> getSupportedVendorExtensions() {
+        final var extensions = super.getSupportedVendorExtensions();
+        extensions.add(VendorExtension.X_REQUEST_BODY_LIMIT);
+        return extensions;
     }
 
     @Override

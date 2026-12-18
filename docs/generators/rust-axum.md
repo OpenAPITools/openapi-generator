@@ -25,6 +25,13 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |packageName|Rust crate name (convention: snake_case).| |openapi|
 |packageVersion|Rust crate version.| |null|
 
+## SUPPORTED VENDOR EXTENSIONS
+
+| Extension name | Description | Applicable for | Default value |
+| -------------- | ----------- | -------------- | ------------- |
+|x-request-body-limit|Specify request body limit for operation|OPERATION|2097152
+
+
 ## IMPORT MAPPING
 
 | Type/Alias | Imports |

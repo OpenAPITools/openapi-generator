@@ -20,10 +20,10 @@ import org.openapitools.client.model.StringEnumRef
 import org.openapitools.client.model.TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter
 import org.openapitools.client.model.TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -65,8 +65,8 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testEnumRefString(enumNonrefStringQuery: Option[TestEnumRefStringEnums.EnumNonrefStringQuery] = scala.None, enumRefStringQuery: Option[StringEnumRef] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "enum_ref_string")
-        .addQuerySegments(ParamEncoding.query("enum_nonref_string_query", enumNonrefStringQuery, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("enum_ref_string_query", enumRefStringQuery, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("enum_nonref_string_query", enumNonrefStringQuery, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("enum_ref_string_query", enumRefStringQuery, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -85,9 +85,9 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryDatetimeDateString(datetimeQuery: Option[OffsetDateTime] = scala.None, dateQuery: Option[LocalDate] = scala.None, stringQuery: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "datetime", "date", "string")
-        .addQuerySegments(ParamEncoding.query("datetime_query", datetimeQuery, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("date_query", dateQuery, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("string_query", stringQuery, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("datetime_query", datetimeQuery, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("date_query", dateQuery, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("string_query", stringQuery, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -106,9 +106,9 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryIntegerBooleanString(integerQuery: Option[Int] = scala.None, booleanQuery: Option[Boolean] = scala.None, stringQuery: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "integer", "boolean", "string")
-        .addQuerySegments(ParamEncoding.query("integer_query", integerQuery, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("boolean_query", booleanQuery, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("string_query", stringQuery, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("integer_query", integerQuery, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("boolean_query", booleanQuery, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("string_query", stringQuery, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -125,7 +125,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleDeepObjectExplodeTrueObject(queryObject: Option[Pet] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_deepObject", "explode_true", "object")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.DEEPOBJECT, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -142,7 +142,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject: Option[TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_deepObject", "explode_true", "object", "allOf")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.DEEPOBJECT, true))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.DEEPOBJECT, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -159,7 +159,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleFormExplodeFalseArrayInteger(queryObject: Seq[Int] = Seq.empty): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_form", "explode_false", "array_integer")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -176,7 +176,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleFormExplodeFalseArrayString(queryObject: Seq[String] = Seq.empty): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_form", "explode_false", "array_string")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.FORM, false))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.FORM, false))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -193,7 +193,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleFormExplodeTrueArrayString(queryObject: Option[TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_form", "explode_true", "array_string")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -210,7 +210,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleFormExplodeTrueObject(queryObject: Option[Pet] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_form", "explode_true", "object")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -227,7 +227,7 @@ case class QueryApi[Auth <: org.openapitools.client.core.Authorization] private 
   def testQueryStyleFormExplodeTrueObjectAllOf(queryObject: Option[DataQuery] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "query", "style_form", "explode_true", "object", "allOf")
-        .addQuerySegments(ParamEncoding.query("query_object", queryObject, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("query_object", queryObject, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -262,7 +262,6 @@ object TestEnumRefStringEnums:
     case `unclassified`
 
   object EnumNonrefStringQuery:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given enumNonrefStringQueryCodec: JsonValueCodec[EnumNonrefStringQuery] = org.openapitools.client.core.EnumCodec(

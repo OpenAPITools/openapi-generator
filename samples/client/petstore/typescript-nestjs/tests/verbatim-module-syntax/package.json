@@ -1,0 +1,16 @@
+{
+  "name": "typescript-nestjs-verbatim-module-syntax-test",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nestjs/axios": "12.0.2",
+    "@nestjs/common": "12.7.2",
+    "axios": "1.22.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typescript": "6.0.3"
+  }
+}

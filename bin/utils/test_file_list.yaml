@@ -68,3 +68,7 @@
   sha256: bc64fb94857a3598e1332f1278307c3078ea9ec4b4aa75690e6eda86e9729a8d
 - filename: "samples/client/others/kotlin-jvm-spring-3-restclient-nullable-return/src/test/kotlin/org/openapitools/integration/NullableReturnTypeTest.kt"
   sha256: 41ad4769f4d1bbf616056865deca44ed6dc414ca20d43e38fd9d40a1a81e9c19
+- filename: "samples/client/petstore/kotlin-threetenbp/src/test/kotlin/org/openapitools/client/PetApiTest.kt"
+  sha256: c88a0155b140abfad57075a92b902847708b6dbee23f10e9dd14941433d47eeb
+- filename: "samples/client/petstore/kotlin-jvm-microprofile-mutiny/src/integration-test/kotlin/org/openapitools/client/PetApiTest.kt"
+  sha256: 02340fe1167bbddf9c5eb6dc5b0b1b7109ca7df598aaba4fd47161a5fcfa18c3

@@ -207,6 +207,13 @@ class RESTClientObject:
         headers = CIMultiDict(headers or {})
         # url already contains the URL query string
         timeout = _request_timeout or 5 * 60
+        if isinstance(timeout, tuple) and len(timeout) == 2:
+            # A (connection, read) pair has no total limit, so a long
+            # response such as a stream only fails when reads stall.
+            timeout = aiohttp.ClientTimeout(
+                connect=timeout[0],
+                sock_read=timeout[1],
+            )
 
         if 'Content-Type' not in headers:
             headers['Content-Type'] = 'application/json'

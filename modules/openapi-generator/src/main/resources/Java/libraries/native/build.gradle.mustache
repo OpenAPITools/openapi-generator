@@ -23,8 +23,14 @@ apply plugin: 'maven-publish'
 
 java {
 {{^useJackson3}}
+{{^useRecords}}
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
+{{/useRecords}}
+{{#useRecords}}
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+{{/useRecords}}
 {{/useJackson3}}
 {{#useJackson3}}
     sourceCompatibility = JavaVersion.VERSION_17

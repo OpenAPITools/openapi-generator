@@ -539,6 +539,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
 
     @Override
     public void processOpts() {
+        additionalProperties.remove("x-rust-has-json-header");
         super.processOpts();
 
         if (StringUtils.isEmpty(System.getenv("RUST_POST_PROCESS_FILE"))) {
@@ -786,7 +787,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         String type = typeMapping.getOrDefault(schemaType, schemaType);
 
         // Implement integer type fitting (when property is enabled)
-        if (Objects.equals(p.getType(), "integer")) {
+        if (ModelUtils.getTypes(p).contains("integer")) {
             boolean bestFit = convertPropertyToBoolean(BEST_FIT_INT);
             boolean preferUnsigned = convertPropertyToBoolean(PREFER_UNSIGNED_INT);
 
@@ -860,6 +861,25 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
+
+        if ((REQWEST_LIBRARY.equals(getLibrary()) || REQWEST_TRAIT_LIBRARY.equals(getLibrary()))
+                && parameter.isHeaderParam
+                && parameter.headerIsJsonMimeType) {
+            parameter.vendorExtensions.put("x-rust-json-header", true);
+            additionalProperties.put("x-rust-has-json-header", true);
+        }
+
+        // A form parameter takes its type from a property of the request body schema, which already
+        // includes the `models::` prefix that the templates add to model types.
+        if (parameter.isFormParam && parameter.dataType != null && parameter.dataType.startsWith("models::")) {
+            parameter.dataType = parameter.dataType.substring("models::".length());
+        }
+
+        // Functions of the reqwest library take `configuration` as their first argument.
+        if (REQWEST_LIBRARY.equals(getLibrary()) && !useSingleRequestParameter && "configuration".equals(parameter.paramName)) {
+            parameter.paramName = "param_configuration";
+        }
+
         // in order to avoid name conflicts, we map parameters inside the functions
         String inFunctionIdentifier = "";
         String locationSuffix = "";
@@ -905,10 +925,11 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         List<CodegenOperation> operations = objectMap.getOperation();
         for (CodegenOperation operation : operations) {
             // For types with `isAnyType` we assume it's a `serde_json::Value` type.
-            // However for path, query, and headers it's unlikely to be JSON so we default to `String`.
+            // Path, query, and ordinary headers default to `String`; JSON-content headers retain their schema type.
             // Note that we keep the default `serde_json::Value` for body parameters.
             for (var param : operation.allParams) {
-                if (param.isAnyType && (param.isPathParam || param.isQueryParam || param.isHeaderParam)) {
+                if (param.isAnyType && (param.isPathParam || param.isQueryParam || param.isHeaderParam)
+                        && !Boolean.TRUE.equals(param.vendorExtensions.get("x-rust-json-header"))) {
                     param.dataType = "String";
                     param.isPrimitiveType = true;
                     param.isString = true;
@@ -1122,6 +1143,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
     @Override
     protected ImmutableMap.Builder<String, Lambda> addMustacheLambdas() {
         return super.addMustacheLambdas()
+                .put("escapeDoubleQuotedString", new ReplaceAllLambda("([\\\\\"])", "\\\\$1"))
                 // Convert variable names to lifetime names.
                 // Generally they are the same, but `#` is not valid in lifetime names.
                 // Rust uses `r#` prefix for variables that are also keywords.
