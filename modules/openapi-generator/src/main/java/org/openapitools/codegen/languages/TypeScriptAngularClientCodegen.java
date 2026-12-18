@@ -566,48 +566,6 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
         return operations;
     }
 
-    @Override
-    public Map<String, Object> postProcessSupportingFileData(Map<String, Object> objs) {
-        objs = super.postProcessSupportingFileData(objs);
-
-        @SuppressWarnings("unchecked")
-        List<ModelMap> models = (List<ModelMap>) objs.get("models");
-        if (models == null) {
-            return objs;
-        }
-
-        Set<String> externalImports = new TreeSet<>();
-        for (ModelMap mo : models) {
-            CodegenModel cm = mo.getModel();
-            if (cm == null) {
-                continue;
-            }
-
-            String modelName = cm.classname != null ? cm.classname : cm.name;
-            String target = importMapping.get(modelName);
-            if (target == null && cm.name != null) {
-                target = importMapping.get(cm.name);
-            }
-            if (target == null) {
-                continue;
-            }
-
-            cm.vendorExtensions.put("x-is-external-model", true);
-            externalImports.add(target);
-        }
-
-        List<Map<String, Object>> externalModelExports = new ArrayList<>();
-        for (String module : externalImports) {
-            Map<String, Object> exportItem = new HashMap<>();
-            exportItem.put("module", module);
-            externalModelExports.add(exportItem);
-        }
-
-        objs.put("externalModelExports", externalModelExports);
-
-        return objs;
-    }
-
     /**
      * Stores the responseType to use when the selected Accept header is the wildcard {@code *}{@code /*}
      * (e.g. springdoc's default for a controller without {@code produces}). Such an Accept header says
@@ -698,7 +656,44 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
         if (additionalProperties.containsKey("basePath")) {
             objs.put("basePath", additionalProperties.get("basePath"));
         }
-        return super.postProcessSupportingFileData(objs);
+        objs = super.postProcessSupportingFileData(objs);
+
+        @SuppressWarnings("unchecked")
+        List<ModelMap> models = (List<ModelMap>) objs.get("models");
+        if (models == null) {
+            return objs;
+        }
+
+        Set<String> externalImports = new TreeSet<>();
+        for (ModelMap mo : models) {
+            CodegenModel cm = mo.getModel();
+            if (cm == null) {
+                continue;
+            }
+
+            String modelName = cm.classname != null ? cm.classname : cm.name;
+            String target = importMapping.get(modelName);
+            if (target == null && cm.name != null) {
+                target = importMapping.get(cm.name);
+            }
+            if (target == null) {
+                continue;
+            }
+
+            cm.vendorExtensions.put("x-is-external-model", true);
+            externalImports.add(target);
+        }
+
+        List<Map<String, Object>> externalModelExports = new ArrayList<>();
+        for (String module : externalImports) {
+            Map<String, Object> exportItem = new HashMap<>();
+            exportItem.put("module", module);
+            externalModelExports.add(exportItem);
+        }
+
+        objs.put("externalModelExports", externalModelExports);
+
+        return objs;
     }
 
     @Override
