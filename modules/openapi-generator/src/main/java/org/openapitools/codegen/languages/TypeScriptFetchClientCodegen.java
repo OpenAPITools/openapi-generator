@@ -345,6 +345,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         if (additionalProperties.containsKey(WITHOUT_RUNTIME_CHECKS)) {
             this.setWithoutRuntimeChecks(convertPropertyToBoolean(WITHOUT_RUNTIME_CHECKS));
         }
+        writePropertyBack(WITHOUT_RUNTIME_CHECKS, getWithoutRuntimeChecks());
 
         if (additionalProperties.containsKey(STRING_ENUMS)) {
             this.setStringEnums(convertPropertyToBoolean(STRING_ENUMS));
@@ -1410,6 +1411,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // response axis
         public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
         public String returnType, returnBaseType;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
     }
 
     /**
@@ -2033,6 +2038,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<CodegenParameter> contentTypeMergedEnumParams;
         /** The method returns a {@code Set}: the response body has to be wrapped into one. */
         public boolean returnTypeIsSet;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
 
         public ExtendedCodegenOperation(CodegenOperation o) {
             super();

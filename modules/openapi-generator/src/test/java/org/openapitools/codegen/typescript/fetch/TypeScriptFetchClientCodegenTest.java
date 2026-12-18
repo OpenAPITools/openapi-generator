@@ -1631,6 +1631,49 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Plain text numbers use the numeric reader, including split response variants")
+    public void testPlainTextNumbers() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/typescript-fetch/text-responses.yaml")
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+        int create = api.indexOf("async createItemRaw(");
+        int code = api.indexOf("async getCodeRaw(");
+        int price = api.indexOf("async getPriceRaw(");
+        assertThat(api.substring(create, code))
+                .contains("new runtime.JSONApiResponse<number>(response)", "new runtime.NumberApiResponse(response)");
+        assertThat(api.substring(code, price))
+                .contains("new runtime.TextApiResponse(response)").doesNotContain("NumberApiResponse");
+        assertThat(api.substring(price))
+                .contains("new runtime.NumberApiResponse(response)", "new runtime.JSONApiResponse<string>(response)");
+    }
+
+    @Test(description = "Numeric text validation works without ES6 and respects withoutRuntimeChecks")
+    public void testPlainTextNumberValidation() throws IOException {
+        String spec = "src/test/resources/3_0/typescript-fetch/text-responses.yaml";
+        Map<String, Object> properties = new HashMap<>();
+        // CLI options arrive as strings. An explicit "false" must behave like the default.
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, "false");
+        File checked = generate(properties, spec);
+        Path runtime = checked.toPath().resolve("runtime.ts");
+        TestUtils.assertFileContains(runtime, "!isFinite(value)");
+        TestUtils.assertFileNotContains(runtime, "Number.isFinite(");
+
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, "true");
+        File unchecked = generate(properties, spec);
+        Path uncheckedRuntime = unchecked.toPath().resolve("runtime.ts");
+        TestUtils.assertFileContains(uncheckedRuntime, "Number(text)");
+        TestUtils.assertFileNotContains(uncheckedRuntime, "isFinite(value)", "Expected a number in the text/plain response");
+        // This spec has no models, so an empty type import from models/index would not compile.
+        TestUtils.assertFileNotContains(unchecked.toPath().resolve("apis/DefaultApi.ts"), "../models/index");
+    }
+
     @Test(description = "Generated runtime.ts declares fetch types without DOM-only names")
     public void testRuntimeDeclaresFetchTypesWithoutDomNames() throws IOException {
         Path spec = Files.createTempFile("typescript-fetch-node-fetch", ".json");

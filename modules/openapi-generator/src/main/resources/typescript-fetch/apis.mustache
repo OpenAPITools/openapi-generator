@@ -4,11 +4,13 @@
 
 import * as runtime from '../runtime{{importFileExtension}}';
 {{#withoutRuntimeChecks}}
+{{#imports.0}}
 import type {
 {{#imports}}
     {{className}},
 {{/imports}}
 } from '../models/index{{importFileExtension}}';
+{{/imports.0}}
 {{#jsonHeaderModelSerializers}}
 {{#imports}}
 import { {{className}}ToJSON } from '../models/{{classFileName}}{{importFileExtension}}';
@@ -491,6 +493,10 @@ export class {{classname}} extends runtime.BaseAPI {
         {{#returnSimpleType}}
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<{{{returnType}}}>(response);
+        {{#isNumberResponse}}
+        } else if ((response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase() === 'text/plain') {
+            return new runtime.NumberApiResponse(response);
+        {{/isNumberResponse}}
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
