@@ -973,6 +973,15 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(discriminatorResponse, "} from './optionOne';");
     }
 
+    @Test(description = "Verify recursive oneOf models do not import themselves")
+    public void testRecursiveOneOfHasNoSelfImport() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/recursive-oneOf.yaml");
+
+        Path treeNode = Paths.get(output + "/models/TreeNode.ts");
+        TestUtils.assertFileContains(treeNode, "} from './Leaf';");
+        TestUtils.assertFileNotContains(treeNode, "from './TreeNode';");
+    }
+
     @Test(description = "Verify names of files generated in kebab-case and imports with additional model prefix")
     public void testGeneratedFilenamesInKebabCaseWithAdditionalModelPrefix() throws IOException {
 
