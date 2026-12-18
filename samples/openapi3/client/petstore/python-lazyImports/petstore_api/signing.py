@@ -22,8 +22,7 @@ from email.utils import formatdate
 import os
 import re
 from time import time
-from typing import List, Optional, Union, cast
-from typing_extensions import Literal
+from typing import List, Optional, Union, cast, Literal
 from urllib.parse import urlencode, urlparse
 
 # The constants below define a subset of HTTP headers that can be included in the
