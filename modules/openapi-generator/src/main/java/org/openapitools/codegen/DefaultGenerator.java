@@ -247,12 +247,12 @@ public class DefaultGenerator implements Generator {
         }
 
         if (GlobalSettings.getProperty("debugOpenAPI") != null) {
-            System.out.println(SerializerUtils.toJsonString(openAPI));
+            LOGGER.info(Json.pretty(openAPI));
         } else if (GlobalSettings.getProperty("debugSwagger") != null) {
             // This exists for backward compatibility
             // We fall to this block only if debugOpenAPI is null. No need to dump this twice.
             LOGGER.info("Please use system property 'debugOpenAPI' instead of 'debugSwagger'.");
-            System.out.println(SerializerUtils.toJsonString(openAPI));
+            LOGGER.info(Json.pretty(openAPI));
         }
 
         config.processOpts();
@@ -589,7 +589,7 @@ public class DefaultGenerator implements Generator {
         }
         if (GlobalSettings.getProperty("debugModels") != null) {
             LOGGER.info("############ Model info ############");
-            Json.prettyPrint(allModels);
+            LOGGER.info(Json.pretty(allModels));
         }
     }
 
@@ -913,7 +913,7 @@ public class DefaultGenerator implements Generator {
         }
         if (GlobalSettings.getProperty("debugOperations") != null) {
             LOGGER.info("############ Operation info ############");
-            Json.prettyPrint(allOperations);
+            LOGGER.info(Json.pretty(allOperations));
         }
 
     }
@@ -1046,7 +1046,7 @@ public class DefaultGenerator implements Generator {
         }
         if (GlobalSettings.getProperty("debugOperations") != null) {
             LOGGER.info("############ Operation info ############");
-            Json.prettyPrint(allWebhooks);
+            LOGGER.info(Json.pretty(allWebhooks));
         }
 
     }
@@ -1250,7 +1250,7 @@ public class DefaultGenerator implements Generator {
 
         if (GlobalSettings.getProperty("debugSupportingFiles") != null) {
             LOGGER.info("############ Supporting file info ############");
-            Json.prettyPrint(bundle);
+            LOGGER.info(Json.pretty(bundle));
         }
         return bundle;
     }
