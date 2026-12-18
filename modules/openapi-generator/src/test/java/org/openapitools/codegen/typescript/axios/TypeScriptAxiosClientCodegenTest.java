@@ -328,8 +328,10 @@ public class TypeScriptAxiosClientCodegenTest {
         final String tsconfig = Files.readString(Paths.get(output + "/tsconfig.json"));
         assertThat(tsconfig).doesNotContain("\"moduleResolution\": \"node\"");
         // TypeScript 6 no longer loads every package under node_modules/@types by default,
-        // so @types/node must be listed explicitly for Object.entries and the "url" import.
+        // so @types/node must be listed explicitly for Object.entries and the "url" import,
+        // without pinning typeRoots to a local node_modules/@types directory (which breaks hoisted monorepos).
         assertThat(tsconfig).contains("\"types\": [\n      \"node\"\n    ]");
+        assertThat(tsconfig).doesNotContain("\"typeRoots\"");
     }
 
     @Test(description = "Generated package.json keeps TypeScript 5 for the ES5 target")
@@ -485,6 +487,52 @@ public class TypeScriptAxiosClientCodegenTest {
                 "export interface OneOfWithAnyOf {",
                 "export interface DictionaryWithAnyOf {",
                 "export interface RequiredWithAnyOf {");
+    }
+
+    @Test(description = "generateAnyOfAsUnion skips enum schemas to avoid duplicate declarations and allows additionalProperties: false")
+    public void testAnyOfWithEnumAndAdditionalPropertiesFalse() throws Exception {
+        final Path spec = Files.createTempFile("typescript_axios_anyof_edge_", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.3",
+                "info: { title: anyOf edge cases, version: 1.0.0 }",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    EnumWithAnyOf:",
+                "      type: string",
+                "      enum: [a, b]",
+                "      anyOf:",
+                "        - type: string",
+                "        - type: number",
+                "    StrictAnyOf:",
+                "      additionalProperties: false",
+                "      anyOf:",
+                "        - type: string",
+                "        - type: number",
+                ""));
+
+        final File output = Files.createTempDirectory("typescript_axios_anyof_edge_out_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec(spec.toAbsolutePath().toString().replace("\\", "/"))
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty(TypeScriptAxiosClientCodegen.GENERATE_ANY_OF_AS_UNION, true)
+                .addAdditionalProperty(TypeScriptAxiosClientCodegen.SEPARATE_MODELS_AND_API, true)
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "models")
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "api");
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final String enumModel = Files.readString(output.toPath().resolve("models/enum-with-any-of.ts"));
+        assertThat(enumModel).contains("export const EnumWithAnyOf =");
+        assertThat(enumModel).doesNotContain("export type EnumWithAnyOf = number | string;");
+
+        TestUtils.assertFileContains(output.toPath().resolve("models/strict-any-of.ts"),
+                "export type StrictAnyOf = number | string;");
     }
 
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {

@@ -810,11 +810,49 @@ public class TypeScriptAngularClientCodegenTest {
                 "    Dog: {type: object, properties: {bark: {type: boolean}}}",
                 ""));
 
-        File output = generateAngular(spec.toString(), new HashMap<>());
+        // Test both default (taggedUnions=false) and taggedUnions=true
+        for (boolean taggedUnions : new boolean[]{false, true}) {
+            Map<String, Object> props = new HashMap<>();
+            props.put(TypeScriptAngularClientCodegen.TAGGED_UNIONS, taggedUnions);
+            File output = generateAngular(spec.toString(), props);
 
-        TestUtils.assertFileContains(Paths.get(output + "/model/fooBar.ts"), "export type FooBar = number | string;");
-        // anyOf of objects keeps merged interface
-        TestUtils.assertFileContains(Paths.get(output + "/model/fooPet.ts"), "export interface FooPet {");
+            TestUtils.assertFileContains(Paths.get(output + "/model/fooBar.ts"), "export type FooBar = number | string;");
+            // anyOf of objects keeps merged interface
+            TestUtils.assertFileContains(Paths.get(output + "/model/fooPet.ts"), "export interface FooPet {");
+        }
+    }
+
+    @Test
+    public void testAllOfWithAnyOfConstraintStaysInterface() throws IOException {
+        Path spec = Files.createTempFile("allof-anyof-inheritance", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: allof-anyof, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    ParentA:",
+                "      type: object",
+                "      discriminator: {propertyName: kind}",
+                "      properties:",
+                "        kind: {type: string}",
+                "        a: {type: string}",
+                "        b: {type: string}",
+                "      required: [kind]",
+                "    Child:",
+                "      allOf:",
+                "        - $ref: '#/components/schemas/ParentA'",
+                "      anyOf:",
+                "        - required: [a]",
+                "        - required: [b]",
+                ""));
+
+        File output = generateAngular(spec.toString(), new HashMap<>());
+        TestUtils.assertFileContains(Paths.get(output + "/model/child.ts"),
+                "export interface Child extends ParentA {");
+        TestUtils.assertFileNotContains(Paths.get(output + "/model/child.ts"),
+                "export type Child =");
     }
 
     @Test
