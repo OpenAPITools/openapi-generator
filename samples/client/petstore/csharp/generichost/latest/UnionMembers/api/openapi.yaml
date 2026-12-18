@@ -49,7 +49,6 @@ components:
       - items:
           type: string
         type: array
-        default: null
     Scalar:
       oneOf:
       - type: string
@@ -78,7 +77,6 @@ components:
       - items:
           $ref: "#/components/schemas/Foo"
         type: array
-        default: null
     Diagnostic:
       example:
         resourceType: Diagnostic
