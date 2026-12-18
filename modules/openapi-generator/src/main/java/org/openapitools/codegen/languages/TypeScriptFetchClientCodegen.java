@@ -1126,6 +1126,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         Set<String> oneOfImportNames = new TreeSet<>(cm.oneOfModels);
         oneOfImportNames.addAll(cm.oneOfArrays);
         cm.oneOfImports = oneOfImportNames.stream()
+                .filter(name -> !name.equals(cm.classname))
                 .map(name -> Map.of("classname", name, "filename", convertUsingFileNamingConvention(name)))
                 .collect(Collectors.toList());
 
