@@ -24,27 +24,23 @@ case class Order(
   @named("quantity") quantity: Option[Int] = scala.None,
   @named("shipDate") shipDate: Option[OffsetDateTime] = scala.None,
   /* Order Status */
-  @named("status") status: Option[OrderEnums.Status] = scala.None,
+  @named("status") status: Option[Order.Status] = scala.None,
   @named("complete") complete: Option[Boolean] = scala.None
 )
 
-object OrderEnums:
+object Order:
   enum Status:
     case `placed`
     case `approved`
     case `delivered`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "placed" => "placed"
-            case "approved" => "approved"
-            case "delivered" => "delivered"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end OrderEnums
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = org.openapitools.client.core.EnumCodec(
+      Status.values,
+      "placed",
+      "approved",
+      "delivered",
+    )
+end Order

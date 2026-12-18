@@ -23,6 +23,14 @@ import io.swagger.v3.oas.models.media.Schema;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.Swift6ClientCodegen;
+import org.openapitools.codegen.meta.FeatureSet;
+import org.openapitools.codegen.meta.features.ClientModificationFeature;
+import org.openapitools.codegen.meta.features.DataTypeFeature;
+import org.openapitools.codegen.meta.features.DocumentationFeature;
+import org.openapitools.codegen.meta.features.GlobalFeature;
+import org.openapitools.codegen.meta.features.ParameterFeature;
+import org.openapitools.codegen.meta.features.SchemaSupportFeature;
+import org.openapitools.codegen.meta.features.WireFormatFeature;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -684,5 +692,20 @@ public class Swift6ClientCodegenTest {
         Assert.assertEquals(nullableItemsSet.getDataType(), "Set<String?>");
         Assert.assertEquals(nestedNullableItems.getDataType(), "[[String?]]");
         Assert.assertEquals(modelRefNullableItems.getDataType(), "[NullablePet?]");
+    }
+
+    @Test(description = "the generator declares the documented feature additions and removals")
+    public void testDeclaredFeatureSet() {
+        final FeatureSet features = new Swift6ClientCodegen().getGeneratorMetadata().getFeatureSet();
+
+        Assert.assertTrue(features.getClientModificationFeatures().contains(ClientModificationFeature.BasePath));
+        Assert.assertTrue(features.getDocumentationFeatures().contains(DocumentationFeature.Readme));
+        Assert.assertTrue(features.getDataTypeFeatures().contains(DataTypeFeature.Uuid));
+        Assert.assertTrue(features.getDataTypeFeatures().contains(DataTypeFeature.AnyType));
+        Assert.assertTrue(features.getSchemaSupportFeatures().contains(SchemaSupportFeature.allOf));
+        Assert.assertTrue(features.getSchemaSupportFeatures().contains(SchemaSupportFeature.oneOf));
+        Assert.assertFalse(features.getGlobalFeatures().contains(GlobalFeature.Callbacks));
+        Assert.assertFalse(features.getParameterFeatures().contains(ParameterFeature.Cookie));
+        Assert.assertFalse(features.getWireFormatFeatures().contains(WireFormatFeature.XML));
     }
 }

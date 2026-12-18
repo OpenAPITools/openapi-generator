@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info: { title: numeric enums, version: 1.0.0 }
+paths: {}
+components:
+  schemas:
+    IntEnum: { type: integer, enum: [1, 5, 10] }
+    LongEnum: { type: integer, format: int64, enum: [1, 3000000000] }
+    NumEnum: { type: number, enum: [0.5, 1.5, -2] }
+    FloatEnum: { type: number, format: float, enum: [0.5, 1.25] }
+    StrEnum: { type: string, enum: [a, b] }
+    NamedEnum:
+      type: integer
+      enum: [1, 2, 3]
+      x-enum-varnames: [ONE, TWO, type]
+    NullableEnum:
+      type: [integer, "null"]
+      enum: [1, 2, null]
+    Holder:
+      type: object
+      required: [i]
+      properties:
+        i: { type: integer, enum: [2, 4] }
+        l: { type: integer, format: int64, enum: [7, 3000000000] }
+        d: { type: number, enum: [0.1, 0.2], examples: [0.1] }
+        ia: { type: array, items: { type: integer, enum: [1, 2] } }
+        top: { $ref: '#/components/schemas/IntEnum' }
+        topNum: { $ref: '#/components/schemas/NumEnum' }
+        topLong: { $ref: '#/components/schemas/LongEnum' }
+        topFloat: { $ref: '#/components/schemas/FloatEnum' }
+        s: { type: string, enum: [x, y] }

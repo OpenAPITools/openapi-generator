@@ -58,7 +58,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  * <p>The setter methods of this class return the current object to facilitate
  * a fluent style of configuration.</p>
  */
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ApiClient {
 
   protected HttpClient.Builder builder;
@@ -431,7 +431,7 @@ public class ApiClient {
     return readTimeout;
   }
   /**
-   * Sets the connect timeout (in milliseconds) for the http client.
+   * Sets the connect timeout for the http client.
    *
    * <p> In the case where a new connection needs to be established, if
    * the connection cannot be established within the given {@code
@@ -443,7 +443,7 @@ public class ApiClient {
    * need to be established, for example if a connection can be reused
    * from a previous request, then this timeout duration has no effect.
    *
-   * @param connectTimeout connection timeout in milliseconds
+   * @param connectTimeout connection timeout as a Duration
    *
    * @return This object.
    */
@@ -454,9 +454,9 @@ public class ApiClient {
   }
 
   /**
-   * Get connection timeout (in milliseconds).
+   * Get the connection timeout.
    *
-   * @return Timeout in milliseconds
+   * @return Connection timeout as a Duration
    */
   public Duration getConnectTimeout() {
     return connectTimeout;

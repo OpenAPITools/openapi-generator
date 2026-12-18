@@ -1687,7 +1687,9 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
             }
         } else if (ModelUtils.isStringSchema(p)) {
             if (p.getDefault() != null) {
-                String _default = String.valueOf(p.getDefault());
+                String _default = p.getDefault() instanceof byte[]
+                        ? Base64.getEncoder().encodeToString((byte[]) p.getDefault())
+                        : String.valueOf(p.getDefault());
                 if (p.getEnum() == null) {
                     return "\"" + _default + "\"";
                 } else {

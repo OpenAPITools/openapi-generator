@@ -14,8 +14,8 @@
 import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
-import { ApiResponse } from '../model/apiResponse';
-import { Pet } from '../model/pet';
+import type { ApiResponse } from '../model/apiResponse';
+import type { Pet } from '../model/pet';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 

@@ -45,7 +45,7 @@ import org.openapitools.client.auth.OauthPasswordGrant;
 import org.openapitools.client.auth.OauthClientCredentialsGrant;
 import feign.Retryer;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class ApiClient {
   protected static final Logger log = Logger.getLogger(ApiClient.class.getName());
 
@@ -62,7 +62,21 @@ public class ApiClient {
     objectMapper = createObjectMapper();
     feignBuilder = Feign.builder()
                 .client(OK_HTTP_CLIENT)
-                .encoder(new FormEncoder(new JacksonEncoder(objectMapper)))
+                .encoder(new FormEncoder(new JacksonEncoder(objectMapper) {
+                  @Override
+                  public void encode(Object object, java.lang.reflect.Type bodyType, feign.RequestTemplate template) {
+                    // A binary request body is a File, while JSON models and multipart use other body types.
+                    if (bodyType == java.io.File.class && object instanceof java.io.File) {
+                      try {
+                        template.body(java.nio.file.Files.readAllBytes(((java.io.File) object).toPath()), null);
+                      } catch (java.io.IOException e) {
+                        throw new feign.codec.EncodeException("Failed to read binary request body", e);
+                      }
+                    } else {
+                      super.encode(object, bodyType, template);
+                    }
+                  }
+                }))
                 .decoder(new ApiResponseDecoder(objectMapper))
                 .errorDecoder(new ApiErrorDecoder())
                 .retryer(new Retryer.Default(0, 0, 2))

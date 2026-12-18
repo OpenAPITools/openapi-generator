@@ -345,6 +345,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         if (additionalProperties.containsKey(WITHOUT_RUNTIME_CHECKS)) {
             this.setWithoutRuntimeChecks(convertPropertyToBoolean(WITHOUT_RUNTIME_CHECKS));
         }
+        writePropertyBack(WITHOUT_RUNTIME_CHECKS, getWithoutRuntimeChecks());
 
         if (additionalProperties.containsKey(STRING_ENUMS)) {
             this.setStringEnums(convertPropertyToBoolean(STRING_ENUMS));
@@ -725,7 +726,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         ExtendedCodegenParameter result = new ExtendedCodegenParameter(cp);
         Parameter resolvedParameter = ModelUtils.getReferencedParameter(openAPI, parameter);
         result.jsonHeaderUsesModelSerializer = cp.headerIsJsonMimeType && cp.isModel
-                && hasGeneratedModelHeaderSchema(openAPI, resolvedParameter);
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
+        result.jsonQueryUsesModelSerializer = cp.queryIsJsonMimeType && cp.isModel
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
         return result;
     }
 
@@ -778,7 +781,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return parameters != null && parameters.stream()
                 .map(parameter -> ModelUtils.getReferencedParameter(openAPI, parameter))
                 .anyMatch(parameter -> isJsonContentHeader(parameter)
-                        && hasGeneratedModelHeaderSchema(openAPI, parameter));
+                        && hasGeneratedModelContentSchema(openAPI, parameter));
     }
 
     private boolean isJsonContentHeader(Parameter parameter) {
@@ -793,7 +796,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return isJsonMimeType(contentType) || isJsonVendorMimeType(contentType);
     }
 
-    private boolean hasGeneratedModelHeaderSchema(OpenAPI openAPI, Parameter parameter) {
+    private boolean hasGeneratedModelContentSchema(OpenAPI openAPI, Parameter parameter) {
         if (parameter.getContent() == null || parameter.getContent().isEmpty()) {
             return false;
         }
@@ -1119,6 +1122,13 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(TreeSet::new));
 
+        // oneOf types to import; the union dedupes types used both directly and as array items
+        Set<String> oneOfImportNames = new TreeSet<>(cm.oneOfModels);
+        oneOfImportNames.addAll(cm.oneOfArrays);
+        cm.oneOfImports = oneOfImportNames.stream()
+                .map(name -> Map.of("classname", name, "filename", convertUsingFileNamingConvention(name)))
+                .collect(Collectors.toList());
+
         // create a set of primitive types used in the oneOf schemas for use in the to & from
         // typed JSON methods.
         cm.oneOfPrimitives = oneOfsList.stream()
@@ -1355,7 +1365,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entry.returnSimpleType = variant.returnSimpleType;
                     entry.isArray = variant.isArray;
                     entry.isMap = variant.isMap;
-                    entry.uniqueItems = variant.uniqueItems;
+                    entry.returnTypeIsSet = isSetReturnType(variant.returnType);
                     entry.produces = variant.produces;
                 });
     }
@@ -1399,8 +1409,22 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<Map<String, String>> consumes, produces;
 
         // response axis
-        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, uniqueItems;
+        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
         public String returnType, returnBaseType;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
+    }
+
+    /**
+     * Whether a resolved return type is a TypeScript {@code Set}, so the response has to be wrapped into one.
+     * Read from the return type rather than from {@code uniqueItems}: the latter stays set when
+     * {@code --type-mappings set=Array} turns the return type into an Array, and is also set when only an
+     * error response (not the one the method returns) declares unique items.
+     */
+    static boolean isSetReturnType(String returnType) {
+        return returnType != null && returnType.startsWith("Set<");
     }
 
     /**
@@ -1678,6 +1702,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public class ExtendedCodegenParameter extends CodegenParameter {
         public String dataTypeAlternate;
         public boolean jsonHeaderUsesModelSerializer;
+        public boolean jsonQueryUsesModelSerializer;
         public boolean isUniqueId; // this parameter represents a unique id (x-isUniqueId: true)
         public List<CodegenProperty> readOnlyVars; // a list of read-only properties
         public boolean hasReadOnly = false; // indicates the type has at least one read-only property
@@ -1707,6 +1732,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isPathParam = cp.isPathParam;
             this.isHeaderParam = cp.isHeaderParam;
             this.headerIsJsonMimeType = cp.headerIsJsonMimeType;
+            this.queryIsJsonMimeType = cp.queryIsJsonMimeType;
             this.isCookieParam = cp.isCookieParam;
             this.isBodyParam = cp.isBodyParam;
             this.isContainer = cp.isContainer;
@@ -1796,6 +1822,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             ExtendedCodegenParameter output = new ExtendedCodegenParameter(superCopy);
             output.dataTypeAlternate = this.dataTypeAlternate;
             output.jsonHeaderUsesModelSerializer = this.jsonHeaderUsesModelSerializer;
+            output.jsonQueryUsesModelSerializer = this.jsonQueryUsesModelSerializer;
             output.isUniqueId = this.isUniqueId;
             return output;
         }
@@ -2009,6 +2036,12 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
          * which only holds the surviving variant's parameters.
          */
         public List<CodegenParameter> contentTypeMergedEnumParams;
+        /** The method returns a {@code Set}: the response body has to be wrapped into one. */
+        public boolean returnTypeIsSet;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
 
         public ExtendedCodegenOperation(CodegenOperation o) {
             super();
@@ -2034,6 +2067,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.path = o.path;
             this.operationId = o.operationId;
             this.returnType = o.returnType;
+            this.returnTypeIsSet = isSetReturnType(o.returnType);
             this.returnFormat = o.returnFormat;
             this.httpMethod = o.httpMethod;
             this.returnBaseType = o.returnBaseType;
@@ -2128,6 +2162,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public Set<String> oneOfArrays = new TreeSet<>();
         @Getter @Setter
         public Set<CodegenProperty> oneOfPrimitives = new HashSet<>();
+        // classname/filename pairs of oneOfModels & oneOfArrays, file names follow the fileNaming option
+        @Getter @Setter
+        public List<Map<String, String>> oneOfImports = new ArrayList<>();
         @Getter @Setter
         public CodegenDiscriminator.MappedModel selfReferencingDiscriminatorMapping;
         @Getter @Setter
@@ -2163,6 +2200,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.oneOf = cm.oneOf;
             this.allOf = cm.allOf;
             this.name = cm.name;
+            this.schemaName = cm.schemaName;
             this.classname = cm.classname;
             this.title = cm.title;
             this.description = cm.description;

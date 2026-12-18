@@ -15,7 +15,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
-import { Order } from '../model/order';
+import type { Order } from '../model/order';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 

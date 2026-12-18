@@ -362,6 +362,25 @@ public class TypeScriptAngularClientCodegenTest {
     }
 
     @Test
+    public void testTaggedUnionsOneOfWithoutDiscriminator() throws Exception {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec("src/test/resources/3_0/typescript-angular/issue_20859.yaml")
+                .addAdditionalProperty(TypeScriptAngularClientCodegen.TAGGED_UNIONS, true)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        TestUtils.assertFileContains(
+                Paths.get(output + "/model/zooInner.ts"),
+                "export type ZooInner = Cat | Dog;"
+        );
+    }
+
+    @Test
     public void testModelNameMappings() throws Exception {
         final String specPath = "src/test/resources/2_0/issue_8289.json";
 
@@ -770,5 +789,68 @@ public class TypeScriptAngularClientCodegenTest {
         Path service = Paths.get(output + "/api/default.service.ts");
         TestUtils.assertFileContains(service, "public getPetResourceResource(options?: ApiHttpResourceOptions<string>)");
         TestUtils.assertFileNotContains(service, "public getPetResource(options?: ApiHttpResourceOptions<string>)");
+    }
+
+    @Test
+    public void testAnyOfOfPrimitivesGeneratesUnionType() throws IOException {
+        Path spec = Files.createTempFile("anyof-primitives", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: anyof, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Foo:",
+                "      type: object",
+                "      properties:",
+                "        bar: {anyOf: [{type: number}, {type: string}]}",
+                "        pet: {anyOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}]}",
+                "    Cat: {type: object, properties: {meow: {type: boolean}}}",
+                "    Dog: {type: object, properties: {bark: {type: boolean}}}",
+                ""));
+
+        File output = generateAngular(spec.toString(), new HashMap<>());
+
+        TestUtils.assertFileContains(Paths.get(output + "/model/fooBar.ts"), "export type FooBar = number | string;");
+        // anyOf of objects keeps merged interface
+        TestUtils.assertFileContains(Paths.get(output + "/model/fooPet.ts"), "export interface FooPet {");
+    }
+
+    @Test
+    public void testWildcardAcceptReadsTheBodyByReturnType() throws IOException {
+        // https://github.com/OpenAPITools/openapi-generator/issues/11494
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", new HashMap<>());
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        String wildcardBranch = "} else if (localVarHttpHeaderAcceptSelected === '*/*') {\n";
+        assertThat(operationBody(service, "getPet")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetNames")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetName")).contains(wildcardBranch + "                responseType_ = 'text';");
+        assertThat(operationBody(service, "getPetPhoto")).doesNotContain(wildcardBranch).contains("responseType: \"blob\"");
+        assertThat(operationBody(service, "getPetDownload")).doesNotContain(wildcardBranch);
+        assertThat(operationBody(service, "getPetJson")).doesNotContain(wildcardBranch);
+    }
+
+    @Test
+    public void testHttpResourceFactoryForWildcardAcceptFollowsTheReturnType() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, true);
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", properties);
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        assertThat(operationBody(service, "getPetResource")).contains("return httpResource<Pet>(");
+        assertThat(operationBody(service, "getPetNamesResource")).contains("return httpResource<Array<string>>(");
+        assertThat(operationBody(service, "getPetNameResource")).contains("return httpResource.text<string>(");
+        assertThat(operationBody(service, "getPetPhotoResource")).contains("return httpResource.blob<Blob>(");
+        assertThat(operationBody(service, "getPetDownloadResource")).contains("return httpResource.blob<Blob>(");
+    }
+
+    /** The implementation of the given method: from its last overload signature to the next method. */
+    private static String operationBody(String service, String method) {
+        int start = service.lastIndexOf("public " + method + "(");
+        assertThat(start).as(method).isNotNegative();
+        int end = service.indexOf("\n    public ", start + 1);
+        return end < 0 ? service.substring(start) : service.substring(start, end);
     }
 }

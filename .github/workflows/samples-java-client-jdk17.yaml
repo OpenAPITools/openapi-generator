@@ -9,9 +9,7 @@ on:
       - samples/client/petstore/java/webclient-springBoot4-*/**
       - samples/client/petstore/java/restclient/**
       - samples/client/petstore/java/restclient-*/**
-      - samples/client/petstore/java/native-jackson3/**
       - samples/client/petstore/java/apache-httpclient-jackson3/**
-      - samples/client/petstore/java/native-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable/**
       - samples/client/others/java/webclient-sealedInterface/**
@@ -25,6 +23,7 @@ on:
       - samples/client/petstore/java/jersey3-jackson3/**
       - samples/client/petstore/java/microprofile-oneof-sealed/**
       - samples/client/petstore/java/rest-assured-jackson3/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
   pull_request:
     paths:
       - samples/client/petstore/java/resttemplate-jakarta/**
@@ -33,9 +32,7 @@ on:
       - samples/client/petstore/java/webclient-springBoot4-*/**
       - samples/client/petstore/java/restclient/**
       - samples/client/petstore/java/restclient-*/**
-      - samples/client/petstore/java/native-jackson3/**
       - samples/client/petstore/java/apache-httpclient-jackson3/**
-      - samples/client/petstore/java/native-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable/**
       - samples/client/others/java/webclient-sealedInterface/**
@@ -49,6 +46,7 @@ on:
       - samples/client/petstore/java/jersey3-jackson3/**
       - samples/client/petstore/java/microprofile-oneof-sealed/**
       - samples/client/petstore/java/rest-assured-jackson3/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
 jobs:
   build:
     name: Build Java Client JDK17
@@ -68,11 +66,9 @@ jobs:
           - samples/client/petstore/java/restclient-springBoot4-jackson3
           - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify
           - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable
-          - samples/client/petstore/java/native-jackson3-jspecify
           - samples/client/petstore/java/restclient-swagger2
           - samples/client/petstore/java/restclient-useSingleRequestParameter
           - samples/client/petstore/java/restclient-useSingleRequestParameter-static
-          - samples/client/petstore/java/native-jackson3
           - samples/client/petstore/java/apache-httpclient-jackson3
           - samples/client/others/java/webclient-sealedInterface
           - samples/client/others/java/webclient-sealedInterface_3_1
@@ -86,6 +82,7 @@ jobs:
           - samples/client/petstore/java/jersey3-jackson3
           - samples/client/petstore/java/microprofile-oneof-sealed
           - samples/client/petstore/java/rest-assured-jackson3
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
