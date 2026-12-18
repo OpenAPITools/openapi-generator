@@ -19,7 +19,7 @@ class GenerateTaskConfigurationCacheTest : TestBase() {
     }
 
     @DataProvider(name = "gradle_version_provider")
-    private fun gradleVersionProviderWithConfigurationCache(): Array<Array<String>> =
+    private fun gradleVersionProvider(): Array<Array<String>> =
         getCompatibleGradleVersions().flatMap { version ->
             listOf(
                 arrayOf(version, "STRING"),
