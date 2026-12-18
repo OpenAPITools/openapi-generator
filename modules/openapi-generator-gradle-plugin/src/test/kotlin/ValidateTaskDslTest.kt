@@ -16,10 +16,10 @@ class ValidateTaskDslTest : TestBase() {
 
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProvider(): Array<Array<String>> =
-        getCompatibleGradleVersions().flatMap { version ->
+        getCompatibleGradleVersions().flatMap {
             listOf(
-                arrayOf(version, "STRING"),
-                arrayOf(version, "FILE")
+                arrayOf(it, "STRING"),
+                arrayOf(it, "FILE")
             )
         }.toTypedArray()
 
@@ -27,8 +27,8 @@ class ValidateTaskDslTest : TestBase() {
     @DataProvider(name = "gradle_version_only_provider")
     fun gradleVersionOnlyProvider(): Array<Array<String?>> =
         // null uses the version of Gradle used to build the plugin itself
-        (listOf<String?>(null) + getCompatibleGradleVersions()).map { version ->
-            arrayOf(version)
+        (listOf<String?>(null) + getCompatibleGradleVersions()).map {
+            arrayOf(it)
         }.toTypedArray()
 
     private fun getGradleRunner(gradleVersion: String?): GradleRunner {

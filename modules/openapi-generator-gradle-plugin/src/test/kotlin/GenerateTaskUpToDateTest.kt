@@ -10,10 +10,10 @@ class GenerateTaskUpToDateTest : TestBase() {
 
     @DataProvider(name = "gradle_version_provider")
     private fun gradleVersionProvider(): Array<Array<String>> =
-        getCompatibleGradleVersions().flatMap { version ->
+        getCompatibleGradleVersions().flatMap {
             listOf(
-                arrayOf(version, "STRING"),
-                arrayOf(version, "FILE")
+                arrayOf(it, "STRING"),
+                arrayOf(it, "FILE")
             )
         }.toTypedArray()
 
