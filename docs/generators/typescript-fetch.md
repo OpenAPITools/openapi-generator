@@ -132,6 +132,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <li>JSONApiResponse</li>
 <li>Middleware</li>
 <li>ModelPropertyNaming</li>
+<li>NumberApiResponse</li>
 <li>RequestContext</li>
 <li>RequestOpts</li>
 <li>RequiredError</li>
