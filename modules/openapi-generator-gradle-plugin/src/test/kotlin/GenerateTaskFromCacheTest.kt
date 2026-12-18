@@ -22,10 +22,13 @@ class GenerateTaskFromCacheTest : TestBase() {
     }
 
     @DataProvider(name = "gradle_version_provider")
-    private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf(getCompatibleGradleVersion(), "STRING"),
-        arrayOf(getCompatibleGradleVersion(), "FILE")
-    )
+    private fun gradleVersionProviderWithConfigurationCache(): Array<Array<String>> =
+        getCompatibleGradleVersions().flatMap { version ->
+            listOf(
+                arrayOf(version, "STRING"),
+                arrayOf(version, "FILE")
+            )
+        }.toTypedArray()
 
     // inputSpec tests
 

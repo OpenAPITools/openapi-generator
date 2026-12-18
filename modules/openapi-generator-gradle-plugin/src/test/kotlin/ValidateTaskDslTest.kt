@@ -15,16 +15,21 @@ class ValidateTaskDslTest : TestBase() {
     override var temp: File = createTempDirectory(javaClass.simpleName).toFile()
 
     @DataProvider(name = "gradle_version_provider")
-    fun gradleVersionProvider(): Array<Array<String?>> = arrayOf(
-        arrayOf(getCompatibleGradleVersion(), "STRING"),
-        arrayOf(getCompatibleGradleVersion(), "FILE"),
-    )
+    private fun gradleVersionProviderWithConfigurationCache(): Array<Array<String>> =
+        getCompatibleGradleVersions().flatMap { version ->
+            listOf(
+                arrayOf(version, "STRING"),
+                arrayOf(version, "FILE")
+            )
+        }.toTypedArray()
 
+    
     @DataProvider(name = "gradle_version_only_provider")
-    fun gradleVersionOnlyProvider(): Array<Array<String?>> = arrayOf(
-        arrayOf(null), // uses the version of Gradle used to build the plugin itself
-        arrayOf(getCompatibleGradleVersion()),
-    )
+    fun gradleVersionOnlyProvider(): Array<Array<String?>> =
+        // null uses the version of Gradle used to build the plugin itself
+        (listOf<String?>(null) + getCompatibleGradleVersions()).map { version ->
+            arrayOf(version)
+        }.toTypedArray()
 
     private fun getGradleRunner(gradleVersion: String?): GradleRunner {
         val gradleRunner = GradleRunner.create()

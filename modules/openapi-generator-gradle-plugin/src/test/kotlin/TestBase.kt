@@ -20,8 +20,13 @@ abstract class TestBase {
         temp.deleteOnExit()
     }
     
-    protected fun getCompatibleGradleVersion(): String =
-        if (Runtime.version().feature() >= 17) "9.9.3" else "8.14.8"
+    protected fun getCompatibleGradleVersions(): Array<String> =
+    when (Runtime.version().feature()) {
+        11 -> arrayOf("8.14.4", "8.5", "8.14.8")
+        17, 21 -> arrayOf("9.9.3", "8.14.4", "8.5", "8.14.8")
+        25 -> arrayOf("9.9.3")
+        else -> emptyArray()
+    }
 
     @AfterMethod
     protected fun after() {
