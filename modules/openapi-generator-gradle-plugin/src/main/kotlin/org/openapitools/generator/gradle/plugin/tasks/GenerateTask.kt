@@ -37,6 +37,7 @@ import org.gradle.workers.WorkerExecutor
 import org.openapitools.codegen.CodegenConstants
 import org.openapitools.codegen.DefaultGenerator
 import org.openapitools.codegen.config.CodegenConfigurator
+import org.openapitools.codegen.CodegenConfigLoader
 import org.openapitools.codegen.config.GlobalSettings
 import org.openapitools.codegen.config.MergedSpecBuilder
 import org.openapitools.generator.gradle.plugin.utils.isRemoteUri
@@ -231,12 +232,12 @@ abstract class OpenApiWorkAction : WorkAction<OpenApiWorkParameters> {
             params.openapiGeneratorIgnoreList.orNull?.forEach { configurator.addOpenapiGeneratorIgnoreList(it) }
 
             val clientOptInput = configurator.toClientOptInput()
-            val codegenConfig = clientOptInput.config
+            val codegenConfig = CodegenConfigLoader.forName(params.generatorName.get())
 
             params.configOptions.orNull?.let { userOptions ->
                 codegenConfig.cliOptions().forEach {
                     if (userOptions.containsKey(it.opt)) {
-                        clientOptInput.config.additionalProperties()[it.opt] = userOptions[it.opt]
+                        configurator.addAdditionalProperty(it.opt, userOptions[it.opt])
                     }
                 }
             }
