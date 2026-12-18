@@ -81,11 +81,14 @@ class ValidateTaskDslTest : TestBase() {
 
         // Assert
         val gradleActualVersion = gradleVersion ?: GradleVersion.current().version
-        val isBeforeGradle7 = GradleVersion.version(gradleActualVersion) < GradleVersion.version("7.0")
-        val expectedMessage = if (isBeforeGradle7) {
-            "some_location' specified for property 'inputSpec' does not exist"
-        } else {
-            "An input file was expected to be present but it doesn't exist"
+        val usedVersion = GradleVersion.version(gradleActualVersion)
+        val expectedMessage = when {
+            usedVersion < GradleVersion.version("7.0") ->
+                "some_location' specified for property 'inputSpec' does not exist"
+            usedVersion < GradleVersion.version("9.0") ->
+                "An input file was expected to be present but it doesn't exist." // V7 - V8
+            else ->
+                "An input file was expected to be present but it doesn't exist" // V9
         }
         assertTrue(
             result.output.contains(expectedMessage),
