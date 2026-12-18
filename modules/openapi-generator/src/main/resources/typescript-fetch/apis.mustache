@@ -450,7 +450,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{! type/subtype only, compared exactly: startsWith would let application/json win over
             application/json-patch+json, and a `; charset=` parameter would defeat an equality test.
             Lower-cased on both sides because a media type is case-insensitive (RFC 9110). }}
-        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
     {{#contentTypeResponseDispatch}}
     {{#-first}}
         if (responseContentType === '{{#lambda.lowercase}}{{mediaType}}{{/lambda.lowercase}}') {
@@ -494,7 +494,7 @@ export class {{classname}} extends runtime.BaseAPI {
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<{{{returnType}}}>(response);
         {{#isNumberResponse}}
-        } else if ((response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase() === 'text/plain') {
+        } else if ((response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() === 'text/plain') {
             return new runtime.NumberApiResponse(response);
         {{/isNumberResponse}}
         } else {

@@ -1684,6 +1684,11 @@ public class TypeScriptFetchClientCodegenTest {
                 .contains("new runtime.TextApiResponse(response)").doesNotContain("NumberApiResponse");
         assertThat(api.substring(price))
                 .contains("new runtime.NumberApiResponse(response)", "new runtime.JSONApiResponse<string>(response)");
+        // Compatible with tsc --strict --noUncheckedIndexedAccess
+        assertThat(api)
+                .contains(".split(';')[0]?.trim().toLowerCase()")
+                .doesNotContain(".split(';')[0].trim()");
+        assertThat(new TypeScriptFetchClientCodegen().reservedWords()).contains("NumberApiResponse");
     }
 
     @Test(description = "Numeric text validation works without ES6 and respects withoutRuntimeChecks")
