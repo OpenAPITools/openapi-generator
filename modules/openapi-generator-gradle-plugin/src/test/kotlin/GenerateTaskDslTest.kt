@@ -688,9 +688,16 @@ class GenerateTaskDslTest : TestBase() {
     }
 
     @DataProvider(name = "gradle_version_provider")
-    private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf(getCompatibleGradleVersion())
-    )
+    private fun gradleVersionProvider(): Array<Array<String>> {
+        val versions = mutableListOf("9.9.3")
+
+        if (Runtime.version().feature() < 25) {
+            versions.addAll(listOf("8.14.4", "8.5", "8.14.8"))
+            // Old test coverage is retained, including new 8.14.8
+        }
+
+        return versions.distinct().map { arrayOf(it) }.toTypedArray()
+    }
 
     @Test(dataProvider = "gradle_version_provider")
     fun `test implicit task wiring from producer task to generator`(gradleVersion: String) {
