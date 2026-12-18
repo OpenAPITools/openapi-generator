@@ -10,9 +10,6 @@
       "es6",
       "dom"
     ],
-    "typeRoots": [
-      "node_modules/@types"
-    ],
     "types": [
       "node"
     ]
