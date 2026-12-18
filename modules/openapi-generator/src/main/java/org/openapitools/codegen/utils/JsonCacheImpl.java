@@ -1714,9 +1714,9 @@ class JsonCacheImpl implements JsonCache.Root {
     public Root save(File file) throws CacheException {
         Objects.requireNonNull(file, "file is required");
         file.getParentFile().mkdirs();
-        try {
-            save(new FileOutputStream(file));
-        } catch (FileNotFoundException e) {
+        try (OutputStream out = new FileOutputStream(file)) {
+            save(out);
+        } catch (IOException e) {
             throw new CacheException(e);
         }
         return this;
@@ -1926,3 +1926,4 @@ class JsonCacheImpl implements JsonCache.Root {
         return this;
     }
 }
+
