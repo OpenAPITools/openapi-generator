@@ -84,8 +84,8 @@ public class BodyApi {
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
     public File testBinaryGif() throws RestClientResponseException {
-        ParameterizedTypeReference<File> localVarReturnType = new ParameterizedTypeReference<>() {};
-        return testBinaryGifRequestCreation().body(localVarReturnType);
+        ResponseEntity<org.springframework.core.io.Resource> localVarFileResponse = testBinaryGifRequestCreation().toEntity(org.springframework.core.io.Resource.class);
+        return apiClient.downloadFileFromResponse(localVarFileResponse.getHeaders(), localVarFileResponse.getBody());
     }
 
     /**
@@ -96,8 +96,8 @@ public class BodyApi {
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
     public ResponseEntity<File> testBinaryGifWithHttpInfo() throws RestClientResponseException {
-        ParameterizedTypeReference<File> localVarReturnType = new ParameterizedTypeReference<>() {};
-        return testBinaryGifRequestCreation().toEntity(localVarReturnType);
+        ResponseEntity<org.springframework.core.io.Resource> localVarFileResponse = testBinaryGifRequestCreation().toEntity(org.springframework.core.io.Resource.class);
+        return ResponseEntity.status(localVarFileResponse.getStatusCode()).headers(localVarFileResponse.getHeaders()).body(apiClient.downloadFileFromResponse(localVarFileResponse.getHeaders(), localVarFileResponse.getBody()));
     }
 
     /**

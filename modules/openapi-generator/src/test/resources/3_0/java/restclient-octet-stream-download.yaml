@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: restclient binary download reproducer
+  version: 1.0.0
+paths:
+  /download:
+    get:
+      operationId: downloadFile
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /download-list:
+    get:
+      operationId: downloadFiles
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: binary

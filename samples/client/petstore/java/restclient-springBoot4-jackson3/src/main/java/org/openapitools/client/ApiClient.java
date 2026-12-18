@@ -53,6 +53,15 @@ import java.util.Map.Entry;
 import java.util.TimeZone;
 import java.util.function.Supplier;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import jakarta.annotation.Nullable;
 
 import java.time.OffsetDateTime;
@@ -698,6 +707,80 @@ public class ApiClient extends JavaTimeFormatter {
     public <T> ResponseSpec invokeAPI(String path, HttpMethod method, Map<String, Object> pathParams, MultiValueMap<String, String> queryParams, Object body, HttpHeaders headerParams, MultiValueMap<String, String> cookieParams, MultiValueMap<String, Object> formParams, List<MediaType> accept, MediaType contentType, String[] authNames, ParameterizedTypeReference<T> returnType) throws RestClientException {
         final RestClient.RequestBodySpec requestBuilder = prepareRequest(path, method, pathParams, queryParams, body, headerParams, cookieParams, formParams, accept, contentType, authNames);
         return requestBuilder.retrieve();
+    }
+
+    /**
+     * Download the response body into a file.
+     *
+     * The file name is taken from the Content-Disposition header when present,
+     * otherwise a temporary file is created.
+     *
+     * @param headers The response headers
+     * @param body The response body to copy
+     * @return File the file the response body was written to
+     * @throws java.io.UncheckedIOException If fail to read the body or to write the file
+     */
+    public File downloadFileFromResponse(HttpHeaders headers, org.springframework.core.io.Resource body) {
+        try {
+            File file = prepareDownloadFile(headers);
+            try (InputStream in = body.getInputStream()) {
+                Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return file;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to download the response body into a file", e);
+        }
+    }
+
+    /**
+     * Prepare file for download
+     *
+     * @param headers The response headers
+     * @return Prepared file for the download
+     * @throws java.io.IOException If fail to prepare file for download
+     */
+    public File prepareDownloadFile(HttpHeaders headers) throws IOException {
+        String filename = null;
+        String contentDisposition = headers.getFirst(HttpHeaders.CONTENT_DISPOSITION);
+        if (contentDisposition != null && !"".equals(contentDisposition)) {
+            // Get filename from the Content-Disposition header.
+            Pattern pattern = Pattern.compile("filename=['\"]?([^'\"\\s]+)['\"]?");
+            Matcher matcher = pattern.matcher(contentDisposition);
+            if (matcher.find()) {
+                filename = sanitizeFilename(matcher.group(1));
+            }
+        }
+
+        String prefix = null;
+        String suffix = null;
+        if (filename == null) {
+            prefix = "download-";
+            suffix = "";
+        } else {
+            int pos = filename.lastIndexOf(".");
+            if (pos == -1) {
+                prefix = filename + "-";
+                suffix = "";
+            } else {
+                prefix = filename.substring(0, pos) + "-";
+                suffix = filename.substring(pos);
+            }
+            // Files.createTempFile requires the prefix to be at least three characters long
+            if (prefix.length() < 3)
+                prefix = "download-";
+        }
+
+        return Files.createTempFile(prefix, suffix).toFile();
+    }
+
+    /**
+     * Sanitize filename by removing the path
+     *
+     * @param filename The filename to be sanitized
+     * @return The sanitized filename
+     */
+    public String sanitizeFilename(String filename) {
+        return filename.replaceFirst("^.*[/\\\\]", "");
     }
 
     /**
