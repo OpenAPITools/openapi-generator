@@ -62,7 +62,7 @@ export function NameFromJSONTyped(json: any, ignoreDiscriminator: boolean): Name
     };
 }
 
-export function NameToJSON(value?: Name | null): any {
+export function NameToJSON(value?: Omit<Name, 'snakeCase'|'_123number'> | null): any {
     return NameToJSONTyped(value, false);
 }
 

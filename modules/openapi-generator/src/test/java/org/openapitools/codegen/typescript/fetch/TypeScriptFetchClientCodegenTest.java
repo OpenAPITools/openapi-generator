@@ -1332,11 +1332,16 @@ public class TypeScriptFetchClientCodegenTest {
                 "src/test/resources/3_0/typescript-fetch/issue_19572.yaml"
         );
 
-        Path modelPath = Paths.get(output + "/apis/DefaultApi.ts");
-        TestUtils.assertFileExists(modelPath);
-        // Ensure Omit uses camelCase names like 'createdAt' and 'updatedAt' instead of snake_case 'created_at' and 'updated_at'
-        TestUtils.assertFileContains(modelPath, "export interface FinancingOptionCreateRequest {");
-        TestUtils.assertFileContains(modelPath, "    financingOption?: Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>;");
+        // The request omits required readOnly fields using their TypeScript property names.
+        String requestType = "Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>";
+        TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
+                "export interface FinancingOptionCreateRequest {",
+                "financingOption?: " + requestType + ";",
+                "FinancingOptionToJSON(requestParameters['financingOption'])");
+        TestUtils.assertFileContains(output.toPath().resolve("models/FinancingOption.ts"),
+                "readonly createdAt: Date;",
+                "export function FinancingOptionToJSON(value?: " + requestType + " | null): any {",
+                "export function FinancingOptionToJSONTyped(value?: " + requestType + " | null, ignoreDiscriminator: boolean = false): any {");
     }
 
     @Test(description = "Verify required date and date-time properties are null-guarded on serialization and deserialization")
