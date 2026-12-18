@@ -1110,14 +1110,14 @@ public class DefaultGenerator implements Generator {
                     "# The following entries are pre-populated based on the input obtained via",
                     "# the option `openapiGeneratorIgnoreList` (--openapi-generator-ignore-list in CLI for example).",
                     "");
-            Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8);
-            fileWriter.write(header);
-            // add entries provided by the users
-            for (String entry : config.getOpenapiGeneratorIgnoreList()) {
-                fileWriter.write(entry);
-                fileWriter.write("\n");
+            try (Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8)) {
+                fileWriter.write(header);
+                // add entries provided by the users
+                for (String entry : config.getOpenapiGeneratorIgnoreList()) {
+                    fileWriter.write(entry);
+                    fileWriter.write("\n");
+                }
             }
-            fileWriter.close();
             // re-create ignore processor based on the newly-created .openapi-generator-ignore
             this.ignoreProcessor = new CodegenIgnoreProcessor(ignoreFile);
         } catch (IOException e) {
