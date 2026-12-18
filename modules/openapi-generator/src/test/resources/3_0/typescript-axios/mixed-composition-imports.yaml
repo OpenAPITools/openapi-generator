@@ -17,16 +17,19 @@ components:
   schemas:
     Base:
       type: object
+      required: [id]
       properties:
         id:
           type: string
     Cat:
       type: object
+      required: [meow]
       properties:
         meow:
           type: string
     Dog:
       type: object
+      required: [bark]
       properties:
         bark:
           type: string
@@ -36,3 +39,13 @@ components:
       oneOf:
         - $ref: '#/components/schemas/Cat'
         - $ref: '#/components/schemas/Dog'
+    NamedMixed:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      required: [name]
+      properties:
+        name:
+          type: string
