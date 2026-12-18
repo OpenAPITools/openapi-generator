@@ -6,11 +6,18 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import org.mockito.Answers;
+import org.openapitools.codegen.CliOption;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.languages.AbstractKotlinCodegen;
+import org.openapitools.codegen.languages.KotlinClientCodegen;
+import org.openapitools.codegen.languages.KotlinMiskServerCodegen;
+import org.openapitools.codegen.languages.KotlinServerCodegen;
+import org.openapitools.codegen.languages.KotlinSpringServerCodegen;
+import org.openapitools.codegen.languages.KotlinVertxServerCodegen;
+import org.openapitools.codegen.languages.KotlinWiremockServerCodegen;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -258,6 +265,18 @@ public class AbstractKotlinCodegenTest {
         codegen.setApiNameSuffix("Suffix");
         assertEquals(codegen.toApiName("Fake"), "PrefixFakeSuffix");
         assertEquals(codegen.toApiName(""), "DefaultApi");
+    }
+
+    @Test
+    public void apiNamePrefixAndSuffixAreGeneratorOptions() {
+        // The Gradle plugin only passes configOptions entries the generator declares as options (#25896)
+        for (AbstractKotlinCodegen kotlinCodegen : List.of(new KotlinClientCodegen(), new KotlinServerCodegen(),
+                new KotlinSpringServerCodegen(), new KotlinMiskServerCodegen(), new KotlinVertxServerCodegen(),
+                new KotlinWiremockServerCodegen())) {
+            List<String> options = kotlinCodegen.cliOptions().stream().map(CliOption::getOpt).collect(Collectors.toList());
+            assertTrue(options.contains(CodegenConstants.API_NAME_PREFIX), kotlinCodegen.getName());
+            assertTrue(options.contains(CodegenConstants.API_NAME_SUFFIX), kotlinCodegen.getName());
+        }
     }
 
     @Test
