@@ -1838,7 +1838,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         Schema<?> target = ModelUtils.isGenerateAliasAsModel() ? p : schema;
         if (ModelUtils.isArraySchema(target)) {
             Schema<?> items = getSchemaItems(schema);
-            String typeDeclaration = getTypeDeclarationWithBeanValidation(items);
+            boolean nullableItems = useJspecify && ModelUtils.isNullable(items);
+            String typeDeclaration = getTypeDeclarationWithBeanValidation(items, nullableItems);
             // add custom annotations on List<>
             String extraAnnotation = getExtraListAnnotation(items);
             String annotations = typeDeclaration;
@@ -1892,7 +1893,15 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * @return the element type declaration prefixed with its bean validation (no prefix if none)
      */
     protected String getTypeDeclarationWithBeanValidation(Schema<?> items) {
+        return getTypeDeclarationWithBeanValidation(items, false);
+    }
+
+    private String getTypeDeclarationWithBeanValidation(Schema<?> items, boolean nullable) {
         String typeDeclaration = getTypeDeclaration(items);
+        if (nullable) {
+            // added before bean validation, whose values may contain dots, e.g. @DecimalMin("1.5")
+            typeDeclaration = applyBeanValidation(typeDeclaration, "@Nullable ");
+        }
         String beanValidation = getBeanValidation(items);
         if (StringUtils.isEmpty(beanValidation)) {
             return typeDeclaration;

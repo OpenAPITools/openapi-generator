@@ -6425,6 +6425,25 @@ public class JavaClientCodegenTest {
                         "String toIndentedString(Object o)");
     }
 
+    @Test(dataProvider = "jspecifyAdditionalPropertiesLibraries")
+    public void testJspecifyNullableArrayItems(String library) {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_1/java/jspecify-nullable-items.yaml", library,
+                Map.of(USE_JSPECIFY, true,
+                        CodegenConstants.SERIALIZATION_LIBRARY, "jackson",
+                        ANNOTATION_LIBRARY, "none"),
+                codegenConfigurator -> codegenConfigurator.addTypeMapping("DateTime", "java.time.Instant"));
+
+        JavaFileAssert.assertThat(files.get("ItemAnnotations.java"))
+                .fileContains(
+                        "import org.jspecify.annotations.Nullable;",
+                        "List<String> nonNullItems",
+                        "List<@Nullable String> nullableItems",
+                        "public List<@Nullable String> getNullableItems()",
+                        "public void setNullableItems(List<@Nullable String> nullableItems)",
+                        "List<java.time.@Nullable Instant> nullableTimestamps")
+                .fileDoesNotContain("List<@Nullable String> nullableArray");
+    }
+
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify(String library, int springBootVersion, boolean hasJspecifyDependency) throws IOException {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/jspecify.yaml", library,
