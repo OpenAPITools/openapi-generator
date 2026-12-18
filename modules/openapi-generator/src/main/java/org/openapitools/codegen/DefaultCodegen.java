@@ -2644,10 +2644,10 @@ public class DefaultCodegen implements CodegenConfig {
      **/
     @SuppressWarnings("static-method")
     public String getSchemaType(Schema schema) {
-        if (ModelUtils.isComposedSchema(schema)) { // composed schema
-            // Get the interfaces, i.e. the set of elements under 'allOf', 'anyOf' or 'oneOf'.
-            List<Schema> schemas = ModelUtils.getInterfaces(schema);
+        // Get the interfaces, i.e. the set of elements under 'allOf', 'anyOf' or 'oneOf'.
+        List<Schema> schemas = ModelUtils.getInterfaces(schema);
 
+        if (!schemas.isEmpty()) { // composed schema
             List<String> names = new ArrayList<>();
             // Build a list of the schema types under each interface.
             // For example, if a 'allOf' composed schema has $ref children,
