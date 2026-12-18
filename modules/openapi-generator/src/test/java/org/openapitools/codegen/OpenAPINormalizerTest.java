@@ -1965,6 +1965,40 @@ public class OpenAPINormalizerTest {
         assertTrue(e.getMessage().contains("classpath"));
     }
 
+    private static volatile boolean nonNormalizerStaticInitExecuted = false;
+    private static volatile boolean nonNormalizerConstructorExecuted = false;
+
+    public static class NonNormalizerFixture {
+        static {
+            nonNormalizerStaticInitExecuted = true;
+        }
+
+        public NonNormalizerFixture(OpenAPI openAPI, Map<String, String> inputRules) {
+            nonNormalizerConstructorExecuted = true;
+        }
+    }
+
+    @Test
+    public void testNormalizerClassRejectsNonSubclassWithoutStaticInitialization() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/required-properties.yaml");
+        Map<String, String> inputRules = Map.of(
+                "NORMALIZER_CLASS", NonNormalizerFixture.class.getName()
+        );
+        IllegalArgumentException e = expectThrows(IllegalArgumentException.class,
+                () -> OpenAPINormalizer.createNormalizer(openAPI, inputRules));
+        assertTrue(e.getMessage().contains(OpenAPINormalizer.class.getName()));
+        assertFalse(nonNormalizerStaticInitExecuted, "Static initializer must not run for non-OpenAPINormalizer class");
+        assertFalse(nonNormalizerConstructorExecuted, "Constructor must not run for non-OpenAPINormalizer class");
+    }
+
+    @Test
+    public void testNormalizerClassRejectsBlankClassName() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/required-properties.yaml");
+        Map<String, String> inputRules = Map.of("NORMALIZER_CLASS", "   ");
+        expectThrows(IllegalArgumentException.class,
+                () -> OpenAPINormalizer.createNormalizer(openAPI, inputRules));
+    }
+
     /**
      * Compiles a minimal {@code OpenAPINormalizer} subclass with the given fully qualified class
      * name into {@code outputDir}, using only the current JVM's compile-time classpath (so the
