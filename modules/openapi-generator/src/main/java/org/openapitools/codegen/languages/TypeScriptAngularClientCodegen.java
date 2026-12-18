@@ -576,7 +576,7 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
             return objs;
         }
 
-        Map<String, TreeSet<String>> externalImports = new TreeMap<>();
+        Set<String> externalImports = new TreeSet<>();
         for (ModelMap mo : models) {
             CodegenModel cm = mo.getModel();
             if (cm == null) {
@@ -593,18 +593,16 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
             }
 
             cm.vendorExtensions.put("x-is-external-model", true);
-            externalImports.computeIfAbsent(target, k -> new TreeSet<>()).add(modelName);
+            externalImports.add(target);
         }
 
         List<Map<String, Object>> externalModelExports = new ArrayList<>();
-        for (Map.Entry<String, TreeSet<String>> entry : externalImports.entrySet()) {
+        for (String module : externalImports) {
             Map<String, Object> exportItem = new HashMap<>();
-            exportItem.put("module", entry.getKey());
-            exportItem.put("types", String.join(", ", entry.getValue()));
+            exportItem.put("module", module);
             externalModelExports.add(exportItem);
         }
 
-        objs.put("hasExternalModelExports", !externalModelExports.isEmpty());
         objs.put("externalModelExports", externalModelExports);
 
         return objs;
