@@ -129,6 +129,21 @@ public class RustClientCodegenTest {
     }
 
     @Test
+    public void testBlockingBinaryBodyReadsFile() throws IOException {
+        Path target = Files.createTempDirectory("rust-blocking-binary-body");
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("rust").setLibrary("reqwest")
+                .addAdditionalProperty("supportAsync", false)
+                .setInputSpec("src/test/resources/3_0/rust/binary-body-content-type.yaml")
+                .setOutputDir(target.toString()).toClientOptInput()).generate();
+        Path api = target.resolve("src/apis/default_api.rs");
+        TestUtils.assertFileContains(api,
+                "req_builder.body(std::fs::File::open(p_body_body)?)",
+                "if let Some(param_value) = p_body_body {\n        req_builder = req_builder.body(std::fs::File::open(param_value)?);\n    }");
+        TestUtils.assertFileNotContains(api, "req_builder.body(p_body_body)");
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final RustClientCodegen codegen = new RustClientCodegen();
         codegen.processOpts();
