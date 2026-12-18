@@ -35,6 +35,29 @@ import java.util.Locale;
 public class DartDioClientCodegenTest {
 
     @Test
+    public void testInlineEnumAlternativesUseGeneratedEnumSerializers() throws IOException {
+        Path output = Files.createTempDirectory("dart-inline-enum");
+        output.toFile().deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("dart-dio")
+                .setInputSpec("src/test/resources/3_0/dart-dio/inline-enum-alternatives.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path models = output.resolve("lib/src/model");
+        TestUtils.assertFileContains(models.resolve("update_issue_request_issue_assigned_to_id.dart"),
+                "FullType.nullable(int)", "FullType(UpdateIssueRequestIssueAssignedToIdOneOf)");
+        TestUtils.assertFileContains(models.resolve("update_issue_request_issue_assigned_to_id_one_of.dart"),
+                "class UpdateIssueRequestIssueAssignedToIdOneOf extends EnumClass", " me = ");
+        TestUtils.assertFileContains(models.resolve("update_issue_request_issue_assigned_to_group.dart"),
+                "FullType(UpdateIssueRequestIssueAssignedToGroupAnyOf)");
+        TestUtils.assertFileContains(models.resolve("update_issue_request_issue_assigned_to_group_any_of.dart"),
+                "class UpdateIssueRequestIssueAssignedToGroupAnyOf extends EnumClass", " all = ");
+        TestUtils.assertFileContains(models.resolve("update_issue_request_issue.dart"), " extends EnumClass {");
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final DartDioClientCodegen codegen = new DartDioClientCodegen();
         codegen.processOpts();

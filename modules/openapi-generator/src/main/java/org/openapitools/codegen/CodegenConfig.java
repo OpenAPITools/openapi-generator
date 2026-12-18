@@ -391,6 +391,13 @@ public interface CodegenConfig {
 
     boolean getUseInlineModelResolver();
 
+    /**
+     * Whether inline enum alternatives in oneOf or anyOf need their own models.
+     */
+    default boolean resolveInlineEnumAlternatives() {
+        return false;
+    }
+
     boolean getAddSuffixToDuplicateOperationNicknames();
 
     boolean getUseOpenapiNormalizer();

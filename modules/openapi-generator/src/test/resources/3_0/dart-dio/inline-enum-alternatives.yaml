@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Inline enum alternatives
+  version: 1.0.0
+paths:
+  /issues:
+    post:
+      operationId: updateIssue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                issue:
+                  type: object
+                  properties:
+                    assigned_to_id:
+                      oneOf:
+                        - type: integer
+                          nullable: true
+                        - type: string
+                          enum: [me]
+                    assigned_to_group:
+                      anyOf:
+                        - type: integer
+                        - type: string
+                          enum: [all]
+                    status:
+                      type: string
+                      enum: [open, closed]
+      responses:
+        '204':
+          description: No content
