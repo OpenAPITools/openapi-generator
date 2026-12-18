@@ -22,7 +22,7 @@
 
 Building the API client library requires:
 
-{{^useJackson3}}1. Java 11+{{/useJackson3}}{{#useJackson3}}1. Java 17+{{/useJackson3}}
+1. Java {{#useJackson3}}17{{/useJackson3}}{{^useJackson3}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}11{{/useRecords}}{{/useJackson3}}+
 2. Maven/Gradle
 
 ## Installation

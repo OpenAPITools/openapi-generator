@@ -1,3 +1,7 @@
+{{#supportUrlQuery}}
+import {{invokerPackage}}.ApiClient;
+
+{{/supportUrlQuery}}
 /**
  * {{description}}{{^description}}{{classname}}{{/description}}
 {{#hasVars}}
@@ -139,4 +143,7 @@ public record {{classname}}(
         + "]";
   }
   {{/vendorExtensions.x-record-masks-password}}
+{{#supportUrlQuery}}
+{{>url_query_string}}
+{{/supportUrlQuery}}
 }
