@@ -146,8 +146,8 @@ abstract class MetaTask : DefaultTask() {
         logger.lifecycle("Created generator $klass")
     }
 
-    private fun String.titleCasedTextOnly(): String =
-        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "") { it.capitalize() }
+    private fun String.titleCasedTextOnly(): String = 
+        split(Regex("[^a-zA-Z0-9]")).joinToString("") { it.replaceFirstChar(Char::uppercase) }
 
     private fun String.hyphenatedTextOnly(): String =
         split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "-") { it.lowercase() }
