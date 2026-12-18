@@ -23,7 +23,19 @@ export interface {{classname}} { {{>modelGenericAdditionalProperties}}
 {{/-first}}
 {{/oneOf}}
 {{^oneOf}}
+{{#hasVars}}
 {{>modelGeneric}}
+{{/hasVars}}
+{{^hasVars}}
+{{#anyOf}}
+{{#-first}}
+{{>modelAnyOf}}
+{{/-first}}
+{{/anyOf}}
+{{^anyOf}}
+{{>modelGeneric}}
+{{/anyOf}}
+{{/hasVars}}
 {{/oneOf}}
 
 {{/parent}}
