@@ -253,6 +253,7 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
             for (ModelMap model : entry.getModels()) {
                 CodegenModel codegenModel = model.getModel();
                 if (Boolean.TRUE.equals(codegenModel.vendorExtensions.get(X_ANY_OF_AS_UNION))
+                        && !codegenModel.isEnum
                         && !codegenModel.anyOf.isEmpty()) {
                     // The oneOf templates render a union of the members, which is what an anyOf describes as a type.
                     codegenModel.oneOf.addAll(codegenModel.anyOf);
@@ -277,17 +278,18 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     /**
      * Whether the schema is only a list of anyOf members. The union template renders no
      * properties, so an anyOf that declares properties, required or additionalProperties next
-     * to its members stays an interface. The same holds when it is combined with allOf or oneOf,
-     * as those members are not part of the union and would be dropped.
+     * to its members stays an interface. The same holds when it is combined with enum, allOf
+     * or oneOf, as those members would either duplicate declarations or be dropped.
      */
     private static boolean isPlainAnyOf(Schema schema) {
         return schema != null
                 && schema.getAnyOf() != null && !schema.getAnyOf().isEmpty()
+                && (schema.getEnum() == null || schema.getEnum().isEmpty())
                 && (schema.getAllOf() == null || schema.getAllOf().isEmpty())
                 && (schema.getOneOf() == null || schema.getOneOf().isEmpty())
                 && (schema.getProperties() == null || schema.getProperties().isEmpty())
                 && (schema.getRequired() == null || schema.getRequired().isEmpty())
-                && schema.getAdditionalProperties() == null;
+                && !ModelUtils.isMapSchema(schema);
     }
 
     @Override
