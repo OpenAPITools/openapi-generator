@@ -147,10 +147,10 @@ abstract class MetaTask : DefaultTask() {
     }
 
     private fun String.titleCasedTextOnly(): String =
-        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "") { it.capitalize() }
+        split(Regex("[^a-zA-Z0-9]")).joinToString("") { it.replaceFirstChar(Char::uppercase) }
 
     private fun String.hyphenatedTextOnly(): String =
-        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "-") { it.toLowerCase() }
+        split(Regex("[^a-zA-Z0-9]")).joinToString(separator = "-") { it.lowercase() }
 
     private fun dir(vararg parts: String): String = parts.joinToString(separator = File.separator)
 

@@ -231,13 +231,14 @@ abstract class OpenApiWorkAction : WorkAction<OpenApiWorkParameters> {
             params.openapiGeneratorIgnoreList.orNull?.forEach { configurator.addOpenapiGeneratorIgnoreList(it) }
 
             val clientOptInput = configurator.toClientOptInput()
+
+            @Suppress("DEPRECATION")
             val codegenConfig = clientOptInput.config
 
             params.configOptions.orNull?.let { userOptions ->
                 codegenConfig.cliOptions().forEach {
                     if (userOptions.containsKey(it.opt)) {
-                        clientOptInput.config.additionalProperties()[it.opt] = userOptions[it.opt]
-                    }
+                        clientOptInput.config.additionalProperties()[it.opt] = userOptions[it.opt]                    }
                 }
             }
 
@@ -1082,7 +1083,9 @@ abstract class GenerateTask : DefaultTask() {
         // worker can read it. Doing it here preserves the merged input spec.
         cleanupOutput.orNull?.let { cleanup ->
             if (cleanup && outputDir.isPresent) {
-                fs.delete { delete(outputDir) }
+                fs.delete { spec ->
+                    spec.delete(outputDir)
+                }
                 val quietMode = quiet.getOrElse(false)
                 if (!quietMode) {
                     logger.lifecycle("Cleaned up output directory ${outputDir.get().asFile.path} before code generation.")
@@ -1184,9 +1187,12 @@ abstract class GenerateTask : DefaultTask() {
                                 "use workerIsolation = \"classloader\" to skip per-task JVM startup cost at the cost of increased Metaspace usage)"
                     )
                 }
-                workerExecutor.processIsolation {
-                    classpath.from(generatorClasspath)
-                    maxWorkerHeapSize.orNull?.let { forkOptions.maxHeapSize = it }
+                workerExecutor.processIsolation { spec ->
+                    spec.classpath.from(generatorClasspath)
+
+                    maxWorkerHeapSize.orNull?.let { heapSize ->
+                        spec.forkOptions.maxHeapSize = heapSize
+                    }
                 }
             }
 
@@ -1199,8 +1205,8 @@ abstract class GenerateTask : DefaultTask() {
                                 "set workerIsolation = \"classloader\" explicitly to silence this message)"
                     )
                 }
-                workerExecutor.classLoaderIsolation {
-                    classpath.from(generatorClasspath)
+                workerExecutor.classLoaderIsolation { spec ->
+                    spec.classpath.from(generatorClasspath)
                 }
             }
 

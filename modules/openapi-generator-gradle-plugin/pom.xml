@@ -17,8 +17,8 @@
 
     <properties>
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
-        <gradleVersion>8.14.4</gradleVersion>
-        <gradle-tooling.version>7.4.2</gradle-tooling.version>
+        <gradleVersion>8.14.8</gradleVersion>
+        <gradle-tooling.version>8.14.6</gradle-tooling.version>
     </properties>
 
     <pluginRepositories>
@@ -225,6 +225,16 @@
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+        <profile>
+            <id>gradle-9</id>
+            <activation>
+                <jdk>[17,)</jdk>
+            </activation>
+            <properties>
+                <gradleVersion>9.9.3</gradleVersion>
+                <gradle-tooling.version>9.9.3</gradle-tooling.version>
+            </properties>
         </profile>
     </profiles>
 </project>
