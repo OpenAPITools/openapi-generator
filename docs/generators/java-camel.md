@@ -94,6 +94,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |parentVersion|parent version in generated pom N.B. parentGroupId, parentArtifactId and parentVersion must all be specified for any of them to take effect| |null|
 |performBeanValidation|Use Bean Validation Impl. to perform BeanValidation| |false|
 |prependFormOrBodyParameters|Add form or body parameters to the beginning of the parameter list.| |false|
+|producesSuccessResponsesOnly|Whether produces (and x-accepts) lists only the media types of the success (2xx) responses, leaving out media types that only error responses declare (e.g. application/problem+json). A server that matches Accept against produces before it runs the operation (Spring MVC, or Camel with camelRestClientRequestValidation) otherwise answers 406 to a client that accepts only application/json when the success has no content (e.g. a 204 DELETE).| |false|
 |reactive|wrap responses in Mono/Flux Reactor types (spring-boot only)| |false|
 |requestMappingMode|Where to generate the class level @RequestMapping annotation.|<dl><dt>**api_interface**</dt><dd>Generate the @RequestMapping annotation on the generated Api Interface.</dd><dt>**controller**</dt><dd>Generate the @RequestMapping annotation on the generated Api Controller Implementation.</dd><dt>**none**</dt><dd>Do not add a class level @RequestMapping annotation.</dd></dl>|controller|
 |resourceFolder|resource folder for generated resources| |src/main/resources|
