@@ -1,5 +1,5 @@
 {
-  "name": "typescript-nestjs-verbatim-module-syntax-test",
+  "name": "typescript-nestjs-compile-check-test",
   "version": "1.0.0",
   "private": true,
   "scripts": {
