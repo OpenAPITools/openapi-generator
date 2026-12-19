@@ -212,7 +212,7 @@ public class EnumUtils {
             if (subSchemaType != null) {
                 if (schemaType == null) {
                     schemaType = subSchemaType;
-                } else if (!schemaType.equals(subSchema.getType())) {
+                } else if (!schemaType.equals(subSchemaType)) {
                     return schema;
                 }
             }
