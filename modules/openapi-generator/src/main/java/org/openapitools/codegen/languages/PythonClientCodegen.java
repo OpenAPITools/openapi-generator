@@ -28,6 +28,7 @@ import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
+import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
@@ -64,6 +65,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     public static final String SET_ENSURE_ASCII_TO_FALSE = "setEnsureAsciiToFalse";
     public static final String POETRY1_FALLBACK = "poetry1";
     public static final String LAZY_IMPORTS = "lazyImports";
+    public static final String LAZY_NATIVE_IMPORT = "lazyNativeImport";
     public static final String BUILD_SYSTEM = "buildSystem";
     public static final String SUPPORT_HTTPX_SYNC = "supportHttpxSync";
     public static final String USE_INDEPENDENT_IMPLICIT_CLIENTS = "useIndependentImplicitClients";
@@ -123,6 +125,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     @Setter protected boolean setEnsureAsciiToFalse = false;
     @Setter protected boolean useIndependentImplicitClients = false;
     @Setter protected boolean compatibleWithPythonLegacy = false;
+    @Setter protected boolean lazyNativeImport = false;
 
     private String sourceFolder;
     private String testFolder;
@@ -232,6 +235,14 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         cliOptions.add(new CliOption(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP_DESC).defaultValue("false"));
         cliOptions.add(new CliOption(POETRY1_FALLBACK, "Fallback to formatting pyproject.toml to Poetry 1.x format."));
         cliOptions.add(new CliOption(LAZY_IMPORTS, "Enable lazy imports.").defaultValue(Boolean.FALSE.toString()));
+        cliOptions.add(CliOption.newBoolean(LAZY_NATIVE_IMPORT,
+                "Use native lazy imports for generated APIs and models. Requires Python 3.15 or newer and Pydantic 2.14 or newer. " +
+                        "Lazy imports load a module on first use rather than when the import statement is executed. " +
+                        "Large clients can contain many Pydantic models that an application never uses; avoiding their eager loading " +
+                        "can reduce startup work and initial memory use. The cost moves to first use, import errors and module " +
+                        "initialization side effects may occur later, and gains depend on which APIs and models are used. " +
+                        "Cannot be combined with lazyImports=true. Native imports are not guaranteed to use less memory than lazyImports.")
+                .defaultValue(Boolean.FALSE.toString()));
         cliOptions.add(new CliOption(BUILD_SYSTEM, "Build system to use in pyproject.toml (setuptools, hatchling).").defaultValue("setuptools"));
         cliOptions.add(new CliOption(CodegenConstants.SOURCE_FOLDER, "directory for generated python source code; 'src' for _src layout_, unset (or '.') for _flat layout_."));
         cliOptions.add(CliOption.newBoolean(SUPPORT_HTTPX_SYNC, "Generate synchronous '_sync' variants of each API method (httpx and httpx2 libraries only). " +
@@ -372,6 +383,14 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
 
         if (additionalProperties.containsKey(LAZY_IMPORTS)) {
             additionalProperties.put(LAZY_IMPORTS, Boolean.valueOf(additionalProperties.get(LAZY_IMPORTS).toString()));
+        }
+        if (additionalProperties.containsKey(LAZY_NATIVE_IMPORT)) {
+            setLazyNativeImport(convertPropertyToBooleanAndWriteBack(LAZY_NATIVE_IMPORT));
+        } else {
+            additionalProperties.put(LAZY_NATIVE_IMPORT, lazyNativeImport);
+        }
+        if (lazyNativeImport && Boolean.TRUE.equals(additionalProperties.get(LAZY_IMPORTS))) {
+            throw new IllegalArgumentException("lazyNativeImport=true cannot be combined with lazyImports=true. Choose one lazy import strategy.");
         }
 
         if (additionalProperties.containsKey(COMPATIBLE_WITH_PYTHON_LEGACY)) {
@@ -611,7 +630,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
 
     @Override
     public String generatorLanguageVersion() {
-        return "3.11+";
+        return lazyNativeImport ? "3.15+" : "3.11+";
     }
 
     @Override
@@ -621,6 +640,20 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         if (additionalProperties != null) {
             codegenModel.additionalPropertiesType = getSchemaType(additionalProperties);
         }
+    }
+
+    @Override
+    protected List<Map<String, String>> postProcessOperationsAndBuildImports(OperationMap operationMap) {
+        List<Map<String, String>> imports = super.postProcessOperationsAndBuildImports(operationMap);
+        if (lazyNativeImport) {
+            String modelImportPrefix = "from " + packageName + ".models.";
+            for (Map<String, String> importEntry : imports) {
+                if (importEntry.get("import").startsWith(modelImportPrefix)) {
+                    importEntry.put("x-python-lazy-import", "true");
+                }
+            }
+        }
+        return imports;
     }
 
     @Override
