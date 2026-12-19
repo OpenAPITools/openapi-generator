@@ -7743,6 +7743,8 @@ public class JavaClientCodegenTest {
             rows.add(new Object[]{"jersey3 passes the entire query object to the API client", "DefaultApi.java",
                     List.of("parameterToPairs(\"\", \"queryObject\", queryObject)"), List.of("getId()")});
             rows.add(new Object[]{"jersey3 README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
+            rows.add(new Object[]{"jersey3 Gradle project uses Java 17, on Android too", "build.gradle",
+                    List.of("sourceCompatibility JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
             rows.add(new Object[]{"jersey3 record model test does not construct an empty Filter or call its setter", "FilterTest.java",
                     List.of("class FilterTest"), List.of("new Filter()", "model.set")});
             rows.add(new Object[]{"jersey3 record model test does not construct an empty Pet or call its setter", "PetTest.java",
