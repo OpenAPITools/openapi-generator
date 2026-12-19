@@ -238,27 +238,6 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     @Override
-    protected void updateModelForComposedSchema(CodegenModel model, Schema schema, Map<String, Schema> allDefinitions) {
-        super.updateModelForComposedSchema(model, schema, allDefinitions);
-        if (!ModelUtils.hasAllOf(schema) || !ModelUtils.hasOneOf(schema) || ModelUtils.hasAnyOf(schema)) {
-            return;
-        }
-
-        // DefaultCodegen visits only the allOf members and records them as oneOf
-        // alternatives when both keywords are present. Keep the two groups distinct.
-        List<Schema> allOf = schema.getAllOf();
-        List<Schema> oneOf = schema.getOneOf();
-        if (allOf.stream().anyMatch(s -> s.get$ref() == null) || oneOf.stream().anyMatch(s -> s.get$ref() == null)) {
-            return;
-        }
-        model.allOf.addAll(getTypesFromSchemas(allOf));
-        model.oneOf.clear();
-        model.oneOf.addAll(getTypesFromSchemas(oneOf));
-        model.allOf.forEach(type -> addImport(model, type));
-        model.oneOf.forEach(type -> addImport(model, type));
-    }
-
-    @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
         for (ModelsMap entry : result.values()) {
@@ -297,8 +276,6 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
                                     "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
                         }
                     }
-                    model.put("hasOneOfIntersection", !codegenModel.allOf.isEmpty()
-                            || codegenModel.vendorExtensions.containsKey("x-one-of-sibling-properties"));
                 }
             }
         }

@@ -26,35 +26,6 @@ public class TypeScriptAxiosClientCodegenTest {
     TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
 
     @DataProvider
-    public Object[][] mixedCompositionLayouts() {
-        return new Object[][] {{false}, {true}};
-    }
-
-    @Test(dataProvider = "mixedCompositionLayouts")
-    public void testMixedCompositionImports(boolean separateModels) throws Exception {
-        final File output = Files.createTempDirectory("typescript_axios_mixed_imports_").toFile();
-        output.deleteOnExit();
-        final CodegenConfigurator configurator = new CodegenConfigurator()
-                .setGeneratorName("typescript-axios")
-                .setInputSpec("src/test/resources/3_0/typescript-axios/mixed-composition-imports.yaml")
-                .addAdditionalProperty("withSeparateModelsAndApi", separateModels)
-                .addAdditionalProperty("apiPackage", "api")
-                .addAdditionalProperty("modelPackage", "model")
-                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
-        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
-        String mixed = Files.readString(output.toPath().resolve(separateModels ? "model/mixed.ts" : "api.ts"));
-        assertThat(mixed).containsOnlyOnce("export type Mixed = ")
-                .contains("export type Mixed = (Cat | Dog) & Base;");
-        TestUtils.assertFileContains(output.toPath().resolve(separateModels ? "model/named-mixed.ts" : "api.ts"),
-                "export type NamedMixed = (Cat | Dog) & Base & {\n    'name': string;\n};");
-        if (separateModels) {
-            assertThat(mixed).containsOnlyOnce("import type { Base } from './base';")
-                    .containsOnlyOnce("import type { Cat } from './cat';")
-                    .containsOnlyOnce("import type { Dog } from './dog';");
-        }
-    }
-
-    @DataProvider
     public Object[][] oneOfSiblingPropertiesOptions() {
         return new Object[][] {{false, false}, {true, false}, {false, true}, {true, true}};
     }
