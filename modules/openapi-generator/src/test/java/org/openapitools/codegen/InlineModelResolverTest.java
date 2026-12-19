@@ -38,11 +38,50 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.testng.AssertJUnit.*;
 
 @SuppressWarnings("static-method")
 public class InlineModelResolverTest {
+    @Test
+    public void testMixedCompositionKeepsDiscriminatorTargets() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Schema<?> pet = api.getComponents().getSchemas().get("Pet");
+        pet.setDiscriminator(new Discriminator().propertyName("kind")
+                .mapping("cat", "#/components/schemas/Cat").mapping("dog", "#/components/schemas/Dog"));
+        new InlineModelResolver().flatten(api);
+        assertEquals("#/components/schemas/Base", pet.getAllOf().get(0).get$ref());
+        assertEquals("#/components/schemas/Cat", pet.getOneOf().get(0).get$ref());
+        assertEquals("#/components/schemas/Dog", pet.getOneOf().get(1).get$ref());
+    }
+
+    @Test
+    public void testMixedObjectAlternativesKeepCommonFields() {
+        OpenAPI api = TestUtils.parseFlattenSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        Map<String, Schema> schemas = api.getComponents().getSchemas();
+        for (String name : List.of("Pet", "InlineBase", "InlineAlternative")) {
+            CodegenModel union = codegen.fromModel(name, schemas.get(name));
+            assertEquals(2, union.oneOf.size());
+            List<Set<String>> required = new ArrayList<>();
+            Schema<?> schema = schemas.get(name);
+            for (Schema alternative : schema.getOneOf()) {
+                String branch = ModelUtils.getSimpleRef(alternative.get$ref());
+                CodegenModel variant = codegen.fromModel(branch, schemas.get(branch));
+                required.add(variant.mandatory);
+            }
+            if ("InlineBase".equals(name)) {
+                assertEquals(List.of(Set.of("id", "label", "meow"), Set.of("id", "label", "bark")), required);
+            } else {
+                String secondField = "InlineAlternative".equals(name) ? "chirp" : "bark";
+                assertEquals(List.of(Set.of("id", "meow"), Set.of("id", secondField)), required);
+            }
+        }
+        assertFalse(schemas.get("Cat").getProperties().containsKey("id"));
+    }
+
     @Test
     public void resolveInlineModelTestWithoutTitle() {
         OpenAPI openapi = new OpenAPI();

@@ -562,6 +562,27 @@ public class ModelUtils {
     }
 
     /**
+     * Whether each oneOf alternative can be combined with the common allOf
+     * object members without changing a discriminator's target.
+     */
+    public static boolean isMixedObjectComposition(OpenAPI openAPI, Schema<?> schema) {
+        if (!hasAllOf(schema) || !hasOneOf(schema) || hasAnyOf(schema)
+                || schema.getDiscriminator() != null || schema.get$ref() != null) {
+            return false;
+        }
+        for (List<Schema> group : List.of(schema.getAllOf(), schema.getOneOf())) {
+            for (Schema member : group) {
+                Schema target = getReferencedSchema(openAPI, member);
+                if (!isObjectSchema(target) || !hasProperties(target)
+                        || isComposedSchema(target) || target.getDiscriminator() != null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * Return true if the specified 'schema' is an object that can be extended with additional properties.
      * Additional properties means a Schema should support all explicitly defined properties plus any
      * undeclared properties.

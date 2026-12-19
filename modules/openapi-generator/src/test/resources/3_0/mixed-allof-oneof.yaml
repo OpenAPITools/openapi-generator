@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info: { title: Mixed allOf and oneOf, version: '1' }
+paths:
+  /pets:
+    post:
+      operationId: savePet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Pet' }
+      responses:
+        '200':
+          description: Pet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+components:
+  schemas:
+    Base:
+      type: object
+      required: [id]
+      properties: { id: { type: string } }
+    Cat:
+      type: object
+      required: [meow]
+      properties: { meow: { type: string } }
+    Dog:
+      type: object
+      required: [bark]
+      properties: { bark: { type: string } }
+    Pet:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    InlineBase:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          required: [label]
+          properties: { label: { type: string } }
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    InlineAlternative:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - type: object
+          required: [chirp]
+          properties: { chirp: { type: string } }

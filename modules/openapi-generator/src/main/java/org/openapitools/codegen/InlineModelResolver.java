@@ -783,13 +783,33 @@ public class InlineModelResolver {
                     gatherInlineModels(model, modelName);
                 }
                 // inline child schemas
-                flattenComposedChildren(modelName + "_allOf", model.getAllOf(), !Boolean.TRUE.equals(this.refactorAllOfInlineSchemas));
+                boolean mixedObjects = ModelUtils.isMixedObjectComposition(openAPI, model);
+                flattenComposedChildren(modelName + "_allOf", model.getAllOf(), !mixedObjects && !Boolean.TRUE.equals(this.refactorAllOfInlineSchemas));
                 flattenComposedChildren(modelName + "_anyOf", model.getAnyOf(), false);
                 flattenComposedChildren(modelName + "_oneOf", model.getOneOf(), false);
+                if (mixedObjects) {
+                    distributeAllOf(modelName, model);
+                }
             } else {
                 gatherInlineModels(model, modelName);
             }
         }
+    }
+
+    // Union serializers delegate to one branch. A & (B | C) needs a complete
+    // model for each of A & B and A & C, without changing the shared B or C.
+    private void distributeAllOf(String modelName, Schema<?> model) {
+        List<Schema> alternatives = new ArrayList<>();
+        for (Schema branch : model.getOneOf()) {
+            Schema<?> variant = new ComposedSchema();
+            variant.setAllOf(new ArrayList<>(model.getAllOf()));
+            variant.addAllOfItem(branch);
+            String branchName = ModelUtils.getSimpleRef(branch.get$ref());
+            String name = resolveModelName(null, modelName + "_" + branchName);
+            alternatives.add(makeSchemaInComponents(name, variant));
+        }
+        model.setAllOf(null);
+        model.setOneOf(alternatives);
     }
 
     /**

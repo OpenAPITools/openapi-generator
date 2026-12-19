@@ -900,6 +900,24 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testMixedAllOfOneOfMembers() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        for (String name : List.of("Pet", "InlineBase")) {
+            CodegenModel model = codegen.fromModel(name, api.getComponents().getSchemas().get(name));
+            assertThat(model.allOf).containsExactly("Base");
+            assertThat(model.oneOf).containsExactlyInAnyOrder("Cat", "Dog");
+            assertThat(model.permits).containsExactlyInAnyOrder("Cat", "Dog");
+            assertThat(model.imports).contains("Cat", "Dog");
+            assertThat(model.mandatory).contains("id").doesNotContain("meow", "bark");
+            if ("InlineBase".equals(name)) {
+                assertThat(model.mandatory).contains("label");
+            }
+        }
+    }
+
+    @Test
     public void testOneOfEnumUnion() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
         final DefaultCodegen codegen = new DefaultCodegen();

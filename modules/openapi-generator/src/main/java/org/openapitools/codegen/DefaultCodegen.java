@@ -3101,10 +3101,30 @@ public class DefaultCodegen implements CodegenConfig {
 
         // interfaces (schemas defined in allOf, anyOf, oneOf)
         List<Schema> interfaces = ModelUtils.getInterfaces(composed);
+        // getInterfaces selects allOf first. Register the alternatives separately
+        // so their required fields do not become mandatory on the common model.
+        boolean mixed = ModelUtils.isMixedObjectComposition(openAPI, composed);
         if (!interfaces.isEmpty()) {
             // m.interfaces is for backward compatibility
             if (m.interfaces == null)
                 m.interfaces = new ArrayList<>();
+
+            if (mixed) {
+                List<Schema> alternatives = composed.getOneOf();
+                for (Schema alternative : alternatives) {
+                    Schema member = unaliasSchema(alternative);
+                    if (StringUtils.isBlank(member.get$ref())) {
+                        m.oneOf.add(getTypeDeclaration(member));
+                    } else {
+                        String name = toModelName(ModelUtils.getSimpleRef(member.get$ref()));
+                        if (m.oneOf.add(name)) {
+                            m.interfaces.add(name);
+                            m.permits.add(name);
+                            addImport(m, name);
+                        }
+                    }
+                }
+            }
 
             for (Schema interfaceSchema : interfaces) {
                 interfaceSchema = unaliasSchema(interfaceSchema);
@@ -3126,7 +3146,7 @@ public class DefaultCodegen implements CodegenConfig {
                         } else {
                             m.anyOf.add(languageType);
                         }
-                    } else if (composed.getOneOf() != null) {
+                    } else if (!mixed && composed.getOneOf() != null) {
                         if (m.oneOf.contains(languageType)) {
                             LOGGER.debug("{} (oneOf schema) already has `{}` defined and therefore it's skipped.", m.name, languageType);
                         } else {
@@ -3169,7 +3189,7 @@ public class DefaultCodegen implements CodegenConfig {
 
                 if (composed.getAnyOf() != null) {
                     m.anyOf.add(modelName);
-                } else if (composed.getOneOf() != null) {
+                } else if (!mixed && composed.getOneOf() != null) {
                     m.oneOf.add(modelName);
                     if (!m.permits.contains(modelName)) {
                         m.permits.add(modelName);
