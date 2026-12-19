@@ -3101,29 +3101,16 @@ public class DefaultCodegen implements CodegenConfig {
 
         // interfaces (schemas defined in allOf, anyOf, oneOf)
         List<Schema> interfaces = ModelUtils.getInterfaces(composed);
-        // getInterfaces selects allOf first. Register the alternatives separately
-        // so their required fields do not become mandatory on the common model.
-        boolean mixed = ModelUtils.isMixedObjectComposition(openAPI, composed);
         if (!interfaces.isEmpty()) {
             // m.interfaces is for backward compatibility
             if (m.interfaces == null)
                 m.interfaces = new ArrayList<>();
 
-            if (mixed) {
-                List<Schema> alternatives = composed.getOneOf();
-                for (Schema alternative : alternatives) {
-                    Schema member = unaliasSchema(alternative);
-                    if (StringUtils.isBlank(member.get$ref())) {
-                        m.oneOf.add(getTypeDeclaration(member));
-                    } else {
-                        String name = toModelName(ModelUtils.getSimpleRef(member.get$ref()));
-                        if (m.oneOf.add(name)) {
-                            m.interfaces.add(name);
-                            m.permits.add(name);
-                            addImport(m, name);
-                        }
-                    }
-                }
+            // getInterfaces selects allOf first. Register oneOf separately so
+            // branch-specific fields do not become mandatory on the common model.
+            boolean mixedObjects = ModelUtils.isMixedObjectComposition(openAPI, composed);
+            if (mixedObjects) {
+                addOneOfAlternatives(m, composed.getOneOf());
             }
 
             for (Schema interfaceSchema : interfaces) {
@@ -3146,7 +3133,7 @@ public class DefaultCodegen implements CodegenConfig {
                         } else {
                             m.anyOf.add(languageType);
                         }
-                    } else if (!mixed && composed.getOneOf() != null) {
+                    } else if (!mixedObjects && composed.getOneOf() != null) {
                         if (m.oneOf.contains(languageType)) {
                             LOGGER.debug("{} (oneOf schema) already has `{}` defined and therefore it's skipped.", m.name, languageType);
                         } else {
@@ -3189,7 +3176,7 @@ public class DefaultCodegen implements CodegenConfig {
 
                 if (composed.getAnyOf() != null) {
                     m.anyOf.add(modelName);
-                } else if (!mixed && composed.getOneOf() != null) {
+                } else if (!mixedObjects && composed.getOneOf() != null) {
                     m.oneOf.add(modelName);
                     if (!m.permits.contains(modelName)) {
                         m.permits.add(modelName);
@@ -3265,6 +3252,23 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // end of code block for composed schema
+    }
+
+    private void addOneOfAlternatives(CodegenModel model, List<Schema> alternatives) {
+        for (Schema alternative : alternatives) {
+            Schema member = unaliasSchema(alternative);
+            if (StringUtils.isBlank(member.get$ref())) {
+                model.oneOf.add(getTypeDeclaration(member));
+                continue;
+            }
+
+            String name = toModelName(ModelUtils.getSimpleRef(member.get$ref()));
+            if (model.oneOf.add(name)) {
+                model.interfaces.add(name);
+                model.permits.add(name);
+                addImport(model, name);
+            }
+        }
     }
 
     /**

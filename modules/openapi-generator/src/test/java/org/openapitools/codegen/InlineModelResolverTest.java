@@ -62,24 +62,24 @@ public class InlineModelResolverTest {
         DefaultCodegen codegen = new DefaultCodegen();
         codegen.setOpenAPI(api);
         Map<String, Schema> schemas = api.getComponents().getSchemas();
-        for (String name : List.of("Pet", "InlineBase", "InlineAlternative")) {
-            CodegenModel union = codegen.fromModel(name, schemas.get(name));
-            assertEquals(2, union.oneOf.size());
-            List<Set<String>> required = new ArrayList<>();
-            Schema<?> schema = schemas.get(name);
-            for (Schema alternative : schema.getOneOf()) {
-                String branch = ModelUtils.getSimpleRef(alternative.get$ref());
-                CodegenModel variant = codegen.fromModel(branch, schemas.get(branch));
-                required.add(variant.mandatory);
-            }
-            if ("InlineBase".equals(name)) {
-                assertEquals(List.of(Set.of("id", "label", "meow"), Set.of("id", "label", "bark")), required);
-            } else {
-                String secondField = "InlineAlternative".equals(name) ? "chirp" : "bark";
-                assertEquals(List.of(Set.of("id", "meow"), Set.of("id", secondField)), required);
-            }
-        }
+
+        assertBranchFields(codegen, schemas, "Pet", List.of(Set.of("id", "meow"), Set.of("id", "bark")));
+        assertBranchFields(codegen, schemas, "InlineBase",
+                List.of(Set.of("id", "label", "meow"), Set.of("id", "label", "bark")));
+        assertBranchFields(codegen, schemas, "InlineAlternative", List.of(Set.of("id", "meow"), Set.of("id", "chirp")));
         assertFalse(schemas.get("Cat").getProperties().containsKey("id"));
+    }
+
+    private static void assertBranchFields(DefaultCodegen codegen, Map<String, Schema> schemas,
+                                           String name, List<Set<String>> expected) {
+        Schema<?> schema = schemas.get(name);
+        assertEquals(name, expected.size(), codegen.fromModel(name, schema).oneOf.size());
+        List<Set<String>> required = new ArrayList<>();
+        for (Schema alternative : schema.getOneOf()) {
+            String branch = ModelUtils.getSimpleRef(alternative.get$ref());
+            required.add(codegen.fromModel(branch, schemas.get(branch)).mandatory);
+        }
+        assertEquals(name, expected, required);
     }
 
     @Test
