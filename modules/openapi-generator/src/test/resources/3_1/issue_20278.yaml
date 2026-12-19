@@ -1,0 +1,32 @@
+openapi: 3.1.1
+info:
+  title: Duplicate model example
+  version: 0.0.0-SNAPSHOT
+servers:
+  - url: /api
+paths:
+  /test:
+    put:
+      responses:
+        '200':
+          description: example
+          content:
+            'application/json;charset=UTF-8':
+              schema:
+                $ref: '#/components/schemas/ExampleType'
+components:
+  schemas:
+    ExampleType:
+      type: object
+      required:
+        - arrayType
+      properties:
+        arrayType:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubType'
+    SubType:
+      type: object
+      properties:
+        namedField:
+          type: string
