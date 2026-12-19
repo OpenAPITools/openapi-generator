@@ -130,10 +130,10 @@ public class {{classname}} extends BaseApi {
     if ({{paramName}} != null) {
                     {{#vars}}
                         {{#isArray}}
-      localVarQueryParams.addAll(apiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(apiClient.parameterToPairs("multi", "{{baseName}}", {{paramName}}.{{>url_query_value}}));
                         {{/isArray}}
                         {{^isArray}}
-      localVarQueryParams.addAll(apiClient.parameterToPair("{{baseName}}", {{paramName}}.{{getter}}()));
+      localVarQueryParams.addAll(apiClient.parameterToPair("{{baseName}}", {{paramName}}.{{>url_query_value}}));
                         {{/isArray}}
                     {{/vars}}
     }

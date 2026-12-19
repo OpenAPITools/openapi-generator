@@ -17,6 +17,7 @@ jobs:
         sample:
           # clients
           - samples/client/echo_api/java/apache-httpclient
+          - samples/client/echo_api/java/apache-httpclient-records
           - samples/client/echo_api/java/native
           - samples/client/echo_api/java/native-records
           - samples/client/echo_api/java/feign-gson
