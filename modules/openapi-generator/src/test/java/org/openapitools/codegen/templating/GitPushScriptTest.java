@@ -125,7 +125,8 @@ public class GitPushScriptTest {
         assertFalse(output.contains(TEST_TOKEN));
         String[] arguments = Files.readString(directory.resolve("arguments")).split(String.valueOf((char) 0));
         return new Result(exit, arguments, runGit(directory, "remote", "get-url", "origin"),
-                Files.readString(directory.resolve("token")), Files.readString(directory.resolve("username")),
+                Files.exists(directory.resolve("token")) ? Files.readString(directory.resolve("token")) : "",
+                Files.exists(directory.resolve("username")) ? Files.readString(directory.resolve("username")) : "",
                 runGit(directory, "config", "--get-all", "remote.origin.pushurl"));
     }
 
@@ -243,6 +244,35 @@ public class GitPushScriptTest {
                 "https://legacy-user:old-dummy-token@example.invalid/push.git");
         assertEquals(result.exit, 0);
         assertEquals(result.pushUrls, "https://example.invalid/push.git");
+        assertEquals(result.username, "legacy-user");
+        assertEquals(result.token, "old-dummy-token");
+    }
+
+    @Test
+    public void rejectsConflictingLegacyCredentialsAfterSanitizingUrls() throws Exception {
+        Result result = runScript(false, 0, "https://fetch-user:fetch-dummy@example.invalid/keep.git",
+                "https://push-user:push-dummy@example.invalid/push.git");
+        assertNotEquals(result.exit, 0);
+        assertEquals(result.origin, "https://example.invalid/keep.git");
+        assertEquals(result.pushUrls, "https://example.invalid/push.git");
+        assertFalse(Arrays.asList(result.arguments).contains("push"));
+    }
+
+    @Test
+    public void explicitTokenOverridesConflictingLegacyCredentials() throws Exception {
+        Result result = runScript(true, 0, "https://fetch-user:fetch-dummy@example.invalid/keep.git",
+                "https://push-user:push-dummy@example.invalid/push.git");
+        assertEquals(result.exit, 0);
+        assertEquals(result.token, TEST_TOKEN);
+        assertEquals(result.origin, "https://example.invalid/keep.git");
+        assertEquals(result.pushUrls, "https://example.invalid/push.git");
+    }
+
+    @Test
+    public void reusesIdenticalFetchAndPushCredentials() throws Exception {
+        Result result = runScript(false, 0, "https://legacy-user:old-dummy-token@example.invalid/keep.git",
+                "https://legacy-user:old-dummy-token@example.invalid/push.git");
+        assertEquals(result.exit, 0);
         assertEquals(result.username, "legacy-user");
         assertEquals(result.token, "old-dummy-token");
     }

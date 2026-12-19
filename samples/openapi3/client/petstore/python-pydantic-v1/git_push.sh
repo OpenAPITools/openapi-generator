@@ -51,6 +51,8 @@ OPENAPI_GIT_USERNAME="${git_user_id}"
 if [ -n "${GIT_TOKEN:-}" ]; then
     git_credential_enabled=true
 fi
+git_credential_explicit=$git_credential_enabled
+git_credential_conflict=false
 for origin_key in remote.origin.url remote.origin.pushurl; do
     origin_urls=$(git config --local --get-all "$origin_key") || continue
     origin_new_urls=
@@ -69,7 +71,7 @@ for origin_key in remote.origin.url remote.origin.pushurl; do
                         clean_url="https://${origin_host}${origin_path}"
                         origin_changed=true
                         # Git's URL matching handles hostname case and default ports; never reuse credentials on another host.
-                        if [ "$git_credential_enabled" = false ] &&
+                        if [ "$git_credential_explicit" = false ] &&
                                 [ "$(git -c "openapi.https://${git_host}.credentials=true" config --get-urlmatch openapi.credentials "$clean_url")" = true ]; then
                             origin_userinfo=${origin_authority%@*}
                             # Decode with Git. A token-only URL needs an explicit empty password to avoid prompting.
@@ -83,15 +85,24 @@ password=" ;;
                                     GIT_ASKPASS='' SSH_ASKPASS='' GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null) ||
                                     origin_credentials=$(printf '%s\n\n' "$origin_request" |
                                     GIT_TERMINAL_PROMPT=0 git -c credential.helper= credential fill 2>/dev/null); then
+                                origin_username=
+                                origin_password=
                                 while IFS= read -r credential; do
                                     case "$credential" in
-                                        username=*) OPENAPI_GIT_USERNAME=${credential#username=} ;;
-                                        password=*) GIT_TOKEN=${credential#password=} ;;
+                                        username=*) origin_username=${credential#username=} ;;
+                                        password=*) origin_password=${credential#password=} ;;
                                     esac
                                 done <<EOF
 $origin_credentials
 EOF
-                                git_credential_enabled=true
+                                if [ "$git_credential_enabled" = true ] &&
+                                        { [ "$OPENAPI_GIT_USERNAME" != "$origin_username" ] || [ "${GIT_TOKEN:-}" != "$origin_password" ]; }; then
+                                    git_credential_conflict=true
+                                else
+                                    OPENAPI_GIT_USERNAME=$origin_username
+                                    GIT_TOKEN=$origin_password
+                                    git_credential_enabled=true
+                                fi
                             fi
                         fi
                         ;;
@@ -117,7 +128,11 @@ $origin_new_urls
 EOF
     fi
 done
-unset origin_urls origin_url origin_authority origin_userinfo origin_request origin_credentials credential
+unset origin_urls origin_url origin_authority origin_userinfo origin_request origin_credentials origin_username origin_password credential
+if [ "$git_credential_conflict" = true ]; then
+    echo "[ERROR] Conflicting legacy credentials were removed. Configure your credential helper or set GIT_TOKEN." >&2
+    exit 1
+fi
 
 # Keep credentials scoped to the configured HTTPS host and this command, never in command arguments.
 git_with_credentials() {
