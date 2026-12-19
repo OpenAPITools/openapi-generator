@@ -1398,13 +1398,19 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         param.vars = vars;
     }
 
+    @Override
+    protected boolean usesPlainInlineEnumParameters() {
+        return JVM_KTOR.equals(getLibrary()) || JVM_VOLLEY.equals(getLibrary());
+    }
+
     /**
      * Properly set the default value for enum (reference).
      *
      * @param param codegen parameter
      */
     private void adjustEnumRefDefault(CodegenParameter param) {
-        if (StringUtils.isEmpty(param.defaultValue) || param.isContainer || !(param.isEnum || param.isEnumRef)) {
+        if (StringUtils.isEmpty(param.defaultValue) || param.isContainer || !(param.isEnum || param.isEnumRef)
+                || (param.isEnum && !param.isEnumRef && usesPlainInlineEnumParameters())) {
             return;
         }
 
