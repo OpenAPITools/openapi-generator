@@ -85,6 +85,18 @@ open class StoreAPI {
             
             
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
