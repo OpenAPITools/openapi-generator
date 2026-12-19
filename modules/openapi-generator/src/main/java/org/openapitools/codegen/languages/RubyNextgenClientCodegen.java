@@ -793,6 +793,16 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
     }
 
     @Override
+    protected void addAdditionPropertiesToCodeGenModel(CodegenModel model, Schema schema) {
+        super.addAdditionPropertiesToCodeGenModel(model, schema);
+        // Extra keys live in additional_properties. Inheriting Hash would give the
+        // model a second, empty store that nested serialization would read instead.
+        if ("Hash".equals(model.parent)) {
+            model.parent = null;
+        }
+    }
+
+    @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         objs = postProcessModelsEnum(objs);
         for (ModelMap mo : objs.getModels()) {

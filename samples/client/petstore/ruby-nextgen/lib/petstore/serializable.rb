@@ -13,7 +13,8 @@ module Petstore
       end
       if respond_to?(:additional_properties) && additional_properties && !additional_properties.empty?
         # A declared attribute always wins over an overflow key of the same name.
-        result.merge!(Serializable.serialize(additional_properties)) { |_key, declared, _extra| declared }
+        extras = Serializable.serialize(additional_properties).transform_keys(&:to_s)
+        result.merge!(extras) { |_key, declared, _extra| declared }
       end
       result
     end
