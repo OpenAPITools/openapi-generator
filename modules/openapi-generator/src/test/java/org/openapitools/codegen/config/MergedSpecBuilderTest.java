@@ -1,7 +1,11 @@
 package org.openapitools.codegen.config;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
@@ -14,11 +18,13 @@ import org.openapitools.codegen.languages.SpringCodegen;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1095,6 +1101,38 @@ public class MergedSpecBuilderTest {
             assertTrue(e.getMessage().contains("incompatible OpenAPI versions"),
                     "Exception must explain the version incompatibility");
         }
+    }
+
+    @DataProvider
+    public Object[][] deepMergeFormats() {
+        return new Object[][] {
+                {"yaml", "3.1.0"}, {"json", "3.1.1"},
+                {"yaml", "3.0.3"}, {"json", "3.0.3"}
+        };
+    }
+
+    @Test(dataProvider = "deepMergeFormats")
+    public void shouldPreserveDeepMergedSchemaTypes(String format, String version) throws IOException {
+        ObjectMapper mapper = "json".equals(format) ? Json.mapper() : Yaml.mapper();
+        Path dir = Files.createTempDirectory("deep-merge-types");
+        Path input = dir.resolve("api." + format);
+        boolean is31 = version.startsWith("3.1.");
+        Map<String, Object> label = is31
+                ? Map.of("type", List.of("string", "null"))
+                : Map.of("type", "string", "nullable", true);
+        Map<String, Object> schema = Map.of("type", "object", "properties", Map.of(
+                "id", Map.of("type", "integer", "format", "int64"),
+                "nested", Map.of("type", "object", "properties", Map.of("label", label))));
+        mapper.writeValue(input.toFile(), Map.of("openapi", version,
+                "info", Map.of("title", "Example", "version", "1"),
+                "paths", Map.of(), "components", Map.of("schemas", Map.of("Example", schema))));
+
+        String merged = new MergedSpecBuilder(Collections.singletonList(input.toString()), dir.toString(), "_merged")
+                .withMergeMode(MergedSpecBuilder.MergeMode.DEEP).buildMergedSpec();
+
+        // Check the emitted document directly, before another parser can infer missing types.
+        JsonNode result = mapper.readTree(new File(merged)).at("/components/schemas/Example");
+        assertTrue(result.equals(mapper.valueToTree(schema)), "Unexpected merged schema: " + result);
     }
 
     @Test

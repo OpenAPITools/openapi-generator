@@ -7,7 +7,9 @@ import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.parser.OpenAPIResolver;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.core.util.Yaml31;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -381,9 +383,14 @@ public class MergedSpecBuilder {
 
         try {
             Files.createDirectories(mergedFilePath.getParent());
-            String content = parsed.isJson
-                    ? Json.mapper().writerWithDefaultPrettyPrinter().writeValueAsString(merged)
-                    : Yaml.mapper().writerWithDefaultPrettyPrinter().writeValueAsString(merged);
+            // OpenAPI 3.1 stores schema types in Schema.types, which the 3.0 mappers ignore.
+            ObjectMapper mapper;
+            if ("3.1".equals(majorMinor(merged.getOpenapi()))) {
+                mapper = parsed.isJson ? Json31.mapper() : Yaml31.mapper();
+            } else {
+                mapper = parsed.isJson ? Json.mapper() : Yaml.mapper();
+            }
+            String content = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(merged);
             Files.write(mergedFilePath, content.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize merged spec", e);
