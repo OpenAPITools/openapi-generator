@@ -1736,12 +1736,16 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             name = camelize(name, LOWERCASE_FIRST_LETTER);
         }
 
-        // for reserved word or word starting with number, append _
-        if (isReservedWord(name) || name.matches("^\\d.*")) {
+        if (isReservedWord(name) || isCaseSensitiveReservedWord(name) || name.matches("^\\d.*")) {
             name = escapeReservedWord(name);
         }
 
         return name;
+    }
+
+    private boolean isCaseSensitiveReservedWord(String name) {
+        // Java permits type names such as True and False.
+        return "true".equals(name) || "false".equals(name);
     }
 
     private boolean startsWithTwoUppercaseLetters(String name) {
