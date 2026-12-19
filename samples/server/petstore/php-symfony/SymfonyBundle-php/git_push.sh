@@ -45,46 +45,87 @@ if ! git remote get-url origin >/dev/null 2>&1; then
     git remote add origin "https://${git_host}/${git_user_id}/${git_repo_id}.git"
 fi
 
-# Remove credentials written by earlier versions, preserving the existing repository path.
-git_credential_username="${git_user_id}"
-origin_url=$(git config --get remote.origin.url)
-case "$origin_url" in
-    https://*)
-        origin_authority=${origin_url#https://}
-        origin_authority=${origin_authority%%/*}
-        case "$origin_authority" in
-            *:?*@"${git_host}")
-                if [ -z "${GIT_TOKEN:-}" ]; then
-                    # Let Git decode URL userinfo without consulting helpers or prompting.
-                    origin_credentials=$(printf 'url=%s\n\n' "$origin_url" |
-                        GIT_TERMINAL_PROMPT=0 git -c credential.helper= credential fill) || exit $?
-                    while IFS= read -r credential; do
-                        case "$credential" in
-                            username=*) git_credential_username=${credential#username=} ;;
-                            password=*) GIT_TOKEN=${credential#password=} ;;
-                        esac
-                    done <<EOF
+# Remove legacy HTTPS userinfo from all local fetch and push URLs, preserving their destinations.
+git_credential_enabled=false
+OPENAPI_GIT_USERNAME="${git_user_id}"
+if [ -n "${GIT_TOKEN:-}" ]; then
+    git_credential_enabled=true
+fi
+for origin_key in remote.origin.url remote.origin.pushurl; do
+    origin_urls=$(git config --local --get-all "$origin_key") || continue
+    origin_new_urls=
+    origin_changed=false
+    while IFS= read -r origin_url; do
+        clean_url=$origin_url
+        case "$origin_url" in
+            https://*)
+                origin_authority=${origin_url#https://}
+                origin_authority=${origin_authority%%/*}
+                case "$origin_authority" in
+                    *@*)
+                        origin_host=${origin_authority##*@}
+                        origin_path=${origin_url#https://}
+                        origin_path=${origin_path#"$origin_authority"}
+                        clean_url="https://${origin_host}${origin_path}"
+                        origin_changed=true
+                        # Git's URL matching handles hostname case and default ports; never reuse credentials on another host.
+                        if [ "$git_credential_enabled" = false ] &&
+                                [ "$(git -c "openapi.https://${git_host}.credentials=true" config --get-urlmatch openapi.credentials "$clean_url")" = true ]; then
+                            origin_userinfo=${origin_authority%@*}
+                            # Decode with Git. A token-only URL needs an explicit empty password to avoid prompting.
+                            origin_request="url=$origin_url"
+                            case "$origin_userinfo" in
+                                *:*) ;;
+                                *) origin_request="$origin_request
+password=" ;;
+                            esac
+                            if origin_credentials=$(printf 'url=%s\n\n' "$origin_url" |
+                                    GIT_ASKPASS='' SSH_ASKPASS='' GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null) ||
+                                    origin_credentials=$(printf '%s\n\n' "$origin_request" |
+                                    GIT_TERMINAL_PROMPT=0 git -c credential.helper= credential fill 2>/dev/null); then
+                                while IFS= read -r credential; do
+                                    case "$credential" in
+                                        username=*) OPENAPI_GIT_USERNAME=${credential#username=} ;;
+                                        password=*) GIT_TOKEN=${credential#password=} ;;
+                                    esac
+                                done <<EOF
 $origin_credentials
 EOF
-                    unset origin_credentials credential
-                    export GIT_TOKEN
-                fi
-                origin_path=${origin_url#https://}
-                origin_path=${origin_path#"$origin_authority"}
-                git remote set-url origin "https://${git_host}${origin_path}" || exit $?
+                                git_credential_enabled=true
+                            fi
+                        fi
+                        ;;
+                esac
                 ;;
         esac
-        ;;
-esac
+        if [ -z "$origin_new_urls" ]; then
+            origin_new_urls=$clean_url
+        else
+            origin_new_urls="$origin_new_urls
+$clean_url"
+        fi
+    done <<EOF
+$origin_urls
+EOF
+    if [ "$origin_changed" = true ]; then
+        origin_action=--replace-all
+        while IFS= read -r clean_url; do
+            git config --local "$origin_action" "$origin_key" "$clean_url" || exit $?
+            origin_action=--add
+        done <<EOF
+$origin_new_urls
+EOF
+    fi
+done
+unset origin_urls origin_url origin_authority origin_userinfo origin_request origin_credentials credential
 
-# Keep credentials scoped to this HTTPS host and this command, without storing them in the remote URL.
+# Keep credentials scoped to the configured HTTPS host and this command, never in command arguments.
 git_with_credentials() {
-    if [ -n "${GIT_TOKEN:-}" ]; then
-        # Expand the token only inside Git's helper, never in command arguments.
+    if [ "$git_credential_enabled" = true ]; then
+        export GIT_TOKEN OPENAPI_GIT_USERNAME
         # shellcheck disable=SC2016
         git -c "credential.https://${git_host}.helper=" \
-            -c "credential.https://${git_host}.username=${git_credential_username}" \
-            -c "credential.https://${git_host}.helper="'!f() { if [ "$1" = get ]; then printf "password=%s\n" "$GIT_TOKEN"; fi; }; f' "$@"
+            -c "credential.https://${git_host}.helper="'!f() { if [ "$1" = get ]; then printf "username=%s\npassword=%s\n" "$OPENAPI_GIT_USERNAME" "$GIT_TOKEN"; fi; }; f' "$@"
     else
         git "$@"
     fi
@@ -93,5 +134,5 @@ git_with_credentials() {
 git_with_credentials pull origin master
 
 # Pushes the changes in the local repository up to the remote repository
-echo "Git pushing to https://${git_host}/${git_user_id}/${git_repo_id}.git"
+echo "Git pushing to origin"
 git_with_credentials push origin master

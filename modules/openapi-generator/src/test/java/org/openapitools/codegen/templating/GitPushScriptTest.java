@@ -36,12 +36,16 @@ public class GitPushScriptTest {
         final String[] arguments;
         final String origin;
         final String token;
+        final String username;
+        final String pushUrls;
 
-        Result(int exit, String[] arguments, String origin, String token) {
+        Result(int exit, String[] arguments, String origin, String token, String username, String pushUrls) {
             this.exit = exit;
             this.arguments = arguments;
             this.origin = origin;
             this.token = token;
+            this.username = username;
+            this.pushUrls = pushUrls;
         }
     }
 
@@ -50,29 +54,49 @@ public class GitPushScriptTest {
     }
 
     private Result runScript(boolean token, int pushResult, String origin) throws Exception {
+        return runScript(token, pushResult, origin, new String[0]);
+    }
+
+    private String runGit(Path directory, String... arguments) throws Exception {
+        java.util.List<String> command = new java.util.ArrayList<>(Arrays.asList("git"));
+        command.addAll(Arrays.asList(arguments));
+        ProcessBuilder builder = new ProcessBuilder(command).directory(directory.toFile()).redirectErrorStream(true);
+        builder.environment().put("GIT_CONFIG_GLOBAL", "/dev/null");
+        builder.environment().put("GIT_CONFIG_SYSTEM", "/dev/null");
+        Process process = builder.start();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        int exit = process.waitFor();
+        assertTrue(exit == 0 || (exit == 1 && arguments[0].equals("config")));
+        return output;
+    }
+
+    private Result runScript(boolean token, int pushResult, String origin, String... pushUrls) throws Exception {
+        return runScriptWithHelper(token, pushResult, origin, null, pushUrls);
+    }
+
+    private Result runScriptWithHelper(boolean token, int pushResult, String origin, String helper, String... pushUrls) throws Exception {
         if (!Files.isExecutable(Path.of("/bin/sh"))) {
             throw new SkipException("The generated POSIX shell script requires /bin/sh");
         }
         Path directory = Files.createTempDirectory("git-push-script");
-        Path originFile = directory.resolve("origin");
-        if (origin != null) Files.writeString(originFile, origin);
+        runGit(directory, "init", "--quiet");
+        if (origin != null) runGit(directory, "remote", "add", "origin", origin);
+        if (helper != null) runGit(directory, "config", "credential.helper", helper);
+        for (String pushUrl : pushUrls) runGit(directory, "config", "--add", "remote.origin.pushurl", pushUrl);
         Path bin = Files.createDirectory(directory.resolve("bin"));
         Path git = bin.resolve("git");
         Files.writeString(git, "#!/bin/sh\n"
                 + "printf '%s\\0' \"$@\" >> \"$COMMAND_LOG\"\n"
-                + "while [ \"$1\" = -c ]; do shift 2; done\n"
-                + "if [ \"$1\" = remote ]; then\n"
-                + "  if [ \"$2\" = get-url ]; then [ -f \"$ORIGIN_FILE\" ] || exit 2; cat \"$ORIGIN_FILE\"; exit 0; fi\n"
-                + "  if [ \"$2\" = add ] || [ \"$2\" = set-url ]; then printf '%s' \"$4\" > \"$ORIGIN_FILE\"; exit 0; fi\n"
-                + "fi\n"
-                + "if [ \"$1\" = config ] && [ \"$2\" = --get ]; then cat \"$ORIGIN_FILE\"; exit 0; fi\n"
-                + "if [ \"$1\" = credential ]; then exec \"$REAL_GIT\" \"$@\"; fi\n"
-                + "if [ \"$1\" = push ]; then\n"
+                + "subcommand() { while [ \"${1:-}\" = -c ]; do shift 2; done; printf '%s' \"${1:-}\"; }\n"
+                + "case \"$(subcommand \"$@\")\" in\n"
+                + "init|add|commit|pull) exit 0 ;;\n"
+                + "push)\n"
                 + "  printf '%s' \"${GIT_TOKEN:-}\" > \"$TOKEN_FILE\"\n"
+                + "  printf '%s' \"${OPENAPI_GIT_USERNAME:-}\" > \"$USERNAME_FILE\"\n"
                 + "  echo 'To https://example.invalid/review-user/example.git'\n"
                 + "  if [ \"$PUSH_RESULT\" != 0 ]; then echo 'error: rejected'; fi\n"
-                + "  exit \"$PUSH_RESULT\"\n"
-                + "fi\nexit 0\n");
+                + "  exit \"$PUSH_RESULT\" ;;\n"
+                + "*) exec \"$REAL_GIT\" \"$@\" ;;\nesac\n");
         assertTrue(git.toFile().setExecutable(true));
         Path script = directory.resolve("git_push.sh");
         String template = Files.readString(Path.of("src/main/resources/_common/git_push.sh.mustache"));
@@ -83,9 +107,13 @@ public class GitPushScriptTest {
         command.directory(directory.toFile()).redirectErrorStream(true);
         command.environment().put("PATH", bin + java.io.File.pathSeparator + System.getenv("PATH"));
         command.environment().put("COMMAND_LOG", directory.resolve("arguments").toString());
-        command.environment().put("ORIGIN_FILE", originFile.toString());
         command.environment().put("PUSH_RESULT", Integer.toString(pushResult));
         command.environment().put("TOKEN_FILE", directory.resolve("token").toString());
+        command.environment().put("USERNAME_FILE", directory.resolve("username").toString());
+        command.environment().put("GIT_CONFIG_GLOBAL", "/dev/null");
+        command.environment().put("GIT_CONFIG_SYSTEM", "/dev/null");
+        command.environment().put("GIT_TERMINAL_PROMPT", "0");
+        command.environment().remove("OPENAPI_GIT_USERNAME");
         Process gitPath = new ProcessBuilder("/bin/sh", "-c", "command -v git").start();
         command.environment().put("REAL_GIT", new String(gitPath.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim());
         assertEquals(gitPath.waitFor(), 0);
@@ -96,7 +124,9 @@ public class GitPushScriptTest {
         int exit = process.waitFor();
         assertFalse(output.contains(TEST_TOKEN));
         String[] arguments = Files.readString(directory.resolve("arguments")).split(String.valueOf((char) 0));
-        return new Result(exit, arguments, Files.readString(originFile), Files.readString(directory.resolve("token")));
+        return new Result(exit, arguments, runGit(directory, "remote", "get-url", "origin"),
+                Files.readString(directory.resolve("token")), Files.readString(directory.resolve("username")),
+                runGit(directory, "config", "--get-all", "remote.origin.pushurl"));
     }
 
     @DataProvider
@@ -128,7 +158,7 @@ public class GitPushScriptTest {
         assertEquals(result.origin, "https://example.invalid/keep/repository.git");
         assertTrue(Arrays.stream(result.arguments).anyMatch(a -> a.contains(".helper=!")));
         for (String argument : result.arguments) assertFalse(argument.contains("old-dummy-token"));
-        if (!explicitToken) assertTrue(Arrays.asList(result.arguments).contains("credential.https://example.invalid.username=legacy-user"));
+        if (!explicitToken) assertEquals(result.username, "legacy-user");
     }
 
     @Test
@@ -137,22 +167,90 @@ public class GitPushScriptTest {
         assertEquals(result.exit, 0);
         assertEquals(result.origin, "https://example.invalid/keep.git");
         assertEquals(result.token, "old@dummy/token");
-        assertTrue(Arrays.asList(result.arguments).contains("credential.https://example.invalid.username=legacy@user"));
+        assertEquals(result.username, "legacy@user");
     }
 
     @Test
     public void preservesCustomOrigins() throws Exception {
         for (String origin : Arrays.asList("https://other.invalid/keep.git", "git@example.invalid:keep.git",
-                "http://example.invalid/keep.git", "https://user@example.invalid/keep.git")) {
+                "http://example.invalid/keep.git")) {
             assertEquals(runScript(true, 0, origin).origin, origin);
         }
+    }
+
+    @DataProvider
+    public Object[][] legacyUrlForms() {
+        return new Object[][]{
+                {"https://old-dummy-token@example.invalid/keep.git", "https://example.invalid/keep.git", "old-dummy-token", ""},
+                {"https://old%40dummy%2Ftoken@example.invalid/keep.git", "https://example.invalid/keep.git", "old@dummy/token", ""},
+                {"https://legacy-user:@example.invalid/keep.git", "https://example.invalid/keep.git", "legacy-user", ""},
+                {"https://legacy-user:old-dummy-token@EXAMPLE.INVALID/keep.git", "https://EXAMPLE.INVALID/keep.git", "legacy-user", "old-dummy-token"},
+                {"https://legacy-user:old-dummy-token@example.invalid:443/keep.git", "https://example.invalid:443/keep.git", "legacy-user", "old-dummy-token"}
+        };
+    }
+
+    @Test(dataProvider = "legacyUrlForms")
+    public void migratesAllLegacyUrlForms(String origin, String cleaned, String username, String password) throws Exception {
+        for (boolean explicitToken : new boolean[]{false, true}) {
+            Result result = runScript(explicitToken, 0, origin);
+            assertEquals(result.exit, 0);
+            assertEquals(result.origin, cleaned);
+            assertEquals(result.username, explicitToken ? "review-user" : username);
+            assertEquals(result.token, explicitToken ? TEST_TOKEN : password);
+            for (String argument : result.arguments) {
+                assertFalse(argument.contains("old-dummy-token"));
+                assertFalse(argument.contains("old%40dummy%2Ftoken"));
+                assertFalse(argument.contains("old@dummy/token"));
+            }
+        }
+    }
+
+    @Test
+    public void stripsForeignCredentialsWithoutReusingThem() throws Exception {
+        for (String host : Arrays.asList("other.invalid", "example.invalid:8443")) {
+            Result result = runScript(false, 0, "https://legacy-user:old-dummy-token@" + host + "/keep.git");
+            assertEquals(result.exit, 0);
+            assertEquals(result.origin, "https://" + host + "/keep.git");
+            assertEquals(result.token, "");
+            assertFalse(Arrays.stream(result.arguments).anyMatch(a -> a.contains(".helper=!")));
+        }
+    }
+
+    @Test
+    public void preservesUsernameOnlyCredentialLookup() throws Exception {
+        Result result = runScriptWithHelper(false, 0, "https://hint-user@example.invalid/keep.git",
+                "!f() { printf 'password=stored-dummy-password\n'; }; f");
+        assertEquals(result.exit, 0);
+        assertEquals(result.origin, "https://example.invalid/keep.git");
+        assertEquals(result.username, "hint-user");
+        assertEquals(result.token, "stored-dummy-password");
+    }
+
+    @Test
+    public void sanitizesAllPushUrls() throws Exception {
+        Result result = runScript(true, 0, "https://example.invalid/keep.git",
+                "https://legacy-user:old-dummy-token@example.invalid/push.git",
+                "https://old-dummy-token@other.invalid/other.git");
+        assertEquals(result.exit, 0);
+        assertEquals(result.pushUrls, "https://example.invalid/push.git\nhttps://other.invalid/other.git");
+        assertEquals(result.origin, "https://example.invalid/keep.git");
+        for (String argument : result.arguments) assertFalse(argument.contains("old-dummy-token"));
+    }
+
+    @Test
+    public void reusesPushUrlCredentialsWhenNoNewTokenIsSupplied() throws Exception {
+        Result result = runScript(false, 0, "https://example.invalid/keep.git",
+                "https://legacy-user:old-dummy-token@example.invalid/push.git");
+        assertEquals(result.exit, 0);
+        assertEquals(result.pushUrls, "https://example.invalid/push.git");
+        assertEquals(result.username, "legacy-user");
+        assertEquals(result.token, "old-dummy-token");
     }
 
     @Test
     public void credentialHelperIsTemporaryAndHostScoped() throws Exception {
         Result result = runScript(true, 0);
         String helper = Arrays.stream(result.arguments).filter(a -> a.contains(".helper=!")).findFirst().orElseThrow();
-        String username = Arrays.stream(result.arguments).filter(a -> a.contains(".username=")).findFirst().orElseThrow();
         String reset = "credential.https://example.invalid.helper=";
         assertTrue(Arrays.asList(result.arguments).contains(reset));
         String storedHelper = "!f() { printf 'username=stored-user\\npassword=stored-password\\n'; }; f";
@@ -161,9 +259,10 @@ public class GitPushScriptTest {
                 java.util.List<String> args = new java.util.ArrayList<>(Arrays.asList("git"));
                 if (stored) args.addAll(Arrays.asList("-c", "credential.helper=" + storedHelper,
                         "-c", "credential.https://example.invalid.helper=" + storedHelper));
-                args.addAll(Arrays.asList("-c", reset, "-c", username, "-c", helper, "credential", "fill"));
+                args.addAll(Arrays.asList("-c", reset, "-c", helper, "credential", "fill"));
                 ProcessBuilder command = new ProcessBuilder(args).redirectErrorStream(true);
                 command.environment().put("GIT_TOKEN", TEST_TOKEN);
+                command.environment().put("OPENAPI_GIT_USERNAME", "review-user");
                 command.environment().put("GIT_TERMINAL_PROMPT", "0");
                 command.environment().put("GIT_CONFIG_GLOBAL", "/dev/null");
                 command.environment().put("GIT_CONFIG_SYSTEM", "/dev/null");
