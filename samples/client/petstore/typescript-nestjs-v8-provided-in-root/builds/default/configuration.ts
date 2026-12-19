@@ -2,13 +2,13 @@ import type { HttpService } from '@nestjs/axios';
 import type { ModuleMetadata, Type } from '@nestjs/common';
 
 export interface ConfigurationParameters {
-    apiKeys?: {[ key: string ]: string};
-    username?: string;
-    password?: string;
-    accessToken?: string | Promise<string> | (() => string | Promise<string>);
-    basePath?: string;
-    withCredentials?: boolean;
-    httpClient?: HttpService;
+    apiKeys?: {[ key: string ]: string} | undefined;
+    username?: string | undefined;
+    password?: string | undefined;
+    accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
+    basePath?: string | undefined;
+    withCredentials?: boolean | undefined;
+    httpClient?: HttpService | undefined;
 }
 
 export class Configuration {
