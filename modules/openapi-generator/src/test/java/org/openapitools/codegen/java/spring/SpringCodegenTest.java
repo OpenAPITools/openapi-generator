@@ -1209,6 +1209,36 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void containerRequestBodyValidationWithSpringBuiltInValidation_issue25734() throws IOException {
+        final SpringCodegen codegen = new SpringCodegen();
+        codegen.setUseBeanValidation(true);
+        codegen.setUseSpringBuiltInValidation(true);
+
+        final Map<String, File> files = generateFiles(codegen,
+                "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml");
+
+        // useSpringBuiltInValidation=true suppresses the class-level @Validated, so Spring MVC only
+        // validates a request body when the parameter itself carries @Valid. A container request body
+        // must therefore keep the parameter-level @Valid, or element validation never runs.
+        JavaFileAssert.assertThat(files.get("UserApi.java"))
+                .fileContains("@Valid @RequestBody List<@Valid User> user");
+
+        JavaFileAssert.assertThat(files.get("FakeApi.java"))
+                .fileContains("@Valid @RequestBody Map<String, String> requestBody");
+
+        // Without the flag, the container-level @Valid stays dropped to avoid the HV000271 deprecation.
+        final SpringCodegen defaultCodegen = new SpringCodegen();
+        defaultCodegen.setUseBeanValidation(true);
+
+        final Map<String, File> defaultFiles = generateFiles(defaultCodegen,
+                "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml");
+
+        JavaFileAssert.assertThat(defaultFiles.get("UserApi.java"))
+                .fileContains("@RequestBody List<@Valid User> user")
+                .fileDoesNotContain("@Valid @RequestBody List");
+    }
+
+    @Test
     public void testXImplements() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
 
