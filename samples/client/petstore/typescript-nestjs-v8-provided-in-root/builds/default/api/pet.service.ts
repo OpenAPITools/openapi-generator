@@ -97,7 +97,7 @@ export class PetService {
                 return this.httpClient.post<Pet>(`${this.basePath}/pet`,
                     pet,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...addPetOpts?.config,
                         headers: {...headers, ...addPetOpts?.config?.headers},
                     }
@@ -153,7 +153,7 @@ export class PetService {
 
                 return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deletePetOpts?.config,
                         headers: {...headers, ...deletePetOpts?.config?.headers},
                     }
@@ -213,7 +213,7 @@ export class PetService {
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...findPetsByStatusOpts?.config,
                         headers: {...headers, ...findPetsByStatusOpts?.config?.headers},
                     }
@@ -273,7 +273,7 @@ export class PetService {
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...findPetsByTagsOpts?.config,
                         headers: {...headers, ...findPetsByTagsOpts?.config?.headers},
                     }
@@ -325,7 +325,7 @@ export class PetService {
 
                 return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getPetByIdOpts?.config,
                         headers: {...headers, ...getPetByIdOpts?.config?.headers},
                     }
@@ -386,7 +386,7 @@ export class PetService {
                 return this.httpClient.put<Pet>(`${this.basePath}/pet`,
                     pet,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...updatePetOpts?.config,
                         headers: {...headers, ...updatePetOpts?.config?.headers},
                     }
@@ -462,7 +462,7 @@ export class PetService {
                 return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
                     convertFormParamsToString ? formParams!.toString() : formParams!,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...updatePetWithFormOpts?.config,
                         headers: {...headers, ...updatePetWithFormOpts?.config?.headers},
                     }
@@ -543,7 +543,7 @@ export class PetService {
                 return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,
                     convertFormParamsToString ? formParams!.toString() : formParams!,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...uploadFileOpts?.config,
                         headers: {...headers, ...uploadFileOpts?.config?.headers},
                     }

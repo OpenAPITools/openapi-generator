@@ -291,7 +291,7 @@ export class {{classname}} {
         {{#isResponseFile}}
                         responseType: "blob",
         {{/isResponseFile}}
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...{{nickname}}Opts?.config,
                         headers: {...headers, ...{{nickname}}Opts?.config?.headers},
                     }
