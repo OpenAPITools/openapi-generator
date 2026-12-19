@@ -698,7 +698,14 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{/supportAsync}}
     {{^supportAsync}}
     {{#required}}
+    {{^isNullable}}
     req_builder = req_builder.body(std::fs::File::open({{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = req_builder.body(std::fs::File::open(param_value)?);
+    }
+    {{/isNullable}}
     {{/required}}
     {{^required}}
     if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {

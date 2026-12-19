@@ -141,6 +141,10 @@ public class RustClientCodegenTest {
                 "req_builder.body(std::fs::File::open(p_body_body)?)",
                 "if let Some(param_value) = p_body_body {\n        req_builder = req_builder.body(std::fs::File::open(param_value)?);\n    }");
         TestUtils.assertFileNotContains(api, "req_builder.body(p_body_body)");
+        String nullableOperation = Files.readString(api).split("pub fn upload_nullable", 2)[1].split("\npub fn ", 2)[0];
+        Assert.assertTrue(nullableOperation.contains("body: Option<std::path::PathBuf>"));
+        Assert.assertTrue(nullableOperation.contains("if let Some(param_value) = p_body_body {"));
+        Assert.assertFalse(nullableOperation.contains("File::open(p_body_body)"));
     }
 
     @Test
