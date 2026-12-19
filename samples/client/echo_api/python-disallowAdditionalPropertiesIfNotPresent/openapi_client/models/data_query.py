@@ -90,13 +90,14 @@ class DataQuery(Query):
             if _key not in cls.__properties:
                 raise ValueError("Error due to additional fields (not defined in DataQuery) in the input: " + _key)
 
-        _obj = cls.model_validate({
+        _values = {
             "id": obj.get("id"),
             "outcomes": obj.get("outcomes"),
             "suffix": obj.get("suffix"),
             "text": obj.get("text"),
             "date": obj.get("date")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

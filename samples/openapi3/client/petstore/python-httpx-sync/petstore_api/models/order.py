@@ -96,14 +96,15 @@ class Order(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "id": obj.get("id"),
             "petId": obj.get("petId"),
             "quantity": obj.get("quantity"),
             "shipDate": obj.get("shipDate"),
             "status": obj.get("status"),
             "complete": obj.get("complete") if obj.get("complete") is not None else False
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

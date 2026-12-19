@@ -97,12 +97,13 @@ class ArrayOfArrayOfModel(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "another_property": [
                     [Tag.from_dict(_inner_item) for _inner_item in _item] if _item is not None else None
                     for _item in obj["another_property"]
                 ] if obj.get("another_property") is not None else None
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:
