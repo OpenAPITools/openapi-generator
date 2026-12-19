@@ -52,7 +52,7 @@ if [ -n "${GIT_TOKEN:-}" ]; then
     git_credential_enabled=true
 fi
 git_credential_explicit=$git_credential_enabled
-git_credential_conflict=false
+git_credential_error=false
 for origin_key in remote.origin.url remote.origin.pushurl; do
     origin_urls=$(git config --local --get-all "$origin_key") || continue
     origin_new_urls=
@@ -60,31 +60,22 @@ for origin_key in remote.origin.url remote.origin.pushurl; do
     while IFS= read -r origin_url; do
         clean_url=$origin_url
         case "$origin_url" in
-            https://*)
-                origin_authority=${origin_url#https://}
+            [Hh][Tt][Tt][Pp][Ss]://*)
+                origin_authority=${origin_url#*://}
                 origin_authority=${origin_authority%%/*}
                 case "$origin_authority" in
                     *@*)
                         origin_host=${origin_authority##*@}
-                        origin_path=${origin_url#https://}
+                        origin_path=${origin_url#*://}
                         origin_path=${origin_path#"$origin_authority"}
                         clean_url="https://${origin_host}${origin_path}"
                         origin_changed=true
                         # Git's URL matching handles hostname case and default ports; never reuse credentials on another host.
                         if [ "$git_credential_explicit" = false ] &&
                                 [ "$(git -c "openapi.https://${git_host}.credentials=true" config --get-urlmatch openapi.credentials "$clean_url")" = true ]; then
-                            origin_userinfo=${origin_authority%@*}
-                            # Decode with Git. A token-only URL needs an explicit empty password to avoid prompting.
-                            origin_request="url=$origin_url"
-                            case "$origin_userinfo" in
-                                *:*) ;;
-                                *) origin_request="$origin_request
-password=" ;;
-                            esac
-                            if origin_credentials=$(printf 'url=%s\n\n' "$origin_url" |
-                                    GIT_ASKPASS='' SSH_ASKPASS='' GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null) ||
-                                    origin_credentials=$(printf '%s\n\n' "$origin_request" |
-                                    GIT_TERMINAL_PROMPT=0 git -c credential.helper= credential fill 2>/dev/null); then
+                            # Decode with Git and honor existing helpers; never invent a missing password.
+                            if origin_credentials=$(printf 'url=https://%s\n\n' "${origin_url#*://}" |
+                                    GIT_ASKPASS='' SSH_ASKPASS='' GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null); then
                                 origin_username=
                                 origin_password=
                                 while IFS= read -r credential; do
@@ -97,12 +88,14 @@ $origin_credentials
 EOF
                                 if [ "$git_credential_enabled" = true ] &&
                                         { [ "$OPENAPI_GIT_USERNAME" != "$origin_username" ] || [ "${GIT_TOKEN:-}" != "$origin_password" ]; }; then
-                                    git_credential_conflict=true
+                                    git_credential_error=true
                                 else
                                     OPENAPI_GIT_USERNAME=$origin_username
                                     GIT_TOKEN=$origin_password
                                     git_credential_enabled=true
                                 fi
+                            else
+                                git_credential_error=true
                             fi
                         fi
                         ;;
@@ -128,9 +121,9 @@ $origin_new_urls
 EOF
     fi
 done
-unset origin_urls origin_url origin_authority origin_userinfo origin_request origin_credentials origin_username origin_password credential
-if [ "$git_credential_conflict" = true ]; then
-    echo "[ERROR] Conflicting legacy credentials were removed. Configure your credential helper or set GIT_TOKEN." >&2
+unset origin_urls origin_url origin_authority origin_credentials origin_username origin_password credential
+if [ "$git_credential_error" = true ]; then
+    echo "[ERROR] Legacy credentials were removed but could not be reused safely. Configure your credential helper or set GIT_TOKEN." >&2
     exit 1
 fi
 

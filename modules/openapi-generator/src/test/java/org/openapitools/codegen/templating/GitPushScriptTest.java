@@ -182,8 +182,8 @@ public class GitPushScriptTest {
     @DataProvider
     public Object[][] legacyUrlForms() {
         return new Object[][]{
-                {"https://old-dummy-token@example.invalid/keep.git", "https://example.invalid/keep.git", "old-dummy-token", ""},
-                {"https://old%40dummy%2Ftoken@example.invalid/keep.git", "https://example.invalid/keep.git", "old@dummy/token", ""},
+                {"HTTPS://legacy-user:old-dummy-token@example.invalid/keep.git", "https://example.invalid/keep.git", "legacy-user", "old-dummy-token"},
+                {"hTtPs://legacy-user:old-dummy-token@example.invalid/keep.git", "https://example.invalid/keep.git", "legacy-user", "old-dummy-token"},
                 {"https://legacy-user:@example.invalid/keep.git", "https://example.invalid/keep.git", "legacy-user", ""},
                 {"https://legacy-user:old-dummy-token@EXAMPLE.INVALID/keep.git", "https://EXAMPLE.INVALID/keep.git", "legacy-user", "old-dummy-token"},
                 {"https://legacy-user:old-dummy-token@example.invalid:443/keep.git", "https://example.invalid:443/keep.git", "legacy-user", "old-dummy-token"}
@@ -225,6 +225,21 @@ public class GitPushScriptTest {
         assertEquals(result.origin, "https://example.invalid/keep.git");
         assertEquals(result.username, "hint-user");
         assertEquals(result.token, "stored-dummy-password");
+    }
+
+    @Test
+    public void rejectsUnresolvedUsernameOnlyCredentialsAfterSanitizing() throws Exception {
+        for (String username : Arrays.asList("hint-user", "old%40dummy%2Ftoken")) {
+            String origin = "https://" + username + "@example.invalid/keep.git";
+            Result result = runScript(false, 0, origin);
+            assertNotEquals(result.exit, 0);
+            assertEquals(result.origin, "https://example.invalid/keep.git");
+            assertFalse(Arrays.asList(result.arguments).contains("push"));
+            Result overridden = runScript(true, 0, origin);
+            assertEquals(overridden.exit, 0);
+            assertEquals(overridden.origin, "https://example.invalid/keep.git");
+            assertEquals(overridden.token, TEST_TOKEN);
+        }
     }
 
     @Test
