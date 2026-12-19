@@ -144,6 +144,14 @@ public class PythonPydanticV1ClientCodegenTest {
     }
 
 
+    @Test(description = "large delimited regexes and malformed examples are handled safely")
+    public void testRegexPatternGeneration() {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+        final String pattern = "a".repeat(20000);
+        Assert.assertEquals(codegen.patternCorrection("/" + pattern + "/i"), pattern);
+        Assert.assertEquals(codegen.toExampleValue(new StringSchema().pattern("[")), "''");
+    }
+
     @Test(description = "test generated example values for string properties")
     public void testGeneratedExampleValues() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/examples.yaml");

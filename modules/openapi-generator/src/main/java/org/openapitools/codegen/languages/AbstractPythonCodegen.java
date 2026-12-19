@@ -525,7 +525,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                     }
                 } catch (RuntimeException | StackOverflowError e) {
                     LOGGER.warn("Failed to generate example from regex pattern: {}; using empty string instead",
-                            e.toString());
+                            pattern, e);
                 }
             }
             if (example == null) {
