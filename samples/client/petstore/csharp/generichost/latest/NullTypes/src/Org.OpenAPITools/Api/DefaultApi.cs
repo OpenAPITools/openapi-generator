@@ -227,7 +227,7 @@ namespace Org.OpenAPITools.Api
                     uriBuilderLocalVar.Port = HttpClient.BaseAddress.Port;
                     uriBuilderLocalVar.Scheme = HttpClient.BaseAddress.Scheme;
                     uriBuilderLocalVar.Path = HttpClient.BaseAddress.AbsolutePath == "/"
-                        ? "/widgets/{id}"
+                        ? string.Concat(ClientUtils.CONTEXT_PATH, "/widgets/{id}")
                         : string.Concat(HttpClient.BaseAddress.AbsolutePath.TrimEnd('/'), "/widgets/{id}");
                     uriBuilderLocalVar.Path = uriBuilderLocalVar.Path.Replace("%7Bid%7D", Uri.EscapeDataString(id.ToString()));
 

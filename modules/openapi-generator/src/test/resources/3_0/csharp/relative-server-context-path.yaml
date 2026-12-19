@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Relative server path reproduction
+  version: 1.0.0
+servers:
+  - url: /v1
+paths:
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags:
+        - Users
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ok
