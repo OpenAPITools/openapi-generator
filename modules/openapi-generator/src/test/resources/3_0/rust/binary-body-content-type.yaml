@@ -41,3 +41,13 @@ paths:
             schema: {type: string, format: binary}
       responses:
         '204': {description: Accepted}
+  /nullable:
+    post:
+      operationId: uploadNullable
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary, nullable: true}
+      responses:
+        '204': {description: Accepted}
