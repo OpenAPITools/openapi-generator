@@ -330,7 +330,7 @@ const apiInstance = new UserApi(configuration);
 
 const request: UserApiLoginUserRequest = {
     // The user name for login
-  username: "CbUUGjjNSwg0_bs9ZayIMrKdgNvb6gvxmPb9GcsM61ate1RA89q3w1l4eH4XxEz.5awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
+  username: "CbTTFjjMRwg.Zbs8YayHLrJdgMvb5gvxmOb8FcsL50ate0Q978q2w0l3eG3WxDz-4awLMdeXylwK0lMGUSM4jsrh4dstlnQUN5vVdMLPA",
     // The password for login in clear text
   password: "password_example",
 };

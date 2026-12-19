@@ -55,7 +55,7 @@
                                     <version>3</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
-                                    <version>11</version>
+                                    <version>{{#useRecords}}17{{/useRecords}}{{^useRecords}}11{{/useRecords}}</version>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
@@ -332,8 +332,14 @@
         <swagger-annotations-version>2.2.15</swagger-annotations-version>
         {{/swagger2AnnotationLibrary}}
         {{^useJackson3}}
+        {{^useRecords}}
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
+        {{/useRecords}}
+        {{#useRecords}}
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        {{/useRecords}}
         {{/useJackson3}}
         {{#useJackson3}}
         <maven.compiler.source>17</maven.compiler.source>

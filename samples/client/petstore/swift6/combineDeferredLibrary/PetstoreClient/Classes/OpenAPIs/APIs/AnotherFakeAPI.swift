@@ -18,9 +18,10 @@ open class AnotherFakeAPI {
      - returns: AnyPublisher<Client, Error>
      */
     open class func call123testSpecialTags(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Client, Error> {
-        let requestBuilder = call123testSpecialTagsWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
+        return Deferred {
+        let requestBuilder = self.call123testSpecialTagsWithRequestBuilder(body: body, apiConfiguration: apiConfiguration)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Client, Error> { promise in
+        return Future<Client, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {

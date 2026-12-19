@@ -9,6 +9,7 @@ import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.Tag;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,11 +30,13 @@ public class YamlConfigUtils {
 
         Yaml yaml = new Yaml(new MapConstructor(loaderOptions, clazz));
         yaml.setBeanAccess(BeanAccess.FIELD);
-        InputStream inputStream = YamlConfigUtils.class
+        try (InputStream inputStream = YamlConfigUtils.class
                 .getClassLoader()
-                .getResourceAsStream(configFile);
-
-        return yaml.load(inputStream);
+                .getResourceAsStream(configFile)) {
+            return yaml.load(inputStream);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private static class MapConstructor extends Constructor {

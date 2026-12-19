@@ -1,7 +1,7 @@
 generatorName: kotlin-spring
 outputDir: samples/server/petstore/kotlin-springboot-additionalproperties
 library: spring-boot
-inputSpec: samples/server/petstore/kotlin-springboot-additionalproperties/src/main/resources/openapi.yaml
+inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore-addpet-additional-properties-only.yaml
 templateDir: modules/openapi-generator/src/main/resources/kotlin-spring
 additionalProperties:
   generateJsonIncludeAnnotations: "true"

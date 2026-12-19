@@ -434,7 +434,8 @@ impl std::str::FromStr for Pet {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "id" => intermediate_rep.id.push(
-                        <i64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <i64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "name" => intermediate_rep.name.push(val.to_string()),
                     _ => {

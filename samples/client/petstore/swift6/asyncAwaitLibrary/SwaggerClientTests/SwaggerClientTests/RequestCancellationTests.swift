@@ -115,6 +115,30 @@ final class RequestCancellationTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(session.resumedTaskCount, 2)
     }
 
+    func testRetryAnsweredByOverrideDoesNotKeepCancelForNextExecution() async throws {
+        let session = FakeSession(statusCode: 500)
+        let interceptor = GatedInterceptor()
+        interceptor.releaseIntercept()
+        interceptor.retryAnswers = [.retry]
+        let builder = makeBuilder(session: session, interceptor: interceptor)
+        builder.answersWithoutSuperOnCall = 2
+
+        do {
+            _ = try await builder.execute()
+            XCTFail("expected the request to fail")
+        } catch {}
+        XCTAssertEqual(session.resumedTaskCount, 1)
+
+        builder.requestTask.cancel()
+        do {
+            _ = try await builder.execute()
+            XCTFail("expected the request to fail")
+        } catch let ErrorResponse.error(statusCode, _, _, _) {
+            XCTAssertEqual(statusCode, 500, "a new execution is sent, not ended by an earlier cancel")
+        }
+        XCTAssertEqual(session.resumedTaskCount, 2)
+    }
+
     private func makeBuilder(session: FakeSession, interceptor: GatedInterceptor) -> FakeSessionRequestBuilder<Void> {
         let configuration = PetstoreClientAPIConfiguration(apiResponseQueue: .global(), interceptor: interceptor)
         let builder = FakeSessionRequestBuilder<Void>(
@@ -134,13 +158,22 @@ private final class FakeSessionRequestBuilder<T: Sendable>: URLSessionRequestBui
     private let lock = NSLock()
     private var _executeCallCount = 0
 
+    var answersWithoutSuperOnCall: Int?
+
     var executeCallCount: Int { lock.withLock { _executeCallCount } }
 
     override func createURLSession() -> URLSessionProtocol { session }
 
     @discardableResult
     override func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
-        lock.withLock { _executeCallCount += 1 }
+        let call = lock.withLock { () -> Int in
+            _executeCallCount += 1
+            return _executeCallCount
+        }
+        if call == answersWithoutSuperOnCall {
+            completion(.failure(ErrorResponse.error(500, nil, nil, URLError(.badServerResponse))))
+            return requestTask
+        }
         return super.execute(completion: completion)
     }
 }
