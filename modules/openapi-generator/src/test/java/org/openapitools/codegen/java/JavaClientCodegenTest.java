@@ -7761,8 +7761,8 @@ public class JavaClientCodegenTest {
         }
         if (APACHE.equals(library)) {
             rows.add(new Object[]{"apache-httpclient README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
-            rows.add(new Object[]{"apache-httpclient Gradle project uses Java 17", "build.gradle",
-                    List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of()});
+            rows.add(new Object[]{"apache-httpclient Gradle project uses Java 17, on Android too", "build.gradle",
+                    List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
         }
         if (NATIVE.equals(library) || "jersey3".equals(library)) {
             rows.add(new Object[]{library + " model with a oneOf component stays a class", "Drawing.java",
