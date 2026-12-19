@@ -32,6 +32,7 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -247,6 +248,27 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     @Override
+    protected void updateModelForComposedSchema(CodegenModel model, Schema schema, Map<String, Schema> allDefinitions) {
+        super.updateModelForComposedSchema(model, schema, allDefinitions);
+        if (!ModelUtils.hasAllOf(schema) || !ModelUtils.hasOneOf(schema) || ModelUtils.hasAnyOf(schema)) {
+            return;
+        }
+
+        // DefaultCodegen visits only the allOf members and records them as oneOf
+        // alternatives when both keywords are present. Keep the two groups distinct.
+        List<Schema> allOf = schema.getAllOf();
+        List<Schema> oneOf = schema.getOneOf();
+        if (allOf.stream().anyMatch(s -> s.get$ref() == null) || oneOf.stream().anyMatch(s -> s.get$ref() == null)) {
+            return;
+        }
+        model.allOf.addAll(getTypesFromSchemas(allOf));
+        model.oneOf.clear();
+        model.oneOf.addAll(getTypesFromSchemas(oneOf));
+        model.allOf.forEach(type -> addImport(model, type));
+        model.oneOf.forEach(type -> addImport(model, type));
+    }
+
+    @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
         for (ModelsMap entry : result.values()) {
@@ -260,6 +282,40 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
                 }
                 model.put("hasAllOf", codegenModel.allOf.size() > 0);
                 model.put("hasOneOf", codegenModel.oneOf.size() > 0);
+                if (!codegenModel.oneOf.isEmpty()) {
+                    Schema schema = getModelNameToSchemaCache().get(codegenModel.classname);
+                    if (schema != null) {
+                        // vars also contains properties from the union's branches. Only sibling
+                        // properties apply to every alternative and belong in the intersection.
+                        List<CodegenProperty> properties = new ArrayList<>();
+                        if (schema.getProperties() != null) {
+                            codegenModel.vars.stream()
+                                    .filter(property -> schema.getProperties().containsKey(property.baseName))
+                                    .forEach(properties::add);
+                        }
+                        if (schema.getRequired() != null) {
+                            for (Object required : schema.getRequired()) {
+                                String name = (String) required;
+                                if (schema.getProperties() == null || !schema.getProperties().containsKey(name)) {
+                                    // required constrains presence even without a sibling property schema.
+                                    // unknown preserves each branch's own type through the intersection.
+                                    CodegenProperty property = new CodegenProperty();
+                                    property.baseName = name;
+                                    property.required = true;
+                                    property.dataType = "unknown";
+                                    properties.add(property);
+                                }
+                            }
+                        }
+                        if (!properties.isEmpty()) {
+                            codegenModel.vendorExtensions.put("x-one-of-sibling-properties", Map.of(
+                                    "vars", properties,
+                                    "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                        }
+                    }
+                    model.put("hasOneOfIntersection", !codegenModel.allOf.isEmpty()
+                            || codegenModel.vendorExtensions.containsKey("x-one-of-sibling-properties"));
+                }
             }
         }
         return result;
