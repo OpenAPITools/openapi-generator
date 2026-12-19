@@ -1447,6 +1447,30 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testDiscriminatorWithAllOfDiamond() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/issue_13714.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setLegacyDiscriminatorBehavior(false);
+        codegen.setOpenAPI(openAPI);
+
+        CodegenModel type = codegen.fromModel("Type", openAPI.getComponents().getSchemas().get("Type"));
+        List<String> mappedModels = type.getDiscriminator().getMappedModels().stream()
+                .map(CodegenDiscriminator.MappedModel::getModelName)
+                .sorted()
+                .collect(Collectors.toList());
+        assertEquals(List.of("CreationDetails", "ResponseDetails", "UpdateDetails"), mappedModels);
+
+        Schema shape = openAPI.getComponents().getSchemas().get("Shape");
+        RuntimeException e = assertThrows(RuntimeException.class, () -> codegen.fromModel("Shape", shape));
+        assertTrue(e.getMessage().contains("infinite loop"));
+
+        // Cat and Lion are first reached through different parents
+        Schema pet = openAPI.getComponents().getSchemas().get("Pet");
+        e = assertThrows(RuntimeException.class, () -> codegen.fromModel("Pet", pet));
+        assertTrue(e.getMessage().contains("infinite loop"));
+    }
+
+    @Test
     public void testEnumDiscriminatorWithDescriptionOverridden3_1() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/oneof_polymorphism_and_inheritance.yaml");
         new OpenAPINormalizer(openAPI, Map.of()).normalize();

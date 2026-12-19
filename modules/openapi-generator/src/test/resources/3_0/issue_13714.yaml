@@ -1,0 +1,58 @@
+openapi: 3.0.0
+info:
+  title: allOf diamond under a discriminator parent
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Type:
+      type: object
+      properties:
+        Type:
+          type: string
+      discriminator:
+        propertyName: Type
+        mapping:
+          something: '#/components/schemas/CreationDetails'
+    CreationDetails:
+      allOf:
+        - $ref: '#/components/schemas/Type'
+    UpdateDetails:
+      allOf:
+        - $ref: '#/components/schemas/CreationDetails'
+    ResponseDetails:
+      allOf:
+        - $ref: '#/components/schemas/CreationDetails'
+        - $ref: '#/components/schemas/UpdateDetails'
+    Shape:
+      type: object
+      properties:
+        kind:
+          type: string
+      discriminator:
+        propertyName: kind
+    CycleA:
+      allOf:
+        - $ref: '#/components/schemas/Shape'
+        - $ref: '#/components/schemas/CycleB'
+    CycleB:
+      allOf:
+        - $ref: '#/components/schemas/CycleA'
+    Pet:
+      type: object
+      properties:
+        petType:
+          type: string
+      discriminator:
+        propertyName: petType
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+    Cat:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+        - $ref: '#/components/schemas/Lion'
+    Lion:
+      allOf:
+        - $ref: '#/components/schemas/Dog'
+        - $ref: '#/components/schemas/Cat'
