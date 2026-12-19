@@ -103,8 +103,14 @@ if(hasProperty('target') && target == 'android') {
 
     java {
     {{^useJackson3}}
+    {{^useRecords}}
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
+    {{/useRecords}}
+    {{#useRecords}}
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    {{/useRecords}}
     {{/useJackson3}}
     {{#useJackson3}}
         sourceCompatibility = JavaVersion.VERSION_17
