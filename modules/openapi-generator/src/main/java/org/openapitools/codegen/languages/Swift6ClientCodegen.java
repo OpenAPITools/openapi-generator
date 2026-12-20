@@ -1526,6 +1526,9 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         }
 
         for (SecurityRequirement requirement : declared) {
+            if (requirement.isEmpty()) {
+                continue;
+            }
             List<String> expressions = new ArrayList<>();
             boolean sendable = true;
             for (String name : requirement.keySet()) {

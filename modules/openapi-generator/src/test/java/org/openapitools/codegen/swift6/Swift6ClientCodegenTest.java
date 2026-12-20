@@ -749,6 +749,11 @@ public class Swift6ClientCodegenTest {
         int getD = content.indexOf("func getD(");
         Assert.assertTrue(getC > 0 && getD > getC);
         Assert.assertFalse(content.substring(getC, getD).contains("APIAuthParameters"));
+
+        int getE = content.indexOf("func getEWithRequestBuilder");
+        Assert.assertTrue(getE > 0);
+        Assert.assertTrue(content.substring(getE).contains(
+                "let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: \"bearer\", kind: .bearer), ], ]"));
     }
 
     @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")

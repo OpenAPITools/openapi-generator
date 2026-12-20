@@ -22,6 +22,11 @@ paths:
       operationId: getD
       security: [{keyH: [], keyQ: []}, {basic: []}]
       responses: {"200": {description: ok}}
+  /e:
+    get:
+      operationId: getE
+      security: [{}, {bearer: []}]
+      responses: {"200": {description: ok}}
 components:
   securitySchemes:
     keyH: {type: apiKey, in: header, name: X-Api-Key}
