@@ -36,11 +36,10 @@ export function TestMapResponseFromJSONTyped(json: any, ignoreDiscriminator: boo
     if (json == null) {
         return json;
     }
-    if (typeof json !== 'object') {
-        return json;
-    }
-    if (instanceOfTestA(json)) {
-        return TestAFromJSONTyped(json, true);
+    if (typeof json === 'object') {
+        if (instanceOfTestA(json)) {
+            return TestAFromJSONTyped(json, true);
+        }
     }
     return json;
 }
@@ -53,11 +52,10 @@ export function TestMapResponseToJSONTyped(value?: TestMapResponse | null, ignor
     if (value == null) {
         return value;
     }
-    if (typeof value !== 'object') {
-        return value;
-    }
-    if (instanceOfTestA(value)) {
-        return TestAToJSON(value as TestA);
+    if (typeof value === 'object') {
+        if (instanceOfTestA(value)) {
+            return TestAToJSON(value as TestA);
+        }
     }
     return value;
 }
