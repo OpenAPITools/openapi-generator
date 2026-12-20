@@ -74,7 +74,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public static final String DATE_LIBRARY_STRING = "string";
     public static final String DATE_LIBRARY_TEMPORAL = "temporal";
     public static final String GENERATE_ANY_OF_AS_UNION = "generateAnyOfAsUnion";
-    public static final String GENERATE_ANY_OF_AS_UNION_DESC = "Generate anyOf schemas as TypeScript union types instead of one interface merging all members' properties. A value matching several object members keeps the properties of all of them. An anyOf schema that also declares its own properties stays an interface.";
+    public static final String GENERATE_ANY_OF_AS_UNION_DESC = "Generate anyOf schemas as TypeScript union types instead of one interface merging all members' properties. A value matching several object members keeps the properties of all of them. An anyOf schema that also declares its own properties, required, or additionalProperties, or that is combined with allOf or oneOf, stays an interface.";
     public static final String STRING_ENUMS = "stringEnums";
     public static final String STRING_ENUMS_DESC = "Generate string enums instead of objects for enum values.";
     public static final String IMPORT_FILE_EXTENSION_SWITCH = "importFileExtension";
@@ -887,10 +887,18 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public ExtendedCodegenModel fromModel(String name, Schema model) {
         CodegenModel cm = super.fromModel(name, model);
         ExtendedCodegenModel result = new ExtendedCodegenModel(cm);
-        // The union template renders no properties, so an anyOf declaring its own properties stays an interface.
-        result.anyOfHasOwnProperties = model.getAnyOf() != null && !model.getAnyOf().isEmpty()
-                && model.getProperties() != null && !model.getProperties().isEmpty();
+        // The union template renders no properties, so an anyOf declaring properties, required or
+        // additionalProperties next to its members stays an interface, and so does one combined with allOf.
+        result.anyOfStaysInterface = model.getAnyOf() != null && !model.getAnyOf().isEmpty()
+                && (isNotEmpty(model.getAllOf())
+                || (model.getProperties() != null && !model.getProperties().isEmpty())
+                || isNotEmpty(model.getRequired())
+                || ModelUtils.isMapSchema(model));
         return result;
+    }
+
+    private static boolean isNotEmpty(List<?> list) {
+        return list != null && !list.isEmpty();
     }
 
     @Override
@@ -1138,7 +1146,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 .orElse(Collections.emptyList());
 
         // With generateAnyOfAsUnion an anyOf is modeled like a oneOf, so the oneOf templates render it as a union.
-        boolean fromAnyOf = this.generateAnyOfAsUnion && cm.oneOf.isEmpty() && !cm.anyOf.isEmpty() && !cm.anyOfHasOwnProperties;
+        boolean fromAnyOf = this.generateAnyOfAsUnion && cm.oneOf.isEmpty() && !cm.anyOf.isEmpty() && !cm.anyOfStaysInterface;
         if (fromAnyOf) {
             oneOfsList = Optional.ofNullable(cm.getComposedSchemas())
                     .map(CodegenComposedSchemas::getAnyOf)
@@ -2244,7 +2252,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public boolean parentIsOneOf; // true when this model's parent is a oneOf union type
         @Getter @Setter
         public boolean isAnyOfUnion; // true when an anyOf is generated as a union type (generateAnyOfAsUnion)
-        public boolean anyOfHasOwnProperties; // true when an anyOf schema declares properties next to its members
+        public boolean anyOfStaysInterface; // true when an anyOf schema declares properties, required or additionalProperties, or is combined with allOf
 
         public boolean isEntity; // Is a model containing an "id" property marked as isUniqueId
         public String returnPassthrough;

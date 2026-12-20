@@ -74,6 +74,27 @@ components:
           type: string
       required:
         - label
+    AnyOfWithAllOf:
+      anyOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      allOf:
+        - type: object
+          properties:
+            label:
+              type: string
+    AnyOfWithRequired:
+      anyOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      required:
+        - meowCount
+    AnyOfWithAdditionalProperties:
+      anyOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      additionalProperties:
+        type: string
     Color:
       type: string
       enum:

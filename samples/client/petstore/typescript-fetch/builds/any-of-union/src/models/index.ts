@@ -1,6 +1,9 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './AnyOfWithAdditionalProperties';
+export * from './AnyOfWithAllOf';
 export * from './AnyOfWithProperties';
+export * from './AnyOfWithRequired';
 export * from './Cat';
 export * from './Color';
 export * from './ColorOrString';

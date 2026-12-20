@@ -55,7 +55,10 @@ All URIs are relative to *http://localhost*
 
 ### Models
 
+- [AnyOfWithAdditionalProperties](docs/AnyOfWithAdditionalProperties.md)
+- [AnyOfWithAllOf](docs/AnyOfWithAllOf.md)
 - [AnyOfWithProperties](docs/AnyOfWithProperties.md)
+- [AnyOfWithRequired](docs/AnyOfWithRequired.md)
 - [Cat](docs/Cat.md)
 - [Color](docs/Color.md)
 - [ColorOrString](docs/ColorOrString.md)

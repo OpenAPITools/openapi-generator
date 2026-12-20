@@ -1822,6 +1822,13 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(model, "export interface AnyOfWithProperties {");
         TestUtils.assertFileContains(model, "label: string;");
         TestUtils.assertFileNotContains(model, "export type AnyOfWithProperties =");
+
+        // the same holds for an anyOf combined with allOf, or declaring required or additionalProperties
+        for (String name : List.of("AnyOfWithAllOf", "AnyOfWithRequired", "AnyOfWithAdditionalProperties")) {
+            Path other = withoutRuntimeChecks ? Paths.get(output + "/models/index.ts") : Paths.get(output + "/models/" + name + ".ts");
+            TestUtils.assertFileContains(other, "export interface " + name + " {");
+            TestUtils.assertFileNotContains(other, "export type " + name + " =");
+        }
     }
 
     @Test(description = "Verify a oneOf of a model and a date-time reaches the date parsing, and an enum member is checked by value")
