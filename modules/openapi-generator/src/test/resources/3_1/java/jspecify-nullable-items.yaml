@@ -51,3 +51,31 @@ components:
               - number
               - 'null'
             minimum: 0.5
+        nullableLabels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NullableLabel'
+        nullablePets:
+          type: array
+          items:
+            $ref: '#/components/schemas/NullablePet'
+        pets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pet'
+    NullableLabel:
+      type:
+        - string
+        - 'null'
+    NullablePet:
+      type:
+        - object
+        - 'null'
+      properties:
+        name:
+          type: string
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

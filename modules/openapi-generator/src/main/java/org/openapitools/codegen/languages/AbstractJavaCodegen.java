@@ -1838,7 +1838,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         Schema<?> target = ModelUtils.isGenerateAliasAsModel() ? p : schema;
         if (ModelUtils.isArraySchema(target)) {
             Schema<?> items = getSchemaItems(schema);
-            boolean nullableItems = useJspecify && ModelUtils.isNullable(items);
+            boolean nullableItems = useJspecify && (ModelUtils.isNullable(items)
+                    || ModelUtils.isNullable(ModelUtils.getReferencedSchema(openAPI, items)));
             String typeDeclaration = getTypeDeclarationWithBeanValidation(items, nullableItems);
             // add custom annotations on List<>
             String extraAnnotation = getExtraListAnnotation(items);

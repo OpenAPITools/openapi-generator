@@ -8548,7 +8548,10 @@ public class SpringCodegenTest {
                         "public List<@Nullable String> getNullableItems()",
                         "public void setNullableItems(List<@Nullable String> nullableItems)",
                         "List<java.time.@Nullable Instant> nullableTimestamps",
-                        "@Nullable BigDecimal> nullableRatios")
+                        "@Nullable BigDecimal> nullableRatios",
+                        "List<@Nullable String> nullableLabels",
+                        "List<@Valid @Nullable NullablePet> nullablePets",
+                        "List<@Valid Pet> pets")
                 .fileDoesNotContain("List<@Nullable String> nullableArray");
     }
 

@@ -6440,8 +6440,23 @@ public class JavaClientCodegenTest {
                         "List<@Nullable String> nullableItems",
                         "public List<@Nullable String> getNullableItems()",
                         "public void setNullableItems(List<@Nullable String> nullableItems)",
-                        "List<java.time.@Nullable Instant> nullableTimestamps")
+                        "List<java.time.@Nullable Instant> nullableTimestamps",
+                        "List<@Nullable BigDecimal> nullableRatios",
+                        "List<@Nullable String> nullableLabels",
+                        "List<@Nullable NullablePet> nullablePets",
+                        "List<Pet> pets")
                 .fileDoesNotContain("List<@Nullable String> nullableArray");
+    }
+
+    @Test(dataProvider = "jspecifyAdditionalPropertiesLibraries")
+    public void testNullableArrayItemsOnlyWithJspecify(String library) {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_1/java/jspecify-nullable-items.yaml", library,
+                Map.of(CodegenConstants.SERIALIZATION_LIBRARY, "jackson",
+                        ANNOTATION_LIBRARY, "none"));
+
+        JavaFileAssert.assertThat(files.get("ItemAnnotations.java"))
+                .fileContains("List<String> nullableItems")
+                .fileDoesNotContain("<@Nullable");
     }
 
     @Test(dataProvider = "jspecifyLibraries")
