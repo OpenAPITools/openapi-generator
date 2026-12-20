@@ -14,7 +14,6 @@
 
 
 import ipaddress
-import io
 import json
 import re
 import ssl
@@ -91,7 +90,7 @@ def should_bypass_proxies(url: str, no_proxy: str) -> bool:
     return False
 
 
-class RESTResponse(io.IOBase):
+class RESTResponse:
 
     def __init__(self, resp) -> None:
         self.response = resp

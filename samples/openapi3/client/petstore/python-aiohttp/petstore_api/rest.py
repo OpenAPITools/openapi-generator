@@ -12,7 +12,6 @@
 """  # noqa: E501
 
 
-import io
 import json
 import re
 import ssl
@@ -30,7 +29,7 @@ RESTResponseType = aiohttp.ClientResponse
 
 ALLOW_RETRY_METHODS = frozenset({'DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'TRACE'})
 
-class RESTResponse(io.IOBase):
+class RESTResponse:
 
     def __init__(self, resp) -> None:
         self.response = resp

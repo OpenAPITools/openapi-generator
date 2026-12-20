@@ -3,7 +3,6 @@
 {{>partial_header}}
 
 
-import io
 import json
 import re
 import ssl
@@ -15,7 +14,7 @@ from {{packageName}}.exceptions import ApiException, ApiValueError
 
 RESTResponseType = {{httpxModule}}.Response
 
-class RESTResponse(io.IOBase):
+class RESTResponse:
 
     def __init__(self, resp) -> None:
         self.response = resp
