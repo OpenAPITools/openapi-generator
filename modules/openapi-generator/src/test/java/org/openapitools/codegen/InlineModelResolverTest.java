@@ -64,10 +64,62 @@ public class InlineModelResolverTest {
         Map<String, Schema> schemas = api.getComponents().getSchemas();
 
         assertBranchFields(codegen, schemas, "Pet", List.of(Set.of("id", "meow"), Set.of("id", "bark")));
+        assertBranchFields(codegen, schemas, "NamedPet",
+                List.of(Set.of("id", "name", "meow"), Set.of("id", "name", "bark")));
         assertBranchFields(codegen, schemas, "InlineBase",
                 List.of(Set.of("id", "label", "meow"), Set.of("id", "label", "bark")));
         assertBranchFields(codegen, schemas, "InlineAlternative", List.of(Set.of("id", "meow"), Set.of("id", "chirp")));
         assertFalse(schemas.get("Cat").getProperties().containsKey("id"));
+        assertFalse(schemas.get("Cat").getProperties().containsKey("name"));
+        assertFalse(schemas.get("Base").getProperties().containsKey("name"));
+    }
+
+    @Test
+    public void testMixedCompositionPreservesSiblingProperties() {
+        OpenAPI api = TestUtils.parseFlattenSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Map<String, Schema> schemas = api.getComponents().getSchemas();
+        Schema<?> namedPet = schemas.get("NamedPet");
+        assertNull(namedPet.getProperties());
+        assertNull(namedPet.getRequired());
+        for (Schema alternative : namedPet.getOneOf()) {
+            Schema<?> variant = ModelUtils.getReferencedSchema(api, alternative);
+            Schema<?> fields = ModelUtils.getReferencedSchema(api, variant.getAllOf().get(0));
+            assertEquals(List.of("name"), fields.getRequired());
+            assertEquals(Boolean.TRUE, fields.getProperties().get("note").getNullable());
+        }
+    }
+
+    @Test
+    public void testMixedCompositionKeepsOverlappingConstraintsOnUnion() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Schema<?> pet = api.getComponents().getSchemas().get("NamedPet");
+        pet.addProperty("id", new StringSchema().pattern("^pet-"));
+        pet.addProperty("meow", new StringSchema()._enum(List.of("quiet", "loud")));
+        pet.required(List.of("id", "name", "external"));
+        new InlineModelResolver().flatten(api);
+
+        assertEquals(Set.of("id", "meow"), pet.getProperties().keySet());
+        assertEquals("^pet-", pet.getProperties().get("id").getPattern());
+        assertEquals(Set.of("id", "external"), Set.copyOf(pet.getRequired()));
+        String enumRef = pet.getProperties().get("meow").get$ref();
+        assertNotNull(enumRef);
+        Schema<?> variant = ModelUtils.getReferencedSchema(api, pet.getOneOf().get(1));
+        Schema<?> fields = ModelUtils.getReferencedSchema(api, variant.getAllOf().get(0));
+        assertEquals(enumRef, fields.getProperties().get("meow").get$ref());
+    }
+
+    @Test
+    public void testMixedCompositionKeepsRequiredKeysWithoutSiblingProperties() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Schema<?> pet = api.getComponents().getSchemas().get("Pet");
+        api.getComponents().getSchemas().get("Base").addProperty("code", new StringSchema());
+        pet.setRequired(List.of("code"));
+        new InlineModelResolver().flatten(api);
+        assertEquals(List.of("code"), pet.getRequired());
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        assertBranchFields(codegen, api.getComponents().getSchemas(), "Pet",
+                List.of(Set.of("id", "code", "meow"), Set.of("id", "code", "bark")));
     }
 
     private static void assertBranchFields(DefaultCodegen codegen, Map<String, Schema> schemas,
