@@ -73,3 +73,20 @@ class TestMultipleResponseTypes(unittest.IsolatedAsyncioTestCase):
 
         assert type(data_count) is str
         assert type(data_object) is str
+
+
+class TestRESTResponse(unittest.IsolatedAsyncioTestCase):
+    async def test_read_caches_response_body(self):
+        for body in (b"", b'{"message":"ok"}'):
+            with self.subTest(body=body):
+                raw = Mock(status_code=200, reason_phrase="OK",
+                           headers={"Content-Type": "application/json"})
+                raw.aread = AsyncMock(return_value=body)
+                response = petstore_api.rest.RESTResponse(raw)
+                self.assertIsNone(response.data)
+                self.assertEqual(await response.read(), body)
+                self.assertEqual(await response.read(), body)
+                raw.aread.assert_awaited_once()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.reason, "OK")
+                self.assertEqual(response.headers, raw.headers)

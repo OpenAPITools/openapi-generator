@@ -134,3 +134,20 @@ class TestRequestTimeout(unittest.IsolatedAsyncioTestCase):
                 api = petstore_api.StoreApi(api_client)
                 with self.assertRaises(aiohttp.SocketTimeoutError):
                     await api.get_inventory(_request_timeout=(60.0, 0.1))
+
+
+class TestRESTResponse(unittest.IsolatedAsyncioTestCase):
+    async def test_read_caches_response_body(self):
+        for body in (b"", b'{"message":"ok"}'):
+            with self.subTest(body=body):
+                raw = Mock(status=200, reason="OK",
+                           headers={"Content-Type": "application/json"})
+                raw.read = AsyncMock(return_value=body)
+                response = petstore_api.rest.RESTResponse(raw)
+                self.assertIsNone(response.data)
+                self.assertEqual(await response.read(), body)
+                self.assertEqual(await response.read(), body)
+                raw.read.assert_awaited_once()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.reason, "OK")
+                self.assertEqual(response.headers, raw.headers)
