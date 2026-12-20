@@ -72,4 +72,4 @@ jobs:
           gradle-version: ${{ matrix.gradle }}
       - name: Gradle tests
         run: |
-          gradle -b modules/openapi-generator-gradle-plugin/samples/local-spec/build.gradle buildGoSdk --stacktrace
+          gradle --project-dir modules/openapi-generator-gradle-plugin/samples/local-spec buildGoSdk --stacktrace
