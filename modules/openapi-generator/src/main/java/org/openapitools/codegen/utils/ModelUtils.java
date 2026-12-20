@@ -2807,10 +2807,13 @@ public class ModelUtils {
         // if only one element left, simplify to just the element (schema)
         if (subSchemas.size() == 1) {
             Schema<?> subSchema = subSchemas.get(0);
-            // The parser may reuse a $ref schema instance in multiple locations. Clone the
-            // remaining $ref before applying parent metadata so those locations stay isolated.
-            if (subSchema.get$ref() != null) {
+            // The parser may reuse a $ref schema instance, and in 3.1 any equal schema, in multiple
+            // locations. Clone the remaining schema before applying parent metadata so those
+            // locations stay isolated.
+            if (openapi31 || subSchema.get$ref() != null) {
+                String type = subSchema.getType();
                 subSchema = cloneSchema(subSchema, openapi31);
+                subSchema.setType(type); // the 3.1 clone keeps only `types`
             }
             // Preserve parent-level docs when anyOf/oneOf collapses to a single child schema.
             // Exception: a non-nullable collapse to a $ref is a pure alias. Adding the parent
