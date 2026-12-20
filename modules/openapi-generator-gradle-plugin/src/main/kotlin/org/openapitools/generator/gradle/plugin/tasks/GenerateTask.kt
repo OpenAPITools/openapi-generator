@@ -1191,11 +1191,12 @@ abstract class GenerateTask : DefaultTask() {
             }
 
             "classloader" -> {
-                if (!quietMode) {
+                if (!quietMode && !workerIsolation.isPresent) {
                     logger.lifecycle(
                         "[openApiGenerate] Worker isolation: classloader " +
                                 "(fast startup, but generator classes accumulate in Gradle daemon Metaspace - " +
-                                "consider workerIsolation = \"process\" if you hit metaspace pressure)"
+                                "consider workerIsolation = \"process\" if you hit metaspace pressure; " +
+                                "set workerIsolation = \"classloader\" explicitly to silence this message)"
                     )
                 }
                 workerExecutor.classLoaderIsolation {

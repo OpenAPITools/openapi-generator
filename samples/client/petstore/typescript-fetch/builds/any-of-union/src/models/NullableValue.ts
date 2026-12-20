@@ -37,8 +37,8 @@ export function NullableValueFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {} as any;
 }
 
-export function NullableValueToJSON(json: any): any {
-    return NullableValueToJSONTyped(json, false);
+export function NullableValueToJSON(value?: NullableValue | null): any {
+    return NullableValueToJSONTyped(value, false);
 }
 
 export function NullableValueToJSONTyped(value?: NullableValue | null, ignoreDiscriminator: boolean = false): any {

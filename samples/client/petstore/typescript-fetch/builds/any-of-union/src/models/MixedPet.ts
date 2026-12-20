@@ -13,13 +13,6 @@
  */
 
 import { parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
-import type { Dog } from './Dog';
-import {
-    instanceOfDog,
-    DogFromJSON,
-    DogFromJSONTyped,
-    DogToJSON,
-} from './Dog';
 import type { Cat } from './Cat';
 import {
     instanceOfCat,
@@ -27,6 +20,13 @@ import {
     CatFromJSONTyped,
     CatToJSON,
 } from './Cat';
+import type { Dog } from './Dog';
+import {
+    instanceOfDog,
+    DogFromJSON,
+    DogFromJSONTyped,
+    DogToJSON,
+} from './Dog';
 
 /**
  * @type MixedPet
@@ -71,8 +71,8 @@ export function MixedPetFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     return {} as any;
 }
 
-export function MixedPetToJSON(json: any): any {
-    return MixedPetToJSONTyped(json, false);
+export function MixedPetToJSON(value?: MixedPet | null): any {
+    return MixedPetToJSONTyped(value, false);
 }
 
 export function MixedPetToJSONTyped(value?: MixedPet | null, ignoreDiscriminator: boolean = false): any {

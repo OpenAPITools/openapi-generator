@@ -37,8 +37,8 @@ export function CreatePetContentFromJSONTyped(json: any, ignoreDiscriminator: bo
     return {} as any;
 }
 
-export function CreatePetContentToJSON(json: any): any {
-    return CreatePetContentToJSONTyped(json, false);
+export function CreatePetContentToJSON(value?: CreatePetContent | null): any {
+    return CreatePetContentToJSONTyped(value, false);
 }
 
 export function CreatePetContentToJSONTyped(value?: CreatePetContent | null, ignoreDiscriminator: boolean = false): any {

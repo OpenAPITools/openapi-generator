@@ -1,7 +1,12 @@
+import asyncio
 import os
 import ssl
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
+
+import aiohttp
+from aiohttp import web
+from aiohttp import test_utils
 
 import petstore_api
 
@@ -94,3 +99,38 @@ class TestAssertHostname(unittest.TestCase):
 
         self.assertFalse(client.ssl_context.check_hostname)
         self.assertEqual(ssl.CERT_NONE, client.ssl_context.verify_mode)
+
+
+class TestRequestTimeout(unittest.IsolatedAsyncioTestCase):
+    async def test_request_timeout_is_passed_to_aiohttp(self):
+        cases = [
+            ((5, 10), aiohttp.ClientTimeout(connect=5, sock_read=10)),
+            (5, 5),
+            (aiohttp.ClientTimeout(total=5), aiohttp.ClientTimeout(total=5)),
+        ]
+        for request_timeout, expected in cases:
+            with self.subTest(request_timeout=request_timeout):
+                mock_request = AsyncMock()
+                client = petstore_api.rest.RESTClientObject(petstore_api.Configuration())
+                with patch("aiohttp.ClientSession.request", mock_request):
+                    await client.request(
+                        "GET", "http://localhost/v2/store/inventory",
+                        _request_timeout=request_timeout,
+                    )
+                await client.close()
+
+                self.assertEqual(expected, mock_request.call_args.kwargs["timeout"])
+
+    async def test_connect_read_pair_limits_response_read(self):
+        async def slow_handler(request: web.Request) -> web.Response:
+            await asyncio.sleep(1)
+            return web.json_response({})
+
+        app = web.Application()
+        app.router.add_get("/v2/store/inventory", slow_handler)
+        async with test_utils.TestServer(app) as server:
+            config = petstore_api.Configuration(host=str(server.make_url("/v2")))
+            async with petstore_api.ApiClient(config) as api_client:
+                api = petstore_api.StoreApi(api_client)
+                with self.assertRaises(aiohttp.SocketTimeoutError):
+                    await api.get_inventory(_request_timeout=(60.0, 0.1))

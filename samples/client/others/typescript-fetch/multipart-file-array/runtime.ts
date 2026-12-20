@@ -596,6 +596,19 @@ function basename(name: string | undefined): string | undefined {
     return !base || base === '.' || base === '..' ? undefined : base;
 }
 
+export class NumberApiResponse {
+    constructor(public raw: Response) {}
+
+    async value(): Promise<number> {
+        const text = (await this.raw.text()).trim();
+        const value = Number(text);
+        if (!text || !isFinite(value)) {
+            throw new SyntaxError('Expected a number in the text/plain response');
+        }
+        return value;
+    }
+}
+
 export class TextApiResponse {
     constructor(public raw: Response) {}
 

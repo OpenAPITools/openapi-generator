@@ -53,8 +53,8 @@ export function DiscriminatedPetFromJSONTyped(json: any, ignoreDiscriminator: bo
     }
 }
 
-export function DiscriminatedPetToJSON(json: any): any {
-    return DiscriminatedPetToJSONTyped(json, false);
+export function DiscriminatedPetToJSON(value?: DiscriminatedPet | null): any {
+    return DiscriminatedPetToJSONTyped(value, false);
 }
 
 export function DiscriminatedPetToJSONTyped(value?: DiscriminatedPet | null, ignoreDiscriminator: boolean = false): any {

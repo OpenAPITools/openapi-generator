@@ -19,7 +19,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class DefaultValue(
   @named("array_string_enum_ref_default") arrayStringEnumRefDefault: Option[Seq[StringEnumRef]] = scala.None,
-  @named("array_string_enum_default") arrayStringEnumDefault: Option[Seq[DefaultValueEnums.ArrayStringEnumDefault]] = scala.None,
+  @named("array_string_enum_default") arrayStringEnumDefault: Option[Seq[DefaultValue.ArrayStringEnumDefault]] = scala.None,
   @named("array_string_default") arrayStringDefault: Option[Seq[String]] = scala.None,
   @named("array_integer_default") arrayIntegerDefault: Option[Seq[Int]] = scala.None,
   @named("array_string") arrayString: Option[Seq[String]] = scala.None,
@@ -28,14 +28,13 @@ case class DefaultValue(
   @named("string_nullable") stringNullable: Option[String] = scala.None
 )
 
-object DefaultValueEnums:
+object DefaultValue:
   enum ArrayStringEnumDefault:
     case `success`
     case `failure`
     case `unclassified`
 
   object ArrayStringEnumDefault:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given arrayStringEnumDefaultCodec: JsonValueCodec[ArrayStringEnumDefault] = org.openapitools.client.core.EnumCodec(
@@ -44,4 +43,4 @@ object DefaultValueEnums:
       "failure",
       "unclassified",
     )
-end DefaultValueEnums
+end DefaultValue

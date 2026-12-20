@@ -563,6 +563,8 @@ export class FakeApi extends runtime.BaseAPI {
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<number>(response);
+        } else if ((response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() === 'text/plain') {
+            return new runtime.NumberApiResponse(response);
         } else {
             return new runtime.TextApiResponse(response) as any;
         }

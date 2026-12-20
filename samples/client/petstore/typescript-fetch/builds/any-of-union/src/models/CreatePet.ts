@@ -72,8 +72,8 @@ export function CreatePetFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     };
 }
 
-export function CreatePetToJSON(json: any): CreatePet {
-    return CreatePetToJSONTyped(json, false);
+export function CreatePetToJSON(value?: CreatePet | null): any {
+    return CreatePetToJSONTyped(value, false);
 }
 
 export function CreatePetToJSONTyped(value?: CreatePet | null, ignoreDiscriminator: boolean = false): any {

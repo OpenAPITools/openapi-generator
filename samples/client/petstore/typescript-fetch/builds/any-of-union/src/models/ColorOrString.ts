@@ -45,8 +45,8 @@ export function ColorOrStringFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {} as any;
 }
 
-export function ColorOrStringToJSON(json: any): any {
-    return ColorOrStringToJSONTyped(json, false);
+export function ColorOrStringToJSON(value?: ColorOrString | null): any {
+    return ColorOrStringToJSONTyped(value, false);
 }
 
 export function ColorOrStringToJSONTyped(value?: ColorOrString | null, ignoreDiscriminator: boolean = false): any {

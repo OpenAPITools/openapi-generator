@@ -54,8 +54,8 @@ export function OneOfModelAndEnumFromJSONTyped(json: any, ignoreDiscriminator: b
     return {} as any;
 }
 
-export function OneOfModelAndEnumToJSON(json: any): any {
-    return OneOfModelAndEnumToJSONTyped(json, false);
+export function OneOfModelAndEnumToJSON(value?: OneOfModelAndEnum | null): any {
+    return OneOfModelAndEnumToJSONTyped(value, false);
 }
 
 export function OneOfModelAndEnumToJSONTyped(value?: OneOfModelAndEnum | null, ignoreDiscriminator: boolean = false): any {

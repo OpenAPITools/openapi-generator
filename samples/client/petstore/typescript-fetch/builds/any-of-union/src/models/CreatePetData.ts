@@ -62,8 +62,8 @@ export function CreatePetDataFromJSONTyped(json: any, ignoreDiscriminator: boole
     return {} as any;
 }
 
-export function CreatePetDataToJSON(json: any): any {
-    return CreatePetDataToJSONTyped(json, false);
+export function CreatePetDataToJSON(value?: CreatePetData | null): any {
+    return CreatePetDataToJSONTyped(value, false);
 }
 
 export function CreatePetDataToJSONTyped(value?: CreatePetData | null, ignoreDiscriminator: boolean = false): any {

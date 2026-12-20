@@ -16,17 +16,16 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
 case class Query(
   /* Query */
   @named("id") id: Option[Long] = scala.None,
-  @named("outcomes") outcomes: Option[Seq[QueryEnums.Outcomes]] = scala.None
+  @named("outcomes") outcomes: Option[Seq[Query.Outcomes]] = scala.None
 )
 
-object QueryEnums:
+object Query:
   enum Outcomes:
     case `SUCCESS`
     case `FAILURE`
     case `SKIPPED`
 
   object Outcomes:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
     import com.github.plokhotnyuk.jsoniter_scala.core.*
     /** Reads and writes the wire value, given in the order of the cases. */
     given outcomesCodec: JsonValueCodec[Outcomes] = org.openapitools.client.core.EnumCodec(
@@ -35,4 +34,4 @@ object QueryEnums:
       "FAILURE",
       "SKIPPED",
     )
-end QueryEnums
+end Query

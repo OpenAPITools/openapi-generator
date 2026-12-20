@@ -37,8 +37,8 @@ export function MultipleNullableValueFromJSONTyped(json: any, ignoreDiscriminato
     return {} as any;
 }
 
-export function MultipleNullableValueToJSON(json: any): any {
-    return MultipleNullableValueToJSONTyped(json, false);
+export function MultipleNullableValueToJSON(value?: MultipleNullableValue | null): any {
+    return MultipleNullableValueToJSONTyped(value, false);
 }
 
 export function MultipleNullableValueToJSONTyped(value?: MultipleNullableValue | null, ignoreDiscriminator: boolean = false): any {

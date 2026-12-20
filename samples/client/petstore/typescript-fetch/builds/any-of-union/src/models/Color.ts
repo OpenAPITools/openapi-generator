@@ -44,10 +44,10 @@ export function ColorFromJSONTyped(json: any, ignoreDiscriminator: boolean): Col
 }
 
 export function ColorToJSON(value?: Color | null): any {
-    return value as any;
+    return ColorToJSONTyped(value, false);
 }
 
-export function ColorToJSONTyped(value: any, ignoreDiscriminator: boolean): Color {
-    return value as Color;
+export function ColorToJSONTyped(value?: Color | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

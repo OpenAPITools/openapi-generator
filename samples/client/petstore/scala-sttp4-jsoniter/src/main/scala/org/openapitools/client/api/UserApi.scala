@@ -14,10 +14,10 @@ package org.openapitools.client.api
 import java.time.OffsetDateTime
 import org.openapitools.client.model.User
 import org.openapitools.client.core.JsonSupport.{*, given}
-import org.openapitools.client.core.FormStyleFormat
 import org.openapitools.client.core.ParamEncoding
+import org.openapitools.client.core.ParamSerializer
 import org.openapitools.client.core.ApiKeyLocation
-import org.openapitools.client.core.PathStyleFormat
+import org.openapitools.client.core.ParamStyle
 import org.openapitools.client.core.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -126,7 +126,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param username The name that needs to be deleted
    */
   def deleteUser(username: String)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "user", usernamePathParam)
 
@@ -146,7 +146,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param username The name that needs to be fetched. Use user1 for testing.
    */
   def getUserByName(username: String): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "user", usernamePathParam)
 
@@ -171,8 +171,8 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
   def loginUser(username: String, password: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
       ParamEncoding.url(baseUrl, "user", "login")
-        .addQuerySegments(ParamEncoding.query("username", username, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("password", password, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("username", username, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("password", password, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -210,7 +210,7 @@ case class UserApi[Auth <: org.openapitools.client.core.Authorization] private (
    * @param user Updated user object
    */
   def updateUser(username: String, user: User)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val usernamePathParam = ParamEncoding.path("username", username, PathStyleFormat.SIMPLE, false)
+    val usernamePathParam = ParamEncoding.path("username", username, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUrl, "user", usernamePathParam)
 

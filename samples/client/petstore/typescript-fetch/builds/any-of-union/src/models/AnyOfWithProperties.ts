@@ -91,8 +91,8 @@ export function AnyOfWithPropertiesFromJSONTyped(json: any, ignoreDiscriminator:
     };
 }
 
-export function AnyOfWithPropertiesToJSON(json: any): AnyOfWithProperties {
-    return AnyOfWithPropertiesToJSONTyped(json, false);
+export function AnyOfWithPropertiesToJSON(value?: AnyOfWithProperties | null): any {
+    return AnyOfWithPropertiesToJSONTyped(value, false);
 }
 
 export function AnyOfWithPropertiesToJSONTyped(value?: AnyOfWithProperties | null, ignoreDiscriminator: boolean = false): any {

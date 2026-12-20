@@ -47,8 +47,8 @@ export function OneOfModelAndDateTimeFromJSONTyped(json: any, ignoreDiscriminato
     return {} as any;
 }
 
-export function OneOfModelAndDateTimeToJSON(json: any): any {
-    return OneOfModelAndDateTimeToJSONTyped(json, false);
+export function OneOfModelAndDateTimeToJSON(value?: OneOfModelAndDateTime | null): any {
+    return OneOfModelAndDateTimeToJSONTyped(value, false);
 }
 
 export function OneOfModelAndDateTimeToJSONTyped(value?: OneOfModelAndDateTime | null, ignoreDiscriminator: boolean = false): any {

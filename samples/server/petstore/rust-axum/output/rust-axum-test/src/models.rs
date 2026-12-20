@@ -946,7 +946,7 @@ impl std::str::FromStr for FooObjectOfObjects {
                     #[allow(clippy::redundant_clone)]
                     "inner" => intermediate_rep.inner.push(
                         <models::FooObjectOfObjectsInner as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1089,7 +1089,8 @@ impl std::str::FromStr for FooObjectOfObjectsInner {
                     "required_thing" => intermediate_rep.required_thing.push(val.to_string()),
                     #[allow(clippy::redundant_clone)]
                     "optional_thing" => intermediate_rep.optional_thing.push(
-                        <i32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <i32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1228,7 +1229,8 @@ impl std::str::FromStr for FooUnnamedAllofUnderProperties {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "name" => intermediate_rep.name.push(
-                        <u32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
