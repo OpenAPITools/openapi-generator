@@ -5385,6 +5385,34 @@ public class JavaClientCodegenTest {
         );
     }
 
+    /**
+     * text/plain String responses are decoded as UTF-8, not with the platform default charset.
+     * See https://github.com/OpenAPITools/openapi-generator/issues/20556
+     */
+    @Test
+    public void nativeDecodesTextPlainResponsesAsUtf8() throws IOException {
+        for (boolean async : new boolean[]{true, false}) {
+            File output = Files.createTempDirectory("test").toFile();
+            output.deleteOnExit();
+
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName(JAVA_GENERATOR)
+                    .setLibrary(JavaClientCodegen.NATIVE)
+                    .addAdditionalProperty("asyncNative", async)
+                    .setInputSpec("src/test/resources/3_0/echo_api.yaml")
+                    .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+            Map<String, File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate().stream()
+                    .collect(Collectors.toMap(File::getName, Function.identity()));
+
+            File apiFile = files.get("BodyApi.java");
+            assertNotNull(apiFile);
+            JavaFileAssert.assertThat(apiFile)
+                    .fileContains("new java.util.Scanner(localVarResponseBody == null ? InputStream.nullInputStream() : localVarResponseBody, StandardCharsets.UTF_8)")
+                    .fileDoesNotContain("localVarResponseBody).useDelimiter");
+        }
+    }
+
     @Test
     public void callNativeServiceWithEmptyResponseSync() throws IOException {
         Map<String, Object> properties = new HashMap<>();
@@ -5413,9 +5441,11 @@ public class JavaClientCodegenTest {
         JavaFileAssert.assertThat(apiFile).fileContains(
                 // reading the body into a string after decompression, then checking if it is blank.
                 "localVarResponseBody = ApiClient.getResponseBody(localVarResponse);",
-                "String responseBody = new String(localVarResponseBody.readAllBytes());",
-                "responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<LocationData>() {})"
-        );
+                "String responseBody = new String(localVarResponseBody.readAllBytes(), StandardCharsets.UTF_8);",
+                "responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<LocationData>() {})",
+                // error bodies are decoded as UTF-8 too, never with the platform default charset
+                "body = responseBody == null ? null : new String(responseBody.readAllBytes(), StandardCharsets.UTF_8);"
+        ).fileDoesNotContain("readAllBytes())");
     }
 
     @Test
@@ -5509,9 +5539,11 @@ public class JavaClientCodegenTest {
         JavaFileAssert.assertThat(apiFile).fileContains(
                 // async path should also decompress before reading the body.
                 "InputStream localVarResponseBody = ApiClient.getResponseBody(localVarResponse);",
-                "String responseBody = new String(localVarResponseBody.readAllBytes());",
-                "responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<LocationData>() {})"
-        );
+                "String responseBody = new String(localVarResponseBody.readAllBytes(), StandardCharsets.UTF_8);",
+                "responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<LocationData>() {})",
+                // error bodies are decoded as UTF-8 too, never with the platform default charset
+                "body = new String(responseBody.readAllBytes(), StandardCharsets.UTF_8);"
+        ).fileDoesNotContain("readAllBytes())");
     }
 
     /**
