@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class PetApi {
@@ -91,6 +92,18 @@ public class PetApi {
     memberVarAsyncResponseInterceptor = apiClient.getAsyncResponseInterceptor();
   }
 
+
+  /**
+   * Wraps an I/O failure of the HTTP exchange (connection refused, timeout, TLS error, ...)
+   * in an {@link ApiException}, as the synchronous client does.
+   */
+  private static CompletionException toTransportException(Throwable error) {
+    Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+    if (cause instanceof IOException) {
+      return new CompletionException(new ApiException(cause));
+    }
+    return error instanceof CompletionException ? (CompletionException) error : new CompletionException(error);
+  }
 
   private ApiException getApiException(String operationId, HttpResponse<InputStream> response) {
     try {
@@ -223,7 +236,9 @@ public class PetApi {
       HttpRequest.Builder localVarRequestBuilder = addPetRequestBuilder(pet, headers);
       return memberVarHttpClient.sendAsync(
           localVarRequestBuilder.build(),
-          HttpResponse.BodyHandlers.ofInputStream()).thenComposeAsync(localVarResponse -> {
+          HttpResponse.BodyHandlers.ofInputStream()).exceptionally(localVarError -> {
+            throw toTransportException(localVarError);
+          }).thenComposeAsync(localVarResponse -> {
             if (memberVarAsyncResponseInterceptor != null) {
               memberVarAsyncResponseInterceptor.accept(localVarResponse);
             }

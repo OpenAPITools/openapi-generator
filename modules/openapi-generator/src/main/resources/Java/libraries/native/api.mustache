@@ -60,6 +60,7 @@ import java.util.function.Supplier;
 {{#asyncNative}}
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 {{/asyncNative}}
 
 {{>generatedAnnotation}}
@@ -115,6 +116,18 @@ public class {{classname}} {
   }
 
   {{#asyncNative}}
+
+  /**
+   * Wraps an I/O failure of the HTTP exchange (connection refused, timeout, TLS error, ...)
+   * in an {@link ApiException}, as the synchronous client does.
+   */
+  private static CompletionException toTransportException(Throwable error) {
+    Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+    if (cause instanceof IOException) {
+      return new CompletionException(new ApiException(cause));
+    }
+    return error instanceof CompletionException ? (CompletionException) error : new CompletionException(error);
+  }
 
   private ApiException getApiException(String operationId, HttpResponse<InputStream> response) {
     try {
@@ -545,7 +558,9 @@ public class {{classname}} {
       HttpRequest.Builder localVarRequestBuilder = {{operationId}}RequestBuilder({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}}{{#hasParams}}, {{/hasParams}}headers);
       return memberVarHttpClient.sendAsync(
           localVarRequestBuilder.build(),
-          HttpResponse.BodyHandlers.ofInputStream()).thenComposeAsync(localVarResponse -> {
+          HttpResponse.BodyHandlers.ofInputStream()).exceptionally(localVarError -> {
+            throw toTransportException(localVarError);
+          }).thenComposeAsync(localVarResponse -> {
             if (memberVarAsyncResponseInterceptor != null) {
               {{#useUnaryInterceptor}}
               localVarResponse = memberVarAsyncResponseInterceptor.apply(localVarResponse);

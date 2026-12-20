@@ -5515,6 +5515,43 @@ public class JavaClientCodegenTest {
     }
 
     /**
+     * With asyncNative, an I/O failure of the HTTP exchange (connection refused, timeout, ...)
+     * must complete the future with an ApiException, like the synchronous client throws.
+     */
+    @Test
+    public void nativeAsyncWrapsTransportFailuresInApiException() throws IOException {
+        for (boolean async : new boolean[]{true, false}) {
+            File output = Files.createTempDirectory("test").toFile();
+            output.deleteOnExit();
+
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName(JAVA_GENERATOR)
+                    .setLibrary(JavaClientCodegen.NATIVE)
+                    .addAdditionalProperty("asyncNative", async)
+                    .setInputSpec("src/test/resources/3_0/java/native/issue13968.yaml")
+                    .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+            Map<String, File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate().stream()
+                    .collect(Collectors.toMap(File::getName, Function.identity()));
+
+            File apiFile = files.get("DefaultApi.java");
+            assertNotNull(apiFile);
+
+            if (async) {
+                JavaFileAssert.assertThat(apiFile).fileContains(
+                        "import java.util.concurrent.CompletionException;",
+                        "HttpResponse.BodyHandlers.ofInputStream()).exceptionally(localVarError -> {",
+                        "throw toTransportException(localVarError);",
+                        "if (cause instanceof IOException) {",
+                        "return new CompletionException(new ApiException(cause));"
+                );
+            } else {
+                JavaFileAssert.assertThat(apiFile).fileDoesNotContain("toTransportException", "CompletionException");
+            }
+        }
+    }
+
+    /**
      * oneOf/anyOf members that are arrays or maps must not generate invalid Java such as
      * {@code getList<String>()} or {@code List<String>.class}.
      * See https://github.com/OpenAPITools/openapi-generator/issues/22304 and
