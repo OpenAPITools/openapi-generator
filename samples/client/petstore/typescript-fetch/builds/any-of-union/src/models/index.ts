@@ -2,6 +2,7 @@
 /* eslint-disable */
 export * from './AnyOfWithAdditionalProperties';
 export * from './AnyOfWithAllOf';
+export * from './AnyOfWithOneOf';
 export * from './AnyOfWithProperties';
 export * from './AnyOfWithRequired';
 export * from './Cat';

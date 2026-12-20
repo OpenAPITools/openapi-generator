@@ -57,6 +57,7 @@ All URIs are relative to *http://localhost*
 
 - [AnyOfWithAdditionalProperties](docs/AnyOfWithAdditionalProperties.md)
 - [AnyOfWithAllOf](docs/AnyOfWithAllOf.md)
+- [AnyOfWithOneOf](docs/AnyOfWithOneOf.md)
 - [AnyOfWithProperties](docs/AnyOfWithProperties.md)
 - [AnyOfWithRequired](docs/AnyOfWithRequired.md)
 - [Cat](docs/Cat.md)

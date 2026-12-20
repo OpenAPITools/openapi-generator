@@ -888,9 +888,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         CodegenModel cm = super.fromModel(name, model);
         ExtendedCodegenModel result = new ExtendedCodegenModel(cm);
         // The union template renders no properties, so an anyOf declaring properties, required or
-        // additionalProperties next to its members stays an interface, and so does one combined with allOf.
+        // additionalProperties next to its members stays an interface, and so does one combined with allOf or oneOf.
         result.anyOfStaysInterface = model.getAnyOf() != null && !model.getAnyOf().isEmpty()
                 && (isNotEmpty(model.getAllOf())
+                || isNotEmpty(model.getOneOf())
                 || (model.getProperties() != null && !model.getProperties().isEmpty())
                 || isNotEmpty(model.getRequired())
                 || ModelUtils.isMapSchema(model));
@@ -2252,7 +2253,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public boolean parentIsOneOf; // true when this model's parent is a oneOf union type
         @Getter @Setter
         public boolean isAnyOfUnion; // true when an anyOf is generated as a union type (generateAnyOfAsUnion)
-        public boolean anyOfStaysInterface; // true when an anyOf schema declares properties, required or additionalProperties, or is combined with allOf
+        public boolean anyOfStaysInterface; // true when an anyOf schema declares properties, required or additionalProperties, or is combined with allOf or oneOf
 
         public boolean isEntity; // Is a model containing an "id" property marked as isUniqueId
         public String returnPassthrough;

@@ -1823,8 +1823,8 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(model, "label: string;");
         TestUtils.assertFileNotContains(model, "export type AnyOfWithProperties =");
 
-        // the same holds for an anyOf combined with allOf, or declaring required or additionalProperties
-        for (String name : List.of("AnyOfWithAllOf", "AnyOfWithRequired", "AnyOfWithAdditionalProperties")) {
+        // the same holds for an anyOf combined with allOf or oneOf, or declaring required or additionalProperties
+        for (String name : List.of("AnyOfWithAllOf", "AnyOfWithOneOf", "AnyOfWithRequired", "AnyOfWithAdditionalProperties")) {
             Path other = withoutRuntimeChecks ? Paths.get(output + "/models/index.ts") : Paths.get(output + "/models/" + name + ".ts");
             TestUtils.assertFileContains(other, "export interface " + name + " {");
             TestUtils.assertFileNotContains(other, "export type " + name + " =");

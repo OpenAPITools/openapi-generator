@@ -89,6 +89,13 @@ components:
         - $ref: '#/components/schemas/Dog'
       required:
         - meowCount
+    AnyOfWithOneOf:
+      anyOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
     AnyOfWithAdditionalProperties:
       anyOf:
         - $ref: '#/components/schemas/Cat'

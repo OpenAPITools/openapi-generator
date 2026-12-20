@@ -3,6 +3,7 @@
 README.md
 docs/AnyOfWithAdditionalProperties.md
 docs/AnyOfWithAllOf.md
+docs/AnyOfWithOneOf.md
 docs/AnyOfWithProperties.md
 docs/AnyOfWithRequired.md
 docs/Cat.md
@@ -26,6 +27,7 @@ src/apis/index.ts
 src/index.ts
 src/models/AnyOfWithAdditionalProperties.ts
 src/models/AnyOfWithAllOf.ts
+src/models/AnyOfWithOneOf.ts
 src/models/AnyOfWithProperties.ts
 src/models/AnyOfWithRequired.ts
 src/models/Cat.ts
