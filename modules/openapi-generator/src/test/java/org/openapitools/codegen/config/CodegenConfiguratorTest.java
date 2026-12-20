@@ -416,4 +416,11 @@ public class CodegenConfiguratorTest {
         assertFalse(generatedNames.contains("ExampleTypeArrayTypeInner.java"),
                 "an inlined array items schema must not show up as a duplicate inner model: " + generatedNames);
     }
+
+    @Test
+    public void normalizeFileUriLocationLeavesPathStartingWithDoubleSlashUnchanged() {
+        // file:////tmp/x has a path of "//tmp/x"; rewriting it to file://tmp/x would make "tmp" the host
+        Assertions.assertEquals("file:////tmp/spec.yaml", CodegenConfigurator.normalizeFileUriLocation("file:////tmp/spec.yaml"));
+        Assertions.assertEquals("file:/tmp/spec.yaml", CodegenConfigurator.normalizeFileUriLocation("file:///tmp/spec.yaml"));
+    }
 }

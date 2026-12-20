@@ -837,7 +837,8 @@ public class CodegenConfigurator {
                     || uri.getRawQuery() != null || uri.getRawFragment() != null) {
                 return location;
             }
-            return uri.getScheme() + ":" + uri.getRawPath();
+            // a path starting with "//" (file:////tmp/x) must stay as-is; dropping the empty authority would make a host "tmp"
+            return uri.getRawPath().startsWith("//") ? location : uri.getScheme() + ":" + uri.getRawPath();
         } catch (URISyntaxException e) {
             return location;
         }
