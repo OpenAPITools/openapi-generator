@@ -165,7 +165,7 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
     {{/isStringType}}
     {{/isArray}}
     {{/oneOfPrimitives}}
-    return {} as any;
+    return {{#oneOfHasFreeFormMember}}json{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{} as any{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }
 
@@ -316,6 +316,6 @@ export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDis
     {{/isStringType}}
     {{/isArray}}
     {{/oneOfPrimitives}}
-    return {};
+    return {{#oneOfHasFreeFormMember}}value{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{}{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }
