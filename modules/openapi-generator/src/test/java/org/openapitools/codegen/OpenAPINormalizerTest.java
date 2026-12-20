@@ -2296,6 +2296,8 @@ public class OpenAPINormalizerTest {
         Schema uP = (Schema) openAPI.getComponents().getSchemas().get("U").getProperties().get("p");
         assertTrue(uP.getTypes().contains("string"));
         assertTrue(uP.getNullable());
+        assertEquals(uP.getDescription(), "only U");
+        assertTrue(uP.getReadOnly());
         for (String name : new String[]{"p", "q"}) {
             Schema property = (Schema) plain2.getProperties().get(name);
             assertNull(property.getNullable(), "Plain2." + name + " must not become nullable");
