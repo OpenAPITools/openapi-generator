@@ -1058,6 +1058,22 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(exampleModelPath, "(value.every(item => typeof item === 'string' && (item === 'oneof-array-enum-a' || item === 'oneof-array-enum-b' || item === 'oneof-array-enum-c')))");
     }
 
+    @Test(description = "Issue #21878")
+    public void testOneOfWithFreeFormMemberKeepsUnmatchedValues() throws IOException {
+        File output = generate(Collections.emptyMap(), "src/test/resources/3_0/typescript-fetch/oneOf.yaml");
+
+        for (String model : List.of("TestFreeFormResponse", "TestMapResponse")) {
+            Path path = Paths.get(output + "/models/" + model + ".ts");
+            TestUtils.assertFileContains(path,
+                    "return TestAFromJSONTyped(json, true);\n    }\n    return json;",
+                    "return TestAToJSON(value as TestA);\n    }\n    return value;");
+            TestUtils.assertFileNotContains(path, "return {}");
+        }
+
+        // every member of this union can be checked, so the fallback is unchanged
+        TestUtils.assertFileContains(Paths.get(output + "/models/TestResponse.ts"), "return {} as any;", "return {};");
+    }
+
     /**
      * Issue #19909
      * When using oneOf, the Typescript Fetch generator should not import primitive types.

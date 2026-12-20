@@ -1136,6 +1136,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 .filter(CodegenProperty::getIsPrimitiveType)
                 .collect(Collectors.toCollection(HashSet::new));
 
+        cm.oneOfHasFreeFormMember = oneOfsList.stream().anyMatch(this::isFreeFormOneOfMember);
+
         if (!cm.oneOf.isEmpty()) {
             // For oneOfs only import $refs within the oneOf
             cm.imports = cm.imports.stream()
@@ -1144,6 +1146,16 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         }
 
         return cm;
+    }
+
+    /**
+     * Objects without a model, maps and arrays of them have no instanceOf check that could recognize them at runtime.
+     */
+    private boolean isFreeFormOneOfMember(CodegenProperty cp) {
+        if (cp.isArray) {
+            return cp.items != null && isFreeFormOneOfMember(cp.items);
+        }
+        return cp.isFreeFormObject || cp.isMap || cp.isAnyType;
     }
 
     private boolean processCodegenProperty(ExtendedCodegenProperty var, String parentClassName, Object xEntityId) {
@@ -2164,6 +2176,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public Set<String> oneOfArrays = new TreeSet<>();
         @Getter @Setter
         public Set<CodegenProperty> oneOfPrimitives = new HashSet<>();
+        // true when a oneOf member cannot be checked at runtime, so unmatched values must be passed through
+        @Getter @Setter
+        public boolean oneOfHasFreeFormMember;
         // classname/filename pairs of oneOfModels & oneOfArrays, file names follow the fileNaming option
         @Getter @Setter
         public List<Map<String, String>> oneOfImports = new ArrayList<>();
