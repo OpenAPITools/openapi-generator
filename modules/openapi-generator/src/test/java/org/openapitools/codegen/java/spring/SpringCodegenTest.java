@@ -8435,6 +8435,22 @@ public class SpringCodegenTest {
         }
     }
 
+    @Test
+    public void openApiNullableOptionalWrapsEveryOptionalProperty() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/required-and-nullable-properties.yaml", SPRING_BOOT,
+                Map.of(CodegenConstants.OPENAPI_NULLABLE, "optional", USE_BEANVALIDATION, true));
+
+        JavaFileAssert.assertThat(files.get("Pet.java"))
+                .assertProperty("nullableNotRequired").withType("JsonNullable<String>").toType()
+                .assertProperty("notNullableNotRequired").withType("JsonNullable<String>").toType()
+                .assertProperty("notNullableRequired").withType("String").toType()
+                .assertProperty("nullableRequired").withType("String").toType()
+                .assertMethod("getNotNullableRequired").assertMethodAnnotations().containsWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNotNullableNotRequired").assertMethodAnnotations().containsWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNullableNotRequired").assertMethodAnnotations().doesNotContainWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNullableRequired").assertMethodAnnotations().doesNotContainWithName("NotNull").doesNotContainWithName("Present");
+    }
+
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
