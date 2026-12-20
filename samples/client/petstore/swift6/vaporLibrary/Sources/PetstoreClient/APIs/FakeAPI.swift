@@ -456,7 +456,7 @@ open class FakeAPI {
             }
             if !localVariableAuthentication.queryItems.isEmpty {
                 if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
-                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    localVariableUrlComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableUrlComponents.percentEncodedQuery)
                     if let localVariableUrlString = localVariableUrlComponents.string {
                         localVariableRequest.url = URI(string: localVariableUrlString)
                     }

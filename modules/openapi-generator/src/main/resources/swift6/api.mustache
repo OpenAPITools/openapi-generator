@@ -320,7 +320,7 @@ extension {{projectName}}API {
         }{{/hasQueryParams}}{{^hasQueryParams}}
         {{#hasAuthMethods}}var{{/hasAuthMethods}}{{^hasAuthMethods}}let{{/hasAuthMethods}} localVariableUrlComponents = URLComponents(string: localVariableURLString){{/hasQueryParams}}{{#hasAuthMethods}}
         if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
-            localVariableAuthenticatedComponents.queryItems = (localVariableAuthenticatedComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
             localVariableUrlComponents = localVariableAuthenticatedComponents
         }{{/hasAuthMethods}}
 
@@ -415,7 +415,7 @@ extension {{projectName}}API {
             }
             if !localVariableAuthentication.queryItems.isEmpty {
                 if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
-                    localVariableUrlComponents.queryItems = (localVariableUrlComponents.queryItems ?? []) + localVariableAuthentication.queryItems
+                    localVariableUrlComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableUrlComponents.percentEncodedQuery)
                     if let localVariableUrlString = localVariableUrlComponents.string {
                         localVariableRequest.url = URI(string: localVariableUrlString)
                     }

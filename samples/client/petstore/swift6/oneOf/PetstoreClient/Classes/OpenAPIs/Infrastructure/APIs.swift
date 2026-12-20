@@ -261,6 +261,18 @@ internal struct APIAuthParameters: Sendable {
         }
     }
 
+    internal func percentEncodedQuery(appendingTo percentEncodedQuery: String?) -> String? {
+        let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "+&="))
+        let encodedItems = queryItems.map { item -> String in
+            let name = item.name.addingPercentEncoding(withAllowedCharacters: allowed) ?? item.name
+            guard let value = item.value else { return name }
+            return "\(name)=\(value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value)"
+        }
+        guard !encodedItems.isEmpty else { return percentEncodedQuery }
+        guard let percentEncodedQuery, !percentEncodedQuery.isEmpty else { return encodedItems.joined(separator: "&") }
+        return ([percentEncodedQuery] + encodedItems).joined(separator: "&")
+    }
+
     /// The first value set for a header wins, whatever the capitalization of its name.
     private mutating func setHeader(_ name: String, _ value: String) {
         guard !headers.keys.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { return }
