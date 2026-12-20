@@ -183,11 +183,11 @@ class MockPoolManager(urllib3.PoolManager):
         elif signing_alg == signing.ALGORITHM_RSASSA_PSS:
             pss.new(self.pubkey).verify(digest, signature)
         elif signing_alg == signing.ALGORITHM_ECDSA_MODE_FIPS_186_3:
-            verifier = DSS.new(key=self.pubkey, mode=signing.ALGORITHM_ECDSA_MODE_FIPS_186_3,
+            verifier = DSS.new(key=self.pubkey, mode='fips-186-3',
                                 encoding='der')
             verifier.verify(digest, signature)
         elif signing_alg == signing.ALGORITHM_ECDSA_MODE_DETERMINISTIC_RFC6979:
-            verifier = DSS.new(key=self.pubkey, mode=signing.ALGORITHM_ECDSA_MODE_DETERMINISTIC_RFC6979,
+            verifier = DSS.new(key=self.pubkey, mode='deterministic-rfc6979',
                                 encoding='der')
             verifier.verify(digest, signature)
         else:

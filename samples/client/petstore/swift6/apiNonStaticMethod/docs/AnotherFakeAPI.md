@@ -9,9 +9,12 @@ Method | HTTP request | Description
 
 # **call123testSpecialTags**
 ```swift
+    open func call123testSpecialTags(body: Client, completion: @Sendable @escaping (_ data: Client?, _ error: Error?) -> Void) -> RequestTask
+    open func call123testSpecialTags(body: Client) -> Promise<Client>
+    open func call123testSpecialTags(body: Client) -> Observable<Client>
+    open func call123testSpecialTags(body: Client) -> AnyPublisher<Client, Error>
     open func call123testSpecialTags(body: Client) async throws(ErrorResponse) -> Client
-    open class func call123testSpecialTags( body: Client) -> Promise<Client>
-    open class func call123testSpecialTags(body: Client) -> Observable<Client>
+    open func call123testSpecialTags(body: Client, completion: @Sendable @escaping (_ result: Swift.Result<Client, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 To test special tags
@@ -22,9 +25,43 @@ To test special tags and operation ID starting with number
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = Client(client: "client_example") // Client | client model
 
+// To test special tags
+AnotherFakeAPI().call123testSpecialTags(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// To test special tags
+AnotherFakeAPI().call123testSpecialTags(body: body).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// To test special tags
+let disposable = AnotherFakeAPI().call123testSpecialTags(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// To test special tags
+let cancellable = AnotherFakeAPI().call123testSpecialTags(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // To test special tags
 do {
     let response = try await AnotherFakeAPI().call123testSpecialTags(body: body)
@@ -33,14 +70,14 @@ do {
     print(error)
 }
 // To test special tags
-AnotherFakeAPI.call123testSpecialTags(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+AnotherFakeAPI().call123testSpecialTags(body: body) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters

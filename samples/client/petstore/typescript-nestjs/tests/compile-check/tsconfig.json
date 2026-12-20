@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strict": false,
+    "strictNullChecks": true,
+    "exactOptionalPropertyTypes": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "rootDir": "../../..",
+    "paths": {
+      "@nestjs/*": [
+        "./node_modules/@nestjs/*"
+      ],
+      "axios": [
+        "./node_modules/axios"
+      ],
+      "rxjs": [
+        "./node_modules/rxjs"
+      ]
+    }
+  },
+  "include": [
+    "../../builds/reservedParamNames/**/*.ts",
+    "../../../typescript-nestjs-v8-provided-in-root/builds/default/**/*.ts"
+  ],
+  "exclude": [
+    "../../builds/**/node_modules",
+    "../../../typescript-nestjs-v8-provided-in-root/builds/**/node_modules"
+  ]
+}

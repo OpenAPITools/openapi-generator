@@ -18,7 +18,12 @@ components:
   schemas:
     FinancingOption:
       type: object
+      required:
+        - id
+        - created_at
       properties:
+        name:
+          type: string
         id:
           type: string
           readOnly: true

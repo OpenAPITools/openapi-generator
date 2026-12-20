@@ -14,6 +14,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.AbstractTypeScriptClientCodegen;
 import org.openapitools.codegen.languages.TypeScriptFetchClientCodegen;
+import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
@@ -70,6 +71,24 @@ public class TypeScriptFetchClientCodegenTest {
                 "headerParameters['X-Json-Arg'] = String(",
                 "headerParameters['X-Optional-Json-Arg'] = String(",
                 "headerParameters['X-Vendor-Arg'] = String(");
+    }
+
+    @Test
+    public void testJsonContentQueryParams() throws IOException {
+        Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "queryParameters['filter'] = JSON.stringify(FilterToJSON(requestParameters['filter']));",
+                "queryParameters['inlineFilter'] = JSON.stringify(requestParameters['inlineFilter']);",
+                "queryParameters['ids'] = JSON.stringify(requestParameters['ids']);",
+                "queryParameters['tags'] = JSON.stringify(Array.from(requestParameters['tags']));",
+                "queryParameters['plain'] = requestParameters['plain'];");
+        TestUtils.assertFileNotContains(api, "COLLECTION_FORMATS");
+
+        Path withoutRuntimeChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true), JSON_QUERY_PARAMS_SPEC)
+                .toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(withoutRuntimeChecks,
+                "queryParameters['filter'] = JSON.stringify(requestParameters['filter']);");
+        TestUtils.assertFileNotContains(withoutRuntimeChecks, "FilterToJSON");
     }
 
     @Test
@@ -168,6 +187,40 @@ public class TypeScriptFetchClientCodegenTest {
             String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(compile.waitFor(), 0, compileOutput);
             Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch/json-header-runtime.cjs")
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .redirectErrorStream(true).start();
+            String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(test.waitFor(), 0, testOutput);
+        } finally {
+            org.apache.commons.io.FileUtils.deleteDirectory(output);
+        }
+    }
+
+    @Test
+    public void testBasicAuthUsesUtf8Base64Encoding() throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("node", "-e", "if (typeof btoa === 'undefined' || typeof TextEncoder === 'undefined') process.exit(1)").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Node.js with btoa and TextEncoder, and TypeScript compiler are required");
+        }
+        File output = Files.createTempDirectory("typescript-fetch-basic-auth-runtime").toFile();
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-fetch")
+                    .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileContains(output.toPath().resolve("apis/FakeApi.ts"),
+                    "headerParameters[\"Authorization\"] = \"Basic \" + runtime.encodeBasicAuth(this.configuration.username || \"\", this.configuration.password || \"\");");
+            Process compile = new ProcessBuilder("tsc", "--target", "ES2018", "--module", "commonjs",
+                    "--lib", "ES2018,DOM", "--strict", "--noUncheckedIndexedAccess", "--outDir", "compiled", "runtime.ts")
+                    .directory(output).redirectErrorStream(true).start();
+            String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assert.assertEquals(compile.waitFor(), 0, compileOutput);
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_0/typescript-fetch/basic-auth-runtime.cjs")
                     .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
                     .redirectErrorStream(true).start();
             String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -280,6 +333,37 @@ public class TypeScriptFetchClientCodegenTest {
         PathItem path = openApi.getPaths().get("/api/Users/{userId}");
         CodegenOperation operation = codegen.fromOperation("/api/Users/{userId}", "get", path.getGet(), path.getServers());
         Assert.assertEquals(operation.isResponseOptional, true);
+    }
+
+    @Test
+    public void testModelKeepsSchemaName() {
+        Schema<?> schema = new Schema<>().type("object").addProperty("id", new StringSchema());
+        OpenAPI api = TestUtils.createOpenAPI();
+        api.getComponents().addSchemas("pet_model", schema);
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        codegen.setOpenAPI(api);
+
+        CodegenModel model = codegen.fromModel("pet_model", schema);
+
+        Assert.assertEquals(model.schemaName, "pet_model");
+    }
+
+    @Test
+    public void testGrandchildIsRegisteredOnBaseModel() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/python/model-attribute-alias.yaml");
+        TypeScriptFetchClientCodegen codegen = new TypeScriptFetchClientCodegen();
+        codegen.processOpts();
+        codegen.setOpenAPI(openAPI);
+        Map<String, ModelsMap> models = new HashMap<>();
+        for (String name : List.of("MangledBase", "MangledChild", "MangledGrandchild")) {
+            CodegenModel model = codegen.fromModel(name, openAPI.getComponents().getSchemas().get(name));
+            models.put(name, TestUtils.createCodegenModelWrapper(model));
+        }
+
+        codegen.updateAllModels(models);
+
+        CodegenModel base = codegen.getAllModels(models).get("MangledBase");
+        assertThat(base.getChildren()).extracting(child -> child.name).contains("MangledGrandchild");
     }
 
     @Test
@@ -860,6 +944,45 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(petApi, "} from '../models/Pet';");
     }
 
+    @Test(description = "Verify oneOf model imports follow kebab-case file naming")
+    public void testOneOfImportsInKebabCase() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("fileNaming", TypeScriptFetchClientCodegen.KEBAB_CASE);
+
+        File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneOf.yaml");
+
+        Path testResponse = Paths.get(output + "/models/test-response.ts");
+        TestUtils.assertFileContains(testResponse, "} from './test-a';");
+        TestUtils.assertFileNotContains(testResponse, "from './TestA';");
+        Path testArrayResponse = Paths.get(output + "/models/test-array-response.ts");
+        TestUtils.assertFileContains(testArrayResponse, "} from './test-a';", "} from './test-b';");
+        Path discriminatorResponse = Paths.get(output + "/models/test-discriminator-response.ts");
+        TestUtils.assertFileContains(discriminatorResponse, "} from './option-one';");
+    }
+
+    @Test(description = "Verify oneOf model imports follow camelCase file naming")
+    public void testOneOfImportsInCamelCase() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("fileNaming", TypeScriptFetchClientCodegen.CAMEL_CASE);
+
+        File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneOf.yaml");
+
+        Path testResponse = Paths.get(output + "/models/testResponse.ts");
+        TestUtils.assertFileContains(testResponse, "} from './testA';");
+        TestUtils.assertFileNotContains(testResponse, "from './TestA';");
+        Path discriminatorResponse = Paths.get(output + "/models/testDiscriminatorResponse.ts");
+        TestUtils.assertFileContains(discriminatorResponse, "} from './optionOne';");
+    }
+
+    @Test(description = "Verify recursive oneOf models do not import themselves")
+    public void testRecursiveOneOfHasNoSelfImport() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/recursive-oneOf.yaml");
+
+        Path treeNode = Paths.get(output + "/models/TreeNode.ts");
+        TestUtils.assertFileContains(treeNode, "} from './Leaf';");
+        TestUtils.assertFileNotContains(treeNode, "from './TreeNode';");
+    }
+
     @Test(description = "Verify names of files generated in kebab-case and imports with additional model prefix")
     public void testGeneratedFilenamesInKebabCaseWithAdditionalModelPrefix() throws IOException {
 
@@ -1048,8 +1171,7 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileExists(api);
         TestUtils.assertFileContains(api, "files: Array<Blob>;");
         TestUtils.assertFileContains(api, "metadata?: string;");
-        TestUtils.assertFileContains(api, "// use FormData to transmit files using content-type \"multipart/form-data\"");
-        TestUtils.assertFileContains(api, "useForm = canConsumeForm;");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
         TestUtils.assertFileContains(api, "formParams = new FormData();");
         TestUtils.assertFileContains(api, "requestParameters['files'].forEach((element) => {");
         TestUtils.assertFileContains(api, "formParams.append('files', element as any);");
@@ -1061,6 +1183,20 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(apiDocs, "metadata: 'metadata_example',");
         TestUtils.assertFileNotContains(apiDocs, "files: /path/to/file.txt");
         TestUtils.assertFileNotContains(apiDocs, "metadata: metadata_example");
+    }
+
+    @Test(description = "Verify multipart bodies without file fields use FormData")
+    public void testMultipartWithoutFileUsesFormData() throws IOException {
+        File output = generate(
+            Collections.emptyMap(),
+            "src/test/resources/3_0/typescript-fetch/multipart-without-file.yaml"
+        );
+
+        Path api = Paths.get(output + "/apis/DefaultApi.ts");
+        TestUtils.assertFileExists(api);
+        TestUtils.assertFileContains(api, "{ contentType: 'multipart/form-data' },");
+        TestUtils.assertFileContains(api, "if (canConsumeForm) {");
+        TestUtils.assertFileNotContains(api, "useForm = false;");
     }
 
     @Test(description = "Verify instanceOf excludes values from not: enum")
@@ -1333,11 +1469,16 @@ public class TypeScriptFetchClientCodegenTest {
                 "src/test/resources/3_0/typescript-fetch/issue_19572.yaml"
         );
 
-        Path modelPath = Paths.get(output + "/apis/DefaultApi.ts");
-        TestUtils.assertFileExists(modelPath);
-        // Ensure Omit uses camelCase names like 'createdAt' and 'updatedAt' instead of snake_case 'created_at' and 'updated_at'
-        TestUtils.assertFileContains(modelPath, "export interface FinancingOptionCreateRequest {");
-        TestUtils.assertFileContains(modelPath, "    financingOption?: Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>;");
+        // The request omits required readOnly fields using their TypeScript property names.
+        String requestType = "Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>";
+        TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
+                "export interface FinancingOptionCreateRequest {",
+                "financingOption?: " + requestType + ";",
+                "FinancingOptionToJSON(requestParameters['financingOption'])");
+        TestUtils.assertFileContains(output.toPath().resolve("models/FinancingOption.ts"),
+                "readonly createdAt: Date;",
+                "export function FinancingOptionToJSON(value?: " + requestType + " | null): any {",
+                "export function FinancingOptionToJSONTyped(value?: " + requestType + " | null, ignoreDiscriminator: boolean = false): any {");
     }
 
     @Test(description = "Verify required date and date-time properties are null-guarded on serialization and deserialization")
@@ -1567,6 +1708,101 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
     }
 
+    @Test(description = "Plain text numbers use the numeric reader, including split response variants")
+    public void testPlainTextNumbers() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/typescript-fetch/text-responses.yaml")
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+        int create = api.indexOf("async createItemRaw(");
+        int code = api.indexOf("async getCodeRaw(");
+        int price = api.indexOf("async getPriceRaw(");
+        assertThat(api.substring(create, code))
+                .contains("new runtime.JSONApiResponse<number>(response)", "new runtime.NumberApiResponse(response)");
+        assertThat(api.substring(code, price))
+                .contains("new runtime.TextApiResponse(response)").doesNotContain("NumberApiResponse");
+        assertThat(api.substring(price))
+                .contains("new runtime.NumberApiResponse(response)", "new runtime.JSONApiResponse<string>(response)");
+        // Compatible with tsc --strict --noUncheckedIndexedAccess
+        assertThat(api)
+                .contains(".split(';')[0]?.trim().toLowerCase()")
+                .doesNotContain(".split(';')[0].trim()");
+        assertThat(new TypeScriptFetchClientCodegen().reservedWords()).contains("NumberApiResponse");
+    }
+
+    @Test(description = "Numeric text validation works without ES6 and respects withoutRuntimeChecks")
+    public void testPlainTextNumberValidation() throws IOException {
+        String spec = "src/test/resources/3_0/typescript-fetch/text-responses.yaml";
+        Map<String, Object> properties = new HashMap<>();
+        // CLI options arrive as strings. An explicit "false" must behave like the default.
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, "false");
+        File checked = generate(properties, spec);
+        Path runtime = checked.toPath().resolve("runtime.ts");
+        TestUtils.assertFileContains(runtime, "!isFinite(value)");
+        TestUtils.assertFileNotContains(runtime, "Number.isFinite(");
+
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, "true");
+        File unchecked = generate(properties, spec);
+        Path uncheckedRuntime = unchecked.toPath().resolve("runtime.ts");
+        TestUtils.assertFileContains(uncheckedRuntime, "Number(text)");
+        TestUtils.assertFileNotContains(uncheckedRuntime, "isFinite(value)", "Expected a number in the text/plain response");
+        // This spec has no models, so an empty type import from models/index would not compile.
+        TestUtils.assertFileNotContains(unchecked.toPath().resolve("apis/DefaultApi.ts"), "../models/index");
+    }
+
+    @Test(description = "Generated runtime.ts declares fetch types without DOM-only names")
+    public void testRuntimeDeclaresFetchTypesWithoutDomNames() throws IOException {
+        Path spec = Files.createTempFile("typescript-fetch-node-fetch", ".json");
+        spec.toFile().deleteOnExit();
+        // Same minimal document as OpenAPITools/openapi-generator#25244.
+        Files.writeString(spec, String.join("\n",
+                "{",
+                "  \"openapi\": \"3.0.3\",",
+                "  \"info\": { \"title\": \"Reproduction\", \"version\": \"1.0.0\" },",
+                "  \"paths\": {",
+                "    \"/ping\": {",
+                "      \"get\": {",
+                "        \"operationId\": \"ping\",",
+                "        \"responses\": {",
+                "          \"204\": { \"description\": \"No content\" }",
+                "        }",
+                "      }",
+                "    }",
+                "  }",
+                "}",
+                ""));
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("supportsES6", true);
+        File output = generate(properties, spec.toAbsolutePath().toString());
+
+        Path runtime = Paths.get(output.getPath(), "runtime.ts");
+        // These names exist only in the DOM lib. Node's fetch types do not declare them.
+        TestUtils.assertFileNotContains(runtime,
+                "WindowOrWorkerGlobalScope",
+                "RequestCredentials");
+        TestUtils.assertFileContains(runtime,
+                "export type FetchCredentials = NonNullable<RequestInit['credentials']>;",
+                "export type FetchAPI = { fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> }['fetch'];",
+                "credentials?: FetchCredentials;",
+                "get credentials(): FetchCredentials | undefined {");
+    }
+
+    @Test(description = "Verify FetchError compiles with noImplicitOverride when lib includes es2022 Error.cause")
+    public void testFetchErrorCauseIsNotParameterProperty() throws IOException {
+        File output = generate(new HashMap<>(), "src/test/resources/3_0/petstore.yaml");
+
+        Path runtime = Paths.get(output + "/runtime.ts");
+        TestUtils.assertFileContains(runtime, "constructor(cause: Error, msg?: string) {", "this.cause = cause;", "export interface FetchError {\n    cause: Error;\n}");
+        TestUtils.assertFileNotContains(runtime, "constructor(public cause: Error");
+    }
+
     @Test(description = "Verify enum values of an anyOf parameter are not imported as models")
     public void testAnyOfEnumParameterDoesNotImportLiterals() throws IOException {
         File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
@@ -1618,7 +1854,185 @@ public class TypeScriptFetchClientCodegenTest {
                 "'mapOfArraysOfStrings': value['mapOfArraysOfStrings'],");
     }
 
+    @Test(description = "Verify array alias models convert their model items with generateAliasAsModel")
+    public void testArrayAliasModelConvertsItems() throws IOException {
+        try {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(CodegenConstants.GENERATE_ALIAS_AS_MODEL, true);
+            File output = generate(properties, "src/test/resources/3_0/typescript-fetch/issue_17533.yaml");
+
+            Path carList = Paths.get(output + "/models/CarList.ts");
+            TestUtils.assertFileContains(carList,
+                    "return (json as Array<any>).map(CarFromJSON);",
+                    "return (value as Array<any>).map(CarToJSON);");
+            // primitive items are still returned as is
+            Path names = Paths.get(output + "/models/Names.ts");
+            TestUtils.assertFileNotContains(names, ".map(");
+        } finally {
+            ModelUtils.setGenerateAliasAsModel(false);
+        }
+    }
+
+    @Test(description = "A request parameter that is a set should be converted to an array before it can be mapped to JSON")
+    public void testSetRequestParameterIsConvertedToArray() throws Exception {
+        File output = generate(
+                Collections.emptyMap(),
+                "src/test/resources/3_1/issue_24887.yaml"
+        );
+
+        Path modelPath = Paths.get(output + "/apis/DefaultApi.ts");
+        TestUtils.assertFileContains(modelPath,
+                "body: RequiredTestObjectToJSON(requestParameters['requiredTestObject']),",
+                "body: RequiredNullableTestObjectToJSON(requestParameters['requiredNullableTestObject']),",
+                "body: OptionalTestObjectToJSON(requestParameters['optionalTestObject']),",
+                "body: OptionalNullableTestObjectToJSON(requestParameters['optionalNullableTestObject']),",
+                "body: requestParameters['requiredArrayTestObject']!.map(RequiredArrayTestObjectToJSON),",
+                "body: requestParameters['optionalArrayTestObject'] === undefined ? undefined : requestParameters['optionalArrayTestObject']!.map(OptionalArrayTestObjectToJSON),",
+                "body: requestParameters['requiredNullableArrayTestObject'] === null ? null : requestParameters['requiredNullableArrayTestObject']!.map(RequiredNullableArrayTestObjectToJSON),",
+                "body: requestParameters['optionalNullableArrayTestObject'] === undefined || requestParameters['optionalNullableArrayTestObject'] === null ? requestParameters['optionalNullableArrayTestObject'] : requestParameters['optionalNullableArrayTestObject']!.map(OptionalNullableArrayTestObjectToJSON),",
+                "body: Array.from(requestParameters['requiredSetTestObject'])!.map(RequiredSetTestObjectToJSON),",
+                "body: requestParameters['optionalSetTestObject'] === undefined ? undefined : Array.from(requestParameters['optionalSetTestObject'])!.map(OptionalSetTestObjectToJSON),",
+                "body: requestParameters['requiredNullableSetTestObject'] === null ? null : Array.from(requestParameters['requiredNullableSetTestObject'])!.map(RequiredNullableSetTestObjectToJSON),",
+                "body: requestParameters['optionalNullableSetTestObject'] === undefined || requestParameters['optionalNullableSetTestObject'] === null ? requestParameters['optionalNullableSetTestObject'] : Array.from(requestParameters['optionalNullableSetTestObject'])!.map(OptionalNullableSetTestObjectToJSON)",
+                "body: requestParameters['requestBody'],",
+                "body: requestParameters['requestBody'] === null ? null : requestParameters['requestBody'],",
+                "body: requestParameters['requestBody'] === undefined ? undefined : requestParameters['requestBody'],",
+                "body: requestParameters['requestBody'] === undefined || requestParameters['requestBody'] === null ? requestParameters['requestBody'] : requestParameters['requestBody'],",
+                "body: Array.from(requestParameters['requestBody'])",
+                "body: requestParameters['requestBody'] === null ? null : Array.from(requestParameters['requestBody']),",
+                "body: requestParameters['requestBody'] === undefined ? undefined : Array.from(requestParameters['requestBody']),",
+                "body: requestParameters['requestBody'] === undefined || requestParameters['requestBody'] === null ? requestParameters['requestBody'] : Array.from(requestParameters['requestBody']),"
+                );
+    }
+
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
+    private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
+
+    private static final String UNIQUE_ITEMS_RESPONSE_SPEC = "src/test/resources/3_0/typescript-fetch/unique-items-response.yaml";
+
+    @Test(description = "Issue #24888: unique-item array of primitives in a response body must be wrapped into a Set")
+    public void testUniquePrimitiveArrayResponseIsWrappedIntoSet() throws IOException {
+        String content = generateUniqueItemsApi(false, false, false);
+
+        // the spec from the issue: the 200 response is a $ref to components.responses
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueModelResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<Item>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue.map(ItemFromJSON)));");
+        // not split by content-type: returns the first one, a Set of primitives
+        assertThat(rawMethod(content, "uniqueResponseVariants"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        // only the 400 response has unique items: the method returns a plain array
+        assertThat(rawMethod(content, "uniqueErrorResponse"))
+                .contains("Promise<runtime.ApiResponse<Array<string>>>")
+                .contains("return new runtime.JSONApiResponse<any>(response);")
+                .doesNotContain("new Set(");
+    }
+
+    @Test(description = "Issue #24888: unique-item array responses must be wrapped into a Set without runtime checks too")
+    public void testUniqueArrayResponseIsWrappedIntoSetWithoutRuntimeChecks() throws IOException {
+        String content = generateUniqueItemsApi(true, false, false);
+
+        // without runtime checks the model branch used to emit `JSONApiResponse(response));`, which does not compile
+        assertThat(content).doesNotContain("JSONApiResponse(response))");
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<string>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueModelResponseBody"))
+                .contains("Promise<runtime.ApiResponse<Set<Item>>>")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueResponseVariants"))
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));");
+        assertThat(rawMethod(content, "uniqueErrorResponse"))
+                .contains("Promise<runtime.ApiResponse<Array<string>>>")
+                .doesNotContain("new Set(");
+    }
+
+    @Test(description = "Issue #24888: unique-item array responses must be wrapped into a Set in merged content-type variants")
+    public void testUniqueArrayResponseVariantsAreWrappedIntoSet() throws IOException {
+        String content = generateUniqueItemsApi(false, true, false);
+
+        // application/json and application/xml declare different schemas, so the operation goes through
+        // apisResponseVariantValue.mustache, one branch per content-type
+        assertThat(content)
+                .contains("UniqueResponseVariantsRequest & { accept?: 'application/json' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<string>>>;")
+                .contains("UniqueResponseVariantsRequest & { accept: 'application/xml' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Item>>>;")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;")
+                .contains("return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue.map(ItemFromJSON))) as any;")
+                .doesNotContain("return new runtime.JSONApiResponse<any>(response) as any;");
+    }
+
+    @Test(description = "Issue #24888: merged content-type variants must be wrapped into a Set without runtime checks too")
+    public void testUniqueArrayResponseVariantsAreWrappedIntoSetWithoutRuntimeChecks() throws IOException {
+        String content = generateUniqueItemsApi(true, true, false);
+
+        assertThat(content)
+                .contains("UniqueResponseVariantsRequest & { accept?: 'application/json' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<string>>>;")
+                .contains("UniqueResponseVariantsRequest & { accept: 'application/xml' }, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Item>>>;")
+                .doesNotContain("JSONApiResponse(response)) as any;")
+                .doesNotContain("return new runtime.JSONApiResponse<any>(response) as any;");
+        // one per content-type variant
+        assertThat(StringUtils.countMatches(content,
+                "return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;")).isEqualTo(2);
+    }
+
+    @DataProvider(name = "uniqueItemsModes")
+    public static Object[][] uniqueItemsModes() {
+        return new Object[][]{{false, false}, {true, false}, {false, true}, {true, true}};
+    }
+
+    @Test(dataProvider = "uniqueItemsModes",
+            description = "Issue #24888: with --type-mappings set=Array the methods return arrays, so nothing is wrapped into a Set")
+    public void testUniqueArrayResponseIsNotWrappedIntoSetWhenSetIsMappedToArray(boolean withoutRuntimeChecks,
+                                                                               boolean splitByContentType) throws IOException {
+        String content = generateUniqueItemsApi(withoutRuntimeChecks, splitByContentType, true);
+
+        assertThat(rawMethod(content, "uniquePrimitiveResponseBody")).contains("Promise<runtime.ApiResponse<Array<string>>>");
+        assertThat(rawMethod(content, "uniqueModelResponseBody")).contains("Promise<runtime.ApiResponse<Array<Item>>>");
+        assertThat(content)
+                .doesNotContain("Set<")
+                .doesNotContain("new Set(");
+    }
+
+    /**
+     * Generates {@code unique-items-response.yaml} and returns its {@code DefaultApi.ts}.
+     */
+    private static String generateUniqueItemsApi(boolean withoutRuntimeChecks, boolean splitByContentType,
+                                                 boolean setAsArray) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(UNIQUE_ITEMS_RESPONSE_SPEC)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        if (withoutRuntimeChecks) {
+            configurator.addAdditionalProperty("withoutRuntimeChecks", true);
+        }
+        if (splitByContentType) {
+            configurator.addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true");
+        }
+        if (setAsArray) {
+            configurator.addTypeMapping("set", "Array");
+        }
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        return Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+    }
+
+    /**
+     * The body of the generated {@code <operationId>Raw} method, from its (last) signature to its closing brace,
+     * so that an assertion applies to that operation only.
+     */
+    private static String rawMethod(String content, String operationId) {
+        String signature = "async " + operationId + "Raw(";
+        int start = content.lastIndexOf(signature);
+        assertThat(start).as(operationId + "Raw is generated").isNotNegative();
+        return content.substring(start, content.indexOf("\n    }", start));
+    }
 
     private static File generate(
         Map<String, Object> properties,

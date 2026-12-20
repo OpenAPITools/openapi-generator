@@ -41,7 +41,7 @@ repositories {
 
 dependencies {
     implementation("org.openapitools:openapi-generator:$openApiGeneratorVersion")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-testng:1.9.0")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-testng:2.0.21")
 }
 
 tasks.named("test", Test).configure {

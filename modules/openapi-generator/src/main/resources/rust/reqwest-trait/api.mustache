@@ -337,6 +337,17 @@ impl {{classname}} for {{classname}}Client {
         }
         {{#hasHeaderParams}}
         {{#headerParams}}
+        {{#vendorExtensions.x-rust-json-header}}
+        {{#required}}
+        local_var_req_builder = local_var_req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&{{{paramName}}})?);
+        {{/required}}
+        {{^required}}
+        if let Some(param_value) = {{{paramName}}} {
+            local_var_req_builder = local_var_req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&param_value)?);
+        }
+        {{/required}}
+        {{/vendorExtensions.x-rust-json-header}}
+        {{^vendorExtensions.x-rust-json-header}}
         {{#required}}
         {{^isNullable}}
         local_var_req_builder = local_var_req_builder.header("{{{baseName}}}", {{{paramName}}}{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
@@ -353,6 +364,7 @@ impl {{classname}} for {{classname}}Client {
             local_var_req_builder = local_var_req_builder.header("{{{baseName}}}", local_var_param_value{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
         }
         {{/required}}
+        {{/vendorExtensions.x-rust-json-header}}
         {{/headerParams}}
         {{/hasHeaderParams}}
         {{#hasAuthMethods}}

@@ -35,6 +35,13 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     "HttpSigningConfiguration",
     "AdditionalPropertiesAnyType",
     "AdditionalPropertiesClass",
@@ -179,6 +186,13 @@ if _typing.TYPE_CHECKING:
     from petstore_api.exceptions import ApiKeyError as ApiKeyError
     from petstore_api.exceptions import ApiAttributeError as ApiAttributeError
     from petstore_api.exceptions import ApiException as ApiException
+    from petstore_api.exceptions import BadRequestException as BadRequestException
+    from petstore_api.exceptions import NotFoundException as NotFoundException
+    from petstore_api.exceptions import UnauthorizedException as UnauthorizedException
+    from petstore_api.exceptions import ForbiddenException as ForbiddenException
+    from petstore_api.exceptions import ServiceException as ServiceException
+    from petstore_api.exceptions import ConflictException as ConflictException
+    from petstore_api.exceptions import UnprocessableEntityException as UnprocessableEntityException
     from petstore_api.signing import HttpSigningConfiguration as HttpSigningConfiguration
     
     # import models into sdk package
@@ -322,6 +336,13 @@ else:
         "ApiKeyError": ".exceptions",
         "ApiAttributeError": ".exceptions",
         "ApiException": ".exceptions",
+        "BadRequestException": ".exceptions",
+        "NotFoundException": ".exceptions",
+        "UnauthorizedException": ".exceptions",
+        "ForbiddenException": ".exceptions",
+        "ServiceException": ".exceptions",
+        "ConflictException": ".exceptions",
+        "UnprocessableEntityException": ".exceptions",
         "HttpSigningConfiguration": ".signing",
         "AdditionalPropertiesAnyType": ".models.additional_properties_any_type",
         "AdditionalPropertiesClass": ".models.additional_properties_class",

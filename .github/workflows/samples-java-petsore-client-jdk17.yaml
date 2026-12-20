@@ -5,9 +5,11 @@ on:
   push:
     paths:
       - samples/client/petstore/java/jersey3/**
+      - samples/client/petstore/java/jersey3-records/**
   pull_request:
     paths:
       - samples/client/petstore/java/jersey3/**
+      - samples/client/petstore/java/jersey3-records/**
 jobs:
   build:
     name: Build Java Client JDK17
@@ -17,6 +19,7 @@ jobs:
       matrix:
         sample:
           - samples/client/petstore/java/jersey3
+          - samples/client/petstore/java/jersey3-records
     services:
       petstore-api:
         image: swaggerapi/petstore
