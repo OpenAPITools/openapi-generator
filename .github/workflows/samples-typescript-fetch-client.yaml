@@ -9,7 +9,7 @@ on:
       - samples/client/petstore/typescript-fetch/builds/**/runtime.ts
       - samples/client/others/typescript-fetch/**/runtime.ts
       - samples/client/petstore/typescript-fetch/tests/default/**
-      - samples/client/petstore/typescript-fetch/tests/unchecked-indexed-access/**
+      - samples/client/petstore/typescript-fetch/tests/compile-check/**
       - samples/client/petstore/typescript-fetch/tests/isolated-declarations/**
   pull_request:
     paths:
@@ -19,7 +19,7 @@ on:
       - samples/client/petstore/typescript-fetch/builds/**/runtime.ts
       - samples/client/others/typescript-fetch/**/runtime.ts
       - samples/client/petstore/typescript-fetch/tests/default/**
-      - samples/client/petstore/typescript-fetch/tests/unchecked-indexed-access/**
+      - samples/client/petstore/typescript-fetch/tests/compile-check/**
       - samples/client/petstore/typescript-fetch/tests/isolated-declarations/**
 jobs:
   build:

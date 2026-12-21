@@ -1,5 +1,5 @@
 {
-  "name": "typescript-fetch-unchecked-indexed-access-test",
+  "name": "typescript-fetch-compile-check-test",
   "version": "1.0.0",
   "private": true,
   "scripts": {
