@@ -950,6 +950,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return null;
     }
 
+    protected String reasonForRecordParent(CodegenModel cm) {
+        return cm.parent != null ? "it has a parent (" + cm.parent + ")" : null;
+    }
+
     /** A family reason may name the affected member. */
     protected String reasonForRecordFamilyMember(CodegenModel cm) {
         return null;
@@ -1416,8 +1420,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private String reasonForClass(CodegenModel cm, Map<String, String> constructedByDefault) {
-        if (cm.parent != null) {
-            return "it has a parent (" + cm.parent + ")";
+        String parentReason = reasonForRecordParent(cm);
+        if (parentReason != null) {
+            return parentReason;
         }
         if (cm.hasChildren || (cm.children != null && !cm.children.isEmpty())) {
             return "it has child models";
