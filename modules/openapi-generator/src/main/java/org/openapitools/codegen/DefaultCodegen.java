@@ -645,9 +645,9 @@ public class DefaultCodegen implements CodegenConfig {
                 List<Map<String, String>> imports = modelsAttrs.getImports();
                 for (ModelMap implmo : modelsAttrs.getModels()) {
                     CodegenModel implcm = implmo.getModel();
-                    String modelName = toModelName(implcm.name);
-                    if (additionalDataMap.containsKey(modelName)) {
-                        additionalDataMap.get(modelName).addToImplementor(this, implcm, imports, addOneOfInterfaceImports);
+                    OneOfImplementorAdditionalData additionalData = additionalDataMap.get(implcm.classname);
+                    if (additionalData != null) {
+                        additionalData.addToImplementor(this, implcm, imports, addOneOfInterfaceImports);
                     }
                 }
             }
