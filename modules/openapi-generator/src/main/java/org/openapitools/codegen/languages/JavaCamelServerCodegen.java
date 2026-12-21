@@ -77,8 +77,16 @@ public class JavaCamelServerCodegen extends SpringCodegen implements BeanValidat
         templateDir = "java-camel-server";
         addCliOptions();
         removeOption(USE_RECORDS);
+        // the camel templates do not honor openApiNullable=optional, which falls back to true
+        cliOptions.removeIf(option -> OPENAPI_NULLABLE.equals(option.getOpt()));
+        cliOptions.add(CliOption.newBoolean(OPENAPI_NULLABLE, "Enable OpenAPI Jackson Nullable library. Not supported by `microprofile` library.", openApiNullable));
         artifactId = "openapi-camel";
         annotationLibrary = AnnotationLibrary.SWAGGER2;
+    }
+
+    @Override
+    protected boolean supportsOpenApiNullableOptional() {
+        return false;
     }
 
     @Override

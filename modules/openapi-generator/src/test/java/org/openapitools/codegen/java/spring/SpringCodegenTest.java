@@ -8451,6 +8451,17 @@ public class SpringCodegenTest {
                 .assertMethod("getNullableRequired").assertMethodAnnotations().doesNotContainWithName("NotNull").doesNotContainWithName("Present");
     }
 
+    @Test
+    public void openApiNullableOptionalFallsBackToTrueForJavaCamel() {
+        final JavaCamelServerCodegen codegen = new JavaCamelServerCodegen();
+        codegen.additionalProperties().put(CodegenConstants.OPENAPI_NULLABLE, "optional");
+
+        codegen.processOpts();
+
+        assertThat(codegen.isOpenApiNullable()).isTrue();
+        assertThat(codegen.isOpenApiNullableOptional()).isFalse();
+    }
+
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
