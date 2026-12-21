@@ -2214,8 +2214,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
         if (property != null) {
+            // the generator owns this extension: a value copied from the spec must not reach the templates
             if (isJsonNullable(property)) {
                 property.vendorExtensions.put(X_IS_JSON_NULLABLE, true);
+            } else {
+                property.vendorExtensions.remove(X_IS_JSON_NULLABLE);
             }
             String instantiationType = containerInstantiationType(property.containerType);
             if (instantiationType != null) {

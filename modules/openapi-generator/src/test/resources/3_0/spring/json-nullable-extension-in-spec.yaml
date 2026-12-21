@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: x-is-json-nullable set in the spec
+  version: 1.0.0
+paths:
+  /pet:
+    get:
+      operationId: getPet
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string
+          x-is-json-nullable: true

@@ -8462,6 +8462,18 @@ public class SpringCodegenTest {
         assertThat(codegen.isOpenApiNullableOptional()).isFalse();
     }
 
+    @Test
+    public void ignoresXIsJsonNullableSetInTheSpec() throws IOException {
+        for (Object openApiNullable : List.of(true, false)) {
+            final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/json-nullable-extension-in-spec.yaml", SPRING_BOOT,
+                    Map.of(CodegenConstants.OPENAPI_NULLABLE, openApiNullable, GENERATE_BUILDERS, true));
+
+            JavaFileAssert.assertThat(files.get("Pet.java"))
+                    .fileDoesNotContain("JsonNullable")
+                    .assertProperty("name").withType("String");
+        }
+    }
+
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
