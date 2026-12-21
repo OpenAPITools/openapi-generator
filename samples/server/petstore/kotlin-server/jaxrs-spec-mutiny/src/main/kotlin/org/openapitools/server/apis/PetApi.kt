@@ -31,7 +31,7 @@ interface PetApi {
      */
     @DELETE
     @Path("/{petId}")
-    fun deletePet(@PathParam("petId") petId: kotlin.Long,@HeaderParam("api_key")  apiKey: kotlin.String?): io.smallrye.mutiny.Uni<Response>
+    fun deletePet(@PathParam("petId") petId: kotlin.Long,@HeaderParam("api_key")  apiKey: kotlin.String? = null): io.smallrye.mutiny.Uni<Response>
 
     /**
      * Finds Pets by status

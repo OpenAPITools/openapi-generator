@@ -43,7 +43,7 @@ public abstract sealed class Pet  implements Serializable permits Cat, Dog {
   
   @ApiModelProperty(required = true, value = "")
   @JsonbProperty("petType")
-  @NotNull public String getPetType() {
+  public String getPetType() {
     return petType;
   }
 

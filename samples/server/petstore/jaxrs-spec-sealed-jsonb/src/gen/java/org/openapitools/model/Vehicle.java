@@ -50,7 +50,7 @@ public sealed class Vehicle  implements Serializable permits Car {
   
   @ApiModelProperty(required = true, value = "")
   @JsonbProperty("kind")
-  @NotNull public String getKind() {
+  public String getKind() {
     return kind;
   }
 

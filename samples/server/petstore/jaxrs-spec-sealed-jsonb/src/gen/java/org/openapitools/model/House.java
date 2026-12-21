@@ -50,7 +50,7 @@ public sealed class House  implements Serializable permits Shelter {
   
   @ApiModelProperty(required = true, value = "")
   @JsonbProperty("houseType")
-  @NotNull public String getHouseType() {
+  public String getHouseType() {
     return houseType;
   }
 

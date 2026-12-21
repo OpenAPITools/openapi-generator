@@ -422,9 +422,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -718,9 +720,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -1014,9 +1018,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -1270,9 +1276,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -1526,9 +1534,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -1782,9 +1792,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -2038,9 +2050,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -2294,9 +2308,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -2550,9 +2566,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -2806,9 +2824,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );
@@ -3082,9 +3102,11 @@ class QueryApi
 
         $operationHost = $this->config->getHost();
         $query = ObjectSerializer::buildQuery($queryParams, PHP_QUERY_RFC3986, $this->config);
+        // support (constant) query string in the path, e.g. "/index.php?action=list"
+        $querySeparator = str_contains($resourcePath, '?') ? '&' : '?';
         return new Request(
             'GET',
-            $operationHost . $resourcePath . ($query ? "?{$query}" : ''),
+            $operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),
             $headers,
             $httpBody
         );

@@ -669,6 +669,119 @@ public class DefaultGenerator implements Generator {
         return modelKeys;
     }
 
+    /**
+     * Groups the specification's declared tags by their sanitized name, as produced by
+     * {@link CodegenConfig#sanitizeTag(String)}. Tags whose name is {@code null} are
+     * skipped. The map preserves declaration order, so tags that sanitize to the same
+     * key are listed in the order they are declared.
+     *
+     * @param tags the declared tags of the OpenAPI document, may be {@code null}
+     * @return a map from each sanitized tag name to the declared tags sharing it,
+     * never {@code null}
+     */
+    private Map<String, List<Tag>> buildTagsBySanitizedName(List<Tag> tags) {
+        Map<String, List<Tag>> tagsBySanitizedName = new LinkedHashMap<>();
+        if (tags != null) {
+            for (Tag tag : tags) {
+                if (tag.getName() != null) {
+                    tagsBySanitizedName.computeIfAbsent(config.sanitizeTag(tag.getName()), k -> new ArrayList<>()).add(tag);
+                }
+            }
+        }
+        return tagsBySanitizedName;
+    }
+
+    /**
+     * Resolves the declared tag for an operation group whose key is a sanitized tag
+     * name. When several declared tags sanitize to the same key, the one whose
+     * original (unsanitized) name is referenced by one of the group's operations is
+     * preferred; otherwise the first declared tag is used.
+     *
+     * @param groupName the operation group's tag key, already sanitized
+     * @param ops the group's operations, used to disambiguate same-key tags; may be {@code null}
+     * @param tagsBySanitizedName declared tags keyed by sanitized name, as built by
+     * {@link #buildTagsBySanitizedName(List)}
+     * @return the matching declared tag, or {@code null} if none is declared under the key
+     */
+    private Tag resolveTagBySanitizedName(String groupName, List<CodegenOperation> ops,
+                                          Map<String, List<Tag>> tagsBySanitizedName) {
+        List<Tag> declared = tagsBySanitizedName.get(groupName);
+        if (declared == null || declared.isEmpty()) {
+            return null;
+        }
+        if (declared.size() > 1 && ops != null) {
+            // several declared tags sanitize to the same key; prefer the one the
+            // group's operations actually reference
+            Map<String, Tag> byName = new HashMap<>();
+            for (Tag tag : declared) {
+                byName.put(tag.getName(), tag);
+            }
+            for (CodegenOperation op : ops) {
+                if (op.tags != null) {
+                    for (Tag tag : op.tags) {
+                        Tag match = byName.get(tag.getName());
+                        if (match != null) {
+                            return match;
+                        }
+                    }
+                }
+            }
+        }
+        return declared.get(0);
+    }
+
+    /**
+     * Sets {@code operationTagName} and {@code operationTagDescription} on the operation
+     * map. The name is taken from the first declared tag matching the group key ignoring
+     * case; the description is chosen independently, from the first such tag that has one
+     * (an empty string when none does). Only when no name is found that way — which
+     * happens when {@code sanitizeTag} renamed the group key so it no longer matches any
+     * declared tag name (e.g. {@code pet-store} becomes {@code PetStore}) — is the
+     * declared tag resolved through the sanitized name and used for both values instead.
+     * Emitted values are passed through {@link CodegenConfig#escapeText(String)}.
+     *
+     * @param operation the operation's template data map, modified in place
+     * @param groupName the operation group's tag key
+     * @param ops the group's operations, forwarded to
+     * {@link #resolveTagBySanitizedName(String, List, Map)}
+     * @param openApiTags the declared tags of the OpenAPI document, may be {@code null}
+     * @param tagsBySanitizedName declared tags keyed by sanitized name, as built by
+     * {@link #buildTagsBySanitizedName(List)}
+     */
+    private void putOperationTagMetadata(Map<String, Object> operation, String groupName,
+                                         List<CodegenOperation> ops, List<Tag> openApiTags,
+                                         Map<String, List<Tag>> tagsBySanitizedName) {
+        List<Tag> tags = Optional.ofNullable(openApiTags).orElseGet(Collections::emptyList);
+        // historical lookup: name and description are chosen independently — the name from
+        // the first declared tag matching the group key ignoring case, the description from
+        // the first such tag that has one
+        tags.stream()
+                .map(Tag::getName)
+                .filter(Objects::nonNull)
+                .filter(groupName::equalsIgnoreCase)
+                .findFirst()
+                .ifPresent(tagName -> operation.put("operationTagName", config.escapeText(tagName)));
+        operation.put("operationTagDescription", "");
+        tags.stream()
+                .filter(t -> groupName.equalsIgnoreCase(t.getName()))
+                .map(Tag::getDescription)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .ifPresent(description -> operation.put("operationTagDescription", config.escapeText(description)));
+        if (!operation.containsKey("operationTagName")) {
+            // the group key was renamed by sanitizeTag (e.g. "pet-store" -> "PetStore"), so the
+            // case-insensitive name match above found nothing; resolve the declared tag
+            // through the sanitized name instead
+            Tag groupTag = resolveTagBySanitizedName(groupName, ops, tagsBySanitizedName);
+            if (groupTag != null) {
+                operation.put("operationTagName", config.escapeText(groupTag.getName()));
+                if (groupTag.getDescription() != null) {
+                    operation.put("operationTagDescription", config.escapeText(groupTag.getDescription()));
+                }
+            }
+        }
+    }
+
     void generateApis(List<File> files, List<OperationsMap> allOperations, List<ModelMap> allModels) {
         if (!generateApis) {
             // TODO: Process these anyway and present info via dryRun?
@@ -686,6 +799,7 @@ public class DefaultGenerator implements Generator {
             }
             paths = updatedPaths;
         }
+        Map<String, List<Tag>> tagsBySanitizedName = buildTagsBySanitizedName(openAPI.getTags());
         for (String tag : paths.keySet()) {
             try {
                 List<CodegenOperation> ops = paths.get(tag);
@@ -699,19 +813,7 @@ public class DefaultGenerator implements Generator {
                 operation.put("basePathWithoutHost", removeTrailingSlash(config.encodePath(url.getPath())));
                 operation.put("contextPath", contextPath);
                 operation.put("baseName", tag);
-                Optional.ofNullable(openAPI.getTags()).orElseGet(Collections::emptyList).stream()
-                        .map(Tag::getName)
-                        .filter(Objects::nonNull)
-                        .filter(tag::equalsIgnoreCase)
-                        .findFirst()
-                        .ifPresent(tagName -> operation.put("operationTagName", config.escapeText(tagName)));
-                operation.put("operationTagDescription", "");
-                Optional.ofNullable(openAPI.getTags()).orElseGet(Collections::emptyList).stream()
-                        .filter(t -> tag.equalsIgnoreCase(t.getName()))
-                        .map(Tag::getDescription)
-                        .filter(Objects::nonNull)
-                        .findFirst()
-                        .ifPresent(description -> operation.put("operationTagDescription", config.escapeText(description)));
+                putOperationTagMetadata(operation, tag, ops, openAPI.getTags(), tagsBySanitizedName);
                 Optional.ofNullable(config.additionalProperties().get("appVersion")).ifPresent(version -> operation.put("version", version));
                 operation.put("apiPackage", config.apiPackage());
                 operation.put("modelPackage", config.modelPackage());
@@ -833,6 +935,7 @@ public class DefaultGenerator implements Generator {
             }
             webhooks = Webhooks;
         }
+        Map<String, List<Tag>> tagsBySanitizedName = buildTagsBySanitizedName(openAPI.getTags());
         for (String tag : webhooks.keySet()) {
             try {
                 List<CodegenOperation> wks = webhooks.get(tag);
@@ -843,19 +946,7 @@ public class DefaultGenerator implements Generator {
                 operation.put("basePathWithoutHost", removeTrailingSlash(config.encodePath(url.getPath())));
                 operation.put("contextPath", contextPath);
                 operation.put("baseName", tag);
-                Optional.ofNullable(openAPI.getTags()).orElseGet(Collections::emptyList).stream()
-                        .map(Tag::getName)
-                        .filter(Objects::nonNull)
-                        .filter(tag::equalsIgnoreCase)
-                        .findFirst()
-                        .ifPresent(tagName -> operation.put("operationTagName", config.escapeText(tagName)));
-                operation.put("operationTagDescription", "");
-                Optional.ofNullable(openAPI.getTags()).orElseGet(Collections::emptyList).stream()
-                        .filter(t -> tag.equalsIgnoreCase(t.getName()))
-                        .map(Tag::getDescription)
-                        .filter(Objects::nonNull)
-                        .findFirst()
-                        .ifPresent(description -> operation.put("operationTagDescription", config.escapeText(description)));
+                putOperationTagMetadata(operation, tag, wks, openAPI.getTags(), tagsBySanitizedName);
                 Optional.ofNullable(config.additionalProperties().get("appVersion")).ifPresent(version -> operation.put("version", version));
                 operation.put("apiPackage", config.apiPackage());
                 operation.put("modelPackage", config.modelPackage());
@@ -1019,14 +1110,14 @@ public class DefaultGenerator implements Generator {
                     "# The following entries are pre-populated based on the input obtained via",
                     "# the option `openapiGeneratorIgnoreList` (--openapi-generator-ignore-list in CLI for example).",
                     "");
-            Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8);
-            fileWriter.write(header);
-            // add entries provided by the users
-            for (String entry : config.getOpenapiGeneratorIgnoreList()) {
-                fileWriter.write(entry);
-                fileWriter.write("\n");
+            try (Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8)) {
+                fileWriter.write(header);
+                // add entries provided by the users
+                for (String entry : config.getOpenapiGeneratorIgnoreList()) {
+                    fileWriter.write(entry);
+                    fileWriter.write("\n");
+                }
             }
-            fileWriter.close();
             // re-create ignore processor based on the newly-created .openapi-generator-ignore
             this.ignoreProcessor = new CodegenIgnoreProcessor(ignoreFile);
         } catch (IOException e) {
@@ -1053,17 +1144,16 @@ public class DefaultGenerator implements Generator {
                         ? support.getDestinationFilename()
                         : outputFolder + File.separator + support.getDestinationFilename().replace('/', File.separatorChar);
 
-                if (!of.isDirectory()) {
+                boolean shouldGenerate = true;
+                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
+                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
+                }
+
+                if (shouldGenerate && !of.isDirectory()) {
                     // check that its not a dryrun and the files in the directory aren't ignored before we make the directory
                     if (!dryRun && ignoreProcessor.allowsFile(new File(outputFilename)) && !of.mkdirs()) {
                         once(LOGGER).debug("Output directory {} not created. It {}.", outputFolder, of.exists() ? "already exists." : "may not have appropriate permissions.");
                     }
-                }
-
-
-                boolean shouldGenerate = true;
-                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
-                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
                 }
 
                 File written = processTemplateToFile(bundle, support.getTemplateFile(), outputFilename, shouldGenerate, CodegenConstants.SUPPORTING_FILES);

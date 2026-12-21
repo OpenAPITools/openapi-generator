@@ -72,7 +72,11 @@ public struct OpenAPIDateWithoutTime: Sendable, Codable, Hashable, Equatable {
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        Calendar.current.compare(lhs.wrappedDate, to: rhs.wrappedDate, toGranularity: .day) == .orderedSame
+        lhs.rawValue == rhs.rawValue
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rawValue)
     }
 }
 
@@ -86,7 +90,7 @@ extension OpenAPIDateWithoutTime: RawRepresentable {
     public typealias RawValue = String
     public init?(rawValue: String) {
         if let date = OpenISO8601DateFormatter.withoutTime.date(from: rawValue) {
-            self.init(wrappedDate: date)
+            self.init(wrappedDate: date, timezone: OpenISO8601DateFormatter.withoutTime.timeZone)
         } else {
             return nil
         }

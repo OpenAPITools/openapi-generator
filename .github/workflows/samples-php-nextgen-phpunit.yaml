@@ -1,0 +1,35 @@
+name: Samples php-nextgen (PHPUnit)
+
+on:
+  push:
+    paths:
+      - .github/workflows/samples-php-nextgen-phpunit.yaml
+      - samples/client/petstore/php-nextgen/OpenAPIClient-php/**
+  pull_request:
+    paths:
+      - .github/workflows/samples-php-nextgen-phpunit.yaml
+      - samples/client/petstore/php-nextgen/OpenAPIClient-php/**
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4']
+    defaults:
+      run:
+        working-directory: samples/client/petstore/php-nextgen/OpenAPIClient-php
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run serializer tests
+        run: vendor/bin/phpunit tests/ObjectSerializerTest.php

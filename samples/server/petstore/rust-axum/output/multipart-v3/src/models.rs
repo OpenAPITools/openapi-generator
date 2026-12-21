@@ -179,7 +179,7 @@ impl std::str::FromStr for MultipartRelatedRequest {
                 #[allow(clippy::match_single_binding)]
                 match key {
                         #[allow(clippy::redundant_clone)]
-                       "object_field" => intermediate_rep.object_field.push(<models::MultipartRequestObjectField as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?),
+                       "object_field" => intermediate_rep.object_field.push(<models::MultipartRequestObjectField as std::str::FromStr>::from_str(val).map_err(|_| String::from("can not parse data"))?),
                     "optional_binary_field" => return std::result::Result::Err("Parsing binary data in this style is not supported in MultipartRelatedRequest".to_string()),
                     "required_binary_field" => return std::result::Result::Err("Parsing binary data in this style is not supported in MultipartRelatedRequest".to_string()),
                     _ => return std::result::Result::Err("Unexpected key while parsing MultipartRelatedRequest".to_string())
@@ -354,7 +354,7 @@ impl std::str::FromStr for MultipartRequest {
                     #[allow(clippy::redundant_clone)]
                     "object_field" => intermediate_rep.object_field.push(
                         <models::MultipartRequestObjectField as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "binary_field" => return std::result::Result::Err(
                         "Parsing binary data in this style is not supported in MultipartRequest"

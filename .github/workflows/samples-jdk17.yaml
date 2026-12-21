@@ -27,6 +27,8 @@ on:
       - samples/server/petstore/jaxrs-spec-sealed-jsonb/**
       - samples/server/petstore/jaxrs-spec/quarkus-security/**
       - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
+      - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
+      - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
   pull_request:
     paths:
       # clients
@@ -54,6 +56,8 @@ on:
       - samples/server/petstore/jaxrs-spec-sealed-jsonb/**
       - samples/server/petstore/jaxrs-spec/quarkus-security/**
       - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
+      - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
+      - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
 jobs:
   build:
     name: Build with JDK17
@@ -87,6 +91,8 @@ jobs:
           - samples/server/petstore/jaxrs-spec-sealed-jsonb
           - samples/server/petstore/jaxrs-spec/quarkus-security
           - samples/server/petstore/jaxrs-spec-quarkus-jspecify
+          - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations
+          - samples/server/petstore/jaxrs-spec-quarkus-mutiny
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
