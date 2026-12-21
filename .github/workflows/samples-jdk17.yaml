@@ -28,6 +28,7 @@ on:
       - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
       - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
       - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
+      - '.github/workflows/samples-jdk17.yaml'
   pull_request:
     paths:
       # clients
@@ -56,6 +57,7 @@ on:
       - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
       - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
       - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
+      - '.github/workflows/samples-jdk17.yaml'
 jobs:
   build:
     name: Build with JDK17
@@ -96,14 +98,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 17
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
+          cache-dependency-path: |
+            ${{ matrix.sample }}/pom.xml
+            .mvn/extensions.xml
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: mvn clean package --no-transfer-progress
