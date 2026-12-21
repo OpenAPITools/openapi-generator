@@ -316,6 +316,17 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
         var authRequirements: [[APIAuthScheme]] = []
         var appliedAuthHeaders: [String: String] = [:]
         var authRefreshAttempted = false
+
+        mutating func setHeader(_ name: String, _ value: String) {
+            let matches = headers.keys.filter { $0.caseInsensitiveCompare(name) == .orderedSame }
+            for match in matches {
+                headers.removeValue(forKey: match)
+            }
+            headers[matches.min() ?? name] = value
+            for key in appliedAuthHeaders.keys.filter({ $0.caseInsensitiveCompare(name) == .orderedSame }) {
+                appliedAuthHeaders.removeValue(forKey: key)
+            }
+        }
     }
 
     private let _state: OpenAPIMutex<MutableState>
@@ -364,11 +375,7 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
     open func addHeaders(_ aHeaders: [String: String]) {
         _state.withValue { state in
             for (header, value) in aHeaders {
-                // header names are case-insensitive: the new value replaces one set under another capitalization
-                if let existing = state.headers.keys.first(where: { $0.caseInsensitiveCompare(header) == .orderedSame }) {
-                    state.headers.removeValue(forKey: existing)
-                }
-                state.headers[header] = value
+                state.setHeader(header, value)
             }
         }
     }
@@ -380,12 +387,7 @@ open class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
 
     public func addHeader(name: String, value: String) -> Self {
         if !value.isEmpty {
-            _state.withValue { state in
-                if let existing = state.headers.keys.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
-                    state.headers.removeValue(forKey: existing)
-                }
-                state.headers[name] = value
-            }
+            _state.withValue { $0.setHeader(name, value) }
         }
         return self
     }
