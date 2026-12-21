@@ -250,7 +250,7 @@ public class TypeScriptNestjsClientCodegenTest {
         // HttpService and Configuration are constructor parameters of decorated classes.
         // Nest resolves them from the emitted decorator metadata, so they have to stay value imports.
         TestUtils.assertFileContains(root.resolve("api.module.ts"),
-                "import { HttpModule, HttpService } from '@nestjs/axios';",
+                "import { HttpModule } from '@nestjs/axios';",
                 "import { Configuration } from './configuration';");
         TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
                 "import { HttpService } from '@nestjs/axios';",
@@ -275,7 +275,7 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import type { HttpService } from '@nestjs/common';",
                 "import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';");
         TestUtils.assertFileContains(root.resolve("api.module.ts"),
-                "import { HttpService, HttpModule, Module, Global } from '@nestjs/common';",
+                "import { HttpModule, Module, Global } from '@nestjs/common';",
                 "import type { DynamicModule, Provider } from '@nestjs/common';");
         TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
                 "import { HttpService, Injectable, Optional } from '@nestjs/common';");

@@ -1,4 +1,4 @@
-import { HttpService, HttpModule, Module, Global } from '@nestjs/common';
+import { HttpModule, Module, Global } from '@nestjs/common';
 import type { DynamicModule, Provider } from '@nestjs/common';
 import { Configuration } from './configuration';
 import type { AsyncConfiguration, ConfigurationFactory } from './configuration';
@@ -72,6 +72,4 @@ export class ApiModule {
             inject: (options.useExisting && [options.useExisting]) || (options.useClass && [options.useClass]) || [],
         };
     }
-
-    constructor( httpService: HttpService) { }
 }
