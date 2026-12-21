@@ -53,7 +53,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-          cache: gradle
+          cache: maven
       - name: Build with Maven
         working-directory: ${{ matrix.sample }}
         run: mvn clean package --no-transfer-progress
