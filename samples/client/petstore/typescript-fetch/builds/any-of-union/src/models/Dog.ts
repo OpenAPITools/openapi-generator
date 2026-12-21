@@ -34,7 +34,7 @@ export interface Dog {
     /**
      * 
      */
-    breed?: string;
+    breed?: string | undefined;
 }
 
 /**

@@ -41,11 +41,11 @@ export interface CreatePet {
     /**
      * 
      */
-    data?: CreatePetData;
+    data?: CreatePetData | undefined;
     /**
      * 
      */
-    content?: CreatePetContent;
+    content?: CreatePetContent | undefined;
 }
 
 /**

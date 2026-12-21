@@ -53,7 +53,7 @@ export interface AnyOfWithRequired {
     /**
      * 
      */
-    breed?: string;
+    breed?: string | undefined;
 }
 
 /**

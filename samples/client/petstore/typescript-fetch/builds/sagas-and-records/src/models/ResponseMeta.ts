@@ -34,23 +34,23 @@ export interface ResponseMeta {
     /**
      * Explanation of what went wrong
      */
-    detail?: string;
+    detail?: string | undefined;
     /**
      * Message of the exception that will help developer to debug this problem if needed
      */
-    exception?: string;
+    exception?: string | undefined;
     /**
      * Type of error
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
      */
-    errorCode?: ErrorCode;
+    errorCode?: ErrorCode | undefined;
     /**
      * An array of all the specific error encountered during the request
      */
-    errors?: Array<Error>;
+    errors?: Array<Error> | undefined;
 }
 
 

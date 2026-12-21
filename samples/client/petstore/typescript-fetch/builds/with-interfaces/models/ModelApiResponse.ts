@@ -22,15 +22,15 @@ export interface ModelApiResponse {
     /**
      * 
      */
-    code?: number;
+    code?: number | undefined;
     /**
      * 
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
      */
-    message?: string;
+    message?: string | undefined;
 }
 
 /**

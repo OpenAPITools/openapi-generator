@@ -64,7 +64,7 @@ public class TypeScriptFetchClientCodegenTest {
                 "headerParameters['X-Referenced-Json-Arg'] = jsonHeaderValue;",
                 "headerParameters['X-Plain-Arg'] = String(requestParameters['xPlainArg']);");
         TestUtils.assertFileContains(output.toPath().resolve("models/HeaderArg.ts"),
-                "filePath?: string;",
+                "filePath?: string | undefined;",
                 "'file_path': value['filePath'],",
                 "if (value == null) {",
                 "return value;");
@@ -1187,7 +1187,7 @@ public class TypeScriptFetchClientCodegenTest {
         Path api = Paths.get(output + "/apis/DefaultApi.ts");
         TestUtils.assertFileExists(api);
         TestUtils.assertFileContains(api, "files: Array<Blob>;");
-        TestUtils.assertFileContains(api, "metadata?: string;");
+        TestUtils.assertFileContains(api, "metadata?: string | undefined;");
         TestUtils.assertFileContains(api, "if (canConsumeForm) {");
         TestUtils.assertFileContains(api, "formParams = new FormData();");
         TestUtils.assertFileContains(api, "requestParameters['files'].forEach((element) => {");
@@ -1227,7 +1227,7 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(Paths.get(output + "/models/TaggedUnion.ts"),
                 "if (instanceOfOther(json)) {");
         TestUtils.assertFileContains(Paths.get(output + "/models/MultipleExcluded.ts"),
-                "kind?: string;",
+                "kind?: string | undefined;",
                 "if ((value as Record<string, unknown>)[\"kind\"] === \"known\" || (value as Record<string, unknown>)[\"kind\"] === \"a\\\"b\") return false;");
         TestUtils.assertFileNotContains(Paths.get(output + "/models/MultipleExcluded.ts"),
                 "if (!('kind' in value)");
@@ -1490,7 +1490,7 @@ public class TypeScriptFetchClientCodegenTest {
         String requestType = "Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>";
         TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
                 "export interface FinancingOptionCreateRequest {",
-                "financingOption?: " + requestType + ";",
+                "financingOption?: " + requestType + " | undefined;",
                 "FinancingOptionToJSON(requestParameters['financingOption'])");
         TestUtils.assertFileContains(output.toPath().resolve("models/FinancingOption.ts"),
                 "readonly createdAt: Date;",
@@ -1581,7 +1581,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: Date;");
-        TestUtils.assertFileContains(event, "createdAt?: Date;");
+        TestUtils.assertFileContains(event, "createdAt?: Date | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': (json['startsOn'] == null ? json['startsOn'] : parseDate(json['startsOn']))");
         TestUtils.assertFileContains(event, "'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt']))");
         TestUtils.assertFileContains(event, "'startsOn': value['startsOn'] == null ? value['startsOn'] : serializeDate(value['startsOn'])");
@@ -1603,7 +1603,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: Temporal.PlainDate;");
-        TestUtils.assertFileContains(event, "createdAt?: Temporal.Instant;");
+        TestUtils.assertFileContains(event, "createdAt?: Temporal.Instant | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': (json['startsOn'] == null ? json['startsOn'] : parseDate(json['startsOn']))");
         TestUtils.assertFileContains(event, "'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt']))");
         TestUtils.assertFileContains(event, "'startsOn': value['startsOn'] == null ? value['startsOn'] : serializeDate(value['startsOn'])");
@@ -1626,7 +1626,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: string;");
-        TestUtils.assertFileContains(event, "createdAt?: string;");
+        TestUtils.assertFileContains(event, "createdAt?: string | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': json['startsOn'],");
         TestUtils.assertFileNotContains(event, "parseDate");
         TestUtils.assertFileNotContains(event, "serializeDate");
@@ -1983,7 +1983,7 @@ public class TypeScriptFetchClientCodegenTest {
         File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
         Path api = Paths.get(output + "/apis/DefaultApi.ts");
 
-        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum;");
+        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum | undefined;");
         TestUtils.assertFileNotContains(api, "from '../models/");
     }
 

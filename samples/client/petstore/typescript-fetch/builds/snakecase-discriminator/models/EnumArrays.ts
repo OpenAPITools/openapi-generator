@@ -22,11 +22,11 @@ export interface EnumArrays {
     /**
      * 
      */
-    justSymbol?: EnumArraysJustSymbolEnum;
+    justSymbol?: EnumArraysJustSymbolEnum | undefined;
     /**
      * 
      */
-    arrayEnum?: Array<EnumArraysArrayEnumEnum>;
+    arrayEnum?: Array<EnumArraysArrayEnumEnum> | undefined;
 }
 
 

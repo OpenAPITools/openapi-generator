@@ -31,11 +31,11 @@ export interface TestBaseDto {
     /**
      * 
      */
-    something?: string;
+    something?: string | undefined;
     /**
      * 
      */
-    testObjectType?: TestObjectType;
+    testObjectType?: TestObjectType | undefined;
 }
 
 

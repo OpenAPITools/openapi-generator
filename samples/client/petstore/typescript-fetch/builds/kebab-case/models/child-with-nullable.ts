@@ -30,7 +30,7 @@ export interface ChildWithNullable extends ParentWithNullable {
     /**
      * 
      */
-    otherProperty?: string;
+    otherProperty?: string | undefined;
 }
 
 

@@ -22,15 +22,15 @@ export interface OuterComposite {
     /**
      * 
      */
-    myNumber?: number;
+    myNumber?: number | undefined;
     /**
      * 
      */
-    myString?: string;
+    myString?: string | undefined;
     /**
      * 
      */
-    myBoolean?: boolean;
+    myBoolean?: boolean | undefined;
 }
 
 /**

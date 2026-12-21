@@ -37,19 +37,19 @@ export interface EnumPatternObject {
     /**
      * 
      */
-    stringEnum?: StringEnum;
+    stringEnum?: StringEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: StringEnum | null;
+    nullableStringEnum?: StringEnum | null | undefined;
     /**
      * 
      */
-    numberEnum?: NumberEnum;
+    numberEnum?: NumberEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: NumberEnum | null;
+    nullableNumberEnum?: NumberEnum | null | undefined;
 }
 
 

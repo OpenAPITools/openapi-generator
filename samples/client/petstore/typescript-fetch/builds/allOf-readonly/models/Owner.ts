@@ -22,7 +22,7 @@ export interface Owner {
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

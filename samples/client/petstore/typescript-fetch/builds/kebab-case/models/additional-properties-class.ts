@@ -22,11 +22,11 @@ export interface AdditionalPropertiesClass {
     /**
      * 
      */
-    mapProperty?: { [key: string]: string; };
+    mapProperty?: { [key: string]: string; } | undefined;
     /**
      * 
      */
-    mapOfMapProperty?: { [key: string]: { [key: string]: string; }; };
+    mapOfMapProperty?: { [key: string]: { [key: string]: string; }; } | undefined;
 }
 
 /**

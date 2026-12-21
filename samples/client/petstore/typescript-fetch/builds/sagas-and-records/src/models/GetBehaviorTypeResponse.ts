@@ -41,7 +41,7 @@ export interface GetBehaviorTypeResponse {
     /**
      * 
      */
-    data?: BehaviorType;
+    data?: BehaviorType | undefined;
 }
 
 

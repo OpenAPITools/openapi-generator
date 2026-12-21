@@ -22,7 +22,7 @@ export interface List {
     /**
      * 
      */
-    _123list?: string;
+    _123list?: string | undefined;
 }
 
 /**

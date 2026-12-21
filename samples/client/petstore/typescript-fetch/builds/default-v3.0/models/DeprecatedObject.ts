@@ -22,7 +22,7 @@ export interface DeprecatedObject {
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

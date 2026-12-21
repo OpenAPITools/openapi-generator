@@ -57,7 +57,7 @@ export interface AnyOfWithProperties {
     /**
      * 
      */
-    breed?: string;
+    breed?: string | undefined;
 }
 
 /**

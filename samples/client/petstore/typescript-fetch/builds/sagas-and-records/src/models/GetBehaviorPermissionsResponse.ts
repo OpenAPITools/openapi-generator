@@ -34,7 +34,7 @@ export interface GetBehaviorPermissionsResponse {
     /**
      * 
      */
-    data?: { [key: string]: boolean; };
+    data?: { [key: string]: boolean; } | undefined;
 }
 
 /**

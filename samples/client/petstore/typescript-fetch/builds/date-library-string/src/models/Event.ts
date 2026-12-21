@@ -26,11 +26,11 @@ export interface Event {
     /**
      * 
      */
-    endsOn?: string | null;
+    endsOn?: string | null | undefined;
     /**
      * 
      */
-    createdAt?: string;
+    createdAt?: string | undefined;
 }
 
 /**

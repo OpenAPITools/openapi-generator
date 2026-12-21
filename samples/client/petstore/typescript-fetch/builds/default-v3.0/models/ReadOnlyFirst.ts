@@ -22,11 +22,11 @@ export interface ReadOnlyFirst {
     /**
      * 
      */
-    readonly bar?: string;
+    readonly bar?: string | undefined;
     /**
      * 
      */
-    baz?: string;
+    baz?: string | undefined;
 }
 
 /**
