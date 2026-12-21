@@ -496,6 +496,43 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     @Override
+    protected void updateModelForObject(CodegenModel m, Schema schema) {
+        super.updateModelForObject(m, schema);
+        // composed schemas are handled in updateModelForComposedSchema, once the parent is known
+        if (!ModelUtils.isComposedSchema(schema)) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    @Override
+    protected void updateModelForAnyType(CodegenModel m, Schema schema) {
+        super.updateModelForAnyType(m, schema);
+        // a schema with properties but no type keyword is an object too;
+        // a bare {} stays any-type, and composed schemas are handled in updateModelForComposedSchema
+        if (schema.getProperties() != null && !ModelUtils.isComposedSchema(schema)) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    @Override
+    protected void updateModelForComposedSchema(CodegenModel m, Schema schema, Map<String, Schema> allDefinitions) {
+        super.updateModelForComposedSchema(m, schema, allDefinitions);
+        // without properties this can be a union of primitives, which must not become an object type
+        if (!m.vars.isEmpty()) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    // the templates only read additionalPropertiesType, which the parent sets only for map and free-form schemas;
+    // a model with a parent inherits the extra keys from it
+    private void addAdditionalPropertiesIfNotPresent(CodegenModel m, Schema schema) {
+        if (!disallowAdditionalPropertiesIfNotPresent && schema.getAdditionalProperties() == null
+                && m.additionalPropertiesType == null && m.parent == null) {
+            addAdditionPropertiesToCodeGenModel(m, schema);
+        }
+    }
+
+    @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         // postProcessModelsEnum applies inner enum fixes via the parent class override
         List<ModelMap> models = postProcessModelsEnum(objs).getModels();

@@ -368,6 +368,39 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testDisallowAdditionalPropertiesIfNotPresentFalse() throws IOException {
+        File output = generate(
+                Map.of(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false),
+                DISALLOW_ADDITIONAL_PROPERTIES_SPEC
+        );
+
+        Path employee = output.toPath().resolve("models/Employee.ts");
+        TestUtils.assertFileContains(employee, "[key: string]: any | any;", "...json,", "...value,");
+        TestUtils.assertFileContains(output.toPath().resolve("models/Combo.ts"), "[key: string]: any | any;", "...json,");
+        // a schema with properties but no type keyword is still an object, and gets the same extra keys
+        TestUtils.assertFileContains(output.toPath().resolve("models/Untyped.ts"), "[key: string]: any | any;", "...json,");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Closed.ts"), "[key: string]");
+        // a union of primitives is not an object: an index signature would reject plain strings and numbers
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/IdOrName.ts"), "[key: string]");
+        // a child inherits the extra keys from its parent, so spreading json again would overwrite converted fields
+        TestUtils.assertFileContains(output.toPath().resolve("models/Pet.ts"), "[key: string]: any | any;", "...json,");
+        TestUtils.assertFileContains(output.toPath().resolve("models/Dog.ts"), "export interface Dog extends Pet");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Dog.ts"), "...json,", "...value,");
+        TestUtils.assertFileContains(output.toPath().resolve("models/DogTyped.ts"), "export interface DogTyped extends Pet");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/DogTyped.ts"), "...json,", "...value,");
+    }
+
+    @Test
+    public void testDisallowAdditionalPropertiesIfNotPresentDefault() throws IOException {
+        File output = generate(Collections.emptyMap(), DISALLOW_ADDITIONAL_PROPERTIES_SPEC);
+
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Employee.ts"), "[key: string]", "...json,");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Combo.ts"), "[key: string]", "...json,");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Untyped.ts"), "[key: string]", "...json,");
+        TestUtils.assertFileContains(output.toPath().resolve("models/Explicit.ts"), "[key: string]: any | any;");
+    }
+
+    @Test
     public void testAnyTypeFormParamUsesQualifiedAnyToJSON() throws IOException {
         // A form parameter with no type at all is "any type", not a free-form object. dataType is
         // `any`, so `{{dataType}}ToJSON` renders as a bare `anyToJSON` -- but apis.ts only imports
@@ -2082,6 +2115,7 @@ public class TypeScriptFetchClientCodegenTest {
 
     private static final String DATE_HANDLING_SPEC = "src/test/resources/3_0/typescript-fetch/date-handling.yaml";
     private static final String JSON_QUERY_PARAMS_SPEC = "src/test/resources/3_0/typescript-fetch/json-query-params.yaml";
+    private static final String DISALLOW_ADDITIONAL_PROPERTIES_SPEC = "src/test/resources/3_0/typescript-fetch/disallow-additional-properties-if-not-present.yaml";
 
     private static final String UNIQUE_ITEMS_RESPONSE_SPEC = "src/test/resources/3_0/typescript-fetch/unique-items-response.yaml";
 

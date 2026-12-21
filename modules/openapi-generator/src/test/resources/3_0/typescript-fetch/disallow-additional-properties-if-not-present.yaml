@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: disallowAdditionalPropertiesIfNotPresent
+  version: "1.0"
+paths:
+  /employee:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+components:
+  schemas:
+    Employee:
+      type: object
+      properties:
+        id:
+          type: string
+    Explicit:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+    Closed:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+    Combo:
+      allOf:
+        - $ref: "#/components/schemas/Employee"
+        - type: object
+          properties:
+            name:
+              type: string
+    Pet:
+      type: object
+      required:
+        - petType
+      discriminator:
+        propertyName: petType
+      properties:
+        petType:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Dog:
+      allOf:
+        - $ref: "#/components/schemas/Pet"
+        - type: object
+          properties:
+            bark:
+              type: boolean
+    DogTyped:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/Pet"
+        - type: object
+          properties:
+            bark:
+              type: boolean
+    Untyped:
+      properties:
+        id:
+          type: string
+    IdOrName:
+      anyOf:
+        - type: string
+        - type: integer
