@@ -42,7 +42,7 @@ import org.openapitools.client.ApiClient;
   MapTest.JSON_PROPERTY_DIRECT_MAP,
   MapTest.JSON_PROPERTY_INDIRECT_MAP
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class MapTest {
   public static final String JSON_PROPERTY_MAP_MAP_OF_STRING = "map_map_of_string";
   @javax.annotation.Nullable
@@ -295,8 +295,8 @@ public class MapTest {
     if (getMapMapOfString() != null) {
       for (String _key : getMapMapOfString().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%smap_map_of_string%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getMapMapOfString().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getMapMapOfString().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getMapMapOfString().get(_key)))));
       }
     }
 
@@ -304,8 +304,8 @@ public class MapTest {
     if (getMapOfEnumString() != null) {
       for (String _key : getMapOfEnumString().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%smap_of_enum_string%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getMapOfEnumString().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getMapOfEnumString().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getMapOfEnumString().get(_key)))));
       }
     }
 
@@ -313,8 +313,8 @@ public class MapTest {
     if (getDirectMap() != null) {
       for (String _key : getDirectMap().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%sdirect_map%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getDirectMap().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getDirectMap().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getDirectMap().get(_key)))));
       }
     }
 
@@ -322,8 +322,8 @@ public class MapTest {
     if (getIndirectMap() != null) {
       for (String _key : getIndirectMap().keySet()) {
         joiner.add(String.format(java.util.Locale.ROOT, "%sindirect_map%s%s=%s", prefix, suffix,
-            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-            getIndirectMap().get(_key), ApiClient.urlEncode(ApiClient.valueToString(getIndirectMap().get(_key)))));
+            "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%s%s", containerPrefix, _key, containerSuffix),
+            ApiClient.urlEncode(ApiClient.valueToString(getIndirectMap().get(_key)))));
       }
     }
 

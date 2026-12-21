@@ -22,6 +22,7 @@ import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.*;
+import io.swagger.v3.oas.models.parameters.QueryParameter;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.util.SchemaTypeUtil;
 import org.openapitools.codegen.*;
@@ -462,6 +463,19 @@ public class PythonClientCodegenTest {
         Assert.assertTrue(codegen.escapeQuotationMark(codegen.toExampleValue(nameSchema)).matches(namePattern));
         Assert.assertTrue(codegen.escapeQuotationMark(codegen.toExampleValue(numberSchema)).matches(numberPattern));
         Assert.assertTrue(codegen.escapeQuotationMark(codegen.toExampleValue(addressSchema)).matches(addressPattern));
+    }
+
+    @Test(description = "boolean parameter examples use Python literals (#22240)")
+    public void testBooleanParameterExamples() {
+        final PythonClientCodegen codegen = new PythonClientCodegen();
+        codegen.setOpenAPI(new OpenAPI());
+
+        Assert.assertEquals(codegen.fromParameter(
+                new QueryParameter().name("active").schema(new BooleanSchema()).example(true), new HashSet<>()).example, "True");
+        Assert.assertEquals(codegen.fromParameter(
+                new QueryParameter().name("deleted").schema(new BooleanSchema()).example(false), new HashSet<>()).example, "False");
+        Assert.assertEquals(codegen.fromParameter(
+                new QueryParameter().name("raw").schema(new StringSchema()).example("false"), new HashSet<>()).example, "'false'");
     }
 
     @Test(description = "sibling properties that share a model are not treated as a cycle (#25047)")
@@ -1894,6 +1908,21 @@ public class PythonClientCodegenTest {
 
         codegen.parameterNameMapping().put("some-value", "parameter_value");
         Assert.assertEquals(codegen.toParamName("some-value"), "parameter_value");
+    }
+
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/18398")
+    public void testUnderscoreOnlyNames() {
+        final PythonClientCodegen codegen = new PythonClientCodegen();
+
+        Assert.assertEquals(codegen.toVarName("_"), "underscore");
+        Assert.assertEquals(codegen.toVarName("__"), "underscore_underscore");
+        Assert.assertEquals(codegen.toParamName("_"), "underscore");
+        Assert.assertEquals(codegen.toParamName("__"), "underscore_underscore");
+        // leading underscores are still removed when other characters follow
+        Assert.assertEquals(codegen.toVarName("_ok"), "ok");
+
+        codegen.nameMapping().put("_", "mapped_name");
+        Assert.assertEquals(codegen.toVarName("_"), "mapped_name");
     }
 
     @Test

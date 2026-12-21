@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info:
+  title: Required nullable parameters and form fields
+  version: "1"
+paths:
+  /variables:
+    delete:
+      operationId: deleteVariables
+      parameters:
+        - name: paths
+          in: query
+          description: A required nullable query array.
+          required: true
+          schema:
+            type: array
+            nullable: true
+            items:
+              type: string
+      responses:
+        "204":
+          description: deleted
+  /imports:
+    post:
+      operationId: createImport
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                configuration:
+                  description: An inline object form field named like the client configuration argument.
+                  type: object
+                  properties:
+                    url:
+                      type: string
+                color:
+                  description: An enum form field, sent with Display as before.
+                  $ref: "#/components/schemas/Color"
+                pets:
+                  description: An array of models in a urlencoded form.
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Pet"
+      responses:
+        "201":
+          description: created
+  /uploads:
+    post:
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  description: A required nullable file.
+                  type: string
+                  format: binary
+                  nullable: true
+      responses:
+        "201":
+          description: created
+components:
+  schemas:
+    Color:
+      type: string
+      enum:
+        - red
+        - green
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

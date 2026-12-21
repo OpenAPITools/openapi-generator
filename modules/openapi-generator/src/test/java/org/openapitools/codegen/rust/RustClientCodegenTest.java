@@ -18,6 +18,8 @@
 package org.openapitools.codegen.rust;
 
 import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.JsonSchema;
+import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
@@ -31,11 +33,119 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import static org.openapitools.codegen.TestUtils.linearize;
 
 public class RustClientCodegenTest {
+
+    @Test
+    public void testOpenAPI31IntegerFormatWithoutLegacyType() {
+        RustClientCodegen codegen = new RustClientCodegen();
+        codegen.processOpts();
+        for (List<String> types : List.of(List.of("integer"), List.of("null", "integer"), List.of("integer", "null"))) {
+            JsonSchema schema = new JsonSchema();
+            schema.setTypes(new LinkedHashSet<>(types));
+            Assert.assertNull(schema.getType());
+            schema.setFormat("uint64");
+            Assert.assertEquals(codegen.getSchemaType(schema), "u64");
+            schema.setFormat("int64");
+            Assert.assertEquals(codegen.getSchemaType(schema), "i64");
+        }
+    }
+
+    @Test
+    public void testComposedIntegerFormats() throws IOException {
+        Path target = Files.createTempDirectory("rust-composed-integers");
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("rust")
+                .setInputSpec("src/test/resources/3_1/rust-composed-integer-formats.yaml")
+                .setOutputDir(target.toString()).toClientOptInput()).generate();
+        for (String model : List.of("file_metadata", "tagged_file_metadata")) {
+            TestUtils.assertFileContains(target.resolve("src/models/" + model + ".rs"),
+                    "pub size: Option<u64>", "pub offset: Option<i64>");
+        }
+    }
+
+    @Test
+    public void testJsonContentHeaders() throws IOException {
+        for (String library : List.of("reqwest", "reqwest-trait")) {
+            Path target = Files.createTempDirectory("rust-json-headers");
+            new DefaultGenerator().opts(new CodegenConfigurator()
+                    .setGeneratorName("rust").setLibrary(library)
+                    .setInputSpec("src/test/resources/3_0/rust/json-content-headers.yaml")
+                    .setOutputDir(target.toString()).toClientOptInput()).generate();
+            Path api = target.resolve("src/apis/default_api.rs");
+            String prefix = library.equals("reqwest") ? "p_header_" : "";
+            TestUtils.assertFileContains(api,
+                    "x_composed_json: models::ComposedHeaderArg",
+                    ".header(\"X-Composed-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_composed_json)?)",
+                    ".header(\"X-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_json)?)",
+                    ".header(\"X-Nullable-Json\", crate::apis::parameter_to_json_header(&" + prefix + "x_nullable_json)?)",
+                    ".header(\"X-Optional-Json\", crate::apis::parameter_to_json_header(&param_value)?)",
+                    ".header(\"X-Vendor-Json\", crate::apis::parameter_to_json_header(&param_value)?)",
+                    ".header(\"X-Plain\", " + prefix + "x_plain.to_string())");
+            TestUtils.assertFileNotContains(api, prefix + "x_json.to_string()", prefix + "x_nullable_json.to_string()");
+            TestUtils.assertFileContains(target.resolve("src/apis/mod.rs"),
+                    "fn parameter_to_json_header", "serde_json::to_string(value)?", "encode_utf16");
+        }
+    }
+
+    @Test
+    public void testJsonHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
+        RustClientCodegen codegen = new RustClientCodegen();
+        for (String spec : List.of("src/test/resources/3_0/rust/json-content-headers.yaml",
+                "src/test/resources/3_0/rust/petstore.yaml")) {
+            Path target = Files.createTempDirectory("rust-json-header-reuse");
+            codegen.setOutputDir(target.toString());
+            new DefaultGenerator().opts(new ClientOptInput()
+                    .config(codegen).openAPI(TestUtils.parseFlattenSpec(spec))).generate();
+            Path api = target.resolve("src/apis/mod.rs");
+            if (spec.contains("json-content")) {
+                TestUtils.assertFileContains(api, "fn parameter_to_json_header");
+            } else {
+                TestUtils.assertFileNotContains(api, "fn parameter_to_json_header");
+            }
+        }
+    }
+
+    @Test
+    public void testBinaryBodyUsesDeclaredContentType() throws IOException {
+        for (boolean supportAsync : List.of(false, true)) {
+            Path target = Files.createTempDirectory("rust-binary-content-type");
+            new DefaultGenerator().opts(new CodegenConfigurator()
+                    .setGeneratorName("rust").setLibrary("reqwest")
+                    .addAdditionalProperty("supportAsync", supportAsync)
+                    .setInputSpec("src/test/resources/3_0/rust/binary-body-content-type.yaml")
+                    .setOutputDir(target.toString()).toClientOptInput()).generate();
+            TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream\")",
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/pdf\")",
+                    "req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream; profile=\\\"foo\\\\\\\\bar\\\\\\\"baz\\\"\")");
+            TestUtils.assertFileContains(target.resolve("src/apis/default_api.rs"),
+                    "if p_body_body.is_some() {\n        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, \"application/octet-stream; profile=\\\"foo\\\\\\\\bar\\\\\\\"baz\\\"\");\n    }");
+        }
+    }
+
+    @Test
+    public void testBlockingBinaryBodyReadsFile() throws IOException {
+        Path target = Files.createTempDirectory("rust-blocking-binary-body");
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("rust").setLibrary("reqwest")
+                .addAdditionalProperty("supportAsync", false)
+                .setInputSpec("src/test/resources/3_0/rust/binary-body-content-type.yaml")
+                .setOutputDir(target.toString()).toClientOptInput()).generate();
+        Path api = target.resolve("src/apis/default_api.rs");
+        TestUtils.assertFileContains(api,
+                "req_builder.body(std::fs::File::open(p_body_body)?)",
+                "if let Some(param_value) = p_body_body {\n        req_builder = req_builder.body(std::fs::File::open(param_value)?);\n    }");
+        TestUtils.assertFileNotContains(api, "req_builder.body(p_body_body)");
+        String nullableOperation = Files.readString(api).split("pub fn upload_nullable", 2)[1].split("\npub fn ", 2)[0];
+        Assert.assertTrue(nullableOperation.contains("body: Option<std::path::PathBuf>"));
+        Assert.assertTrue(nullableOperation.contains("if let Some(param_value) = p_body_body {"));
+        Assert.assertFalse(nullableOperation.contains("File::open(p_body_body)"));
+    }
 
     @Test
     public void testInitialConfigValues() throws Exception {
@@ -676,5 +786,43 @@ public class RustClientCodegenTest {
         TestUtils.assertFileContains(petPath,
                 "#[serde(rename = \"unknown_default_open_api\")] #[serde(other)] UnknownDefaultOpenApi,",
                 "#[serde(other)] UnknownDefaultOpenApi = 11184809,");
+    }
+
+    @Test
+    public void testRequiredNullableParamsAndModelFormFields() throws IOException {
+        for (String library : List.of("reqwest", "hyper", "hyper0x", "reqwest-trait")) {
+            Path target = Files.createTempDirectory("test");
+            target.toFile().deleteOnExit();
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("rust")
+                    .setLibrary(library)
+                    .setInputSpec("src/test/resources/3_0/rust/required-nullable-and-form-params.yaml")
+                    .setSkipOverwrite(false)
+                    .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
+            List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            files.forEach(File::deleteOnExit);
+            Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
+            TestUtils.assertFileExists(outputPath);
+            // A form field that is a model already has the `models::` prefix.
+            TestUtils.assertFileContains(outputPath, "Option<models::CreateImportRequestConfiguration>");
+            TestUtils.assertFileNotContains(outputPath, "models::models::");
+            if (library.equals("reqwest")) {
+                // `configuration` is the first argument of every function, so the form field is renamed.
+                TestUtils.assertFileContains(outputPath,
+                        "pub async fn create_import(configuration: &configuration::Configuration, param_configuration: Option<models::CreateImportRequestConfiguration>, color: Option<models::Color>, pets: Option<Vec<models::Pet>>)");
+                // Required nullable parameters are `Option`s.
+                TestUtils.assertFileContains(outputPath,
+                        "pub async fn delete_variables(configuration: &configuration::Configuration, paths: Option<Vec<String>>)",
+                        "if let Some(ref param_value) = p_query_paths {",
+                        "pub async fn upload(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>)",
+                        "if let Some(ref param_value) = p_form_file {");
+                // Models and arrays of models in a urlencoded form are sent as JSON, since they don't implement Display.
+                // Other types, such as enums, keep using Display.
+                TestUtils.assertFileContains(outputPath,
+                        "multipart_form_params.insert(\"configuration\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"pets\", serde_json::to_string(&param_value)?);",
+                        "multipart_form_params.insert(\"color\", param_value.to_string());");
+            }
+        }
     }
 }

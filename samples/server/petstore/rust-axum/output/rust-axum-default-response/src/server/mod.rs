@@ -2,12 +2,12 @@ use std::collections::HashMap;
 
 use axum::{body::Body, extract::*, response::Response, routing::*};
 use axum_extra::{
-    extract::{CookieJar, Query as QueryExtra},
     TypedHeader,
+    extract::{CookieJar, Query as QueryExtra},
 };
 use bytes::Bytes;
 use headers::Host;
-use http::{header::CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header::CONTENT_TYPE};
 use tracing::error;
 use validator::{Validate, ValidationErrors};
 
@@ -35,7 +35,10 @@ where
             "/pets/{pet_id}",
             delete(delete_pet::<I, A, E>).get(get_pet::<I, A, E>),
         )
-        .route("/pets/{pet_id}/adopt", post(adopt_pet::<I, A, E>))
+        .route(
+            "/pets/{pet_id}/adopt",
+            post(adopt_pet::<I, A, E>).layer(DefaultBodyLimit::max(12345678usize)),
+        )
         .with_state(api_impl)
 }
 

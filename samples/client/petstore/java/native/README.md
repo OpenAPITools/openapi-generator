@@ -4,7 +4,7 @@ OpenAPI Petstore
 
 - API version: 1.0.0
 
-- Generator version: 7.28.0-SNAPSHOT
+- Generator version: 7.29.0-SNAPSHOT
 
 This spec is mainly for testing Petstore server and contains fake endpoints, models. Please do not use this for any other purpose. Special characters: \" \\
 
@@ -75,7 +75,8 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.Client;
+import java.util.*;
 import org.openapitools.client.api.AnotherFakeApi;
 
 public class AnotherFakeApiExample {

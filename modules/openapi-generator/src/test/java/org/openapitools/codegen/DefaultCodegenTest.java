@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Assertions;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.languages.SpringCodegen;
+import org.openapitools.codegen.languages.TypeScriptClientCodegen;
 import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
@@ -50,6 +51,7 @@ import org.openapitools.codegen.utils.SemVer;
 import org.slf4j.LoggerFactory;
 import org.testng.Assert;
 import org.testng.annotations.Ignore;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -898,8 +900,8 @@ public class DefaultCodegenTest {
     }
 
     @Test
-    public void testOneOfEnum() {
-        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/issue12545.json");
+    public void testOneOfEnumUnion() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
         final DefaultCodegen codegen = new DefaultCodegen();
         String modelName = "petItems";
 
@@ -911,29 +913,29 @@ public class DefaultCodegenTest {
         oneOf.add("Dog");
         oneOf.add("Cat");
         assertEquals(petItems.oneOf, oneOf);
-        // make sure that animal has the property type
-        boolean typeSeen = false;
-        boolean typeContainsEnums = false;
-        for (CodegenProperty cp : petItems.vars) {
-            if ("type".equals(cp.name)) {
-                typeSeen = true;
-                if (null != cp.get_enum() && cp.get_enum().contains("dog") && cp.get_enum().contains("cat")) {
-                    typeContainsEnums = true;
-                }
-                break;
-            }
-        }
-        assertTrue(typeSeen);
-        assertTrue(typeContainsEnums);
+        hasEnum(petItems, "type", List.of("dog", "cat"));
 
-        assertEquals(
-                1,
-                ((StringSchema) openAPI.getComponents().getSchemas().get("Dog").getProperties().get("type")).getEnum().size()
-        );
-        assertEquals(
-                1,
-                ((StringSchema) openAPI.getComponents().getSchemas().get("Cat").getProperties().get("type")).getEnum().size()
-        );
+        hasEnum(openAPI.getComponents().getSchemas().get("Dog"), "type", List.of("dog"));
+        hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "type", List.of("cat"));
+    }
+
+    @Test
+    public void testOneOfMergeKeepsExistingPlainTypeWhenNewTypeIsEnum() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
+        final DefaultCodegen codegen = new DefaultCodegen();
+        String modelName = "CatOrType";
+
+        final Schema schema = openAPI.getComponents().getSchemas().get(modelName);
+        codegen.setOpenAPI(openAPI);
+        CodegenModel catOrType = codegen.fromModel(modelName, schema);
+
+        Set<String> oneOf = new TreeSet<>();
+        oneOf.add("Type");
+        oneOf.add("Cat");
+        assertEquals(catOrType.oneOf, oneOf);
+        assertFalse(catOrType.hasEnums);
+
+        hasEnum(openAPI.getComponents().getSchemas().get("Cat"), "type", List.of("cat"));
     }
 
     @Test
@@ -2925,6 +2927,26 @@ public class DefaultCodegenTest {
         assertTrue(codegenParameter.isContainer);
         assertTrue(codegenParameter.items.isModel);
         assertFalse(codegenParameter.items.isContainer);
+    }
+
+    // TypeScript names unions "number | string", which must not replace the model name of a $ref body
+    @Test
+    public void referencedPrimitiveUnionBodyKeepsModelName() {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed-primitive-request-body.yaml");
+        final DefaultCodegen codegen = new TypeScriptClientCodegen();
+        codegen.setOpenAPI(openAPI);
+
+        Map.of("/one-of", "NodeId", "/any-of", "NodeKey").forEach((path, modelName) -> {
+            Set<String> imports = new HashSet<>();
+            RequestBody body = openAPI.getPaths().get(path).getPost().getRequestBody();
+
+            CodegenParameter codegenParameter = codegen.fromRequestBody(body, imports, "");
+
+            assertEquals(modelName, codegenParameter.dataType);
+            assertEquals(modelName, codegenParameter.baseType);
+            assertEquals(codegen.toParamName(modelName), codegenParameter.paramName);
+            assertEquals(Set.of(modelName), imports);
+        });
     }
 
     @Test
@@ -5810,6 +5832,21 @@ public class DefaultCodegenTest {
         assertEquals("defaultType", var.defaultValue);
     }
 
+    private void hasEnum(CodegenModel model, String fieldName, List<String> enumValues) {
+        List<String> values = null;
+        for (CodegenProperty cp : model.vars) {
+            if (fieldName.equals(cp.name)) {
+                values = cp.get_enum();
+                break;
+            }
+        }
+        assertEquals(values, enumValues);
+    }
+
+    private void hasEnum(Schema<?> model, String fieldName, List<String> enumValues) {
+        assertEquals(((Schema<?>) model.getProperties().get(fieldName)).getEnum(), enumValues);
+    }
+
     private static CodegenModel modelWithVars(String modelName, CodegenProperty... vars) {
         CodegenModel model = new CodegenModel();
         model.name = modelName;
@@ -5831,5 +5868,86 @@ public class DefaultCodegenTest {
         property.baseName = propertyName;
         property.name = propertyName;
         return property;
+    }
+
+    private static final String ALLOF_MEMBER_ADDITIONAL_PROPERTIES_SPEC = "src/test/resources/3_0/allof-member-additional-properties.yaml";
+
+    private static CodegenModel springModel(OpenAPI openAPI, String name) {
+        return springModel(openAPI, name, true);
+    }
+
+    private static CodegenModel springModel(OpenAPI openAPI, String name, boolean disallowAdditionalPropertiesIfNotPresent) {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT,
+                String.valueOf(disallowAdditionalPropertiesIfNotPresent));
+        codegen.processOpts(); // sets supportsAdditionalPropertiesWithComposedSchema, as a real run does
+        codegen.setOpenAPI(openAPI);
+        return codegen.fromModel(name, ModelUtils.getSchema(openAPI, name));
+    }
+
+    @DataProvider(name = "allOfMemberAdditionalProperties")
+    public Object[][] allOfMemberAdditionalProperties() {
+        // model, additionalPropertiesType: `true` is any type (Object), a string schema is String
+        return new Object[][]{
+                {"ChildInlineTrue", "Object"},
+                {"ChildRefTrue", "Object"},
+                {"FlatInlineTrue", "Object"},
+                {"FlatRefTrue", "Object"},
+                {"ChildInlineStr", "String"},
+                {"ChildRefStr", "String"},
+                {"FlatInlineStr", "String"},
+                {"FlatRefStr", "String"},
+                // two members declaring the same value schema agree, a member without the keyword does not vote
+                {"FlatAgree", "String"},
+                // string against integer: no common type, any type
+                {"FlatConflict", "Object"},
+                // a member with `true` declares the any type, so it conflicts with a string member
+                {"FlatTrueAndStr", "Object"},
+                // a $ref member that is itself an allOf with a declaring member counts, recursively
+                {"Outer", "String"},
+                // a description on one value schema does not make members disagree
+                {"AgreeDesc", "String"},
+        };
+    }
+
+    @Test(dataProvider = "allOfMemberAdditionalProperties")
+    public void allOfMemberAdditionalPropertiesReachComposedModel(String model, String expectedType) {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec(ALLOF_MEMBER_ADDITIONAL_PROPERTIES_SPEC);
+
+        CodegenModel cm = springModel(openAPI, model);
+
+        assertThat(cm.isAdditionalPropertiesTrue).as("isAdditionalPropertiesTrue of %s", model).isTrue();
+        assertThat(cm.additionalPropertiesType).as("additionalPropertiesType of %s", model).isEqualTo(expectedType);
+    }
+
+    @DataProvider(name = "additionalPropertiesControls")
+    public Object[][] additionalPropertiesControls() {
+        // model, additionalPropertiesType (null: no extra properties), disallowAdditionalPropertiesIfNotPresent
+        return new Object[][]{
+                {"SiblingTrue", "Object", true},
+                {"SiblingStr", "String", true},
+                {"PlainTrue", "Object", true},
+                {"PlainStr", "String", true},
+                {"FlatNone", null, true},
+                {"ChildNone", null, true},
+                // the outer schema states the keyword itself: it wins, the members are not consulted
+                {"OuterFalseMemberTrue", null, true},
+                {"OuterIntMemberStr", "Integer", true},
+                // disallowAdditionalPropertiesIfNotPresent=false: every schema allows extras, the child inherits the parent's
+                // implicit any-type map instead of getting a String map of its own
+                {"NoDisallowKid", "Object", false},
+                // a member stating `false` vetoes the map: allOf is an intersection
+                {"FalseVeto", null, true},
+        };
+    }
+
+    @Test(dataProvider = "additionalPropertiesControls")
+    public void additionalPropertiesControlsStayAsTheyAre(String model, String expectedType, boolean disallowIfNotPresent) {
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec(ALLOF_MEMBER_ADDITIONAL_PROPERTIES_SPEC);
+
+        CodegenModel cm = springModel(openAPI, model, disallowIfNotPresent);
+
+        assertThat(cm.isAdditionalPropertiesTrue).as("isAdditionalPropertiesTrue of %s", model).isEqualTo(expectedType != null);
+        assertThat(cm.additionalPropertiesType).as("additionalPropertiesType of %s", model).isEqualTo(expectedType);
     }
 }

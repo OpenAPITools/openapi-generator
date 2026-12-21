@@ -1,0 +1,21 @@
+{{#vendorExtensions.x-jackson-oneof-batches}}
+{{#-first}}
+        // Carry the global match count and last decoded value across bounded batches.
+        private static final class DeserializationResult {
+            private Object value;
+            private int match;
+        }
+{{/-first}}
+
+        private void deserializeBatch{{index}}(JsonParser jp, DeserializationContext ctxt, JsonNode tree,
+                boolean typeCoercion, JsonToken token, DeserializationResult result) {
+            Object deserialized = result.value;
+            int match = result.match;
+{{#variants}}
+{{>oneof_model_deserialize}}
+
+{{/variants}}
+            result.value = deserialized;
+            result.match = match;
+        }
+{{/vendorExtensions.x-jackson-oneof-batches}}

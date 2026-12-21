@@ -44,10 +44,99 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.openapitools.codegen.TestUtils.assertFileContains;
 import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 
 public class CSharpClientCodegenTest {
+
+    @Test
+    public void testNullableIntegerBoundsPromoteToLong() throws IOException {
+        for (String library : List.of("httpclient", "restsharp", "generichost")) {
+            Path output = Files.createTempDirectory("csharp-nullable-integer-bounds");
+            CSharpClientCodegen codegen = new CSharpClientCodegen();
+            codegen.setLibrary(library);
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseSpec("src/test/resources/3_1/csharp/nullable-integer-bounds.yaml"))).generate();
+            String plainType = "generichost".equals(library) ? "long?" : "long";
+            assertThat(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs")).content()
+                    .contains("public long? NullableMaximum", "public long? NullableMinimum",
+                            "public int? NullableInt", "public int? ExclusiveMaximum", "public int? ExclusiveMinimum",
+                            "public long? OutsideMaximum", "public long? OutsideMinimum",
+                            "public " + plainType + " PlainMaximum",
+                            "public " + plainType + " PlainMinimum")
+                    .doesNotContain("(int?)4294967295", "(int?)-2147483649");
+            if ("generichost".equals(library)) {
+                assertFileContains(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"),
+                        "Option<long?> nullableMaximum", "Option<long?> nullableMinimum");
+                String model = Files.readString(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"));
+                for (String property : List.of("nullableMaximum", "nullableMinimum", "outsideMaximum", "outsideMinimum")) {
+                    int start = model.indexOf("case \"" + property + "\":");
+                    assertThat(start).isNotNegative();
+                    assertThat(model.substring(start, model.indexOf("break;", start)))
+                            .contains(property + " = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());");
+                }
+            } else {
+                assertFileContains(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"),
+                        "long? nullableMaximum = default", "long? nullableMinimum = default",
+                        "long plainMaximum = default", "long plainMinimum = default");
+            }
+        }
+    }
+
+    @Test
+    public void testIntegerRangePromotionPreservesBaseType() {
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.processOpts();
+        IntegerSchema schema = new IntegerSchema();
+        schema.setMaximum(new java.math.BigDecimal("4294967295"));
+        CodegenProperty property = codegen.fromProperty("value", schema);
+        String baseType = property.baseType;
+        codegen.postProcessModelProperty(new CodegenModel(), property);
+        assertThat(property.dataType).isEqualTo("long");
+        assertThat(property.isLong).isTrue();
+        assertThat(property.baseType).isEqualTo(baseType);
+    }
+
+    @Test
+    public void testRequiredByteArrayDefaults() throws IOException {
+        for (boolean conditional : new boolean[]{false, true}) {
+            OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/csharp/byte-array-defaults.yaml");
+            Path output = Files.createTempDirectory("csharp-required-byte-defaults");
+            CSharpClientCodegen codegen = new CSharpClientCodegen();
+            codegen.setLibrary("httpclient");
+            codegen.additionalProperties().put("conditionalSerialization", conditional);
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+            String model = Files.readString(output.resolve("src/Org.OpenAPITools/Model/RequiredByteDefaults.cs"));
+            assertThat(model).contains("empty = System.Convert.FromBase64String(\"\");",
+                    "nonempty = System.Convert.FromBase64String(\"aGVsbG8=\");",
+                    "throw new ArgumentNullException(\"missing is a required property");
+            Assert.assertTrue(model.indexOf("empty = System.Convert.FromBase64String")
+                    < model.indexOf("throw new ArgumentNullException(\"empty"));
+            Assert.assertTrue(model.indexOf("nonempty = System.Convert.FromBase64String")
+                    < model.indexOf("throw new ArgumentNullException(\"nonempty"));
+        }
+    }
+
+    @Test
+    public void testHttpClientByteArrayDefaults() throws IOException {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/csharp/byte-array-defaults.yaml");
+        File output = Files.createTempDirectory("csharp-byte-defaults").toFile();
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.setLibrary("httpclient");
+        codegen.setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+
+        Path model = output.toPath().resolve("src/Org.OpenAPITools/Model/ByteDefaults.cs");
+        assertFileContains(model,
+                "byte[] empty = default", "byte[] nonempty = default",
+                "this.Empty = empty ?? System.Convert.FromBase64String(\"\");",
+                "this.Nonempty = nonempty ?? System.Convert.FromBase64String(\"aGVsbG8=\");",
+                "string plain = @\"hello\"");
+        assertFileNotContains(model, "byte[] empty = \"\"", "byte[] nonempty = \"aGVsbG8=\"");
+    }
 
     @Test
     public void testGenericHostUsesPropertySpecificDateFormatsSymmetrically() throws IOException {
@@ -212,6 +301,44 @@ public class CSharpClientCodegenTest {
                 "if (pet.Kind == null) writer.WriteNull(\"kind\"); else {"
                         + " var kindRawValue = Pet.KindEnumToJsonValue(pet.Kind!.Value);"
                         + " writer.WriteString(\"kind\", kindRawValue); }");
+    }
+
+    @Test
+    public void testGenericHostEnumUnknownDefaultCaseMapsUnknownValues() throws IOException {
+        OpenAPI openAPI = new OpenAPI().components(new Components()
+                .addSchemas("Color", new StringSchema()._enum(List.of("red", "green")))
+                .addSchemas("Pet", new ObjectSchema()
+                        .addProperty("status", new StringSchema()._enum(List.of("available", "sold")))
+                        .addProperty("color", new Schema<>().$ref("#/components/schemas/Color"))));
+
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        DefaultGenerator generator = new DefaultGenerator();
+        ClientOptInput input = new ClientOptInput().openAPI(openAPI);
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.setLibrary("generichost");
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.additionalProperties().put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, "true");
+        input.config(codegen);
+
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getPath, Function.identity()));
+        File pet = getGeneratedModel(files, output, "Pet");
+        File color = getGeneratedModel(files, output, "Color");
+
+        // FromString and FromStringOrDefault both end by returning the unknown default member
+        String methodBodyUpToReturn = "\\(string value\\)\\s*\\{[^}]*return ";
+        String unknownMemberThenClose = "\\.UnknownDefaultOpenApi;\\s*\\}";
+        String statusReturnsUnknown = methodBodyUpToReturn + "StatusEnum" + unknownMemberThenClose;
+        String colorReturnsUnknown = methodBodyUpToReturn + "Color" + unknownMemberThenClose;
+        assertThat(Files.readString(pet.toPath()))
+                .containsPattern("StatusEnumFromString" + statusReturnsUnknown)
+                .containsPattern("StatusEnumFromStringOrDefault" + statusReturnsUnknown);
+        assertFileNotContains(pet.toPath(), "Could not convert value to type StatusEnum");
+        assertThat(Files.readString(color.toPath()))
+                .containsPattern(" FromString" + colorReturnsUnknown)
+                .containsPattern(" FromStringOrDefault" + colorReturnsUnknown);
+        assertFileNotContains(color.toPath(), "Could not convert value to type Color");
     }
 
     @Test
@@ -502,6 +629,46 @@ public class CSharpClientCodegenTest {
     }
 
     @Test
+    public void testThrowOnAnyErrorWrapsOneOfDeserializationFailure() throws IOException {
+        // both restsharp ApiClient templates: the default one and the useIntForTimeout v7.9.0 fallback
+        for (boolean useIntForTimeout : new boolean[]{false, true}) {
+            for (boolean throwOnAnyError : new boolean[]{false, true}) {
+                File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+                output.deleteOnExit();
+                final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml");
+                final DefaultGenerator defaultGenerator = new DefaultGenerator();
+                final ClientOptInput clientOptInput = new ClientOptInput();
+                clientOptInput.openAPI(openAPI);
+                CSharpClientCodegen cSharpClientCodegen = new CSharpClientCodegen();
+                cSharpClientCodegen.setLibrary("restsharp");
+                cSharpClientCodegen.setOutputDir(output.getAbsolutePath());
+                cSharpClientCodegen.additionalProperties().put("useIntForTimeout", useIntForTimeout);
+                cSharpClientCodegen.additionalProperties().put("throwOnAnyError", throwOnAnyError);
+                clientOptInput.config(cSharpClientCodegen);
+                defaultGenerator.opts(clientOptInput);
+
+                Map<String, File> files = defaultGenerator.generate().stream()
+                        .collect(Collectors.toMap(File::getPath, Function.identity()));
+
+                File apiClient = files
+                        .get(Paths.get(output.getAbsolutePath(), "src", "Org.OpenAPITools", "Client", "ApiClient.cs").toString());
+                assertNotNull(apiClient);
+                String wrapped = "throw new ApiException((int)response.StatusCode, string.Format(\"Error calling {0}: {1}\", request.Resource, error.Message), response.Content, ToApiResponse(response).Headers, error);";
+                // 4xx/5xx must still reach ExceptionFactory, so only lower status codes are wrapped here
+                String wrappedBelow400 = "if ((int)response.StatusCode < 400) { var error = ex.InnerException != null ? ex.InnerException : ex; " + wrapped + " }";
+                String rethrown = "throw ex.InnerException != null ? ex.InnerException : ex;";
+                if (throwOnAnyError) {
+                    assertFileContains(apiClient.toPath(), wrappedBelow400);
+                    assertFileNotContains(apiClient.toPath(), rethrown);
+                } else {
+                    assertFileContains(apiClient.toPath(), rethrown);
+                    assertFileNotContains(apiClient.toPath(), wrapped);
+                }
+            }
+        }
+    }
+
+    @Test
     public void testSelectHeaderAcceptKeepsAllTypesJsonFirst() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
@@ -696,6 +863,47 @@ public class CSharpClientCodegenTest {
         assertFileContains(file.toPath(),
             "appleAnyOfDiscJsonConverter.WriteProperties(writer, fruitAnyOfDisc.AppleAnyOfDiscOption.Value, jsonSerializerOptions);",
             "bananaAnyOfDiscJsonConverter.WriteProperties(writer, fruitAnyOfDisc.BananaAnyOfDiscOption.Value, jsonSerializerOptions);");
+    }
+
+    @Test
+    public void testOneOfDiscriminatorManyToOneMappingDoesNotEmitDuplicateLocals() throws IOException {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec(
+            "src/test/resources/3_0/oneOfDiscriminator.yaml");
+        // many-to-one mapping: two discriminator values point at the same schema
+        openAPI.getComponents().getSchemas().get("FruitOneOfDisc").getDiscriminator().setMapping(Map.of(
+                "apple", "#/components/schemas/AppleOneOfDisc",
+                "appleRed", "#/components/schemas/AppleOneOfDisc",
+                "banana", "#/components/schemas/BananaOneOfDisc"));
+        final DefaultGenerator defaultGenerator = new DefaultGenerator();
+        final ClientOptInput clientOptInput = new ClientOptInput();
+        clientOptInput.openAPI(openAPI);
+        CSharpClientCodegen cSharpClientCodegen = new CSharpClientCodegen();
+        cSharpClientCodegen.setLibrary("generichost");
+        cSharpClientCodegen.setOutputDir(output.getAbsolutePath());
+        cSharpClientCodegen.setAutosetConstants(true);
+        clientOptInput.config(cSharpClientCodegen);
+        defaultGenerator.opts(clientOptInput);
+
+        Map<String, File> files = defaultGenerator.generate().stream()
+            .collect(Collectors.toMap(File::getPath, Function.identity()));
+
+        String modelName = "FruitOneOfDisc";
+        File file = files.get(Paths
+            .get(output.getAbsolutePath(), "src", "Org.OpenAPITools", "Model", modelName + ".cs")
+            .toString()
+        );
+        assertNotNull(file, "Could not find file for model: " + modelName);
+        // one local per distinct mapped schema, not one per mapping value (many-to-one mappings used to emit the same local twice, CS0128)
+        assertFileContains(file.toPath(),
+            "AppleOneOfDisc? appleOneOfDisc = null;\n            BananaOneOfDisc? bananaOneOfDisc = null;\n\n            Utf8JsonReader utf8JsonReaderDiscriminator");
+        Assert.assertEquals(TestUtils.countOccurrences(Files.readString(file.toPath()), "appleOneOfDisc = null;"), 1,
+            "The local for a mapped schema must be declared exactly once.");
+        // each mapping value still gets its own deserialization branch
+        assertFileContains(file.toPath(),
+            "if (discriminator?.Equals(\"apple\") ?? false)",
+            "if (discriminator?.Equals(\"appleRed\") ?? false)");
     }
 
     @Test
@@ -1179,5 +1387,39 @@ public class CSharpClientCodegenTest {
         File model = files.get(path);
         assertNotNull(model, "Could not find generated model: " + path);
         return model;
+    }
+
+    @Test
+    public void testGenerichostWebhookModelGetsPublicCtor() throws IOException {
+        // the AnimalChoice schema is referenced only by a webhook operation;
+        // models reachable only via openAPI.getWebhooks() must still be marked
+        // as operation inputs or their ctor stays `internal`
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+        final OpenAPI openAPI = TestUtils.parseFlattenSpec(
+            "src/test/resources/3_1/csharp/webhook-only-model.yaml");
+        // the fixture omits `paths` entirely (a webhooks-only 3.1 document),
+        // so this test also covers the getPaths() == null branch
+        assertNull(openAPI.getPaths());
+        final DefaultGenerator defaultGenerator = new DefaultGenerator();
+        final ClientOptInput clientOptInput = new ClientOptInput();
+        clientOptInput.openAPI(openAPI);
+        CSharpClientCodegen cSharpClientCodegen = new CSharpClientCodegen();
+        cSharpClientCodegen.setLibrary("generichost");
+        cSharpClientCodegen.setOutputDir(output.getAbsolutePath());
+        cSharpClientCodegen.setAutosetConstants(true);
+        clientOptInput.config(cSharpClientCodegen);
+        defaultGenerator.opts(clientOptInput);
+
+        Map<String, File> files = defaultGenerator.generate().stream()
+            .collect(Collectors.toMap(File::getPath, Function.identity()));
+
+        File file = files.get(Paths
+            .get(output.getAbsolutePath(), "src", "Org.OpenAPITools", "Model", "AnimalChoice.cs")
+            .toString()
+        );
+        assertNotNull(file, "Could not find file for model: AnimalChoice");
+        assertFileContains(file.toPath(), "public AnimalChoice(");
+        assertFileNotContains(file.toPath(), "internal AnimalChoice(");
     }
 }

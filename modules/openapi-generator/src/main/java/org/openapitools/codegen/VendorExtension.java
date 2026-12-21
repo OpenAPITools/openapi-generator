@@ -39,7 +39,8 @@ public enum VendorExtension {
     X_CSHARP_DATETIME_FORMAT("x-csharp-datetime-format", ExtensionLevel.FIELD, "The exact .NET format used to deserialize and serialize a date-time property in the C# Generic Host client", null),
     X_JACKSON_DEFAULT_IMPL("x-jackson-default-impl", ExtensionLevel.MODEL, "Specifies the default implementation class name for Jackson @JsonTypeInfo(defaultImpl=...) on a oneOf interface schema (deduction-based or discriminator-based). Can be overridden per-schema by the `typeInfoDefaultImpls` generator option.", null),
     X_JACKSON_JSON_INCLUDE_POLICY("x-jackson-json-include-policy", ExtensionLevel.FIELD, "Manually override the resolved Jackson `@JsonInclude` policy for this property. Must be one of `ALWAYS`, `NON_NULL`, `NON_ABSENT`, `NON_EMPTY`, `NON_DEFAULT`, `USE_DEFAULTS`, `CUSTOM`, or `NONE` to emit no annotation. Always wins over the automatic required/nullable matrix and the `optionalNonNullPropertyJsonInclude` option.", "resolved automatically per the required/nullable matrix"),
-    X_JACKSON_JSON_SETTER_NULLS("x-jackson-json-setter-nulls", ExtensionLevel.FIELD, "Manually override the resolved Jackson `@JsonSetter(nulls = ...)` deserialization null-handling for this property. Must be one of `SKIP` (ignore an explicit JSON null, keeping the default), `FAIL` (reject an explicit JSON null), or `NONE` to emit no annotation. Always wins over the automatic `openApiNullable` default and the `optionalNonNullPropertyJsonSetterNulls` option, and is honored regardless of `generateJsonSetterNullsAnnotations` or whether the property is required/nullable.", "resolved automatically per the openApiNullable default");
+    X_JACKSON_JSON_SETTER_NULLS("x-jackson-json-setter-nulls", ExtensionLevel.FIELD, "Manually override the resolved Jackson `@JsonSetter(nulls = ...)` deserialization null-handling for this property. Must be one of `SKIP` (ignore an explicit JSON null, keeping the default), `FAIL` (reject an explicit JSON null), or `NONE` to emit no annotation. Always wins over the automatic `openApiNullable` default and the `optionalNonNullPropertyJsonSetterNulls` option, and is honored regardless of `generateJsonSetterNullsAnnotations` or whether the property is required/nullable.", "resolved automatically per the openApiNullable default"),
+    X_REQUEST_BODY_LIMIT("x-request-body-limit", ExtensionLevel.OPERATION, "Specify request body limit for operation", "2097152");
 
     private final String name;
     private final List<ExtensionLevel> levels;
@@ -59,6 +60,7 @@ public enum VendorExtension {
 
     /**
      * Utility method to check if a vendorExtensions contain this key.
+     *
      * @param extensions nullable map of extensions
      * @return true if exist.
      */
@@ -80,7 +82,7 @@ public enum VendorExtension {
             return null;
         }
         Object value = extensions.get(name);
-        return value != null? value.toString(): null;
+        return value != null ? value.toString() : null;
     }
 
     /**
@@ -95,7 +97,6 @@ public enum VendorExtension {
         }
         return extensions.get(name);
     }
-
 
 
     public enum ExtensionLevel {

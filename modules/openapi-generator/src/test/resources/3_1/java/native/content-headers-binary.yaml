@@ -1,0 +1,115 @@
+openapi: 3.1.0
+info:
+  title: Native content request regression
+  version: 1.0.0
+paths:
+  /upload:
+    post:
+      operationId: upload
+      parameters:
+        - name: X-Json-Arg
+          in: header
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeaderArg'
+        - name: X-Vendor-Json
+          in: header
+          content:
+            application/vnd.example+json:
+              schema:
+                $ref: '#/components/schemas/HeaderArg'
+        - name: X-Plain
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: Uploaded
+  /optional-upload:
+    post:
+      operationId: optionalUpload
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: Uploaded
+  /download:
+    post:
+      operationId: download
+      parameters:
+        - name: X-Json-Arg
+          in: header
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeaderArg'
+      responses:
+        '200':
+          description: Binary content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /array:
+    post:
+      operationId: arrayHeader
+      parameters:
+        - name: X-Json-Array
+          in: header
+          required: true
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HeaderArg'
+      responses:
+        '204':
+          description: Accepted
+  /json:
+    post:
+      operationId: jsonBody
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeaderArg'
+      responses:
+        '204':
+          description: Accepted
+  /text:
+    post:
+      operationId: textBody
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+      responses:
+        '204':
+          description: Accepted
+components:
+  schemas:
+    HeaderArg:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: string

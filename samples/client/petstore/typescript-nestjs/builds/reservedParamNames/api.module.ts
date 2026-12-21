@@ -1,6 +1,8 @@
-import { DynamicModule, Module, Global, Provider } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { HttpModule, HttpService } from '@nestjs/axios';
-import { AsyncConfiguration, Configuration, ConfigurationFactory } from './configuration';
+import type { DynamicModule, Provider } from '@nestjs/common';
+import { Configuration } from './configuration';
+import type { AsyncConfiguration, ConfigurationFactory } from './configuration';
 
 import { DefaultService } from './api/default.service';
 
