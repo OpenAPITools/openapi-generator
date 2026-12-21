@@ -417,8 +417,8 @@ public class TypeScriptFetchClientCodegenTest {
         // content-type declared first is the default one, hence optional.
         TestUtils.assertFileContains(api,
                 "runtime.ExclusiveUnion<",
-                "| { contentType?: 'application/json'; report?: Report; }",
-                "| { contentType: 'application/xml'; reportXml?: ReportXml; }");
+                "| { contentType?: 'application/json'; report?: Report | undefined; }",
+                "| { contentType: 'application/xml'; reportXml?: ReportXml | undefined; }");
 
         // response axis: one overload per content-type, `accept` selecting the return type
         TestUtils.assertFileContains(api,
@@ -459,8 +459,8 @@ public class TypeScriptFetchClientCodegenTest {
         // optional body, as createDraft has.
         TestUtils.assertFileContains(api,
                 "export type CreateDraftRequest = runtime.ExclusiveUnion<",
-                "| { contentType?: 'application/json'; projectId: string; report?: Report; }",
-                "| { contentType: 'application/xml'; projectId: string; reportXml?: ReportXml; }");
+                "| { contentType?: 'application/json'; projectId: string; report?: Report | undefined; }",
+                "| { contentType: 'application/xml'; projectId: string; reportXml?: ReportXml | undefined; }");
 
         // A required body only exists on one member of the union, so it cannot be guarded before the switch:
         // indexing it there would not type-check, and would narrow the union for everything below.
@@ -495,7 +495,7 @@ public class TypeScriptFetchClientCodegenTest {
         // references every variant's parameters, not just the surviving one's.
         Path api = Paths.get(output + "/apis/OrderApi.ts");
         TestUtils.assertFileContains(api,
-                "| { orderBy?: GetOrdersOrderByEnum; }",
+                "| { orderBy?: GetOrdersOrderByEnum | undefined; }",
                 "export const GetOrdersOrderByEnum = {");
     }
 
@@ -574,7 +574,7 @@ public class TypeScriptFetchClientCodegenTest {
         // references its type, so the declaration has to be collected from the dropped variant
         Path api = Paths.get(output + "/apis/FilesApi.ts");
         TestUtils.assertFileContains(api,
-                "mode?: ConvertModeEnum;",
+                "mode?: ConvertModeEnum | undefined;",
                 "export const ConvertModeEnum = {");
 
         // and declared exactly once, even when several variants share the parameter
@@ -642,8 +642,8 @@ public class TypeScriptFetchClientCodegenTest {
         // and the body is assembled inside that content-type's branch.
         TestUtils.assertFileNotContains(api, "convertWithJson", "convertWithFormData");
         TestUtils.assertFileContains(api,
-                "| { contentType?: 'application/json'; receipt?: Receipt; }",
-                "| { contentType: 'multipart/form-data'; file?: Blob; }",
+                "| { contentType?: 'application/json'; receipt?: Receipt | undefined; }",
+                "| { contentType: 'multipart/form-data'; file?: Blob | undefined; }",
                 "            case 'multipart/form-data': {",
                 "                body = formParams;");
 
