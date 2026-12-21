@@ -115,7 +115,7 @@ public class FileContent {
     this.name = name;
   }
 
-  public FileContent size(@Nullable Integer size) {
+  public FileContent size(Integer size) {
     this.size = JsonNullable.of(size);
     return this;
   }
@@ -137,7 +137,7 @@ public class FileContent {
     this.size = size;
   }
 
-  public FileContent virusScan(@Nullable VirusScanEnum virusScan) {
+  public FileContent virusScan(VirusScanEnum virusScan) {
     this.virusScan = JsonNullable.of(virusScan);
     return this;
   }
@@ -232,7 +232,7 @@ public class FileContent {
       return this;
     }
     
-    public FileContent.Builder size(@Nullable Integer size) {
+    public FileContent.Builder size(Integer size) {
       this.instance.size(size);
       return this;
     }
@@ -242,7 +242,7 @@ public class FileContent {
       return this;
     }
     
-    public FileContent.Builder virusScan(@Nullable VirusScanEnum virusScan) {
+    public FileContent.Builder virusScan(VirusScanEnum virusScan) {
       this.instance.virusScan(virusScan);
       return this;
     }

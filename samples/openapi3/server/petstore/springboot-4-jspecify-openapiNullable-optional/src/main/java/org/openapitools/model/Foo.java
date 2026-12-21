@@ -93,7 +93,7 @@ public class Foo {
       this.nullableColor = JsonNullable.of(nullableColor);
   }
 
-  public Foo dt(java.time.@Nullable Instant dt) {
+  public Foo dt(java.time.Instant dt) {
     this.dt = JsonNullable.of(dt);
     return this;
   }
@@ -137,7 +137,7 @@ public class Foo {
     this.nullableDt = nullableDt;
   }
 
-  public Foo binary(org.springframework.core.io.@Nullable Resource binary) {
+  public Foo binary(org.springframework.core.io.Resource binary) {
     this.binary = JsonNullable.of(binary);
     return this;
   }
@@ -181,7 +181,7 @@ public class Foo {
     this.nullableBinary = nullableBinary;
   }
 
-  public Foo listOfDt(@Nullable List<java.time.Instant> listOfDt) {
+  public Foo listOfDt(List<java.time.Instant> listOfDt) {
     this.listOfDt = JsonNullable.of(listOfDt);
     return this;
   }
@@ -212,7 +212,7 @@ public class Foo {
     this.listOfDt = listOfDt;
   }
 
-  public Foo listMinIntems(@Nullable List<java.time.Instant> listMinIntems) {
+  public Foo listMinIntems(List<java.time.Instant> listMinIntems) {
     this.listMinIntems = JsonNullable.of(listMinIntems);
     return this;
   }
@@ -298,7 +298,7 @@ public class Foo {
     this.requiredDt = requiredDt;
   }
 
-  public Foo number(java.math.@Nullable BigDecimal number) {
+  public Foo number(java.math.BigDecimal number) {
     this.number = JsonNullable.of(number);
     return this;
   }
@@ -342,7 +342,7 @@ public class Foo {
     this.nullableNumber = nullableNumber;
   }
 
-  public Foo color(@Nullable String color) {
+  public Foo color(String color) {
     this.color = JsonNullable.of(color);
     return this;
   }
@@ -508,7 +508,7 @@ public class Foo {
       return this;
     }
 
-    public Foo.Builder dt(java.time.@Nullable Instant dt) {
+    public Foo.Builder dt(java.time.Instant dt) {
       this.instance.dt(dt);
       return this;
     }
@@ -528,7 +528,7 @@ public class Foo {
       return this;
     }
     
-    public Foo.Builder binary(org.springframework.core.io.@Nullable Resource binary) {
+    public Foo.Builder binary(org.springframework.core.io.Resource binary) {
       this.instance.binary(binary);
       return this;
     }
@@ -548,7 +548,7 @@ public class Foo {
       return this;
     }
     
-    public Foo.Builder listOfDt(@Nullable List<java.time.Instant> listOfDt) {
+    public Foo.Builder listOfDt(List<java.time.Instant> listOfDt) {
       this.instance.listOfDt(listOfDt);
       return this;
     }
@@ -558,7 +558,7 @@ public class Foo {
       return this;
     }
     
-    public Foo.Builder listMinIntems(@Nullable List<java.time.Instant> listMinIntems) {
+    public Foo.Builder listMinIntems(List<java.time.Instant> listMinIntems) {
       this.instance.listMinIntems(listMinIntems);
       return this;
     }
@@ -583,7 +583,7 @@ public class Foo {
       return this;
     }
     
-    public Foo.Builder number(java.math.@Nullable BigDecimal number) {
+    public Foo.Builder number(java.math.BigDecimal number) {
       this.instance.number(number);
       return this;
     }
@@ -603,7 +603,7 @@ public class Foo {
       return this;
     }
     
-    public Foo.Builder color(@Nullable String color) {
+    public Foo.Builder color(String color) {
       this.instance.color(color);
       return this;
     }

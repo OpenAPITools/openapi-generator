@@ -2153,7 +2153,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
         // the condition record.mustache writes the JsonNullable wrapper under (nullableDataType.mustache)
         if (isJsonNullable(cp)) {
-            return "property '" + cp.name + (modelOrContainer ? "' is a nullable model or container"
+            return "property '" + cp.name + (modelOrContainer ? "' is a model or container wrapped in JsonNullable"
                     : "' is wrapped in JsonNullable");
         }
         if (cp.isAnyType || cp.isFreeFormObject || "Object".equals(cp.dataType)) {
@@ -2234,17 +2234,17 @@ public class SpringCodegen extends AbstractJavaCodegen
         this.useSwaggerUI = useSwaggerUI;
     }
 
+    @Override
+    protected boolean supportsOpenApiNullableOptional() {
+        return true;
+    }
+
     /**
      * set openApiNullableUsePresent to true if openApiNullable is true and useBeanValidation is true.
      *
      * @param openApiNullableUsePresent the value to set.
      * @return the actual value of openApiNullableUsePresent
      */
-    @Override
-    protected boolean supportsOpenApiNullableOptional() {
-        return true;
-    }
-
     protected boolean initOpenApiNullableUsePresent(boolean openApiNullableUsePresent) {
         this.openApiNullableUsePresent = openApiNullableUsePresent && useBeanValidation && openApiNullable;
         return this.openApiNullableUsePresent;
