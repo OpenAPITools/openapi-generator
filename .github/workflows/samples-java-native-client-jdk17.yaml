@@ -53,5 +53,5 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Build with Gradle
         working-directory: ${{ matrix.sample }}
-        if: ${{ hashFiles('./gradlew') != '' }}
+        if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
         run: ./gradlew build -x test
