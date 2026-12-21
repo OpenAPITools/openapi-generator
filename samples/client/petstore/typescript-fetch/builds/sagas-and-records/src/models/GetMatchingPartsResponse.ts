@@ -41,7 +41,7 @@ export interface GetMatchingPartsResponse {
     /**
      * 
      */
-    data?: MatchingParts;
+    data?: MatchingParts | undefined;
 }
 
 /**

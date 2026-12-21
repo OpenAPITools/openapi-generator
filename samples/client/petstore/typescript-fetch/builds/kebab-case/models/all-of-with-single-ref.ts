@@ -30,11 +30,11 @@ export interface AllOfWithSingleRef {
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    singleRefType?: SingleRefType;
+    singleRefType?: SingleRefType | undefined;
 }
 
 

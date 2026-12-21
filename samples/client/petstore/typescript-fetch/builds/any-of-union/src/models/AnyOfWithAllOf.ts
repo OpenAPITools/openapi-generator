@@ -22,7 +22,7 @@ export interface AnyOfWithAllOf {
     /**
      * 
      */
-    label?: string;
+    label?: string | undefined;
 }
 
 /**

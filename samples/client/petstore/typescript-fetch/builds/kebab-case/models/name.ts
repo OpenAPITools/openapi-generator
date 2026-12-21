@@ -26,15 +26,15 @@ export interface Name {
     /**
      * 
      */
-    readonly snakeCase?: number;
+    readonly snakeCase?: number | undefined;
     /**
      * 
      */
-    property?: string;
+    property?: string | undefined;
     /**
      * 
      */
-    readonly _123number?: number;
+    readonly _123number?: number | undefined;
 }
 
 /**

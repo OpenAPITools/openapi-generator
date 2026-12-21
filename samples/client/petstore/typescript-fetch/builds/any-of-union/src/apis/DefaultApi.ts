@@ -28,7 +28,7 @@ export interface CreatePetRequest {
     /**
      * 
      */
-    createPet?: CreatePet;
+    createPet?: CreatePet | undefined;
 }
 
 /**

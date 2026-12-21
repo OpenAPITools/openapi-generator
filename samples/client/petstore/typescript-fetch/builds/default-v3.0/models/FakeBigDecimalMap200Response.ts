@@ -22,11 +22,11 @@ export interface FakeBigDecimalMap200Response {
     /**
      * 
      */
-    someId?: number;
+    someId?: number | undefined;
     /**
      * 
      */
-    someMap?: { [key: string]: number; };
+    someMap?: { [key: string]: number; } | undefined;
 }
 
 /**

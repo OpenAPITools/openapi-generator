@@ -30,7 +30,7 @@ export interface FooGetDefaultResponse {
     /**
      * 
      */
-    string?: Foo;
+    string?: Foo | undefined;
 }
 
 /**

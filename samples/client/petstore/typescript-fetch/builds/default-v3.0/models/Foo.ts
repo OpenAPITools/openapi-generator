@@ -22,7 +22,7 @@ export interface Foo {
     /**
      * 
      */
-    bar?: string;
+    bar?: string | undefined;
 }
 
 /**

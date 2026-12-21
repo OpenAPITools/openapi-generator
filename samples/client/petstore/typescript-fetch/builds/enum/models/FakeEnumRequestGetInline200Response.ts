@@ -22,19 +22,19 @@ export interface FakeEnumRequestGetInline200Response {
     /**
      * 
      */
-    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum;
+    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum | null;
+    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum | null | undefined;
     /**
      * 
      */
-    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum;
+    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum | null;
+    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum | null | undefined;
 }
 
 

@@ -30,7 +30,7 @@ export interface Dog extends Animal {
     /**
      * 
      */
-    breed?: string;
+    breed?: string | undefined;
 }
 
 /**

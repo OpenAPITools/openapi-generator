@@ -28,7 +28,7 @@ export interface Animal {
     /**
      * 
      */
-    color?: string;
+    color?: string | undefined;
 }
 
 /**

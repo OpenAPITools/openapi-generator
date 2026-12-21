@@ -22,27 +22,27 @@ export interface Order {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    petId?: number;
+    petId?: number | undefined;
     /**
      * 
      */
-    quantity?: number;
+    quantity?: number | undefined;
     /**
      * 
      */
-    shipDate?: Date;
+    shipDate?: Date | undefined;
     /**
      * Order Status
      */
-    status?: OrderStatusEnum;
+    status?: OrderStatusEnum | undefined;
     /**
      * 
      */
-    complete?: boolean;
+    complete?: boolean | undefined;
 }
 
 

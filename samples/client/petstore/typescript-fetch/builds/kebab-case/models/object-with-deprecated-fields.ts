@@ -30,22 +30,22 @@ export interface ObjectWithDeprecatedFields {
     /**
      * 
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
      * @deprecated
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      * @deprecated
      */
-    deprecatedRef?: DeprecatedObject;
+    deprecatedRef?: DeprecatedObject | undefined;
     /**
      * 
      * @deprecated
      */
-    bars?: Array<string>;
+    bars?: Array<string> | undefined;
 }
 
 /**

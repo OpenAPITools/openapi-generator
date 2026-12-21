@@ -51,11 +51,11 @@ export interface GetMatchingPartsRequest {
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
     /**
      * 
      */
-    connectedPart?: string;
+    connectedPart?: string | undefined;
 }
 
 /**

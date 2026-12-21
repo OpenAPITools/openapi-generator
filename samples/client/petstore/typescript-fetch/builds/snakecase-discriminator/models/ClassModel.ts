@@ -22,7 +22,7 @@ export interface ClassModel {
     /**
      * 
      */
-    _class?: string;
+    _class?: string | undefined;
 }
 
 /**

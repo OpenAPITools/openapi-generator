@@ -39,7 +39,7 @@ export interface PetApiDeletePetRequest {
     /**
      * 
      */
-    apiKey?: string;
+    apiKey?: string | undefined;
 }
 
 export interface PetApiFindPetsByStatusRequest {
@@ -78,11 +78,11 @@ export interface PetApiUpdatePetWithFormRequest {
     /**
      * Updated name of the pet
      */
-    name?: string;
+    name?: string | undefined;
     /**
      * Updated status of the pet
      */
-    status?: string;
+    status?: string | undefined;
 }
 
 export interface PetApiUploadFileRequest {
@@ -93,11 +93,11 @@ export interface PetApiUploadFileRequest {
     /**
      * Additional data to pass to server
      */
-    additionalMetadata?: string;
+    additionalMetadata?: string | undefined;
     /**
      * file to upload
      */
-    file?: Blob;
+    file?: Blob | undefined;
 }
 
 /**

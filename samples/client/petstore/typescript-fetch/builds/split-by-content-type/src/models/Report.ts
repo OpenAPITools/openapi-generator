@@ -22,11 +22,11 @@ export interface Report {
     /**
      * 
      */
-    id?: string;
+    id?: string | undefined;
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

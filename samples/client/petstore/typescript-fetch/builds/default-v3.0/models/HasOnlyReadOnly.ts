@@ -22,11 +22,11 @@ export interface HasOnlyReadOnly {
     /**
      * 
      */
-    readonly bar?: string;
+    readonly bar?: string | undefined;
     /**
      * 
      */
-    readonly foo?: string;
+    readonly foo?: string | undefined;
 }
 
 /**

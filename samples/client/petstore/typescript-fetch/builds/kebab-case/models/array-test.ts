@@ -30,15 +30,15 @@ export interface ArrayTest {
     /**
      * 
      */
-    arrayOfString?: Array<string>;
+    arrayOfString?: Array<string> | undefined;
     /**
      * 
      */
-    arrayArrayOfInteger?: Array<Array<number>>;
+    arrayArrayOfInteger?: Array<Array<number>> | undefined;
     /**
      * 
      */
-    arrayArrayOfModel?: Array<Array<ReadOnlyFirst>>;
+    arrayArrayOfModel?: Array<Array<ReadOnlyFirst>> | undefined;
 }
 
 /**

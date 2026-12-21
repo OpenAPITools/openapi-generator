@@ -26,35 +26,35 @@ export interface User {
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    firstName?: string;
+    firstName?: string | undefined;
     /**
      * 
      */
-    lastName?: string;
+    lastName?: string | undefined;
     /**
      * 
      */
-    email?: string;
+    email?: string | undefined;
     /**
      * 
      */
-    password?: string;
+    password?: string | undefined;
     /**
      * 
      */
-    phone?: string;
+    phone?: string | undefined;
     /**
      * User Status
      */
-    userStatus?: number;
+    userStatus?: number | undefined;
     /**
      * 
      */
-    subUser?: User;
+    subUser?: User | undefined;
     /**
      * 
      */
