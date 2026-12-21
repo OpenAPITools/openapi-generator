@@ -50,35 +50,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-          cache: gradle
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
       - name: Build with Maven
         working-directory: ${{ matrix.sample }}
         run: mvn clean package --no-transfer-progress
-
-      - name: Cache gradle dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: gradle-caches
-        with:
-          path: ~/.gradle/caches
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts') }}
-
-      - name: Cache gradle wrapper
-        uses: actions/cache@v6
-        env:
-          cache-name: gradle-wrapper
-        with:
-          path: ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
-
+      - name: Set up Gradle cache
+        if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
+        uses: gradle/actions/setup-gradle@v6
       - name: Build with Gradle
         working-directory: ${{ matrix.sample }}
         if: ${{ hashFiles('./gradlew') != '' }}

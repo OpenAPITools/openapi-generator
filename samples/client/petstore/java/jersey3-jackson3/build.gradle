@@ -30,7 +30,7 @@ ext {
     jersey_version = "3.0.4"
     junit_version = "5.8.2"
     scribejava_apis_version = "8.3.1"
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
 }
 
 if(hasProperty('target') && target == 'android') {
