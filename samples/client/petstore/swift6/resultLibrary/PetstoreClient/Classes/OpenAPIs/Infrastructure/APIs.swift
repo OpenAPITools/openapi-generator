@@ -378,7 +378,12 @@ internal class RequestBuilder<T: Sendable>: @unchecked Sendable, Identifiable {
 
     internal func addHeader(name: String, value: String) -> Self {
         if !value.isEmpty {
-            _state.withValue { $0.headers[name] = value }
+            _state.withValue { state in
+                if let existing = state.headers.keys.first(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+                    state.headers.removeValue(forKey: existing)
+                }
+                state.headers[name] = value
+            }
         }
         return self
     }
