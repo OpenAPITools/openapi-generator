@@ -106,6 +106,7 @@ jobs:
         working-directory: ${{ matrix.sample }}
         run: mvn clean package --no-transfer-progress
       - name: Set up Gradle cache
+        if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
         uses: gradle/actions/setup-gradle@v6
       - name: Build with Gradle
         working-directory: ${{ matrix.sample }}
