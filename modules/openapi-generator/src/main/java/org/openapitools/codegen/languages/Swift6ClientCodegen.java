@@ -56,6 +56,7 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
  * A library-specific template shadows a root-level template of the same name.
  */
 public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig {
+    private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
     private final Logger LOGGER = LoggerFactory.getLogger(Swift6ClientCodegen.class);
 
     public static final String PROJECT_NAME = "projectName";
@@ -522,6 +523,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     @Override
     public void processOpts() {
         super.processOpts();
+        schemaKeyToModelNameCache.clear();
 
         if (StringUtils.isEmpty(System.getenv("SWIFT_POST_PROCESS_FILE"))) {
             LOGGER.info("Environment variable SWIFT_POST_PROCESS_FILE not defined so the Swift code may not be properly formatted. To define it, try 'export SWIFT_POST_PROCESS_FILE=/usr/local/bin/swiftformat' (Linux/Mac)");
@@ -998,6 +1000,10 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             name = modelNamePrefix + "_" + name;
         }
 
+        return schemaKeyToModelNameCache.computeIfAbsent(name, this::resolveModelName);
+    }
+
+    private String resolveModelName(String name) {
         // camelize the model name
         // phone_number => PhoneNumber
         name = camelize(name);

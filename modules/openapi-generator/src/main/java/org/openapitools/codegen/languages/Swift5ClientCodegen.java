@@ -54,6 +54,7 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
  * A library-specific template shadows a root-level template of the same name.
  */
 public class Swift5ClientCodegen extends DefaultCodegen implements CodegenConfig {
+    private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
     private final Logger LOGGER = LoggerFactory.getLogger(Swift5ClientCodegen.class);
 
     public static final String PROJECT_NAME = "projectName";
@@ -484,6 +485,7 @@ public class Swift5ClientCodegen extends DefaultCodegen implements CodegenConfig
     @Override
     public void processOpts() {
         super.processOpts();
+        schemaKeyToModelNameCache.clear();
 
         LOGGER.warn("IMPORTANT: This generator has been deprecated. Please use `swift6` instead");
 
@@ -918,6 +920,10 @@ public class Swift5ClientCodegen extends DefaultCodegen implements CodegenConfig
             name = modelNamePrefix + "_" + name;
         }
 
+        return schemaKeyToModelNameCache.computeIfAbsent(name, this::resolveModelName);
+    }
+
+    private String resolveModelName(String name) {
         // camelize the model name
         // phone_number => PhoneNumber
         name = camelize(name);

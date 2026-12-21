@@ -6130,7 +6130,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider(name = "recordsLibraries")
     public static Object[] recordsLibraries() {
-        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3, APACHE};
+        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3, APACHE, JERSEY2};
     }
 
     @Test(description = "test oneOf (OAS3)")
@@ -7739,32 +7739,39 @@ public class JavaClientCodegenTest {
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         ));
-        if (JERSEY3.equals(library)) {
-            rows.add(new Object[]{"jersey3 passes the entire query object to the API client", "DefaultApi.java",
+        if (JERSEY3.equals(library) || JERSEY2.equals(library)) {
+            rows.add(new Object[]{library + " passes the entire query object to the API client", "DefaultApi.java",
                     List.of("parameterToPairs(\"\", \"queryObject\", queryObject)"), List.of("getId()")});
-            rows.add(new Object[]{"jersey3 README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
-            rows.add(new Object[]{"jersey3 record model test does not construct an empty Filter or call its setter", "FilterTest.java",
+            rows.add(new Object[]{library + " README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
+            rows.add(new Object[]{library + " record model test does not construct an empty Filter or call its setter", "FilterTest.java",
                     List.of("class FilterTest"), List.of("new Filter()", "model.set")});
-            rows.add(new Object[]{"jersey3 record model test does not construct an empty Pet or call its setter", "PetTest.java",
+            rows.add(new Object[]{library + " record model test does not construct an empty Pet or call its setter", "PetTest.java",
                     List.of("class PetTest"), List.of("new Pet()", "model.set")});
-            rows.add(new Object[]{"jersey3 record keeps the optional nullable array default", "Pet.java",
-                    List.of("labels == null || !labels.isPresent()",
-                            "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"),
-                    List.of("labels = JsonNullable.<List<String>>undefined()")});
+            // the jersey2 class initializes a container with undefined() whatever its default, so the record does the same
+            rows.add(new Object[]{library + " record keeps the optional nullable array default as the class does", "Pet.java",
+                    List.of("labels == null || !labels.isPresent()", JERSEY2.equals(library)
+                            ? "labels = JsonNullable.<List<String>>undefined()"
+                            : "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"),
+                    List.of(JERSEY2.equals(library) ? "Arrays.asList(\"adoptable\")"
+                            : "labels = JsonNullable.<List<String>>undefined()")});
         } else {
             rows.add(new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
                     List.of("queryObject.id()"), List.of("queryObject.getId()")});
         }
-        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library) || APACHE.equals(library)) {
+        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library) || APACHE.equals(library) || JERSEY2.equals(library)) {
             rows.add(new Object[]{library + " project is generated with the Java 17 setting", "pom.xml",
                     List.of("<source>17</source>", "<target>17</target>"), List.of()});
+        }
+        if (JERSEY2.equals(library)) {
+            rows.add(new Object[]{"jersey2 Gradle project uses Java 17, on Android too", "build.gradle",
+                    List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
         }
         if (APACHE.equals(library)) {
             rows.add(new Object[]{"apache-httpclient README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
             rows.add(new Object[]{"apache-httpclient Gradle project uses Java 17, on Android too", "build.gradle",
                     List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
         }
-        if (NATIVE.equals(library) || "jersey3".equals(library)) {
+        if (NATIVE.equals(library) || "jersey3".equals(library) || JERSEY2.equals(library)) {
             rows.add(new Object[]{library + " model with a oneOf component stays a class", "Drawing.java",
                     List.of("public class Drawing"), List.of("public record Drawing")});
         } else {
@@ -7773,7 +7780,7 @@ public class JavaClientCodegenTest {
         }
         rows.add(new Object[]{library + " model with a nullable oneOf component is a record", "NullableDrawing.java",
                 List.of("public record NullableDrawing("), List.of("public class NullableDrawing")});
-        if (NATIVE.equals(library) || "jersey3".equals(library)) {
+        if (NATIVE.equals(library) || "jersey3".equals(library) || JERSEY2.equals(library)) {
             rows.add(new Object[]{library + " nullable oneOf wrapper returns null for a JSON null", "NullableShape.java",
                     List.of("getNullValue(", "return null;"), List.of()});
         }
@@ -7866,14 +7873,14 @@ public class JavaClientCodegenTest {
             Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
             softly.assertThat(readGenerated(files, "Pet.java")).as(library + " accepts supportUrlQuery enabled by default")
                     .contains("public record Pet(", "public String toUrlQueryString(String prefix)");
-        } else if (JERSEY3.equals(library)) {
+        } else if (JERSEY2.equals(library)) {
             List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
-                Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, JERSEY2, Map.of("useRecords", true));
-                softly.assertThat(files.get("Pet.java")).as("jersey2 ignores useRecords").content()
+                Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, FEIGN, Map.of("useRecords", true));
+                softly.assertThat(files.get("Pet.java")).as("feign ignores useRecords").content()
                         .contains("public class Pet").doesNotContain("public record Pet");
             });
-            softly.assertThat(messages).as("jersey2 warns when useRecords is requested")
-                    .anySatisfy(message -> assertThat(message).contains("library 'jersey2'", "Ignoring useRecords"));
+            softly.assertThat(messages).as("feign warns when useRecords is requested")
+                    .anySatisfy(message -> assertThat(message).contains("library 'feign'", "Ignoring useRecords"));
         }
         softly.assertAll();
     }

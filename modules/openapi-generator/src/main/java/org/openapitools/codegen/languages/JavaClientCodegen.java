@@ -273,7 +273,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
-                + "restclient, webclient, resttemplate, native, jersey3 and apache-httpclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "restclient, webclient, resttemplate, native, jersey2, jersey3 and apache-httpclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
                 + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
                 + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
                 + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery outside the native and apache-httpclient libraries, "
@@ -1021,7 +1021,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     protected boolean isRecordsSupported() {
         return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE)
-                || isLibrary(NATIVE) || isLibrary(JERSEY3) || isLibrary(APACHE);
+                || isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(APACHE);
     }
 
     private void validateUseRecords() {
@@ -1031,7 +1031,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         String unsupportedReason = unsupportedRecordsReason();
         if (unsupportedReason != null) {
             LOGGER.warn("{} with library '{}'. Ignoring {} (supported libraries: {}).",
-                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE + ", " + NATIVE + ", " + JERSEY3 + ", " + APACHE);
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE + ", " + NATIVE + ", " + JERSEY2 + ", " + JERSEY3 + ", " + APACHE);
             setUseRecords(false);
             writePropertyBack(USE_RECORDS, false);
             return;
@@ -1110,9 +1110,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
      */
     private final Set<String> nullRejectingWrapperNames = new HashSet<>();
 
-    /** True when the library's oneOf/anyOf wrapper throws from getNullValue when not nullable (native and jersey3: libraries/native/ and libraries/jersey3/ oneof_model.mustache, anyof_model.mustache). */
+    /** True when the library's oneOf/anyOf wrapper throws from getNullValue when not nullable (native, jersey2 and jersey3: libraries/native/, libraries/jersey2/ and libraries/jersey3/ oneof_model.mustache, anyof_model.mustache). */
     private boolean wrapperRejectsNull() {
-        return isLibrary(NATIVE) || isLibrary(JERSEY3);
+        return isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3);
     }
 
     private boolean supportsRecordUrlQuery() {
