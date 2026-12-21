@@ -9,16 +9,14 @@
 
 {{/isEnum}}
 {{^isEnum}}
-{{#oneOf}}
-{{#-first}}
+{{#useOneOfTemplate}}
 {{>modelOneOf}}
 
-{{/-first}}
-{{/oneOf}}
-{{^oneOf}}
+{{/useOneOfTemplate}}
+{{^useOneOfTemplate}}
 {{>modelGeneric}}
 
-{{/oneOf}}
+{{/useOneOfTemplate}}
 {{/isEnum}}
 {{/model}}
 {{/models}}

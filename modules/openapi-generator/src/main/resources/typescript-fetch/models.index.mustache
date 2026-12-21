@@ -16,16 +16,14 @@ export * from './{{{ classFilename }}}Record{{importFileExtension}}';
 
 {{/isEnum}}
 {{^isEnum}}
-{{#oneOf}}
-{{#-first}}
+{{#useOneOfTemplate}}
 {{>modelOneOfInterfaces}}
 
-{{/-first}}
-{{/oneOf}}
-{{^oneOf}}
+{{/useOneOfTemplate}}
+{{^useOneOfTemplate}}
 {{>modelGenericInterfaces}}
 
-{{/oneOf}}
+{{/useOneOfTemplate}}
 {{/isEnum}}
 {{/withoutRuntimeChecks}}
 {{/model}}

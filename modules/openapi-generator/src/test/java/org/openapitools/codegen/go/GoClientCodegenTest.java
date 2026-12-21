@@ -42,6 +42,34 @@ import java.util.regex.Pattern;
 public class GoClientCodegenTest {
 
     @Test
+    public void testMixedAllOfOneOf() throws Exception {
+        Path output = Files.createTempDirectory("go-mixed-");
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/mixed-allof-oneof.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(config.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        TestUtils.assertFileContains(output.resolve("model_named_pet.go"),
+                "Id string", "Name string", "Cat *Cat", "Dog *Dog");
+        TestUtils.assertFileContains(output.resolve("model_inline_base.go"), "Label string");
+        TestUtils.assertFileContains(output.resolve("model_pet_cat.go"), "Code string");
+        TestUtils.assertFileContains(output.resolve("model_named_pet_common.go"), "Owner string");
+        try {
+            if (new ProcessBuilder("go", "version").start().waitFor() != 0) {
+                return;
+            }
+        } catch (IOException ignored) {
+            return;
+        }
+        Files.copy(Paths.get("src/test/resources/3_0/go/mixed-allof-oneof_test.go"),
+                output.resolve("mixed-allof-oneof_test.go"));
+        Process test = new ProcessBuilder("go", "test", "-mod=mod", "-run", "^TestMixedAllOfOneOf$", ".")
+                .directory(output.toFile()).redirectErrorStream(true).start();
+        String result = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(test.waitFor(), 0, result);
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final GoClientCodegen codegen = new GoClientCodegen();
         codegen.processOpts();

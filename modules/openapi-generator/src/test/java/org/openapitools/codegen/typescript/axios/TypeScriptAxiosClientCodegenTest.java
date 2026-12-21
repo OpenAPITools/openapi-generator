@@ -32,6 +32,37 @@ public class TypeScriptAxiosClientCodegenTest {
     }
 
     @Test(dataProvider = "oneOfSiblingPropertiesOptions")
+    public void testMixedAllOfOneOf(boolean separateModels, boolean stringEnums) throws Exception {
+        Path output = Files.createTempDirectory("typescript_axios_mixed_");
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/mixed-allof-oneof.yaml")
+                .setOutputDir(output.toString())
+                .addAdditionalProperty("withSeparateModelsAndApi", separateModels)
+                .addAdditionalProperty("apiPackage", "api")
+                .addAdditionalProperty("modelPackage", "model")
+                .addAdditionalProperty("stringEnums", stringEnums);
+        new DefaultGenerator().opts(config.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.resolve("api.ts");
+        TestUtils.assertFileContains(separateModels ? output.resolve("model/maybe-pet.ts") : api,
+                "export type MaybePet = MaybeBase & (Dog | MaybeCat) & {", "} | null;");
+        TestUtils.assertFileContains(separateModels ? output.resolve("api/default-api.ts") : api,
+                "if (maybePet !== null)");
+        TestUtils.assertFileContains(separateModels ? output.resolve("model/pet.ts") : api,
+                "export type Pet = Base & (Cat | Dog);");
+        TestUtils.assertFileContains(separateModels ? output.resolve("model/inline-base.ts") : api,
+                "export type InlineBase = Base & (Cat | Dog) & {", "'label': string;");
+        String named = Files.readString(separateModels ? output.resolve("model/named-pet.ts") : api);
+        assertThat(named).contains("export type NamedPet = Base & (Cat | Dog) & {", "'name': string;",
+                "'note'?: string | null;", "'state'?: NamedPetStateEnum;",
+                stringEnums ? "export enum NamedPetStateEnum" : "export const NamedPetStateEnum");
+        if (separateModels) {
+            assertThat(named).contains("import type { Base }", "import type { Cat }", "import type { Dog }");
+        }
+    }
+
+    @Test(dataProvider = "oneOfSiblingPropertiesOptions")
     public void testOneOfSiblingProperties(boolean separateModels, boolean stringEnums) throws Exception {
         final File output = Files.createTempDirectory("typescript_axios_oneof_properties_").toFile();
         output.deleteOnExit();

@@ -1,0 +1,51 @@
+	{{#isNullable}}
+	if string(data) == "null" {
+		*dst = {{classname}}{}
+		return nil
+	}
+	{{/isNullable}}
+	var fields map[string]json.RawMessage
+	if err = json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	type common {{classname}}
+	var value common
+	{{#vars}}
+	{{#required}}
+	if _, ok := fields["{{{baseName}}}"]; !ok {
+		{{#vendorExtensions.x-go-mixed-default}}
+		value.{{name}} = {{{defaultValue}}}
+		{{/vendorExtensions.x-go-mixed-default}}
+		{{^vendorExtensions.x-go-mixed-default}}
+		return fmt.Errorf("no value given for required property {{{baseName}}}")
+		{{/vendorExtensions.x-go-mixed-default}}
+	}
+	{{/required}}
+	{{/vars}}
+	if err = json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*dst = {{classname}}(value)
+
+	// Exclude only the common fields not declared by the branch.
+	branchData := func(omit ...string) ([]byte, error) {
+		candidate := make(map[string]json.RawMessage, len(fields))
+		for key, raw := range fields {
+			candidate[key] = raw
+		}
+		for _, key := range omit {
+			delete(candidate, key)
+		}
+		return json.Marshal(candidate)
+	}
+	{{#vendorExtensions.x-go-mixed-branches}}
+	{{#sameAs}}
+	data{{branch}} := data{{sameAs}}
+	{{/sameAs}}
+	{{^sameAs}}
+	data{{branch}}, err := branchData({{#omitted}}"{{{.}}}"{{^-last}}, {{/-last}}{{/omitted}})
+	if err != nil {
+		return err
+	}
+	{{/sameAs}}
+	{{/vendorExtensions.x-go-mixed-branches}}

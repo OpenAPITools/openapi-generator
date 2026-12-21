@@ -562,8 +562,7 @@ public class ModelUtils {
     }
 
     /**
-     * Whether each oneOf alternative can be combined with the common allOf
-     * object members without changing a discriminator's target.
+     * Sibling allOf and oneOf groups of plain objects without a discriminator.
      */
     public static boolean isMixedObjectComposition(OpenAPI openAPI, Schema<?> schema) {
         if (!hasAllOf(schema) || !hasOneOf(schema) || hasAnyOf(schema)
@@ -580,6 +579,17 @@ public class ModelUtils {
             }
         }
         return true;
+    }
+
+    public static boolean isNullableMixedObject(OpenAPI openAPI, Schema<?> schema) {
+        // An untyped outer schema does not by itself exclude null.
+        return (getType(schema) == null || allowsNull(schema))
+                && schema.getAllOf().stream().allMatch(s -> allowsNull(getReferencedSchema(openAPI, s)))
+                && schema.getOneOf().stream().filter(s -> allowsNull(getReferencedSchema(openAPI, s))).count() == 1;
+    }
+
+    private static boolean allowsNull(Schema<?> schema) {
+        return isNullable(schema) || getTypes(schema).contains("null");
     }
 
     /**

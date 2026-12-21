@@ -80,6 +80,7 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
 
     public TypeScriptAxiosClientCodegen() {
         super();
+        supportsMixedAllOfOneOf = true;
 
         modifyFeatureSet(features -> features
                 .includeDocumentationFeatures(DocumentationFeature.Readme)
@@ -241,6 +242,12 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
+        if (parameter.isBodyParam && parameter.isNullable && parameter.required) {
+            Schema<?> schema = getModelNameToSchemaCache().get(parameter.baseType);
+            if (schema != null && ModelUtils.isMixedObjectComposition(openAPI, schema)) {
+                parameter.vendorExtensions.put("x-nullable-mixed-body", true);
+            }
+        }
         if (isBinaryFormArray(parameter)) {
             parameter.isFile = true;
             parameter.isCollectionFormatMulti = true;
@@ -262,20 +269,20 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
                 model.put("hasAllOf", codegenModel.allOf.size() > 0);
                 model.put("hasOneOf", codegenModel.oneOf.size() > 0);
                 if (!codegenModel.oneOf.isEmpty()) {
-                    Schema schema = getModelNameToSchemaCache().get(codegenModel.classname);
+                    Schema<?> schema = getModelNameToSchemaCache().get(codegenModel.classname);
                     if (schema != null) {
-                        // vars also contains properties from the union's branches. Only sibling
-                        // properties apply to every alternative and belong in the intersection.
+                        // Only properties declared here or on inline allOf members belong in
+                        // the intersection. Referenced allOf members are rendered by name.
                         List<CodegenProperty> properties = new ArrayList<>();
-                        if (schema.getProperties() != null) {
-                            codegenModel.vars.stream()
-                                    .filter(property -> schema.getProperties().containsKey(property.baseName))
-                                    .forEach(properties::add);
+                        for (CodegenProperty property : codegenModel.vars) {
+                            if (declaresProperty(schema, property.baseName)) {
+                                properties.add(property);
+                            }
                         }
                         if (schema.getRequired() != null) {
                             for (Object required : schema.getRequired()) {
                                 String name = (String) required;
-                                if (schema.getProperties() == null || !schema.getProperties().containsKey(name)) {
+                                if (properties.stream().noneMatch(property -> name.equals(property.baseName))) {
                                     // required constrains presence even without a sibling property schema.
                                     // unknown preserves each branch's own type through the intersection.
                                     CodegenProperty property = new CodegenProperty();
@@ -286,6 +293,7 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
                                 }
                             }
                         }
+                        model.put("wrapOneOf", !codegenModel.allOf.isEmpty() || !properties.isEmpty());
                         if (!properties.isEmpty()) {
                             codegenModel.vendorExtensions.put("x-one-of-sibling-properties", Map.of(
                                     "vars", properties,
@@ -298,6 +306,14 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
         return result;
     }
 
+    private static boolean declaresProperty(Schema<?> schema, String name) {
+        if (schema.getProperties() != null && schema.getProperties().containsKey(name)) {
+            return true;
+        }
+        return schema.getAllOf() != null && schema.getAllOf().stream()
+                .anyMatch(member -> member.get$ref() == null && member.getProperties() != null
+                        && member.getProperties().containsKey(name));
+    }
 
     @Override
     public CodegenModel fromModel(String name, Schema schema) {

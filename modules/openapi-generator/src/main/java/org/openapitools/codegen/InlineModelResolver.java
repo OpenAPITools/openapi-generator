@@ -783,78 +783,13 @@ public class InlineModelResolver {
                     gatherInlineModels(model, modelName);
                 }
                 // inline child schemas
-                boolean mixedObjects = ModelUtils.isMixedObjectComposition(openAPI, model);
-                flattenComposedChildren(modelName + "_allOf", model.getAllOf(), !mixedObjects && !Boolean.TRUE.equals(this.refactorAllOfInlineSchemas));
+                flattenComposedChildren(modelName + "_allOf", model.getAllOf(), !Boolean.TRUE.equals(this.refactorAllOfInlineSchemas));
                 flattenComposedChildren(modelName + "_anyOf", model.getAnyOf(), false);
                 flattenComposedChildren(modelName + "_oneOf", model.getOneOf(), false);
-                if (mixedObjects) {
-                    distributeAllOf(modelName, model);
-                }
             } else {
                 gatherInlineModels(model, modelName);
             }
         }
-    }
-
-    // Union serializers delegate to one branch. A & (B | C) needs a complete
-    // model for each of A & B and A & C, without changing the shared B or C.
-    private void distributeAllOf(String modelName, Schema<?> model) {
-        List<Schema> common = new ArrayList<>();
-        if (ModelUtils.hasProperties(model)) {
-            common.add(extractCommonFields(modelName, model));
-        }
-        common.addAll(model.getAllOf());
-
-        List<Schema> alternatives = new ArrayList<>();
-        for (Schema branch : model.getOneOf()) {
-            Schema<?> variant = new ComposedSchema();
-            variant.setAllOf(new ArrayList<>(common));
-            variant.addAllOfItem(branch);
-            variant.required(model.getRequired());
-            String branchName = ModelUtils.getSimpleRef(branch.get$ref());
-            String name = resolveModelName(null, modelName + "_" + branchName);
-            alternatives.add(makeSchemaInComponents(name, variant));
-        }
-        model.setAllOf(null);
-        model.setOneOf(alternatives);
-    }
-
-    private Schema extractCommonFields(String modelName, Schema<?> model) {
-        Set<String> memberNames = new HashSet<>();
-        for (List<Schema> group : List.of(model.getAllOf(), model.getOneOf())) {
-            for (Schema member : group) {
-                memberNames.addAll(ModelUtils.getReferencedSchema(openAPI, member).getProperties().keySet());
-            }
-        }
-
-        // Keep overlapping constraints on the union as well. Flattening allOf
-        // can overwrite one of the definitions when a branch narrows a field.
-        Schema<?> fields = new ObjectSchema();
-        Map<String, Schema> overlapping = new LinkedHashMap<>();
-        for (Map.Entry<String, Schema> entry : model.getProperties().entrySet()) {
-            String key = entry.getKey();
-            Schema property = entry.getValue();
-            if (memberNames.contains(key)) {
-                // Two inline copies can generate incompatible enum types.
-                if (isEnumSchema(property)) {
-                    String name = resolveModelName(property.getTitle(), modelName + "_" + key + "_enum");
-                    property = makeSchemaInComponents(name, property);
-                }
-                overlapping.put(key, property);
-            }
-            fields.addProperty(key, property);
-        }
-        model.setProperties(overlapping.isEmpty() ? null : overlapping);
-
-        if (model.getRequired() != null) {
-            // setRequired filters to locally declared properties. The union
-            // must also keep keys that are declared only by a member.
-            fields.setRequired(model.getRequired());
-            List<String> remaining = new ArrayList<>(model.getRequired());
-            remaining.removeIf(key -> fields.getProperties().containsKey(key) && !overlapping.containsKey(key));
-            model.required(remaining.isEmpty() ? null : remaining);
-        }
-        return makeSchemaInComponents(resolveModelName(null, modelName + "_common"), fields);
     }
 
     /**
