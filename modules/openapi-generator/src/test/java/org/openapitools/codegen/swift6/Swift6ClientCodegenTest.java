@@ -759,6 +759,23 @@ public class Swift6ClientCodegenTest {
                 "localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)");
     }
 
+    @Test(description = "the README examples use the credential type of the first security scheme")
+    public void testReadmeAuthenticationExamplesWithBasicFirst() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-basic-first.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path readme = target.resolve("README.md");
+        TestUtils.assertFileContains(readme,
+                "configuration.authentication[\"basic\"] = .provider { .basic(username: TokenStore.username, password: TokenStore.password) }");
+        TestUtils.assertFileNotContains(readme,
+                "configuration.authentication[\"basic\"] = .provider { .token(");
+    }
+
     @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")
     public void testAuthenticationRefreshWithAlamofire() throws IOException {
         Path target = Files.createTempDirectory("test");
