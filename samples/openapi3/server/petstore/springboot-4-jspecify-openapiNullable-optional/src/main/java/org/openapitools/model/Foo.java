@@ -77,7 +77,7 @@ public class Foo {
   /**
    * Constructor with all args parameters
    */
-  public Foo(java.time.@Nullable Instant dt, java.time.@Nullable Instant nullableDt, org.springframework.core.io.@Nullable Resource binary, org.springframework.core.io.@Nullable Resource nullableBinary, @Nullable List<java.time.Instant> listOfDt, @Nullable List<java.time.Instant> listMinIntems, @Nullable List<java.time.Instant> nullableListMinIntems, java.time.Instant requiredDt, java.math.@Nullable BigDecimal number, java.math.@Nullable BigDecimal nullableNumber, @Nullable String color, String requiredColor, @Nullable String nullableColor) {
+  public Foo(java.time.Instant dt, java.time.@Nullable Instant nullableDt, org.springframework.core.io.Resource binary, org.springframework.core.io.@Nullable Resource nullableBinary, List<java.time.Instant> listOfDt, List<java.time.Instant> listMinIntems, @Nullable List<java.time.Instant> nullableListMinIntems, java.time.Instant requiredDt, java.math.BigDecimal number, java.math.@Nullable BigDecimal nullableNumber, String color, String requiredColor, @Nullable String nullableColor) {
       this.dt = JsonNullable.of(dt);
       this.nullableDt = JsonNullable.of(nullableDt);
       this.binary = JsonNullable.of(binary);

@@ -85,7 +85,7 @@ public class FileContent {
   /**
    * Constructor with all args parameters
    */
-  public FileContent(String name, @Nullable Integer size, @Nullable VirusScanEnum virusScan) {
+  public FileContent(String name, Integer size, VirusScanEnum virusScan) {
       this.name = name;
       this.size = JsonNullable.of(size);
       this.virusScan = JsonNullable.of(virusScan);
