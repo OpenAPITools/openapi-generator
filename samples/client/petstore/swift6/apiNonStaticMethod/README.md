@@ -137,6 +137,38 @@ Authentication schemes defined for the API:
 
 - **Type**: HTTP basic authentication
 
+### Setting credentials
+
+Set a credential for each scheme above (HTTP signature is not supported), keyed by the scheme name, on the API configuration. It is applied to the operations that use the scheme:
+
+```swift
+let configuration = PetstoreClientAPIConfiguration.shared
+configuration.authentication["petstore_auth"] = .token("secret")
+configuration.authentication["api_key"] = .token("secret")
+configuration.authentication["api_key_query"] = .token("secret")
+configuration.authentication["http_basic_test"] = .basic(username: "user", password: "pass")
+// or resolve the credential for every request: configuration.authentication["petstore_auth"] = .provider { .token(TokenStore.current) }
+```
+
+A header set explicitly on a request, or in `customHeaders`, takes precedence over the generated one. A credential must match its scheme: `.basic` for HTTP basic, `.token` for everything else. An operation lists its security requirements as alternatives. The first requirement for which every scheme has a credential is applied, so credentials for the other alternatives are not sent. Header names are matched case-insensitively and the first value set for a header wins. Cookie values are percent-encoded where the cookie format requires it. Credentials in headers and cookies are resolved when a request is sent and for every attempt, including Alamofire's own retries; an API key in the query string is resolved when the request is created.
+
+#### Refreshing expired credentials
+
+Set `authenticationRefresh` to renew the credentials when the server answers 401 Unauthorized. The request is then sent once more with the refreshed credentials. Only credentials sent in a header or a cookie are renewed: an API key in the query string stays as it was when the request was created, so operations that use only such a key are not refreshed. Requests rejected at the same time share one refresh. The handler must always call its completion; a refresh that takes longer than `timeout` seconds (30 by default) counts as failed.
+
+```swift
+configuration.authentication["petstore_auth"] = .provider { .token(TokenStore.accessToken) }
+configuration.authenticationRefresh = APIAuthRefresh { completion in
+    TokenStore.refresh { success in   // exchange the refresh token for a new access token
+        completion(success)
+    }
+}
+// or with an async function that throws when the refresh fails:
+// configuration.authenticationRefresh = APIAuthRefresh { try await TokenStore.refresh() }
+```
+
+If the refresh fails, or the request is rejected again, the 401 is returned to the caller (after the interceptor's `retry`). The refresh runs before the retry logic of your own `interceptor`, which is used as before.
+
 
 # How do I migrate from the Swift 5 generator to the swift 6 generator?
 

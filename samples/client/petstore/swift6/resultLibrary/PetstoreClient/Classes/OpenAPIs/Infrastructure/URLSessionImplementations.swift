@@ -131,7 +131,11 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
         }
         if !isRetry {
             requestTask.reset()
+            resetAuthenticationRefresh()
         }
+
+        // credentials are resolved when the request is sent, and again for every retry
+        updateAuthenticationHeaders()
 
         let urlSession = createURLSession()
 
@@ -288,6 +292,35 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
             return
         }
 
+        if statusCode == 401, let refresh = apiConfiguration.authenticationRefresh, beginAuthenticationRefresh() {
+            // another request may have refreshed the credentials already: then only sending again is needed
+            if hasNewAuthenticationHeaders() {
+                resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            } else {
+                refresh.refresh { refreshed in
+                    if refreshed {
+                        self.resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                    } else {
+                        self.askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+                    }
+                }
+            }
+            return
+        }
+
+        askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+    }
+
+    private func resendAfterAuthenticationRefresh(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            return
+        }
+        isRetrying.withValue { $0 = true }
+        execute(completion: completion)
+    }
+
+    private func askInterceptorToRetry(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
         self.apiConfiguration.interceptor.retry(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error) { retry in
             guard !self.requestTask.isCancelled else {
                 self.failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
@@ -334,6 +367,10 @@ internal class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchec
             httpHeaders[key] = value
         }
         for (key, value) in headers {
+            // header names are case-insensitive: the builder's header replaces a custom one of another capitalization
+            if let existing = httpHeaders.keys.first(where: { $0.caseInsensitiveCompare(key) == .orderedSame }) {
+                httpHeaders.removeValue(forKey: existing)
+            }
             httpHeaders[key] = value
         }
         return httpHeaders
