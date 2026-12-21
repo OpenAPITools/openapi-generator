@@ -426,12 +426,20 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
         {{/isContainer}}
         {{#isContainer}}
         if ({{#isNullable}}!is_null(${{name}}) && {{/isNullable}}array_diff(${{{name}}}, $allowedValues)) {
+        {{#enumUnknownDefaultCase}}
+            ${{name}} = array_map(
+                fn($value) => in_array($value, $allowedValues) ? $value : {{#allowableValues}}{{#enumVars}}{{#-last}}self::{{enumName}}_{{{name}}}{{/-last}}{{/enumVars}}{{/allowableValues}},
+                ${{name}}
+            );
+        {{/enumUnknownDefaultCase}}
+        {{^enumUnknownDefaultCase}}
             throw new \InvalidArgumentException(
                 sprintf(
                     "Invalid value for '{{name}}', must be one of '%s'",
                     implode("', '", $allowedValues)
                 )
             );
+        {{/enumUnknownDefaultCase}}
         }
         {{/isContainer}}
         {{/isEnum}}
