@@ -77,7 +77,7 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
   {{/deprecated}}
   {{#isContainer}}
   {{#openApiNullable}}
-  private {{>nullableAnnotation}}{{#vendorExtensions.x-is-json-nullable}}{{>nullableDataTypeBeanValidation}} {{name}} = JsonNullable.<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{{datatypeWithEnum}}}{{/lambda.jSpecifyDatatype}}>undefined();{{/vendorExtensions.x-is-json-nullable}}{{^required}}{{^vendorExtensions.x-is-json-nullable}}{{>nullableDataTypeBeanValidation}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};{{/vendorExtensions.x-is-json-nullable}}{{/required}}{{#required}}{{^vendorExtensions.x-is-json-nullable}}{{>nullableDataTypeBeanValidation}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};{{/vendorExtensions.x-is-json-nullable}}{{/required}}
+  private {{>nullableAnnotation}}{{#vendorExtensions.x-is-json-nullable}}{{>nullableDataTypeBeanValidation}} {{name}} = JsonNullable.<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{{datatypeWithEnum}}}{{/lambda.jSpecifyDatatype}}>undefined();{{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{>nullableDataTypeBeanValidation}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};{{/vendorExtensions.x-is-json-nullable}}
   {{/openApiNullable}}
   {{^openApiNullable}}
   private {{>nullableAnnotation}}{{>nullableDataType}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};

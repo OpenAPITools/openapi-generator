@@ -5,7 +5,7 @@
   public static class Builder {
 {{#vars}}
 
-    private {{#openApiNullable}}{{#vendorExtensions.x-is-json-nullable}}JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}>{{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/vendorExtensions.x-is-json-nullable}}{{/openApiNullable}}{{^openApiNullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/openApiNullable}} {{name}};
+    private {{#vendorExtensions.x-is-json-nullable}}JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}>{{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/vendorExtensions.x-is-json-nullable}} {{name}};
 {{/vars}}
 {{#additionalPropertiesType}}
 
@@ -30,10 +30,9 @@
     @Deprecated
     {{/deprecated}}
     public {{classname}}.Builder {{name}}({{>nullableArgument_builder}} {{name}}) {
-      this.{{name}} = {{#openApiNullable}}{{#vendorExtensions.x-is-json-nullable}}JsonNullable.of({{name}}){{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{name}}{{/vendorExtensions.x-is-json-nullable}}{{/openApiNullable}}{{^openApiNullable}}{{name}}{{/openApiNullable}};
+      this.{{name}} = {{#vendorExtensions.x-is-json-nullable}}JsonNullable.of({{name}}){{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{name}}{{/vendorExtensions.x-is-json-nullable}};
       return this;
     }
-    {{#openApiNullable}}
     {{#vendorExtensions.x-is-json-nullable}}
 
     public {{classname}}.Builder {{name}}(JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}> {{name}}) {
@@ -41,7 +40,6 @@
       return this;
     }
     {{/vendorExtensions.x-is-json-nullable}}
-    {{/openApiNullable}}
 {{/vars}}
 {{#additionalPropertiesType}}
 
