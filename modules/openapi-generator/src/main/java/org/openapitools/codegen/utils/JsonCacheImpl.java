@@ -1713,6 +1713,9 @@ class JsonCacheImpl implements JsonCache.Root {
     @Override
     public Root save(File file) throws CacheException {
         Objects.requireNonNull(file, "file is required");
+        // Check before opening: FileOutputStream truncates the existing file.
+        if (root == null || root.isMissingNode())
+            throw new CacheException("null or missing root node");
         file.getParentFile().mkdirs();
         try (OutputStream out = new FileOutputStream(file)) {
             save(out);
