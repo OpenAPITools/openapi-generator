@@ -147,7 +147,7 @@
     <cxf.version>3.2.7</cxf.version>
     <jackson.jaxrs.version>2.18.11</jackson.jaxrs.version>
     <!-- Jackson 3 ships java.time support in jackson-databind; jackson-annotations keeps its own 2.x line -->
-    <jackson.version>3.1.6</jackson.version>
+    <jackson.version>3.1.7</jackson.version>
     <jackson-annotations.version>2.21</jackson-annotations.version>
     <jakarta.activation.version>2.1.0</jakarta.activation.version>
     <jakarta.annotation.version>2.0.0</jakarta.annotation.version>
