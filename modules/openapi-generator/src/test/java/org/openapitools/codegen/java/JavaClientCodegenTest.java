@@ -1437,7 +1437,7 @@ public class JavaClientCodegenTest {
                 .contains("import com.fasterxml.jackson.annotation.JsonProperty;");
         assertThat(output.resolve("pom.xml")).content()
                 .contains("<groupId>tools.jackson.core</groupId>")
-                .contains("<jackson.version>3.1.6</jackson.version>")
+                .contains("<jackson.version>3.1.7</jackson.version>")
                 .contains("<version>${jackson-annotations.version}</version>")
                 .contains("<java.version>17</java.version>")
                 .doesNotContain("jackson-datatype-jsr310");
