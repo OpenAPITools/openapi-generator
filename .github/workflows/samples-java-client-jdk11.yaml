@@ -109,6 +109,7 @@ jobs:
         if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
         uses: gradle/actions/setup-gradle@v6
       - name: Build with Gradle
+        if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
+        uses: gradle/actions/setup-gradle@v6
         working-directory: ${{ matrix.sample }}
-        if: ${{ hashFiles('./gradlew') != '' }}
         run: ./gradlew build -x test
