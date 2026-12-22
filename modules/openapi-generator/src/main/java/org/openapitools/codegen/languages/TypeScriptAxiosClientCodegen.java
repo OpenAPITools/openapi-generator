@@ -30,6 +30,8 @@ import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.ModelUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -38,10 +40,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 
+import static org.openapitools.codegen.utils.OnceLogger.once;
+
 /**
  * <p>Mustache templates are located in {@code src/main/resources/typescript-axios/}.
  */
 public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodegen {
+
+    private final Logger LOGGER = LoggerFactory.getLogger(TypeScriptAxiosClientCodegen.class);
 
     public static final String NPM_REPOSITORY = "npmRepository";
     public static final String WITH_INTERFACES = "withInterfaces";
@@ -404,6 +410,23 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     @Override
     public String toRegularExpression(String pattern) {
         return addRegularExpressionDelimiter(pattern);
+    }
+
+    /**
+     * A model named Configuration does not compile, as the API files import the class of the same
+     * name from configuration.ts. It is not added to the reserved words, because that would also
+     * rename enums and parameters that compile today.
+     */
+    @Override
+    public String toModelName(String name) {
+        String modelName = super.toModelName(name);
+        // The name can also be the result of a model name mapping, as getSchemaType maps it first
+        if ("Configuration".equals(modelName) && !modelNameMapping.containsKey(name)
+                && !modelNameMapping.containsValue(modelName)) {
+            once(LOGGER).warn("Configuration (model name matches a generated class) cannot be used as model name. Renamed to ModelConfiguration");
+            return "ModelConfiguration";
+        }
+        return modelName;
     }
 
     @Override

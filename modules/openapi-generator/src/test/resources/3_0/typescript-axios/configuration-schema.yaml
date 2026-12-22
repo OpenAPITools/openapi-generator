@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Schema named like the Configuration class of the client
+  version: 1.0.0
+paths:
+  /configuration:
+    get:
+      operationId: getConfiguration
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+    put:
+      operationId: putConfiguration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Configuration'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holder'
+components:
+  schemas:
+    Configuration:
+      type: object
+      properties:
+        id:
+          type: string
+    Holder:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Configuration'
+        configuration:
+          type: string
+          enum:
+            - a
+            - b

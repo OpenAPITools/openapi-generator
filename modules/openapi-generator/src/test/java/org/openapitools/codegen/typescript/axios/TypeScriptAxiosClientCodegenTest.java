@@ -581,6 +581,62 @@ public class TypeScriptAxiosClientCodegenTest {
                 "export type StrictAnyOf = number | string;");
     }
 
+    @DataProvider
+    public Object[][] separateModelsOptions() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "separateModelsOptions", description = "A schema named Configuration does not clash with the class in configuration.ts")
+    public void testSchemaNamedConfiguration(boolean separateModels) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_configuration_schema_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/configuration-schema.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty(TypeScriptAxiosClientCodegen.SEPARATE_MODELS_AND_API, separateModels)
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "model")
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "api")
+                .addAdditionalProperty(CodegenConstants.ENUM_NAME_SUFFIX, "");
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve(separateModels ? "api/default-api.ts" : "api.ts");
+        TestUtils.assertFileContains(api,
+                "import type { Configuration } from",
+                "DefaultApiAxiosParamCreator = function (configuration?: Configuration)",
+                // the body parameter is named after the model, it must not hide the configuration of the client
+                "putConfiguration: async (modelConfiguration: ModelConfiguration, options",
+                "serializeDataIfNeeded(modelConfiguration, localVarRequestOptions, configuration)",
+                "AxiosPromise<ModelConfiguration>");
+
+        Path model = output.toPath().resolve(separateModels ? "model/model-configuration.ts" : "api.ts");
+        TestUtils.assertFileContains(model, "export interface ModelConfiguration {");
+        TestUtils.assertFileNotContains(model, "export interface Configuration {");
+        Path holder = output.toPath().resolve(separateModels ? "model/holder.ts" : "api.ts");
+        TestUtils.assertFileContains(holder,
+                "'items'?: Array<ModelConfiguration>;",
+                // enums are prefixed with the model and keep their name
+                "'configuration'?: HolderConfiguration;");
+    }
+
+    @Test(description = "Only models named Configuration are renamed, unless they have a model name mapping")
+    public void testToModelNameConfiguration() {
+        TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
+        assertEquals(codegen.toModelName("Configuration"), "ModelConfiguration");
+        assertEquals(codegen.toModelName("configuration"), "ModelConfiguration");
+        assertEquals(codegen.toModelName("ConfigurationItem"), "ConfigurationItem");
+        // only models clash with the class, parameters keep their name
+        codegen.setParamNaming("original");
+        assertEquals(codegen.toParamName("Configuration"), "Configuration");
+
+        codegen.modelNameMapping().put("configuration", "Configuration");
+        assertEquals(codegen.toModelName("configuration"), "Configuration");
+        // references are looked up with the name that is already mapped
+        assertEquals(codegen.toModelName("Configuration"), "Configuration");
+    }
+
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {
         final File output = Files.createTempDirectory("typescript_axios_any_of_union_").toFile();
         output.deleteOnExit();
