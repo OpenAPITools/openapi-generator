@@ -2731,6 +2731,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         p.example = example;
     }
 
+    /**
+     * The expression with which the examples in the docs create a model. A record has only its canonical
+     * constructor, so it gets a null for each component; every other model has a no-argument constructor.
+     */
+    protected String modelExample(String classname) {
+        return modelConstructorExample(classname, recordComponentCounts.getOrDefault(classname, 0));
+    }
+
     private static String modelConstructorExample(String type, int componentCount) {
         return "new " + type + "(" + String.join(", ", Collections.nCopies(componentCount, "null")) + ")";
     }

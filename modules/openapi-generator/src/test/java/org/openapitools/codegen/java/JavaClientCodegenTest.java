@@ -6846,13 +6846,30 @@ public class JavaClientCodegenTest {
 
         for (String doc : List.of("README.md", "DefaultApi.md")) {
             assertThat(Files.readString(files.get(doc).toPath()))
-                    .doesNotContain("new Outer()", "new PostInlineRequest()");
+                    .doesNotContain("new Outer()", "new PostInlineRequest()")
+                    // the examples import the types one by one
+                    .contains("import org.openapitools.client.model.Cat;");
         }
         assertThat(Files.readString(files.get("DefaultApi.md").toPath())).contains(
                 // Outer is implemented through the nested interface AInner
                 "Outer outer = new Cat();",
                 // an interface for an inline oneOf
                 "PostInlineRequest postInlineRequest = new Cat();");
+        // only the docs need the implementation
+        assertThat(Files.readString(files.get("DefaultApi.java").toPath()))
+                .doesNotContain("import org.openapitools.client.model.Cat;");
+    }
+
+    @Test
+    public void testNativeExamplesConstructRecordImplementationsOfOneOfInterfaces() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/oneof-interface-examples.yaml",
+                JavaClientCodegen.NATIVE, Map.of(USE_ONE_OF_INTERFACES, "true", JavaClientCodegen.USE_RECORDS, "true"));
+
+        assertThat(Files.readString(files.get("Cat.java").toPath())).contains("public record Cat(", "AInner");
+        // a record has only its canonical constructor
+        assertThat(Files.readString(files.get("DefaultApi.md").toPath()))
+                .contains("Outer outer = new Cat(null);", "PostInlineRequest postInlineRequest = new Cat(null);")
+                .doesNotContain("new Cat()");
     }
 
     @Test
