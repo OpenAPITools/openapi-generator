@@ -42,7 +42,7 @@ class ApiClient {
 
         /**
          * The authentication methods to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, Object>}
          */
         this.authentications = {
             'petstore_auth': {type: 'oauth2'},
@@ -54,7 +54,7 @@ class ApiClient {
 
 	/**
          * The default HTTP headers to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, String>}
          * @default {}
          */
         this.defaultHeaders = {
