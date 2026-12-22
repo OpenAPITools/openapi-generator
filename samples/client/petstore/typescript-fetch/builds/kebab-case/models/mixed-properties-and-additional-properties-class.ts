@@ -30,15 +30,15 @@ export interface MixedPropertiesAndAdditionalPropertiesClass {
     /**
      * 
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
      */
-    dateTime?: Date;
+    dateTime?: Date | undefined;
     /**
      * 
      */
-    map?: { [key: string]: Animal; };
+    map?: { [key: string]: Animal; } | undefined;
 }
 
 /**
@@ -64,8 +64,8 @@ export function MixedPropertiesAndAdditionalPropertiesClassFromJSONTyped(json: a
     };
 }
 
-export function MixedPropertiesAndAdditionalPropertiesClassToJSON(json: any): MixedPropertiesAndAdditionalPropertiesClass {
-    return MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(json, false);
+export function MixedPropertiesAndAdditionalPropertiesClassToJSON(value?: MixedPropertiesAndAdditionalPropertiesClass | null): any {
+    return MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(value, false);
 }
 
 export function MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(value?: MixedPropertiesAndAdditionalPropertiesClass | null, ignoreDiscriminator: boolean = false): any {

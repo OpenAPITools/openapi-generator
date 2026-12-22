@@ -37,16 +37,16 @@ export function encodeBasicAuth(username: string, password: string): string {
 }
 
 export interface ConfigurationParameters {
-    basePath?: string; // override base path
-    fetchApi?: FetchAPI; // override for fetch implementation
-    middleware?: Middleware[]; // middleware to apply before/after fetch requests
-    queryParamsStringify?: (params: HTTPQuery) => string; // stringify function for query strings
-    username?: string; // parameter for basic security
-    password?: string; // parameter for basic security
-    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>); // parameter for apiKey security
-    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>); // parameter for oauth2 security
-    headers?: HTTPHeaders; //header params we want to use on every request
-    credentials?: RequestCredentials; //value for the credentials param we want to use on each request
+    basePath?: string | undefined; // override base path
+    fetchApi?: FetchAPI | undefined; // override for fetch implementation
+    middleware?: Middleware[] | undefined; // middleware to apply before/after fetch requests
+    queryParamsStringify?: ((params: HTTPQuery) => string) | undefined; // stringify function for query strings
+    username?: string | undefined; // parameter for basic security
+    password?: string | undefined; // parameter for basic security
+    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>) | undefined; // parameter for apiKey security
+    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>) | undefined; // parameter for oauth2 security
+    headers?: HTTPHeaders | undefined; //header params we want to use on every request
+    credentials?: FetchCredentials | undefined; //value for the credentials param we want to use on each request
 }
 
 export class Configuration {
@@ -100,7 +100,7 @@ export class Configuration {
         return this.configuration.headers;
     }
 
-    get credentials(): RequestCredentials | undefined {
+    get credentials(): FetchCredentials | undefined {
         return this.configuration.credentials;
     }
 }
@@ -126,12 +126,12 @@ export class BaseAPI {
     }
 
     withPreMiddleware<T extends BaseAPI>(this: T, ...preMiddlewares: Array<Middleware['pre']>): T {
-        const middlewares = preMiddlewares.map((pre) => ({ pre }));
+        const middlewares = preMiddlewares.map((pre) => (pre !== undefined ? { pre } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
     withPostMiddleware<T extends BaseAPI>(this: T, ...postMiddlewares: Array<Middleware['post']>): T {
-        const middlewares = postMiddlewares.map((post) => ({ post }));
+        const middlewares = postMiddlewares.map((post) => (post !== undefined ? { post } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
@@ -182,7 +182,7 @@ export class BaseAPI {
             method: context.method,
             headers,
             body: context.body,
-            credentials: this.configuration.credentials,
+            ...(this.configuration.credentials !== undefined ? { credentials: this.configuration.credentials } : {}),
         };
 
         const overriddenInit: RequestInit = {
@@ -331,14 +331,18 @@ export const COLLECTION_FORMATS = {
     pipes: "|",
 };
 
-export type FetchAPI = WindowOrWorkerGlobalScope['fetch'];
+// Node's fetch types declare RequestInit, URL and Request but not the DOM fetch global.
+// FetchAPI is a method type, so a fetch that takes only a string URL or a required
+// init still fits, as it did with typeof fetch.
+export type FetchCredentials = NonNullable<RequestInit['credentials']>;
+export type FetchAPI = { fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> }['fetch'];
 
 export type Json = any;
 export type HTTPMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
 export type HTTPHeaders = { [key: string]: string };
 export type HTTPQuery = { [key: string]: string | number | null | boolean | Array<string | number | null | boolean> | Set<string | number | null | boolean> | HTTPQuery };
 export type HTTPBody = Json | FormData | URLSearchParams;
-export type HTTPRequestInit = { headers?: HTTPHeaders; method: HTTPMethod; credentials?: RequestCredentials; body?: HTTPBody };
+export type HTTPRequestInit = { headers?: HTTPHeaders; method: HTTPMethod; credentials?: FetchCredentials; body?: HTTPBody };
 export type ModelPropertyNaming = 'camelCase' | 'snake_case' | 'PascalCase' | 'original';
 
 export type InitOverrideFunction = (requestContext: { init: HTTPRequestInit, context: RequestOpts }) => Promise<RequestInit>
@@ -444,7 +448,7 @@ export interface ErrorContext {
     url: string;
     init: RequestInit;
     error: unknown;
-    response?: Response;
+    response?: Response | undefined;
 }
 
 export interface Middleware {
@@ -551,6 +555,19 @@ function parseHeaderParameters(value: string): Map<string, string> {
 function basename(name: string | undefined): string | undefined {
     const base = name?.split(/[\\/]/).pop();
     return !base || base === '.' || base === '..' ? undefined : base;
+}
+
+export class NumberApiResponse {
+    constructor(public raw: Response) {}
+
+    async value(): Promise<number> {
+        const text = (await this.raw.text()).trim();
+        const value = Number(text);
+        if (!text || !isFinite(value)) {
+            throw new SyntaxError('Expected a number in the text/plain response');
+        }
+        return value;
+    }
 }
 
 export class TextApiResponse {

@@ -216,24 +216,29 @@ impl std::str::FromStr for IntegerTypes {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "legacy_uint32" => intermediate_rep.legacy_uint32.push(
-                        <u32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "legacy_uint64" => intermediate_rep.legacy_uint64.push(
-                        <u64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "positive_int32" => intermediate_rep.positive_int32.push(
-                        <u32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "positive_int64" => intermediate_rep.positive_int64.push(
-                        <u64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
-                    "small_positive" => intermediate_rep
-                        .small_positive
-                        .push(<u8 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?),
+                    "small_positive" => intermediate_rep.small_positive.push(
+                        <u8 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing IntegerTypes".to_string(),

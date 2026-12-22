@@ -9,11 +9,11 @@ export interface Category {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 /**
  * Describes the result of uploading an image resource
@@ -24,15 +24,15 @@ export interface ModelApiResponse {
     /**
      * 
      */
-    code?: number;
+    code?: number | undefined;
     /**
      * 
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
      */
-    message?: string;
+    message?: string | undefined;
 }
 /**
  * An order for a pets from the pet store
@@ -43,27 +43,27 @@ export interface Order {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    petId?: number;
+    petId?: number | undefined;
     /**
      * 
      */
-    quantity?: number;
+    quantity?: number | undefined;
     /**
      * 
      */
-    shipDate?: string;
+    shipDate?: string | undefined;
     /**
      * Order Status
      */
-    status?: OrderStatusEnum;
+    status?: OrderStatusEnum | undefined;
     /**
      * 
      */
-    complete?: boolean;
+    complete?: boolean | undefined;
 }
 
 
@@ -86,11 +86,11 @@ export interface Pet {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    category?: Category;
+    category?: Category | undefined;
     /**
      * 
      */
@@ -102,11 +102,11 @@ export interface Pet {
     /**
      * 
      */
-    tags?: Array<Tag>;
+    tags?: Array<Tag> | undefined;
     /**
      * pet status in the store
      */
-    status?: PetStatusEnum;
+    status?: PetStatusEnum | undefined;
 }
 
 
@@ -129,11 +129,11 @@ export interface Tag {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 /**
  * A User who is purchasing from the pet store
@@ -144,33 +144,33 @@ export interface User {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    firstName?: string;
+    firstName?: string | undefined;
     /**
      * 
      */
-    lastName?: string;
+    lastName?: string | undefined;
     /**
      * 
      */
-    email?: string;
+    email?: string | undefined;
     /**
      * 
      */
-    password?: string;
+    password?: string | undefined;
     /**
      * 
      */
-    phone?: string;
+    phone?: string | undefined;
     /**
      * User Status
      */
-    userStatus?: number;
+    userStatus?: number | undefined;
 }

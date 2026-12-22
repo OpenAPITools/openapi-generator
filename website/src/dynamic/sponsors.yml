@@ -208,3 +208,13 @@
   image: "img/companies/cargurus.jpg"
   infoLink: "https://www.cargurus.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
   bronze: true
+-
+  caption: "Hypenza"
+  image: "img/companies/hypenza.jpg"
+  infoLink: "https://www.hypenza.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Bluelight"
+  image: "img/companies/bluelight.jpg"
+  infoLink: "https://bluelight.co/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true

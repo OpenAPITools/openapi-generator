@@ -427,7 +427,7 @@ public class ApiClient {
     return readTimeout;
   }
   /**
-   * Sets the connect timeout (in milliseconds) for the http client.
+   * Sets the connect timeout for the http client.
    *
    * <p> In the case where a new connection needs to be established, if
    * the connection cannot be established within the given {@code
@@ -439,7 +439,7 @@ public class ApiClient {
    * need to be established, for example if a connection can be reused
    * from a previous request, then this timeout duration has no effect.
    *
-   * @param connectTimeout connection timeout in milliseconds
+   * @param connectTimeout connection timeout as a Duration
    *
    * @return This object.
    */
@@ -450,9 +450,9 @@ public class ApiClient {
   }
 
   /**
-   * Get connection timeout (in milliseconds).
+   * Get the connection timeout.
    *
-   * @return Timeout in milliseconds
+   * @return Connection timeout as a Duration
    */
   public Duration getConnectTimeout() {
     return connectTimeout;

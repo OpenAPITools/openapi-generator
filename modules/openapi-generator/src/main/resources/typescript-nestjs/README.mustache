@@ -30,7 +30,8 @@ export class AppModule {}
 
 ```
 // configuring providers
-import { ApiModule, Configuration, ConfigurationParameters } from '{{npmName}}';
+import { ApiModule, Configuration } from '{{npmName}}';
+import type { ConfigurationParameters } from '{{npmName}}';
 
 export function apiConfigFactory (): Configuration => {
   const params: ConfigurationParameters = {

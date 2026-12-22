@@ -30,7 +30,8 @@ export class AppModule {}
 
 ```
 // configuring providers
-import { ApiModule, Configuration, ConfigurationParameters } from '@openapitools/typescript-nestjs-petstore';
+import { ApiModule, Configuration } from '@openapitools/typescript-nestjs-petstore';
+import type { ConfigurationParameters } from '@openapitools/typescript-nestjs-petstore';
 
 export function apiConfigFactory (): Configuration => {
   const params: ConfigurationParameters = {

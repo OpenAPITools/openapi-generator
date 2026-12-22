@@ -46,7 +46,7 @@ ext {
     tomitribe_http_signatures_version = "1.7"
     {{/hasHttpSignatureMethods}}
     {{#useReflectionEqualsHashCode}}
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
     {{/useReflectionEqualsHashCode}}
 }
 
@@ -63,8 +63,14 @@ if(hasProperty('target') && target == 'android') {
             targetSdkVersion 25
         }
         compileOptions {
+            {{^useRecords}}
             sourceCompatibility JavaVersion.VERSION_1_8
             targetCompatibility JavaVersion.VERSION_1_8
+            {{/useRecords}}
+            {{#useRecords}}
+            sourceCompatibility JavaVersion.VERSION_17
+            targetCompatibility JavaVersion.VERSION_17
+            {{/useRecords}}
         }
 
         // Rename the aar correctly
@@ -109,8 +115,14 @@ if(hasProperty('target') && target == 'android') {
     apply plugin: 'java'
     apply plugin: 'maven-publish'
     java {
+    {{^useRecords}}
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
+    {{/useRecords}}
+    {{#useRecords}}
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    {{/useRecords}}
     }
 
     publishing {

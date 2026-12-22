@@ -131,7 +131,11 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
         }
         if !isRetry {
             requestTask.reset()
+            resetAuthenticationRefresh()
         }
+
+        // credentials are resolved when the request is sent, and again for every retry
+        updateAuthenticationHeaders()
 
         let urlSession = createURLSession()
 
@@ -288,6 +292,35 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             return
         }
 
+        if statusCode == 401, let refresh = apiConfiguration.authenticationRefresh, beginAuthenticationRefresh() {
+            // another request may have refreshed the credentials already: then only sending again is needed
+            if hasNewAuthenticationHeaders() {
+                resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            } else {
+                refresh.refresh { refreshed in
+                    if refreshed {
+                        self.resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                    } else {
+                        self.askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+                    }
+                }
+            }
+            return
+        }
+
+        askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+    }
+
+    private func resendAfterAuthenticationRefresh(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            return
+        }
+        isRetrying.withValue { $0 = true }
+        execute(completion: completion)
+    }
+
+    private func askInterceptorToRetry(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
         self.apiConfiguration.interceptor.retry(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error) { retry in
             guard !self.requestTask.isCancelled else {
                 self.failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
@@ -334,6 +367,10 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             httpHeaders[key] = value
         }
         for (key, value) in headers {
+            // header names are case-insensitive: the builder's header replaces a custom one of another capitalization
+            if let existing = httpHeaders.keys.first(where: { $0.caseInsensitiveCompare(key) == .orderedSame }) {
+                httpHeaders.removeValue(forKey: existing)
+            }
             httpHeaders[key] = value
         }
         return httpHeaders
@@ -345,25 +382,76 @@ open class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked 
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        for contentItem in items {
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        var parameters: [String: String] = [:]
+
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            let filename = contentItem
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-            guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
-                return nil
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
-            return lastPathComponent
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
+        }
+
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
         }
 
         return nil
@@ -437,10 +525,10 @@ open class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessio
                     requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                 }
 
-                let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
-                guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                guard !requestPath.split(separator: "/").contains("..") else {
                     throw DownloadException.invalidFilePath
                 }
+                let filePath = cachesDirectory.appendingPathComponent(requestPath)
                 let directoryPath = filePath.deletingLastPathComponent().path
 
                 try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
@@ -544,8 +632,14 @@ private class URLEncoding: ParameterEncoding {
         }
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
-            urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
-            urlComponents.percentEncodedQuery = urlComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            var parameterComponents = URLComponents()
+            parameterComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            if let parameterQuery = parameterComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") {
+                urlComponents.percentEncodedQuery = [urlComponents.percentEncodedQuery, parameterQuery]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "&")
+            }
             urlRequest.url = urlComponents.url
         }
 

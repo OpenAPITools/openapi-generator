@@ -42,6 +42,45 @@ private func resultAllowingEmptyBody<Value>(_ result: Result<Value, AFError>, em
     return result
 }
 
+/// Adds the current credentials to every attempt of a request and refreshes them after a 401.
+fileprivate final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor, @unchecked Sendable {
+    private let builder: RequestBuilder<T>
+
+    init(builder: RequestBuilder<T>) {
+        self.builder = builder
+    }
+
+    func adapt(_ urlRequest: URLRequest, for session: Session, completion: @escaping @Sendable (Result<URLRequest, any Error>) -> Void) {
+        builder.updateAuthenticationHeaders()
+        var request = urlRequest
+        // remove only a stale credential, never a header that was set explicitly to another value
+        for (name, value) in builder.droppedAuthenticationHeaders where request.value(forHTTPHeaderField: name) == value {
+            request.setValue(nil, forHTTPHeaderField: name)
+        }
+        for (name, value) in builder.authenticationHeaders {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        completion(.success(request))
+    }
+
+    func retry(_ request: Request, for session: Session, dueTo error: any Error, completion: @escaping @Sendable (RetryResult) -> Void) {
+        guard request.response?.statusCode == 401,
+              let refresh = builder.apiConfiguration.authenticationRefresh,
+              builder.beginAuthenticationRefresh() else {
+            completion(.doNotRetry)
+            return
+        }
+        // another request may have refreshed the credentials already: then only sending again is needed
+        if builder.hasNewAuthenticationHeaders() {
+            completion(.retry)
+            return
+        }
+        refresh.refresh { refreshed in
+            completion(refreshed ? .retry : .doNotRetry)
+        }
+    }
+}
+
 open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
     required public init(method: String, URLString: String, parameters: [String: any Sendable]?, headers: [String: String] = [:], requiresAuthentication: Bool, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) {
         super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, apiConfiguration: apiConfiguration)
@@ -49,13 +88,27 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
     /**
      May be overridden by a subclass if you want to control the session
-     configuration.
+     configuration. Call `super` and adjust the returned session's configuration where possible: a session
+     built from scratch lacks the interceptor that adds the current credentials and refreshes them after a 401.
      */
     open func createAlamofireSession() -> Alamofire.Session {
         let configuration = URLSessionConfiguration.default
-        configuration.httpAdditionalHeaders = buildHeaders()
+        // credential headers are added to every attempt by the interceptor, not fixed in the session
+        let credentialHeaders = authenticationHeaders
+        configuration.httpAdditionalHeaders = buildHeaders().filter { name, value in
+            !credentialHeaders.contains { $0.key.caseInsensitiveCompare(name) == .orderedSame && $0.value == value }
+        }
+        // The authentication interceptor goes first: it adds the current credentials to every attempt and,
+        // when `authenticationRefresh` is set, refreshes them after a 401. The configured interceptor follows.
+        let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)
+        let interceptor: RequestInterceptor
+        if let configured = apiConfiguration.interceptor {
+            interceptor = Interceptor(interceptors: [authenticationInterceptor, configured])
+        } else {
+            interceptor = authenticationInterceptor
+        }
         return Alamofire.Session(configuration: configuration,
-                                 interceptor: apiConfiguration.interceptor)
+                                 interceptor: interceptor)
     }
 
     /**
@@ -102,6 +155,10 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
 
     @discardableResult
     override open func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // credentials are resolved when the request is sent, and again for every attempt
+        resetAuthenticationRefresh()
+        updateAuthenticationHeaders()
+
         let managerId = UUID().uuidString
 
         guard supportsResponseType else {
@@ -251,25 +308,76 @@ open class AlamofireRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked S
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        for contentItem in items {
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        var parameters: [String: String] = [:]
+
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            let filename = contentItem
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 
-            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-            guard !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" else {
-                return nil
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
             }
-            return lastPathComponent
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
+        }
+
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
         }
 
         return nil
@@ -389,10 +497,10 @@ open class AlamofireDecodableRequestBuilder<T: Decodable & Sendable>: AlamofireR
                         requestPath = requestPath.appending("/tmp.PetstoreClient.\(UUID().uuidString)")
                     }
 
-                    let filePath = cachesDirectory.appendingPathComponent(requestPath).standardizedFileURL
-                    guard filePath.path.hasPrefix(cachesDirectory.standardizedFileURL.path + "/") else {
+                    guard !requestPath.split(separator: "/").contains("..") else {
                         throw DownloadException.invalidFilePath
                     }
+                    let filePath = cachesDirectory.appendingPathComponent(requestPath)
                     let directoryPath = filePath.deletingLastPathComponent().path
 
                     try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
