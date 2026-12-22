@@ -378,7 +378,8 @@ public class TypeScriptClientCodegenTest {
         TestUtils.assertFileContains(browser.resolve("http/http.ts"),
                 "export type RequestBody = undefined | string | FormData | URLSearchParams | Blob;");
         TestUtils.assertFileContains(browser.resolve("apis/DefaultApi.ts"),
-                "requestContext.setBody(body);");
+                "requestContext.setHeaderParam(\"Content-Type\", \"application/octet-stream\");\n        requestContext.setBody(body);",
+                "requestContext.setHeaderParam(\"Content-Type\", \"image/png\");\n        requestContext.setBody(body);");
         TestUtils.assertFileNotContains(browser.resolve("apis/DefaultApi.ts"), "ObjectSerializer.stringify(");
     }
 
