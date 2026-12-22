@@ -510,7 +510,7 @@ public class TypeScriptNestjsClientCodegenTest {
         final String api = Files.readString(output.toPath().resolve("api/multipart.service.ts"));
         final String operation = api.substring(api.indexOf("public multipartArray("), api.indexOf("public multipartExtraAnnotation("));
         assertThat(operation)
-                .contains("useForm = canConsumeForm;", "files.forEach((element) => {", "formParams!.append('files', <any>element);")
+                .contains("files.forEach((element) => {", "formParams.append('files', <any>element);")
                 .doesNotContain("files.join(");
     }
 }

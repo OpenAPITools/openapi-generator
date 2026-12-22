@@ -306,7 +306,6 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
         if (isBinaryFormArray(parameter)) {
-            parameter.isFile = true;
             parameter.isCollectionFormatMulti = true;
         }
     }
