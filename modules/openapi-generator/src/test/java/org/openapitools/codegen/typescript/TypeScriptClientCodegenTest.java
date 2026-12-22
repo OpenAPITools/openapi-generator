@@ -361,4 +361,39 @@ public class TypeScriptClientCodegenTest {
             }
         }
     }
+
+    @Test(description = "Issue #9816 - a binary request body must be sent as is")
+    public void testBinaryRequestBodyIsNotSerialized() throws IOException {
+        final Path node = generateBinaryRequestBody("node");
+        TestUtils.assertFileContains(node.resolve("http/http.ts"),
+                "export type RequestBody = undefined | string | FormData | URLSearchParams | Buffer;");
+        TestUtils.assertFileContains(node.resolve("apis/DefaultApi.ts"),
+                "requestContext.setHeaderParam(\"Content-Type\", \"application/octet-stream\");",
+                "requestContext.setBody(body.data);",
+                "requestContext.setHeaderParam(\"Content-Type\", \"image/png\");",
+                "requestContext.setBody(body?.data);");
+        TestUtils.assertFileNotContains(node.resolve("apis/DefaultApi.ts"), "ObjectSerializer.stringify(");
+
+        final Path browser = generateBinaryRequestBody("browser");
+        TestUtils.assertFileContains(browser.resolve("http/http.ts"),
+                "export type RequestBody = undefined | string | FormData | URLSearchParams | Blob;");
+        TestUtils.assertFileContains(browser.resolve("apis/DefaultApi.ts"),
+                "requestContext.setBody(body);");
+        TestUtils.assertFileNotContains(browser.resolve("apis/DefaultApi.ts"), "ObjectSerializer.stringify(");
+    }
+
+    private static Path generateBinaryRequestBody(String platform) throws IOException {
+        final File output = Files.createTempDirectory("typescript_binary_body_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/typescript/binary-request-body.yaml")
+                .addAdditionalProperty("platform", platform)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+        return output.toPath();
+    }
 }

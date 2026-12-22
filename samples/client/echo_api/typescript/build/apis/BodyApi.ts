@@ -61,15 +61,8 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
 
 
         // Body Params
-        const contentType = ObjectSerializer.getPreferredMediaType([
-            "application/octet-stream"
-        ]);
-        requestContext.setHeaderParam("Content-Type", contentType);
-        const serializedBody = ObjectSerializer.stringify(
-            ObjectSerializer.serialize(body, "HttpFile", ""),
-            contentType
-        );
-        requestContext.setBody(serializedBody);
+        requestContext.setHeaderParam("Content-Type", "application/octet-stream");
+        requestContext.setBody(body?.data);
 
         
         const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default
