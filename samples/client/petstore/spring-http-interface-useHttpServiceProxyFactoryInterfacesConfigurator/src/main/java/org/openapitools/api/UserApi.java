@@ -59,7 +59,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> createUsersWithArrayInput(
-         @RequestBody List<@Valid User> user
+         @NotNull @RequestBody List<@Valid User> user
     );
 
 
@@ -78,7 +78,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> createUsersWithListInput(
-         @RequestBody List<@Valid User> user
+         @NotNull @RequestBody List<@Valid User> user
     );
 
 

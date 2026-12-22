@@ -1229,7 +1229,9 @@ public class SpringCodegenTest {
         JavaFileAssert.assertThat(files.get("FakeApi.java"))
                 .fileContains("@NotNull @RequestBody Map<String, String> requestBody");
 
-        // Without the flag, the parameter-level trigger stays dropped to avoid the HV000271 deprecation.
+        // Without the flag the class-level @Validated stays on the generated interface, so method validation
+        // runs through Spring's MethodValidationPostProcessor instead, and the same @NotNull triggers it.
+        // The annotation is plain bean validation, so it is emitted with and without useSpringBuiltInValidation.
         final SpringCodegen defaultCodegen = new SpringCodegen();
         defaultCodegen.setUseBeanValidation(true);
 
@@ -1238,7 +1240,40 @@ public class SpringCodegenTest {
 
         JavaFileAssert.assertThat(defaultFiles.get("UserApi.java"))
                 .fileContains("@RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@Valid @RequestBody List")
+                .fileContains("@NotNull @RequestBody List<@Valid User> user")
+                .fileDoesNotContain("@Valid @RequestBody List");
+    }
+
+    @Test
+    public void nullableRequiredContainerBodyStaysNullPermissive_issue25734() throws IOException {
+        // A required container body whose schema is nullable must not carry @NotNull: the contract permits
+        // a null value, so the trigger is dropped while the required-ness stays on @RequestBody. Request
+        // bodies are never wrapped in JsonNullable (openApiNullable applies to model properties only), so
+        // the same rule holds with and without the flag.
+        final SpringCodegen codegen = new SpringCodegen();
+        codegen.setUseBeanValidation(true);
+
+        final Map<String, File> files = generateFiles(codegen,
+                "src/test/resources/3_0/spring/issue_25734_nullable_container_body.yaml");
+
+        JavaFileAssert.assertThat(files.get("RequiredNullableListApi.java"))
+                .fileContains("@RequestBody List<@Valid User> user")
+                .fileDoesNotContain("@NotNull @RequestBody List");
+
+        // The optional nullable body keeps required = false and gains no trigger either.
+        JavaFileAssert.assertThat(files.get("OptionalNullableListApi.java"))
+                .fileContains("@RequestBody(required = false) List<@Valid User> user")
+                .fileDoesNotContain("@NotNull @RequestBody List");
+
+        final SpringCodegen builtInCodegen = new SpringCodegen();
+        builtInCodegen.setUseBeanValidation(true);
+        builtInCodegen.setUseSpringBuiltInValidation(true);
+
+        final Map<String, File> builtInFiles = generateFiles(builtInCodegen,
+                "src/test/resources/3_0/spring/issue_25734_nullable_container_body.yaml");
+
+        JavaFileAssert.assertThat(builtInFiles.get("RequiredNullableListApi.java"))
+                .fileContains("@RequestBody List<@Valid User> user")
                 .fileDoesNotContain("@NotNull @RequestBody List");
     }
 

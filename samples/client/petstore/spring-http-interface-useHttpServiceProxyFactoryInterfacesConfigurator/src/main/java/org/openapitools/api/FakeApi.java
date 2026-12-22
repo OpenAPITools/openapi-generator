@@ -311,7 +311,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> testInlineAdditionalProperties(
-         @RequestBody Map<String, String> requestBody
+         @NotNull @RequestBody Map<String, String> requestBody
     );
 
 
