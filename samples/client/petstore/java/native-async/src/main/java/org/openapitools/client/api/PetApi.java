@@ -188,9 +188,8 @@ public class PetApi {
    * 
    * @param pet Pet object that needs to be added to the store (required)
    * @return CompletableFuture&lt;Pet&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet) throws ApiException {
+  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet) {
     return addPet(pet, null);
   }
 
@@ -200,16 +199,10 @@ public class PetApi {
    * @param pet Pet object that needs to be added to the store (required)
    * @param headers Optional headers to include in the request
    * @return CompletableFuture&lt;Pet&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) throws ApiException {
-    try {
-      return addPetWithHttpInfo(pet, headers)
-          .thenApply(ApiResponse::getData);
-    }
-    catch (ApiException e) {
-      return CompletableFuture.failedFuture(e);
-    }
+  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) {
+    return addPetWithHttpInfo(pet, headers)
+        .thenApply(ApiResponse::getData);
   }
 
   /**
@@ -217,9 +210,8 @@ public class PetApi {
    * 
    * @param pet Pet object that needs to be added to the store (required)
    * @return CompletableFuture&lt;ApiResponse&lt;Pet&gt;&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet) throws ApiException {
+  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet) {
     return addPetWithHttpInfo(pet, null);
   }
 
@@ -229,9 +221,8 @@ public class PetApi {
    * @param pet Pet object that needs to be added to the store (required)
    * @param headers Optional headers to include in the request
    * @return CompletableFuture&lt;ApiResponse&lt;Pet&gt;&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) throws ApiException {
+  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) {
     try {
       HttpRequest.Builder localVarRequestBuilder = addPetRequestBuilder(pet, headers);
       return memberVarHttpClient.sendAsync(

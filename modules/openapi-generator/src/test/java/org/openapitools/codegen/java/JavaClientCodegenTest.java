@@ -5552,6 +5552,48 @@ public class JavaClientCodegenTest {
     }
 
     /**
+     * With asyncNative, every failure reaches the caller through the returned future, so the
+     * public operation methods do not declare ApiException. Synchronous methods still do.
+     * See https://github.com/OpenAPITools/openapi-generator/issues/15452
+     */
+    @Test
+    public void nativeAsyncOperationsDoNotDeclareApiException() throws IOException {
+        for (boolean async : new boolean[]{true, false}) {
+            File output = Files.createTempDirectory("test").toFile();
+            output.deleteOnExit();
+
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName(JAVA_GENERATOR)
+                    .setLibrary(JavaClientCodegen.NATIVE)
+                    .addAdditionalProperty("asyncNative", async)
+                    .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                    .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+            Map<String, File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate().stream()
+                    .collect(Collectors.toMap(File::getName, Function.identity()));
+
+            File apiFile = files.get("FakeApi.java");
+            assertNotNull(apiFile);
+            List<MethodDeclaration> operations = StaticJavaParser.parse(apiFile).findAll(MethodDeclaration.class).stream()
+                    .filter(MethodDeclaration::isPublic)
+                    .filter(m -> m.getNameAsString().startsWith("testGroupParameters")
+                            || m.getNameAsString().startsWith("fakeOuterBooleanSerialize"))
+                    .collect(Collectors.toList());
+            assertFalse(operations.isEmpty());
+
+            for (MethodDeclaration operation : operations) {
+                if (async) {
+                    assertTrue(operation.getThrownExceptions().isEmpty(),
+                            operation.getDeclarationAsString() + " should not declare ApiException");
+                } else {
+                    assertTrue(operation.getThrownExceptions().stream().anyMatch(e -> e.asString().equals("ApiException")),
+                            operation.getDeclarationAsString() + " should declare ApiException");
+                }
+            }
+        }
+    }
+
+    /**
      * oneOf/anyOf members that are arrays or maps must not generate invalid Java such as
      * {@code getList<String>()} or {@code List<String>.class}.
      * See https://github.com/OpenAPITools/openapi-generator/issues/22304 and
