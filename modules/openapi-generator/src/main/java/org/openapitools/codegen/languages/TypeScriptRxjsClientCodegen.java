@@ -161,6 +161,10 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isFile = true;
+            parameter.isCollectionFormatMulti = true;
+        }
     }
 
     @Override

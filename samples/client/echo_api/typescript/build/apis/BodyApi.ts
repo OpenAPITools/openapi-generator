@@ -107,8 +107,11 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
         }
 
         if (files) {
-            // TODO: replace .append with .set
-            localVarFormParams.append('files', files.join(COLLECTION_FORMATS["csv"]));
+            files.forEach((element) => {
+                if (localVarFormParams instanceof FormData) {
+                    localVarFormParams.append('files', element.data, element.name);
+                }
+            })
         }
 
         requestContext.setBody(localVarFormParams);

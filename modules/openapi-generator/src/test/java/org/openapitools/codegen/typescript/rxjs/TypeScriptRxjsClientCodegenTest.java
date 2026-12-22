@@ -15,6 +15,24 @@ import java.util.List;
 @Test(groups = {TypeScriptGroups.TYPESCRIPT})
 public class TypeScriptRxjsClientCodegenTest {
 
+    @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
+    public void testMultipartFileArrayUsesRepeatedFormFields() throws Exception {
+        final File output = Files.createTempDirectory("typescript_rxjs_file_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-rxjs")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = Paths.get(output + "/apis/MultipartApi.ts");
+        TestUtils.assertFileContains(api, "files.forEach((element) => formData.append('files', element as any))");
+        TestUtils.assertFileNotContains(api, "files.join(");
+    }
+
     @Test(description = "Issue #22113 - an npm package must not fall back to .gitignore, which excludes dist")
     public void testNpmPackageHasNpmignore() throws Exception {
         final File output = Files.createTempDirectory("typescript_rxjs_npmignore_").toFile();

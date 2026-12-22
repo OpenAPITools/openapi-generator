@@ -494,4 +494,23 @@ public class TypeScriptNestjsClientCodegenTest {
         return codegenParameter;
     }
 
+    @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
+    public void testMultipartFileArrayUsesRepeatedFormFields() throws IOException {
+        final File output = Files.createTempDirectory("typescript_nestjs_file_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-nestjs")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final String api = Files.readString(output.toPath().resolve("api/multipart.service.ts"));
+        final String operation = api.substring(api.indexOf("public multipartArray("), api.indexOf("public multipartExtraAnnotation("));
+        assertThat(operation)
+                .contains("useForm = canConsumeForm;", "files.forEach((element) => {", "formParams!.append('files', <any>element);")
+                .doesNotContain("files.join(");
+    }
 }
