@@ -1,7 +1,5 @@
-// TODO: evaluate if we can easily get rid of this library
-import  FormData from "form-data";
 import { URL, URLSearchParams } from 'url';
-import { type Dispatcher } from 'undici';
+import { type Dispatcher, type FormData } from 'undici';
 import { Observable, from } from '../rxjsStub';
 
 export * from './isomorphic-fetch';

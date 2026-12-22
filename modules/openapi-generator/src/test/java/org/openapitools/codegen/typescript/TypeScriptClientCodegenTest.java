@@ -310,10 +310,25 @@ public class TypeScriptClientCodegenTest {
     public void testMultipartFileArrayUsesRepeatedFormFields() throws IOException {
         TestUtils.assertFileContains(generateMultipartFileArray("node"),
                 "files.forEach((element) => {",
-                "localVarFormParams.append('files', element.data, element.name);");
+                "localVarFormParams.append('files', new Blob([element.data]), element.name);");
         TestUtils.assertFileContains(generateMultipartFileArray("browser"),
                 "files.forEach((element) => {",
                 "localVarFormParams.append('files', element, element.name);");
+    }
+
+    @Test(description = "undici sends only its own FormData as multipart, form-data package is stringified")
+    public void testNodeMultipartUsesUndiciFormData() throws IOException {
+        final Path api = generateMultipartFileArray("node");
+        TestUtils.assertFileContains(api,
+                "import { FormData } from 'undici';",
+                "localVarFormParams.append('file', new Blob([file.data]), file.name);");
+        final Path output = api.getParent().getParent();
+        TestUtils.assertFileContains(output.resolve("http/http.ts"), "import { type Dispatcher, type FormData } from 'undici';");
+        TestUtils.assertFileContains(output.resolve("http/isomorphic-fetch.ts"),
+                "binary: () => resp.arrayBuffer().then((data: ArrayBuffer) => Buffer.from(data)),");
+        for (String file : List.of("apis/MultipartApi.ts", "http/http.ts", "package.json")) {
+            TestUtils.assertFileNotContains(output.resolve(file), "\"form-data\"");
+        }
     }
 
     private static Path generateMultipartFileArray(String platform) throws IOException {
