@@ -2268,10 +2268,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // collection. Dereferencing below would otherwise yield a collection default such as
         // "new ArrayList<>()", which is not assignable to the alias type and does not compile.
         // Use the alias model's own default instead.
+        // A map schema with declared properties is a regular model, not an alias: it is handled below.
         // See https://github.com/OpenAPITools/openapi-generator/issues/23988
         if (originalSchema.get$ref() != null && !cp.isArray && !cp.isMap) {
             if (ModelUtils.isArraySchema(resolvedSchema)
-                    || (ModelUtils.isMapSchema(resolvedSchema) && !ModelUtils.isComposedSchema(resolvedSchema))) {
+                    || (ModelUtils.isMapSchema(resolvedSchema) && !ModelUtils.isComposedSchema(resolvedSchema)
+                            && !ModelUtils.hasProperties(resolvedSchema))) {
                 if (cp.isNullable || containerDefaultToNull) {
                     return null;
                 }

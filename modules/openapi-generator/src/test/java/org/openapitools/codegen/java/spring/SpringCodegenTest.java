@@ -7969,7 +7969,9 @@ public class SpringCodegenTest {
         // (which is not assignable to the alias and does not compile).
         JavaFileAssert.assertThat(files.get("MyObject.java"))
                 .fileContains("private ItemArray itemArray = new ItemArray();")
-                .fileContains("private ItemMap itemMap = new ItemMap();");
+                .fileContains("private ItemMap itemMap = new ItemMap();")
+                // a model with both properties and additionalProperties is not an alias: no default value
+                .fileContains("ModelWithAdditionalProperties modelWithAdditionalProperties;");
     }
 
     @Test

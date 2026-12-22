@@ -18,6 +18,13 @@ components:
       type: object
       additionalProperties:
         $ref: '#/components/schemas/Item'
+    ModelWithAdditionalProperties:
+      type: object
+      properties:
+        id:
+          type: string
+      additionalProperties:
+        type: string
     MyObject:
       type: object
       properties:
@@ -25,3 +32,5 @@ components:
           $ref: '#/components/schemas/ItemArray'
         itemMap:
           $ref: '#/components/schemas/ItemMap'
+        modelWithAdditionalProperties:
+          $ref: '#/components/schemas/ModelWithAdditionalProperties'
