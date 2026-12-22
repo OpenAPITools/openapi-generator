@@ -363,6 +363,20 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
+    public void testHttpClientOptionSendsQueryApiKeyWithoutQueryParams() throws IOException {
+        Path root = generate("nestjs-http-client-query-key",
+                "src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+
+        // testClassname has an API key in the query and no query parameter of its own
+        TestUtils.assertFileContains(root.resolve("api/fakeClassnameTags123.service.ts"),
+                "const queryParameters = new URLSearchParams();",
+                "queryParameters.append('api_key_query', this.configuration.apiKeys[\"api_key_query\"]);",
+                "return this.httpClient.patch<Client>(`${this.basePath}/fake_classname_test`, {\n"
+                        + "            query: queryParameters,\n");
+    }
+
+    @Test
     public void testHttpClientOptionRequiresNest11() {
         TypeScriptNestjsClientCodegen codegen = new TypeScriptNestjsClientCodegen();
         codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
