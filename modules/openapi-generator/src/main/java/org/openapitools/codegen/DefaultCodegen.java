@@ -2742,6 +2742,10 @@ public class DefaultCodegen implements CodegenConfig {
         return ModelUtils.unaliasSchema(this.openAPI, schema, schemaMapping);
     }
 
+    protected Map<String, Example> getResponseExamples(ApiResponse response) {
+        return ExamplesUtils.getExamplesFromResponse(openAPI, response);
+    }
+
     private List<Map<String, Object>> unaliasExamples(Map<String, Example> examples) {
         return ExamplesUtils.unaliasExamples(this.openAPI, examples);
     }
@@ -5430,7 +5434,7 @@ public class DefaultCodegen implements CodegenConfig {
         r.message = escapeText(response.getDescription());
 
         // adding examples to API responses
-        Map<String, Example> examples = ExamplesUtils.getExamplesFromResponse(openAPI, response);
+        Map<String, Example> examples = getResponseExamples(response);
 
         if (examples != null && !examples.isEmpty())
             r.examples = unaliasExamples(examples);

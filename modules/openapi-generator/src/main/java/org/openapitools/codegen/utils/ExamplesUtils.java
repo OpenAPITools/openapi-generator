@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 import static org.openapitools.codegen.utils.OnceLogger.once;
 
@@ -20,6 +21,8 @@ public class ExamplesUtils {
     private static final Logger LOGGER = LoggerFactory.getLogger(ExamplesUtils.class);
 
     private static final String APPLICATION_JSON = "application/json";
+
+    private static final Pattern JSON_SUFFIX_MIME_PATTERN = Pattern.compile("(?i)[^;/\\s]+/[^;/\\s]+\\+json\\s*(;.*)?");
 
     /**
      * Return examples of API response.
@@ -35,6 +38,18 @@ public class ExamplesUtils {
         } else {
             return getExamplesFromContent(result.getContent());
         }
+    }
+
+    public static Optional<String> getJsonSuffixMediaTypeWithExamples(OpenAPI openAPI, ApiResponse response) {
+        ApiResponse result = ModelUtils.getReferencedApiResponse(openAPI, response);
+        if (result == null || result.getContent() == null || result.getContent().containsKey(APPLICATION_JSON)) {
+            return Optional.empty();
+        }
+        return result.getContent().entrySet().stream()
+                .filter(entry -> JSON_SUFFIX_MIME_PATTERN.matcher(entry.getKey()).matches())
+                .filter(entry -> hasExamples(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .findFirst();
     }
 
     /**
@@ -88,7 +103,11 @@ public class ExamplesUtils {
     }
 
     private static boolean containsContextMediaTypeWithExamples(Content content) {
-        return content.values().stream().anyMatch(mediaType -> mediaType.getExamples() != null && !mediaType.getExamples().isEmpty());
+        return content.values().stream().anyMatch(ExamplesUtils::hasExamples);
+    }
+
+    private static boolean hasExamples(MediaType mediaType) {
+        return mediaType.getExamples() != null && !mediaType.getExamples().isEmpty();
     }
 
     /**

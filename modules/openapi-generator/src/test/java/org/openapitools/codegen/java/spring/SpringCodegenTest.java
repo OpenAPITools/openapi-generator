@@ -25,6 +25,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
 import io.swagger.parser.OpenAPIParser;
@@ -7274,6 +7275,45 @@ public class SpringCodegenTest {
                 .assertMethod("findPetsByStatus")
                 .assertMethodAnnotations()
                 .recursivelyContainsWithName("ExampleObject");
+    }
+
+    @Test
+    public void testExampleAnnotationGenerationForProblemJson_issue26175() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_26175.yaml", SPRING_BOOT,
+                Map.of(INTERFACE_ONLY, "true", USE_TAGS, "false"));
+
+        assertThat(responseContents(files.get("ProblemOnlyApi.java"))).containsExactly(
+                "503 application/problem+json [{\"title\":\"Service Unavailable\",\"status\":503}]");
+        assertThat(responseContents(files.get("MixedResponsesApi.java"))).containsExactly(
+                "200 application/json [{\"name\":\"Rex\"}]",
+                "200 application/problem+json []",
+                "404 application/json []",
+                "404 application/problem+json [{\"title\":\"Not Found\",\"status\":404}]",
+                "503 application/json []",
+                "503 application/problem+json [{\"title\":\"Service Unavailable\",\"status\":503}]");
+        assertThat(responseContents(files.get("SameResponseApi.java"))).containsExactly(
+                "503 application/problem+json []",
+                "503 application/json [{\"title\":\"From json\"}]");
+    }
+
+    private static List<String> responseContents(File file) throws IOException {
+        return StaticJavaParser.parse(file).findAll(NormalAnnotationExpr.class).stream()
+                .filter(annotation -> "ApiResponse".equals(annotation.getNameAsString()))
+                .flatMap(response -> response.findAll(NormalAnnotationExpr.class).stream()
+                        .filter(annotation -> "Content".equals(annotation.getNameAsString()))
+                        .map(content -> stringMember(response, "responseCode") + " " + stringMember(content, "mediaType") + " "
+                                + content.findAll(NormalAnnotationExpr.class).stream()
+                                .filter(annotation -> "ExampleObject".equals(annotation.getNameAsString()))
+                                .map(example -> stringMember(example, "value"))
+                                .collect(Collectors.toList())))
+                .collect(Collectors.toList());
+    }
+
+    private static String stringMember(NormalAnnotationExpr annotation, String name) {
+        return annotation.getPairs().stream()
+                .filter(pair -> name.equals(pair.getNameAsString()))
+                .map(pair -> pair.getValue().asStringLiteralExpr().asString())
+                .findFirst().orElseThrow();
     }
 
     @Test

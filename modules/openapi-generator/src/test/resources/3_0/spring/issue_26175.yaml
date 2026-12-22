@@ -1,0 +1,92 @@
+openapi: 3.0.3
+info:
+  title: Response examples of JSON media types
+  version: 1.0.0
+paths:
+  /problem-only:
+    get:
+      operationId: getProblemOnly
+      responses:
+        '503':
+          description: Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                unavailable:
+                  $ref: '#/components/examples/Unavailable'
+  /mixed-responses:
+    get:
+      operationId: getMixedResponses
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+              examples:
+                pet:
+                  value:
+                    name: Rex
+        '404':
+          description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                notFound:
+                  value:
+                    title: Not Found
+                    status: 404
+        '503':
+          description: Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                unavailable:
+                  $ref: '#/components/examples/Unavailable'
+  /same-response:
+    get:
+      operationId: getSameResponse
+      responses:
+        '503':
+          description: Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                problem:
+                  value:
+                    title: From problem+json
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                json:
+                  value:
+                    title: From json
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string
+    Problem:
+      type: object
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+  examples:
+    Unavailable:
+      value:
+        title: Service Unavailable
+        status: 503
