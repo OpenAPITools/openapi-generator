@@ -1217,16 +1217,19 @@ public class SpringCodegenTest {
         final Map<String, File> files = generateFiles(codegen,
                 "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml");
 
-        // useSpringBuiltInValidation=true suppresses the class-level @Validated, so Spring MVC only
-        // validates a request body when the parameter itself carries @Valid. A container request body
-        // must therefore keep the parameter-level @Valid, or element validation never runs.
+        // useSpringBuiltInValidation=true suppresses the class-level @Validated, so Spring MVC's built-in
+        // method validation only runs for a request body when the parameter itself carries a validation
+        // trigger: @Valid or a jakarta constraint annotation such as @NotNull or @Size. The cascade stays
+        // on the type argument (@Valid inside List/Map) to avoid the deprecated container-level @Valid
+        // (HV000271 with Hibernate Validator 9+), so the required @NotNull restores the trigger without
+        // reintroducing that warning.
         JavaFileAssert.assertThat(files.get("UserApi.java"))
-                .fileContains("@Valid @RequestBody List<@Valid User> user");
+                .fileContains("@NotNull @RequestBody List<@Valid User> user");
 
         JavaFileAssert.assertThat(files.get("FakeApi.java"))
-                .fileContains("@Valid @RequestBody Map<String, String> requestBody");
+                .fileContains("@NotNull @RequestBody Map<String, String> requestBody");
 
-        // Without the flag, the container-level @Valid stays dropped to avoid the HV000271 deprecation.
+        // Without the flag, the parameter-level trigger stays dropped to avoid the HV000271 deprecation.
         final SpringCodegen defaultCodegen = new SpringCodegen();
         defaultCodegen.setUseBeanValidation(true);
 
@@ -1235,7 +1238,8 @@ public class SpringCodegenTest {
 
         JavaFileAssert.assertThat(defaultFiles.get("UserApi.java"))
                 .fileContains("@RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@Valid @RequestBody List");
+                .fileDoesNotContain("@Valid @RequestBody List")
+                .fileDoesNotContain("@NotNull @RequestBody List");
     }
 
     @Test
