@@ -7294,6 +7294,9 @@ public class SpringCodegenTest {
         assertThat(responseContents(files.get("SameResponseApi.java"))).containsExactly(
                 "503 application/problem+json []",
                 "503 application/json [{\"title\":\"From json\"}]");
+        assertThat(responseContents(files.get("JsonWithCharsetApi.java"))).containsExactly(
+                "503 application/problem+json []",
+                "503 application/json; charset=utf-8 []");
     }
 
     private static List<String> responseContents(File file) throws IOException {

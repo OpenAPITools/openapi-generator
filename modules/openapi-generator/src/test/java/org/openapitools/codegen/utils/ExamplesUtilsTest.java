@@ -28,6 +28,21 @@ public class ExamplesUtilsTest {
     }
 
     @Test
+    public void firstJsonSuffixMediaTypeThatHasExamplesIsUsed() {
+        ApiResponse firstWithoutExamples = response("application/problem+json", "application/vnd.error+json", "application/hal+json");
+        firstWithoutExamples.getContent().get("application/problem+json").setExamples(null);
+
+        assertThat(ExamplesUtils.getJsonSuffixMediaTypeWithExamples(OPEN_API, firstWithoutExamples))
+                .contains("application/vnd.error+json");
+    }
+
+    @Test
+    public void jsonSuffixMediaTypeIsNotUsedWhenApplicationJsonHasParametersOrOtherCase() {
+        assertThat(ExamplesUtils.getJsonSuffixMediaTypeWithExamples(OPEN_API, response("application/problem+json", "application/json; charset=utf-8"))).isEmpty();
+        assertThat(ExamplesUtils.getJsonSuffixMediaTypeWithExamples(OPEN_API, response("application/problem+json", "Application/JSON"))).isEmpty();
+    }
+
+    @Test
     public void jsonSuffixMediaTypeWithExamplesIsEmptyWhenNotApplicable() {
         ApiResponse withoutExamples = new ApiResponse().content(new Content().addMediaType("application/problem+json", new MediaType()));
 

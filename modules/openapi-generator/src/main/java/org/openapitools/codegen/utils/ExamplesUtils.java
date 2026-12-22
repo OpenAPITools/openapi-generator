@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.openapitools.codegen.DefaultCodegen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,7 +43,8 @@ public class ExamplesUtils {
 
     public static Optional<String> getJsonSuffixMediaTypeWithExamples(OpenAPI openAPI, ApiResponse response) {
         ApiResponse result = ModelUtils.getReferencedApiResponse(openAPI, response);
-        if (result == null || result.getContent() == null || result.getContent().containsKey(APPLICATION_JSON)) {
+        if (result == null || result.getContent() == null
+                || result.getContent().keySet().stream().anyMatch(DefaultCodegen::isJsonMimeType)) {
             return Optional.empty();
         }
         return result.getContent().entrySet().stream()

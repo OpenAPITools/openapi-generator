@@ -71,6 +71,23 @@ paths:
                 json:
                   value:
                     title: From json
+  /json-with-charset:
+    get:
+      operationId: getJsonWithCharset
+      responses:
+        '503':
+          description: Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                problem:
+                  value:
+                    title: From problem+json
+            application/json; charset=utf-8:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Pet:
