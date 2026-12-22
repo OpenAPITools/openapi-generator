@@ -62,15 +62,17 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             {{classname}} new{{classname}} = new {{classname}}();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("{{{propertyBaseName}}}");
-            switch (discriminatorValue) {
-            {{#mappedModels}}
-                case "{{{mappingName}}}":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs({{{modelName}}}.class);
-                    new{{classname}}.setActualInstance(deserialized);
-                    return new{{classname}};
-            {{/mappedModels}}
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for {{classname}}. Possible values:{{#mappedModels}} {{{mappingName}}}{{/mappedModels}}", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                {{#mappedModels}}
+                    case "{{{mappingName}}}":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs({{{modelName}}}.class);
+                        new{{classname}}.setActualInstance(deserialized);
+                        return new{{classname}};
+                {{/mappedModels}}
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for {{classname}}. Possible values:{{#mappedModels}} {{{mappingName}}}{{/mappedModels}}", discriminatorValue));
+                }
             }
 
             {{/discriminator}}
@@ -157,7 +159,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for {{classname}}: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for {{classname}}: %d classes match result, expected 1", match));
         }
 
         /**

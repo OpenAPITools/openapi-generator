@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.responses.ApiResponses;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -214,6 +215,70 @@ public class TypeScriptNestjsClientCodegenTest {
             assertThat(model.contains("export interface CatInherited extends PetWithSimpleDiscriminator"))
                     .as("plain interface, taggedUnions=" + label).isEqualTo(!enabled);
         }
+    }
+
+    @Test
+    public void testTypeOnlyImports() throws IOException {
+        // interfaces and type aliases have to be imported with "import type",
+        // a plain import of them fails with TS1484 when verbatimModuleSyntax is enabled
+        File output = Files.createTempDirectory("nestjs-type-only-imports").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-nestjs")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.getAbsolutePath())
+                .addAdditionalProperty(TypeScriptNestjsClientCodegen.WITH_INTERFACES, true);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        Path root = output.toPath();
+
+        TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                "import { Module, Global } from '@nestjs/common';",
+                "import type { DynamicModule, Provider } from '@nestjs/common';",
+                "import type { AsyncConfiguration, ConfigurationFactory } from './configuration';");
+        TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
+                "import type { ApiResponse } from '../model/apiResponse';",
+                "import type { Pet } from '../model/pet';",
+                "import type { PetServiceInterface } from './pet.serviceInterface';");
+        TestUtils.assertFileContains(root.resolve("api/pet.serviceInterface.ts"),
+                "import type { Observable } from 'rxjs';",
+                "import type { Pet } from '../model/pet';",
+                "import type { Configuration } from '../configuration';");
+        TestUtils.assertFileContains(root.resolve("model/pet.ts"),
+                "import type { Category } from './category';",
+                "import type { Tag } from './tag';");
+
+        // HttpService and Configuration are constructor parameters of decorated classes.
+        // Nest resolves them from the emitted decorator metadata, so they have to stay value imports.
+        TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                "import { HttpModule } from '@nestjs/axios';",
+                "import { Configuration } from './configuration';");
+        TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
+                "import { HttpService } from '@nestjs/axios';",
+                "import { Configuration } from '../configuration';");
+        for (String file : new String[]{"api.module.ts", "api/pet.service.ts"}) {
+            TestUtils.assertFileNotContains(root.resolve(file),
+                    "import type { HttpService }",
+                    "import type { Configuration }");
+        }
+
+        output = Files.createTempDirectory("nestjs-type-only-imports-v6").toFile();
+        output.deleteOnExit();
+        configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-nestjs")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.getAbsolutePath())
+                .addAdditionalProperty(TypeScriptNestjsClientCodegen.NEST_VERSION, "6.0.0");
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        root = output.toPath();
+
+        TestUtils.assertFileContains(root.resolve("configuration.ts"),
+                "import type { HttpService } from '@nestjs/common';",
+                "import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';");
+        TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                "import { HttpModule, Module, Global } from '@nestjs/common';",
+                "import type { DynamicModule, Provider } from '@nestjs/common';");
+        TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
+                "import { HttpService, Injectable, Optional } from '@nestjs/common';");
     }
 
     private CodegenParameter createPathParam(String paramName, String baseName) {

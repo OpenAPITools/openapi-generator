@@ -9,9 +9,7 @@ import com.fasterxml.jackson.annotation.JsonValue
 import com.fasterxml.jackson.annotation.Nulls
 import org.openapitools.model.Category
 import org.openapitools.model.Tag
-import org.openapitools.model.UpdatePetResponse
 import org.openapitools.model.AddPetResponse
-import org.openapitools.model.GetPetByIdResponse
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Email
@@ -63,7 +61,7 @@ data class Pet(
     @field:JsonSetter(nulls = Nulls.SKIP)
     @param:JsonProperty("status")
     @get:JsonProperty("status") val status: Pet.Status? = null
-) : UpdatePetResponse, AddPetResponse, GetPetByIdResponse {
+) : AddPetResponse {
 
     /**
     * pet status in the store

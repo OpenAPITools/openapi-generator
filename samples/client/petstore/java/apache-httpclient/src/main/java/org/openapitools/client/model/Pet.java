@@ -392,8 +392,8 @@ public class Pet {
           // Should never happen, UTF-8 is always supported
           throw new RuntimeException(e);
         }
+        i++;
       }
-      i++;
     }
 
     // add `tags` to the URL query string

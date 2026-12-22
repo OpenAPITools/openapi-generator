@@ -33,7 +33,7 @@ export interface DeletePetRequest {
     /**
      * 
      */
-    apiKey?: string;
+    apiKey?: string | undefined;
 }
 
 export interface FindPetsByStatusRequest {
@@ -72,11 +72,11 @@ export interface UpdatePetWithFormRequest {
     /**
      * Updated name of the pet
      */
-    name?: string;
+    name?: string | undefined;
     /**
      * Updated status of the pet
      */
-    status?: string;
+    status?: string | undefined;
 }
 
 export interface UploadFileRequest {
@@ -87,11 +87,11 @@ export interface UploadFileRequest {
     /**
      * Additional data to pass to server
      */
-    additionalMetadata?: string;
+    additionalMetadata?: string | undefined;
     /**
      * file to upload
      */
-    file?: Blob;
+    file?: Blob | undefined;
 }
 
 /**
@@ -441,12 +441,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -513,14 +511,10 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();

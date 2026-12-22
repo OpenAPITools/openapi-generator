@@ -133,7 +133,7 @@ public class ProjectsRequestProjects extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for ProjectsRequestProjects: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for ProjectsRequestProjects: %d classes match result, expected 1", match));
         }
 
         /**

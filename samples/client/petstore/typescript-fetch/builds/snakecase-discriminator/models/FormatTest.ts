@@ -22,15 +22,15 @@ export interface FormatTest {
     /**
      * 
      */
-    integer?: number;
+    integer?: number | undefined;
     /**
      * 
      */
-    int32?: number;
+    int32?: number | undefined;
     /**
      * 
      */
-    int64?: number;
+    int64?: number | undefined;
     /**
      * 
      */
@@ -38,19 +38,19 @@ export interface FormatTest {
     /**
      * 
      */
-    _float?: number;
+    _float?: number | undefined;
     /**
      * 
      */
-    _double?: number;
+    _double?: number | undefined;
     /**
      * 
      */
-    decimal?: string;
+    decimal?: string | undefined;
     /**
      * 
      */
-    string?: string;
+    string?: string | undefined;
     /**
      * 
      */
@@ -58,7 +58,7 @@ export interface FormatTest {
     /**
      * 
      */
-    binary?: Blob;
+    binary?: Blob | undefined;
     /**
      * 
      */
@@ -66,11 +66,11 @@ export interface FormatTest {
     /**
      * 
      */
-    dateTime?: Date;
+    dateTime?: Date | undefined;
     /**
      * 
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
      */
@@ -78,11 +78,11 @@ export interface FormatTest {
     /**
      * A string that is a 10 digit number. Can have leading zeros.
      */
-    patternWithDigits?: string;
+    patternWithDigits?: string | undefined;
     /**
      * A string starting with 'image_' (case insensitive) and one to three digits following i.e. Image_01.
      */
-    patternWithDigitsAndDelimiter?: string;
+    patternWithDigitsAndDelimiter?: string | undefined;
 }
 
 /**
@@ -125,8 +125,8 @@ export function FormatTestFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     };
 }
 
-export function FormatTestToJSON(json: any): FormatTest {
-    return FormatTestToJSONTyped(json, false);
+export function FormatTestToJSON(value?: FormatTest | null): any {
+    return FormatTestToJSONTyped(value, false);
 }
 
 export function FormatTestToJSONTyped(value?: FormatTest | null, ignoreDiscriminator: boolean = false): any {

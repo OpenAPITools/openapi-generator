@@ -171,12 +171,13 @@ impl std::str::FromStr for Circle {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "radius" => intermediate_rep.radius.push(
-                        <f64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <f64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "inner" => intermediate_rep.inner.push(
                         <models::Shape as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -322,7 +323,7 @@ impl std::str::FromStr for Department {
                     #[allow(clippy::redundant_clone)]
                     "head" => intermediate_rep.head.push(
                         <models::Employee as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -495,7 +496,7 @@ impl std::str::FromStr for Employee {
                     #[allow(clippy::redundant_clone)]
                     "department" => intermediate_rep.department.push(
                         <models::Department as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -658,7 +659,7 @@ impl std::str::FromStr for Node {
                     #[allow(clippy::redundant_clone)]
                     "parent" => intermediate_rep.parent.push(
                         <models::Node as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "children" => {
                         return std::result::Result::Err(
@@ -939,7 +940,7 @@ impl std::str::FromStr for Pet {
                     #[allow(clippy::redundant_clone)]
                     "owner" => intermediate_rep.owner.push(
                         <models::Owner as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1107,7 +1108,8 @@ impl std::str::FromStr for Square {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "side" => intermediate_rep.side.push(
-                        <f64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <f64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(

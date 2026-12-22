@@ -75,9 +75,11 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class PetApiExample {
 
@@ -90,6 +92,19 @@ public class PetApiExample {
         try {
             CompletableFuture<Pet> result = apiInstance.addPet(pet);
             System.out.println(result.get());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            e.printStackTrace();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof ApiException) {
+                ApiException apiException = (ApiException) cause;
+                System.err.println("Exception when calling PetApi#addPet");
+                System.err.println("Status code: " + apiException.getCode());
+                System.err.println("Reason: " + apiException.getResponseBody());
+                System.err.println("Response headers: " + apiException.getResponseHeaders());
+            }
+            e.printStackTrace();
         } catch (ApiException e) {
             System.err.println("Exception when calling PetApi#addPet");
             System.err.println("Status code: " + e.getCode());

@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Arrays
+  version: '1.0'
+paths:
+  /required:
+    post:
+      operationId: requiredArray
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Items'
+      responses:
+        '204':
+          description: OK
+  /optional:
+    post:
+      operationId: optionalArray
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Items'
+      responses:
+        '204':
+          description: OK
+components:
+  schemas:
+    Items:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: integer

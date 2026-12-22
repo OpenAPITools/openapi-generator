@@ -1,5 +1,6 @@
 package org.openapitools.codegen.typescript.axios;
 
+import org.openapitools.codegen.CliOption;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
@@ -9,6 +10,7 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.TypeScriptAxiosClientCodegen;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.testng.annotations.Test;
+import org.testng.annotations.DataProvider;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -23,6 +25,51 @@ import static org.testng.Assert.assertEquals;
 public class TypeScriptAxiosClientCodegenTest {
 
     TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
+
+    @DataProvider
+    public Object[][] oneOfSiblingPropertiesOptions() {
+        return new Object[][] {{false, false}, {true, false}, {false, true}, {true, true}};
+    }
+
+    @Test(dataProvider = "oneOfSiblingPropertiesOptions")
+    public void testOneOfSiblingProperties(boolean separateModels, boolean stringEnums) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_oneof_properties_").toFile();
+        output.deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/oneof-sibling-properties.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty("withSeparateModelsAndApi", separateModels)
+                .addAdditionalProperty("apiPackage", "api")
+                .addAdditionalProperty("modelPackage", "model")
+                .addAdditionalProperty("stringEnums", stringEnums);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path receiptFile = output.toPath().resolve(separateModels ? "model/receipt.ts" : "api.ts");
+        String receipt = Files.readString(receiptFile);
+        assertThat(receipt).contains("export type Receipt = (LinkSubmission | TextSubmission) & {");
+        String receiptProperties = receipt.substring(receipt.indexOf("export type Receipt ="));
+        receiptProperties = receiptProperties.substring(0, receiptProperties.indexOf("\n};"));
+        assertThat(receiptProperties)
+                .contains("'id': string;", "'state': ReceiptStateEnum;", "'owner': Owner;",
+                        "'note'?: string | null;", "@deprecated")
+                .doesNotContain("'kind'", "'text'", "'url'");
+        assertThat(receipt).contains(stringEnums ? "export enum ReceiptStateEnum" : "export const ReceiptStateEnum");
+        if (separateModels) {
+            assertThat(receipt).containsOnlyOnce("import type { Owner } from './owner';")
+                    .containsOnlyOnce("import type { TextSubmission } from './text-submission';")
+                    .containsOnlyOnce("import type { LinkSubmission } from './link-submission';");
+        }
+
+        Path submissionFile = output.toPath().resolve(separateModels ? "model/submission.ts" : "api.ts");
+        TestUtils.assertFileContains(submissionFile, "export type Submission = LinkSubmission | TextSubmission;");
+        Path identifiedFile = output.toPath().resolve(separateModels ? "model/identified-submission.ts" : "api.ts");
+        TestUtils.assertFileContains(identifiedFile,
+                "export type IdentifiedSubmission = (LinkSubmission | TextSubmission) & {\n    'id': unknown;\n};");
+        Path taggedFile = output.toPath().resolve(separateModels ? "model/tagged-receipt.ts" : "api.ts");
+        TestUtils.assertFileContains(taggedFile,
+                "export type TaggedReceipt = ({ kind: 'link' } & LinkSubmission | { kind: 'text' } & TextSubmission) & {\n    'id': string;\n};");
+    }
 
     @Test
     public void testToEnumVarNameOriginalNamingType() {
@@ -322,9 +369,237 @@ public class TypeScriptAxiosClientCodegenTest {
         files.forEach(File::deleteOnExit);
 
         TestUtils.assertFileContains(Paths.get(output + "/package.json"),
-                "\"typescript\": \"^4.0 || ^5.0 || ^6.0\"");
-        assertThat(Files.readString(Paths.get(output + "/tsconfig.json")))
-                .doesNotContain("\"moduleResolution\": \"node\"");
+                "\"typescript\": \"^4.9 || ^5.0 || ^6.0\"",
+                "\"@types/node\": \"^20.0.0\"");
+        final String tsconfig = Files.readString(Paths.get(output + "/tsconfig.json"));
+        assertThat(tsconfig).doesNotContain("\"moduleResolution\": \"node\"");
+        // TypeScript 6 no longer loads every package under node_modules/@types by default,
+        // so @types/node must be listed explicitly for Object.entries and the "url" import,
+        // without pinning typeRoots to a local node_modules/@types directory (which breaks hoisted monorepos).
+        assertThat(tsconfig).contains("\"types\": [\n      \"node\"\n    ]");
+        assertThat(tsconfig).doesNotContain("\"typeRoots\"");
+    }
 
+    @Test(description = "Generated package.json keeps TypeScript 5 for the ES5 target")
+    public void testGeneratedPackageJsonKeepsTypeScript5ForEs5Target() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_es5_typescript_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .addAdditionalProperty("npmName", "@openapi/typescript-axios-petstore")
+                .addAdditionalProperty("snapshot", false)
+                .addAdditionalProperty("npmVersion", "1.0.0-SNAPSHOT")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        // TypeScript 6 rejects target ES5 unless ignoreDeprecations is "6.0", a value TypeScript 5 rejects.
+        TestUtils.assertFileContains(Paths.get(output + "/package.json"),
+                "\"typescript\": \"^4.9 || ^5.0\"",
+                "\"@types/node\": \"^20.0.0\"");
+        TestUtils.assertFileNotContains(Paths.get(output + "/package.json"), "^6.0");
+    }
+
+    @Test(description = "generateAnyOfAsUnion is an opt-in option that is off by default")
+    public void testGenerateAnyOfAsUnionOption() {
+        final CliOption option = codegen.cliOptions().stream()
+                .filter(o -> TypeScriptAxiosClientCodegen.GENERATE_ANY_OF_AS_UNION.equals(o.getOpt()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("generateAnyOfAsUnion option is not registered"));
+        assertEquals(option.getDefault(), "false");
+
+        codegen.processOpts();
+        assertThat(codegen.isGenerateAnyOfAsUnion()).isFalse();
+
+        final TypeScriptAxiosClientCodegen enabled = new TypeScriptAxiosClientCodegen();
+        enabled.additionalProperties().put(TypeScriptAxiosClientCodegen.GENERATE_ANY_OF_AS_UNION, "true");
+        enabled.processOpts();
+        assertThat(enabled.isGenerateAnyOfAsUnion()).isTrue();
+    }
+
+    @Test(description = "Without generateAnyOfAsUnion an anyOf keeps being rendered as one merged interface")
+    public void testAnyOfIsAMergedInterfaceByDefault() throws Exception {
+        final Path output = generateAnyOfUnionSample(null, false);
+
+        final Path api = output.resolve("api.ts");
+        TestUtils.assertFileContains(api,
+                "export interface ListItems200ResponseItemsInner {",
+                "export interface GetSettings200ResponseListUnion {",
+                "export interface ListItems422Response {");
+        TestUtils.assertFileNotContains(api,
+                "export type ListItems200ResponseItemsInner",
+                "export type ListItems422Response");
+    }
+
+    @Test(description = "generateAnyOfAsUnion renders anyOf as a union type with separate models and api")
+    public void testAnyOfAsUnionWithSeparateModelsAndApi() throws Exception {
+        final Path output = generateAnyOfUnionSample(true, true);
+        final Path models = output.resolve("models");
+
+        // anyOf of objects: before, one interface requiring the fields of every member
+        TestUtils.assertFileContains(models.resolve("list-items200-response-items-inner.ts"),
+                "import type { Detailed } from './detailed';",
+                "import type { Summary } from './summary';",
+                "export type ListItems200ResponseItemsInner = Detailed | Summary;");
+        TestUtils.assertFileNotContains(models.resolve("list-items200-response-items-inner.ts"), "'size': number;");
+        // anyOf of an object and a dictionary: before, the dictionary was lost
+        TestUtils.assertFileContains(models.resolve("get-settings200-response-meta.ts"),
+                "export type GetSettings200ResponseMeta = Known | { [key: string]: string; };");
+        // anyOf of a value or a list of values: before, an empty interface
+        TestUtils.assertFileContains(models.resolve("get-settings200-response-overrides-value.ts"),
+                "export type GetSettings200ResponseOverridesValue = Array<string> | string;");
+        // anyOf of two lists: before, an empty interface
+        TestUtils.assertFileContains(models.resolve("get-settings200-response-list-union.ts"),
+                "export type GetSettings200ResponseListUnion = Array<Detailed> | Array<Summary>;");
+        // anyOf of two error bodies: before, one interface requiring the fields of both
+        TestUtils.assertFileContains(models.resolve("list-items422-response.ts"),
+                "export type ListItems422Response = ActionError | Message;");
+        // anyOf of primitives and a dictionary; nullability is kept where the schema is referenced
+        TestUtils.assertFileContains(models.resolve("mixed-value.ts"),
+                "export type MixedValue = boolean | number | string | { [key: string]: object; };");
+        TestUtils.assertFileContains(models.resolve("holder.ts"), "'value': MixedValue | null;");
+        // an anyOf that declares its own properties stays an interface
+        TestUtils.assertFileContains(models.resolve("labelled.ts"),
+                "export interface Labelled {",
+                "'label'?: string;");
+    }
+
+    @Test(description = "generateAnyOfAsUnion renders anyOf as a union type when models are generated in api.ts")
+    public void testAnyOfAsUnionInSingleApiFile() throws Exception {
+        final Path output = generateAnyOfUnionSample(true, false);
+
+        TestUtils.assertFileContains(output.resolve("api.ts"),
+                "export type ListItems200ResponseItemsInner = Detailed | Summary;",
+                "export type GetSettings200ResponseMeta = Known | { [key: string]: string; };",
+                "export type GetSettings200ResponseOverridesValue = Array<string> | string;",
+                "export type GetSettings200ResponseListUnion = Array<Detailed> | Array<Summary>;",
+                "export type ListItems422Response = ActionError | Message;",
+                "export type MixedValue = boolean | number | string | { [key: string]: object; };",
+                "export interface Labelled {");
+        TestUtils.assertFileNotContains(output.resolve("api.ts"),
+                "export interface ListItems200ResponseItemsInner",
+                "export interface ListItems422Response");
+    }
+
+    @Test(description = "generateAnyOfAsUnion renders an anyOf with a discriminator as a discriminated union")
+    public void testAnyOfWithDiscriminatorAsUnion() throws Exception {
+        final String discriminatedUnion = "export type Pet = { petType: 'cat' } & Cat | { petType: 'dog' } & Dog;";
+
+        // separate models
+        TestUtils.assertFileContains(generateAnyOfUnionSample(true, true).resolve("models/pet.ts"),
+                "import type { Cat } from './cat';",
+                "import type { Dog } from './dog';",
+                discriminatedUnion);
+        // models in api.ts
+        final Path api = generateAnyOfUnionSample(true, false).resolve("api.ts");
+        TestUtils.assertFileContains(api, discriminatedUnion);
+        TestUtils.assertFileNotContains(api, "export interface Pet {");
+        // without the option the anyOf is still one interface merging the members
+        TestUtils.assertFileContains(generateAnyOfUnionSample(null, false).resolve("api.ts"), "export interface Pet {");
+    }
+
+    @Test(description = "generateAnyOfAsUnion keeps an anyOf combined with other keywords as an interface")
+    public void testAnyOfCombinedWithOtherKeywordsStaysAnInterface() throws Exception {
+        for (boolean separateModelsAndApi : new boolean[]{true, false}) {
+            final Path output = generateAnyOfUnionSample(true, separateModelsAndApi);
+            final Path[] files = separateModelsAndApi
+                    ? new Path[]{output.resolve("models/all-of-with-any-of.ts"), output.resolve("models/one-of-with-any-of.ts"),
+                    output.resolve("models/dictionary-with-any-of.ts"), output.resolve("models/required-with-any-of.ts")}
+                    : new Path[]{output.resolve("api.ts")};
+            for (Path file : files) {
+                // allOf or oneOf members would be dropped, and so would additionalProperties and required
+                TestUtils.assertFileNotContains(file,
+                        "export type AllOfWithAnyOf",
+                        "export type OneOfWithAnyOf",
+                        "export type DictionaryWithAnyOf",
+                        "export type RequiredWithAnyOf");
+            }
+        }
+        final Path models = generateAnyOfUnionSample(true, true).resolve("models");
+        TestUtils.assertFileContains(models.resolve("all-of-with-any-of.ts"), "export interface AllOfWithAnyOf {");
+        TestUtils.assertFileContains(models.resolve("dictionary-with-any-of.ts"),
+                "export interface DictionaryWithAnyOf {",
+                "[key: string]: string | any;");
+        TestUtils.assertFileContains(models.resolve("required-with-any-of.ts"),
+                "export interface RequiredWithAnyOf {",
+                "'message': string;");
+        TestUtils.assertFileContains(models.resolve("one-of-with-any-of.ts"), "export interface OneOfWithAnyOf {");
+        // models in api.ts: the schemas must be present as interfaces, not only absent as types
+        TestUtils.assertFileContains(generateAnyOfUnionSample(true, false).resolve("api.ts"),
+                "export interface AllOfWithAnyOf {",
+                "export interface OneOfWithAnyOf {",
+                "export interface DictionaryWithAnyOf {",
+                "export interface RequiredWithAnyOf {");
+    }
+
+    @Test(description = "generateAnyOfAsUnion skips enum schemas to avoid duplicate declarations and allows additionalProperties: false")
+    public void testAnyOfWithEnumAndAdditionalPropertiesFalse() throws Exception {
+        final Path spec = Files.createTempFile("typescript_axios_anyof_edge_", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.3",
+                "info: { title: anyOf edge cases, version: 1.0.0 }",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    EnumWithAnyOf:",
+                "      type: string",
+                "      enum: [a, b]",
+                "      anyOf:",
+                "        - type: string",
+                "        - type: number",
+                "    StrictAnyOf:",
+                "      additionalProperties: false",
+                "      anyOf:",
+                "        - type: string",
+                "        - type: number",
+                ""));
+
+        final File output = Files.createTempDirectory("typescript_axios_anyof_edge_out_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec(spec.toAbsolutePath().toString().replace("\\", "/"))
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty(TypeScriptAxiosClientCodegen.GENERATE_ANY_OF_AS_UNION, true)
+                .addAdditionalProperty(TypeScriptAxiosClientCodegen.SEPARATE_MODELS_AND_API, true)
+                .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "models")
+                .addAdditionalProperty(CodegenConstants.API_PACKAGE, "api");
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final String enumModel = Files.readString(output.toPath().resolve("models/enum-with-any-of.ts"));
+        assertThat(enumModel).contains("export const EnumWithAnyOf =");
+        assertThat(enumModel).doesNotContain("export type EnumWithAnyOf = number | string;");
+
+        TestUtils.assertFileContains(output.toPath().resolve("models/strict-any-of.ts"),
+                "export type StrictAnyOf = number | string;");
+    }
+
+    private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_any_of_union_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/any-of-union.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        if (generateAnyOfAsUnion != null) {
+            configurator.addAdditionalProperty(TypeScriptAxiosClientCodegen.GENERATE_ANY_OF_AS_UNION, generateAnyOfAsUnion);
+        }
+        if (separateModelsAndApi) {
+            configurator.addAdditionalProperty(TypeScriptAxiosClientCodegen.SEPARATE_MODELS_AND_API, true)
+                    .addAdditionalProperty(CodegenConstants.MODEL_PACKAGE, "models")
+                    .addAdditionalProperty(CodegenConstants.API_PACKAGE, "api");
+        }
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+        return output.toPath();
     }
 }

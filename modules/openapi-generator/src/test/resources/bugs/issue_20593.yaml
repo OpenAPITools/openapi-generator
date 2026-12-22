@@ -18,3 +18,8 @@ components:
         Color:
           type: string
           enum: [RED, BLUE, GREEN]
+        Colors:
+          type: array
+          items:
+            type: string
+            enum: [RED, BLUE, GREEN]
