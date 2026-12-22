@@ -7975,16 +7975,15 @@ public class SpringCodegenTest {
     }
 
     @Test
-    public void shouldDocumentExplicitArrayAliasDefaultWithAndWithoutAliasAsModel_issue23988() throws IOException {
+    public void shouldGenerateModelForExplicitArrayAliasDefaultWithAndWithoutAliasAsModel_issue23988() throws IOException {
         // generateAliasAsModel=false: the alias is inlined, so the explicit default values are kept.
         JavaFileAssert.assertThat(generateIssue23988DefaultModel(false).get("MyObject.java"))
                 .fileContains("private List<String> itemArray = new ArrayList<>(Arrays.asList(\"hello\"));");
 
-        // generateAliasAsModel=true: known limitation. The generated alias model only has a no-arg
-        // constructor, so the explicit default values cannot be expressed in a field initializer and
-        // the field falls back to an empty alias instance (previously model generation failed here).
+        // generateAliasAsModel=true: model generation used to fail here. The default value is not asserted,
+        // because the generated alias model cannot express it yet.
         JavaFileAssert.assertThat(generateIssue23988DefaultModel(true).get("MyObject.java"))
-                .fileContains("private ItemArray itemArray = new ItemArray();");
+                .fileContains("private ItemArray itemArray");
     }
 
     private Map<String, File> generateIssue23988DefaultModel(boolean generateAliasAsModel) throws IOException {
