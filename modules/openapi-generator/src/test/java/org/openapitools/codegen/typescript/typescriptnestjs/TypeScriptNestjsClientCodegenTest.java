@@ -281,6 +281,138 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import { HttpService, Injectable, Optional } from '@nestjs/common';");
     }
 
+    @Test
+    public void testHttpClientOption() throws IOException {
+        Path root = generate("nestjs-http-client", "src/test/resources/3_0/petstore.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,
+                TypeScriptNestjsClientCodegen.NPM_NAME, "@openapitools/typescript-nestjs-petstore");
+
+        TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                "import { HttpClientModule } from '@nestjs/http-client';",
+                "imports:      [ HttpClientModule.register() ],");
+        TestUtils.assertFileContains(root.resolve("configuration.ts"),
+                "import type { HttpClient } from '@nestjs/http-client';",
+                "httpClient?: HttpClient | undefined;");
+        // HttpClient is a constructor parameter of a decorated class, so it has to stay a value import
+        TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
+                "import { HttpClient } from '@nestjs/http-client';",
+                "import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';",
+                "constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {",
+                "public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {",
+                "return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {",
+                // an operation without a response schema
+                "public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {",
+                "return this.httpClient.delete<void>(",
+                "if (['', '.', '..'].includes(String(petId))) {",
+                "query: queryParameters,",
+                "headers: this.mergeHeaders(headers, getPetByIdOpts?.config?.headers),",
+                // an override is moved behind the header the method has set, so that it wins in any case
+                "delete merged[key];\n            merged[key] = value;");
+        TestUtils.assertFileContains(root.resolve("package.json"),
+                "\"@nestjs/common\": \"^12.0.0\",",
+                "\"@nestjs/http-client\": \"^1.0.0\",");
+        for (String file : new String[]{"api.module.ts", "configuration.ts", "api/pet.service.ts", "package.json"}) {
+            TestUtils.assertFileNotContains(root.resolve(file),
+                    "axios", "HttpService", "HttpModule", "Observable", "withCredentials");
+        }
+    }
+
+    @Test
+    public void testHttpClientOptionWithInterfacesAndSingleRequestParameter() throws IOException {
+        Path root = generate("nestjs-http-client-echo", "src/test/resources/3_0/echo_api.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,
+                TypeScriptNestjsClientCodegen.WITH_INTERFACES, true,
+                TypeScriptNestjsClientCodegen.USE_SINGLE_REQUEST_PARAMETER, true);
+
+        String operation = "testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath";
+        String request = "PathServiceT" + operation.substring(1) + "Request";
+        String signature = operation + "(requestParameters: " + request + ", "
+                + operation + "Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>";
+        TestUtils.assertFileContains(root.resolve("api/path.service.ts"),
+                "import type { PathServiceInterface } from './path.serviceInterface';",
+                "export class PathService implements PathServiceInterface {",
+                "public async " + signature + " {");
+        TestUtils.assertFileContains(root.resolve("api/path.serviceInterface.ts"),
+                "import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';",
+                "import type { " + request + " } from './path.service';",
+                signature + ";");
+
+        // the client reads a file response as an ArrayBuffer, the request options cannot change that
+        String fileSignature = "testBinaryGif(testBinaryGifOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<ArrayBuffer>>";
+        TestUtils.assertFileContains(root.resolve("api/body.service.ts"),
+                "public async " + fileSignature + " {",
+                "return this.httpClient.post(`${this.basePath}/binary/gif`, {\n"
+                        + "            ...testBinaryGifOpts?.config,\n"
+                        + "            responseType: 'arrayBuffer',\n");
+        TestUtils.assertFileContains(root.resolve("api/body.serviceInterface.ts"),
+                fileSignature + ";");
+
+        // a model is always serialized by the client, a binary body is sent as it is unless the content type is JSON
+        TestUtils.assertFileContains(root.resolve("api/body.service.ts"),
+                "return this.httpClient.post<Pet>(`${this.basePath}/echo/body/Pet`, {\n"
+                        + "            json: pet,\n",
+                "? { body: <any>body }\n"
+                        + "                : { json: body }),");
+
+        // only a path parameter can change the endpoint of a request
+        TestUtils.assertFileContains(root.resolve("api/path.service.ts"),
+                "if (['', '.', '..'].includes(String(pathString))) {",
+                "throw new Error('Path parameter pathString was empty, \".\" or \"..\" when calling " + operation + ".');");
+        TestUtils.assertFileNotContains(root.resolve("api/body.service.ts"),
+                "Path parameter");
+    }
+
+    @Test
+    public void testHttpClientOptionRequiresNest11() {
+        TypeScriptNestjsClientCodegen codegen = new TypeScriptNestjsClientCodegen();
+        codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+        codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.NEST_VERSION, "10.0.0");
+        assertThat(Assert.expectThrows(IllegalArgumentException.class, codegen::processOpts))
+                .hasMessage("Invalid nestVersion '10.0.0'. httpClient=http-client requires NestJS 11 or later");
+
+        for (String nestVersion : new String[]{"11.0.0", "12.0.0"}) {
+            codegen = new TypeScriptNestjsClientCodegen();
+            codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+            codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.NEST_VERSION, nestVersion);
+            codegen.processOpts();
+            Assert.assertEquals(codegen.additionalProperties().get(TypeScriptNestjsClientCodegen.NEST_VERSION).toString(), nestVersion);
+        }
+
+        // without a nestVersion the current major version is used
+        codegen = new TypeScriptNestjsClientCodegen();
+        codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+        codegen.processOpts();
+        Assert.assertEquals(codegen.additionalProperties().get(TypeScriptNestjsClientCodegen.NEST_VERSION).toString(), "12.0.0");
+        Assert.assertEquals(codegen.additionalProperties().get("useNestHttpClient"), Boolean.TRUE);
+
+        codegen = new TypeScriptNestjsClientCodegen();
+        codegen.processOpts();
+        Assert.assertEquals(codegen.additionalProperties().get(TypeScriptNestjsClientCodegen.NEST_VERSION).toString(), "8.0.0");
+        Assert.assertEquals(codegen.additionalProperties().get("useNestHttpClient"), Boolean.FALSE);
+    }
+
+    @Test
+    public void testInvalidHttpClientOption() {
+        TypeScriptNestjsClientCodegen codegen = new TypeScriptNestjsClientCodegen();
+        codegen.additionalProperties().put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, "fetch");
+        assertThat(Assert.expectThrows(IllegalArgumentException.class, codegen::processOpts))
+                .hasMessage("Invalid httpClient 'fetch'. Must be 'axios' or 'http-client'");
+    }
+
+    private Path generate(String name, String inputSpec, Object... additionalProperties) throws IOException {
+        File output = Files.createTempDirectory(name).toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-nestjs")
+                .setInputSpec(inputSpec)
+                .setOutputDir(output.getAbsolutePath());
+        for (int i = 0; i < additionalProperties.length; i += 2) {
+            configurator.addAdditionalProperty((String) additionalProperties[i], additionalProperties[i + 1]);
+        }
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        return output.toPath();
+    }
+
     private CodegenParameter createPathParam(String paramName, String baseName) {
         CodegenParameter codegenParameter = new CodegenParameter();
         codegenParameter.paramName = paramName;

@@ -1,0 +1,53 @@
+{{>licenseInfo}}
+
+import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+{{#imports}}
+import type { {{classname}} } from '../{{filename}}';
+{{/imports}}
+import type { Configuration } from '../configuration';
+{{#useSingleRequestParameter}}
+{{#operations}}
+{{#operation}}
+{{#allParams.0}}
+import type { {{classname}}{{operationIdCamelCase}}Request } from './{{classFilename}}';
+{{/allParams.0}}
+{{/operation}}
+{{/operations}}
+{{/useSingleRequestParameter}}
+
+{{#operations}}
+{{#description}}
+/**
+ * {{&description}}
+ */
+{{/description}}
+export interface {{classname}}Interface {
+    defaultHeaders: Record<string,string>;
+    configuration: Configuration;
+
+{{#operation}}
+    /**
+     * {{summary}}
+     * {{notes}}
+     {{#useSingleRequestParameter}}
+     {{#allParams.0}}
+     * @param {{=<% %>=}}{<%& classname %><%& operationIdCamelCase %>Request}<%={{ }}=%> requestParameters Request parameters.
+     {{/allParams.0}}
+     {{/useSingleRequestParameter}}
+     {{^useSingleRequestParameter}}
+     {{#allParams}}
+     * @param {{paramName}} {{description}}
+     {{/allParams}}
+     {{/useSingleRequestParameter}}
+     * @param {*} [{{nickname}}Opts.config] Override http request option.
+     */
+    {{#useSingleRequestParameter}}
+    {{nickname}}({{#allParams.0}}requestParameters: {{classname}}{{operationIdCamelCase}}Request, {{/allParams.0}}{{nickname}}Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>>;
+    {{/useSingleRequestParameter}}
+    {{^useSingleRequestParameter}}
+    {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}{{nickname}}Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>>;
+    {{/useSingleRequestParameter}}
+
+{{/operation}}
+}
+{{/operations}}
