@@ -75,7 +75,8 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.Author;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class DefaultApiExample {
@@ -117,8 +118,10 @@ Class | Method | HTTP request | Description
  - [ChoiceBase](docs/ChoiceBase.md)
  - [ChoiceChild](docs/ChoiceChild.md)
  - [ChoiceRedeclare](docs/ChoiceRedeclare.md)
+ - [Contact](docs/Contact.md)
  - [NullableBase](docs/NullableBase.md)
  - [NullableChild](docs/NullableChild.md)
+ - [NullableRequired](docs/NullableRequired.md)
  - [Paint](docs/Paint.md)
  - [ReadOnlyDefault](docs/ReadOnlyDefault.md)
  - [ReadOnlyWrappedEntries](docs/ReadOnlyWrappedEntries.md)

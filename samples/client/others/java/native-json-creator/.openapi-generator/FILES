@@ -10,9 +10,11 @@ docs/Author.md
 docs/ChoiceBase.md
 docs/ChoiceChild.md
 docs/ChoiceRedeclare.md
+docs/Contact.md
 docs/DefaultApi.md
 docs/NullableBase.md
 docs/NullableChild.md
+docs/NullableRequired.md
 docs/Paint.md
 docs/ReadOnlyDefault.md
 docs/ReadOnlyWrappedEntries.md
@@ -56,8 +58,10 @@ src/main/java/org/openapitools/client/model/Author.java
 src/main/java/org/openapitools/client/model/ChoiceBase.java
 src/main/java/org/openapitools/client/model/ChoiceChild.java
 src/main/java/org/openapitools/client/model/ChoiceRedeclare.java
+src/main/java/org/openapitools/client/model/Contact.java
 src/main/java/org/openapitools/client/model/NullableBase.java
 src/main/java/org/openapitools/client/model/NullableChild.java
+src/main/java/org/openapitools/client/model/NullableRequired.java
 src/main/java/org/openapitools/client/model/Paint.java
 src/main/java/org/openapitools/client/model/ReadOnlyDefault.java
 src/main/java/org/openapitools/client/model/ReadOnlyWrappedEntries.java

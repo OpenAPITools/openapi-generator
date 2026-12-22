@@ -35,6 +35,10 @@ import java.util.stream.Collectors;
  * generates when {@code generateJsonCreator} is enabled. Jackson only rejects a missing property if it
  * is a required parameter of such a constructor.
  * <p>
+ * Models which are generated as records ({@code useRecords}) need no constructor of their own: Jackson
+ * uses the canonical one, so it is enough to mark the required components. Records have no ancestors in
+ * this library.
+ * <p>
  * The parameters of a model are those of its parent, in the same order, followed by the ones the model
  * adds. A property is a parameter if it is read-only, or if it is required in a response:
  * <ul>
@@ -59,6 +63,7 @@ class JavaJsonCreatorProcessor {
     private static final String SETTER_ASSIGNMENTS = "x-java-json-creator-setter-vars";
     private static final String SUPER_CALL = "x-java-json-creator-super-call";
     private static final String NULLABLE_GETTER_OVERRIDES = "x-java-json-creator-nullable-getter-vars";
+    private static final String REQUIRED_COMPONENT = "x-java-json-creator-required";
 
     private final OpenAPI openAPI;
     private final boolean withXml;
@@ -71,9 +76,36 @@ class JavaJsonCreatorProcessor {
 
     void process(Collection<CodegenModel> models) {
         for (CodegenModel model : models) {
-            if (!model.isEnum) {
+            if (model.isEnum) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(model.vendorExtensions.get("x-is-record"))) {
+                markRequiredComponents(model);
+            } else {
                 creatorOf(model);
             }
+        }
+    }
+
+    private void markRequiredComponents(CodegenModel model) {
+        Predicate<CodegenProperty> isRequiredHere = requirementsOf(model);
+        for (CodegenProperty property : new ArrayList<>(model.vars)) {
+            if (property.isWriteOnly || !isRequiredHere.test(property)) {
+                continue;
+            }
+            CodegenProperty component;
+            if (property.required) {
+                component = property.clone();
+                replace(model, property, component);
+            } else {
+                // like in a class: a component which must be present also has to be written if it is null
+                component = makeRequired(model, property, null);
+                if (isJsonNullable(property)) {
+                    // the default of the JsonNullable does not fit the plain type, and an absent value is rejected
+                    component.vendorExtensions.remove("x-record-initial-value");
+                }
+            }
+            component.vendorExtensions.put(REQUIRED_COMPONENT, true);
         }
     }
 
@@ -246,10 +278,14 @@ class JavaJsonCreatorProcessor {
         // whether a field is wrapped in JsonNullable must match the ancestor which declares it, too
         copy.vendorExtensions.put(CodegenConstants.X_IS_JACKSON_OPTIONAL_NULLABLE,
                 inherited != null && isJsonNullable(inherited));
+        replace(model, property, copy);
+        return copy;
+    }
+
+    private static void replace(CodegenModel model, CodegenProperty property, CodegenProperty copy) {
         for (List<CodegenProperty> list : Arrays.asList(model.vars, model.allVars, model.requiredVars, model.readOnlyVars)) {
             list.replaceAll(p -> p == property ? copy : p);
         }
-        return copy;
     }
 
     private Predicate<CodegenProperty> requirementsOf(CodegenModel model) {

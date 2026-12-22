@@ -1422,6 +1422,59 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNativeJsonCreatorMarksRequiredComponentsOfRecords() {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/json-creator.yaml",
+                JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, true, JavaClientCodegen.USE_RECORDS, true));
+
+        assertThat(files.get("ServiceAuthor.java")).content()
+                .contains("public record ServiceAuthor(", "@JsonProperty(value = \"subject\", required = true)")
+                // Jackson uses the canonical constructor
+                .doesNotContain("@JsonCreator");
+        // required only applies to requests for writeOnly properties
+        assertThat(files.get("Account.java")).content()
+                .contains("@JsonProperty(value = \"login\", required = true)", "@JsonProperty(\"password\")");
+        // what only one member of anyOf requires is not enforced
+        assertThat(files.get("Contact.java")).content()
+                .contains("public record Contact(", "@JsonProperty(value = \"id\", required = true)",
+                        "@JsonProperty(\"phone\")", "@JsonProperty(\"email\")");
+        // a record would not check the value
+        assertThat(files.get("Paint.java")).content()
+                .contains("public class Paint", "@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+        // models with a parent stay classes with a creator
+        assertThat(files.get("RedeclareChild.java")).content()
+                .contains("public class RedeclareChild extends RedeclareBase", "@JsonCreator(mode = JsonCreator.Mode.PROPERTIES)");
+    }
+
+    @Test(dataProvider = "useRecords")
+    public void testNativeJsonCreatorDeclaresWhatARefSiblingRequiresAsRequired(boolean useRecords) {
+        final Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/java/native/json-creator-ref-sibling.yaml", JavaClientCodegen.NATIVE,
+                Map.of(JavaClientCodegen.GENERATE_JSON_CREATOR, true, JavaClientCodegen.USE_RECORDS, useRecords,
+                        CodegenConstants.OPENAPI_NULLABLE, false));
+
+        // if the declaration stayed optional, a null would not be written and could not be read again
+        assertThat(files.get("Narrowed.java")).content()
+                .contains("value = JsonInclude.Include.ALWAYS")
+                .doesNotContain("JsonInclude.Include.USE_DEFAULTS");
+    }
+
+    @DataProvider(name = "useRecords")
+    public Object[][] useRecordsProvider() {
+        return new Object[][]{{false}, {true}};
+    }
+
+    @Test
+    public void testNativeRecordsWithoutGenerateJsonCreatorMarkNothingRequired() {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/native/json-creator.yaml",
+                JavaClientCodegen.NATIVE, Map.of(JavaClientCodegen.USE_RECORDS, true));
+
+        assertThat(files.get("ServiceAuthor.java")).content()
+                .contains("public record ServiceAuthor(", "@JsonProperty(\"subject\")")
+                .doesNotContain("required = true");
+    }
+
+    @Test
     public void testNativeJsonCreatorValuesAndDefaults() throws IOException {
         final Map<String, File> files = generateNativeJsonCreatorModels(true, false);
 

@@ -313,7 +313,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_ENUM_CASE_INSENSITIVE, "Use `equalsIgnoreCase` when String for enum comparison", useEnumCaseInsensitive));
         cliOptions.add(CliOption.newBoolean(FAIL_ON_UNKNOWN_PROPERTIES, "Fail Jackson de-serialization on unknown properties", this.failOnUnknownProperties));
         cliOptions.add(CliOption.newBoolean(USE_JACKSON_3, "Use Jackson 3 instead of Jackson 2. Supported for 'native', 'apache-httpclient', 'jersey3', 'okhttp', and 'rest-assured' libraries (requires Java 17+), for the 'microprofile' library (requires microprofileRestClientVersion=3.0) and for Spring 'resttemplate', 'webclient', and 'restclient' libraries (require useSpringBoot4=true).", this.useJackson3));
-        cliOptions.add(CliOption.newBoolean(GENERATE_JSON_CREATOR, "Whether to generate a `@JsonCreator` constructor for required properties, so that deserialization fails when a required property is missing (native library only, with Jackson). With withXml, this does not apply to wrapped lists whose item name differs from the wrapper name. The jaxrs-spec server generator has an option of the same name, which defaults to true there.", this.generateJsonCreator));
+        cliOptions.add(CliOption.newBoolean(GENERATE_JSON_CREATOR, "Whether to generate a `@JsonCreator` constructor for required properties, so that deserialization fails when a required property is missing (native library only, with Jackson). With withXml, this does not apply to wrapped lists whose item name differs from the wrapper name. With useRecords, records mark their required components instead. The jaxrs-spec server generator has an option of the same name, which defaults to true there.", this.generateJsonCreator));
         cliOptions.add(CliOption.newBoolean(SUPPORT_VERTX_FUTURE, "Also generate api methods that return a vertx Future instead of taking a callback. Only `vertx` supports this option. Requires vertx 4 or greater.", this.supportVertxFuture));
         cliOptions.add(CliOption.newBoolean(USE_SEALED_ONE_OF_INTERFACES, "Generate the oneOf interfaces as sealed interfaces. Only supported for WebClient, RestClient and Microprofile (with Jackson).", this.useSealedOneOfInterfaces));
         cliOptions.add(CliOption.newBoolean(USE_UNARY_INTERCEPTOR, "If true it will generate ResponseInterceptors using a UnaryOperator. This can be usefull for manipulating the request before it gets passed, for example doing your own decryption", this.useUnaryInterceptor));
@@ -1131,6 +1131,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
     @Override
     protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        if (generateJsonCreator && Boolean.TRUE.equals(cp.vendorExtensions.get(X_ENUM_AS_STRING))) {
+            // a class checks the value in its constructor; a record would not, and does not even compile with it
+            return "its component " + cp.name + " is an enum as string, which only a class supports";
+        }
         if (wrapperRejectsNull() && !cp.isContainer && cp.complexType != null && nullRejectingWrapperNames.contains(cp.complexType)) {
             // the native wrapper's deserializer throws from getNullValue, and a record constructor gets null for an absent component
             return "its component " + cp.name + " is a non-nullable oneOf/anyOf model, whose deserializer rejects null";

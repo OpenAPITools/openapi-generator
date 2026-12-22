@@ -194,3 +194,29 @@ components:
           properties:
             phone: {type: string}
             email: {type: string}
+
+    # a required nullable property must be present, but may be null
+    NullableRequired:
+      type: object
+      required: [value]
+      properties:
+        value: {type: string, nullable: true}
+
+    # like ChoiceBase without inheritance, so that it can be a record
+    Contact:
+      type: object
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id: {type: string}
+        - type: object
+          anyOf:
+            - type: object
+              required: [phone]
+              properties:
+                phone: {type: string}
+            - type: object
+              required: [email]
+              properties:
+                email: {type: string}

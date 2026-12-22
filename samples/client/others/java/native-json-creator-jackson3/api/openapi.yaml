@@ -303,4 +303,35 @@ components:
           email:
             type: string
         type: object
+    NullableRequired:
+      properties:
+        value:
+          nullable: true
+          type: string
+      required:
+      - value
+      type: object
+    Contact:
+      allOf:
+      - properties:
+          id:
+            type: string
+        required:
+        - id
+        type: object
+      - anyOf:
+        - properties:
+            phone:
+              type: string
+          required:
+          - phone
+          type: object
+        - properties:
+            email:
+              type: string
+          required:
+          - email
+          type: object
+        type: object
+      type: object
 
