@@ -120,7 +120,7 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractCSharpCodegen.class);
 
     // special property keywords not allowed as these are the function names in the model files
-    protected Set<String> propertySpecialKeywords = new HashSet<>(Arrays.asList("ToString", "ToJson", "GetHashCode", "Equals", "ShouldSerializeToString"));
+    protected Set<String> propertySpecialKeywords = new HashSet<>(Arrays.asList("ToString", "ToJson", "GetHashCode", "Equals", "ShouldSerializeToString", "OnDeserializedNotEnum"));
 
     // A cache to efficiently lookup schema `toModelName()` based on the schema Key
     private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
@@ -511,20 +511,30 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
             property.isString = false;
         }
 
+        widenIntegerProperty(property);
+    }
+
+    private void widenIntegerProperty(CodegenProperty property) {
+        String originalDataType = property.dataType;
         Double maximum = asDouble(property.maximum);
-        if (property.dataType.equals("int") && maximum != null) {
-            if ((!property.exclusiveMaximum && asInteger(property.maximum) == null) || (property.exclusiveMaximum && asInteger((maximum + 1) + "") == null)) {
-                property.dataType = "long";
-                property.datatypeWithEnum = "long";
+        if ((property.dataType.equals("int") || property.dataType.equals("int?")) && maximum != null) {
+            if (asInteger(property.maximum) == null
+                    || (property.exclusiveMaximum && maximum - 1 < Integer.MIN_VALUE)) {
+                property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
         }
 
         Double minimum = asDouble(property.minimum);
-        if (property.dataType.equals("int") && minimum != null) {
-            if ((!property.exclusiveMinimum && asInteger(property.minimum) == null) || (property.exclusiveMinimum && asInteger((minimum - 1) + "") == null)) {
-                property.dataType = "long";
-                property.datatypeWithEnum = "long";
+        if ((property.dataType.equals("int") || property.dataType.equals("int?")) && minimum != null) {
+            if (asInteger(property.minimum) == null
+                    || (property.exclusiveMinimum && minimum + 1 > Integer.MAX_VALUE)) {
+                property.dataType = property.dataType.equals("int?") ? "long?" : "long";
             }
+        }
+        if (!originalDataType.equals(property.dataType)) {
+            property.datatypeWithEnum = property.dataType;
+            property.isInteger = false;
+            property.isLong = true;
         }
     }
 
@@ -730,11 +740,20 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     private Set<String> getOperationInputModels() {
         Set<String> operationInputModels = new HashSet<>();
         Set<String> visitedModels = new HashSet<>();
-        if (openAPI == null || openAPI.getPaths() == null) {
+        if (openAPI == null) {
             return operationInputModels;
         }
 
-        for (PathItem pathItem : openAPI.getPaths().values()) {
+        List<PathItem> pathItems = new ArrayList<>();
+        if (openAPI.getPaths() != null) {
+            pathItems.addAll(openAPI.getPaths().values());
+        }
+        // top-level webhooks are also PathItems and may reference models
+        if (openAPI.getWebhooks() != null) {
+            pathItems.addAll(openAPI.getWebhooks().values());
+        }
+
+        for (PathItem pathItem : pathItems) {
             collectOperationInputModels(pathItem.getParameters(), operationInputModels, visitedModels);
             for (Operation operation : pathItem.readOperations()) {
                 collectOperationInputModels(operation.getParameters(), operationInputModels, visitedModels);
@@ -931,6 +950,11 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
     }
 
     protected void patchProperty(Map<String, CodegenModel> enumRefs, CodegenModel model, CodegenProperty property) {
+        // Constructor and property lists contain independent copies of scalar metadata.
+        if (!property.isEnum && !property.isEnumRef) {
+            widenIntegerProperty(property);
+        }
+
         if (enumRefs.containsKey(property.dataType)) {
             // Handle any enum properties referred to by $ref.
             // This is different in C# than most other generators, because enums in C# are compiled to integral types,
@@ -1678,7 +1702,9 @@ public abstract class AbstractCSharpCodegen extends DefaultCodegen {
             }
         } else if (ModelUtils.isStringSchema(p)) {
             if (p.getDefault() != null) {
-                String _default = String.valueOf(p.getDefault());
+                String _default = p.getDefault() instanceof byte[]
+                        ? Base64.getEncoder().encodeToString((byte[]) p.getDefault())
+                        : String.valueOf(p.getDefault());
                 if (p.getEnum() == null) {
                     return "\"" + _default + "\"";
                 } else {

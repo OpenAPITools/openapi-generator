@@ -17,6 +17,7 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -27,6 +28,32 @@ import java.util.*;
 
 @Test(groups = {TypeScriptGroups.TYPESCRIPT, TypeScriptGroups.TYPESCRIPT_NODE})
 public class TypeScriptNodeClientCodegenTest {
+
+    @Test
+    public void testJsonContentHeaders() throws IOException {
+        File output = Files.createTempDirectory(Paths.get("target"), "typescript-node-json-header").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-node")
+                .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        java.nio.file.Path api = output.toPath().resolve("api/defaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "if (xOptionalJsonArg !== undefined) {",
+                "localVarHeaderParams['X-Json-Arg'] = JSON.stringify(ObjectSerializer.serialize(xJsonArg, \"HeaderArg\"));",
+                "localVarHeaderParams['X-Optional-Json-Arg'] = JSON.stringify(ObjectSerializer.serialize(xOptionalJsonArg, \"HeaderArg\"));",
+                "localVarHeaderParams['X-Vendor-Arg'] = JSON.stringify(ObjectSerializer.serialize(xVendorArg, \"HeaderArg\"));",
+                "localVarHeaderParams['X-Plain-Arg'] = ObjectSerializer.serialize(xPlainArg, \"string\");");
+        TestUtils.assertFileNotContains(api,
+                "localVarHeaderParams['X-Json-Arg'] = ObjectSerializer.serialize(",
+                "localVarHeaderParams['X-Optional-Json-Arg'] = ObjectSerializer.serialize(",
+                "localVarHeaderParams['X-Vendor-Arg'] = ObjectSerializer.serialize(");
+        TestUtils.assertFileContains(output.toPath().resolve("model/headerArg.ts"),
+                "'filePath'?: string;",
+                "\"baseName\": \"file_path\"");
+    }
 
     private TypeScriptNodeClientCodegen codegen;
 
@@ -276,6 +303,37 @@ public class TypeScriptNodeClientCodegenTest {
                 "export class Group {");
     }
 
+    @DataProvider(name = "modelNameAffixes")
+    public static Object[][] modelNameAffixes() {
+        return new Object[][]{
+                {"Pre", "Model", "PreUserModel", "preUserModel"},
+                {"my-pre", "dto_model", "MyPreUserDtoModel", "myPreUserDtoModel"},
+        };
+    }
+
+    @Test(description = "api model imports keep model name prefix and suffix once", dataProvider = "modelNameAffixes")
+    public void testApiModelImportsWithModelNamePrefixAndSuffix(String prefix, String suffix, String className, String fileName) throws IOException {
+
+        File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-node")
+                .setInputSpec("src/test/resources/3_0/typescript-node/SampleProject.yaml")
+                .setModelNamePrefix(prefix)
+                .setModelNameSuffix(suffix)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final ClientOptInput clientOptInput = configurator.toClientOptInput();
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileExists(Paths.get(output + "/model/" + fileName + ".ts"));
+        TestUtils.assertFileContains(Paths.get(output + "/api/basicApi.ts"),
+                "import { " + className + " } from '../model/" + fileName + "';");
+    }
+
     @Test
     public void testDeprecatedAttribute() throws IOException {
 
@@ -314,6 +372,31 @@ public class TypeScriptNodeClientCodegenTest {
 
         TestUtils.assertFileContains(Paths.get(output + "/api/defaultApi.ts"),
                 "* @deprecated");
+    }
+
+    @Test(description = "Issue #3794")
+    public void testSecuritySchemeNamesThatAreNotIdentifiers() throws IOException {
+        File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-node")
+                .setInputSpec("src/test/resources/3_0/typescript-node/issue_3794.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        java.nio.file.Path api = Paths.get(output + "/api/defaultApi.ts");
+        TestUtils.assertFileContains(api, "'api-key',");
+        TestUtils.assertFileContains(api, " api_key,");
+        TestUtils.assertFileContains(api, "this.authentications['basic-auth'].username = username;");
+        TestUtils.assertFileContains(api, "this.authentications['bearer.token'].accessToken = accessToken;");
+        TestUtils.assertFileContains(api, "if (this.authentications['api-key'].apiKey) {");
+        TestUtils.assertFileContains(api, "if (this.authentications.api_key.apiKey) {");
+        TestUtils.assertFileNotContains(api, "authentications.api-key");
+        TestUtils.assertFileNotContains(api, "authentications.basic-auth");
+        TestUtils.assertFileNotContains(api, "authentications.bearer.token");
     }
 
     private OperationsMap createPostProcessOperationsMapWithImportName(String importName) {

@@ -39,6 +39,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.*;
 import org.openapitools.codegen.meta.features.*;
@@ -110,6 +111,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     public static final String RETURN_SUCCESS_CODE = "returnSuccessCode";
     public static final String UNHANDLED_EXCEPTION_HANDLING = "unhandledException";
     public static final String USE_RESPONSE_ENTITY = "useResponseEntity";
+    public static final String VALIDATE_RESPONSE_ENTITY = "validateResponseEntity";
     public static final String GENERATE_GENERIC_RESPONSE_ENTITY = "generateGenericResponseEntity";
     public static final String USE_ENUM_CASE_INSENSITIVE = "useEnumCaseInsensitive";
     public static final String USE_SPRING_BOOT3 = "useSpringBoot3";
@@ -134,6 +136,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     public static final String CLIENT_REGISTRATION_ID = "clientRegistrationId";
     public static final String USE_SPRING_SECURITY_PRE_AUTHORIZE = "useSpringSecurityPreAuthorize";
     public static final String SPRING_SECURITY_AUTHORITY_PREFIX = "springSecurityAuthorityPrefix";
+    public static final String OPENAPI_NULLABLE_USE_PRESENT = "openApiNullableUsePresent";
 
     @Getter
     public enum RequestMappingMode {
@@ -172,6 +175,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Setter protected boolean apiFirst = false;
     protected boolean useOptional = false;
     @Setter protected boolean useSealed = false;
+    private ParameterObjects parameterObjects;
     @Getter @Setter protected JsonIncludePolicy optionalNonNullPropertyJsonInclude = JsonIncludePolicy.NON_NULL;
     @Getter @Setter protected JsonAnnotationPolicyUtils.JsonSetterNullsMode optionalNonNullPropertyJsonSetterNulls = null;
     @Getter @Setter protected TriStateBoolean generateJsonIncludeAnnotations = TriStateBoolean.UNSET;
@@ -184,6 +188,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Setter protected boolean useSpringController = false;
     protected boolean useSwaggerUI = true;
     @Setter protected boolean useResponseEntity = true;
+    @Setter protected boolean validateResponseEntity = false;
     @Setter protected boolean generateGenericResponseEntity = false;
     @Setter protected boolean useEnumCaseInsensitive = false;
     @Getter @Setter
@@ -210,6 +215,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Setter boolean useHttpServiceProxyFactoryInterfacesConfigurator = false;
     @Getter protected String autoXSpringPaginated = SpringPageableScanUtils.AUTO_PAGINATION_MODE_NONE;
     @Getter private SpringPageableScanUtils.AutoPaginationMode autoXSpringPaginatedMode = SpringPageableScanUtils.AutoPaginationMode.NONE;
+    @Getter private boolean openApiNullableUsePresent;
     /**
      * Configures automatic Spring Pageable detection using a canonical mode or legacy boolean alias.
      *
@@ -321,6 +327,12 @@ public class SpringCodegen extends AbstractJavaCodegen
                 "Use Bean Validation Impl. to perform BeanValidation", performBeanValidation));
         cliOptions.add(CliOption.newBoolean(USE_SEALED,
                 "Whether to generate sealed model interfaces and classes"));
+        addUseRecordsOption(
+                "Generate models as Java records where possible (requires Spring Boot 3 or 4). A model that cannot "
+                        + "be a record yet stays a class, and the reason is logged: inheritance (a family of allOf children one level below a parent with a discriminator of its own can be records: the parent becomes an interface, which cannot be read under its own name (Jackson rejects a payload that carries it), and each child a record of all properties), additionalProperties (a record gets them only with useSpringBoot4, Jackson 2.18 or later), "
+                        + "an anyOf or oneOf composition, a byte[] property, more than 250 properties, the FAIL null policy, a "
+                        + "property name a record cannot have, extra annotations of a property that would repeat on one component, or a request-parameter model that Spring's data binder cannot fill as a record. "
+                        + "Not supported with hateoas, Lombok annotations, withXml and useOptional.");
 
         CliOption optionalNonNullPropertyJsonIncludeOpt = CliOption.newString(CodegenConstants.OPTIONAL_NON_NULL_PROPERTY_JSON_INCLUDE,
                 JsonAnnotationPolicyUtils.OPTIONAL_NON_NULL_PROPERTY_JSON_INCLUDE_DESC);
@@ -376,6 +388,13 @@ public class SpringCodegen extends AbstractJavaCodegen
                 "Use the `ResponseEntity` type to wrap return values of generated API methods. "
                         + "If disabled, method are annotated using a `@ResponseStatus` annotation, which has the status of the first response declared in the Api definition",
                 useResponseEntity));
+        cliOptions.add(CliOption.newBoolean(VALIDATE_RESPONSE_ENTITY,
+                "Add `@NotNull` to `ResponseEntity` return types and enable `@Valid` inside `ResponseEntity`. "
+                        + "Requires `useResponseEntity` and `useBeanValidation`. Not supported with `reactive=true`. "
+                        + "Executable validation of an annotated body type "
+                        + "requires a `ValueExtractor<ResponseEntity<@ExtractedValue ?>>`. When disabled, no `@Valid` is added "
+                        + "to `ResponseEntity` return types, including nested collection elements.",
+                validateResponseEntity));
         cliOptions.add(CliOption.newBoolean(GENERATE_GENERIC_RESPONSE_ENTITY,
                 "Use a generic type for the `ResponseEntity` wrapping return values of generated API methods. "
                         + "If enabled, method are generated with return type ResponseEntity<?>",
@@ -442,7 +461,8 @@ public class SpringCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(GENERATE_SORT_VALIDATION,
                 "Generate a @ValidSort annotation and SortValidator class, and apply @ValidSort to "
                 + "the injected Pageable parameter of operations whose 'sort' parameter has enum values. "
-                + "The annotation validates that sort values in the Pageable object match the allowed enum values from the spec. "
+                + "The annotation validates that sort values in the Pageable object match the allowed enum values from the spec."
+                + " The number of sort orders is bounded too: a scalar 'sort' allows at most one (maxItems = 1), an array 'sort' uses the minItems/maxItems its schema defines (none defined = unbounded). An unsorted Pageable is always accepted. "
                 + "Requires useBeanValidation=true and library is spring-boot or spring-cloud.",
                 generateSortValidation));
         cliOptions.add(CliOption.newBoolean(GENERATE_PAGEABLE_CONSTRAINT_VALIDATION,
@@ -460,6 +480,9 @@ public class SpringCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(CodegenConstants.USE_ENUM_VALUE_INTERFACE,
                 CodegenConstants.USE_ENUM_VALUE_INTERFACE_DESC,
                 useEnumValueInterface));
+        cliOptions.add(CliOption.newBoolean(OPENAPI_NULLABLE_USE_PRESENT,
+                "Use `@Present` annotation to mark nullable and required properties. See (https://github.com/OpenAPITools/jackson-databind-nullable#requiring-a-property-to-be-present) for more details. Requires openApiNullable=true and useBeanValidation=true.",
+                openApiNullableUsePresent));
 
     }
 
@@ -658,6 +681,17 @@ public class SpringCodegen extends AbstractJavaCodegen
 
         convertPropertyToBooleanAndWriteBack(UNHANDLED_EXCEPTION_HANDLING, this::setUnhandledException);
         convertPropertyToBooleanAndWriteBack(USE_RESPONSE_ENTITY, this::setUseResponseEntity);
+        convertPropertyToBooleanAndWriteBack(VALIDATE_RESPONSE_ENTITY, this::setValidateResponseEntity);
+        if (validateResponseEntity && reactive) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true is not supported with " + REACTIVE
+                    + "=true. Set " + VALIDATE_RESPONSE_ENTITY + "=false to generate a reactive API.");
+        }
+        if (validateResponseEntity && !useResponseEntity) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true requires " + USE_RESPONSE_ENTITY + "=true.");
+        }
+        if (validateResponseEntity && !useBeanValidation) {
+            throw new IllegalArgumentException(VALIDATE_RESPONSE_ENTITY + "=true requires " + USE_BEANVALIDATION + "=true.");
+        }
         convertPropertyToBooleanAndWriteBack(GENERATE_GENERIC_RESPONSE_ENTITY, this::setGenerateGenericResponseEntity);
         if (!useResponseEntity) {
             this.setGenerateGenericResponseEntity(false);
@@ -704,6 +738,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         if(isUseJackson3() && !isUseSpringBoot4()){
             throw new IllegalArgumentException("useJackson3 is only available with Spring Boot >= 4");
         }
+        validateUseRecords();
         if(this.useJackson3){
             this.applyJackson3Package();
         } else {
@@ -717,6 +752,7 @@ public class SpringCodegen extends AbstractJavaCodegen
 
         convertPropertyToBooleanAndWriteBack(SUBSTITUTE_GENERIC_PAGED_MODEL, this::setSubstituteGenericPagedModel);
         convertPropertyToBooleanAndWriteBack(CodegenConstants.USE_ENUM_VALUE_INTERFACE, this::setUseEnumValueInterface);
+        convertPropertyToBooleanAndWriteBackTransformedValue(OPENAPI_NULLABLE_USE_PRESENT, this::initOpenApiNullableUsePresent);
 
         // Validate an explicitly supplied value for every library so typos are not silently ignored;
         // the resolved mode is only used (and written back) when Pageable is supported.
@@ -913,13 +949,18 @@ public class SpringCodegen extends AbstractJavaCodegen
         additionalProperties.put("lambdaRemoveDoubleQuote", (Mustache.Lambda) (fragment, writer) -> writer
                 .write(fragment.execute().replaceAll("\"", Matcher.quoteReplacement(""))));
         additionalProperties.put("lambdaEscapeDoubleQuote", (Mustache.Lambda) (fragment, writer) -> writer
-                .write(fragment.execute().replaceAll("\"", Matcher.quoteReplacement("\\\""))));
+                .write(fragment.execute()
+                        .replaceAll("\\\\", Matcher.quoteReplacement("\\\\"))
+                        .replaceAll("\"", Matcher.quoteReplacement("\\\""))));
         additionalProperties.put("lambdaRemoveLineBreak",
                 (Mustache.Lambda) (fragment, writer) -> writer.write(fragment.execute().replaceAll("\\r|\\n", "")));
 
         additionalProperties.put("lambdaTrimWhitespace", new TrimWhitespaceLambda());
 
         additionalProperties.put("lambdaSplitString", new SplitStringLambda());
+
+        additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
+                writer.write(applyBeanValidation(fragment.execute(), "@Valid ")));
 
         // apiController: hide implementation behind undocumented flag to temporarily preserve code
         additionalProperties.put("_api_controller_impl_", false);
@@ -1574,6 +1615,9 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
 
         if (isSpringCodegen()) {
+            if (!reactive && Boolean.parseBoolean(String.valueOf(codegenOperation.vendorExtensions.get("x-sse")))) {
+                throw new IllegalArgumentException("x-sse=true requires reactive=true.");
+            }
             addNullableImportForOperation(codegenOperation);
         }
 
@@ -1744,6 +1788,15 @@ public class SpringCodegen extends AbstractJavaCodegen
                     && (cm.hasRequired || cm.vendorExtensions.containsKey("x-java-all-args-constructor"))) {
                 cm.vendorExtensions.put("x-java-no-args-constructor", true);
             }
+            // the required args constructor only has lombok's signature when every own field is a plain required
+            // argument: requiredVars also holds inherited properties, a JsonNullable field takes a plain value
+            // and the additionalProperties map is a field too
+            if (lombokAnnotations != null && lombokAnnotations.containsKey("AllArgsConstructor")
+                    && cm.additionalPropertiesType == null
+                    && cm.requiredVars.size() == cm.vars.size()
+                    && cm.vars.stream().allMatch(p -> p.required && !(openApiNullable && p.isNullable))) {
+                cm.vendorExtensions.put("x-java-lombok-duplicates-required-args-constructor", true);
+            }
         }
 
         if (substituteGenericPagedModel && !pagedModelRegistry.isEmpty()) {
@@ -1789,7 +1842,339 @@ public class SpringCodegen extends AbstractJavaCodegen
             }
         }
 
+        if (useRecords) {
+            markRecordModels(allModels);
+        }
+
         return objs;
+    }
+
+    /**
+     * Whether this generator can emit models as records. {@code java-camel} extends this class but ships its own
+     * {@code pojo.mustache}, so it turns the option off.
+     */
+    @Override
+    protected boolean isRecordsSupported() {
+        return true;
+    }
+
+    private void validateUseRecords() {
+        if (!useRecords) {
+            return;
+        }
+        String unsupportedReason = unsupportedRecordsReason();
+        if (unsupportedReason != null) {
+            throw new IllegalArgumentException(unsupportedReason);
+        }
+        if (!isUseSpringBoot3() && !isUseSpringBoot4()) {
+            throw new IllegalArgumentException(USE_RECORDS + " requires Spring Boot 3 or 4 (Java 17); set "
+                    + USE_SPRING_BOOT3 + "=true or " + USE_SPRING_BOOT4 + "=true");
+        }
+        if (hateoas) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + HATEOAS
+                    + ": a record cannot extend RepresentationModel");
+        }
+        if (additionalModelTypeAnnotations.stream().anyMatch(a -> a.trim().startsWith("@lombok."))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with Lombok annotations in "
+                    + ADDITIONAL_MODEL_TYPE_ANNOTATIONS);
+        }
+        if (withXml) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with withXml: "
+                    + "XML annotations on records are not supported yet");
+        }
+        if (useOptional) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + USE_OPTIONAL
+                    + ": Optional components are not supported yet");
+        }
+    }
+
+    @Override
+    protected void markRecordModels(Map<String, CodegenModel> allModels) {
+        parameterObjects = parameterObjects();
+        try {
+            super.markRecordModels(allModels);
+        } finally {
+            parameterObjects = null;
+        }
+    }
+
+    @Override
+    protected String reasonForRecordFamilyMember(CodegenModel cm) {
+        // an interface cannot be bound from request parameters, and a child that is would be a different type than
+        // the class the binder fills today, so a family with a member that is bound stays classes
+        if (parameterObjects.boundByName.contains(cm.schemaName)) {
+            return "model '" + cm.classname + "' is bound from request parameters";
+        }
+        return null;
+    }
+
+    @Override
+    protected String reasonForRecordModel(CodegenModel cm) {
+        if (parameterObjects.converted.contains(cm.schemaName)) {
+            return "it is bound from request parameters";
+        }
+        return null;
+    }
+
+    @Override
+    protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        if (parameterObjects.boundByName.contains(cm.schemaName)) {
+            return reasonForParameterObjectComponent(cp);
+        }
+        return null;
+    }
+
+    @Override
+    protected void decorateRecord(CodegenModel cm) {
+        if (!parameterObjects.boundByName.contains(cm.schemaName)) {
+            return;
+        }
+        for (CodegenProperty cp : cm.vars) {
+            if (!cp.baseName.equals(cp.name)) {
+                // the data binder takes the component name; this makes it take the documented name, as the
+                // setter-based class does not
+                cp.vendorExtensions.put("x-record-bind-param", StringEscapeUtils.escapeJava(cp.baseName));
+            }
+        }
+    }
+
+    @Override
+    protected void adjustRecordReasons(List<CodegenModel> candidates, Map<String, String> reasons) {
+        keepParameterObjectGraphAsClasses(candidates, reasons, parameterObjects);
+    }
+
+    /**
+     * A request binds a query parameter object by name through Spring's data binder, which fills a class through
+     * its setters and auto-grows a nested model with a no-argument constructor. Measured on Spring Framework 6.1,
+     * 6.2 and 7.0: a record nested under a class fails (HTTP 500), and on 6.1 a record also fails as the element of
+     * a list or map. So everything below a parameter object that stays a class stays a class, and so does every
+     * list or map element of a parameter object (the generator does not know which Spring Framework the parent
+     * brings).
+     */
+    private void keepParameterObjectGraphAsClasses(List<CodegenModel> models, Map<String, String> reasons,
+                                                   ParameterObjects parameterObjects) {
+        Map<String, CodegenModel> modelOfSchema = new HashMap<>();
+        for (CodegenModel cm : models) {
+            modelOfSchema.put(cm.schemaName, cm);
+            if (parameterObjects.elements.contains(cm.schemaName)) {
+                reasons.putIfAbsent(cm.classname, "it is a list or map element inside a parameter object");
+            }
+        }
+        // breadth first from every parameter object that is a class, so the reason names the nearest one
+        Map<String, String> rootOf = new HashMap<>();
+        Deque<String> queue = new ArrayDeque<>();
+        for (CodegenModel cm : models) {
+            if (parameterObjects.boundByName.contains(cm.schemaName) && reasons.containsKey(cm.classname)) {
+                rootOf.put(cm.schemaName, cm.classname);
+                queue.add(cm.schemaName);
+            }
+        }
+        while (!queue.isEmpty()) {
+            String name = queue.poll();
+            for (String nested : parameterObjects.referenced.getOrDefault(name, Collections.emptySet())) {
+                if (rootOf.putIfAbsent(nested, rootOf.get(name)) != null) {
+                    continue;
+                }
+                queue.add(nested);
+                CodegenModel cm = modelOfSchema.get(nested);
+                if (cm != null) {
+                    reasons.putIfAbsent(cm.classname, "it is nested in '" + rootOf.get(name)
+                            + "', a parameter object that is a class");
+                }
+            }
+        }
+    }
+
+    /**
+     * The models that a request binds by name, found once from the document: what the data binder fills from query
+     * parameters. A model that is only converted from one string (a header, cookie or path value, the item of an
+     * array or the value of a map parameter) is not in it.
+     */
+    private static final class ParameterObjects {
+        /** The schema of every query parameter that is not an array or a map, and every model reachable from it. */
+        final Set<String> boundByName = new HashSet<>();
+        /** The item of an array property or the value of a map property of a model in {@code boundByName}. */
+        final Set<String> elements = new HashSet<>();
+        /** For each schema name in {@code boundByName}, the schema names it refers to directly. */
+        final Map<String, Set<String>> referenced = new HashMap<>();
+        /**
+         * The schema of every header, cookie and path parameter, the items of an array and the values of a map
+         * parameter, and every model reachable from them: converted from one string, which a record does not
+         * always survive (measured: a class with a required-arguments constructor is converted, a record is not).
+         */
+        final Set<String> converted = new HashSet<>();
+    }
+
+    private ParameterObjects parameterObjects() {
+        ParameterObjects parameterObjects = new ParameterObjects();
+        if (openAPI == null || openAPI.getPaths() == null) {
+            return parameterObjects;
+        }
+        ParameterObjects converted = new ParameterObjects();
+        for (PathItem pathItem : openAPI.getPaths().values()) {
+            collectParameterObjects(pathItem.getParameters(), parameterObjects, converted);
+            for (Operation operation : pathItem.readOperations()) {
+                collectParameterObjects(operation.getParameters(), parameterObjects, converted);
+            }
+        }
+        parameterObjects.converted.addAll(converted.boundByName);
+        return parameterObjects;
+    }
+
+    private void collectParameterObjects(List<io.swagger.v3.oas.models.parameters.Parameter> parameters,
+                                         ParameterObjects parameterObjects, ParameterObjects converted) {
+        if (parameters == null) {
+            return;
+        }
+        for (io.swagger.v3.oas.models.parameters.Parameter parameter : parameters) {
+            io.swagger.v3.oas.models.parameters.Parameter resolved = ModelUtils.getReferencedParameter(openAPI, parameter);
+            if (resolved == null) {
+                continue;
+            }
+            boolean query = "query".equals(resolved.getIn());
+            collectParameterObjects(resolved.getSchema(), query, parameterObjects, converted);
+            if (resolved.getContent() != null) {
+                for (MediaType mediaType : resolved.getContent().values()) {
+                    collectParameterObjects(mediaType.getSchema(), query, parameterObjects, converted);
+                }
+            }
+        }
+    }
+
+    /**
+     * A query parameter that is not an array or a map is bound by name; the items of an array and the values of a map
+     * are converted from strings, like the schema of a header, cookie or path parameter.
+     */
+    private void collectParameterObjects(Schema<?> schema, boolean query, ParameterObjects parameterObjects,
+                                         ParameterObjects converted) {
+        Schema<?> target = schema;
+        Set<String> followed = new HashSet<>();
+        while (target != null && target.get$ref() != null && followed.add(target.get$ref())) {
+            target = ModelUtils.getReferencedSchema(openAPI, target);
+        }
+        // a oneOf or anyOf is an interface, which the data binder cannot fill
+        boolean byName = query && target != null && !ModelUtils.isArraySchema(target)
+                && !(ModelUtils.isMapSchema(target) && (target.getProperties() == null || target.getProperties().isEmpty()))
+                && (target.getOneOf() == null || target.getOneOf().isEmpty())
+                && (target.getAnyOf() == null || target.getAnyOf().isEmpty());
+        collectParameterObjects(schema, null, false, byName ? parameterObjects : converted);
+    }
+
+    /**
+     * Adds the schema and everything reachable from it through a property, array items, additional properties,
+     * {@code allOf}, {@code oneOf} and {@code anyOf}, following alias chains, to the models bound by name.
+     *
+     * @param owner   the name of the model whose body is being read, or null at a parameter
+     * @param element whether the schema is the item of an array or the value of a map of that model
+     */
+    private void collectParameterObjects(Schema<?> schema, String owner, boolean element, ParameterObjects parameterObjects) {
+        if (schema == null) {
+            return;
+        }
+        Schema<?> target = schema;
+        String name = owner;
+        if (schema.get$ref() != null) {
+            name = ModelUtils.getSimpleRef(schema.get$ref());
+            if (owner != null) {
+                parameterObjects.referenced.computeIfAbsent(owner, k -> new HashSet<>()).add(name);
+            }
+            boolean first = parameterObjects.boundByName.add(name);
+            boolean newElement = element && parameterObjects.elements.add(name);
+            target = ModelUtils.getReferencedSchema(openAPI, schema);
+            if (target == null) {
+                return;
+            }
+            if (target.get$ref() != null) {
+                // an alias: a component schema that is only a $ref; follow it to the real schema, recording each name
+                if (first || newElement) {
+                    collectParameterObjects(target, name, element, parameterObjects);
+                }
+                return;
+            }
+            if (!first) {
+                return;
+            }
+        }
+        collectParameterObjects(target.getItems(), name, true, parameterObjects);
+        if (target.getAdditionalProperties() instanceof Schema) {
+            collectParameterObjects((Schema<?>) target.getAdditionalProperties(), name, true, parameterObjects);
+        }
+        if (target.getProperties() != null) {
+            for (Schema<?> property : ((Map<String, Schema<?>>) (Map) target.getProperties()).values()) {
+                collectParameterObjects(property, name, false, parameterObjects);
+            }
+        }
+        for (List<Schema> composed : Arrays.asList(target.getAllOf(), target.getOneOf(), target.getAnyOf())) {
+            if (composed != null) {
+                for (Schema<?> member : composed) {
+                    collectParameterObjects(member, name, false, parameterObjects);
+                }
+            }
+        }
+    }
+
+    /**
+     * A record receives the undeclared properties through {@code @JsonAnySetter} on its constructor parameter. Jackson
+     * supports that from 2.18.0 (databind #4558); 2.17 and older answer "Unrecognized field", which Spring's mapper
+     * (FAIL_ON_UNKNOWN_PROPERTIES off) turns into dropped data. The generated Spring Boot 3 project brings 2.17.3, and
+     * the generator cannot know the version a user's own parent brings, so only Spring Boot 4 (Jackson 2.20 and 3.0)
+     * gets a record. Returns null when the model may be a record.
+     */
+    @Override
+    protected String reasonForAdditionalProperties(CodegenModel cm) {
+        if (!useSpringBoot4) {
+            return "it has additionalProperties, which a record receives only through Jackson 2.18 or later, "
+                    + "and Spring Boot 3 brings Jackson 2.17 (use useSpringBoot4)";
+        }
+        if (parameterObjects.boundByName.contains(cm.schemaName)) {
+            return "it has additionalProperties and is bound from request parameters";
+        }
+        return null;
+    }
+
+    /**
+     * The data binder reaches a nested model, an indexed list element and a mapped value by the component's Java
+     * name, and fills them in place. Measured: a renamed one loses its values, a component wrapped in
+     * {@code JsonNullable} or typed {@code Object} is something Spring tries to construct, and a container with no
+     * initial value has nothing to write into. Only a scalar can carry another name, through {@code BindParam}.
+     */
+    private String reasonForParameterObjectComponent(CodegenProperty cp) {
+        boolean modelOrContainer = cp.isModel || cp.isContainer;
+        if (modelOrContainer && !cp.baseName.equals(cp.name)) {
+            return "property '" + cp.name + "' is a model or a container whose documented name differs from its Java name";
+        }
+        // the condition record.mustache writes the JsonNullable wrapper under (nullableDataType.mustache)
+        if (openApiNullable && cp.isNullable) {
+            return "property '" + cp.name + (modelOrContainer ? "' is a nullable model or container"
+                    : "' is wrapped in JsonNullable");
+        }
+        if (cp.isAnyType || cp.isFreeFormObject || "Object".equals(cp.dataType)) {
+            return "property '" + cp.name + "' has no fixed type";
+        }
+        if (cp.isContainer && recordInitialValue(cp) == null) {
+            return "property '" + cp.name + "' is a container without an initial value";
+        }
+        if (cp.isModel && !cp.isContainer && recordInitialValue(cp) != null) {
+            // the class's field starts as the default's object and the binder writes the request's values into it;
+            // a record has no such object: the binder constructs a fresh one and the default is lost
+            return "property '" + cp.name + "' is a model with a default, which the data binder fills in place only in a class";
+        }
+        return null;
+    }
+
+    @Override
+    protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
+        Set<String> written = super.annotationsWrittenOnComponent(cm, cp);
+        if (!cp.isContainer && (cp.isDate || cp.isDateTime)) {
+            written.add("DateTimeFormat");
+        }
+        if (parameterObjects.boundByName.contains(cm.schemaName) && !cp.baseName.equals(cp.name)) {
+            written.add("BindParam");
+        }
+        if (getAnnotationLibrary() == AnnotationLibrary.SWAGGER2) {
+            written.add("Schema");
+        }
+        return written;
     }
 
     @Override
@@ -1839,6 +2224,17 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Override
     public void setUseSwaggerUI(boolean useSwaggerUI) {
         this.useSwaggerUI = useSwaggerUI;
+    }
+
+    /**
+     * set openApiNullableUsePresent to true if openApiNullable is true and useBeanValidation is true.
+     *
+     * @param openApiNullableUsePresent the value to set.
+     * @return the actual value of openApiNullableUsePresent
+     */
+    protected boolean initOpenApiNullableUsePresent(boolean openApiNullableUsePresent) {
+        this.openApiNullableUsePresent = openApiNullableUsePresent && useBeanValidation && openApiNullable;
+        return this.openApiNullableUsePresent;
     }
 
     @Override

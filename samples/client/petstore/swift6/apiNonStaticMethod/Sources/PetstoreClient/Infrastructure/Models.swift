@@ -80,6 +80,15 @@ public enum DownloadException: Error, Sendable {
     case requestMissing
     case requestMissingPath
     case requestMissingURL
+    case invalidFilePath
+}
+
+public enum RequestBuilderError: Error, Sendable {
+    case bodyEncodingFailed(any Error)
+    case unsupportedHTTPMethod(String)
+    case unsupportedMediaType(String)
+    case unsupportedParameterValue(key: String)
+    case unsupportedResponseType(String)
 }
 
 public enum DecodableRequestBuilderError: Error, Sendable {

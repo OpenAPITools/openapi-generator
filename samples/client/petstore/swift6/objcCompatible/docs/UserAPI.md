@@ -16,7 +16,7 @@ Method | HTTP request | Description
 
 # **createUser**
 ```swift
-    open class func createUser(body: User, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func createUser(body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Create user
@@ -31,14 +31,10 @@ import PetstoreClient
 let body = User(_id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Created user object
 
 // Create user
-UserAPI.createUser(body: body) { (response, error) in
-    guard error == nil else {
+UserAPI.createUser(body: body) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -66,7 +62,7 @@ No authorization required
 
 # **createUsersWithArrayInput**
 ```swift
-    open class func createUsersWithArrayInput(body: [User], completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func createUsersWithArrayInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Creates list of users with given input array
@@ -79,14 +75,10 @@ import PetstoreClient
 let body = [User(_id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
 // Creates list of users with given input array
-UserAPI.createUsersWithArrayInput(body: body) { (response, error) in
-    guard error == nil else {
+UserAPI.createUsersWithArrayInput(body: body) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -114,7 +106,7 @@ No authorization required
 
 # **createUsersWithListInput**
 ```swift
-    open class func createUsersWithListInput(body: [User], completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func createUsersWithListInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Creates list of users with given input array
@@ -127,14 +119,10 @@ import PetstoreClient
 let body = [User(_id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
 // Creates list of users with given input array
-UserAPI.createUsersWithListInput(body: body) { (response, error) in
-    guard error == nil else {
+UserAPI.createUsersWithListInput(body: body) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -162,7 +150,7 @@ No authorization required
 
 # **deleteUser**
 ```swift
-    open class func deleteUser(username: String, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func deleteUser(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Delete user
@@ -177,14 +165,10 @@ import PetstoreClient
 let username = "username_example" // String | The name that needs to be deleted
 
 // Delete user
-UserAPI.deleteUser(username: username) { (response, error) in
-    guard error == nil else {
+UserAPI.deleteUser(username: username) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -212,7 +196,7 @@ No authorization required
 
 # **getUserByName**
 ```swift
-    open class func getUserByName(username: String, completion: @escaping (_ data: User?, _ error: Error?) -> Void)
+    open class func getUserByName(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: User?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Get user by user name
@@ -225,15 +209,13 @@ import PetstoreClient
 let username = "username_example" // String | The name that needs to be fetched. Use user1 for testing.
 
 // Get user by user name
-UserAPI.getUserByName(username: username) { (response, error) in
-    guard error == nil else {
+UserAPI.getUserByName(username: username) { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 
@@ -260,7 +242,7 @@ No authorization required
 
 # **loginUser**
 ```swift
-    open class func loginUser(username: String, password: String, completion: @escaping (_ data: String?, _ error: Error?) -> Void)
+    open class func loginUser(username: String, password: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: String?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Logs user into the system
@@ -274,15 +256,13 @@ let username = "username_example" // String | The user name for login
 let password = "password_example" // String | The password for login in clear text
 
 // Logs user into the system
-UserAPI.loginUser(username: username, password: password) { (response, error) in
-    guard error == nil else {
+UserAPI.loginUser(username: username, password: password) { response, error in
+    if let error {
         print(error)
         return
     }
 
-    if (response) {
-        dump(response)
-    }
+    dump(response)
 }
 ```
 
@@ -310,7 +290,7 @@ No authorization required
 
 # **logoutUser**
 ```swift
-    open class func logoutUser(completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func logoutUser(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Logs out current logged in user session
@@ -322,14 +302,10 @@ import PetstoreClient
 
 
 // Logs out current logged in user session
-UserAPI.logoutUser() { (response, error) in
-    guard error == nil else {
+UserAPI.logoutUser() { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -354,7 +330,7 @@ No authorization required
 
 # **updateUser**
 ```swift
-    open class func updateUser(username: String, body: User, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func updateUser(username: String, body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
 ```
 
 Updated user
@@ -370,14 +346,10 @@ let username = "username_example" // String | name that need to be deleted
 let body = User(_id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Updated user object
 
 // Updated user
-UserAPI.updateUser(username: username, body: body) { (response, error) in
-    guard error == nil else {
+UserAPI.updateUser(username: username, body: body) { response, error in
+    if let error {
         print(error)
         return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```

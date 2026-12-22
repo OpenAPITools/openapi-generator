@@ -74,6 +74,9 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
 {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
 
+    /// Set by a retry, so that the `execute(completion:)` it calls keeps a cancel of the execution being retried.
+    private let isRetrying = OpenAPIMutex(false)
+
     required {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} init(method: String, URLString: String, parameters: [String: any Sendable]?, headers: [String: String] = [:], requiresAuthentication: Bool, apiConfiguration: {{projectName}}APIConfiguration = {{projectName}}APIConfiguration.shared) {
         super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, apiConfiguration: apiConfiguration)
     }
@@ -122,10 +125,26 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
     @discardableResult
     override {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        let isRetry = isRetrying.withValue { isRetrying in
+            defer { isRetrying = false }
+            return isRetrying
+        }
+        if !isRetry {
+            requestTask.reset()
+            resetAuthenticationRefresh()
+        }
+
+        // credentials are resolved when the request is sent, and again for every retry
+        updateAuthenticationHeaders()
+
         let urlSession = createURLSession()
 
+        guard supportsResponseType else {
+            return failBeforeSending(RequestBuilderError.unsupportedResponseType(String(describing: T.self)), urlSession: urlSession, completion: completion)
+        }
+
         guard let xMethod = HTTPMethod(rawValue: method) else {
-            fatalError("Unsupported Http method - \(method)")
+            return failBeforeSending(RequestBuilderError.unsupportedHTTPMethod(method), urlSession: urlSession, completion: completion)
         }
 
         let encoding: ParameterEncoding
@@ -146,11 +165,15 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             } else if contentType.hasPrefix("application/octet-stream") || contentType.hasPrefix("image/") {
                 encoding = OctetStreamEncoding()
             } else {
-                fatalError("Unsupported Media Type - \(contentType)")
+                return failBeforeSending(RequestBuilderError.unsupportedMediaType(contentType), urlSession: urlSession, completion: completion)
             }
         }
 
         do {
+            if let bodyEncodingError = parameters?[JSONEncodingHelper.encodingErrorParameterKey] as? RequestBuilderError {
+                throw bodyEncodingError
+            }
+
             let request = try createURLRequest(urlSession: urlSession, method: xMethod, encoding: encoding, headers: headers)
 
             apiConfiguration.interceptor.intercept(urlRequest: request, urlSession: urlSession, requestBuilder: self) { result in
@@ -201,18 +224,32 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                             return
                         }
 
-                        self.processRequestResponse(urlRequest: modifiedRequest, urlSession: urlSession, data: data, httpResponse: httpResponse, error: error, completion: completion)
+                        let responseQueue = self.apiConfiguration.apiResponseQueue
+                        self.processRequestResponse(urlRequest: modifiedRequest, urlSession: urlSession, data: data, httpResponse: httpResponse, error: error) { result in
+                            responseQueue.async {
+                                completion(result)
+                            }
+                        }
+                    }
+
+                    self.requestTask.set(task: dataTask)
+                    // A cancel that came while the interceptor was working found no task to cancel.
+                    // The cancelled task's completion handler reports it.
+                    guard !self.requestTask.isCancelled else {
+                        dataTask.cancel()
+                        return
                     }
 
                     self.onProgressReady?(dataTask.progress)
 
                     URLSessionRequestBuilderConfiguration.shared.credentialStore[dataTask.taskIdentifier] = self.credential
 
-                    self.requestTask.set(task: dataTask)
-
                     self.apiConfiguration.interceptor.willSendRequest(urlRequest: modifiedRequest, urlSession: urlSession, requestBuilder: self)
 
                     dataTask.resume()
+
+                case .failure where self.requestTask.isCancelled:
+                    self.failCancelled(urlRequest: request, urlSession: urlSession, completion: completion)
 
                 case .failure(let error):
                     self.apiConfiguration.interceptor.didComplete(urlRequest: request, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
@@ -222,16 +259,22 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                 }
             }
         } catch {
-            // Request creation failed - create a minimal request for error reporting
-            let failedURL = URL(string: URLString) ?? URL(string: "about:blank")!
-            var failedRequest = URLRequest(url: failedURL)
-            failedRequest.httpMethod = method
+            return failBeforeSending(error, urlSession: urlSession, completion: completion)
+        }
 
-            self.apiConfiguration.interceptor.didComplete(urlRequest: failedRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+        return requestTask
+    }
 
-            self.apiConfiguration.apiResponseQueue.async {
-                completion(.failure(ErrorResponse.error(415, nil, nil, error)))
-            }
+    private func failBeforeSending(_ error: Error, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // Request creation failed - create a minimal request for error reporting
+        let failedURL = URL(string: URLString) ?? URL(string: "about:blank")!
+        var failedRequest = URLRequest(url: failedURL)
+        failedRequest.httpMethod = method
+
+        self.apiConfiguration.interceptor.didComplete(urlRequest: failedRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+
+        self.apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(415, nil, nil, error)))
         }
 
         return requestTask
@@ -244,10 +287,51 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
     }
 
     private func retryRequest(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            return
+        }
+
+        if statusCode == 401, let refresh = apiConfiguration.authenticationRefresh, beginAuthenticationRefresh() {
+            // another request may have refreshed the credentials already: then only sending again is needed
+            if hasNewAuthenticationHeaders() {
+                resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            } else {
+                refresh.refresh { refreshed in
+                    if refreshed {
+                        self.resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                    } else {
+                        self.askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+                    }
+                }
+            }
+            return
+        }
+
+        askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+    }
+
+    private func resendAfterAuthenticationRefresh(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            return
+        }
+        isRetrying.withValue { $0 = true }
+        execute(completion: completion)
+    }
+
+    private func askInterceptorToRetry(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
         self.apiConfiguration.interceptor.retry(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error) { retry in
+            guard !self.requestTask.isCancelled else {
+                self.failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                return
+            }
+
             switch retry {
             case .retry:
+                self.isRetrying.withValue { $0 = true }
                 self.execute(completion: completion)
+                self.isRetrying.withValue { $0 = false }
 
             case .dontRetry:
                 self.apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, result: .failure(error))
@@ -258,18 +342,23 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
         }
     }
 
-    fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
-
-        switch T.self {
-        case is Void.Type:
-            let result = () as! T
-            apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
-            completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
-
-        default:
-            fatalError("Unsupported Response Body Type - \(String(describing: T.self))")
+    /// Ends a cancelled execution the way a cancelled data task does, whatever stage it was cancelled in.
+    private func failCancelled(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let error = URLError(.cancelled)
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+        apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(-1, nil, nil, error)))
         }
+    }
 
+    fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let result = () as! T
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+        completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
+    }
+
+    fileprivate var supportsResponseType: Bool {
+        return T.self is Void.Type
     }
 
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func buildHeaders() -> [String: String] {
@@ -278,6 +367,10 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             httpHeaders[key] = value
         }
         for (key, value) in headers {
+            // header names are case-insensitive: the builder's header replaces a custom one of another capitalization
+            if let existing = httpHeaders.keys.first(where: { $0.caseInsensitiveCompare(key) == .orderedSame }) {
+                httpHeaders.removeValue(forKey: existing)
+            }
             httpHeaders[key] = value
         }
         return httpHeaders
@@ -289,25 +382,79 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        var filename: String?
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-        for contentItem in items {
+        var parameters: [String: String] = [:]
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            filename = contentItem
-            return filename?
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
+            }
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return filename
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
+        }
+
+        return nil
 
     }
 
@@ -336,12 +483,23 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
 }
 
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
+
 {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
+    override fileprivate var supportsResponseType: Bool {
+        return true
+    }
+
     override fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
 
         switch T.self {
         case is String.Type:
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let body = data.flatMap { decodedJSONString(from: $0, response: httpResponse, codableHelper: apiConfiguration.codableHelper) ?? String(data: $0, encoding: .utf8) } ?? ""
             apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(body as! T))
             completion(.success(Response<T>(response: httpResponse, body: body as! T, bodyData: data)))
 
@@ -367,6 +525,9 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                     requestPath = requestPath.appending("/tmp.{{projectName}}.\(UUID().uuidString)")
                 }
 
+                guard !requestPath.split(separator: "/").contains("..") else {
+                    throw DownloadException.invalidFilePath
+                }
                 let filePath = cachesDirectory.appendingPathComponent(requestPath)
                 let directoryPath = filePath.deletingLastPathComponent().path
 
@@ -471,7 +632,14 @@ private class URLEncoding: ParameterEncoding {
         }
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
-            urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            var parameterComponents = URLComponents()
+            parameterComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            if let parameterQuery = parameterComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") {
+                urlComponents.percentEncodedQuery = [urlComponents.percentEncodedQuery, parameterQuery]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "&")
+            }
             urlRequest.url = urlComponents.url
         }
 
@@ -539,7 +707,9 @@ private class FormDataEncoding: ParameterEncoding {
                         urlRequest: urlRequest,
                         boundary: boundary,
                         name: key,
-                        data: data
+                        data: data,
+                        fileName: key,
+                        mimeType: "application/octet-stream"
                     )
 
                 case let uuid as UUID:
@@ -554,7 +724,7 @@ private class FormDataEncoding: ParameterEncoding {
                     }
 
                 default:
-                    fatalError("Unprocessable value \(value) with key \(key)")
+                    throw RequestBuilderError.unsupportedParameterValue(key: key)
                 }
             }
         }
@@ -578,7 +748,7 @@ private class FormDataEncoding: ParameterEncoding {
 
         let mimetype = contentTypeForFormPart(fileURL) ?? mimeType(for: fileURL)
 
-        let fileName = fileURL.lastPathComponent
+        let fileName = escapedMultipartHeaderValue(fileURL.lastPathComponent)
 
         // If we already added something then we need an additional newline.
         if body.count > 0 {
@@ -589,7 +759,7 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(fileName)\"\r\n")
         body.append("Content-Type: \(mimetype)\r\n")
 
         // Separate headers and body.
@@ -603,7 +773,7 @@ private class FormDataEncoding: ParameterEncoding {
         return urlRequest
     }
 
-    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data) -> URLRequest {
+    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data, fileName: String? = nil, mimeType: String? = nil) -> URLRequest {
 
         var urlRequest = urlRequest
 
@@ -618,7 +788,14 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+        if let fileName {
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(escapedMultipartHeaderValue(fileName))\"\r\n")
+        } else {
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"\r\n")
+        }
+        if let mimeType {
+            body.append("Content-Type: \(mimeType)\r\n")
+        }
 
         // Separate headers and body.
         body.append("\r\n")
@@ -652,6 +829,14 @@ private class FormDataEncoding: ParameterEncoding {
         return "application/octet-stream"
     }
 
+}
+
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
 }
 
 private class FormURLEncoding: ParameterEncoding {
@@ -701,7 +886,7 @@ private class OctetStreamEncoding: ParameterEncoding {
         case let data as Data:
             urlRequest.httpBody = data
         default:
-            fatalError("Unprocessable body \(body)")
+            throw RequestBuilderError.unsupportedParameterValue(key: "body")
         }
 
         return urlRequest

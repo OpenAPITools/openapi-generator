@@ -26,15 +26,15 @@ export interface Name {
     /**
      * 
      */
-    readonly snakeCase?: number;
+    readonly snakeCase?: number | undefined;
     /**
      * 
      */
-    property?: string;
+    property?: string | undefined;
     /**
      * 
      */
-    readonly _123number?: number;
+    readonly _123number?: number | undefined;
 }
 
 /**
@@ -62,8 +62,8 @@ export function NameFromJSONTyped(json: any, ignoreDiscriminator: boolean): Name
     };
 }
 
-export function NameToJSON(json: any): Name {
-    return NameToJSONTyped(json, false);
+export function NameToJSON(value?: Omit<Name, 'snakeCase'|'_123number'> | null): any {
+    return NameToJSONTyped(value, false);
 }
 
 export function NameToJSONTyped(value?: Omit<Name, 'snakeCase'|'_123number'> | null, ignoreDiscriminator: boolean = false): any {

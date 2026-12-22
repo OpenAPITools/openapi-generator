@@ -1,13 +1,13 @@
 {{>licenseInfo}}
 
-import { Observable }                                        from 'rxjs';
+import type { Observable } from 'rxjs';
 
 {{#imports}}
-import { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}';
 {{/imports}}
 
 
-import { Configuration }                                     from '../configuration';
+import type { Configuration } from '../configuration';
 
 {{#operations}}
 

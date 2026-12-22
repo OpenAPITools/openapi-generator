@@ -27,7 +27,6 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
-import joptsimple.internal.Strings;
 import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -81,7 +80,6 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
 
     private static final String xmlMimeType = "application/xml";
     private static final String textXmlMimeType = "text/xml";
-    private static final String octetMimeType = "application/octet-stream";
     private static final String plainTextMimeType = "text/plain";
     private static final String jsonMimeType = "application/json";
 
@@ -428,10 +426,6 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
 
     private boolean isMimetypeMultipartFormData(String mimetype) {
         return mimetype.toLowerCase(Locale.ROOT).startsWith("multipart/form-data");
-    }
-
-    private boolean isMimetypeOctetStream(String mimetype) {
-        return mimetype.toLowerCase(Locale.ROOT).startsWith(octetMimeType);
     }
 
     private boolean isMimetypeMultipartRelated(String mimetype) {
@@ -1609,7 +1603,7 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
 
         boolean unsigned = canFitIntoUnsigned(min, exclusiveMinimum);
 
-        if (Strings.isNullOrEmpty(dataFormat)) {
+        if (StringUtils.isEmpty(dataFormat)) {
             return bestFittingIntegerType(min, exclusiveMinimum, max, exclusiveMaximum, true);
         } else {
             switch (dataFormat) {

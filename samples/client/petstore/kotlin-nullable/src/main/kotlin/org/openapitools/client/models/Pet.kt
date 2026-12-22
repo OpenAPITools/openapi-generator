@@ -33,11 +33,11 @@ import java.io.Serializable
 /**
  * A pet for sale in the pet store
  *
- * @param name 
- * @param photoUrls 
- * @param id 
- * @param category 
- * @param tags 
+ * @param name
+ * @param photoUrls
+ * @param id
+ * @param category
+ * @param tags
  * @param status pet status in the store
  */
 
@@ -61,6 +61,7 @@ data class Pet (
 
     /* pet status in the store */
     @Json(name = "status")
+    @Deprecated(message = "This property is deprecated.")
     val status: Pet.Status? = null
 
 ) : Serializable {

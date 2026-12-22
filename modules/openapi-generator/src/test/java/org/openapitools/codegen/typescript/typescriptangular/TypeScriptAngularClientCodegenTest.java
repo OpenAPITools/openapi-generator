@@ -18,6 +18,7 @@ import org.testng.annotations.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,6 +77,15 @@ public class TypeScriptAngularClientCodegenTest {
         codegen.processOpts();
         Assert.assertEquals(codegen.toEnumVarName("valid_ID", "string"), "valid_id");
         Assert.assertEquals(codegen.toEnumVarName("Illegal-Id+", "string"), "illegal_id");
+    }
+
+    @Test
+    public void toEnumVarNameWithoutLatinCharacters() {
+        TypeScriptAngularClientCodegen codegen = new TypeScriptAngularClientCodegen();
+        codegen.processOpts();
+        Assert.assertEquals(codegen.toEnumVarName("À", "string"), "À");
+        Assert.assertEquals(codegen.toEnumVarName("Москва", "string"), "Москва");
+        Assert.assertEquals(codegen.toEnumVarName("Нур-Султан", "string"), "НурСултан");
     }
 
     @Test
@@ -213,6 +223,28 @@ public class TypeScriptAngularClientCodegenTest {
     }
 
     @Test
+    public void testModelImportsWithLowercaseModelSuffix() throws IOException {
+        for (String suffix : new String[]{"Dto", "dto"}) {
+            File output = Files.createTempDirectory("angular-model-suffix").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty(TypeScriptAngularClientCodegen.MODEL_SUFFIX, suffix);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+            Path pet = output.toPath().resolve("model/pet.ts");
+            assertThat(pet).as("modelSuffix=" + suffix).exists();
+            assertThat(Files.readString(pet)).as("modelSuffix=" + suffix)
+                    .contains("export interface PetDto {")
+                    .contains("import { CategoryDto } from './category';");
+            assertThat(Files.readString(output.toPath().resolve("api/pet.service.ts"))).as("modelSuffix=" + suffix)
+                    .contains("import { PetDto } from '../model/pet';");
+        }
+    }
+
+    @Test
     public void testSchema() {
         TypeScriptAngularClientCodegen codegen = new TypeScriptAngularClientCodegen();
 
@@ -326,6 +358,25 @@ public class TypeScriptAngularClientCodegenTest {
                 Paths.get(output + "/model/token.ts"),
                 "import { ExpressionToken } from './expressionToken'",
                 "export type Token = ExpressionToken | StringToken"
+        );
+    }
+
+    @Test
+    public void testTaggedUnionsOneOfWithoutDiscriminator() throws Exception {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec("src/test/resources/3_0/typescript-angular/issue_20859.yaml")
+                .addAdditionalProperty(TypeScriptAngularClientCodegen.TAGGED_UNIONS, true)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        TestUtils.assertFileContains(
+                Paths.get(output + "/model/zooInner.ts"),
+                "export type ZooInner = Cat | Dog;"
         );
     }
 
@@ -453,6 +504,22 @@ public class TypeScriptAngularClientCodegenTest {
     }
 
     @Test
+    public void testBasePathFromAdditionalProperties() throws IOException {
+        for (String basePath : new String[]{"", "/api"}) {
+            File output = Files.createTempDirectory("angular-base-path").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/typescript-angular/issue_20760.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty("basePath", basePath);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            String baseService = Files.readString(output.toPath().resolve("api.base.service.ts"));
+            assertThat(baseService).containsOnlyOnce("protected basePath = '" + basePath + "';");
+        }
+    }
+
+    @Test
     public void testEnumAsConst() throws IOException {
         // GIVEN
         final String specPath = "src/test/resources/3_0/enum.yaml";
@@ -497,6 +564,48 @@ public class TypeScriptAngularClientCodegenTest {
                 assertThat(service).contains("this.addToHttpParams(httpParams, k, value[k], paramStyle, explode)");
                 assertThat(service).doesNotContain("`${key}.${k}`");
             }
+        }
+    }
+
+    @Test
+    public void testBooleanOptionsPassedAsStrings() throws IOException {
+        // --additional-properties and gradle configOptions pass boolean options as strings
+        for (Object option : new Object[]{null, false, "false", true, "true"}) {
+            boolean enabled = Boolean.parseBoolean(String.valueOf(option));
+            String label = option == null ? "unset" : option + " (" + option.getClass().getSimpleName() + ")";
+
+            File output = Files.createTempDirectory("angular-boolean-options").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            if (option != null) {
+                configurator.addAdditionalProperty(TypeScriptAngularClientCodegen.WITH_INTERFACES, option);
+                configurator.addAdditionalProperty(TypeScriptAngularClientCodegen.USE_SQUARE_BRACKETS_IN_ARRAY_NAMES, option);
+            }
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            String service = Files.readString(output.toPath().resolve("api/multipart.service.ts"));
+            assertThat(output.toPath().resolve("api/multipart.serviceInterface.ts").toFile().exists())
+                    .as("interface file, withInterfaces=" + label).isEqualTo(enabled);
+            assertThat(service.contains("implements MultipartServiceInterface"))
+                    .as("implements clause, withInterfaces=" + label).isEqualTo(enabled);
+            assertThat(service.contains("append('files[]'"))
+                    .as("useSquareBracketsInArrayNames=" + label).isEqualTo(enabled);
+
+            output = Files.createTempDirectory("angular-tagged-unions").toFile();
+            output.deleteOnExit();
+            configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-angular")
+                    .setInputSpec("src/test/resources/3_0/typescript-angular/composed-schemas.yaml")
+                    .setOutputDir(output.getAbsolutePath());
+            if (option != null) {
+                configurator.addAdditionalProperty(TypeScriptAngularClientCodegen.TAGGED_UNIONS, option);
+            }
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            String model = Files.readString(output.toPath().resolve("model/catInherited.ts"));
+            assertThat(model.contains("export interface CatInherited extends PetWithSimpleDiscriminator"))
+                    .as("plain interface, taggedUnions=" + label).isEqualTo(!enabled);
         }
     }
 
@@ -548,5 +657,423 @@ public class TypeScriptAngularClientCodegenTest {
         final String fileContents = Files.readString(Paths.get(output + "/api/default.service.ts"));
         String credentialsSet = "localVarHeaders = this.configuration.addCredentialToHeaders('oidc', 'Authorization', localVarHeaders, 'Bearer ');";
         assertThat(fileContents).contains(credentialsSet);
+    }
+
+    private static final String HTTP_RESOURCE_SPEC = "src/test/resources/3_0/typescript-angular/http-resource.yaml";
+
+    private File generateAngular(String specPath, Map<String, Object> properties) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec(specPath)
+                .setAdditionalProperties(properties)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        return output;
+    }
+
+    @Test
+    public void testHttpResourceIsOffByDefault() throws IOException {
+        File output = generateAngular(HTTP_RESOURCE_SPEC, new HashMap<>());
+
+        TestUtils.assertFileNotContains(Paths.get(output + "/api/pet.service.ts"),
+                "HttpResourceRef", "httpResource<", "httpResource.", "Resource(", "RequestParams");
+        TestUtils.assertFileNotContains(Paths.get(output + "/index.ts"), "http.resource.options");
+        TestUtils.assertFileNotExists(Paths.get(output + "/http.resource.options.ts"));
+    }
+
+    @Test
+    public void testHttpResourceOnlyForGetOperationsWithoutBody() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, "true");
+        File output = generateAngular(HTTP_RESOURCE_SPEC, properties);
+
+        Path petService = Paths.get(output + "/api/pet.service.ts");
+        TestUtils.assertFileContains(petService,
+                "import { HttpResourceRef, HttpResourceRequest, httpResource } from '@angular/common/http';",
+                "import { ApiHttpResourceOptions } from '../http.resource.options';",
+                "export interface GetPetByIdRequestParams {",
+                "public getPetByIdResource(params: () => GetPetByIdRequestParams | undefined, options?: ApiHttpResourceOptions<Pet>): HttpResourceRef<Pet | undefined>;",
+                "public getPetByIdResource(params: () => GetPetByIdRequestParams | undefined, options: ApiHttpResourceOptions<Pet> & { defaultValue: Pet }): HttpResourceRef<Pet>;",
+                // every parameter optional: the params function may be left out
+                "public listPetsResource(params?: () => ListPetsRequestParams | undefined, options?: ApiHttpResourceOptions<Array<Pet>>): HttpResourceRef<Array<Pet> | undefined>;",
+                // a missing required parameter keeps the resource idle instead of throwing
+                "if (petId === null || petId === undefined) { return undefined; }",
+                "params: localVarQueryParameters.toHttpParams(),",
+                "transferCache: localVarTransferCache ?? true,");
+        // the Observable methods are unchanged, and writes and a GET with a body get no resource
+        TestUtils.assertFileContains(petService,
+                "public addPet(pet: Pet, observe?: 'body'",
+                "public searchPets(pet?: Pet, observe?: 'body'");
+        TestUtils.assertFileNotContains(petService,
+                "addPetResource", "deletePetResource", "searchPetsResource",
+                "export interface AddPetRequestParams", "export interface SearchPetsRequestParams");
+
+        // an operation without parameters takes only the options
+        TestUtils.assertFileContains(Paths.get(output + "/api/store.service.ts"),
+                "public getInventoryResource(options?: ApiHttpResourceOptions<{ [key: string]: number; }>)",
+                "localVarQueryParameters = this.configuration.addCredentialToQuery('api_key_query', 'api_key', localVarQueryParameters);");
+
+        TestUtils.assertFileContains(Paths.get(output + "/http.resource.options.ts"),
+                "export interface ApiHttpResourceOptions<T> {");
+        TestUtils.assertFileContains(Paths.get(output + "/index.ts"),
+                "export * from './http.resource.options';");
+    }
+
+    @Test
+    public void testHttpResourceFactoryFollowsTheAcceptHeader() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, true);
+        File output = generateAngular(HTTP_RESOURCE_SPEC, properties);
+
+        Path petService = Paths.get(output + "/api/pet.service.ts");
+        TestUtils.assertFileContains(petService,
+                // application/xml and application/json: the JSON type wins, as in Configuration.selectHeaderAccept
+                "return httpResource<Array<Pet>>(",
+                "localVarHeaders = localVarHeaders.set('Accept', 'application/json');",
+                "return httpResource<Pet>(",
+                // text/plain only
+                "return httpResource.text<string>(",
+                "localVarHeaders = localVarHeaders.set('Accept', 'text/plain');",
+                // binary
+                "return httpResource.blob<Blob>(",
+                "localVarHeaders = localVarHeaders.set('Accept', 'application/octet-stream');");
+    }
+
+    @Test
+    public void testHttpResourceRequiresAngular20() {
+        TypeScriptAngularClientCodegen codegen = new TypeScriptAngularClientCodegen();
+        codegen.additionalProperties().put(TypeScriptAngularClientCodegen.NG_VERSION, "19.2.0");
+        codegen.additionalProperties().put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, "true");
+        IllegalArgumentException error = Assert.expectThrows(IllegalArgumentException.class, codegen::processOpts);
+        assertThat(error.getMessage()).contains("withHttpResource requires Angular v20+");
+
+        codegen = new TypeScriptAngularClientCodegen();
+        codegen.additionalProperties().put(TypeScriptAngularClientCodegen.NG_VERSION, "20.0.0");
+        codegen.additionalProperties().put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, "true");
+        codegen.processOpts();
+        assertThat(codegen.additionalProperties()).containsEntry(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, true);
+
+        // without the option, older versions are not affected
+        codegen = new TypeScriptAngularClientCodegen();
+        codegen.additionalProperties().put(TypeScriptAngularClientCodegen.NG_VERSION, "19.2.0");
+        codegen.processOpts();
+        assertThat(codegen.additionalProperties()).containsEntry(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, false);
+    }
+
+    @Test
+    public void testHttpResourceSkipsAnOperationWhoseNameIsTaken() throws IOException {
+        Path spec = Files.createTempFile("http-resource-collision", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.1",
+                "info: {title: collision, version: 1.0.0}",
+                "paths:",
+                "  /pet:",
+                "    get:",
+                "      operationId: getPet",
+                "      responses: {'200': {description: ok, content: {application/json: {schema: {type: string}}}}}",
+                "  /pet-resource:",
+                "    get:",
+                "      operationId: getPetResource",
+                "      responses: {'200': {description: ok, content: {application/json: {schema: {type: string}}}}}",
+                ""));
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, "true");
+        File output = generateAngular(spec.toString(), properties);
+
+        Path service = Paths.get(output + "/api/default.service.ts");
+        TestUtils.assertFileContains(service, "public getPetResourceResource(options?: ApiHttpResourceOptions<string>)");
+        TestUtils.assertFileNotContains(service, "public getPetResource(options?: ApiHttpResourceOptions<string>)");
+    }
+
+    @Test
+    public void testAnyOfOfPrimitivesGeneratesUnionType() throws IOException {
+        Path spec = Files.createTempFile("anyof-primitives", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: anyof, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    Foo:",
+                "      type: object",
+                "      properties:",
+                "        bar: {anyOf: [{type: number}, {type: string}]}",
+                "        pet: {anyOf: [{$ref: '#/components/schemas/Cat'}, {$ref: '#/components/schemas/Dog'}]}",
+                "    Cat: {type: object, properties: {meow: {type: boolean}}}",
+                "    Dog: {type: object, properties: {bark: {type: boolean}}}",
+                ""));
+
+        // Test both default (taggedUnions=false) and taggedUnions=true
+        for (boolean taggedUnions : new boolean[]{false, true}) {
+            Map<String, Object> props = new HashMap<>();
+            props.put(TypeScriptAngularClientCodegen.TAGGED_UNIONS, taggedUnions);
+            File output = generateAngular(spec.toString(), props);
+
+            TestUtils.assertFileContains(Paths.get(output + "/model/fooBar.ts"), "export type FooBar = number | string;");
+            // anyOf of objects keeps merged interface
+            TestUtils.assertFileContains(Paths.get(output + "/model/fooPet.ts"), "export interface FooPet {");
+        }
+    }
+
+    @Test
+    public void testAllOfWithAnyOfConstraintStaysInterface() throws IOException {
+        Path spec = Files.createTempFile("allof-anyof-inheritance", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: allof-anyof, version: 1.0.0}",
+                "paths: {}",
+                "components:",
+                "  schemas:",
+                "    ParentA:",
+                "      type: object",
+                "      discriminator: {propertyName: kind}",
+                "      properties:",
+                "        kind: {type: string}",
+                "        a: {type: string}",
+                "        b: {type: string}",
+                "      required: [kind]",
+                "    Child:",
+                "      allOf:",
+                "        - $ref: '#/components/schemas/ParentA'",
+                "      anyOf:",
+                "        - required: [a]",
+                "        - required: [b]",
+                ""));
+
+        File output = generateAngular(spec.toString(), new HashMap<>());
+        TestUtils.assertFileContains(Paths.get(output + "/model/child.ts"),
+                "export interface Child extends ParentA {");
+        TestUtils.assertFileNotContains(Paths.get(output + "/model/child.ts"),
+                "export type Child =");
+    }
+
+    @Test
+    public void testWildcardAcceptReadsTheBodyByReturnType() throws IOException {
+        // https://github.com/OpenAPITools/openapi-generator/issues/11494
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", new HashMap<>());
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        String wildcardBranch = "} else if (localVarHttpHeaderAcceptSelected === '*/*') {\n";
+        assertThat(operationBody(service, "getPet")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetNames")).contains(wildcardBranch + "                responseType_ = 'json';");
+        assertThat(operationBody(service, "getPetName")).contains(wildcardBranch + "                responseType_ = 'text';");
+        assertThat(operationBody(service, "getPetPhoto")).doesNotContain(wildcardBranch).contains("responseType: \"blob\"");
+        assertThat(operationBody(service, "getPetDownload")).doesNotContain(wildcardBranch);
+        assertThat(operationBody(service, "getPetJson")).doesNotContain(wildcardBranch);
+    }
+
+    @Test
+    public void testHttpResourceFactoryForWildcardAcceptFollowsTheReturnType() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptAngularClientCodegen.WITH_HTTP_RESOURCE, true);
+        File output = generateAngular("src/test/resources/3_0/typescript-angular/issue_11494.yaml", properties);
+
+        String service = Files.readString(Paths.get(output + "/api/default.service.ts"));
+        assertThat(operationBody(service, "getPetResource")).contains("return httpResource<Pet>(");
+        assertThat(operationBody(service, "getPetNamesResource")).contains("return httpResource<Array<string>>(");
+        assertThat(operationBody(service, "getPetNameResource")).contains("return httpResource.text<string>(");
+        assertThat(operationBody(service, "getPetPhotoResource")).contains("return httpResource.blob<Blob>(");
+        assertThat(operationBody(service, "getPetDownloadResource")).contains("return httpResource.blob<Blob>(");
+    }
+
+    /** The implementation of the given method: from its last overload signature to the next method. */
+    private static String operationBody(String service, String method) {
+        int start = service.lastIndexOf("public " + method + "(");
+        assertThat(start).as(method).isNotNegative();
+        int end = service.indexOf("\n    public ", start + 1);
+        return end < 0 ? service.substring(start) : service.substring(start, end);
+    }
+
+    @Test
+    public void testMultipleImportsFromSameModuleAndExternalModelReExport() throws IOException {
+        Path spec = Files.createTempFile("external-imports-spec", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.1",
+                "info: {title: test, version: 1.0.0}",
+                "paths:",
+                "  /items:",
+                "    get:",
+                "      operationId: getItems",
+                "      responses:",
+                "        '200':",
+                "          description: ok",
+                "          content:",
+                "            application/json:",
+                "              schema:",
+                "                $ref: '#/components/schemas/ItemDto'",
+                "    post:",
+                "      operationId: createItem",
+                "      requestBody:",
+                "        content:",
+                "          application/json:",
+                "            schema:",
+                "              $ref: '#/components/schemas/ItemCreateRequest'",
+                "      responses:",
+                "        '200':",
+                "          description: ok",
+                "          content:",
+                "            application/json:",
+                "              schema:",
+                "                $ref: '#/components/schemas/ItemDto'",
+                "components:",
+                "  schemas:",
+                "    ItemDto:",
+                "      type: object",
+                "      properties:",
+                "        id:",
+                "          type: string",
+                "    ItemCreateRequest:",
+                "      type: object",
+                "      properties:",
+                "        name:",
+                "          type: string",
+                "    LocalModel:",
+                "      type: object",
+                "      properties:",
+                "        localProp:",
+                "          type: string"
+        ));
+
+        File output = Files.createTempDirectory("test-ext-imports").toFile();
+        output.deleteOnExit();
+
+        Map<String, String> importMappings = new HashMap<>();
+        importMappings.put("ItemDto", "@contracts");
+        importMappings.put("ItemCreateRequest", "@contracts");
+
+        Map<String, String> typeMappings = new HashMap<>();
+        typeMappings.put("ItemDto", "ItemDto");
+        typeMappings.put("ItemCreateRequest", "ItemCreateRequest");
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec(spec.toString())
+                .setImportMappings(importMappings)
+                .setTypeMappings(typeMappings)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path defaultService = Paths.get(output + "/api/default.service.ts");
+        TestUtils.assertFileContains(defaultService,
+                "import { ItemCreateRequest } from '@contracts';",
+                "import { ItemDto } from '@contracts';");
+
+        Path modelsFile = Paths.get(output + "/model/models.ts");
+        TestUtils.assertFileContains(modelsFile,
+                "export * from './localModel';",
+                "export * from '@contracts';");
+        String modelsContent = Files.readString(modelsFile);
+        int firstIdx = modelsContent.indexOf("export * from '@contracts';");
+        int lastIdx = modelsContent.lastIndexOf("export * from '@contracts';");
+        org.testng.Assert.assertEquals(firstIdx, lastIdx, "Expected '@contracts' to be re-exported exactly once without duplicate lines");
+
+        // Test backwards compatibility with Angular 9
+        File outputNg9 = Files.createTempDirectory("test-ext-imports-ng9").toFile();
+        outputNg9.deleteOnExit();
+
+        final CodegenConfigurator configuratorNg9 = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec(spec.toString())
+                .setImportMappings(importMappings)
+                .setTypeMappings(typeMappings)
+                .addAdditionalProperty(TypeScriptAngularClientCodegen.NG_VERSION, "9.0.0")
+                .setOutputDir(outputNg9.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configuratorNg9.toClientOptInput()).generate();
+
+        Path modelsFileNg9 = Paths.get(outputNg9 + "/model/models.ts");
+        TestUtils.assertFileContains(modelsFileNg9,
+                "export * from './localModel';",
+                "export * from '@contracts';");
+        String modelsContentNg9 = Files.readString(modelsFileNg9);
+        int firstNg9 = modelsContentNg9.indexOf("export * from '@contracts';");
+        int lastNg9 = modelsContentNg9.lastIndexOf("export * from '@contracts';");
+        org.testng.Assert.assertEquals(firstNg9, lastNg9, "Expected '@contracts' to be re-exported exactly once in Angular 9");
+    }
+
+    @Test
+    public void testIssue22533ImportMappingsSamePathInServices() throws IOException {
+        Path spec = Files.createTempFile("issue-22533-spec", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.0",
+                "info: {title: Sample API, version: '0'}",
+                "paths:",
+                "  /users/{foo}/{bar}:",
+                "    parameters:",
+                "      - name: foo",
+                "        in: path",
+                "        required: true",
+                "        schema:",
+                "          $ref: '#/components/schemas/Foo'",
+                "      - name: bar",
+                "        in: path",
+                "        required: true",
+                "        schema:",
+                "          $ref: '#/components/schemas/Bar'",
+                "    get:",
+                "      operationId: getUsers",
+                "      responses:",
+                "        '200':",
+                "          description: ok",
+                "          content:",
+                "            application/json:",
+                "              schema:",
+                "                type: array",
+                "                items:",
+                "                  type: string",
+                "components:",
+                "  schemas:",
+                "    Foo:",
+                "      type: object",
+                "      properties:",
+                "        id: {type: string}",
+                "    Bar:",
+                "      type: object",
+                "      properties:",
+                "        id: {type: string}"
+        ));
+
+        File output = Files.createTempDirectory("test-issue-22533").toFile();
+        output.deleteOnExit();
+
+        Map<String, String> importMappings = new HashMap<>();
+        importMappings.put("Foo", "@foo/bar");
+        importMappings.put("Bar", "@foo/bar");
+
+        Map<String, String> typeMappings = new HashMap<>();
+        typeMappings.put("Foo", "Foo");
+        typeMappings.put("Bar", "Bar");
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-angular")
+                .setInputSpec(spec.toString())
+                .setImportMappings(importMappings)
+                .setTypeMappings(typeMappings)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path defaultService = Paths.get(output + "/api/default.service.ts");
+        TestUtils.assertFileContains(defaultService,
+                "import { Bar } from '@foo/bar';",
+                "import { Foo } from '@foo/bar';");
+
+        Path modelsFile = Paths.get(output + "/model/models.ts");
+        TestUtils.assertFileContains(modelsFile, "export * from '@foo/bar';");
+        String modelsContent = Files.readString(modelsFile);
+        int firstIdx = modelsContent.indexOf("export * from '@foo/bar';");
+        int lastIdx = modelsContent.lastIndexOf("export * from '@foo/bar';");
+        org.testng.Assert.assertEquals(firstIdx, lastIdx, "Expected '@foo/bar' to be re-exported exactly once");
     }
 }

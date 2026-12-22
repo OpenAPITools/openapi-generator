@@ -35,6 +35,13 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     "HttpSigningConfiguration",
     "AdditionalPropertiesAnyType",
     "AdditionalPropertiesClass",
@@ -86,12 +93,14 @@ __all__ = [
     "FooGetDefaultResponse",
     "FormatTest",
     "HasOnlyReadOnly",
+    "HeaderArg",
     "HealthCheckResult",
     "HuntingDog",
     "Info",
     "InnerDictWithProperty",
     "InputAllOf",
     "IntOrString",
+    "Known",
     "ListClass",
     "MapOfArrayOfModel",
     "MapTest",
@@ -109,6 +118,7 @@ __all__ = [
     "ObjectWithDeprecatedFields",
     "OneOfEnumString",
     "Order",
+    "Other",
     "OuterComposite",
     "OuterEnum",
     "OuterEnumDefaultValue",
@@ -133,6 +143,7 @@ __all__ = [
     "SpecialModelName",
     "SpecialName",
     "Tag",
+    "TaggedUnion",
     "Task",
     "TaskActivity",
     "TestEnum",
@@ -175,6 +186,13 @@ if _typing.TYPE_CHECKING:
     from petstore_api.exceptions import ApiKeyError as ApiKeyError
     from petstore_api.exceptions import ApiAttributeError as ApiAttributeError
     from petstore_api.exceptions import ApiException as ApiException
+    from petstore_api.exceptions import BadRequestException as BadRequestException
+    from petstore_api.exceptions import NotFoundException as NotFoundException
+    from petstore_api.exceptions import UnauthorizedException as UnauthorizedException
+    from petstore_api.exceptions import ForbiddenException as ForbiddenException
+    from petstore_api.exceptions import ServiceException as ServiceException
+    from petstore_api.exceptions import ConflictException as ConflictException
+    from petstore_api.exceptions import UnprocessableEntityException as UnprocessableEntityException
     from petstore_api.signing import HttpSigningConfiguration as HttpSigningConfiguration
     
     # import models into sdk package
@@ -228,12 +246,14 @@ if _typing.TYPE_CHECKING:
     from petstore_api.models.foo_get_default_response import FooGetDefaultResponse as FooGetDefaultResponse
     from petstore_api.models.format_test import FormatTest as FormatTest
     from petstore_api.models.has_only_read_only import HasOnlyReadOnly as HasOnlyReadOnly
+    from petstore_api.models.header_arg import HeaderArg as HeaderArg
     from petstore_api.models.health_check_result import HealthCheckResult as HealthCheckResult
     from petstore_api.models.hunting_dog import HuntingDog as HuntingDog
     from petstore_api.models.info import Info as Info
     from petstore_api.models.inner_dict_with_property import InnerDictWithProperty as InnerDictWithProperty
     from petstore_api.models.input_all_of import InputAllOf as InputAllOf
     from petstore_api.models.int_or_string import IntOrString as IntOrString
+    from petstore_api.models.known import Known as Known
     from petstore_api.models.list_class import ListClass as ListClass
     from petstore_api.models.map_of_array_of_model import MapOfArrayOfModel as MapOfArrayOfModel
     from petstore_api.models.map_test import MapTest as MapTest
@@ -251,6 +271,7 @@ if _typing.TYPE_CHECKING:
     from petstore_api.models.object_with_deprecated_fields import ObjectWithDeprecatedFields as ObjectWithDeprecatedFields
     from petstore_api.models.one_of_enum_string import OneOfEnumString as OneOfEnumString
     from petstore_api.models.order import Order as Order
+    from petstore_api.models.other import Other as Other
     from petstore_api.models.outer_composite import OuterComposite as OuterComposite
     from petstore_api.models.outer_enum import OuterEnum as OuterEnum
     from petstore_api.models.outer_enum_default_value import OuterEnumDefaultValue as OuterEnumDefaultValue
@@ -275,6 +296,7 @@ if _typing.TYPE_CHECKING:
     from petstore_api.models.special_model_name import SpecialModelName as SpecialModelName
     from petstore_api.models.special_name import SpecialName as SpecialName
     from petstore_api.models.tag import Tag as Tag
+    from petstore_api.models.tagged_union import TaggedUnion as TaggedUnion
     from petstore_api.models.task import Task as Task
     from petstore_api.models.task_activity import TaskActivity as TaskActivity
     from petstore_api.models.test_enum import TestEnum as TestEnum
@@ -314,6 +336,13 @@ else:
         "ApiKeyError": ".exceptions",
         "ApiAttributeError": ".exceptions",
         "ApiException": ".exceptions",
+        "BadRequestException": ".exceptions",
+        "NotFoundException": ".exceptions",
+        "UnauthorizedException": ".exceptions",
+        "ForbiddenException": ".exceptions",
+        "ServiceException": ".exceptions",
+        "ConflictException": ".exceptions",
+        "UnprocessableEntityException": ".exceptions",
         "HttpSigningConfiguration": ".signing",
         "AdditionalPropertiesAnyType": ".models.additional_properties_any_type",
         "AdditionalPropertiesClass": ".models.additional_properties_class",
@@ -365,12 +394,14 @@ else:
         "FooGetDefaultResponse": ".models.foo_get_default_response",
         "FormatTest": ".models.format_test",
         "HasOnlyReadOnly": ".models.has_only_read_only",
+        "HeaderArg": ".models.header_arg",
         "HealthCheckResult": ".models.health_check_result",
         "HuntingDog": ".models.hunting_dog",
         "Info": ".models.info",
         "InnerDictWithProperty": ".models.inner_dict_with_property",
         "InputAllOf": ".models.input_all_of",
         "IntOrString": ".models.int_or_string",
+        "Known": ".models.known",
         "ListClass": ".models.list_class",
         "MapOfArrayOfModel": ".models.map_of_array_of_model",
         "MapTest": ".models.map_test",
@@ -388,6 +419,7 @@ else:
         "ObjectWithDeprecatedFields": ".models.object_with_deprecated_fields",
         "OneOfEnumString": ".models.one_of_enum_string",
         "Order": ".models.order",
+        "Other": ".models.other",
         "OuterComposite": ".models.outer_composite",
         "OuterEnum": ".models.outer_enum",
         "OuterEnumDefaultValue": ".models.outer_enum_default_value",
@@ -412,6 +444,7 @@ else:
         "SpecialModelName": ".models.special_model_name",
         "SpecialName": ".models.special_name",
         "Tag": ".models.tag",
+        "TaggedUnion": ".models.tagged_union",
         "Task": ".models.task",
         "TaskActivity": ".models.task_activity",
         "TestEnum": ".models.test_enum",

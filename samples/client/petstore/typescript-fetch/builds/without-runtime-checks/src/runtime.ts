@@ -12,19 +12,41 @@
  * Do not edit the class manually.
  */
 
-export const BASE_PATH = "http://petstore.swagger.io/v2".replace(/\/+$/, "");
+export const BASE_PATH: string = "http://petstore.swagger.io/v2".replace(/\/+$/, "");
+
+function encodeUtf8Binary(value: string): string {
+    if (typeof TextEncoder !== "undefined") {
+        const bytes = new TextEncoder().encode(value);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]!);
+        }
+        return binary;
+    }
+
+    // Replace unpaired surrogates as TextEncoder does before percent-encoding.
+    const normalizedValue = value.replace(
+        /[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g,
+        chars => chars.length === 1 ? "\ufffd" : chars
+    );
+    return unescape(encodeURIComponent(normalizedValue));
+}
+
+export function encodeBasicAuth(username: string, password: string): string {
+    return btoa(encodeUtf8Binary(username + ":" + password));
+}
 
 export interface ConfigurationParameters {
-    basePath?: string; // override base path
-    fetchApi?: FetchAPI; // override for fetch implementation
-    middleware?: Middleware[]; // middleware to apply before/after fetch requests
-    queryParamsStringify?: (params: HTTPQuery) => string; // stringify function for query strings
-    username?: string; // parameter for basic security
-    password?: string; // parameter for basic security
-    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>); // parameter for apiKey security
-    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>); // parameter for oauth2 security
-    headers?: HTTPHeaders; //header params we want to use on every request
-    credentials?: RequestCredentials; //value for the credentials param we want to use on each request
+    basePath?: string | undefined; // override base path
+    fetchApi?: FetchAPI | undefined; // override for fetch implementation
+    middleware?: Middleware[] | undefined; // middleware to apply before/after fetch requests
+    queryParamsStringify?: ((params: HTTPQuery) => string) | undefined; // stringify function for query strings
+    username?: string | undefined; // parameter for basic security
+    password?: string | undefined; // parameter for basic security
+    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>) | undefined; // parameter for apiKey security
+    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>) | undefined; // parameter for oauth2 security
+    headers?: HTTPHeaders | undefined; //header params we want to use on every request
+    credentials?: FetchCredentials | undefined; //value for the credentials param we want to use on each request
 }
 
 export class Configuration {
@@ -78,12 +100,12 @@ export class Configuration {
         return this.configuration.headers;
     }
 
-    get credentials(): RequestCredentials | undefined {
+    get credentials(): FetchCredentials | undefined {
         return this.configuration.credentials;
     }
 }
 
-export const DefaultConfig = new Configuration();
+export const DefaultConfig: Configuration = new Configuration();
 
 /**
  * This is the base class for all generated API classes.
@@ -93,23 +115,23 @@ export class BaseAPI {
     private static readonly jsonRegex = /^(:?application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(:?;.*)?$/i;
     private middleware: Middleware[];
 
-    constructor(protected configuration = DefaultConfig) {
+    constructor(protected configuration: Configuration = DefaultConfig) {
         this.middleware = configuration.middleware;
     }
 
-    withMiddleware<T extends BaseAPI>(this: T, ...middlewares: Middleware[]) {
+    withMiddleware<T extends BaseAPI>(this: T, ...middlewares: Middleware[]): T {
         const next = this.clone<T>();
         next.middleware = next.middleware.concat(...middlewares);
         return next;
     }
 
-    withPreMiddleware<T extends BaseAPI>(this: T, ...preMiddlewares: Array<Middleware['pre']>) {
-        const middlewares = preMiddlewares.map((pre) => ({ pre }));
+    withPreMiddleware<T extends BaseAPI>(this: T, ...preMiddlewares: Array<Middleware['pre']>): T {
+        const middlewares = preMiddlewares.map((pre) => (pre !== undefined ? { pre } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
-    withPostMiddleware<T extends BaseAPI>(this: T, ...postMiddlewares: Array<Middleware['post']>) {
-        const middlewares = postMiddlewares.map((post) => ({ post }));
+    withPostMiddleware<T extends BaseAPI>(this: T, ...postMiddlewares: Array<Middleware['post']>): T {
+        const middlewares = postMiddlewares.map((post) => (post !== undefined ? { post } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
@@ -160,7 +182,7 @@ export class BaseAPI {
             method: context.method,
             headers,
             body: context.body,
-            credentials: this.configuration.credentials,
+            ...(this.configuration.credentials !== undefined ? { credentials: this.configuration.credentials } : {}),
         };
 
         const overriddenInit: RequestInit = {
@@ -271,8 +293,9 @@ export class ResponseError extends Error {
 
 export class FetchError extends Error {
     override name: "FetchError" = "FetchError";
-    constructor(public cause: Error, msg?: string) {
+    constructor(cause: Error, msg?: string) {
         super(msg);
+        this.cause = cause;
 
         // restore prototype chain
         const actualProto = new.target.prototype;
@@ -280,6 +303,12 @@ export class FetchError extends Error {
             Object.setPrototypeOf(this, actualProto);
         }
     }
+}
+
+// Merged into the class to type `cause`: a class field would need `override` with lib es2022 but must not have it
+// with older libs, and Babel 7 rejects `declare cause` unless allowDeclareFields is set
+export interface FetchError {
+    cause: Error;
 }
 
 export class RequiredError extends Error {
@@ -302,14 +331,18 @@ export const COLLECTION_FORMATS = {
     pipes: "|",
 };
 
-export type FetchAPI = WindowOrWorkerGlobalScope['fetch'];
+// Node's fetch types declare RequestInit, URL and Request but not the DOM fetch global.
+// FetchAPI is a method type, so a fetch that takes only a string URL or a required
+// init still fits, as it did with typeof fetch.
+export type FetchCredentials = NonNullable<RequestInit['credentials']>;
+export type FetchAPI = { fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> }['fetch'];
 
 export type Json = any;
 export type HTTPMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS' | 'HEAD';
 export type HTTPHeaders = { [key: string]: string };
 export type HTTPQuery = { [key: string]: string | number | null | boolean | Array<string | number | null | boolean> | Set<string | number | null | boolean> | HTTPQuery };
 export type HTTPBody = Json | FormData | URLSearchParams;
-export type HTTPRequestInit = { headers?: HTTPHeaders; method: HTTPMethod; credentials?: RequestCredentials; body?: HTTPBody };
+export type HTTPRequestInit = { headers?: HTTPHeaders; method: HTTPMethod; credentials?: FetchCredentials; body?: HTTPBody };
 export type ModelPropertyNaming = 'camelCase' | 'snake_case' | 'PascalCase' | 'original';
 
 export type InitOverrideFunction = (requestContext: { init: HTTPRequestInit, context: RequestOpts }) => Promise<RequestInit>
@@ -354,7 +387,7 @@ function querystringSingleKey(key: string, value: string | number | null | undef
     return `${encodeURIComponent(fullKey)}=${encodeURIComponent(String(value))}`;
 }
 
-export function exists(json: any, key: string) {
+export function exists(json: any, key: string): boolean {
     const value = json[key];
     return value !== null && value !== undefined;
 }
@@ -403,7 +436,7 @@ export interface ErrorContext {
     url: string;
     init: RequestInit;
     error: unknown;
-    response?: Response;
+    response?: Response | undefined;
 }
 
 export interface Middleware {
@@ -482,7 +515,7 @@ export function parseContentDispositionFilename(headers: Headers): string | unde
 function decodeExtValue(value: string | undefined): string | undefined {
     const match = value === undefined ? null : /^utf-8'[^']*'(.*)$/i.exec(value);
     try {
-        return match ? decodeURIComponent(match[1]) : undefined;
+        return match?.[1] !== undefined ? decodeURIComponent(match[1]) : undefined;
     } catch {
         return undefined;
     }
@@ -498,9 +531,9 @@ function parseHeaderParameters(value: string): Map<string, string> {
     const parameter = /(?:^|;)\s*([^=;]+?)\s*=\s*(?:"((?:[^"\\]|\\.)*)"?|([^;]*))/g;
     let match: RegExpExecArray | null;
     while ((match = parameter.exec(value)) !== null) {
-        const name = match[1].toLowerCase();
+        const name = (match[1] ?? '').toLowerCase();
         if (!params.has(name)) {
-            params.set(name, match[2] !== undefined ? match[2].replace(/\\(.)/g, '$1') : match[3].trim());
+            params.set(name, match[2] !== undefined ? match[2].replace(/\\(.)/g, '$1') : (match[3] ?? '').trim());
         }
     }
     return params;
@@ -510,6 +543,16 @@ function parseHeaderParameters(value: string): Map<string, string> {
 function basename(name: string | undefined): string | undefined {
     const base = name?.split(/[\\/]/).pop();
     return !base || base === '.' || base === '..' ? undefined : base;
+}
+
+export class NumberApiResponse {
+    constructor(public raw: Response) {}
+
+    async value(): Promise<number> {
+        const text = (await this.raw.text()).trim();
+        const value = Number(text);
+        return value;
+    }
 }
 
 export class TextApiResponse {

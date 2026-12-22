@@ -6,10 +6,10 @@ on:
       - samples/client/petstore/java/resttemplate-jakarta/**
       - samples/client/petstore/java/resttemplate-springBoot4-*/**
       - samples/client/petstore/java/webclient-jakarta/**
+      - samples/client/petstore/java/webclient-springBoot4-*/**
+      - samples/client/petstore/java/restclient/**
       - samples/client/petstore/java/restclient-*/**
-      - samples/client/petstore/java/native-jackson3/**
       - samples/client/petstore/java/apache-httpclient-jackson3/**
-      - samples/client/petstore/java/native-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable/**
       - samples/client/others/java/webclient-sealedInterface/**
@@ -22,15 +22,17 @@ on:
       - samples/client/petstore/java/jersey3-oneOf/**
       - samples/client/petstore/java/jersey3-jackson3/**
       - samples/client/petstore/java/microprofile-oneof-sealed/**
+      - samples/client/petstore/java/rest-assured-jackson3/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
   pull_request:
     paths:
       - samples/client/petstore/java/resttemplate-jakarta/**
       - samples/client/petstore/java/resttemplate-springBoot4-*/**
       - samples/client/petstore/java/webclient-jakarta/**
+      - samples/client/petstore/java/webclient-springBoot4-*/**
+      - samples/client/petstore/java/restclient/**
       - samples/client/petstore/java/restclient-*/**
-      - samples/client/petstore/java/native-jackson3/**
       - samples/client/petstore/java/apache-httpclient-jackson3/**
-      - samples/client/petstore/java/native-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify/**
       - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable/**
       - samples/client/others/java/webclient-sealedInterface/**
@@ -43,6 +45,8 @@ on:
       - samples/client/petstore/java/jersey3-oneOf/**
       - samples/client/petstore/java/jersey3-jackson3/**
       - samples/client/petstore/java/microprofile-oneof-sealed/**
+      - samples/client/petstore/java/rest-assured-jackson3/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3/**
 jobs:
   build:
     name: Build Java Client JDK17
@@ -62,11 +66,9 @@ jobs:
           - samples/client/petstore/java/restclient-springBoot4-jackson3
           - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify
           - samples/client/petstore/java/restclient-springBoot4-jackson3-jspecify-openapiNullable
-          - samples/client/petstore/java/native-jackson3-jspecify
           - samples/client/petstore/java/restclient-swagger2
           - samples/client/petstore/java/restclient-useSingleRequestParameter
           - samples/client/petstore/java/restclient-useSingleRequestParameter-static
-          - samples/client/petstore/java/native-jackson3
           - samples/client/petstore/java/apache-httpclient-jackson3
           - samples/client/others/java/webclient-sealedInterface
           - samples/client/others/java/webclient-sealedInterface_3_1
@@ -79,43 +81,21 @@ jobs:
           - samples/client/petstore/java/jersey3-oneOf
           - samples/client/petstore/java/jersey3-jackson3
           - samples/client/petstore/java/microprofile-oneof-sealed
+          - samples/client/petstore/java/rest-assured-jackson3
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jackson3
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: 17
-          cache: gradle
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
-
+          cache: maven
       - name: Build with Maven
         working-directory: ${{ matrix.sample }}
         run: mvn clean package --no-transfer-progress
-
-      - name: Cache gradle dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: gradle-caches
-        with:
-          path: ~/.gradle/caches
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/*.gradle', '**/*.gradle.kts') }}
-
-      - name: Cache gradle wrapper
-        uses: actions/cache@v6
-        env:
-          cache-name: gradle-wrapper
-        with:
-          path: ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
-
-      - name: Build
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build with Gradle
         working-directory: ${{ matrix.sample }}
         # the microprofile library does not generate a Gradle build; skip samples without a wrapper
         if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}

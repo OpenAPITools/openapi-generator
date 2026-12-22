@@ -12,7 +12,7 @@ import java.io.InputStream
 
 
 @Path("/pet")
-@javax.annotation.Generated(value = arrayOf("org.openapitools.codegen.languages.KotlinServerCodegen"), comments = "Generator version: 7.26.0-SNAPSHOT")
+@javax.annotation.Generated(value = arrayOf("org.openapitools.codegen.languages.KotlinServerCodegen"), comments = "Generator version: 7.29.0-SNAPSHOT")
 interface PetApi {
 
     /**
@@ -31,7 +31,7 @@ interface PetApi {
      */
     @DELETE
     @Path("/{petId}")
-    fun deletePet(@PathParam("petId") petId: kotlin.Long,@HeaderParam("api_key")  apiKey: kotlin.String?): io.smallrye.mutiny.Uni<Response>
+    fun deletePet(@PathParam("petId") petId: kotlin.Long,@HeaderParam("api_key")  apiKey: kotlin.String? = null): io.smallrye.mutiny.Uni<Response>
 
     /**
      * Finds Pets by status

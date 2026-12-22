@@ -22,11 +22,11 @@ export interface Model200Response {
     /**
      * 
      */
-    name?: number;
+    name?: number | undefined;
     /**
      * 
      */
-    _class?: string;
+    _class?: string | undefined;
 }
 
 /**
@@ -51,8 +51,8 @@ export function Model200ResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-export function Model200ResponseToJSON(json: any): Model200Response {
-    return Model200ResponseToJSONTyped(json, false);
+export function Model200ResponseToJSON(value?: Model200Response | null): any {
+    return Model200ResponseToJSONTyped(value, false);
 }
 
 export function Model200ResponseToJSONTyped(value?: Model200Response | null, ignoreDiscriminator: boolean = false): any {

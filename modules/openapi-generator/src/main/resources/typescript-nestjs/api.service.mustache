@@ -11,12 +11,12 @@ import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
 {{#imports}}
-import { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}';
 {{/imports}}
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 {{#withInterfaces}}
-import { {{classname}}Interface } from './{{classFilename}}Interface';
+import type { {{classname}}Interface } from './{{classFilename}}Interface';
 {{/withInterfaces}}
 
 {{#operations}}
@@ -191,7 +191,7 @@ export class {{classname}} {
 {{/isApiKey}}
 {{#isBasicBasic}}
         if (this.configuration.username || this.configuration.password) {
-            headers['Authorization'] = 'Basic ' + btoa(this.configuration.username + ':' + this.configuration.password);
+            headers['Authorization'] = 'Basic ' + btoa((this.configuration.username || '') + ':' + (this.configuration.password || ''));
         }
 
 {{/isBasicBasic}}
@@ -291,7 +291,7 @@ export class {{classname}} {
         {{#isResponseFile}}
                         responseType: "blob",
         {{/isResponseFile}}
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...{{nickname}}Opts?.config,
                         headers: {...headers, ...{{nickname}}Opts?.config?.headers},
                     }

@@ -23,6 +23,14 @@ import io.swagger.v3.oas.models.media.Schema;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.Swift6ClientCodegen;
+import org.openapitools.codegen.meta.FeatureSet;
+import org.openapitools.codegen.meta.features.ClientModificationFeature;
+import org.openapitools.codegen.meta.features.DataTypeFeature;
+import org.openapitools.codegen.meta.features.DocumentationFeature;
+import org.openapitools.codegen.meta.features.GlobalFeature;
+import org.openapitools.codegen.meta.features.ParameterFeature;
+import org.openapitools.codegen.meta.features.SchemaSupportFeature;
+import org.openapitools.codegen.meta.features.WireFormatFeature;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -684,5 +692,110 @@ public class Swift6ClientCodegenTest {
         Assert.assertEquals(nullableItemsSet.getDataType(), "Set<String?>");
         Assert.assertEquals(nestedNullableItems.getDataType(), "[[String?]]");
         Assert.assertEquals(modelRefNullableItems.getDataType(), "[NullablePet?]");
+    }
+
+    @Test(description = "the generator declares the documented feature additions and removals")
+    public void testDeclaredFeatureSet() {
+        final FeatureSet features = new Swift6ClientCodegen().getGeneratorMetadata().getFeatureSet();
+
+        Assert.assertTrue(features.getClientModificationFeatures().contains(ClientModificationFeature.BasePath));
+        Assert.assertTrue(features.getDocumentationFeatures().contains(DocumentationFeature.Readme));
+        Assert.assertTrue(features.getDataTypeFeatures().contains(DataTypeFeature.Uuid));
+        Assert.assertTrue(features.getDataTypeFeatures().contains(DataTypeFeature.AnyType));
+        Assert.assertTrue(features.getSchemaSupportFeatures().contains(SchemaSupportFeature.allOf));
+        Assert.assertTrue(features.getSchemaSupportFeatures().contains(SchemaSupportFeature.oneOf));
+        Assert.assertFalse(features.getGlobalFeatures().contains(GlobalFeature.Callbacks));
+        Assert.assertFalse(features.getParameterFeatures().contains(ParameterFeature.Cookie));
+        Assert.assertFalse(features.getWireFormatFeatures().contains(WireFormatFeature.XML));
+    }
+
+    @Test(description = "security schemes of an operation are turned into credentials of the API configuration")
+    public void testAuthenticationSupport() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path sources = target.resolve("Sources/OpenAPIClient");
+        TestUtils.assertFileContains(sources.resolve("Infrastructure/APIs.swift"),
+                "public var authentication: [String: APIAuthCredential]",
+                "authentication: [String: APIAuthCredential] = [:]",
+                // the URLSession library can refresh credentials when the server answers 401
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
+
+        Path api = sources.resolve("APIs/DefaultAPI.swift");
+        TestUtils.assertFileContains(api,
+                "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\"))",
+                "APIAuthScheme(name: \"keyC\", kind: .apiKeyInCookie(\"sid\"))",
+                "APIAuthScheme(name: \"basic\", kind: .basic)",
+                "APIAuthScheme(name: \"bearer\", kind: .bearer)",
+                "APIAuthScheme(name: \"oauth\", kind: .bearer)",
+                // the security array keeps its groups: schemes of one requirement are sent together,
+                // the entries of the array are alternatives
+                "let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: \"keyH\", kind: .apiKeyInHeader(\"X-Api-Key\")), "
+                        + "APIAuthScheme(name: \"keyQ\", kind: .apiKeyInQuery(\"key\")), ], "
+                        + "[APIAuthScheme(name: \"basic\", kind: .basic), ], ]",
+                "APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)",
+                // credentials are applied by the builder, so they are resolved when the request is sent
+                "localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)");
+
+        // getC declares no security: its builder must not touch the credentials
+        String content = Files.readString(api);
+        int getC = content.indexOf("func getCWithRequestBuilder");
+        int getD = content.indexOf("func getD(");
+        Assert.assertTrue(getC > 0 && getD > getC);
+        Assert.assertFalse(content.substring(getC, getD).contains("APIAuthParameters"));
+
+        int getE = content.indexOf("func getEWithRequestBuilder");
+        Assert.assertTrue(getE > 0);
+        Assert.assertTrue(content.substring(getE).contains(
+                "let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: \"bearer\", kind: .bearer), ], ]"));
+
+        TestUtils.assertFileContains(api,
+                "localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)");
+    }
+
+    @Test(description = "the README examples use the credential type of the first security scheme")
+    public void testReadmeAuthenticationExamplesWithBasicFirst() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-basic-first.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path readme = target.resolve("README.md");
+        TestUtils.assertFileContains(readme,
+                "configuration.authentication[\"basic\"] = .provider { .basic(username: TokenStore.username, password: TokenStore.password) }");
+        TestUtils.assertFileNotContains(readme,
+                "configuration.authentication[\"basic\"] = .provider { .token(");
+    }
+
+    @Test(description = "the Alamofire library adds credentials to every attempt and refreshes them after a 401")
+    public void testAuthenticationRefreshWithAlamofire() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("swift6")
+                .setLibrary("alamofire")
+                .setInputSpec("src/test/resources/3_0/swift6/auth-schemes.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path infrastructure = target.resolve("Sources/OpenAPIClient/Infrastructure");
+        TestUtils.assertFileContains(infrastructure.resolve("APIs.swift"),
+                "public var authenticationRefresh: APIAuthRefresh?",
+                "public final class APIAuthRefresh");
+        TestUtils.assertFileContains(infrastructure.resolve("AlamofireImplementations.swift"),
+                "final class APIAuthRequestInterceptor<T: Sendable>: RequestInterceptor",
+                "request.response?.statusCode == 401",
+                "for (name, value) in builder.droppedAuthenticationHeaders",
+                "builder.hasNewAuthenticationHeaders()",
+                "let authenticationInterceptor = APIAuthRequestInterceptor(builder: self)");
     }
 }

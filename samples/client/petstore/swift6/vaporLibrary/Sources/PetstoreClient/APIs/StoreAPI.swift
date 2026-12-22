@@ -20,7 +20,7 @@ open class StoreAPI {
     open class func deleteOrderRaw(orderId: String, headers: HTTPHeaders? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, beforeSend: @Sendable (inout ClientRequest) throws -> () = { _ in }) -> EventLoopFuture<ClientResponse> {
         var localVariablePath = "/store/order/{order_id}"
         let orderIdPreEscape = String(describing: orderId)
-        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{order_id}", with: orderIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
 
@@ -85,6 +85,18 @@ open class StoreAPI {
             
             
             
+            let localVariableAuthentication = APIAuthParameters(requirements: [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ], credentials: apiConfiguration.authentication)
+            for (name, value) in localVariableAuthentication.headers where !localVariableRequest.headers.contains(name: name) {
+                localVariableRequest.headers.add(name: name, value: value)
+            }
+            if !localVariableAuthentication.queryItems.isEmpty {
+                if var localVariableUrlComponents = URLComponents(string: localVariableRequest.url.string) {
+                    localVariableUrlComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableUrlComponents.percentEncodedQuery)
+                    if let localVariableUrlString = localVariableUrlComponents.string {
+                        localVariableRequest.url = URI(string: localVariableUrlString)
+                    }
+                }
+            }
             try beforeSend(&localVariableRequest)
         }
     }
@@ -124,7 +136,7 @@ open class StoreAPI {
     open class func getOrderByIdRaw(orderId: Int64, headers: HTTPHeaders? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, beforeSend: @Sendable (inout ClientRequest) throws -> () = { _ in }) -> EventLoopFuture<ClientResponse> {
         var localVariablePath = "/store/order/{order_id}"
         let orderIdPreEscape = String(describing: orderId)
-        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let orderIdPostEscape = orderIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{order_id}", with: orderIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
 

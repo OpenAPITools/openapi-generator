@@ -12,7 +12,7 @@ Method | HTTP request | Description
 
 # **deleteOrder**
 ```swift
-    internal class func deleteOrder(orderId: String, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    internal class func deleteOrder(orderId: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Delete purchase order by ID
@@ -27,14 +27,12 @@ import PetstoreClient
 let orderId = "orderId_example" // String | ID of the order that needs to be deleted
 
 // Delete purchase order by ID
-StoreAPI.deleteOrder(orderId: orderId) { (response, error) in
-    guard error == nil else {
+StoreAPI.deleteOrder(orderId: orderId) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
         print(error)
-        return
-    }
-
-    if (response) {
-        dump(response)
     }
 }
 ```
@@ -62,7 +60,7 @@ No authorization required
 
 # **getInventory**
 ```swift
-    internal class func getInventory(completion: @escaping (_ data: [String: Int]?, _ error: Error?) -> Void)
+    internal class func getInventory(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ result: Swift.Result<[String: Int], ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Returns pet inventories by status
@@ -76,14 +74,12 @@ import PetstoreClient
 
 
 // Returns pet inventories by status
-StoreAPI.getInventory() { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+StoreAPI.getInventory() { result in
+    switch result {
+    case .success(let response):
         dump(response)
+    case .failure(let error):
+        print(error)
     }
 }
 ```
@@ -108,7 +104,7 @@ This endpoint does not need any parameter.
 
 # **getOrderById**
 ```swift
-    internal class func getOrderById(orderId: Int64, completion: @escaping (_ data: Order?, _ error: Error?) -> Void)
+    internal class func getOrderById(orderId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ result: Swift.Result<Order, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Find purchase order by ID
@@ -123,14 +119,12 @@ import PetstoreClient
 let orderId = 987 // Int64 | ID of pet that needs to be fetched
 
 // Find purchase order by ID
-StoreAPI.getOrderById(orderId: orderId) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+StoreAPI.getOrderById(orderId: orderId) { result in
+    switch result {
+    case .success(let response):
         dump(response)
+    case .failure(let error):
+        print(error)
     }
 }
 ```
@@ -158,7 +152,7 @@ No authorization required
 
 # **placeOrder**
 ```swift
-    internal class func placeOrder(body: Order, completion: @escaping (_ data: Order?, _ error: Error?) -> Void)
+    internal class func placeOrder(body: Order, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ result: Swift.Result<Order, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Place an order for a pet
@@ -171,14 +165,12 @@ import PetstoreClient
 let body = Order(id: 123, petId: 123, quantity: 123, shipDate: Date(), status: "status_example", complete: false) // Order | order placed for purchasing the pet
 
 // Place an order for a pet
-StoreAPI.placeOrder(body: body) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+StoreAPI.placeOrder(body: body) { result in
+    switch result {
+    case .success(let response):
         dump(response)
+    case .failure(let error):
+        print(error)
     }
 }
 ```

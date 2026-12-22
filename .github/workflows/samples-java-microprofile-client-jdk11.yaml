@@ -1,0 +1,63 @@
+name: Samples Java Microprofile Client JDK11
+
+on:
+  push:
+    paths:
+      - samples/client/petstore/java/microprofile-rest-client/**
+      - samples/client/petstore/java/microprofile-rest-client-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-with-xml/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jspecify/**
+      - samples/client/petstore/java/microprofile-rest-client-with-useSingleRequestParameter/**
+      - samples/client/petstore/java/microprofile-oneof-interface/**
+  pull_request:
+    paths:
+      - samples/client/petstore/java/microprofile-rest-client/**
+      - samples/client/petstore/java/microprofile-rest-client-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-with-xml/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-mutiny/**
+      - samples/client/petstore/java/microprofile-rest-client-3.0-jspecify/**
+      - samples/client/petstore/java/microprofile-rest-client-with-useSingleRequestParameter/**
+      - samples/client/petstore/java/microprofile-oneof-interface/**
+jobs:
+  build:
+    name: Build Java Client JDK11
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sample:
+          # clients
+          - samples/client/petstore/java/microprofile-rest-client
+          - samples/client/petstore/java/microprofile-rest-client-mutiny
+          - samples/client/petstore/java/microprofile-rest-client-3.0
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jackson
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-mutiny
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jackson-with-xml
+          - samples/client/petstore/java/microprofile-rest-client-3.0-mutiny
+          - samples/client/petstore/java/microprofile-rest-client-3.0-jspecify
+          - samples/client/petstore/java/microprofile-rest-client-with-useSingleRequestParameter
+          - samples/client/petstore/java/microprofile-oneof-interface
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 11
+          cache: maven
+      - name: Build with Maven
+        working-directory: ${{ matrix.sample }}
+        run: mvn clean package --no-transfer-progress
+      - name: Set up Gradle cache
+        if: ${{ hashFiles(format('{0}/gradlew', matrix.sample)) != '' }}
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build with Gradle
+        working-directory: ${{ matrix.sample }}
+        if: ${{ hashFiles('./gradlew') != '' }}
+        run: ./gradlew build -x test

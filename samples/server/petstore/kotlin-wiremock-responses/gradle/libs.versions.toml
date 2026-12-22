@@ -1,10 +1,10 @@
 [versions]
-kotlin = "1.9.23"
+kotlin = "2.4.20"
 wiremock = "3.5.4"
 
 [libraries]
 wiremock = { module = "org.wiremock:wiremock", version.ref = "wiremock" }
-jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version = "2.18.9" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version = "2.18.11" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

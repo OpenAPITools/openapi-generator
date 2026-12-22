@@ -13,6 +13,8 @@ docs/TestArrayResponse.md
 docs/TestB.md
 docs/TestDashedDiscriminatorResponse.md
 docs/TestDiscriminatorResponse.md
+docs/TestFreeFormResponse.md
+docs/TestMapResponse.md
 docs/TestResponse.md
 docs/TestSnakeCaseDiscriminatorResponse.md
 index.ts
@@ -28,6 +30,8 @@ models/TestArrayResponse.ts
 models/TestB.ts
 models/TestDashedDiscriminatorResponse.ts
 models/TestDiscriminatorResponse.ts
+models/TestFreeFormResponse.ts
+models/TestMapResponse.ts
 models/TestResponse.ts
 models/TestSnakeCaseDiscriminatorResponse.ts
 models/index.ts

@@ -54,6 +54,8 @@ cd /var/tmp/perl/petstore
 
 To use openapi-generator as part of Github workflows, the blog post ["Autogenerating Clients with FastAPI and Github Actions"](https://www.propelauth.com/post/autogenerating-clients-with-fastapi-and-github-actions) by Andrew Israel is a good starting point.
 
+For an OpenAPI 3.1.0 multi-language SDK generation workflow (`typescript-fetch` and `python`) with schema validation in GitHub Actions, see the [AllSwap OpenAPI GitHub Actions Demo](https://github.com/1138014573/allswap-openapi-github-actions-demo).
+
 ### CI/CD
 
 Some generators also generate CI/CD configuration files (.travis.yml) so that the output will be ready to be tested by the CI (e.g. Travis)

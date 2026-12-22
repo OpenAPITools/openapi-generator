@@ -41,7 +41,7 @@ import org.openapitools.client.ApiClient;
 @JsonPropertyOrder({
   TestInlineFreeformAdditionalPropertiesRequest.JSON_PROPERTY_SOME_PROPERTY
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.26.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class TestInlineFreeformAdditionalPropertiesRequest {
   public static final String JSON_PROPERTY_SOME_PROPERTY = "someProperty";
   @javax.annotation.Nullable
@@ -206,6 +206,11 @@ public class TestInlineFreeformAdditionalPropertiesRequest {
     }
 
 
+    public TestInlineFreeformAdditionalPropertiesRequest.Builder additionalProperties(Map<String, Object> additionalProperties) {
+      this.instance.additionalProperties = additionalProperties;
+      return this;
+    }
+
     /**
     * returns a built TestInlineFreeformAdditionalPropertiesRequest instance.
     *
@@ -238,7 +243,8 @@ public class TestInlineFreeformAdditionalPropertiesRequest {
   */
   public TestInlineFreeformAdditionalPropertiesRequest.Builder toBuilder() {
     return new TestInlineFreeformAdditionalPropertiesRequest.Builder()
-      .someProperty(getSomeProperty());
+      .someProperty(getSomeProperty())
+      .additionalProperties(getAdditionalProperties());
   }
 
 }

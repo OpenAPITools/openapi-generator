@@ -19,7 +19,9 @@ package org.openapitools.codegen.ruby;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import org.apache.commons.io.FileUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.RubyClientCodegen;
@@ -911,5 +913,213 @@ public class RubyClientCodegenTest {
                 "      return value if Type.all_vars.include?(value)\n" +
                 "      raise \"Invalid ENUM value #{value} for class #Type\"\n" +
                 "    end");
+    }
+
+    @Test(description = "a property named object_id must not override Object#object_id")
+    public void objectIdPropertyIsEscapedTest() throws Exception {
+        final File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final Schema schema = new ObjectSchema().addProperty("ObjectId", new StringSchema());
+        final OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Association", schema);
+        final RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.setOpenAPI(openAPI);
+
+        CodegenProperty objectId = codegen.fromModel("Association", schema).getVars().get(0);
+        Assert.assertEquals(objectId.name, "_object_id");
+        Assert.assertEquals(objectId.baseName, "ObjectId");
+
+        ClientOptInput clientOptInput = new ClientOptInput().openAPI(openAPI).config(codegen);
+        new DefaultGenerator().opts(clientOptInput).generate();
+
+        Path association = new File(output, "lib/openapi_client/models/association.rb").toPath();
+        TestUtils.assertFileContains(association, "attr_accessor :_object_id");
+        TestUtils.assertFileContains(association, ":'_object_id' => :'ObjectId'");
+        TestUtils.assertFileNotContains(association, "attr_accessor :object_id");
+    }
+
+    @Test(description = "oneOf with discriminator mapping dispatches nested oneOf/anyOf modules via build instead of build_from_hash")
+    public void testOneOfWithDiscriminatorMappingDispatchesNestedUnion() throws Exception {
+        final File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final String spec = "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Nested OneOf Discriminator Test\n" +
+                "  version: 1.0.0\n" +
+                "paths: {}\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    OuterMapped:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/Filter'\n" +
+                "        - $ref: '#/components/schemas/ConcreteClass'\n" +
+                "      discriminator:\n" +
+                "        propertyName: type\n" +
+                "        mapping:\n" +
+                "          filter: '#/components/schemas/Filter'\n" +
+                "          concrete: '#/components/schemas/ConcreteClass'\n" +
+                "    Filter:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/FilterA'\n" +
+                "        - $ref: '#/components/schemas/FilterB'\n" +
+                "      discriminator:\n" +
+                "        propertyName: kind\n" +
+                "        mapping:\n" +
+                "          a: '#/components/schemas/FilterA'\n" +
+                "          b: '#/components/schemas/FilterB'\n" +
+                "    ConcreteClass:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        type:\n" +
+                "          type: string\n" +
+                "    FilterA:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        kind:\n" +
+                "          type: string\n" +
+                "    FilterB:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        kind:\n" +
+                "          type: string\n";
+
+        final OpenAPI openAPI = TestUtils.parseContent(spec);
+        RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.setModuleName("Builder");
+        codegen.setGemName("builder");
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput clientOptInput = new ClientOptInput().openAPI(openAPI).config(codegen);
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path outerMapped = new File(output, "lib/builder/models/outer_mapped.rb").toPath();
+        TestUtils.assertFileContains(outerMapped,
+                "const = Builder.const_get(klass)\n" +
+                "        const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) ? const.build(data) : const.build_from_hash(data)");
+        TestUtils.assertFileNotContains(outerMapped, "Builder.const_get(klass).build_from_hash(data)");
+
+        Path filter = new File(output, "lib/builder/models/filter.rb").toPath();
+        TestUtils.assertFileContains(filter,
+                "module Filter",
+                "def openapi_one_of",
+                "const = Builder.const_get(klass)\n" +
+                "        const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) ? const.build(data) : const.build_from_hash(data)");
+        TestUtils.assertFileNotContains(filter, "def build_from_hash", "def self.build_from_hash");
+    }
+
+    @Test(description = "oneOf with discriminator without mapping dispatches nested oneOf/anyOf modules via build instead of build_from_hash")
+    public void testOneOfWithDiscriminatorWithoutMappingDispatchesNestedUnion() throws Exception {
+        final File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final String spec = "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Nested OneOf Unmapped Discriminator Test\n" +
+                "  version: 1.0.0\n" +
+                "paths: {}\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    OuterUnmapped:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/Filter'\n" +
+                "        - $ref: '#/components/schemas/ConcreteClass'\n" +
+                "      discriminator:\n" +
+                "        propertyName: type\n" +
+                "    Filter:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/FilterA'\n" +
+                "        - $ref: '#/components/schemas/FilterB'\n" +
+                "    ConcreteClass:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        type:\n" +
+                "          type: string\n" +
+                "    FilterA:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        a:\n" +
+                "          type: string\n" +
+                "    FilterB:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        b:\n" +
+                "          type: string\n";
+
+        final OpenAPI openAPI = TestUtils.parseContent(spec);
+        RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.setModuleName("Builder");
+        codegen.setGemName("builder");
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput clientOptInput = new ClientOptInput().openAPI(openAPI).config(codegen);
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path outerUnmapped = new File(output, "lib/builder/models/outer_unmapped.rb").toPath();
+        TestUtils.assertFileContains(outerUnmapped,
+                "const = Builder.const_get(discriminator_value)\n" +
+                "        const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) ? const.build(data) : const.build_from_hash(data)");
+        TestUtils.assertFileNotContains(outerUnmapped, "Builder.const_get(discriminator_value).build_from_hash(data)");
+    }
+
+    @Test(description = "oneOf and anyOf without discriminator dispatch both nested oneOf and nested anyOf modules via build")
+    public void testNestedOneOfAndAnyOfWithoutDiscriminatorDispatchesBoth() throws Exception {
+        final File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final String spec = "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Cross-Nested OneOf AnyOf Test\n" +
+                "  version: 1.0.0\n" +
+                "paths: {}\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    OneOfWithNestedAnyOf:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/InnerAnyOf'\n" +
+                "        - $ref: '#/components/schemas/LeafA'\n" +
+                "    AnyOfWithNestedOneOf:\n" +
+                "      anyOf:\n" +
+                "        - $ref: '#/components/schemas/InnerOneOf'\n" +
+                "        - $ref: '#/components/schemas/LeafA'\n" +
+                "    InnerAnyOf:\n" +
+                "      anyOf:\n" +
+                "        - $ref: '#/components/schemas/LeafA'\n" +
+                "        - $ref: '#/components/schemas/LeafB'\n" +
+                "    InnerOneOf:\n" +
+                "      oneOf:\n" +
+                "        - $ref: '#/components/schemas/LeafA'\n" +
+                "        - $ref: '#/components/schemas/LeafB'\n" +
+                "    LeafA:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        a:\n" +
+                "          type: string\n" +
+                "    LeafB:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        b:\n" +
+                "          type: string\n";
+
+        final OpenAPI openAPI = TestUtils.parseContent(spec);
+        RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput clientOptInput = new ClientOptInput().openAPI(openAPI).config(codegen);
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path oneOfFile = new File(output, "lib/openapi_client/models/one_of_with_nested_any_of.rb").toPath();
+        TestUtils.assertFileContains(oneOfFile,
+                "if const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) # nested oneOf/anyOf model\n" +
+                "              model = const.build(data)");
+
+        Path anyOfFile = new File(output, "lib/openapi_client/models/any_of_with_nested_one_of.rb").toPath();
+        TestUtils.assertFileContains(anyOfFile,
+                "if const.respond_to?(:openapi_any_of) || const.respond_to?(:openapi_one_of) # nested anyOf/oneOf model\n" +
+                "              model = const.build(data)");
     }
 }
