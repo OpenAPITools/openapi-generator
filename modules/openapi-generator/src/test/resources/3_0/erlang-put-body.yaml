@@ -1,0 +1,26 @@
+openapi: 3.0.0
+info:
+  title: erlang proper put body
+  version: '1'
+paths:
+  /pets/{petId}:
+    put:
+      operationId: updatePet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: ok

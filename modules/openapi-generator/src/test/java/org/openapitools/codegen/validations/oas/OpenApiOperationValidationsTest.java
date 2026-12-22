@@ -62,6 +62,45 @@ public class OpenApiOperationValidationsTest {
         }
     }
 
+    @Test
+    public void testCaseVariantWireMethodsStayUnclassified() {
+        // wire method names are case-sensitive: an additionalOperations
+        // key such as "get" is a distinct wire method from the fixed GET
+        // field, so it must not resolve to PathItem.HttpMethod.GET and
+        // must not trigger the GET/HEAD-with-body recommendation
+        RuleConfiguration config = new RuleConfiguration();
+        config.setEnableRecommendations(true);
+        OpenApiOperationValidations validator = new OpenApiOperationValidations(config);
+
+        Operation op = new Operation().operationId("lowerGet");
+        op.setRequestBody(new RequestBody()
+                .content(new Content().addMediaType("a", new MediaType())));
+
+        OperationWrapper wrapper = new OperationWrapper(null, op, "get");
+        Assert.assertNull(wrapper.getHttpMethod(),
+                "\"get\" is not the fixed GET wire method");
+        Assert.assertEquals(wrapper.getHttpMethodName(), "get",
+                "the declared wire name is still reported verbatim");
+        ValidationResult result = validator.validate(wrapper);
+        long warnings = result.getWarnings().stream()
+                .filter(invalid -> "API GET/HEAD defined with request body".equals(invalid.getRule().getDescription()))
+                .count();
+        Assert.assertEquals(warnings, 0,
+                "a case-variant wire method must not trigger the GET/HEAD-with-body recommendation");
+
+        // the exact wire name still resolves and warns as before
+        OperationWrapper fixed = new OperationWrapper(null, op, "GET");
+        Assert.assertEquals(fixed.getHttpMethod(), PathItem.HttpMethod.GET);
+        long fixedWarnings = validator.validate(fixed).getWarnings().stream()
+                .filter(invalid -> "API GET/HEAD defined with request body".equals(invalid.getRule().getDescription()))
+                .count();
+        Assert.assertEquals(fixedWarnings, 1);
+
+        // names with no enum constant stay unclassified, as before
+        Assert.assertNull(new OperationWrapper(null, op, "QUERY").getHttpMethod());
+        Assert.assertNull(new OperationWrapper(null, op, "GeT").getHttpMethod());
+    }
+
     @Test(dataProvider = "getOrHeadWithBodyExpectations")
     public void testGetOrHeadWithBodyWithDisabledRecommendations(PathItem.HttpMethod method, String operationId, String ref, Content content, boolean shouldTriggerFailure) {
         RuleConfiguration config = new RuleConfiguration();

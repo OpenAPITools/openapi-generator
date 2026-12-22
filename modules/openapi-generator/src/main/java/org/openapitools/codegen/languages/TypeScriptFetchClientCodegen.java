@@ -2182,6 +2182,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.operationIdLowerCase = o.operationIdLowerCase;
             this.operationIdCamelCase = o.operationIdCamelCase;
             this.operationIdSnakeCase = o.operationIdSnakeCase;
+            // internal (non-template) marks live in private fields — carry them explicitly
+            inheritInternalMarksFrom(o);
         }
 
         @Override

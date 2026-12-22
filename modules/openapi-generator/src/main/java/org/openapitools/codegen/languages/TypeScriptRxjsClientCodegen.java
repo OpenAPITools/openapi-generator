@@ -405,6 +405,8 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
             this.operationIdLowerCase = o.operationIdLowerCase;
             this.operationIdCamelCase = o.operationIdCamelCase;
             this.operationIdSnakeCase = o.operationIdSnakeCase;
+            // internal (non-template) marks live in private fields — carry them explicitly
+            inheritInternalMarksFrom(o);
 
             // new fields
             this.hasHttpHeaders = o.getHasHeaderParams() || o.getHasBodyParam() || o.hasAuthMethods;

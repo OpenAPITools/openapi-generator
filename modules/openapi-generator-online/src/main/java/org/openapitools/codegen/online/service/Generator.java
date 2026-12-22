@@ -23,6 +23,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import org.openapitools.codegen.*;
+import org.openapitools.codegen.config.SpecLoader;
 import org.openapitools.codegen.online.model.GeneratorInput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,19 +89,20 @@ public class Generator {
         parseOptions.setResolve(true);
         if (node == null) {
             if (opts.getOpenAPIUrl() != null) {
-                if (opts.getAuthorizationValue() != null) {
-                    List<AuthorizationValue> authorizationValues = new ArrayList<>();
-                    authorizationValues.add(opts.getAuthorizationValue());
-                    openapi = new OpenAPIParser().readLocation(opts.getOpenAPIUrl(), authorizationValues, parseOptions).getOpenAPI();
-                } else {
-                    openapi = new OpenAPIParser().readLocation(opts.getOpenAPIUrl(), null, parseOptions).getOpenAPI();
-                }
+                List<AuthorizationValue> authorizationValues = opts.getAuthorizationValue() != null
+                        ? List.of(opts.getAuthorizationValue())
+                        : null;
+                openapi = SpecLoader.forInputSpec(opts.getOpenAPIUrl())
+                        .load(opts.getOpenAPIUrl(), authorizationValues, parseOptions).getOpenAPI();
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No OpenAPI specification was supplied");
             }
         } else if (opts.getAuthorizationValue() != null) {
             List<AuthorizationValue> authorizationValues = new ArrayList<>();
             authorizationValues.add(opts.getAuthorizationValue());
+            // no SpecLoader API for in-memory content: a 3.2 document
+            // supplied inline is not retried through the compatibility
+            // loader (locations are)
             openapi = new OpenAPIParser().readContents(node.toString(), authorizationValues, parseOptions).getOpenAPI();
 
         } else {

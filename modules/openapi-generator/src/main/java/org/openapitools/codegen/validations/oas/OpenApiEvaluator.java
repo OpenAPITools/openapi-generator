@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.tags.Tag;
 import org.openapitools.codegen.utils.ModelUtils;
+import org.openapitools.codegen.utils.Oas32Extensions;
 import org.openapitools.codegen.validation.*;
 
 import java.util.*;
@@ -88,7 +89,10 @@ public class OpenApiEvaluator implements Validator<OpenAPI> {
                 List<Parameter> pathParameters = pathItem.getParameters();
                 if (pathParameters != null) parameters.addAll(pathItem.getParameters());
 
-                pathItem.readOperationsMap().forEach((httpMethod, op) -> {
+                // allOperations also returns the OpenAPI 3.2 operations the
+                // compatibility loader restored on the path item (QUERY and
+                // the additionalOperations members), keyed by wire method name
+                Oas32Extensions.allOperations(specification, pathItem).forEach((httpMethod, op) -> {
                     if (op != null) {
                         // parameters on each operation method
                         if (op.getParameters() != null) {
