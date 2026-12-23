@@ -66,7 +66,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun operation() : ModelWithEnumPropertyHavingDefault {
+    fun operation(): ModelWithEnumPropertyHavingDefault {
         val localVarResponse = operationWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun operationWithHttpInfo() : ApiResponse<ModelWithEnumPropertyHavingDefault?> {
+    fun operationWithHttpInfo(): ApiResponse<ModelWithEnumPropertyHavingDefault?> {
         val localVariableConfig = operationRequestConfig()
 
         return request<Unit, ModelWithEnumPropertyHavingDefault>(
@@ -107,7 +107,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      *
      * @return RequestConfig
      */
-    fun operationRequestConfig() : RequestConfig<Unit> {
+    fun operationRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

@@ -66,7 +66,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getModel() : ArrayWithNullableItemsModel {
+    fun getModel(): ArrayWithNullableItemsModel {
         val localVarResponse = getModelWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getModelWithHttpInfo() : ApiResponse<ArrayWithNullableItemsModel?> {
+    fun getModelWithHttpInfo(): ApiResponse<ArrayWithNullableItemsModel?> {
         val localVariableConfig = getModelRequestConfig()
 
         return request<Unit, ArrayWithNullableItemsModel>(
@@ -107,7 +107,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      *
      * @return RequestConfig
      */
-    fun getModelRequestConfig() : RequestConfig<Unit> {
+    fun getModelRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

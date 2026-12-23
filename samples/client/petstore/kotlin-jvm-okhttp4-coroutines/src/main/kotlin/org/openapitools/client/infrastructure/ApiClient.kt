@@ -10,15 +10,12 @@ import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import okhttp3.Headers
-import okhttp3.Headers.Builder
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MultipartBody
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Response
-import java.io.BufferedWriter
 import java.io.File
-import java.io.FileWriter
 import java.io.IOException
 import java.net.URLConnection
 import java.time.LocalDate
@@ -26,7 +23,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.OffsetTime
-import java.util.regex.Pattern
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -131,12 +127,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The guessed Content-Type
      */
     protected fun guessContentTypeFromByteArray(byteArray: ByteArray): String {
-        val contentType = try {
+        val contentType: String? = try {
             URLConnection.guessContentTypeFromStream(byteArray.inputStream())
         } catch (_: IOException) {
-            "application/octet-stream"
+            null
         }
-        return contentType
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -147,7 +143,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      */
     protected fun guessContentTypeFromFile(file: File): String {
         val contentType = URLConnection.guessContentTypeFromName(file.name)
-        return contentType ?: "application/octet-stream"
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -284,11 +280,10 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 }
                 textualContent.toRequestBody(mediaType.toMediaTypeOrNull())
             }
-            // TODO: this should be extended with other serializers
             else -> throw UnsupportedOperationException("requestBody currently only supports JSON body, text body, byte body and File body.")
         }
 
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -308,7 +303,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 ?.replace(Regex(".*[/\\\\]"), "")
                 ?.replace(";", "")
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -349,7 +344,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             }
             mediaType == OCTET_MEDIA_TYPE -> body.bytes() as? T
             mediaType == TEXT_MEDIA_TYPE -> body.string() as? T
-            else ->  throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
+            else -> throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
         }
     }
 
@@ -361,8 +356,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
     }
 
-    protected suspend inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
-        val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
+    protected suspend inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+        val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
         // take authMethod from operation
         updateAuthParams(requestConfig)
@@ -386,16 +381,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
         val headers = requestConfig.headers
 
-        if (headers[ACCEPT].isNullOrEmpty()) {
-            throw kotlin.IllegalStateException("Missing ACCEPT header. This is required.")
-        }
-
-        val contentType = if (headers[CONTENT_TYPE] != null) {
-            // TODO: support multiple contentType options here.
-            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
-        } else {
-            null
-        }
+        val contentType = headers[CONTENT_TYPE]?.substringBefore(";")?.lowercase()
 
         val request = when (requestConfig.method) {
             RequestMethod.DELETE -> Request.Builder().url(url).delete(requestBody(requestConfig.body, contentType))
@@ -428,7 +414,6 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
-        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {

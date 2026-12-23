@@ -66,7 +66,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun createUser(user: User) : Unit {
+    fun createUser(user: User) {
         val localVarResponse = createUserWithHttpInfo(user = user)
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun createUserWithHttpInfo(user: User) : ApiResponse<Unit?> {
+    fun createUserWithHttpInfo(user: User): ApiResponse<Unit?> {
         val localVariableConfig = createUserRequestConfig(user = user)
 
         return request<User, Unit>(
@@ -108,7 +108,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param user Created user object
      * @return RequestConfig
      */
-    fun createUserRequestConfig(user: User) : RequestConfig<User> {
+    fun createUserRequestConfig(user: User): RequestConfig<User> {
         val localVariableBody = user
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -138,7 +138,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun createUsersWithArrayInput(user: kotlin.collections.List<User>) : Unit {
+    fun createUsersWithArrayInput(user: kotlin.collections.List<User>) {
         val localVarResponse = createUsersWithArrayInputWithHttpInfo(user = user)
 
         return when (localVarResponse.responseType) {
@@ -166,7 +166,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun createUsersWithArrayInputWithHttpInfo(user: kotlin.collections.List<User>) : ApiResponse<Unit?> {
+    fun createUsersWithArrayInputWithHttpInfo(user: kotlin.collections.List<User>): ApiResponse<Unit?> {
         val localVariableConfig = createUsersWithArrayInputRequestConfig(user = user)
 
         return request<kotlin.collections.List<User>, Unit>(
@@ -180,7 +180,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param user List of user object
      * @return RequestConfig
      */
-    fun createUsersWithArrayInputRequestConfig(user: kotlin.collections.List<User>) : RequestConfig<kotlin.collections.List<User>> {
+    fun createUsersWithArrayInputRequestConfig(user: kotlin.collections.List<User>): RequestConfig<kotlin.collections.List<User>> {
         val localVariableBody = user
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -210,7 +210,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun createUsersWithListInput(user: kotlin.collections.List<User>) : Unit {
+    fun createUsersWithListInput(user: kotlin.collections.List<User>) {
         val localVarResponse = createUsersWithListInputWithHttpInfo(user = user)
 
         return when (localVarResponse.responseType) {
@@ -238,7 +238,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun createUsersWithListInputWithHttpInfo(user: kotlin.collections.List<User>) : ApiResponse<Unit?> {
+    fun createUsersWithListInputWithHttpInfo(user: kotlin.collections.List<User>): ApiResponse<Unit?> {
         val localVariableConfig = createUsersWithListInputRequestConfig(user = user)
 
         return request<kotlin.collections.List<User>, Unit>(
@@ -252,7 +252,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param user List of user object
      * @return RequestConfig
      */
-    fun createUsersWithListInputRequestConfig(user: kotlin.collections.List<User>) : RequestConfig<kotlin.collections.List<User>> {
+    fun createUsersWithListInputRequestConfig(user: kotlin.collections.List<User>): RequestConfig<kotlin.collections.List<User>> {
         val localVariableBody = user
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -282,7 +282,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun deleteUser(username: kotlin.String) : Unit {
+    fun deleteUser(username: kotlin.String) {
         val localVarResponse = deleteUserWithHttpInfo(username = username)
 
         return when (localVarResponse.responseType) {
@@ -310,7 +310,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun deleteUserWithHttpInfo(username: kotlin.String) : ApiResponse<Unit?> {
+    fun deleteUserWithHttpInfo(username: kotlin.String): ApiResponse<Unit?> {
         val localVariableConfig = deleteUserRequestConfig(username = username)
 
         return request<Unit, Unit>(
@@ -324,7 +324,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param username The name that needs to be deleted
      * @return RequestConfig
      */
-    fun deleteUserRequestConfig(username: kotlin.String) : RequestConfig<Unit> {
+    fun deleteUserRequestConfig(username: kotlin.String): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -354,7 +354,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getUserByName(username: kotlin.String) : User {
+    fun getUserByName(username: kotlin.String): User {
         val localVarResponse = getUserByNameWithHttpInfo(username = username)
 
         return when (localVarResponse.responseType) {
@@ -383,7 +383,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getUserByNameWithHttpInfo(username: kotlin.String) : ApiResponse<User?> {
+    fun getUserByNameWithHttpInfo(username: kotlin.String): ApiResponse<User?> {
         val localVariableConfig = getUserByNameRequestConfig(username = username)
 
         return request<Unit, User>(
@@ -397,7 +397,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param username The name that needs to be fetched. Use user1 for testing.
      * @return RequestConfig
      */
-    fun getUserByNameRequestConfig(username: kotlin.String) : RequestConfig<Unit> {
+    fun getUserByNameRequestConfig(username: kotlin.String): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -428,7 +428,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun loginUser(username: kotlin.String, password: kotlin.String) : kotlin.String {
+    fun loginUser(username: kotlin.String, password: kotlin.String): kotlin.String {
         val localVarResponse = loginUserWithHttpInfo(username = username, password = password)
 
         return when (localVarResponse.responseType) {
@@ -458,7 +458,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun loginUserWithHttpInfo(username: kotlin.String, password: kotlin.String) : ApiResponse<kotlin.String?> {
+    fun loginUserWithHttpInfo(username: kotlin.String, password: kotlin.String): ApiResponse<kotlin.String?> {
         val localVariableConfig = loginUserRequestConfig(username = username, password = password)
 
         return request<Unit, kotlin.String>(
@@ -473,7 +473,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param password The password for login in clear text
      * @return RequestConfig
      */
-    fun loginUserRequestConfig(username: kotlin.String, password: kotlin.String) : RequestConfig<Unit> {
+    fun loginUserRequestConfig(username: kotlin.String, password: kotlin.String): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -505,7 +505,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun logoutUser() : Unit {
+    fun logoutUser() {
         val localVarResponse = logoutUserWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -532,7 +532,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun logoutUserWithHttpInfo() : ApiResponse<Unit?> {
+    fun logoutUserWithHttpInfo(): ApiResponse<Unit?> {
         val localVariableConfig = logoutUserRequestConfig()
 
         return request<Unit, Unit>(
@@ -545,7 +545,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      *
      * @return RequestConfig
      */
-    fun logoutUserRequestConfig() : RequestConfig<Unit> {
+    fun logoutUserRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -575,7 +575,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun updateUser(username: kotlin.String, user: User) : Unit {
+    fun updateUser(username: kotlin.String, user: User) {
         val localVarResponse = updateUserWithHttpInfo(username = username, user = user)
 
         return when (localVarResponse.responseType) {
@@ -604,7 +604,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun updateUserWithHttpInfo(username: kotlin.String, user: User) : ApiResponse<Unit?> {
+    fun updateUserWithHttpInfo(username: kotlin.String, user: User): ApiResponse<Unit?> {
         val localVariableConfig = updateUserRequestConfig(username = username, user = user)
 
         return request<User, Unit>(
@@ -619,7 +619,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param user Updated user object
      * @return RequestConfig
      */
-    fun updateUserRequestConfig(username: kotlin.String, user: User) : RequestConfig<User> {
+    fun updateUserRequestConfig(username: kotlin.String, user: User): RequestConfig<User> {
         val localVariableBody = user
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

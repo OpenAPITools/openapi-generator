@@ -69,7 +69,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    suspend fun addPet(pet: Pet) : Pet = withContext(Dispatchers.IO) {
+    suspend fun addPet(pet: Pet): Pet = withContext(Dispatchers.IO) {
         val localVarResponse = addPetWithHttpInfo(pet = pet)
 
         return@withContext when (localVarResponse.responseType) {
@@ -98,7 +98,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    suspend fun addPetWithHttpInfo(pet: Pet) : ApiResponse<Pet?> = withContext(Dispatchers.IO) {
+    suspend fun addPetWithHttpInfo(pet: Pet): ApiResponse<Pet?> = withContext(Dispatchers.IO) {
         val localVariableConfig = addPetRequestConfig(pet = pet)
 
         return@withContext request<Pet, Pet>(
@@ -112,7 +112,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * @param pet Pet object that needs to be added to the store
      * @return RequestConfig
      */
-    fun addPetRequestConfig(pet: Pet) : RequestConfig<Pet> {
+    fun addPetRequestConfig(pet: Pet): RequestConfig<Pet> {
         val localVariableBody = pet
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
