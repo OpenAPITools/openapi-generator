@@ -161,9 +161,6 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
         * `None` is only added to the output dict for nullable fields that
           were set at model initialization. Other fields with value `None`
           are ignored.
-        {{#vendorExtensions.x-py-readonly}}
-        * OpenAPI `readOnly` fields are excluded.
-        {{/vendorExtensions.x-py-readonly}}
         {{#isAdditionalPropertiesTrue}}
         * Fields in `self.additional_properties` are added to the output dict.
         {{/isAdditionalPropertiesTrue}}
@@ -171,9 +168,6 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
         _dict = self.model_dump(
             by_alias=True,
             exclude={
-                {{#vendorExtensions.x-py-readonly}}
-                "{{{.}}}",
-                {{/vendorExtensions.x-py-readonly}}
                 {{#isAdditionalPropertiesTrue}}
                 "additional_properties",
                 {{/isAdditionalPropertiesTrue}}
