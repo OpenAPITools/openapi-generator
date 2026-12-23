@@ -1401,6 +1401,28 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testGradleJacksonAnnotationsVersion() throws IOException {
+        SoftAssertions softly = new SoftAssertions();
+        for (String library : List.of(REST_ASSURED, RESTEASY, VERTX)) {
+            Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", library,
+                    Map.of(SERIALIZATION_LIBRARY, "jackson", USE_JACKSON_3, false),
+                    configurator -> configurator.addGlobalProperty(SUPPORTING_FILES, "build.gradle"));
+            List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).toList();
+
+            softly.assertThat(lines.stream().filter(line -> line.matches("jackson_annotations_version\\s*=.*")).toList())
+                    .as("%s build.gradle jackson-annotations version declaration", library)
+                    .containsExactly("jackson_annotations_version = \"2.21\"");
+            softly.assertThat(lines.stream().filter(line -> line.contains("jackson-annotations:")).toList())
+                    .as("%s build.gradle jackson-annotations dependency", library)
+                    .isNotEmpty()
+                    .allSatisfy(line -> assertThat(line)
+                            .contains("jackson-annotations:$jackson_annotations_version\"")
+                            .doesNotContain("$jackson_version"));
+        }
+        softly.assertAll();
+    }
+
+    @Test
     public void testMicroprofileWithJackson3() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
