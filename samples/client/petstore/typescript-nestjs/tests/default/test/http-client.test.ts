@@ -135,6 +135,15 @@ describe('httpClient=http-client', () => {
         assert.equal(requests[0].headers.get('Authorization'), 'Bearer token');
     });
 
+    it('sends a path parameter named accessToken together with the access token', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration({ accessToken: 'token' }));
+
+        await api.revokeToken('abc');
+
+        assert.equal(requests[0].url, 'http://localhost/tokens/abc');
+        assert.equal(requests[0].headers.get('Authorization'), 'Bearer token');
+    });
+
     it('uses the server of the spec without a configuration', async (t) => {
         const { api, requests } = await createClient(t, ApiModule);
 

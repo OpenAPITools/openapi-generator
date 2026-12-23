@@ -158,6 +158,21 @@ paths:
       responses:
         '200':
           description: successful operation
+  /tokens/{access_token}:
+    delete:
+      summary: A path parameter with the name of the access token
+      operationId: revokeToken
+      security:
+        - bearer: []
+      parameters:
+        - name: access_token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
 components:
   securitySchemes:
     apiKey:

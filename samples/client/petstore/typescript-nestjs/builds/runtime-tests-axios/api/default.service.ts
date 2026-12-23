@@ -79,9 +79,9 @@ export class DefaultService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<Item>(`${this.basePath}/items`,
@@ -142,9 +142,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Item>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`,
@@ -188,9 +188,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<any>(`${this.basePath}/auth/api-key`,
@@ -233,9 +233,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<any>(`${this.basePath}/auth/basic`,
@@ -279,9 +279,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<any>(`${this.basePath}/auth/bearer`,
@@ -330,9 +330,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<any>(`${this.basePath}/auth/bearer-and-basic`,
@@ -340,6 +340,57 @@ export class DefaultService {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getWithBearerAndBasicOpts?.config,
                         headers: {...headers, ...getWithBearerAndBasicOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
+     * A path parameter with the name of the access token
+     * 
+     * @param accessToken 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [revokeTokenOpts.config] Override http request option.
+     */
+    public revokeToken(accessToken: string, revokeTokenOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public revokeToken(accessToken: string, revokeTokenOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        if (accessToken === null || accessToken === undefined) {
+            throw new Error('Required parameter accessToken was null or undefined when calling revokeToken.');
+        }
+
+        let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // authentication (bearer) required
+        if (typeof this.configuration.accessToken === 'function') {
+            accessTokenObservable = from(Promise.resolve(this.configuration.accessToken()));
+        } else if (this.configuration.accessToken) {
+            accessTokenObservable = from(Promise.resolve(this.configuration.accessToken));
+        }
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.delete<any>(`${this.basePath}/tokens/${encodeURIComponent(String(accessToken))}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...revokeTokenOpts?.config,
+                        headers: {...headers, ...revokeTokenOpts?.config?.headers},
                     }
                 );
             })
@@ -397,9 +448,9 @@ export class DefaultService {
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`,
@@ -465,9 +516,9 @@ export class DefaultService {
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/multipart`,
@@ -528,9 +579,9 @@ export class DefaultService {
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/file`,

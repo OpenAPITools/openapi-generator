@@ -231,6 +231,39 @@ export class DefaultService {
     }
 
     /**
+     * A path parameter with the name of the access token
+     * 
+     * @param accessToken 
+     * @param {*} [revokeTokenOpts.config] Override http request option.
+     */
+    public async revokeToken(accessToken: string, revokeTokenOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        if (accessToken === null || accessToken === undefined) {
+            throw new Error('Required parameter accessToken was null or undefined when calling revokeToken.');
+        }
+
+        if (['', '.', '..'].includes(String(accessToken))) {
+            throw new Error('Path parameter accessToken was empty, "." or ".." when calling revokeToken.');
+        }
+
+        const headers = {...this.defaultHeaders};
+
+        // authentication (bearer) required
+        if (this.configuration.accessToken) {
+            const accessToken = typeof this.configuration.accessToken === 'function'
+                ? await this.configuration.accessToken()
+                : await this.configuration.accessToken;
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
+        }
+
+        return this.httpClient.delete<void>(`${this.basePath}/tokens/${encodeURIComponent(String(accessToken))}`, {
+            ...revokeTokenOpts?.config,
+            headers: this.mergeHeaders(headers, revokeTokenOpts?.config?.headers),
+        });
+    }
+
+    /**
      * Form parameters, none of them a file
      * 
      * @param itemId 
