@@ -1407,12 +1407,12 @@ public class JavaClientCodegenTest {
             Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", library,
                     Map.of(SERIALIZATION_LIBRARY, "jackson", USE_JACKSON_3, false),
                     configurator -> configurator.addGlobalProperty(SUPPORTING_FILES, "build.gradle"));
-            List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).toList();
+            List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).collect(Collectors.toList());
 
-            softly.assertThat(lines.stream().filter(line -> line.matches("jackson_annotations_version\\s*=.*")).toList())
+            softly.assertThat(lines.stream().filter(line -> line.matches("jackson_annotations_version\\s*=.*")).collect(Collectors.toList()))
                     .as("%s build.gradle jackson-annotations version declaration", library)
                     .containsExactly("jackson_annotations_version = \"2.21\"");
-            softly.assertThat(lines.stream().filter(line -> line.contains("jackson-annotations:")).toList())
+            softly.assertThat(lines.stream().filter(line -> line.contains("jackson-annotations:")).collect(Collectors.toList()))
                     .as("%s build.gradle jackson-annotations dependency", library)
                     .isNotEmpty()
                     .allSatisfy(line -> assertThat(line)
