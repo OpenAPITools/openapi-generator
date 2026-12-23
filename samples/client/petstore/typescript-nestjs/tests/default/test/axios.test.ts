@@ -138,6 +138,15 @@ describe('httpClient=axios', () => {
         assert.equal(requests[0].headers.get('Authorization'), 'Bearer token');
     });
 
+    it('sends a path parameter named accessToken together with the access token', async () => {
+        const { api, axiosRef, requests } = await createClient(withConfiguration({ accessToken: 'token' }));
+
+        await firstValueFrom(api.revokeToken('abc'));
+
+        assert.equal(axiosRef.getUri(requests[0]), 'http://localhost/tokens/abc');
+        assert.equal(requests[0].headers.get('Authorization'), 'Bearer token');
+    });
+
     it('uses the server of the spec without a configuration', async () => {
         const { api, axiosRef, requests } = await createClient(ApiModule);
 
