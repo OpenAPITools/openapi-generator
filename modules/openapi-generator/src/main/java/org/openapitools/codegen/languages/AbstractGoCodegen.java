@@ -567,6 +567,11 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
                 imports.add(createMapping("import", "os"));
                 addedOSImport = true;
             }
+            // import "time" if the operation returns a time, or a slice or map of them
+            if (!addedTimeImport && operation.returnType != null && operation.returnType.contains("time.Time")) {
+                imports.add(createMapping("import", "time"));
+                addedTimeImport = true;
+            }
             for (CodegenParameter param : operation.allParams) {
                 // import "os" if the operation uses files
                 if (!addedOSImport && ("*os.File".equals(param.dataType) ||
