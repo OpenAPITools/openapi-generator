@@ -1,0 +1,11 @@
+.gitignore
+README.md
+api.module.ts
+api/api.ts
+api/default.service.ts
+configuration.ts
+git_push.sh
+index.ts
+model/item.ts
+model/models.ts
+variables.ts
