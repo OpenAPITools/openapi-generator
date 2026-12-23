@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { StringEnumRef } from '../model/stringEnumRef';
 import type { Configuration } from '../configuration';
 import type { PathServiceTestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathRequest } from './path.service';
@@ -25,6 +25,6 @@ export interface PathServiceInterface {
      * @param {PathServiceTestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathRequest} requestParameters Request parameters.
      * @param {*} [testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathOpts.config] Override http request option.
      */
-    testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(requestParameters: PathServiceTestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathRequest, testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(requestParameters: PathServiceTestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathRequest, testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
 }

@@ -11,8 +11,8 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { TestFormObjectMultipartRequestMarker } from '../model/testFormObjectMultipartRequestMarker';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
@@ -116,9 +116,9 @@ export class FormService implements FormServiceInterface {
     protected basePath = 'http://localhost:3000';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -129,14 +129,14 @@ export class FormService implements FormServiceInterface {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -150,7 +150,7 @@ export class FormService implements FormServiceInterface {
      * @param {FormServiceTestFormIntegerBooleanStringRequest} requestParameters Request parameters.
      * @param {*} [testFormIntegerBooleanStringOpts.config] Override http request option.
      */
-    public async testFormIntegerBooleanString(requestParameters: FormServiceTestFormIntegerBooleanStringRequest, testFormIntegerBooleanStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testFormIntegerBooleanString(requestParameters: FormServiceTestFormIntegerBooleanStringRequest, testFormIntegerBooleanStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             'integer_form': integerForm,
             'boolean_form': booleanForm,
@@ -197,7 +197,7 @@ export class FormService implements FormServiceInterface {
      * @param {FormServiceTestFormObjectMultipartRequest} requestParameters Request parameters.
      * @param {*} [testFormObjectMultipartOpts.config] Override http request option.
      */
-    public async testFormObjectMultipart(requestParameters: FormServiceTestFormObjectMultipartRequest, testFormObjectMultipartOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testFormObjectMultipart(requestParameters: FormServiceTestFormObjectMultipartRequest, testFormObjectMultipartOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             marker,
         } = requestParameters;
@@ -240,7 +240,7 @@ export class FormService implements FormServiceInterface {
      * @param {FormServiceTestFormOneofRequest} requestParameters Request parameters.
      * @param {*} [testFormOneofOpts.config] Override http request option.
      */
-    public async testFormOneof(requestParameters: FormServiceTestFormOneofRequest, testFormOneofOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testFormOneof(requestParameters: FormServiceTestFormOneofRequest, testFormOneofOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             form1,
             form2,

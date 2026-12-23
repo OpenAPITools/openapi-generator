@@ -11,8 +11,8 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { Pet } from '../model/pet';
 import type { StringEnumRef } from '../model/stringEnumRef';
 import type { Tag } from '../model/tag';
@@ -153,9 +153,9 @@ export class BodyService implements BodyServiceInterface {
     protected basePath = 'http://localhost:3000';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -166,14 +166,14 @@ export class BodyService implements BodyServiceInterface {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -186,7 +186,7 @@ export class BodyService implements BodyServiceInterface {
      * Test binary (gif) response body
      * @param {*} [testBinaryGifOpts.config] Override http request option.
      */
-    public async testBinaryGif(testBinaryGifOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<ArrayBuffer>> {
+    public async testBinaryGif(testBinaryGifOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<ArrayBuffer>> {
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -211,7 +211,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestBodyApplicationOctetstreamBinaryRequest} requestParameters Request parameters.
      * @param {*} [testBodyApplicationOctetstreamBinaryOpts.config] Override http request option.
      */
-    public async testBodyApplicationOctetstreamBinary(requestParameters: BodyServiceTestBodyApplicationOctetstreamBinaryRequest, testBodyApplicationOctetstreamBinaryOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testBodyApplicationOctetstreamBinary(requestParameters: BodyServiceTestBodyApplicationOctetstreamBinaryRequest, testBodyApplicationOctetstreamBinaryOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             body,
         } = requestParameters;
@@ -252,7 +252,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestBodyMultipartFormdataArrayOfBinaryRequest} requestParameters Request parameters.
      * @param {*} [testBodyMultipartFormdataArrayOfBinaryOpts.config] Override http request option.
      */
-    public async testBodyMultipartFormdataArrayOfBinary(requestParameters: BodyServiceTestBodyMultipartFormdataArrayOfBinaryRequest, testBodyMultipartFormdataArrayOfBinaryOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testBodyMultipartFormdataArrayOfBinary(requestParameters: BodyServiceTestBodyMultipartFormdataArrayOfBinaryRequest, testBodyMultipartFormdataArrayOfBinaryOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             files,
         } = requestParameters;
@@ -295,7 +295,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestBodyMultipartFormdataSingleBinaryRequest} requestParameters Request parameters.
      * @param {*} [testBodyMultipartFormdataSingleBinaryOpts.config] Override http request option.
      */
-    public async testBodyMultipartFormdataSingleBinary(requestParameters: BodyServiceTestBodyMultipartFormdataSingleBinaryRequest, testBodyMultipartFormdataSingleBinaryOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testBodyMultipartFormdataSingleBinary(requestParameters: BodyServiceTestBodyMultipartFormdataSingleBinaryRequest, testBodyMultipartFormdataSingleBinaryOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             'my-file': myFile,
         } = requestParameters;
@@ -334,7 +334,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyAllOfPetRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyAllOfPetOpts.config] Override http request option.
      */
-    public async testEchoBodyAllOfPet(requestParameters: BodyServiceTestEchoBodyAllOfPetRequest, testEchoBodyAllOfPetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {
+    public async testEchoBodyAllOfPet(requestParameters: BodyServiceTestEchoBodyAllOfPetRequest, testEchoBodyAllOfPetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {
         const {
             'Pet': pet,
         } = requestParameters;
@@ -372,7 +372,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyFreeFormObjectResponseStringRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyFreeFormObjectResponseStringOpts.config] Override http request option.
      */
-    public async testEchoBodyFreeFormObjectResponseString(requestParameters: BodyServiceTestEchoBodyFreeFormObjectResponseStringRequest, testEchoBodyFreeFormObjectResponseStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testEchoBodyFreeFormObjectResponseString(requestParameters: BodyServiceTestEchoBodyFreeFormObjectResponseStringRequest, testEchoBodyFreeFormObjectResponseStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             body,
         } = requestParameters;
@@ -410,7 +410,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyPetRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyPetOpts.config] Override http request option.
      */
-    public async testEchoBodyPet(requestParameters: BodyServiceTestEchoBodyPetRequest, testEchoBodyPetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {
+    public async testEchoBodyPet(requestParameters: BodyServiceTestEchoBodyPetRequest, testEchoBodyPetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {
         const {
             'Pet': pet,
         } = requestParameters;
@@ -448,7 +448,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyPetResponseStringRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyPetResponseStringOpts.config] Override http request option.
      */
-    public async testEchoBodyPetResponseString(requestParameters: BodyServiceTestEchoBodyPetResponseStringRequest, testEchoBodyPetResponseStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testEchoBodyPetResponseString(requestParameters: BodyServiceTestEchoBodyPetResponseStringRequest, testEchoBodyPetResponseStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             'Pet': pet,
         } = requestParameters;
@@ -486,7 +486,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyStringEnumRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyStringEnumOpts.config] Override http request option.
      */
-    public async testEchoBodyStringEnum(requestParameters: BodyServiceTestEchoBodyStringEnumRequest, testEchoBodyStringEnumOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<StringEnumRef>> {
+    public async testEchoBodyStringEnum(requestParameters: BodyServiceTestEchoBodyStringEnumRequest, testEchoBodyStringEnumOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<StringEnumRef>> {
         const {
             body,
         } = requestParameters;
@@ -527,7 +527,7 @@ export class BodyService implements BodyServiceInterface {
      * @param {BodyServiceTestEchoBodyTagResponseStringRequest} requestParameters Request parameters.
      * @param {*} [testEchoBodyTagResponseStringOpts.config] Override http request option.
      */
-    public async testEchoBodyTagResponseString(requestParameters: BodyServiceTestEchoBodyTagResponseStringRequest, testEchoBodyTagResponseStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async testEchoBodyTagResponseString(requestParameters: BodyServiceTestEchoBodyTagResponseStringRequest, testEchoBodyTagResponseStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         const {
             'Tag': tag,
         } = requestParameters;

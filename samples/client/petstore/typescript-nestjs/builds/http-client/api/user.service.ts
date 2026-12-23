@@ -11,8 +11,8 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { User } from '../model/user';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
@@ -24,9 +24,9 @@ export class UserService {
     protected basePath = 'http://petstore.swagger.io/v2';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -37,14 +37,14 @@ export class UserService {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -58,7 +58,7 @@ export class UserService {
      * @param user Created user object
      * @param {*} [createUserOpts.config] Override http request option.
      */
-    public async createUser(user: User, createUserOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async createUser(user: User, createUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUser.');
         }
@@ -92,7 +92,7 @@ export class UserService {
      * @param user List of user object
      * @param {*} [createUsersWithArrayInputOpts.config] Override http request option.
      */
-    public async createUsersWithArrayInput(user: Array<User>, createUsersWithArrayInputOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async createUsersWithArrayInput(user: Array<User>, createUsersWithArrayInputOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithArrayInput.');
         }
@@ -126,7 +126,7 @@ export class UserService {
      * @param user List of user object
      * @param {*} [createUsersWithListInputOpts.config] Override http request option.
      */
-    public async createUsersWithListInput(user: Array<User>, createUsersWithListInputOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async createUsersWithListInput(user: Array<User>, createUsersWithListInputOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithListInput.');
         }
@@ -160,7 +160,7 @@ export class UserService {
      * @param username The name that needs to be deleted
      * @param {*} [deleteUserOpts.config] Override http request option.
      */
-    public async deleteUser(username: string, deleteUserOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async deleteUser(username: string, deleteUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling deleteUser.');
         }
@@ -188,7 +188,7 @@ export class UserService {
      * @param username The name that needs to be fetched. Use user1 for testing.
      * @param {*} [getUserByNameOpts.config] Override http request option.
      */
-    public async getUserByName(username: string, getUserByNameOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<User>> {
+    public async getUserByName(username: string, getUserByNameOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<User>> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling getUserByName.');
         }
@@ -222,7 +222,7 @@ export class UserService {
      * @param password The password for login in clear text
      * @param {*} [loginUserOpts.config] Override http request option.
      */
-    public async loginUser(username: string, password: string, loginUserOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>> {
+    public async loginUser(username: string, password: string, loginUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling loginUser.');
         }
@@ -263,7 +263,7 @@ export class UserService {
      * 
      * @param {*} [logoutUserOpts.config] Override http request option.
      */
-    public async logoutUser(logoutUserOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async logoutUser(logoutUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -284,7 +284,7 @@ export class UserService {
      * @param user Updated user object
      * @param {*} [updateUserOpts.config] Override http request option.
      */
-    public async updateUser(username: string, user: User, updateUserOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async updateUser(username: string, user: User, updateUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling updateUser.');
         }

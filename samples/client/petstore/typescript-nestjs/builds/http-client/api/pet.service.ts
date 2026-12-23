@@ -11,8 +11,8 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { ApiResponse } from '../model/apiResponse';
 import type { Pet } from '../model/pet';
 import { Configuration } from '../configuration';
@@ -25,9 +25,9 @@ export class PetService {
     protected basePath = 'http://petstore.swagger.io/v2';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -38,14 +38,14 @@ export class PetService {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -59,7 +59,7 @@ export class PetService {
      * @param pet Pet object that needs to be added to the store
      * @param {*} [addPetOpts.config] Override http request option.
      */
-    public async addPet(pet: Pet, addPetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {
+    public async addPet(pet: Pet, addPetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling addPet.');
         }
@@ -110,7 +110,7 @@ export class PetService {
      * @param apiKey 
      * @param {*} [deletePetOpts.config] Override http request option.
      */
-    public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling deletePet.');
         }
@@ -146,7 +146,7 @@ export class PetService {
      * @param status Status values that need to be considered for filter
      * @param {*} [findPetsByStatusOpts.config] Override http request option.
      */
-    public async findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, findPetsByStatusOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Array<Pet>>> {
+    public async findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, findPetsByStatusOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Array<Pet>>> {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling findPetsByStatus.');
         }
@@ -191,7 +191,7 @@ export class PetService {
      * @param tags Tags to filter by
      * @param {*} [findPetsByTagsOpts.config] Override http request option.
      */
-    public async findPetsByTags(tags: Array<string>, findPetsByTagsOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Array<Pet>>> {
+    public async findPetsByTags(tags: Array<string>, findPetsByTagsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Array<Pet>>> {
         if (tags === null || tags === undefined) {
             throw new Error('Required parameter tags was null or undefined when calling findPetsByTags.');
         }
@@ -236,7 +236,7 @@ export class PetService {
      * @param petId ID of pet to return
      * @param {*} [getPetByIdOpts.config] Override http request option.
      */
-    public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {
+    public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling getPetById.');
         }
@@ -274,7 +274,7 @@ export class PetService {
      * @param pet Pet object that needs to be added to the store
      * @param {*} [updatePetOpts.config] Override http request option.
      */
-    public async updatePet(pet: Pet, updatePetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {
+    public async updatePet(pet: Pet, updatePetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling updatePet.');
         }
@@ -326,7 +326,7 @@ export class PetService {
      * @param status Updated status of the pet
      * @param {*} [updatePetWithFormOpts.config] Override http request option.
      */
-    public async updatePetWithForm(petId: number, name?: string, status?: string, updatePetWithFormOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async updatePetWithForm(petId: number, name?: string, status?: string, updatePetWithFormOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling updatePetWithForm.');
         }
@@ -375,7 +375,7 @@ export class PetService {
      * @param file file to upload
      * @param {*} [uploadFileOpts.config] Override http request option.
      */
-    public async uploadFile(petId: number, additionalMetadata?: string, file?: Blob, uploadFileOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<ApiResponse>> {
+    public async uploadFile(petId: number, additionalMetadata?: string, file?: Blob, uploadFileOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<ApiResponse>> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling uploadFile.');
         }

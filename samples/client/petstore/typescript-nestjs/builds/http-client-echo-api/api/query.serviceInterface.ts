@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { DataQuery } from '../model/dataQuery';
 import type { Pet } from '../model/pet';
 import type { StringEnumRef } from '../model/stringEnumRef';
@@ -39,7 +39,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestEnumRefStringRequest} requestParameters Request parameters.
      * @param {*} [testEnumRefStringOpts.config] Override http request option.
      */
-    testEnumRefString(requestParameters: QueryServiceTestEnumRefStringRequest, testEnumRefStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testEnumRefString(requestParameters: QueryServiceTestEnumRefStringRequest, testEnumRefStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -47,7 +47,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryDatetimeDateStringRequest} requestParameters Request parameters.
      * @param {*} [testQueryDatetimeDateStringOpts.config] Override http request option.
      */
-    testQueryDatetimeDateString(requestParameters: QueryServiceTestQueryDatetimeDateStringRequest, testQueryDatetimeDateStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryDatetimeDateString(requestParameters: QueryServiceTestQueryDatetimeDateStringRequest, testQueryDatetimeDateStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -55,7 +55,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryIntegerBooleanStringRequest} requestParameters Request parameters.
      * @param {*} [testQueryIntegerBooleanStringOpts.config] Override http request option.
      */
-    testQueryIntegerBooleanString(requestParameters: QueryServiceTestQueryIntegerBooleanStringRequest, testQueryIntegerBooleanStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryIntegerBooleanString(requestParameters: QueryServiceTestQueryIntegerBooleanStringRequest, testQueryIntegerBooleanStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -63,7 +63,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleDeepObjectExplodeTrueObjectOpts.config] Override http request option.
      */
-    testQueryStyleDeepObjectExplodeTrueObject(requestParameters: QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectRequest, testQueryStyleDeepObjectExplodeTrueObjectOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleDeepObjectExplodeTrueObject(requestParameters: QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectRequest, testQueryStyleDeepObjectExplodeTrueObjectOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -71,7 +71,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectAllOfRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleDeepObjectExplodeTrueObjectAllOfOpts.config] Override http request option.
      */
-    testQueryStyleDeepObjectExplodeTrueObjectAllOf(requestParameters: QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectAllOfRequest, testQueryStyleDeepObjectExplodeTrueObjectAllOfOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleDeepObjectExplodeTrueObjectAllOf(requestParameters: QueryServiceTestQueryStyleDeepObjectExplodeTrueObjectAllOfRequest, testQueryStyleDeepObjectExplodeTrueObjectAllOfOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -79,7 +79,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleFormExplodeFalseArrayIntegerRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleFormExplodeFalseArrayIntegerOpts.config] Override http request option.
      */
-    testQueryStyleFormExplodeFalseArrayInteger(requestParameters: QueryServiceTestQueryStyleFormExplodeFalseArrayIntegerRequest, testQueryStyleFormExplodeFalseArrayIntegerOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleFormExplodeFalseArrayInteger(requestParameters: QueryServiceTestQueryStyleFormExplodeFalseArrayIntegerRequest, testQueryStyleFormExplodeFalseArrayIntegerOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -87,7 +87,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleFormExplodeFalseArrayStringRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleFormExplodeFalseArrayStringOpts.config] Override http request option.
      */
-    testQueryStyleFormExplodeFalseArrayString(requestParameters: QueryServiceTestQueryStyleFormExplodeFalseArrayStringRequest, testQueryStyleFormExplodeFalseArrayStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleFormExplodeFalseArrayString(requestParameters: QueryServiceTestQueryStyleFormExplodeFalseArrayStringRequest, testQueryStyleFormExplodeFalseArrayStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -95,7 +95,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleFormExplodeTrueArrayStringRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleFormExplodeTrueArrayStringOpts.config] Override http request option.
      */
-    testQueryStyleFormExplodeTrueArrayString(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueArrayStringRequest, testQueryStyleFormExplodeTrueArrayStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleFormExplodeTrueArrayString(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueArrayStringRequest, testQueryStyleFormExplodeTrueArrayStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -103,7 +103,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleFormExplodeTrueObjectRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleFormExplodeTrueObjectOpts.config] Override http request option.
      */
-    testQueryStyleFormExplodeTrueObject(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueObjectRequest, testQueryStyleFormExplodeTrueObjectOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleFormExplodeTrueObject(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueObjectRequest, testQueryStyleFormExplodeTrueObjectOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -111,7 +111,7 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleFormExplodeTrueObjectAllOfRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleFormExplodeTrueObjectAllOfOpts.config] Override http request option.
      */
-    testQueryStyleFormExplodeTrueObjectAllOf(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueObjectAllOfRequest, testQueryStyleFormExplodeTrueObjectAllOfOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleFormExplodeTrueObjectAllOf(requestParameters: QueryServiceTestQueryStyleFormExplodeTrueObjectAllOfRequest, testQueryStyleFormExplodeTrueObjectAllOfOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test query parameter(s)
@@ -119,6 +119,6 @@ export interface QueryServiceInterface {
      * @param {QueryServiceTestQueryStyleJsonSerializationObjectRequest} requestParameters Request parameters.
      * @param {*} [testQueryStyleJsonSerializationObjectOpts.config] Override http request option.
      */
-    testQueryStyleJsonSerializationObject(requestParameters: QueryServiceTestQueryStyleJsonSerializationObjectRequest, testQueryStyleJsonSerializationObjectOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testQueryStyleJsonSerializationObject(requestParameters: QueryServiceTestQueryStyleJsonSerializationObjectRequest, testQueryStyleJsonSerializationObjectOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
 }

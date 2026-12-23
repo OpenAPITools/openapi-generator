@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { Configuration } from '../configuration';
 
 export interface AuthServiceInterface {
@@ -22,13 +22,13 @@ export interface AuthServiceInterface {
      * To test HTTP basic authentication
      * @param {*} [testAuthHttpBasicOpts.config] Override http request option.
      */
-    testAuthHttpBasic(testAuthHttpBasicOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testAuthHttpBasic(testAuthHttpBasicOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * To test HTTP bearer authentication
      * To test HTTP bearer authentication
      * @param {*} [testAuthHttpBearerOpts.config] Override http request option.
      */
-    testAuthHttpBearer(testAuthHttpBearerOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testAuthHttpBearer(testAuthHttpBearerOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
 }

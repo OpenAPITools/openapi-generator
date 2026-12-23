@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { StringEnumRef } from '../model/stringEnumRef';
 import type { Configuration } from '../configuration';
 import type { HeaderServiceTestHeaderIntegerBooleanStringEnumsRequest } from './header.service';
@@ -25,6 +25,6 @@ export interface HeaderServiceInterface {
      * @param {HeaderServiceTestHeaderIntegerBooleanStringEnumsRequest} requestParameters Request parameters.
      * @param {*} [testHeaderIntegerBooleanStringEnumsOpts.config] Override http request option.
      */
-    testHeaderIntegerBooleanStringEnums(requestParameters: HeaderServiceTestHeaderIntegerBooleanStringEnumsRequest, testHeaderIntegerBooleanStringEnumsOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testHeaderIntegerBooleanStringEnums(requestParameters: HeaderServiceTestHeaderIntegerBooleanStringEnumsRequest, testHeaderIntegerBooleanStringEnumsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
 }

@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { TestFormObjectMultipartRequestMarker } from '../model/testFormObjectMultipartRequestMarker';
 import type { Configuration } from '../configuration';
 import type { FormServiceTestFormIntegerBooleanStringRequest } from './form.service';
@@ -27,7 +27,7 @@ export interface FormServiceInterface {
      * @param {FormServiceTestFormIntegerBooleanStringRequest} requestParameters Request parameters.
      * @param {*} [testFormIntegerBooleanStringOpts.config] Override http request option.
      */
-    testFormIntegerBooleanString(requestParameters: FormServiceTestFormIntegerBooleanStringRequest, testFormIntegerBooleanStringOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testFormIntegerBooleanString(requestParameters: FormServiceTestFormIntegerBooleanStringRequest, testFormIntegerBooleanStringOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test form parameter(s) for multipart schema
@@ -35,7 +35,7 @@ export interface FormServiceInterface {
      * @param {FormServiceTestFormObjectMultipartRequest} requestParameters Request parameters.
      * @param {*} [testFormObjectMultipartOpts.config] Override http request option.
      */
-    testFormObjectMultipart(requestParameters: FormServiceTestFormObjectMultipartRequest, testFormObjectMultipartOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testFormObjectMultipart(requestParameters: FormServiceTestFormObjectMultipartRequest, testFormObjectMultipartOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
     /**
      * Test form parameter(s) for oneOf schema
@@ -43,6 +43,6 @@ export interface FormServiceInterface {
      * @param {FormServiceTestFormOneofRequest} requestParameters Request parameters.
      * @param {*} [testFormOneofOpts.config] Override http request option.
      */
-    testFormOneof(requestParameters: FormServiceTestFormOneofRequest, testFormOneofOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>;
+    testFormOneof(requestParameters: FormServiceTestFormOneofRequest, testFormOneofOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>;
 
 }

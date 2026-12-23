@@ -11,8 +11,8 @@
  */
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 import type { Order } from '../model/order';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
@@ -24,9 +24,9 @@ export class StoreService {
     protected basePath = 'http://petstore.swagger.io/v2';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -37,14 +37,14 @@ export class StoreService {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -58,7 +58,7 @@ export class StoreService {
      * @param orderId ID of the order that needs to be deleted
      * @param {*} [deleteOrderOpts.config] Override http request option.
      */
-    public async deleteOrder(orderId: string, deleteOrderOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {
+    public async deleteOrder(orderId: string, deleteOrderOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
         if (orderId === null || orderId === undefined) {
             throw new Error('Required parameter orderId was null or undefined when calling deleteOrder.');
         }
@@ -80,7 +80,7 @@ export class StoreService {
      * Returns a map of status codes to quantities
      * @param {*} [getInventoryOpts.config] Override http request option.
      */
-    public async getInventory(getInventoryOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<{ [key: string]: number; }>> {
+    public async getInventory(getInventoryOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{ [key: string]: number; }>> {
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -109,7 +109,7 @@ export class StoreService {
      * @param orderId ID of pet that needs to be fetched
      * @param {*} [getOrderByIdOpts.config] Override http request option.
      */
-    public async getOrderById(orderId: number, getOrderByIdOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Order>> {
+    public async getOrderById(orderId: number, getOrderByIdOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Order>> {
         if (orderId === null || orderId === undefined) {
             throw new Error('Required parameter orderId was null or undefined when calling getOrderById.');
         }
@@ -142,7 +142,7 @@ export class StoreService {
      * @param order order placed for purchasing the pet
      * @param {*} [placeOrderOpts.config] Override http request option.
      */
-    public async placeOrder(order: Order, placeOrderOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Order>> {
+    public async placeOrder(order: Order, placeOrderOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Order>> {
         if (order === null || order === undefined) {
             throw new Error('Required parameter order was null or undefined when calling placeOrder.');
         }
