@@ -26,6 +26,7 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
     public static final String STRING_ENUMS_VALUE = "false";
     private static final String NPM_REPOSITORY = "https://registry.npmjs.org";
     public static final String NEST_VERSION = "6";
+    public static final String HTTP_CLIENT = "axios";
     public static final String FILE_NAMING_VALUE = "camelCase";
     public static final String SERVICE_SUFFIX = "Service";
     public static final String SERVICE_FILE_SUFFIX = ".service";
@@ -47,6 +48,7 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
                 .put(TypeScriptNestjsClientCodegen.TAGGED_UNIONS, Boolean.FALSE.toString())
                 .put(TypeScriptNestjsClientCodegen.NPM_REPOSITORY, NPM_REPOSITORY)
                 .put(TypeScriptNestjsClientCodegen.NEST_VERSION, NEST_VERSION)
+                .put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, HTTP_CLIENT)
                 .put(TypeScriptNestjsClientCodegen.SERVICE_SUFFIX, SERVICE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.SERVICE_FILE_SUFFIX, SERVICE_FILE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.MODEL_SUFFIX, MODEL_SUFFIX)

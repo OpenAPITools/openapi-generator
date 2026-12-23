@@ -13,7 +13,7 @@ The generated client is compiled by the consuming project, with that project's c
 - `noUncheckedIndexedAccess`: the client must handle `undefined` when it reads from an array or an index signature.
 - `isolatedModules`: the client must not re-export a type without `export type`.
 
-The classes Nest injects (`HttpService`, `Configuration`) are imported as values on purpose, `emitDecoratorMetadata` needs them at runtime.
+The classes Nest injects (`HttpService`, `HttpClient`, `Configuration`) are imported as values on purpose, `emitDecoratorMetadata` needs them at runtime.
 
 From this directory, run:
 
