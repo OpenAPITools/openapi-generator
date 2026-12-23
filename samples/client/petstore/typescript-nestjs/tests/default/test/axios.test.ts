@@ -88,6 +88,16 @@ describe('httpClient=axios', () => {
         assert.deepEqual([...data.entries()], [['name', 'a'], ['status', 'b']]);
     });
 
+    it('sends a file in a multipart form', async () => {
+        const { api, requests } = await createClient(withConfiguration());
+
+        await firstValueFrom(api.uploadItemFile('1', new Blob(['abc'])));
+
+        const file = requests[0].data.get('file');
+        assert.ok(file instanceof Blob);
+        assert.equal(await file.text(), 'abc');
+    });
+
     it('sends the API key in its header', async () => {
         const { api, requests } = await createClient(withConfiguration({ apiKeys: { 'X-Api-Key': 'key' } }));
 

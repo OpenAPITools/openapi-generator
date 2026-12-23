@@ -481,4 +481,67 @@ export class DefaultService {
             })
         );
     }
+    /**
+     * A multipart form parameter that is a file
+     * 
+     * @param itemId 
+     * @param file 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [uploadItemFileOpts.config] Override http request option.
+     */
+    public uploadItemFile(itemId: string, file?: Blob, uploadItemFileOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public uploadItemFile(itemId: string, file?: Blob, uploadItemFileOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        if (itemId === null || itemId === undefined) {
+            throw new Error('Required parameter itemId was null or undefined when calling uploadItemFile.');
+        }
+
+        let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'multipart/form-data'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
+            formParams = new FormData();
+        } else {
+            formParams = new URLSearchParams();
+        }
+
+        if (file !== undefined) {
+            formParams.append('file', <any>file);
+        }
+
+        return accessTokenObservable.pipe(
+            switchMap((accessToken) => {
+                if (accessToken) {
+                    headers['Authorization'] = `Bearer ${accessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/file`,
+                    formParams,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...uploadItemFileOpts?.config,
+                        headers: {...headers, ...uploadItemFileOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
 }

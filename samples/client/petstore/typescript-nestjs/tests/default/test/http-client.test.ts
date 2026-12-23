@@ -85,6 +85,16 @@ describe('httpClient=http-client', () => {
         assert.deepEqual([...data.entries()], [['name', 'a'], ['status', 'b']]);
     });
 
+    it('sends a file in a multipart form', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration());
+
+        await api.uploadItemFile('1', new Blob(['abc']));
+
+        const file = (await requests[0].formData()).get('file');
+        assert.ok(file instanceof Blob);
+        assert.equal(await file.text(), 'abc');
+    });
+
     it('sends the API key in its header', async (t) => {
         const { api, requests } = await createClient(t, withConfiguration({ apiKeys: { 'X-Api-Key': 'key' } }));
 

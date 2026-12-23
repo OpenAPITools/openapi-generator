@@ -307,4 +307,39 @@ export class DefaultService {
             headers: this.mergeHeaders(headers, updateItemWithMultipartFormOpts?.config?.headers),
         });
     }
+
+    /**
+     * A multipart form parameter that is a file
+     * 
+     * @param itemId 
+     * @param file 
+     * @param {*} [uploadItemFileOpts.config] Override http request option.
+     */
+    public async uploadItemFile(itemId: string, file?: Blob, uploadItemFileOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        if (itemId === null || itemId === undefined) {
+            throw new Error('Required parameter itemId was null or undefined when calling uploadItemFile.');
+        }
+
+        if (['', '.', '..'].includes(String(itemId))) {
+            throw new Error('Path parameter itemId was empty, "." or ".." when calling uploadItemFile.');
+        }
+
+        const headers = {...this.defaultHeaders};
+
+        // to determine the encoding of the form
+        const consumes: string[] = [
+            'multipart/form-data'
+        ];
+        // FormData is sent as "multipart/form-data", URLSearchParams as "application/x-www-form-urlencoded"
+        const formParams = consumes.includes('multipart/form-data') ? new FormData() : new URLSearchParams();
+        if (file !== undefined) {
+            formParams.append('file', <any>file);
+        }
+
+        return this.httpClient.post<void>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/file`, {
+            body: formParams,
+            ...uploadItemFileOpts?.config,
+            headers: this.mergeHeaders(headers, uploadItemFileOpts?.config?.headers),
+        });
+    }
 }

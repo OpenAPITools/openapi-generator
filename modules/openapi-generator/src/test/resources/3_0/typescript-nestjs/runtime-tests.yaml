@@ -99,6 +99,28 @@ paths:
       responses:
         '200':
           description: successful operation
+  /items/{itemId}/file:
+    post:
+      summary: A multipart form parameter that is a file
+      operationId: uploadItemFile
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: successful operation
   /auth/api-key:
     get:
       summary: An API key in a header
