@@ -38,7 +38,7 @@ export default class ApiClient extends RESTDataSource {
 
         /**
          * The authentication methods to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, Object>}
          */
         this.authentications = {
             'petstore_auth': {type: 'oauth2'},
