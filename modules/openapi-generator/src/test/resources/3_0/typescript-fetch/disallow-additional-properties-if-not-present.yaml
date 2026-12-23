@@ -19,12 +19,41 @@ components:
       properties:
         id:
           type: string
+          readOnly: true
+        first_name:
+          type: string
+        created_at:
+          type: string
+          readOnly: true
     Explicit:
       type: object
       additionalProperties: true
       properties:
         id:
           type: string
+          readOnly: true
+        first_name:
+          type: string
+    Swapped:
+      type: object
+      additionalProperties: true
+      properties:
+        first_name:
+          type: string
+        firstName:
+          type: string
+    AnyOfWithSiblings:
+      type: object
+      additionalProperties: true
+      anyOf:
+        - $ref: "#/components/schemas/Closed"
+        - $ref: "#/components/schemas/Untyped"
+      properties:
+        nick_name:
+          type: string
+        secret_id:
+          type: string
+          readOnly: true
     Closed:
       type: object
       additionalProperties: false
@@ -47,6 +76,8 @@ components:
       properties:
         petType:
           type: string
+        pet_name:
+          type: string
         createdAt:
           type: string
           format: date-time
@@ -56,6 +87,20 @@ components:
         - type: object
           properties:
             bark:
+              type: boolean
+            bark_loud:
+              type: boolean
+            tag_id:
+              type: string
+              readOnly: true
+    Cat:
+      type: object
+      additionalProperties: true
+      allOf:
+        - $ref: "#/components/schemas/Pet"
+        - type: object
+          properties:
+            meow:
               type: boolean
     DogTyped:
       type: object

@@ -98,8 +98,8 @@ export function OrderFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ord
         return json;
     }
     return {
-        
             ...json,
+        
         'id': json['id'] == null ? undefined : json['id'],
         'petId': json['petId'] == null ? undefined : json['petId'],
         'quantity': json['quantity'] == null ? undefined : json['quantity'],
@@ -119,8 +119,8 @@ export function OrderToJSONTyped(value?: Order | null, ignoreDiscriminator: bool
     }
 
     return {
-        
             ...value,
+        
         'id': value['id'],
         'petId': value['petId'],
         'quantity': value['quantity'],

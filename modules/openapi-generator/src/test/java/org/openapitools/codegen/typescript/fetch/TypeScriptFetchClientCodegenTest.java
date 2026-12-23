@@ -376,6 +376,10 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path employee = output.toPath().resolve("models/Employee.ts");
         TestUtils.assertFileContains(employee, "[key: string]: any | any;", "...json,", "...value,");
+        // the spread value must not send a read-only field, or a renamed field under its TypeScript name;
+        // FromJSON keeps the raw JSON keys, so a renamed read-only field is dropped under both names
+        TestUtils.assertFileContains(employee, "...value, 'id': undefined, 'firstName': undefined,"
+                + " 'createdAt': undefined, 'created_at': undefined, 'first_name': value['firstName'], };");
         TestUtils.assertFileContains(output.toPath().resolve("models/Combo.ts"), "[key: string]: any | any;", "...json,");
         // a schema with properties but no type keyword is still an object, and gets the same extra keys
         TestUtils.assertFileContains(output.toPath().resolve("models/Untyped.ts"), "[key: string]: any | any;", "...json,");
@@ -386,6 +390,16 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(output.toPath().resolve("models/Pet.ts"), "[key: string]: any | any;", "...json,");
         TestUtils.assertFileContains(output.toPath().resolve("models/Dog.ts"), "export interface Dog extends Pet");
         TestUtils.assertFileNotContains(output.toPath().resolve("models/Dog.ts"), "...json,", "...value,");
+        // Pet's ToJSON spreads the whole value, so a child drops its own read-only and renamed keys after it;
+        // Omit on a type with an index signature loses the named properties, so the value needs a cast to be a Pet
+        TestUtils.assertFileContains(output.toPath().resolve("models/Dog.ts"), "...PetToJSONTyped(value as any, true),"
+                + " 'petName': undefined, 'barkLoud': undefined, 'tagId': undefined, 'tag_id': undefined,"
+                + " 'bark': value['bark'],");
+        // a child with its own additional properties spreads the raw object before the parent's converted fields,
+        // so it does not overwrite them, and drops the parent's keys too
+        TestUtils.assertFileContains(output.toPath().resolve("models/Cat.ts"),
+                "...json, ...PetFromJSONTyped(json, true), 'meow':",
+                "...value, ...PetToJSONTyped(value, true), 'petName': undefined, 'meow': value['meow'],");
         TestUtils.assertFileContains(output.toPath().resolve("models/DogTyped.ts"), "export interface DogTyped extends Pet");
         TestUtils.assertFileNotContains(output.toPath().resolve("models/DogTyped.ts"), "...json,", "...value,");
     }
@@ -397,7 +411,30 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(output.toPath().resolve("models/Employee.ts"), "[key: string]", "...json,");
         TestUtils.assertFileNotContains(output.toPath().resolve("models/Combo.ts"), "[key: string]", "...json,");
         TestUtils.assertFileNotContains(output.toPath().resolve("models/Untyped.ts"), "[key: string]", "...json,");
-        TestUtils.assertFileContains(output.toPath().resolve("models/Explicit.ts"), "[key: string]: any | any;");
+        TestUtils.assertFileContains(output.toPath().resolve("models/Explicit.ts"), "[key: string]: any | any;",
+                "...value, 'id': undefined, 'firstName': undefined, 'first_name': value['firstName'], };");
+        // properties next to an anyOf are not part of allVars, but are dropped too
+        TestUtils.assertFileContains(output.toPath().resolve("models/AnyOfWithSiblings.ts"), "...value,",
+                "'nickName': undefined, 'secretId': undefined, 'secret_id': undefined, 'nick_name': value['nickName'],");
+        // without additional properties nothing spreads the value, so nothing is dropped
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Employee.ts"), ": undefined,");
+        TestUtils.assertFileNotContains(output.toPath().resolve("models/Dog.ts"), ": undefined,");
+    }
+
+    @Test
+    public void testAdditionalPropertiesKeepFieldSentUnderAnotherFieldsName() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(DISALLOW_ADDITIONAL_PROPERTIES_SPEC)
+                .addNameMapping("firstName", "otherName")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        // firstName is the TypeScript name of first_name, but also the JSON name of otherName, so it is not dropped
+        TestUtils.assertFileContains(output.toPath().resolve("models/Swapped.ts"), "...value, 'otherName': undefined,"
+                + " 'first_name': value['firstName'], 'firstName': value['otherName'], };");
     }
 
     @Test

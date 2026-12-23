@@ -77,8 +77,8 @@ export function AnyOfWithAdditionalPropertiesFromJSONTyped(json: any, ignoreDisc
         return json;
     }
     return {
-        
             ...json,
+        
         'kind': json['kind'],
         'meowCount': json['meowCount'],
         'barkCount': json['barkCount'],
@@ -97,8 +97,8 @@ export function AnyOfWithAdditionalPropertiesToJSONTyped(value?: AnyOfWithAdditi
     }
 
     return {
-        
             ...value,
+        
         'kind': value['kind'],
         'meowCount': value['meowCount'],
         'barkCount': value['barkCount'],

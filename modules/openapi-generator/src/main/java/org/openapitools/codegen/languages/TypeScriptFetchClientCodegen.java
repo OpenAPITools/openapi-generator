@@ -119,6 +119,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     private static final String X_HAS_DATE_VARS = "x-hasDateVars";
     private static final String X_NESTED_FROM_JSON = "x-nestedFromJson";
     private static final String X_NESTED_TO_JSON = "x-nestedToJson";
+    private static final String X_DROP_FROM_VALUE_SPREAD = "x-dropFromValueSpread";
     private static final String BLOB_API_EXAMPLE = "new Blob(['example file content'], { type: 'application/octet-stream' })";
     private static final String DATE_TYPE = "date";
     private static final String DATE_TIME_TYPE = "DateTime";
@@ -532,6 +533,44 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         }
     }
 
+    // ToJSON copies the input value into the JSON when the model or one of its parents takes additional
+    // properties. Read-only fields must not be sent, and a renamed field only under its baseName, so their
+    // keys are set to undefined after the spread (JSON.stringify skips them). FromJSON keeps the raw JSON
+    // keys too, so a renamed read-only field is also dropped under its baseName.
+    private void addDropFromValueSpread(CodegenModel m) {
+        boolean spreadsValue = false;
+        for (CodegenModel cur = m; cur != null && !spreadsValue; cur = cur.parentModel) {
+            spreadsValue = cur.additionalPropertiesType != null;
+        }
+        if (!spreadsValue) {
+            return;
+        }
+        Set<String> written = new HashSet<>();
+        Set<String> drop = new LinkedHashSet<>();
+        // allVars misses the properties declared next to an anyOf
+        List<CodegenProperty> fields = new ArrayList<>(m.allVars);
+        fields.addAll(m.vars);
+        for (CodegenProperty v : fields) {
+            boolean renamed = !v.name.equals(v.baseName);
+            if (v.isReadOnly) {
+                drop.add(v.name);
+                if (renamed) {
+                    drop.add(v.baseName);
+                }
+            } else {
+                written.add(v.baseName);
+                if (renamed) {
+                    drop.add(v.name);
+                }
+            }
+        }
+        // a key that a writable field sets after the spread needs no drop, and must not appear twice
+        drop.removeAll(written);
+        if (!drop.isEmpty()) {
+            m.vendorExtensions.put(X_DROP_FROM_VALUE_SPREAD, new ArrayList<>(drop));
+        }
+    }
+
     @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         // postProcessModelsEnum applies inner enum fixes via the parent class override
@@ -648,6 +687,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entityModelClassnames.add(codegenModel.classname);
                 }
             }
+        }
+
+        for (ExtendedCodegenModel m : allModels) {
+            addDropFromValueSpread(m);
         }
 
         // Build a set of classnames that are oneOf models (union types)
