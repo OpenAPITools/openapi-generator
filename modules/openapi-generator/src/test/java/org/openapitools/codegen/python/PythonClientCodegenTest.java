@@ -2112,4 +2112,89 @@ public class PythonClientCodegenTest {
         final Path pyproject = Paths.get(output, "pyproject.toml");
         assertFileContains(pyproject, "{ include = \"openapi_client\", from = \"src\" },", "include = [\"src/openapi_client/py.typed\"]", "\"src/openapi_client\",");
     }
+
+    @Test(description = "handle OpenAPI 3.1 null-typed properties in Pydantic type mapping (#25856)")
+    public void testNullTypeInPydanticTypeMapping() throws IOException {
+        Path spec = Files.createTempFile("python-null-type-", ".json");
+        try {
+            Files.writeString(spec,
+                    "{\n"
+                            + "  \"openapi\": \"3.1.0\",\n"
+                            + "  \"info\": {\"title\": \"Null type test\", \"version\": \"1.0.0\"},\n"
+                            + "  \"paths\": {\n"
+                            + "    \"/transition\": {\n"
+                            + "      \"get\": {\n"
+                            + "        \"responses\": {\n"
+                            + "          \"200\": {\n"
+                            + "            \"description\": \"Transition\",\n"
+                            + "            \"content\": {\n"
+                            + "              \"application/json\": {\n"
+                            + "                \"schema\": {\"$ref\": \"#/components/schemas/Transition\"}\n"
+                            + "              }\n"
+                            + "            }\n"
+                            + "          }\n"
+                            + "        }\n"
+                            + "      }\n"
+                            + "    }\n"
+                            + "  },\n"
+                            + "  \"components\": {\n"
+                            + "    \"schemas\": {\n"
+                            + "      \"NullFields\": {\n"
+                            + "        \"type\": \"object\",\n"
+                            + "        \"required\": [\"required_null\"],\n"
+                            + "        \"properties\": {\n"
+                            + "          \"optional_null\": {\"type\": \"null\"},\n"
+                            + "          \"required_null\": {\"type\": \"null\"},\n"
+                            + "          \"described_null\": {\"type\": \"null\", \"description\": \"Always null\"},\n"
+                            + "          \"null_items\": {\"type\": \"array\", \"items\": {\"type\": \"null\"}}\n"
+                            + "        }\n"
+                            + "      },\n"
+                            + "      \"Transition\": {\n"
+                            + "        \"type\": \"object\",\n"
+                            + "        \"properties\": {\n"
+                            + "          \"target\": {\"type\": \"string\"},\n"
+                            + "          \"action\": {\"type\": \"string\"},\n"
+                            + "          \"purpose\": {\n"
+                            + "            \"oneOf\": [\n"
+                            + "              {\"type\": \"string\", \"enum\": [\"login\", \"register\"]},\n"
+                            + "              {\"type\": \"null\"}\n"
+                            + "            ]\n"
+                            + "          }\n"
+                            + "        },\n"
+                            + "        \"not\": {\n"
+                            + "          \"anyOf\": [\n"
+                            + "            {\n"
+                            + "              \"required\": [\"purpose\", \"action\"],\n"
+                            + "              \"properties\": {\"purpose\": {\"type\": \"string\"}, \"action\": {\"type\": \"string\"}}\n"
+                            + "            },\n"
+                            + "            {\n"
+                            + "              \"not\": {\"required\": [\"target\"]},\n"
+                            + "              \"properties\": {\"purpose\": {\"type\": \"null\"}}\n"
+                            + "            }\n"
+                            + "          ]\n"
+                            + "        }\n"
+                            + "      }\n"
+                            + "    }\n"
+                            + "  }\n"
+                            + "}\n");
+
+            PythonClientCodegen codegen = new PythonClientCodegen();
+            codegen.setLibrary("asyncio");
+            final String output = generateFiles(codegen, spec.toString());
+
+            final Path nullFields = Paths.get(output, "openapi_client/models/null_fields.py");
+            assertFileContains(nullFields,
+                    "optional_null: None = None",
+                    "required_null: None",
+                    "described_null: None = Field(default=None, description=\"Always null\")",
+                    "null_items: Optional[List[None]] = None");
+            TestUtils.assertFileNotContains(nullFields, "Optional[None]");
+
+            final Path transition = Paths.get(output, "openapi_client/models/transition.py");
+            assertFileContains(transition, "class Transition(BaseModel):");
+            TestUtils.assertFileNotContains(transition, "Optional[None]");
+        } finally {
+            Files.deleteIfExists(spec);
+        }
+    }
 }

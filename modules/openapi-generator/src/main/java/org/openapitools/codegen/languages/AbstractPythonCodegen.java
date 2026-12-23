@@ -2031,7 +2031,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
 
         protected PythonType collectionItemType(CodegenProperty itemCp) {
             PythonType itemPt = getType(itemCp);
-            if (itemCp != null && !itemPt.type.equals("Any") && itemCp.isNullable) {
+            if (itemCp != null && !itemPt.type.equals("Any") && !itemPt.type.equals("None") && itemCp.isNullable) {
                 moduleImports.add(TYPING, "Optional");
                 PythonType opt = new PythonType("Optional");
                 opt.addTypeParam(itemPt);
@@ -2214,6 +2214,10 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             return new PythonType("Any");
         }
 
+        protected PythonType nullType(IJsonSchemaValidationProperties cp) {
+            return new PythonType("None");
+        }
+
         protected PythonType dateType(IJsonSchemaValidationProperties cp) {
             if (cp.getIsDate()) {
                 moduleImports.add("datetime", "date");
@@ -2276,6 +2280,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 return anyType(cp);
             } else if (cp.getIsDate() || cp.getIsDateTime()) {
                 return dateType(cp);
+            } else if (cp.getIsNull()) {
+                return nullType(cp);
             }
 
             return null;
@@ -2283,7 +2289,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
 
         public String generatePythonType(CodegenProperty cp) {
             PythonType pt = this.getType(cp);
-            if (!cp.required || cp.isNullable) {
+            if ((!cp.required || cp.isNullable) && !pt.type.equals("None")) {
                 moduleImports.add(TYPING, "Optional");
                 PythonType opt = new PythonType("Optional");
                 opt.addTypeParam(pt);
@@ -2440,7 +2446,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
         }
 
         private String finalizeType(CodegenParameter cp, PythonType pt) {
-            if (!cp.required || cp.isNullable) {
+            if ((!cp.required || cp.isNullable) && !pt.type.equals("None")) {
                 moduleImports.add(TYPING, "Optional");
                 PythonType opt = new PythonType("Optional");
                 opt.addTypeParam(pt);
