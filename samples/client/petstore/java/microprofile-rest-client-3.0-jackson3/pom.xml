@@ -147,7 +147,7 @@
     <cxf.version>3.2.7</cxf.version>
     <jackson.jaxrs.version>2.18.11</jackson.jaxrs.version>
     <!-- Jackson 3 ships java.time support in jackson-databind; jackson-annotations keeps its own 2.x line -->
-    <jackson.version>3.1.6</jackson.version>
+    <jackson.version>3.1.7</jackson.version>
     <jackson-annotations.version>2.21</jackson-annotations.version>
     <jakarta.activation.version>2.1.0</jakarta.activation.version>
     <jakarta.annotation.version>2.0.0</jakarta.annotation.version>
@@ -165,6 +165,6 @@
     <jandex.maven.plugin.version>3.2.7</jandex.maven.plugin.version>
     <maven.failsafe.plugin.version>2.6</maven.failsafe.plugin.version>
     <build.helper.maven.plugin.version>1.9.1</build.helper.maven.plugin.version>
-    <commons.lang3.version>3.17.0</commons.lang3.version>
+    <commons.lang3.version>3.18.0</commons.lang3.version>
   </properties>
 </project>

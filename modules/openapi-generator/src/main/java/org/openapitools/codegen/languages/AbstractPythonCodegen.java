@@ -332,6 +332,11 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
         // petId => pet_id
         name = underscore(name);
 
+        // a name made only of underscores would be empty once the leading underscores are removed
+        if (name.matches("^_+$")) {
+            name = name.replace("_", "_underscore");
+        }
+
         // remove leading underscore
         name = name.replaceAll("^_*", "");
 
@@ -510,7 +515,7 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
             }
             if (StringUtils.isNotBlank(schema.getPattern())) {
                 String pattern = schema.getPattern();
-                RgxGen rgxGen = new RgxGen(patternCorrection(pattern));
+                RgxGen rgxGen = RgxGen.parse(patternCorrection(pattern));
                 // this seed makes it so if we have [a-z] we pick a
                 Random random = new Random(18);
                 String sample = rgxGen.generate(random);
@@ -678,8 +683,10 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 example = "3.4";
             }
         } else if ("BOOLEAN".equalsIgnoreCase(type) || "bool".equalsIgnoreCase(type)) {
-            if (example == null) {
+            if (example == null || "true".equalsIgnoreCase(example)) {
                 example = "True";
+            } else if ("false".equalsIgnoreCase(example)) {
+                example = "False";
             }
         } else if ("file".equalsIgnoreCase(type)) {
             if (example == null) {

@@ -188,7 +188,7 @@ impl std::str::FromStr for Goodbye {
                     #[allow(clippy::redundant_clone)]
                     "d" => intermediate_rep.d.push(
                         <models::GoodbyeD as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -485,7 +485,7 @@ impl std::str::FromStr for Greeting {
                     #[allow(clippy::redundant_clone)]
                     "d" => intermediate_rep.d.push(
                         <models::GreetingD as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "op" => intermediate_rep.op.push(val.to_string()),
                     _ => {
@@ -786,7 +786,7 @@ impl std::str::FromStr for Hello {
                     #[allow(clippy::redundant_clone)]
                     "d" => intermediate_rep.d.push(
                         <models::HelloD as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1199,7 +1199,7 @@ impl std::str::FromStr for YoMessage {
                     #[allow(clippy::redundant_clone)]
                     "d" => intermediate_rep.d.push(
                         <models::YoMessageD as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "op" => intermediate_rep.op.push(val.to_string()),
                     _ => {

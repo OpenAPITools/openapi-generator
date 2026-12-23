@@ -139,7 +139,7 @@ public class PetOrPets extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for PetOrPets: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for PetOrPets: %d classes match result, expected 1", match));
         }
 
         /**

@@ -138,7 +138,7 @@ export class DefaultService {
                     null,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...testReservedParamNamesOpts?.config,
                         headers: {...headers, ...testReservedParamNamesOpts?.config?.headers},
                     }

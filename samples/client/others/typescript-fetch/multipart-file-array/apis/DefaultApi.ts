@@ -22,7 +22,7 @@ export interface UploadFilesRequest {
     /**
      * 
      */
-    metadata?: string;
+    metadata?: string | undefined;
 }
 
 /**

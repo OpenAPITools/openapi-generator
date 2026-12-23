@@ -237,6 +237,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     @Setter protected boolean useRecords = false;
     // only a generator that offers the option reads it; elsewhere useRecords stays ignored, as before records moved here
     private boolean useRecordsOptionOffered = false;
+    private final Map<String, Integer> recordComponentCounts = new HashMap<>();
     @Getter @Setter
     protected boolean disableDiscriminatorJsonIgnoreProperties = false;
     /**
@@ -443,6 +444,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     protected void addUseRecordsOption(String description) {
         addSwitch(USE_RECORDS, description, useRecords);
         useRecordsOptionOffered = true;
+    }
+
+    protected void removeUseRecordsOption() {
+        removeOption(USE_RECORDS);
+        useRecordsOptionOffered = false;
     }
 
     protected boolean isRecordsSupported() {
@@ -944,6 +950,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return null;
     }
 
+    protected String reasonForRecordParent(CodegenModel cm) {
+        return cm.parent != null ? "it has a parent (" + cm.parent + ")" : null;
+    }
+
     /** A family reason may name the affected member. */
     protected String reasonForRecordFamilyMember(CodegenModel cm) {
         return null;
@@ -1070,6 +1080,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 cm.vendorExtensions.put(CodegenConstants.X_IMPLEMENTS, implemented);
             }
             decorateRecord(cm);
+            recordComponentCounts.put(cm.classname, recordComponentCount(cm, cm.vars));
             boolean hasInitialValue = false;
             for (CodegenProperty cp : cm.vars) {
                 String initialValue = recordInitialValue(cp);
@@ -1409,8 +1420,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private String reasonForClass(CodegenModel cm, Map<String, String> constructedByDefault) {
-        if (cm.parent != null) {
-            return "it has a parent (" + cm.parent + ")";
+        String parentReason = reasonForRecordParent(cm);
+        if (parentReason != null) {
+            return parentReason;
         }
         if (cm.hasChildren || (cm.children != null && !cm.children.isEmpty())) {
             return "it has child models";
@@ -1442,7 +1454,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         if ((cm.oneOf != null && !cm.oneOf.isEmpty()) || (cm.anyOf != null && !cm.anyOf.isEmpty())) {
             return "it is a oneOf or anyOf composition";
         }
-        if (vars.size() + (StringUtils.isNotEmpty(cm.additionalPropertiesType) ? 1 : 0) > RECORD_MAX_COMPONENTS) {
+        if (recordComponentCount(cm, vars) > RECORD_MAX_COMPONENTS) {
             return "it has more than " + RECORD_MAX_COMPONENTS + " properties";
         }
         String modelReason = reasonForRecordModel(cm);
@@ -1480,6 +1492,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             return "the default of " + constructedByDefault.get(cm.classname) + " constructs it with new " + cm.classname + "()";
         }
         return null;
+    }
+
+    private static int recordComponentCount(CodegenModel cm, List<CodegenProperty> vars) {
+        return vars.size() + (StringUtils.isNotEmpty(cm.additionalPropertiesType) ? 1 : 0);
     }
 
     /**
@@ -1545,7 +1561,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * The expression the class gives the field of this property in {@code pojo.mustache}, or null when the
      * field has no initialiser (the record then keeps whatever it is given). Mirrors the field declaration there.
      */
-    final String recordInitialValue(CodegenProperty cp) {
+    protected String recordInitialValue(CodegenProperty cp) {
         if (openApiNullable && cp.isNullable) {
             return "JsonNullable.<" + cp.datatypeWithEnum + ">undefined()";
         }
@@ -1882,13 +1898,15 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      */
     protected String getTypeDeclarationWithBeanValidation(Schema<?> items) {
         String typeDeclaration = getTypeDeclaration(items);
-
         String beanValidation = getBeanValidation(items);
         if (StringUtils.isEmpty(beanValidation)) {
             return typeDeclaration;
         }
-        int idxLt = typeDeclaration.indexOf('<');
+        return applyBeanValidation(typeDeclaration, beanValidation);
+    }
 
+    protected String applyBeanValidation(String typeDeclaration, String beanValidation) {
+        int idxLt = typeDeclaration.indexOf('<');
         int idx = idxLt < 0 ?
                 typeDeclaration.lastIndexOf('.') :
                 // last dot before the generic like in List<com.mycompany.Container<java.lang.Object>
@@ -2610,7 +2628,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             type = p.dataType;
         }
 
-        if ("String".equals(type)) {
+        Integer componentCount = p.isModel && !p.isContainer ? recordComponentCounts.get(type) : null;
+        if (componentCount != null) {
+            example = modelConstructorExample(type, componentCount);
+        } else if ("String".equals(type)) {
             if (example == null) {
                 example = p.paramName + "_example";
             }
@@ -2686,6 +2707,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                     innerExample = "\"" + p.items.defaultValue + "\"";
                 } else {
                     innerExample = p.items.defaultValue;
+                    Integer itemComponentCount = recordComponentCounts.get(p.items.dataType);
+                    if (itemComponentCount != null && innerExample.equals(modelConstructorExample(p.items.dataType, 0))) {
+                        innerExample = modelConstructorExample(p.items.dataType, itemComponentCount);
+                    }
                 }
                 example = "Arrays.asList(" + innerExample + ")";
                 if (p.uniqueItems) {
@@ -2704,6 +2729,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         p.example = example;
+    }
+
+    private static String modelConstructorExample(String type, int componentCount) {
+        return "new " + type + "(" + String.join(", ", Collections.nCopies(componentCount, "null")) + ")";
     }
 
     private String escapeStringLiteral(String input) {
@@ -3337,6 +3366,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public void preprocessOpenAPI(OpenAPI openAPI) {
+        recordComponentCounts.clear();
         super.preprocessOpenAPI(openAPI);
         if (openAPI == null) {
             return;

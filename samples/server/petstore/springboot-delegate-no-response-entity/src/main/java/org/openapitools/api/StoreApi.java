@@ -97,7 +97,7 @@ public interface StoreApi {
         produces = { "application/json" }
     )
     @ResponseStatus(HttpStatus.OK)
-    default @Valid Map<String, Integer> getInventory(
+    default Map<String, Integer> getInventory(
         
     ) {
         return getDelegate().getInventory();

@@ -818,7 +818,7 @@ public class TypeScriptClientCodegen extends AbstractTypeScriptClientCodegen imp
                     return fullPrefix + example + closeChars;
                 } else if (StringUtils.isNotBlank(schema.getPattern())) {
                     String pattern = schema.getPattern();
-                    RgxGen rgxGen = new RgxGen(pattern);
+                    RgxGen rgxGen = RgxGen.parse(pattern);
 
                     // this seed makes it so if we have [a-z] we pick a
                     Random random = new Random(18);

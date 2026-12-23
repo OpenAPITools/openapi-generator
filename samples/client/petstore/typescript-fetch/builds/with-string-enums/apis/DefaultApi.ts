@@ -38,52 +38,52 @@ export interface FakeEnumRequestGetInlineRequest {
     /**
      * 
      */
-    stringEnum?: FakeEnumRequestGetInlineStringEnumEnum;
+    stringEnum?: FakeEnumRequestGetInlineStringEnumEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: FakeEnumRequestGetInlineNullableStringEnumEnum;
+    nullableStringEnum?: FakeEnumRequestGetInlineNullableStringEnumEnum | undefined;
     /**
      * 
      */
-    numberEnum?: FakeEnumRequestGetInlineNumberEnumEnum;
+    numberEnum?: FakeEnumRequestGetInlineNumberEnumEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: FakeEnumRequestGetInlineNullableNumberEnumEnum;
+    nullableNumberEnum?: FakeEnumRequestGetInlineNullableNumberEnumEnum | undefined;
 }
 
 export interface FakeEnumRequestGetRefRequest {
     /**
      * 
      */
-    stringEnum?: StringEnum;
+    stringEnum?: StringEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: StringEnum | null;
+    nullableStringEnum?: StringEnum | null | undefined;
     /**
      * 
      */
-    numberEnum?: NumberEnum;
+    numberEnum?: NumberEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: NumberEnum | null;
+    nullableNumberEnum?: NumberEnum | null | undefined;
 }
 
 export interface FakeEnumRequestPostInlineRequest {
     /**
      * 
      */
-    fakeEnumRequestGetInline200Response?: FakeEnumRequestGetInline200Response;
+    fakeEnumRequestGetInline200Response?: FakeEnumRequestGetInline200Response | undefined;
 }
 
 export interface FakeEnumRequestPostRefRequest {
     /**
      * 
      */
-    enumPatternObject?: EnumPatternObject;
+    enumPatternObject?: EnumPatternObject | undefined;
 }
 
 /**

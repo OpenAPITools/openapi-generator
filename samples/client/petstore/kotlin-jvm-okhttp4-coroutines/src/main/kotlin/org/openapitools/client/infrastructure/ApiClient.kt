@@ -289,7 +289,9 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
 
     protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
-        val body = response.body ?: return null
+        // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
+        @Suppress("USELESS_ELVIS")
+        val body: ResponseBody = response.body ?: return null
 
         if (T::class.java == Unit::class.java) {
             // No need to parse the body when we're not interested in the body
@@ -355,15 +357,6 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
-            }
-        }
-        if (requestConfig.headers["api_key"].isNullOrEmpty()) {
-            if (apiKey["api_key"] != null) {
-                if (apiKeyPrefix["api_key"] != null) {
-                    requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!
-                } else {
-                    requestConfig.headers["api_key"] = apiKey["api_key"]!!
-                }
             }
         }
     }

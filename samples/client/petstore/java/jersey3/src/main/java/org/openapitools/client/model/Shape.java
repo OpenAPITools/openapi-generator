@@ -102,17 +102,19 @@ public class Shape extends AbstractOpenApiSchema {
             Shape newShape = new Shape();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("shapeType");
-            switch (discriminatorValue) {
-                case "Quadrilateral":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
-                    newShape.setActualInstance(deserialized);
-                    return newShape;
-                case "Triangle":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
-                    newShape.setActualInstance(deserialized);
-                    return newShape;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Shape. Possible values: Quadrilateral Triangle", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "Quadrilateral":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Quadrilateral.class);
+                        newShape.setActualInstance(deserialized);
+                        return newShape;
+                    case "Triangle":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(Triangle.class);
+                        newShape.setActualInstance(deserialized);
+                        return newShape;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Shape. Possible values: Quadrilateral Triangle", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -155,7 +157,7 @@ public class Shape extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Shape: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Shape: %d classes match result, expected 1", match));
         }
 
         /**

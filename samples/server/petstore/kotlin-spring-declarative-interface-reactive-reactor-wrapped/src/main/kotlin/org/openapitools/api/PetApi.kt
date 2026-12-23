@@ -4,7 +4,6 @@
 */
 package org.openapitools.api
 
-import org.openapitools.model.ModelApiResponse
 import org.openapitools.model.Pet
 
 import io.swagger.v3.oas.annotations.*
@@ -41,99 +40,9 @@ interface PetApi {
     ): Mono<ResponseEntity<Pet>>
 
 
-    @HttpExchange(
-        // "/pet/{petId}"
-        url = PATH_DELETE_PET,
-        method = "DELETE"
-    )
-    fun deletePet(
-        @Parameter(description = "Pet id to delete", required = true) @PathVariable("petId") petId: kotlin.Long,
-        @Parameter(description = "", `in` = ParameterIn.HEADER) @RequestHeader(value = "api_key", required = false) apiKey: kotlin.String?
-    ): Mono<ResponseEntity<Unit>>
-
-
-    @HttpExchange(
-        // "/pet/findByStatus"
-        url = PATH_FIND_PETS_BY_STATUS,
-        method = "GET",
-        accept = ["application/xml", "application/json"]
-    )
-    fun findPetsByStatus(
-        @NotNull @Parameter(description = "Status values that need to be considered for filter", required = true, schema = Schema(allowableValues = ["available", "pending", "sold"])) @Valid @RequestParam(value = "status", required = true) status: kotlin.collections.List<kotlin.String>
-    ): Mono<ResponseEntity<List<Pet>>>
-
-
-    @HttpExchange(
-        // "/pet/findByTags"
-        url = PATH_FIND_PETS_BY_TAGS,
-        method = "GET",
-        accept = ["application/xml", "application/json"]
-    )
-    fun findPetsByTags(
-        @NotNull @Parameter(description = "Tags to filter by", required = true) @Valid @RequestParam(value = "tags", required = true) tags: kotlin.collections.List<kotlin.String>
-    ): Mono<ResponseEntity<List<Pet>>>
-
-
-    @HttpExchange(
-        // "/pet/{petId}"
-        url = PATH_GET_PET_BY_ID,
-        method = "GET",
-        accept = ["application/xml", "application/json"]
-    )
-    fun getPetById(
-        @Parameter(description = "ID of pet to return", required = true) @PathVariable("petId") petId: kotlin.Long
-    ): Mono<ResponseEntity<Pet>>
-
-
-    @HttpExchange(
-        // "/pet"
-        url = PATH_UPDATE_PET,
-        method = "PUT",
-        contentType = "application/json",
-        accept = ["application/xml", "application/json"]
-    )
-    fun updatePet(
-        @Parameter(description = "Pet object that needs to be added to the store", required = true) @Valid @RequestBody pet: Pet
-    ): Mono<ResponseEntity<Pet>>
-
-
-    @HttpExchange(
-        // "/pet/{petId}"
-        url = PATH_UPDATE_PET_WITH_FORM,
-        method = "POST",
-        contentType = "application/x-www-form-urlencoded"
-    )
-    fun updatePetWithForm(
-        @Parameter(description = "ID of pet that needs to be updated", required = true) @PathVariable("petId") petId: kotlin.Long,
-        @Parameter(description = "Updated name of the pet") @Valid @RequestParam(value = "name", required = false) name: kotlin.String?,
-        @Parameter(description = "Updated status of the pet") @Valid @RequestParam(value = "status", required = false) status: kotlin.String?
-    ): Mono<ResponseEntity<Unit>>
-
-
-    @HttpExchange(
-        // "/pet/{petId}/uploadImage"
-        url = PATH_UPLOAD_FILE,
-        method = "POST",
-        contentType = "multipart/form-data",
-        accept = ["application/json"]
-    )
-    fun uploadFile(
-        @Parameter(description = "ID of pet to update", required = true) @PathVariable("petId") petId: kotlin.Long,
-        @Parameter(description = "Additional data to pass to server") @Valid @RequestParam(value = "additionalMetadata", required = false) additionalMetadata: kotlin.String?,
-        @Parameter(description = "file to upload") @Valid @RequestPart("file", required = false) file: org.springframework.web.multipart.MultipartFile
-    ): Mono<ResponseEntity<ModelApiResponse>>
-
-
     companion object {
         //for your own safety never directly reuse these path definitions in tests
         const val BASE_PATH: String = "/v2"
         const val PATH_ADD_PET: String = "/pet"
-        const val PATH_DELETE_PET: String = "/pet/{petId}"
-        const val PATH_FIND_PETS_BY_STATUS: String = "/pet/findByStatus"
-        const val PATH_FIND_PETS_BY_TAGS: String = "/pet/findByTags"
-        const val PATH_GET_PET_BY_ID: String = "/pet/{petId}"
-        const val PATH_UPDATE_PET: String = "/pet"
-        const val PATH_UPDATE_PET_WITH_FORM: String = "/pet/{petId}"
-        const val PATH_UPLOAD_FILE: String = "/pet/{petId}/uploadImage"
     }
 }

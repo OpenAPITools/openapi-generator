@@ -22,19 +22,19 @@ export interface FakeEnumRequestGetInline200Response {
     /**
      * 
      */
-    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum;
+    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum | null;
+    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum | null | undefined;
     /**
      * 
      */
-    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum;
+    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum | null;
+    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum | null | undefined;
 }
 
 /**
@@ -99,8 +99,8 @@ export function FakeEnumRequestGetInline200ResponseFromJSONTyped(json: any, igno
     };
 }
 
-export function FakeEnumRequestGetInline200ResponseToJSON(json: any): FakeEnumRequestGetInline200Response {
-    return FakeEnumRequestGetInline200ResponseToJSONTyped(json, false);
+export function FakeEnumRequestGetInline200ResponseToJSON(value?: FakeEnumRequestGetInline200Response | null): any {
+    return FakeEnumRequestGetInline200ResponseToJSONTyped(value, false);
 }
 
 export function FakeEnumRequestGetInline200ResponseToJSONTyped(value?: FakeEnumRequestGetInline200Response | null, ignoreDiscriminator: boolean = false): any {

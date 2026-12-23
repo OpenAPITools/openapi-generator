@@ -1312,6 +1312,10 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
     @Override
     public String toDefaultValue(CodegenProperty cp, Schema schema) {
+        return toDefaultValue(cp, schema, false);
+    }
+
+    private String toDefaultValue(CodegenProperty cp, Schema schema, boolean useEnumLiteral) {
         schema = ModelUtils.getReferencedSchema(this.openAPI, schema);
         if (ModelUtils.isBooleanSchema(schema)) {
             if (schema.getDefault() != null) {
@@ -1340,8 +1344,12 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         } else if (ModelUtils.isStringSchema(schema)) {
             if (schema.getDefault() != null) {
                 String _default = String.valueOf(schema.getDefault());
-                if (schema.getEnum() == null) {
-                    return "\"" + escapeText(_default) + "\"";
+                if (useEnumLiteral || schema.getEnum() == null) {
+                    String escaped = escapeText(_default);
+                    if (useEnumLiteral) {
+                        escaped = escaped.replace("$", "\\$");
+                    }
+                    return "\"" + escaped + "\"";
                 } else {
                     // convert to enum var name later in postProcessModels
                     return _default;
@@ -1406,7 +1414,14 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             // so the default must use the plain item values (e.g. setOf("a", "b"))
             return toArrayDefaultValue(cp, referencedSchema, true);
         }
+        if (cp != null && cp.isEnum && !cp.isEnumRef && usesPlainInlineEnumParameters()) {
+            return toDefaultValue(cp, schema, true);
+        }
         return toDefaultValue(cp, schema);
+    }
+
+    protected boolean usesPlainInlineEnumParameters() {
+        return false;
     }
 
     @Override

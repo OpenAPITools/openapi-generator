@@ -35,7 +35,8 @@ module Petstore
       def build(data)
         discriminator_value = data[openapi_discriminator_name]
         return nil if discriminator_value.nil?
-        Petstore.const_get(discriminator_value).build_from_hash(data)
+        const = Petstore.const_get(discriminator_value)
+        const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) ? const.build(data) : const.build_from_hash(data)
       end
     end
   end

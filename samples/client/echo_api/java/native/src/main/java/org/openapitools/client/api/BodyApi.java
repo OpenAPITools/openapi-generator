@@ -159,8 +159,13 @@ public class BodyApi {
     }
     File file = null;
     if (filename != null) {
-      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native");
-      java.nio.file.Path filePath = java.nio.file.Files.createFile(tempDir.resolve(filename));
+      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native").normalize();
+      java.nio.file.Path filePath = tempDir.resolve(filename).normalize();
+      if (!tempDir.equals(filePath.getParent())) {
+        java.nio.file.Files.delete(tempDir);
+        throw new IOException("Invalid filename in Content-Disposition: " + filename);
+      }
+      java.nio.file.Files.createFile(filePath);
       file = filePath.toFile();
       tempDir.toFile().deleteOnExit();   // best effort cleanup
       file.deleteOnExit(); // best effort cleanup
@@ -375,11 +380,14 @@ public class BodyApi {
     localVarRequestBuilder.header("Content-Type", "application/octet-stream");
     localVarRequestBuilder.header("Accept", "text/plain");
 
+    if (body == null) {
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.noBody());
+    } else {
     try {
-      byte[] localVarPostBody = memberVarObjectMapper.writeValueAsBytes(body);
-      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(localVarPostBody));
+      localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofFile(body.toPath()));
     } catch (IOException e) {
       throw new ApiException(e);
+    }
     }
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);

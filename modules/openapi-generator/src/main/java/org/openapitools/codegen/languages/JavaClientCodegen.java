@@ -70,6 +70,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     private static final int GSON_ADAPTERS_PER_BATCH = 200;
     // Container variants may capture both a type token and an adapter.
     private static final int GSON_ONEOF_FIELD_THRESHOLD = 100;
+    private static final int JACKSON_ONEOF_VARIANTS_PER_METHOD = 100;
 
     private final Logger LOGGER = LoggerFactory.getLogger(JavaClientCodegen.class);
 
@@ -190,6 +191,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     protected Map<String, MpRestClientVersion> mpRestClientVersions = new LinkedHashMap<>();
     @Setter(AccessLevel.PRIVATE) protected String useSingleRequestParameter = "false";
     protected boolean webclientBlockingOperations = false;
+    /** Classnames of the variants of a tagged oneOf interface; they stay classes under useRecords. */
+    private final Set<String> taggedOneOfVariants = new HashSet<>();
     @Setter protected boolean generateClientAsBean = false;
     @Setter protected boolean useEnumCaseInsensitive = false;
 
@@ -269,6 +272,13 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA3, "Whether to use the RxJava3 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
+        addUseRecordsOption("Generate eligible models as Java records with component accessors. Supported by the "
+                + "restclient, webclient, resttemplate, native, jersey2, jersey3 and apache-httpclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes "
+                + "and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. "
+                + "Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, "
+                + "useReflectionEqualsHashCode, parcelableModel, supportUrlQuery outside the native and apache-httpclient libraries, "
+                + "generateBuilders, or a "
+                + "serializationLibrary other than jackson.");
         cliOptions.add(CliOption.newBoolean(PARCELABLE_MODEL, "Whether to generate models for Android that implement Parcelable with the okhttp-gson library."));
         cliOptions.add(CliOption.newBoolean(USE_VERTX_5, "Whether to use Vert.x 5 syntax."));
         cliOptions.add(CliOption.newBoolean(USE_PLAY_WS, "Use Play! Async HTTP client (Play WS API)"));
@@ -465,11 +475,11 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         writePropertyBack(SINGLE_REQUEST_PARAMETER, getSingleRequestParameter());
         writePropertyBack(STATIC_REQUEST, getStaticRequest());
 
-        if (libWebClient && (useSealedOneOfInterfaces || useJakartaEe)) {
+        if (libWebClient && (useSealedOneOfInterfaces || useJakartaEe || useRecords)) {
             writePropertyBack(JAVA_17, true);
         }
 
-        if (libRestTemplate && useJakartaEe) {
+        if (libRestTemplate && (useJakartaEe || useRecords)) {
             writePropertyBack(JAVA_17, true);
         }
 
@@ -635,6 +645,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
 
         convertPropertyToStringAndWriteBack(CodegenConstants.SERIALIZATION_LIBRARY, this::setSerializationLibrary);
+        validateUseRecords();
 
         //TODO: add auto-generated doc to feign
         if (libFeign) {
@@ -1008,6 +1019,144 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    protected boolean isRecordsSupported() {
+        return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE)
+                || isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(APACHE);
+    }
+
+    private void validateUseRecords() {
+        if (!useRecords) {
+            return;
+        }
+        String unsupportedReason = unsupportedRecordsReason();
+        if (unsupportedReason != null) {
+            LOGGER.warn("{} with library '{}'. Ignoring {} (supported libraries: {}).",
+                    unsupportedReason, getLibrary(), USE_RECORDS, RESTCLIENT + ", " + WEBCLIENT + ", " + RESTTEMPLATE + ", " + NATIVE + ", " + JERSEY2 + ", " + JERSEY3 + ", " + APACHE);
+            setUseRecords(false);
+            writePropertyBack(USE_RECORDS, false);
+            return;
+        }
+        if (withXml) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + WITH_XML);
+        }
+        if (additionalModelTypeAnnotations.stream().anyMatch(a -> a.trim().startsWith("@lombok."))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with Lombok annotations in "
+                    + ADDITIONAL_MODEL_TYPE_ANNOTATIONS);
+        }
+        if (useReflectionEqualsHashCode) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + USE_REFLECTION_EQUALS_HASHCODE);
+        }
+        if (parcelableModel) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + PARCELABLE_MODEL);
+        }
+        if (!supportsRecordUrlQuery() && Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + SUPPORT_URL_QUERY
+                    + " outside the " + NATIVE + " and " + APACHE + " libraries");
+        }
+        if (generateBuilders) {
+            throw new IllegalArgumentException(USE_RECORDS + " cannot be combined with " + GENERATE_BUILDERS);
+        }
+        if (serializationLibrary != null && !SERIALIZATION_LIBRARY_JACKSON.equals(serializationLibrary)) {
+            throw new IllegalArgumentException(USE_RECORDS + " requires " + SERIALIZATION_LIBRARY + "=jackson");
+        }
+    }
+
+    @Override
+    protected String reasonForRecordModel(CodegenModel cm) {
+        if (taggedOneOfVariants.contains(cm.classname)) {
+            return "it is a variant of a tagged oneOf interface";
+        }
+        return null;
+    }
+
+    @Override
+    protected String reasonForRecordParent(CodegenModel cm) {
+        if (isLibrary(APACHE) && cm.parentSchema == null && cm.parentModel == null
+                && !cm.isArray && StringUtils.isNotEmpty(cm.additionalPropertiesType)) {
+            // Apache HttpClient classes use a map superclass for additional properties. Records use a component.
+            return null;
+        }
+        return super.reasonForRecordParent(cm);
+    }
+
+    @Override
+    protected String reasonForRecordFamilyMember(CodegenModel cm) {
+        return "the " + getLibrary() + " library generates inheritance families as classes";
+    }
+
+    @Override
+    protected String reasonForAdditionalProperties(CodegenModel cm) {
+        return null; // the supported libraries ship Jackson 2.18 or later
+    }
+
+    @Override
+    protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
+        Set<String> written = super.annotationsWrittenOnComponent(cm, cp);
+        written.add("JsonInclude");
+        if (!cp.required || cp.isNullable) {
+            written.add("Nullable");
+        } else if (!useJspecify) {
+            written.add("Nonnull");
+        }
+        if (getAnnotationLibrary() == AnnotationLibrary.SWAGGER2) {
+            written.add("Schema");
+        }
+        return written;
+    }
+
+    /**
+     * Class names of the non-nullable oneOf and anyOf models, filled before the record decision. The wrapper's
+     * Jackson {@code getNullValue} throws for these only, so a record component of such a type cannot be absent.
+     */
+    private final Set<String> nullRejectingWrapperNames = new HashSet<>();
+
+    /** True when the library's oneOf/anyOf wrapper throws from getNullValue when not nullable (native, jersey2 and jersey3: libraries/native/, libraries/jersey2/ and libraries/jersey3/ oneof_model.mustache, anyof_model.mustache). */
+    private boolean wrapperRejectsNull() {
+        return isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3);
+    }
+
+    private boolean supportsRecordUrlQuery() {
+        return isLibrary(NATIVE) || isLibrary(APACHE);
+    }
+
+    @Override
+    protected String reasonForRecordComponent(CodegenModel cm, CodegenProperty cp) {
+        if (wrapperRejectsNull() && !cp.isContainer && cp.complexType != null && nullRejectingWrapperNames.contains(cp.complexType)) {
+            // the native wrapper's deserializer throws from getNullValue, and a record constructor gets null for an absent component
+            return "its component " + cp.name + " is a non-nullable oneOf/anyOf model, whose deserializer rejects null";
+        }
+        if (supportsRecordUrlQuery() && Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY))
+                && "toUrlQueryString".equals(cp.name)) {
+            return "its component accessor clashes with toUrlQueryString()";
+        }
+        return null;
+    }
+
+    @Override
+    protected void decorateRecord(CodegenModel cm) {
+        if (isLibrary(APACHE)) {
+            cm.parent = null;
+        }
+        if (supportsRecordUrlQuery()) {
+            // A native or Apache HttpClient record has no inherited properties. Render its query string from the decorated components.
+            cm.allVars = cm.vars;
+            for (CodegenProperty cp : cm.vars) {
+                cp.vendorExtensions.put("x-is-record-component", true);
+            }
+        }
+    }
+
+    @Override
+    protected String recordInitialValue(CodegenProperty cp) {
+        if (Boolean.TRUE.equals(cp.vendorExtensions.get(X_IS_JACKSON_OPTIONAL_NULLABLE))) {
+            String initializer = (!cp.isContainer || isLibrary(JERSEY3)) && StringUtils.isNotEmpty(cp.defaultValue)
+                    ? "of(" + cp.defaultValue + ")" : "undefined()";
+            return "JsonNullable.<" + cp.datatypeWithEnum + ">" + initializer;
+        }
+        return StringUtils.defaultIfEmpty(cp.defaultValue, null);
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
 
@@ -1017,6 +1166,22 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                     additionalProperties.put("hasFeignJsonHeader", true);
                     if (operation.allParams.stream().anyMatch(p -> p.isHeaderParam && p.headerIsJsonMimeType && p.isArray)) {
                         additionalProperties.put("hasFeignJsonHeaderArrays", true);
+                    }
+                }
+            }
+        }
+
+        if (useRecords && objs.getOperations() != null) {
+            Map<String, CodegenModel> models = ModelMap.toCodegenModelMap(allModels);
+            for (CodegenOperation op : objs.getOperations().getOperation()) {
+                for (CodegenParameter param : op.queryParams) {
+                    if (param.isExplode && param.getHasVars()) {
+                        CodegenModel model = models.get(param.dataType);
+                        if (model != null && Boolean.TRUE.equals(model.vendorExtensions.get("x-is-record"))) {
+                            // Use the record's component names and JsonNullable decisions for the query values.
+                            param.vendorExtensions.put("x-is-record", true);
+                            param.vars = model.vars;
+                        }
                     }
                 }
             }
@@ -1149,6 +1314,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         }
 
+        if (isLibrary(NATIVE)) {
+            // Preserve resolved imports inside operation-level documentation sections.
+            objs.put("nativeDocImports", objs.getImports());
+        }
         return objs;
     }
 
@@ -1405,8 +1574,30 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
+        taggedOneOfVariants.clear();
         if ((isLibrary(FEIGN) || isLibrary(RESTTEMPLATE)) && jackson && !useOneOfInterfaces) {
             configureJacksonTaggedOneOf(objs);
+        }
+        if ((isLibrary(NATIVE) || isLibrary(OKHTTP)) && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
+            for (CodegenModel model : getAllModels(objs).values()) {
+                if (model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
+                    continue;
+                }
+                List<CodegenProperty> variants = model.getComposedSchemas().getOneOf();
+                if (variants.size() <= JACKSON_ONEOF_VARIANTS_PER_METHOD) {
+                    continue;
+                }
+                // Bound generated decoder methods to stay below the JVM bytecode-size limit.
+                List<Map<String, Object>> batches = new ArrayList<>();
+                for (int i = 0; i < variants.size(); i += JACKSON_ONEOF_VARIANTS_PER_METHOD) {
+                    Map<String, Object> batch = new HashMap<>();
+                    batch.put("index", batches.size());
+                    batch.put("variants", new ArrayList<>(variants.subList(i,
+                            Math.min(i + JACKSON_ONEOF_VARIANTS_PER_METHOD, variants.size()))));
+                    batches.add(batch);
+                }
+                model.vendorExtensions.put("x-jackson-oneof-batches", batches);
+            }
         }
         if (isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP)) {
             // gson refuses a class whose hierarchy declares two fields bound to one JSON name, so
@@ -1443,6 +1634,16 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
         if (isLibrary(OKHTTP)) {
             pruneUnusedOkHttpModelImports(objs);
+        }
+        if (useRecords) {
+            Map<String, CodegenModel> allModels = getAllModels(objs);
+            nullRejectingWrapperNames.clear();
+            for (CodegenModel model : allModels.values()) {
+                if (!model.isNullable && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
+                    nullRejectingWrapperNames.add(model.classname);
+                }
+            }
+            markRecordModels(allModels);
         }
         return objs;
     }
@@ -1620,6 +1821,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 }
                 if (!interfaces.contains(union.classname)) interfaces.add(union.classname);
                 variant.vendorExtensions.put(X_IMPLEMENTS, interfaces);
+                taggedOneOfVariants.add(variant.classname);
             }
             if (fallbackModels.containsKey(tagName)) {
                 union.vendorExtensions.put("x-feign-tag-default", fallbackModels.get(tagName));

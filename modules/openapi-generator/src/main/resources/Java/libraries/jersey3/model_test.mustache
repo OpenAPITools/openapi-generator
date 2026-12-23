@@ -17,8 +17,10 @@ public class {{classname}}Test {
     {{#model}}
     {{^vendorExtensions.x-is-one-of-interface}}
     {{^isEnum}}
+    {{^vendorExtensions.x-is-record}}
     private final {{classname}} model = new {{classname}}();
 
+    {{/vendorExtensions.x-is-record}}
     {{/isEnum}}
     /**
      * Model tests for {{classname}}

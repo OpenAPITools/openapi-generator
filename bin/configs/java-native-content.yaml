@@ -1,0 +1,7 @@
+generatorName: java
+outputDir: samples/client/others/java/native-content
+library: native
+inputSpec: modules/openapi-generator/src/test/resources/3_1/java/native/content-headers-binary.yaml
+templateDir: modules/openapi-generator/src/main/resources/Java
+additionalProperties:
+  hideGenerationTimestamp: "true"

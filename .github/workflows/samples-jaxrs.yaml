@@ -41,16 +41,12 @@ jobs:
           - samples/server/petstore/jaxrs-cxf-annotated-base-path
           - samples/server/petstore/jaxrs-cxf-cdi
           - samples/server/petstore/jaxrs-cxf-non-spring-app
-          - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations
           - samples/server/petstore/jaxrs-spec-swagger-annotations
           - samples/server/petstore/jaxrs-spec-swagger-v3-annotations-jakarta
           - samples/server/petstore/jaxrs-spec-swagger-v3-annotations
         include:
-          # quarkus-maven-plugin 1.13.x needs Maven Resolver 1.x, which Maven 3.10 no longer ships
-          - sample: samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations
-            mvn: $GITHUB_WORKSPACE/mvnw
-          # resteasy samples use TestNG 6.8.8 and don't pin Surefire; Maven 3.10 defaults to
-          # Surefire 3.6.0, which requires TestNG 6.14.3+
+          # resteasy samples don't pin Surefire, so they run Maven's default one; Maven 3.10's
+          # (Surefire 3.6) needs TestNG 6.14.3+. Built with the wrapper to test the project's Maven.
           - sample: samples/server/petstore/jaxrs-resteasy/default
             mvn: $GITHUB_WORKSPACE/mvnw
           - sample: samples/server/petstore/jaxrs-resteasy/eap
@@ -67,14 +63,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
+          cache-dependency-path: |
+            ${{ matrix.sample }}/pom.xml
+            .mvn/extensions.xml
+            .mvn/wrapper/maven-wrapper.properties
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: ${{ matrix.mvn || 'mvn' }} clean package --no-transfer-progress

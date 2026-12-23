@@ -2,6 +2,7 @@ name: Samples Java Dubbo
 
 on:
   push:
+    branches: [master]
     paths:
       - 'samples/server/petstore/java-dubbo/**'
   pull_request:

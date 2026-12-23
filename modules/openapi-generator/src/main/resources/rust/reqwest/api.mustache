@@ -159,10 +159,20 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#queryParams}}
     {{#required}}
     {{#isArray}}
+    {{^isNullable}}
     req_builder = match "{{collectionFormat}}" {
         "multi" => req_builder.query(&{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
         _ => req_builder.query(&[("{{{baseName}}}", &{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
     };
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = match "{{collectionFormat}}" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("{{{baseName}}}", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    {{/isNullable}}
     {{/isArray}}
     {{^isArray}}
     {{^isNullable}}
@@ -335,6 +345,17 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     }
     {{#hasHeaderParams}}
     {{#headerParams}}
+    {{#vendorExtensions.x-rust-json-header}}
+    {{#required}}
+    req_builder = req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/required}}
+    {{^required}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = req_builder.header("{{{baseName}}}", crate::apis::parameter_to_json_header(&param_value)?);
+    }
+    {{/required}}
+    {{/vendorExtensions.x-rust-json-header}}
+    {{^vendorExtensions.x-rust-json-header}}
     {{#required}}
     {{^isNullable}}
     req_builder = req_builder.header("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
@@ -351,6 +372,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
         req_builder = req_builder.header("{{{baseName}}}", param_value{{#isArray}}.join(","){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}});
     }
     {{/required}}
+    {{/vendorExtensions.x-rust-json-header}}
     {{/headerParams}}
     {{/hasHeaderParams}}
     {{#hasAuthMethods}}
@@ -466,6 +488,7 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     }
     {{/required}}
     {{#required}}
+    {{^isNullable}}
     {{#isArray}}
     for value in &{{{vendorExtensions.x-rust-param-identifier}}} {
         let file = TokioFile::open(value).await?;
@@ -482,6 +505,27 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
     multipart_form = multipart_form.part("{{{baseName}}}", file_part);
     {{/isArray}}
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        {{#isArray}}
+        for value in param_value {
+            let file = TokioFile::open(value).await?;
+            let stream = FramedRead::new(file, BytesCodec::new());
+            let file_name = value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+            multipart_form = multipart_form.part("{{{baseName}}}", file_part);
+        }
+        {{/isArray}}
+        {{^isArray}}
+        let file = TokioFile::open(param_value).await?;
+        let stream = FramedRead::new(file, BytesCodec::new());
+        let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+        multipart_form = multipart_form.part("{{{baseName}}}", file_part);
+        {{/isArray}}
+    }
+    {{/isNullable}}
     {{/required}}
     {{/supportAsync}}
     {{/isFile}}
@@ -537,18 +581,81 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{^isFile}}
     {{#required}}
     {{^isNullable}}
-    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string());
+    // Models and maps don't implement Display, so they are sent as JSON.
+    {{#isArray}}
+    {{#items.isModel}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/items.isModel}}
+    {{^items.isModel}}
+    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+    {{/items.isModel}}
+    {{/isArray}}
+    {{^isArray}}
+    {{#isModel}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isModel}}
+    {{^isModel}}
+    {{#isMap}}
+    multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isMap}}
+    {{^isMap}}
+    multipart_form_params.insert("{{{baseName}}}", {{{vendorExtensions.x-rust-param-identifier}}}.to_string());
+    {{/isMap}}
+    {{/isModel}}
+    {{/isArray}}
     {{/isNullable}}
     {{#isNullable}}
     match {{{vendorExtensions.x-rust-param-identifier}}} {
-        Some(param_value) => { multipart_form_params.insert("{{{baseName}}}", param_value{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string()); },
-        None => { multipart_form_params.insert("{{{baseName}}}", ""); },
+        Some(param_value) => {
+            {{#isArray}}
+            {{#items.isModel}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/items.isModel}}
+            {{^items.isModel}}
+            multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+            {{/items.isModel}}
+            {{/isArray}}
+            {{^isArray}}
+            {{#isModel}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/isModel}}
+            {{^isModel}}
+            {{#isMap}}
+            multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+            {{/isMap}}
+            {{^isMap}}
+            multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
+            {{/isMap}}
+            {{/isModel}}
+            {{/isArray}}
+        },
+        None => { multipart_form_params.insert("{{{baseName}}}", "".to_string()); },
     }
     {{/isNullable}}
     {{/required}}
     {{^required}}
     if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        multipart_form_params.insert("{{{baseName}}}", param_value{{#isArray}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","){{/isArray}}.to_string());
+        {{#isArray}}
+        {{#items.isModel}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+        {{/items.isModel}}
+        {{^items.isModel}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(","));
+        {{/items.isModel}}
+        {{/isArray}}
+        {{^isArray}}
+        {{#isModel}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+        {{/isModel}}
+        {{^isModel}}
+        {{#isMap}}
+        multipart_form_params.insert("{{{baseName}}}", serde_json::to_string(&param_value)?);
+        {{/isMap}}
+        {{^isMap}}
+        multipart_form_params.insert("{{{baseName}}}", param_value.to_string());
+        {{/isMap}}
+        {{/isModel}}
+        {{/isArray}}
     }
     {{/required}}
     {{/isFile}}
@@ -559,6 +666,22 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{#hasBodyParam}}
     {{#bodyParams}}
     {{#isFile}}
+    {{#required}}
+    {{#consumes}}
+    {{#-first}}
+    req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{#lambda.escapeDoubleQuotedString}}{{{rawMediaType}}}{{/lambda.escapeDoubleQuotedString}}");
+    {{/-first}}
+    {{/consumes}}
+    {{/required}}
+    {{^required}}
+    if {{{vendorExtensions.x-rust-param-identifier}}}.is_some() {
+    {{#consumes}}
+    {{#-first}}
+        req_builder = req_builder.header(reqwest::header::CONTENT_TYPE, "{{#lambda.escapeDoubleQuotedString}}{{{rawMediaType}}}{{/lambda.escapeDoubleQuotedString}}");
+    {{/-first}}
+    {{/consumes}}
+    }
+    {{/required}}
     {{#supportAsync}}
     {{#required}}
     let file = TokioFile::open({{{vendorExtensions.x-rust-param-identifier}}}).await?;
@@ -574,7 +697,21 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{/required}}
     {{/supportAsync}}
     {{^supportAsync}}
-    req_builder = req_builder.body({{{vendorExtensions.x-rust-param-identifier}}});
+    {{#required}}
+    {{^isNullable}}
+    req_builder = req_builder.body(std::fs::File::open({{{vendorExtensions.x-rust-param-identifier}}})?);
+    {{/isNullable}}
+    {{#isNullable}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = req_builder.body(std::fs::File::open(param_value)?);
+    }
+    {{/isNullable}}
+    {{/required}}
+    {{^required}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        req_builder = req_builder.body(std::fs::File::open(param_value)?);
+    }
+    {{/required}}
     {{/supportAsync}}
     {{/isFile}}
     {{^isFile}}

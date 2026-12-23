@@ -200,6 +200,14 @@ namespace Org.OpenAPITools.Client
         private readonly HttpClientHandler _httpClientHandler;
         private readonly HttpClient _httpClient;
         private readonly bool _disposeClient;
+#if !NET47
+        private const string RemoteCertificateValidationCallbackPropertyName = "RemoteCertificateValidationCallback";
+        // Serializes the one-time installation of the validation delegate on an HttpClientHandler. It is static so that
+        // several ApiClient instances sharing one HttpClientHandler cannot install it concurrently.
+        private static readonly object _remoteCertificateValidationInstallLock = new object();
+        // Set once the validation delegate is known to be present on this client's HttpClientHandler.
+        private volatile bool _remoteCertificateValidationInstalled;
+#endif
 
         /// <summary>
         /// Specifies the settings on a <see cref="JsonSerializer" /> object.
@@ -253,7 +261,9 @@ namespace Org.OpenAPITools.Client
         /// <exception cref="ArgumentNullException"></exception>
         /// <remarks>
         /// Some configuration settings will not be applied without passing an HttpClientHandler.
-        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings.
+        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings, Remote Certificate Validation Callback.
+        /// Handler-level settings (Proxy, Client Certificates, Remote Certificate Validation Callback) must be configured before the first request is sent,
+        /// because HttpClientHandler properties cannot be changed once it has started sending requests.
         /// </remarks>
         public ApiClient(HttpClient client, HttpClientHandler handler = null) :
                  this(client, Org.OpenAPITools.Client.GlobalConfiguration.Instance.BasePath, handler)
@@ -270,7 +280,9 @@ namespace Org.OpenAPITools.Client
         /// <exception cref="ArgumentException"></exception>
         /// <remarks>
         /// Some configuration settings will not be applied without passing an HttpClientHandler.
-        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings.
+        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings, Remote Certificate Validation Callback.
+        /// Handler-level settings (Proxy, Client Certificates, Remote Certificate Validation Callback) must be configured before the first request is sent,
+        /// because HttpClientHandler properties cannot be changed once it has started sending requests.
         /// </remarks>
         public ApiClient(HttpClient client, string basePath, HttpClientHandler handler = null)
         {
@@ -473,6 +485,39 @@ namespace Org.OpenAPITools.Client
             return ExecAsync<T>(req, configuration).GetAwaiter().GetResult();
         }
 
+#if !NET47
+        /// <summary>
+        /// Certificate validation delegate installed on the <see cref="HttpClientHandler"/>.
+        /// It is stateless: the callback to apply is read from the <see cref="HttpRequestMessage"/> that is being sent
+        /// (set from <c>Configuration.RemoteCertificateValidationCallback</c>), so concurrent requests and several clients
+        /// sharing one handler never see each other's callback. Requests without a callback use the default validation.
+        /// </summary>
+        /// <remarks>
+        /// .NET validates the server certificate once per connection, using the request that opened it. Requests that reuse
+        /// a pooled connection are not validated again. Do not share one HttpClientHandler between clients that need
+        /// different certificate validation policies.
+        /// </remarks>
+        private static bool ValidateServerCertificate(HttpRequestMessage request,
+            System.Security.Cryptography.X509Certificates.X509Certificate2 certificate,
+            System.Security.Cryptography.X509Certificates.X509Chain chain,
+            System.Net.Security.SslPolicyErrors sslPolicyErrors)
+        {
+            System.Net.Security.RemoteCertificateValidationCallback callback = null;
+            if (request != null)
+            {
+                if (request.Properties.TryGetValue(RemoteCertificateValidationCallbackPropertyName, out var callbackValue))
+                {
+                    callback = callbackValue as System.Net.Security.RemoteCertificateValidationCallback;
+                }
+            }
+
+            // No callback for this request: use the default validation.
+            return callback != null
+                ? callback(request, certificate, chain, sslPolicyErrors)
+                : sslPolicyErrors == System.Net.Security.SslPolicyErrors.None;
+        }
+#endif
+
         private async Task<ApiResponse<T>> ExecAsync<T>(HttpRequestMessage req,
             IReadableConfiguration configuration,
             System.Threading.CancellationToken cancellationToken = default)
@@ -501,6 +546,42 @@ namespace Org.OpenAPITools.Client
                 {
                     if (_httpClientHandler == null) throw new InvalidOperationException("Configuration `ClientCertificates` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
                     _httpClientHandler.ClientCertificates.AddRange(configuration.ClientCertificates);
+                }
+
+                if (configuration.RemoteCertificateValidationCallback != null)
+                {
+                    if (_httpClientHandler == null) throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
+#if NET47
+                    // HttpClientHandler.ServerCertificateCustomValidationCallback is only available from .NET Framework 4.7.1.
+                    throw new NotSupportedException("Configuration `RemoteCertificateValidationCallback` is not supported when targeting .NET Framework 4.7, because HttpClientHandler.ServerCertificateCustomValidationCallback requires .NET Framework 4.7.1 or later.");
+#else
+                    // Attach the callback to this request. The delegate installed on the handler reads it from the
+                    // request it is validating, so there is no shared mutable state between concurrent requests
+                    // or between clients that share an HttpClientHandler.
+                    req.Properties[RemoteCertificateValidationCallbackPropertyName] = configuration.RemoteCertificateValidationCallback;
+                    // Install the (stateless) handler delegate once. HttpClientHandler properties are frozen after the
+                    // first request, so this must happen before the handler sends its first request (same limitation
+                    // as `Proxy` and `ClientCertificates`). The lock makes every request wait until the delegate is in
+                    // place, and a callback the consumer already set on their own handler is never overwritten.
+                    if (!_remoteCertificateValidationInstalled)
+                    {
+                        lock (_remoteCertificateValidationInstallLock)
+                        {
+                            if (_httpClientHandler.ServerCertificateCustomValidationCallback == null)
+                            {
+                                try
+                                {
+                                    _httpClientHandler.ServerCertificateCustomValidationCallback = ValidateServerCertificate;
+                                }
+                                catch (InvalidOperationException ex)
+                                {
+                                    throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` must be set before the first request is sent: the HttpClientHandler has already started sending requests and its properties can no longer be changed.", ex);
+                                }
+                            }
+                            _remoteCertificateValidationInstalled = true;
+                        }
+                    }
+#endif
                 }
 
                 var cookieContainer = req.Properties.ContainsKey("CookieContainer") ? req.Properties["CookieContainer"] as List<Cookie> : null;

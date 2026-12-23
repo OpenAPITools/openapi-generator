@@ -92,7 +92,7 @@ module Petstore
         else # model
           const = Petstore.const_get(klass)
           if const
-            if const.respond_to?(:openapi_one_of) # nested oneOf model
+            if const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) # nested oneOf/anyOf model
               model = const.build(data)
               return model if model
             else

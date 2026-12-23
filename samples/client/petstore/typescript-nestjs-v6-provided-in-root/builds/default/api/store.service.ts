@@ -14,7 +14,7 @@
 import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
-import { Order } from '../model/order';
+import type { Order } from '../model/order';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 
@@ -79,7 +79,7 @@ export class StoreService {
 
                 return this.httpClient.delete<any>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deleteOrderOpts?.config,
                         headers: {...headers, ...deleteOrderOpts?.config?.headers},
                     }
@@ -125,7 +125,7 @@ export class StoreService {
 
                 return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}/store/inventory`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getInventoryOpts?.config,
                         headers: {...headers, ...getInventoryOpts?.config?.headers},
                     }
@@ -172,7 +172,7 @@ export class StoreService {
 
                 return this.httpClient.get<Order>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getOrderByIdOpts?.config,
                         headers: {...headers, ...getOrderByIdOpts?.config?.headers},
                     }
@@ -225,7 +225,7 @@ export class StoreService {
                 return this.httpClient.post<Order>(`${this.basePath}/store/order`,
                     order,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...placeOrderOpts?.config,
                         headers: {...headers, ...placeOrderOpts?.config?.headers},
                     }

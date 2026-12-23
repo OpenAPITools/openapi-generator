@@ -12,5 +12,7 @@ export * from './TestArrayResponse';
 export * from './TestB';
 export * from './TestDashedDiscriminatorResponse';
 export * from './TestDiscriminatorResponse';
+export * from './TestFreeFormResponse';
+export * from './TestMapResponse';
 export * from './TestResponse';
 export * from './TestSnakeCaseDiscriminatorResponse';

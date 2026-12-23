@@ -172,7 +172,7 @@ impl std::str::FromStr for Apple {
                     #[allow(clippy::redundant_clone)]
                     "fruitType" => intermediate_rep.fruit_type.push(
                         <models::FruitType as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "cultivar" => intermediate_rep.cultivar.push(val.to_string()),
                     _ => {
@@ -333,11 +333,12 @@ impl std::str::FromStr for Banana {
                     #[allow(clippy::redundant_clone)]
                     "fruitType" => intermediate_rep.fruit_type.push(
                         <models::FruitType as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "lengthCm" => intermediate_rep.length_cm.push(
-                        <f64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <f64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -498,7 +499,7 @@ impl std::str::FromStr for Cat {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::PetKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "meow" => intermediate_rep.meow.push(val.to_string()),
                     _ => {
@@ -632,7 +633,7 @@ impl std::str::FromStr for Circle {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::ShapeKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -792,7 +793,7 @@ impl std::str::FromStr for Dog {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::PetKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "bark" => intermediate_rep.bark.push(val.to_string()),
                     _ => {
@@ -1045,7 +1046,7 @@ impl std::str::FromStr for Hamster {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::RodentKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1182,7 +1183,7 @@ impl std::str::FromStr for Mouse {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::RodentKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1784,7 +1785,7 @@ impl std::str::FromStr for Square {
                     #[allow(clippy::redundant_clone)]
                     "kind" => intermediate_rep.kind.push(
                         <models::ShapeKind as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -1951,7 +1952,8 @@ impl std::str::FromStr for Vehicle {
                     "type" => intermediate_rep.r_type.push(val.to_string()),
                     #[allow(clippy::redundant_clone)]
                     "speed" => intermediate_rep.speed.push(
-                        <f64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <f64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "objectType" => intermediate_rep.object_type.push(val.to_string()),
                     _ => {

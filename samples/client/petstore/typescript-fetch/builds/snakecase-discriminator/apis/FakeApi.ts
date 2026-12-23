@@ -67,39 +67,39 @@ export interface FakeHttpSignatureTestRequest {
     /**
      * query parameter
      */
-    query1?: string;
+    query1?: string | undefined;
     /**
      * header parameter
      */
-    header1?: string;
+    header1?: string | undefined;
 }
 
 export interface FakeOuterBooleanSerializeRequest {
     /**
      * Input boolean as post body
      */
-    body?: boolean;
+    body?: boolean | undefined;
 }
 
 export interface FakeOuterCompositeSerializeRequest {
     /**
      * Input composite as post body
      */
-    outerComposite?: OuterComposite;
+    outerComposite?: OuterComposite | undefined;
 }
 
 export interface FakeOuterNumberSerializeRequest {
     /**
      * Input number as post body
      */
-    body?: number;
+    body?: number | undefined;
 }
 
 export interface FakeOuterStringSerializeRequest {
     /**
      * Input string as post body
      */
-    body?: string;
+    body?: string | undefined;
 }
 
 export interface FakePropertyEnumIntegerSerializeRequest {
@@ -161,82 +161,82 @@ export interface TestEndpointParametersRequest {
     /**
      * None
      */
-    integer?: number;
+    integer?: number | undefined;
     /**
      * None
      */
-    int32?: number;
+    int32?: number | undefined;
     /**
      * None
      */
-    int64?: number;
+    int64?: number | undefined;
     /**
      * None
      */
-    _float?: number;
+    _float?: number | undefined;
     /**
      * None
      */
-    string?: string;
+    string?: string | undefined;
     /**
      * None
      */
-    binary?: Blob;
+    binary?: Blob | undefined;
     /**
      * None
      */
-    date?: Date;
+    date?: Date | undefined;
     /**
      * None
      */
-    dateTime?: Date;
+    dateTime?: Date | undefined;
     /**
      * None
      */
-    password?: string;
+    password?: string | undefined;
     /**
      * None
      */
-    callback?: string;
+    callback?: string | undefined;
 }
 
 export interface TestEnumParametersRequest {
     /**
      * Header parameter enum test (string array)
      */
-    enumHeaderStringArray?: Array<TestEnumParametersEnumHeaderStringArrayEnum>;
+    enumHeaderStringArray?: Array<TestEnumParametersEnumHeaderStringArrayEnum> | undefined;
     /**
      * Header parameter enum test (string)
      */
-    enumHeaderString?: TestEnumParametersEnumHeaderStringEnum;
+    enumHeaderString?: TestEnumParametersEnumHeaderStringEnum | undefined;
     /**
      * Query parameter enum test (string array)
      */
-    enumQueryStringArray?: Array<TestEnumParametersEnumQueryStringArrayEnum>;
+    enumQueryStringArray?: Array<TestEnumParametersEnumQueryStringArrayEnum> | undefined;
     /**
      * Query parameter enum test (string)
      */
-    enumQueryString?: TestEnumParametersEnumQueryStringEnum;
+    enumQueryString?: TestEnumParametersEnumQueryStringEnum | undefined;
     /**
      * Query parameter enum test (double)
      */
-    enumQueryInteger?: TestEnumParametersEnumQueryIntegerEnum;
+    enumQueryInteger?: TestEnumParametersEnumQueryIntegerEnum | undefined;
     /**
      * Query parameter enum test (double)
      */
-    enumQueryDouble?: TestEnumParametersEnumQueryDoubleEnum;
+    enumQueryDouble?: TestEnumParametersEnumQueryDoubleEnum | undefined;
     /**
      * 
      */
-    enumQueryModelArray?: Array<EnumClass>;
+    enumQueryModelArray?: Array<EnumClass> | undefined;
     /**
      * Form parameter enum test (string array)
      */
-    enumFormStringArray?: Array<TestEnumParametersEnumFormStringArrayEnum>;
+    enumFormStringArray?: Array<TestEnumParametersEnumFormStringArrayEnum> | undefined;
     /**
      * Form parameter enum test (string)
      */
-    enumFormString?: TestEnumParametersEnumFormStringEnum;
+    enumFormString?: TestEnumParametersEnumFormStringEnum | undefined;
 }
 
 export interface TestGroupParametersRequest {
@@ -255,15 +255,15 @@ export interface TestGroupParametersRequest {
     /**
      * String in group parameters
      */
-    stringGroup?: number;
+    stringGroup?: number | undefined;
     /**
      * Boolean in group parameters
      */
-    booleanGroup?: boolean;
+    booleanGroup?: boolean | undefined;
     /**
      * Integer in group parameters
      */
-    int64Group?: number;
+    int64Group?: number | undefined;
 }
 
 export interface TestInlineAdditionalPropertiesRequest {
@@ -312,7 +312,7 @@ export interface TestQueryParameterCollectionFormatRequest {
     /**
      * 
      */
-    language?: { [key: string]: string; };
+    language?: { [key: string]: string; } | undefined;
 }
 
 /**
@@ -563,6 +563,8 @@ export class FakeApi extends runtime.BaseAPI {
 
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<number>(response);
+        } else if ((response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() === 'text/plain') {
+            return new runtime.NumberApiResponse(response);
         } else {
             return new runtime.TextApiResponse(response) as any;
         }

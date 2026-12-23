@@ -218,6 +218,12 @@ export class {{nodeClassName}} implements INodeType {
 					{{^isPrimitiveType}}
 					{{#isArray}}
 					wholeBodyArray = this.getNodeParameter('{{paramName}}', i) as unknown[];
+					{{^required}}
+					// An optional array defaults to [] when no body was supplied.
+					if (wholeBodyArray?.length === 0) {
+						wholeBodyArray = undefined;
+					}
+					{{/required}}
 					{{/isArray}}
 					{{^isArray}}
 					Object.assign(body, this.getNodeParameter('{{paramName}}', i) as IDataObject);

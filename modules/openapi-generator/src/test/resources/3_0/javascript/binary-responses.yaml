@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: Binary response selection
+  version: 1.0.0
+paths:
+  /default:
+    get:
+      operationId: defaultBinary
+      responses:
+        default:
+          description: Binary response
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+  /mixed:
+    get:
+      operationId: mixedResponse
+      responses:
+        '206':
+          description: Binary alternative
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '200':
+          description: JSON response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JsonPayload'}
+  /binary-json-default:
+    get:
+      operationId: binaryWithJsonDefault
+      responses:
+        '200':
+          description: Binary response
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        default:
+          description: JSON fallback
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JsonPayload'}
+  /json-binary-default:
+    get:
+      operationId: jsonWithBinaryDefault
+      responses:
+        '200':
+          description: JSON response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JsonPayload'}
+        default:
+          description: Binary fallback
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+components:
+  schemas:
+    JsonPayload:
+      type: object
+      properties:
+        value: {type: string}

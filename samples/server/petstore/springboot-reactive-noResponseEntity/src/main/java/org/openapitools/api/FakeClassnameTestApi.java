@@ -70,7 +70,7 @@ public interface FakeClassnameTestApi {
         consumes = { "application/json" }
     )
     @ResponseStatus(HttpStatus.OK)
-    default @Valid Mono<Client> testClassname(
+    default Mono<Client> testClassname(
         @Parameter(name = "Client", description = "client model", required = true) @Valid @RequestBody Mono<Client> client
     ) {
         return getDelegate().testClassname(client);
