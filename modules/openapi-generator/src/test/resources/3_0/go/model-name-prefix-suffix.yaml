@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: model name prefix and suffix
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pet'
+components:
+  schemas:
+    Tag:
+      type: object
+      properties:
+        name:
+          type: string
+    Pet:
+      type: object
+      properties:
+        tag:
+          $ref: '#/components/schemas/Tag'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        tagsByName:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Tag'
