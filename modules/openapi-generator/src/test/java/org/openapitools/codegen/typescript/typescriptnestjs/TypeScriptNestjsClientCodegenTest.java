@@ -295,13 +295,13 @@ public class TypeScriptNestjsClientCodegenTest {
                 "httpClient?: HttpClient | undefined;");
         // HttpClient is a constructor parameter of a decorated class, so it has to stay a value import
         TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
-                "import { HttpClient } from '@nestjs/http-client';",
-                "import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';",
-                "constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {",
-                "public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<Pet>> {",
+                "import { HttpClient as NestHttpClient } from '@nestjs/http-client';",
+                "import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';",
+                "constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {",
+                "public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {",
                 "return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {",
                 // an operation without a response schema
-                "public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<void>> {",
+                "public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {",
                 "return this.httpClient.delete<void>(",
                 "if (['', '.', '..'].includes(String(petId))) {",
                 "query: queryParameters,",
@@ -327,18 +327,18 @@ public class TypeScriptNestjsClientCodegenTest {
         String operation = "testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath";
         String request = "PathServiceT" + operation.substring(1) + "Request";
         String signature = operation + "(requestParameters: " + request + ", "
-                + operation + "Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<string>>";
+                + operation + "Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>>";
         TestUtils.assertFileContains(root.resolve("api/path.service.ts"),
                 "import type { PathServiceInterface } from './path.serviceInterface';",
                 "export class PathService implements PathServiceInterface {",
                 "public async " + signature + " {");
         TestUtils.assertFileContains(root.resolve("api/path.serviceInterface.ts"),
-                "import type { HttpRequestOptions, HttpResponse } from '@nestjs/http-client';",
+                "import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';",
                 "import type { " + request + " } from './path.service';",
                 signature + ";");
 
         // the client reads a file response as an ArrayBuffer, the request options cannot change that
-        String fileSignature = "testBinaryGif(testBinaryGifOpts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<ArrayBuffer>>";
+        String fileSignature = "testBinaryGif(testBinaryGifOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<ArrayBuffer>>";
         TestUtils.assertFileContains(root.resolve("api/body.service.ts"),
                 "public async " + fileSignature + " {",
                 "return this.httpClient.post(`${this.basePath}/binary/gif`, {\n"
@@ -374,6 +374,64 @@ public class TypeScriptNestjsClientCodegenTest {
                 "queryParameters.append('api_key_query', this.configuration.apiKeys[\"api_key_query\"]);",
                 "return this.httpClient.patch<Client>(`${this.basePath}/fake_classname_test`, {\n"
                         + "            query: queryParameters,\n");
+    }
+
+    @Test
+    public void testHttpClientOptionSendsDeleteBodyAndKeepsModelNames() throws IOException {
+        Path root = generate("nestjs-http-client-delete", "src/test/resources/3_0/typescript-nestjs/http-client.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,
+                TypeScriptNestjsClientCodegen.WITH_INTERFACES, true);
+
+        // the schemas have the names of what the service imports from the client, the aliases leave these names to the models
+        String signature = "deleteItems(requestBody: Array<string>, "
+                + "deleteItemsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<HttpResponse>>";
+        TestUtils.assertFileContains(root.resolve("api/items.service.ts"),
+                "import { HttpClient as NestHttpClient } from '@nestjs/http-client';",
+                "import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';",
+                "import type { HttpClient } from '../model/httpClient';",
+                "import type { HttpHeadersInit } from '../model/httpHeadersInit';",
+                "import type { HttpRequestOptions } from '../model/httpRequestOptions';",
+                "import type { HttpResponse } from '../model/httpResponse';",
+                "public async " + signature + " {",
+                "return this.httpClient.delete<HttpResponse>(`${this.basePath}/items`, {\n"
+                        + "            json: requestBody,\n");
+        TestUtils.assertFileNotContains(root.resolve("api/items.service.ts"),
+                ", HttpResponse } from '@nestjs/http-client';");
+        TestUtils.assertFileContains(root.resolve("api/items.serviceInterface.ts"),
+                "import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';",
+                "import type { HttpResponse } from '../model/httpResponse';",
+                signature + ";");
+
+        // the model Headers has an enum, so the name stands for a value as well
+        TestUtils.assertFileContains(root.resolve("api/items.service.ts"),
+                "import type { Headers } from '../model/headers';",
+                "if (overrides instanceof globalThis.Headers) {");
+    }
+
+    @Test
+    public void testHttpClientOptionAppliesAccessTokenLast() throws IOException {
+        Path root = generate("nestjs-http-client-auth", "src/test/resources/3_0/typescript-nestjs/http-client.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+
+        // deleteItems lists bearer before basic, the access token wins anyway, as in the axios mode
+        TestUtils.assertFileContains(root.resolve("api/items.service.ts"),
+                "// authentication (basic) required\n"
+                        + "        if (this.configuration.username || this.configuration.password) {\n"
+                        + "            headers['Authorization'] = 'Basic ' + btoa((this.configuration.username || '') + ':' + (this.configuration.password || ''));\n"
+                        + "        }\n"
+                        + "\n"
+                        + "        // authentication (bearer) required\n"
+                        + "        if (this.configuration.accessToken) {\n");
+    }
+
+    @Test
+    public void testHttpClientOptionConvertsOnlyDatesInQuery() throws IOException {
+        Path root = generate("nestjs-http-client-date", "src/test/resources/3_0/echo_api.yaml",
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST);
+
+        // the parameter is a string by default, and a string has no toISOString()
+        TestUtils.assertFileContains(root.resolve("api/query.service.ts"),
+                "(<any>datetimeQuery) instanceof Date ? (<any>datetimeQuery).toISOString() : <any>datetimeQuery");
     }
 
     @Test

@@ -1,8 +1,9 @@
 {{>licenseInfo}}
 
 import { Injectable, Optional } from '@nestjs/common';
-import { HttpClient } from '@nestjs/http-client';
-import type { HttpHeadersInit, HttpRequestOptions, HttpResponse } from '@nestjs/http-client';
+{{! the aliases leave the names of the client free for the models of the spec }}
+import { HttpClient as NestHttpClient } from '@nestjs/http-client';
+import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 {{#imports}}
 import type { {{classname}} } from '../{{filename}}';
 {{/imports}}
@@ -55,9 +56,9 @@ export class {{classname}} {
     protected basePath = '{{{basePath}}}';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
-    protected httpClient: HttpClient;
+    protected httpClient: NestHttpClient;
 
-    constructor(httpClient: HttpClient, @Optional() configuration: Configuration) {
+    constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
         this.httpClient = configuration?.httpClient || httpClient;
@@ -68,14 +69,15 @@ export class {{classname}} {
      * @param overrides the headers of the request options, a plain object or a Headers instance
      * @return the headers of the request with the overrides applied
      */
-    private mergeHeaders(headers: Record<string, string>, overrides: HttpHeadersInit | undefined): HttpHeadersInit {
-        const merged: HttpHeadersInit = {...headers};
+    private mergeHeaders(headers: Record<string, string>, overrides: NestHttpHeadersInit | undefined): NestHttpHeadersInit {
+        const merged: NestHttpHeadersInit = {...headers};
         // an override goes last, the client lets the last entry of a header win, whatever its case
         const override = (value: (typeof merged)[string], key: string) => {
             delete merged[key];
             merged[key] = value;
         };
-        if (overrides instanceof Headers) {
+{{! globalThis: a model of the spec can be named Headers }}
+        if (overrides instanceof globalThis.Headers) {
             overrides.forEach(override);
         } else if (overrides) {
             Object.entries(overrides).forEach(([key, value]) => override(value, key));
@@ -100,10 +102,10 @@ export class {{classname}} {
      * @param {*} [{{nickname}}Opts.config] Override http request option.
      */
     {{#useSingleRequestParameter}}
-    public async {{nickname}}({{#allParams.0}}requestParameters: {{classname}}{{operationIdCamelCase}}Request, {{/allParams.0}}{{nickname}}Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
+    public async {{nickname}}({{#allParams.0}}requestParameters: {{classname}}{{operationIdCamelCase}}Request, {{/allParams.0}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
     {{/useSingleRequestParameter}}
     {{^useSingleRequestParameter}}
-    public async {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}{{nickname}}Opts?: { config?: Omit<HttpRequestOptions, 'responseType'> }): Promise<HttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
+    public async {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
     {{/useSingleRequestParameter}}
 {{#allParams.0}}
 {{#useSingleRequestParameter}}
@@ -172,7 +174,11 @@ export class {{classname}} {
 {{/headerParams}}
 
 {{#authMethods}}
+{{^isBasicBearer}}
+{{^isOAuth}}
         // authentication ({{name}}) required
+{{/isOAuth}}
+{{/isBasicBearer}}
 {{#isApiKey}}
 {{#isKeyInHeader}}
         if (this.configuration.apiKeys?.["{{keyParamName}}"]) {
@@ -193,7 +199,11 @@ export class {{classname}} {
         }
 
 {{/isBasicBasic}}
+{{/authMethods}}
+{{! the access token goes last: it wins over the other schemes, as in the axios template }}
+{{#authMethods}}
 {{#isBasicBearer}}
+        // authentication ({{name}}) required
         if (this.configuration.accessToken) {
             const accessToken = typeof this.configuration.accessToken === 'function'
                 ? await this.configuration.accessToken()
@@ -205,6 +215,7 @@ export class {{classname}} {
 
 {{/isBasicBearer}}
 {{#isOAuth}}
+        // authentication ({{name}}) required
         if (this.configuration.accessToken) {
             const accessToken = typeof this.configuration.accessToken === 'function'
                 ? await this.configuration.accessToken()
