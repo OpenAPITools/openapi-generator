@@ -135,11 +135,18 @@ public class Generator {
 
         if (opts.getOpenapiNormalizer() != null && !opts.getOpenapiNormalizer().isEmpty()) {
             for (String rule : opts.getOpenapiNormalizer()) {
+                if (rule == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OpenAPI normalizer rule must not be null");
+                }
                 String[] ruleOperands = rule.split("=");
                 if (ruleOperands.length != 2) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "In rule: " + rule + "the operands were not provided in the form of <Rule>=<Value>");
                 }
-                codegenConfig.openapiNormalizer().put(ruleOperands[0], ruleOperands[1]);
+                String ruleName = ruleOperands[0].trim();
+                if (OpenAPINormalizer.NORMALIZER_CLASS.equalsIgnoreCase(ruleName)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Custom " + OpenAPINormalizer.NORMALIZER_CLASS + " is not permitted");
+                }
+                codegenConfig.openapiNormalizer().put(ruleName, ruleOperands[1]);
             }
         }
 

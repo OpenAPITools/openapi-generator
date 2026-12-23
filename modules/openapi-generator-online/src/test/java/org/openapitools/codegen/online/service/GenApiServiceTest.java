@@ -159,4 +159,30 @@ public class GenApiServiceTest {
         assertEquals(threads, codes.size(), "All concurrent generations should succeed");
         assertEquals(threads, codes.stream().distinct().count(), "All codes should be unique");
     }
+
+    @Test
+    public void rejectsCustomNormalizerClassInOnlineGeneration() throws Exception {
+        String inlineSpec = "{\"openapi\":\"3.0.0\",\"info\":{\"title\":\"Test\",\"version\":\"1.0.0\"},\"paths\":{}}";
+        String clientPayload = "{\"spec\": " + inlineSpec + ", \"openapiNormalizer\": [\"NORMALIZER_CLASS=org.openapitools.codegen.OpenAPINormalizer\"]}";
+        mockMvc.perform(post("/api/gen/clients/java")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(clientPayload))
+                .andExpect(status().isBadRequest());
+
+        String serverPayload = "{\"spec\": " + inlineSpec + ", \"openapiNormalizer\": [\" normalizer_class =java.lang.Object\"]}";
+        mockMvc.perform(post("/api/gen/servers/spring")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(serverPayload))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void allowsStandardNormalizerRulesInOnlineGeneration() throws Exception {
+        String inlineSpec = "{\"openapi\":\"3.0.0\",\"info\":{\"title\":\"Test\",\"version\":\"1.0.0\"},\"paths\":{\"/pets\":{\"get\":{\"operationId\":\"getPetById\",\"responses\":{\"200\":{\"description\":\"ok\"}}}}}}";
+        String payload = "{\"spec\": " + inlineSpec + ", \"openapiNormalizer\": [\"FILTER=operationId:getPetById\"]}";
+        mockMvc.perform(post("/api/gen/clients/java")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk());
+    }
 }
