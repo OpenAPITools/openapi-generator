@@ -48,6 +48,18 @@ public class JavascriptClientCodegenTest {
     }
 
     @Test
+    public void testRequiredPropertiesOfInlineOneOfModelAreConstructorParameters() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-oneof-required");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/oneof-required-properties.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/model/PersonDTO.js"),
+                "constructor(id) {",
+                "PersonDTO.initialize(this, id);",
+                "static initialize(obj, id) {");
+    }
+    @Test
     public void testJsonContentHeadersAndGeneratorReuse() throws java.io.IOException {
         JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-json-header");
