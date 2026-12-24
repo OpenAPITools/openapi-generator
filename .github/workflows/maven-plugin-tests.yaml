@@ -19,6 +19,7 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Cache maven dependencies
         uses: actions/cache@v6
         env:

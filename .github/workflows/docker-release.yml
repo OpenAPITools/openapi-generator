@@ -20,10 +20,11 @@ jobs:
         with:
           java-version: 11
           distribution: 'zulu'
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Cache Maven packages
         uses: actions/cache@v6
         with:
-          path: ~/.m2
+          path: ~/.m2/repository
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       - name: Build

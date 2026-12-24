@@ -56,6 +56,8 @@ jobs:
           java-version: ${{ matrix.java }}
           maven-version: 3.8.8
 
+      - uses: ./.github/actions/cache-maven-wrapper
+
       - name: Build with Maven
         shell: bash
         run: ./mvnw clean -nsu -B --quiet -Dorg.slf4j.simpleLogger.defaultLogLevel=error --no-transfer-progress install --file pom.xml
@@ -98,6 +100,7 @@ jobs:
           java-version: 11
           maven-version: 3.8.8
           cache: gradle
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:
