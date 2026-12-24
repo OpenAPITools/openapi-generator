@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class PetApi {
@@ -91,6 +92,18 @@ public class PetApi {
     memberVarAsyncResponseInterceptor = apiClient.getAsyncResponseInterceptor();
   }
 
+
+  /**
+   * Wraps an I/O failure of the HTTP exchange (connection refused, timeout, TLS error, ...)
+   * in an {@link ApiException}, as the synchronous client does.
+   */
+  private static CompletionException toTransportException(Throwable error) {
+    Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+    if (cause instanceof IOException) {
+      return new CompletionException(new ApiException(cause));
+    }
+    return error instanceof CompletionException ? (CompletionException) error : new CompletionException(error);
+  }
 
   private ApiException getApiException(String operationId, HttpResponse<InputStream> response) {
     try {
@@ -175,9 +188,8 @@ public class PetApi {
    * 
    * @param pet Pet object that needs to be added to the store (required)
    * @return CompletableFuture&lt;Pet&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet) throws ApiException {
+  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet) {
     return addPet(pet, null);
   }
 
@@ -187,16 +199,10 @@ public class PetApi {
    * @param pet Pet object that needs to be added to the store (required)
    * @param headers Optional headers to include in the request
    * @return CompletableFuture&lt;Pet&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) throws ApiException {
-    try {
-      return addPetWithHttpInfo(pet, headers)
-          .thenApply(ApiResponse::getData);
-    }
-    catch (ApiException e) {
-      return CompletableFuture.failedFuture(e);
-    }
+  public CompletableFuture<Pet> addPet(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) {
+    return addPetWithHttpInfo(pet, headers)
+        .thenApply(ApiResponse::getData);
   }
 
   /**
@@ -204,9 +210,8 @@ public class PetApi {
    * 
    * @param pet Pet object that needs to be added to the store (required)
    * @return CompletableFuture&lt;ApiResponse&lt;Pet&gt;&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet) throws ApiException {
+  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet) {
     return addPetWithHttpInfo(pet, null);
   }
 
@@ -216,14 +221,15 @@ public class PetApi {
    * @param pet Pet object that needs to be added to the store (required)
    * @param headers Optional headers to include in the request
    * @return CompletableFuture&lt;ApiResponse&lt;Pet&gt;&gt;
-   * @throws ApiException if fails to make API call
    */
-  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) throws ApiException {
+  public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) {
     try {
       HttpRequest.Builder localVarRequestBuilder = addPetRequestBuilder(pet, headers);
       return memberVarHttpClient.sendAsync(
           localVarRequestBuilder.build(),
-          HttpResponse.BodyHandlers.ofInputStream()).thenComposeAsync(localVarResponse -> {
+          HttpResponse.BodyHandlers.ofInputStream()).exceptionally(localVarError -> {
+            throw toTransportException(localVarError);
+          }).thenComposeAsync(localVarResponse -> {
             if (memberVarAsyncResponseInterceptor != null) {
               memberVarAsyncResponseInterceptor.accept(localVarResponse);
             }
