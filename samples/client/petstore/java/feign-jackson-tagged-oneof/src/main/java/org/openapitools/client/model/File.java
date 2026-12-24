@@ -32,7 +32,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
   File.JSON_PROPERTY_NAME,
   File.JSON_PROPERTY_SIZE
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class File implements Metadata, ModelClass, OpenMetadata {
   public static final String JSON_PROPERTY_TAG = ".tag";
   @javax.annotation.Nonnull

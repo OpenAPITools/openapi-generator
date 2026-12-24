@@ -2,7 +2,7 @@
 
 OAS parameter style examples
 - API version: 1.0.0
-    - Generator version: 7.29.0-SNAPSHOT
+    - Generator version: 7.30.0-SNAPSHOT
 
 One operation per cell of the Style Examples table of OpenAPI 3.1.1 / 3.2.0 (location, style, explode, value kind), each with a single required parameter named color; then inline enums, whose wire values need encoding.
 

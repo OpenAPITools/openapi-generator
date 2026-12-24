@@ -14,6 +14,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.openapitools.codegen.CodegenOperation;
 import org.openapitools.codegen.CodegenParameter;
 import org.openapitools.codegen.DefaultGenerator;
@@ -279,6 +281,45 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import type { DynamicModule, Provider } from '@nestjs/common';");
         TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
                 "import { HttpService, Injectable, Optional } from '@nestjs/common';");
+    }
+
+    @Test
+    public void testImportFileExtension() throws IOException {
+        // an ES module that is compiled with "module: nodenext" needs the file extension in every relative import
+        for (String httpClient : new String[]{TypeScriptNestjsClientCodegen.HTTP_CLIENT_AXIOS, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST}) {
+            Path root = generate("nestjs-import-file-extension", "src/test/resources/3_0/petstore.yaml",
+                    TypeScriptNestjsClientCodegen.HTTP_CLIENT, httpClient,
+                    TypeScriptNestjsClientCodegen.WITH_INTERFACES, true,
+                    TypeScriptNestjsClientCodegen.USE_SINGLE_REQUEST_PARAMETER, true,
+                    TypeScriptNestjsClientCodegen.IMPORT_FILE_EXTENSION_SWITCH, ".js");
+
+            TestUtils.assertFileContains(root.resolve("index.ts"),
+                    "export * from './api/api.js';",
+                    "export * from './model/models.js';",
+                    "export * from './api.module.js';");
+            TestUtils.assertFileContains(root.resolve("api.module.ts"),
+                    "import { Configuration } from './configuration.js';",
+                    "import { PetService } from './api/pet.service.js';");
+            TestUtils.assertFileContains(root.resolve("api/pet.service.ts"),
+                    "import type { Pet } from '../model/pet.js';",
+                    "import type { PetServiceInterface } from './pet.serviceInterface.js';",
+                    // the import of a package stays as it is
+                    "import { Injectable, Optional } from '@nestjs/common';");
+            TestUtils.assertFileContains(root.resolve("model/pet.ts"),
+                    "import type { Category } from './category.js';");
+
+            // no other relative import or re-export is left without the extension
+            List<Path> files;
+            try (Stream<Path> paths = Files.walk(root)) {
+                files = paths.filter(path -> path.toString().endsWith(".ts")).collect(Collectors.toList());
+            }
+            for (Path file : files) {
+                assertThat(Files.readAllLines(file))
+                        .as(file.toString())
+                        .filteredOn(line -> line.contains(" from '."))
+                        .allMatch(line -> line.matches(".* from '\\.[^']*\\.js';?"));
+            }
+        }
     }
 
     @Test
