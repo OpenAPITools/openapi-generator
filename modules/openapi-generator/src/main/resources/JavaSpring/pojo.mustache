@@ -336,7 +336,12 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
       return false;
     }{{#hasVars}}
     {{classname}} {{classVarName}} = ({{classname}}) o;
-    return {{#vars}}{{#vendorExtensions.x-is-jackson-optional-nullable}}equalsNullable(this.{{name}}, {{classVarName}}.{{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{#isByteArray}}Arrays{{/isByteArray}}{{^isByteArray}}Objects{{/isByteArray}}.equals(this.{{name}}, {{classVarName}}.{{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^-last}} &&
+    return {{#vars}}{{!
+      }}{{#vendorExtensions.x-is-jackson-optional-nullable}}equalsNullable{{/vendorExtensions.x-is-jackson-optional-nullable}}{{!
+      }}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{!
+        }}{{#vendorExtensions.x-is-optional-byte-array}}equalsOptionalByteArray{{/vendorExtensions.x-is-optional-byte-array}}{{!
+        }}{{^vendorExtensions.x-is-optional-byte-array}}{{#isByteArray}}Arrays{{/isByteArray}}{{^isByteArray}}Objects{{/isByteArray}}.equals{{/vendorExtensions.x-is-optional-byte-array}}{{!
+      }}{{/vendorExtensions.x-is-jackson-optional-nullable}}(this.{{name}}, {{classVarName}}.{{name}}){{^-last}} &&
         {{/-last}}{{/vars}}{{#additionalPropertiesType}} &&
     Objects.equals(this.additionalProperties, {{classVarName}}.additionalProperties){{/additionalPropertiesType}}{{#parent}} &&
         super.equals(o){{/parent}};{{/hasVars}}{{^hasVars}}
@@ -345,11 +350,23 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
     return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
-  }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}
+  }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}{{#vendorExtensions.x-optional-byte-array-helpers}}
+
+  private static boolean equalsOptionalByteArray(Optional<byte[]> a, Optional<byte[]> b) {
+    if (a == null || b == null) {
+      return a == b;
+    }
+    return Arrays.equals(a.orElse(null), b.orElse(null));
+  }{{/vendorExtensions.x-optional-byte-array-helpers}}
 
   @Override
   public int hashCode() {
-    return Objects.hash({{#vars}}{{#vendorExtensions.x-is-jackson-optional-nullable}}hashCodeNullable({{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{^isByteArray}}{{name}}{{/isByteArray}}{{#isByteArray}}Arrays.hashCode({{name}}){{/isByteArray}}{{/vendorExtensions.x-is-jackson-optional-nullable}}{{^-last}}, {{/-last}}{{/vars}}{{#parent}}{{#hasVars}}, {{/hasVars}}super.hashCode(){{/parent}}{{#additionalPropertiesType}}{{#hasVars}}, {{/hasVars}}{{^hasVars}}{{#parent}}, {{/parent}}{{/hasVars}}additionalProperties{{/additionalPropertiesType}});
+    return Objects.hash({{#vars}}{{!
+      }}{{#vendorExtensions.x-is-jackson-optional-nullable}}hashCodeNullable({{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{!
+      }}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{!
+        }}{{#vendorExtensions.x-is-optional-byte-array}}hashCodeOptionalByteArray({{name}}){{/vendorExtensions.x-is-optional-byte-array}}{{!
+        }}{{^vendorExtensions.x-is-optional-byte-array}}{{^isByteArray}}{{name}}{{/isByteArray}}{{#isByteArray}}Arrays.hashCode({{name}}){{/isByteArray}}{{/vendorExtensions.x-is-optional-byte-array}}{{!
+      }}{{/vendorExtensions.x-is-jackson-optional-nullable}}{{^-last}}, {{/-last}}{{/vars}}{{#parent}}{{#hasVars}}, {{/hasVars}}super.hashCode(){{/parent}}{{#additionalPropertiesType}}{{#hasVars}}, {{/hasVars}}{{^hasVars}}{{#parent}}, {{/parent}}{{/hasVars}}additionalProperties{{/additionalPropertiesType}});
   }{{#vendorExtensions.x-jackson-optional-nullable-helpers}}
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
@@ -357,7 +374,11 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
       return 1;
     }
     return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
-  }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}
+  }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}{{#vendorExtensions.x-optional-byte-array-helpers}}
+
+  private static int hashCodeOptionalByteArray(Optional<byte[]> value) {
+    return value == null ? 0 : Arrays.hashCode(value.orElse(null));
+  }{{/vendorExtensions.x-optional-byte-array-helpers}}
   {{/lombok.EqualsAndHashCode}}
 
   {{^lombok.ToString}}
