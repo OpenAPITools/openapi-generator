@@ -71,6 +71,40 @@ public class TypeScriptAxiosClientCodegenTest {
                 "export type TaggedReceipt = ({ kind: 'link' } & LinkSubmission | { kind: 'text' } & TextSubmission) & {\n    'id': string;\n};");
     }
 
+    @DataProvider
+    public Object[][] stringEnumsOptions() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "stringEnumsOptions")
+    public void testAllOfOwnPropertiesInSeparateModels(boolean stringEnums) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_allof_properties_").toFile();
+        output.deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/allof-own-properties.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty("withSeparateModelsAndApi", true)
+                .addAdditionalProperty("apiPackage", "api")
+                .addAdditionalProperty("modelPackage", "model")
+                .addAdditionalProperty("stringEnums", stringEnums);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path models = output.toPath().resolve("model");
+        assertThat(models.resolve("plain.ts")).content().contains("export type Plain = Base & Owner;");
+        assertThat(models.resolve("item.ts")).content()
+                .containsOnlyOnce("import type { Owner } from './owner';")
+                .contains("export type Item = Base & {\n    'kind': ItemKindEnum;\n    'owner'?: Owner;\n"
+                        + "    'extra'?: string | null;\n    'note': {} | null;\n};")
+                .contains(stringEnums ? "export enum ItemKindEnum" : "export const ItemKindEnum");
+        // Narrowing an inherited string enum would turn the whole type into never.
+        assertThat(models.resolve("open-item.ts")).content().contains("export type OpenItem = Base & {\n    'state': "
+                + (stringEnums ? "{} | null" : "OpenItemStateEnum") + ";\n};");
+        // Pet adds { petType: 'cat' }, which is not compatible with a string enum either.
+        assertThat(models.resolve("cat.ts")).content().contains("export type Cat = Base & {\n    'petType': "
+                + (stringEnums ? "string" : "CatPetTypeEnum") + ";\n};");
+    }
+
     @Test
     public void testToEnumVarNameOriginalNamingType() {
         codegen.additionalProperties().put(CodegenConstants.ENUM_PROPERTY_NAMING, CodegenConstants.ENUM_PROPERTY_NAMING_TYPE.original.name());
