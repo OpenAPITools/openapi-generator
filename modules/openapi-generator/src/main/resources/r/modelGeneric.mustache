@@ -107,17 +107,7 @@
         stopifnot(R6::is.R6(`{{name}}`))
         {{/isPrimitiveType}}
         {{/isContainer}}
-        {{#isContainer}}
-        stopifnot(is.vector(`{{name}}`), length(`{{name}}`) != 0)
-        sapply(`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
-        {{#isArray}}
-        {{#uniqueItems}}
-        if (!identical(`{{name}}`, unique(`{{name}}`))) {
-          stop("Error! Items in `{{name}}` are not unique.")
-        }
-        {{/uniqueItems}}
-        {{/isArray}}
-        {{/isContainer}}
+{{>modelContainerValidation}}
         self$`{{name}}` <- `{{name}}`
       }
       {{/requiredVars}}
@@ -179,17 +169,7 @@
         stopifnot(R6::is.R6(`{{name}}`))
         {{/isPrimitiveType}}
         {{/isContainer}}
-        {{#isContainer}}
-        stopifnot(is.vector(`{{name}}`), length(`{{name}}`) != 0)
-        sapply(`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
-        {{#isArray}}
-        {{#uniqueItems}}
-        if (!identical(`{{name}}`, unique(`{{name}}`))) {
-          stop("Error! Items in `{{name}}` are not unique.")
-        }
-        {{/uniqueItems}}
-        {{/isArray}}
-        {{/isContainer}}
+{{>modelContainerValidation}}
         self$`{{name}}` <- `{{name}}`
       }
       {{/optionalVars}}
@@ -424,7 +404,7 @@
     #'
     #' @param input the JSON input
     validateJSON = function(input) {
-      input_json <- jsonlite::fromJSON(input)
+      input_json <- jsonlite::fromJSON(input{{#vendorExtensions.x-r-has-required-array}}, simplifyVector = FALSE{{/vendorExtensions.x-r-has-required-array}})
       {{#requiredVars}}
       # check the required field `{{name}}`
       if (!is.null(input_json$`{{name}}`)) {
@@ -480,15 +460,19 @@
         {{/isPrimitiveType}}
         {{/isContainer}}
         {{#isContainer}}
+        {{#isMap}}
         stopifnot(is.vector(input_json$`{{name}}`), length(input_json$`{{name}}`) != 0)
+        tmp <- sapply(input_json$`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
+        {{/isMap}}
         {{#isArray}}
+        stopifnot(is.list(input_json$`{{name}}`), is.null(names(input_json$`{{name}}`)), length(input_json$`{{name}}`) != 0)
         {{#uniqueItems}}
         if (!identical(input_json$`{{name}}`, unique(input_json$`{{name}}`))) {
           stop("Error! Items in `{{name}}` are not unique.")
         }
         {{/uniqueItems}}
+        tmp <- sapply(input_json$`{{name}}`, function(x) stopifnot({{{vendorExtensions.x-r-json-item-check}}}))
         {{/isArray}}
-        tmp <- sapply(input_json$`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
         {{/isContainer}}
       } else {
         stop(paste("The JSON input `", input, "` is invalid for {{classname}}: the required field `{{name}}` is missing."))

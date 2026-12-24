@@ -621,6 +621,8 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                 var.vendorExtensions.put("x-r-doc-type", constructRdocType(var));
             }
 
+            // Preserve item types and distinguish arrays from scalars during JSON validation.
+            cm.vendorExtensions.put("x-r-has-required-array", cm.requiredVars.stream().anyMatch(var -> var.isArray));
             // create extension x-r-has-non-primitive-field to indicate whether generated models need special handling for complex types
             cm.vendorExtensions.put("x-r-has-non-primitive-field", needsExtractSimpleType);
 
@@ -637,6 +639,35 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
             }
         }
         return postProcessModelsEnum(objs);
+    }
+
+    @Override
+    protected void updatePropertyForArray(CodegenProperty property, CodegenProperty innerProperty) {
+        super.updatePropertyForArray(property, innerProperty);
+        if (innerProperty != null) {
+            property.vendorExtensions.put("x-r-json-item-check", arrayItemCheck(property));
+        }
+    }
+
+    // Primitive items have the same representation in constructors and decoded JSON.
+    // R6 instances, however, are represented by their underlying enum value or JSON object.
+    private String arrayItemCheck(CodegenProperty array) {
+        CodegenProperty item = array.items;
+        Schema<?> enumSchema = item.isEnumRef
+                ? ModelUtils.getSchema(openAPI, ModelUtils.getSimpleRef(item.getRef())) : null;
+        if (!array.isPrimitiveType && enumSchema == null) {
+            return "is.list(x), !is.null(names(x))";
+        }
+        if (item.isInteger || item.isLong || ModelUtils.isIntegerSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x), x == trunc(x)";
+        }
+        if (item.isNumeric || item.isDecimal || ModelUtils.isNumberSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x)";
+        }
+        if (item.isBoolean || ModelUtils.isBooleanSchema(enumSchema)) {
+            return "is.logical(x), length(x) == 1";
+        }
+        return "is.character(x), length(x) == 1";
     }
 
     @Override

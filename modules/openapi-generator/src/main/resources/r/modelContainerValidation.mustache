@@ -1,0 +1,19 @@
+        {{#isContainer}}
+        stopifnot(is.vector(`{{name}}`), length(`{{name}}`) != 0)
+        {{#isMap}}
+        sapply(`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
+        {{/isMap}}
+        {{#isArray}}
+        {{#isPrimitiveType}}
+        sapply(`{{name}}`, function(x) stopifnot({{{vendorExtensions.x-r-json-item-check}}}))
+        {{/isPrimitiveType}}
+        {{^isPrimitiveType}}
+        sapply(`{{name}}`, function(x) stopifnot(R6::is.R6(x), inherits(x, "{{{items.dataType}}}")))
+        {{/isPrimitiveType}}
+        {{#uniqueItems}}
+        if (!identical(`{{name}}`, unique(`{{name}}`))) {
+          stop("Error! Items in `{{name}}` are not unique.")
+        }
+        {{/uniqueItems}}
+        {{/isArray}}
+        {{/isContainer}}
