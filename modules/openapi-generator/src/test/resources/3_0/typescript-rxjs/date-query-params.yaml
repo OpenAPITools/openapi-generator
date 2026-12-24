@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Date query params
+  version: 1.0.0
+paths:
+  /events:
+    get:
+      operationId: listEvents
+      parameters:
+        - name: since
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: day
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: until
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: lastDay
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '204':
+          description: no content
