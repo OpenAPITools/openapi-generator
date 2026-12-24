@@ -26,7 +26,7 @@ export default class ApiClient extends RESTDataSource {
 
         {{#emitJSDoc}}/**
          * The authentication methods to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, Object>}
          */{{/emitJSDoc}}{{=< >=}}
         this.authentications = {
 <#authMethods>

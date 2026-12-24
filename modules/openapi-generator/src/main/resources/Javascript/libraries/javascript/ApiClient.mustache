@@ -34,7 +34,7 @@ class ApiClient {
 
         {{#emitJSDoc}}/**
          * The authentication methods to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, Object>}
          */{{/emitJSDoc}}{{=< >=}}
         this.authentications = {
 <#authMethods>
@@ -59,7 +59,7 @@ class ApiClient {
 	{{#emitJSDoc}}
 	/**
          * The default HTTP headers to be included for all API calls.
-         * @type {Array.<String>}
+         * @type {Object.<String, String>}
          * @default {}
          */
 	{{/emitJSDoc}}
