@@ -739,14 +739,14 @@ export default class FakeApi {
      * To test enum parameters
      * @param {Object} opts Optional parameters
      * @param {Array.<module:model/String>} [enumHeaderStringArray] Header parameter enum test (string array)
-     * @param {module:model/String} [enumHeaderString = '-efg')] Header parameter enum test (string)
+     * @param {module:model/String} [enumHeaderString = '-efg'] Header parameter enum test (string)
      * @param {Array.<module:model/String>} [enumQueryStringArray] Query parameter enum test (string array)
-     * @param {module:model/String} [enumQueryString = '-efg')] Query parameter enum test (string)
+     * @param {module:model/String} [enumQueryString = '-efg'] Query parameter enum test (string)
      * @param {module:model/Number} [enumQueryInteger] Query parameter enum test (double)
      * @param {module:model/Number} [enumQueryDouble] Query parameter enum test (double)
      * @param {Array.<module:model/EnumClass>} [enumQueryModelArray] 
-     * @param {Array.<module:model/String>} [enumFormStringArray = '$')] Form parameter enum test (string array)
-     * @param {module:model/String} [enumFormString = '-efg')] Form parameter enum test (string)
+     * @param {Array.<module:model/String>} [enumFormStringArray = '$'] Form parameter enum test (string array)
+     * @param {module:model/String} [enumFormString = '-efg'] Form parameter enum test (string)
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
      */
     testEnumParametersWithHttpInfo(opts) {
