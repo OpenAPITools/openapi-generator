@@ -178,6 +178,22 @@ public class JavascriptClientCodegenTest {
         Assert.assertFalse(property2.isContainer);
     }
 
+    @Test
+    public void testOneOfArrayAndMapOfModelsAreValidatedPerItem() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-oneof-array-map");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/oneOfArrayMapImport.yaml"))).generate();
+        java.nio.file.Path fruit = output.resolve("src/model/Fruit.js");
+        TestUtils.assertFileContains(fruit,
+                "if (item instanceof Grape) {",
+                "return Grape.constructFromObject(item);",
+                "if (value instanceof Apple) {",
+                "map[key] = Apple.constructFromObject(value);");
+        TestUtils.assertFileNotContains(fruit, "instanceof [Grape]", "instanceof {String: Apple}");
+    }
+
     @Test(description = "test isDefault in the response")
     public void testResponseIsDefault() throws Exception {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml");

@@ -235,15 +235,61 @@ class {{classname}} {
             this.actualInstance = instance;
             {{/isPrimitiveType}}
             {{^isPrimitiveType}}
+            {{#isArray}}
+            // validate array data type
+            if (!Array.isArray(instance)) {
+                throw new Error("Invalid data type. Expecting array. Input: " + JSON.stringify(instance));
+            }
+            {{#items.isModel}}
+            this.actualInstance = instance.map((item) => {
+                if (item instanceof {{{items.dataType}}}) {
+                    return item;
+                }
+                {{{items.dataType}}}.validateJSON(item); // throw an exception if no match
+                return {{{items.dataType}}}.constructFromObject(item);
+            });
+            {{/items.isModel}}
+            {{^items.isModel}}
+            this.actualInstance = instance;
+            {{/items.isModel}}
+            {{/isArray}}
+            {{#isMap}}
+            // validate map data type
+            if (typeof instance !== 'object' || instance === null || Array.isArray(instance)) {
+                throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+            }
+            {{#items.isModel}}
+            const map = {};
+            for (const [key, value] of Object.entries(instance)) {
+                if (value instanceof {{{items.dataType}}}) {
+                    map[key] = value;
+                } else {
+                    {{{items.dataType}}}.validateJSON(value); // throw an exception if no match
+                    map[key] = {{{items.dataType}}}.constructFromObject(value);
+                }
+            }
+            this.actualInstance = map;
+            {{/items.isModel}}
+            {{^items.isModel}}
+            this.actualInstance = instance;
+            {{/items.isModel}}
+            {{/isMap}}
+            {{^isArray}}
+            {{^isMap}}
             if (instance instanceof {{{dataType}}}) {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 {{{dataType}}}.validateJSON(instance); // throw an exception if no match
                 // create {{{dataType}}} from JS object
                 this.actualInstance = {{{dataType}}}.constructFromObject(instance);
             }
+            {{/isMap}}
+            {{/isArray}}
             {{/isPrimitiveType}}
             match++;
         } catch(err) {
