@@ -20,8 +20,7 @@ import json
 import os
 import re
 from time import time
-from typing import cast
-from typing_extensions import Literal
+from typing import cast, Literal
 from urllib.parse import urlencode, urlparse
 
 # The constants below define a subset of HTTP headers that can be included in the
