@@ -437,6 +437,22 @@ paths:
             application/json:
               schema:
                 type: string
+  /:
+    get:
+      tags:
+        - Regression
+      operationId: getRootPath
+      responses:
+        '204':
+          description: Root response
+  /same-path/:
+    get:
+      tags:
+        - Regression
+      operationId: getSamePathWithTrailingSlash
+      responses:
+        '204':
+          description: GET response with trailing slash
   /same-path:
     get:
       tags:
