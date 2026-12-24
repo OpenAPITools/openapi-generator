@@ -30,14 +30,12 @@
     "../../builds/any-of-union",
     "../../builds/default-v3.0",
     "../../builds/kebab-case",
-    "../../builds/sagas-and-records",
-    "../../builds/snakecase-discriminator"
+    "../../builds/sagas-and-records"
   ],
   "files": [
     "../../builds/any-of-union/src/runtime.ts",
     "../../builds/default-v3.0/runtime.ts",
     "../../builds/kebab-case/runtime.ts",
-    "../../builds/sagas-and-records/src/runtime.ts",
-    "../../builds/snakecase-discriminator/runtime.ts"
+    "../../builds/sagas-and-records/src/runtime.ts"
   ]
 }
