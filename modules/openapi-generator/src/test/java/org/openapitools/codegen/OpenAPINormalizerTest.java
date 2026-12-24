@@ -307,6 +307,22 @@ public class OpenAPINormalizerTest {
     }
 
     @Test
+    public void testSimplifyAnyOfEnumRefsDeclaredAfter() {
+        // The referenced enums are declared after the anyOf schema in components/schemas.
+        // Declaration order has no meaning, so the anyOf must still simplify to one enum.
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/anyofEnumRefsDeclaredAfter_test.yaml");
+
+        Map<String, String> options = new HashMap<>();
+        options.put(SIMPLIFY_ONEOF_ANYOF_ENUM, "true");
+        OpenAPINormalizer normalizer = new OpenAPINormalizer(openAPI, options);
+        normalizer.normalize();
+
+        Schema codeSchema = openAPI.getComponents().getSchemas().get("Code");
+        assertNull(codeSchema.getAnyOf());
+        assertEquals(codeSchema.getEnum(), Arrays.asList("A", "B", "C"));
+    }
+
+    @Test
     public void testOpenAPINormalizerSimplifyOneOfAnyOf() {
         // to test the rule SIMPLIFY_ONEOF_ANYOF
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/simplifyOneOfAnyOf_test.yaml");

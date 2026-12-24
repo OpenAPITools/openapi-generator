@@ -1,0 +1,27 @@
+openapi: 3.1.0
+info: {title: anyOf enum order, version: "1"}
+paths:
+  /x:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Result"}
+components:
+  schemas:
+    Result:
+      type: object
+      properties:
+        code: {$ref: "#/components/schemas/Code"}
+    Code:
+      anyOf:
+        - $ref: "#/components/schemas/Shared"
+        - $ref: "#/components/schemas/Own"
+    Shared:
+      type: string
+      enum: [A, B]
+    Own:
+      type: string
+      enum: [C]
