@@ -411,7 +411,71 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
                 }
             }
         }
+        if (SERIALIZATION_LIBRARY_BUILT_VALUE.equals(library)) {
+            for (ModelMap modelMap : models) {
+                for (CodegenProperty property : modelMap.getModel().vars) {
+                    if (property.vendorExtensions.containsKey("x-is-optional")) {
+                        registerOptionalBuilderFactories(property);
+                        registerOptionalInlineEnum(property.isContainer ? property.items : property);
+                        if (!property.isContainer && isInlineEnum(property)) {
+                            property.vendorExtensions.put("x-unwrapped-datatype", property.enumName);
+                            property.vendorExtensions.put("x-unwrapped-datatype-nullable", property.enumName + "?");
+                        }
+                    }
+                }
+            }
+        }
         return objs;
+    }
+
+    private void registerOptionalBuilderFactories(CodegenProperty prop) {
+        if (!prop.isContainer || prop.items == null) {
+            return;
+        }
+        registerOptionalBuilderFactories(prop.items);
+
+        if (prop.items.isContainer) {
+            String key = prop.isMap ? "String, " : "";
+            addBuiltValueSerializer(BuiltValueSerializer.composite(
+                    renderSpecifiedTypeArgs(prop),
+                    prop.baseType.replace("Built", "") + "Builder<" + key + renderSpecifiedDartType(prop.items) + ">"));
+        } else {
+            addBuiltValueSerializer(new BuiltValueSerializer(
+                    prop.isArray,
+                    prop.getUniqueItems(),
+                    prop.isMap,
+                    prop.items.isNullable,
+                    prop.items.datatypeWithEnum));
+        }
+    }
+
+    private void registerOptionalInlineEnum(CodegenProperty prop) {
+        if (!isInlineEnum(prop)) {
+            return;
+        }
+        additionalProperties.compute("builtValueOptionalEnums", (k, v) -> {
+            Set<String> enums = v == null ? new TreeSet<>() : (Set<String>) v;
+            enums.add(prop.enumName);
+            return enums;
+        });
+    }
+
+    private boolean isInlineEnum(CodegenProperty prop) {
+        return !prop.isContainer && !prop.isModel && prop.isEnum && prop.enumName != null;
+    }
+
+    private String renderSpecifiedTypeArgs(CodegenProperty prop) {
+        CodegenProperty items = prop.items;
+        String itemsType = items.isContainer ? renderSpecifiedTypeArgs(items) : items.datatypeWithEnum;
+        return prop.baseType + ", [" + (prop.isMap ? "FullType(String), " : "")
+                + "FullType" + (items.isNullable ? ".nullable" : "") + "(" + itemsType + ")]";
+    }
+
+    private String renderSpecifiedDartType(CodegenProperty prop) {
+        String type = prop.isContainer
+                ? prop.baseType + "<" + (prop.isMap ? "String, " : "") + renderSpecifiedDartType(prop.items) + ">"
+                : prop.datatypeWithEnum;
+        return prop.isNullable ? type + "?" : type;
     }
 
     /**

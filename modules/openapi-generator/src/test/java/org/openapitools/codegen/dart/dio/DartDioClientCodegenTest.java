@@ -842,6 +842,59 @@ public class DartDioClientCodegenTest {
         TestUtils.assertFileNotContains(output.toPath().resolve("lib/src/model/pet.dart"), "Optional<");
     }
 
+    @Test
+    public void testUseOptionalWrapsContainerProperties() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("dart-dio")
+                .setInputSpec("src/test/resources/3_0/dart-dio/built_value_use_optional_containers.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        configurator.addAdditionalProperty(AbstractDartCodegen.USE_OPTIONAL, true);
+
+        ClientOptInput opts = configurator.toClientOptInput();
+        Generator generator = new DefaultGenerator().opts(opts);
+        List<File> files = generator.generate();
+        files.forEach(File::deleteOnExit);
+
+        Path widget = output.toPath().resolve("lib/src/model/widget.dart");
+
+        TestUtils.assertFileContains(widget,
+                "Optional<BuiltList<String>?> get tags;",
+                "Optional<BuiltSet<String>?> get uniqueTags;",
+                "Optional<BuiltMap<String, String>?> get labels;",
+                "Optional<BuiltList<BuiltList<int>>?> get matrix;",
+                "Optional<BuiltList<WidgetColorsEnum>?> get colors;",
+                "Optional<BuiltList<String?>?> get nullableItems;",
+                "specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),",
+                "specifiedType: const FullType.nullable(BuiltSet, [FullType(String)]),",
+                "specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType(String)]),",
+                "specifiedType: const FullType.nullable(BuiltList, [FullType(BuiltList, [FullType(int)])]),",
+                ") as BuiltList<String>?;",
+                ") as BuiltSet<String>?;",
+                ") as BuiltMap<String, String>?;",
+                ") as BuiltList<BuiltList<int>>?;",
+                ") as BuiltList<WidgetColorsEnum>?;",
+                ") as BuiltList<String?>?;",
+                "result.tags = Optional.present(valueDes);",
+                "specifiedType: const FullType.nullable(WidgetStatusEnum),",
+                ") as WidgetStatusEnum?;");
+
+        Path serializers = output.toPath().resolve("lib/src/serializers.dart");
+
+        TestUtils.assertFileContains(serializers,
+                "  WidgetStatusEnum,",
+                "  WidgetColorsEnum,",
+                "  WidgetModesEnum,",
+                "const FullType(BuiltList, [FullType(WidgetColorsEnum)]),",
+                "() => ListBuilder<WidgetColorsEnum>(),",
+                "const FullType(BuiltMap, [FullType(String), FullType(WidgetModesEnum)]),",
+                "() => MapBuilder<String, WidgetModesEnum>(),",
+                "const FullType(BuiltList, [FullType.nullable(BuiltList, [FullType(String)])]),",
+                "() => ListBuilder<BuiltList<String>?>(),");
+    }
+
     /**
      * Path parameters must be URI-encoded as path components: the query_param helpers pass
      * strings through unchanged, so a value containing '/' or spaces would otherwise break
