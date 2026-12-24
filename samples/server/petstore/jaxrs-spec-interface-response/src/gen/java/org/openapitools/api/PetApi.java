@@ -28,7 +28,6 @@ public interface PetApi {
      *
      * @param pet Pet object that needs to be added to the store
      * @return successful operation
-     * @return Invalid input
      */
     @POST
     @Consumes({ "application/json", "application/xml" })
@@ -71,7 +70,6 @@ public interface PetApi {
      *
      * @param status Status values that need to be considered for filter
      * @return successful operation
-     * @return Invalid status value
      */
     @GET
     @Path("/findByStatus")
@@ -92,7 +90,6 @@ public interface PetApi {
      *
      * @param tags Tags to filter by
      * @return successful operation
-     * @return Invalid tag value
      * @deprecated
      */
     @Deprecated
@@ -115,8 +112,6 @@ public interface PetApi {
      *
      * @param petId ID of pet to return
      * @return successful operation
-     * @return Invalid ID supplied
-     * @return Pet not found
      */
     @GET
     @Path("/{petId}")
@@ -138,9 +133,6 @@ public interface PetApi {
      *
      * @param pet Pet object that needs to be added to the store
      * @return successful operation
-     * @return Invalid ID supplied
-     * @return Pet not found
-     * @return Validation exception
      */
     @PUT
     @Consumes({ "application/json", "application/xml" })

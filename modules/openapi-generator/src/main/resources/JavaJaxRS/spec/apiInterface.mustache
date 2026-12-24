@@ -5,7 +5,9 @@
      * @param {{paramName}} {{description}}
      {{/allParams}}
      {{#responses}}
+     {{#-first}}
      * @return {{{message}}}
+     {{/-first}}
      {{/responses}}
      {{#isDeprecated}}
      * @deprecated

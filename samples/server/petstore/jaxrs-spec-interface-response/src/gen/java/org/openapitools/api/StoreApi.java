@@ -27,7 +27,6 @@ public interface StoreApi {
      *
      * @param orderId ID of the order that needs to be deleted
      * @return Invalid ID supplied
-     * @return Order not found
      */
     @DELETE
     @Path("/order/{orderId}")
@@ -61,8 +60,6 @@ public interface StoreApi {
      *
      * @param orderId ID of pet that needs to be fetched
      * @return successful operation
-     * @return Invalid ID supplied
-     * @return Order not found
      */
     @GET
     @Path("/order/{orderId}")
@@ -81,7 +78,6 @@ public interface StoreApi {
      *
      * @param order order placed for purchasing the pet
      * @return successful operation
-     * @return Invalid Order
      */
     @POST
     @Path("/order")

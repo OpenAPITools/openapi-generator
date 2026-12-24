@@ -83,7 +83,6 @@ public interface UserApi {
      *
      * @param username The name that needs to be deleted
      * @return Invalid username supplied
-     * @return User not found
      */
     @DELETE
     @Path("/{username}")
@@ -103,8 +102,6 @@ public interface UserApi {
      *
      * @param username The name that needs to be fetched. Use user1 for testing.
      * @return successful operation
-     * @return Invalid username supplied
-     * @return User not found
      */
     @GET
     @Path("/{username}")
@@ -124,7 +121,6 @@ public interface UserApi {
      * @param username The user name for login
      * @param password The password for login in clear text
      * @return successful operation
-     * @return Invalid username/password supplied
      */
     @GET
     @Path("/login")
@@ -160,7 +156,6 @@ public interface UserApi {
      * @param username name that need to be deleted
      * @param user Updated user object
      * @return Invalid user supplied
-     * @return User not found
      */
     @PUT
     @Path("/{username}")
