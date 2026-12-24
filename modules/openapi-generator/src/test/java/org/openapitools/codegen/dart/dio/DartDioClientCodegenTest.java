@@ -877,7 +877,22 @@ public class DartDioClientCodegenTest {
                 ") as BuiltList<BuiltList<int>>?;",
                 ") as BuiltList<WidgetColorsEnum>?;",
                 ") as BuiltList<String?>?;",
-                "result.tags = Optional.present(valueDes);");
+                "result.tags = Optional.present(valueDes);",
+                "specifiedType: const FullType.nullable(WidgetStatusEnum),",
+                ") as WidgetStatusEnum?;");
+
+        Path serializers = output.toPath().resolve("lib/src/serializers.dart");
+
+        TestUtils.assertFileContains(serializers,
+                "  WidgetStatusEnum,",
+                "  WidgetColorsEnum,",
+                "  WidgetModesEnum,",
+                "const FullType(BuiltList, [FullType(WidgetColorsEnum)]),",
+                "() => ListBuilder<WidgetColorsEnum>(),",
+                "const FullType(BuiltMap, [FullType(String), FullType(WidgetModesEnum)]),",
+                "() => MapBuilder<String, WidgetModesEnum>(),",
+                "const FullType(BuiltList, [FullType.nullable(BuiltList, [FullType(String)])]),",
+                "() => ListBuilder<BuiltList<String>?>(),");
     }
 
     /**
