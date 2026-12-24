@@ -22,9 +22,9 @@ Query <- R6::R6Class(
     #' Initialize a new Query class.
     #'
     #' @param id Query
-    #' @param outcomes outcomes. Default to ["SUCCESS","FAILURE"].
+    #' @param outcomes outcomes. Default to list("SUCCESS", "FAILURE").
     #' @param ... Other optional arguments.
-    initialize = function(`id` = NULL, `outcomes` = ["SUCCESS","FAILURE"], ...) {
+    initialize = function(`id` = NULL, `outcomes` = list("SUCCESS", "FAILURE"), ...) {
       if (!is.null(`id`)) {
         if (!(is.numeric(`id`) && length(`id`) == 1)) {
           stop(paste("Error! Invalid data for `id`. Must be an integer:", `id`))
@@ -32,8 +32,8 @@ Query <- R6::R6Class(
         self$`id` <- `id`
       }
       if (!is.null(`outcomes`)) {
-        stopifnot(is.vector(`outcomes`), length(`outcomes`) != 0)
-        sapply(`outcomes`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`outcomes`))
+        sapply(`outcomes`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`outcomes` <- `outcomes`
       }
     },
