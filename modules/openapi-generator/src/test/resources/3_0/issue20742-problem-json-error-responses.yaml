@@ -1,0 +1,76 @@
+openapi: 3.0.1
+info:
+  title: produces lists only success media types (issue 20742)
+  version: 1.0.0
+paths:
+  /widgets/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWidget
+      tags:
+        - widget
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Widget'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteWidget
+      tags:
+        - widget
+      responses:
+        '204':
+          description: deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /widgets/{id}/image:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getWidgetImage
+      tags:
+        - widget
+      responses:
+        '200':
+          $ref: '#/components/responses/Image'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  responses:
+    NotFound:
+      description: no such widget
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Image:
+      description: the widget's image
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+  schemas:
+    Widget:
+      type: object
+      properties:
+        name:
+          type: string
+    Problem:
+      type: object
+      properties:
+        title:
+          type: string
