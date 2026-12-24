@@ -5,12 +5,12 @@ import { Injectable, Optional } from '@nestjs/common';
 import { HttpClient as NestHttpClient } from '@nestjs/http-client';
 import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 {{#imports}}
-import type { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}{{importFileExtension}}';
 {{/imports}}
-import { Configuration } from '../configuration';
-import { COLLECTION_FORMATS } from '../variables';
+import { Configuration } from '../configuration{{importFileExtension}}';
+import { COLLECTION_FORMATS } from '../variables{{importFileExtension}}';
 {{#withInterfaces}}
-import type { {{classname}}Interface } from './{{classFilename}}Interface';
+import type { {{classname}}Interface } from './{{classFilename}}Interface{{importFileExtension}}';
 {{/withInterfaces}}
 
 {{#operations}}
