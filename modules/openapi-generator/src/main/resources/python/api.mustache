@@ -468,7 +468,7 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
 
         return self.api_client.param_serialize(
             method='{{httpMethod}}',
-            resource_path='{{{path}}}',
+            resource_path='{{{vendorExtensions.x-py-path}}}',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,

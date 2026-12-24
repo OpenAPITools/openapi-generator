@@ -43,7 +43,7 @@
         :return: Returns the result object.
         """ # noqa: E501
         {{#isDeprecated}}
-        warnings.warn("{{{httpMethod}}} {{{path}}} is deprecated.", DeprecationWarning)
+        warnings.warn("{{{httpMethod}}} {{{vendorExtensions.x-py-path}}} is deprecated.", DeprecationWarning)
         {{/isDeprecated}}
 
         _param = self._{{operationId}}_serialize(
