@@ -6,10 +6,12 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.java.assertions.JavaFileAssert;
+import org.openapitools.codegen.languages.JavaClientCodegen;
 import org.openapitools.codegen.languages.SpringCodegen;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -19,7 +21,9 @@ import org.testng.annotations.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -27,6 +31,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.openapitools.codegen.TestUtils.newTempFolder;
 import static org.openapitools.codegen.languages.SpringCodegen.*;
 import static org.testng.Assert.*;
 
@@ -109,6 +115,112 @@ public class MergedSpecBuilderTest {
 
         JavaFileAssert.assertThat(files.get("Spec2Model.java"))
                 .assertMethod("getSpec2Field").hasReturnType("BigDecimal");
+    }
+
+    /**
+     * Verifies that the generated OkHttp client registers the Basic scheme and uses it
+     * for the operation that declares it.
+     *
+     * @throws IOException if the input specification cannot be copied
+     * @see <a href="https://github.com/OpenAPITools/openapi-generator/issues/19894">Issue #19894</a>
+     */
+    @Test
+    public void shouldPreserveOperationSecurityInRefMode() throws IOException {
+        Path dir = newTempFolder();
+        Files.copy(Paths.get("src/test/resources/bugs/mergerTest/spec-basic.yaml"), dir.resolve("pets.yaml"));
+        String merged = new MergedSpecBuilder(dir.toString(), "_merged").buildMergedSpec();
+
+        assertThat(Paths.get(merged)).content().contains("./pets.yaml#/paths/~1pets");
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(JavaClientCodegen.OKHTTP_GSON)
+                .setInputSpec(merged).setOutputDir(output.toString()).toClientOptInput()).generate();
+        Path client = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(client.resolve("ApiClient.java")).content()
+                .contains("authentications.put(\"basicAuth\", new HttpBasicAuth())");
+        assertThat(client.resolve("api/DefaultApi.java")).content()
+                .contains("localVarAuthNames = new String[] { \"basicAuth\" }");
+    }
+
+    /**
+     * Verifies that the merged document retains the root Bearer requirement and that
+     * the generated Retrofit client creates the corresponding interceptor.
+     *
+     * @throws IOException if the input specification cannot be copied
+     * @see <a href="https://github.com/OpenAPITools/openapi-generator/issues/21130">Issue #21130</a>
+     */
+    @Test
+    public void shouldPreserveRootSecurityInRefMode() throws IOException {
+        Path dir = newTempFolder();
+        Files.copy(Paths.get("src/test/resources/bugs/mergerTest/spec-bearer.json"), dir.resolve("api.json"));
+        String merged = new MergedSpecBuilder(dir.toString(), "_merged").buildMergedSpec();
+
+        assertThat(Paths.get(merged)).content().contains("./api.json#/paths/~1user~1profile");
+        Path output = newTempFolder();
+        ClientOptInput input = new CodegenConfigurator()
+                .setGeneratorName("java").setLibrary(JavaClientCodegen.RETROFIT_2)
+                .setInputSpec(merged).setOutputDir(output.toString()).toClientOptInput();
+        assertThat(input.getOpenAPI().getSecurity()).containsExactly(new SecurityRequirement().addList("bearerAuth"));
+        new DefaultGenerator().opts(input).generate();
+        assertThat(output.resolve("src/main/java/org/openapitools/client/ApiClient.java")).content()
+                .contains("if (\"bearerAuth\".equals(authName))", "new HttpBearerAuth(\"bearer\")");
+    }
+
+    /**
+     * Verifies that a scheme referenced from a nested specification still resolves when
+     * the merged file is written in the parent directory.
+     *
+     * @throws IOException if the nested directory or its input files cannot be created
+     */
+    @Test
+    public void shouldResolveSecuritySchemeRelativeToItsSourceInRefMode() throws IOException {
+        Path dir = newTempFolder();
+        Path source = Files.createDirectory(dir.resolve("nested specs")).resolve("api.yaml");
+        Files.writeString(source, "openapi: 3.0.3\ninfo: {title: Test, version: '1'}\npaths: {}\n"
+                + "components:\n  securitySchemes:\n    token:\n      $ref: './auth.yaml#/bearer'\n");
+        Files.writeString(source.resolveSibling("auth.yaml"), "bearer: {type: http, scheme: bearer}\n");
+        String merged = new MergedSpecBuilder(Collections.singletonList(source.toString()),
+                dir.toString(), "_merged").buildMergedSpec();
+
+        ParseOptions options = new ParseOptions();
+        options.setResolve(true);
+        OpenAPI api = new OpenAPIParser().readLocation(merged, null, options).getOpenAPI();
+        assertEquals(api.getComponents().getSecuritySchemes().get("token").getScheme(), "bearer");
+    }
+
+    /**
+     * Verifies that each operation inherits only its source's security default, that explicit
+     * overrides and public operations survive the merge, and that referenced schemas still resolve.
+     *
+     * @throws IOException if the input specifications cannot be copied
+     */
+    @Test
+    public void shouldKeepDifferentSecurityDefaultsScopedToTheirOwnPathsInRefMode() throws IOException {
+        Path fixtures = Paths.get("src/test/resources/bugs/mergerTest");
+        // Relative references require the inputs and merged file to be on the same Windows drive.
+        Path dir = newTempFolder();
+        List<String> specs = new ArrayList<>();
+        for (String name : Arrays.asList("spec-basic.yaml", "spec-bearer.json", "spec-security.yaml")) {
+            Path spec = Files.copy(fixtures.resolve(name), dir.resolve(name));
+            specs.add(spec.toString());
+        }
+        String merged = new MergedSpecBuilder(specs, dir.toString(), "_merged").buildMergedSpec();
+
+        ParseOptions options = new ParseOptions();
+        options.setResolve(true);
+        OpenAPI api = new OpenAPIParser().readLocation(merged, null, options).getOpenAPI();
+        assertThat(api.getSecurity()).isNullOrEmpty();
+        assertThat(api.getComponents().getSecuritySchemes()).containsOnlyKeys("basicAuth", "bearerAuth", "apiKeyAuth");
+        assertThat(api.getComponents().getSchemas()).containsKey("Profile");
+        assertThat(api.getPaths().get("/public").getGet().getSecurity()).isNullOrEmpty();
+        assertThat(api.getPaths().get("/open").getGet().getSecurity()).isEmpty();
+        assertThat(api.getPaths().get("/pets").getGet().getSecurity())
+                .containsExactly(new SecurityRequirement().addList("basicAuth"));
+        PathItem profile = api.getPaths().get("/user/profile");
+        assertThat(profile.getGet().getSecurity()).containsExactly(new SecurityRequirement().addList("bearerAuth"));
+        assertThat(profile.getPost().getSecurity()).isEmpty();
+        assertThat(api.getPaths().get("/secured").getGet().getSecurity())
+                .containsExactly(new SecurityRequirement().addList("apiKeyAuth"));
     }
 
     // ---- Path-collision tests ----
