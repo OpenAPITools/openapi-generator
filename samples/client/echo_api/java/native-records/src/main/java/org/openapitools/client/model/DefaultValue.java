@@ -50,7 +50,7 @@ import org.openapitools.client.ApiClient;
  * @param stringNullable Get stringNullable
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record DefaultValue(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("array_string_enum_ref_default")

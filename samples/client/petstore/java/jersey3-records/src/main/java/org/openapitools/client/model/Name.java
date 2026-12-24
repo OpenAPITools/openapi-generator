@@ -37,7 +37,7 @@ import org.openapitools.client.JSON;
  * @param _123number Get _123number
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Name(
     @JsonInclude(value = JsonInclude.Include.ALWAYS)
     @JsonProperty("name")
