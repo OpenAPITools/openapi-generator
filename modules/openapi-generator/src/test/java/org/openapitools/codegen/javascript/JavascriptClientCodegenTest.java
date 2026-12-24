@@ -144,6 +144,21 @@ public class JavascriptClientCodegenTest {
         Assert.assertEquals(codegen.isHideGenerationTimestamp(), false);
     }
 
+    @Test
+    public void testPathIsEscapedInStringLiteral() throws java.io.IOException {
+        for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
+            JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+            codegen.setLibrary(library);
+            java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-quoted-paths");
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/quoted-paths.yaml"))).generate();
+            TestUtils.assertFileContains(output.resolve("src/api/DefaultApi.js"),
+                    "'/items/{id}/it\\'s', 'GET',",
+                    "'/x\\',null);globalThis.pwned=true;(\\'', 'GET',");
+        }
+    }
+
     @Test(description = "test defaultValueWithParam for model's properties")
     public void bodyParameterTest() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml");
