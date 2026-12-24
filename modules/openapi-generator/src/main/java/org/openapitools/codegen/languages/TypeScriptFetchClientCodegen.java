@@ -138,6 +138,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
     public TypeScriptFetchClientCodegen() {
         super();
+        supportsMixedAllOfOneOf = true;
 
         modifyFeatureSet(features -> features
                 .includeDocumentationFeatures(DocumentationFeature.Readme)
@@ -697,6 +698,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 // TVG: This is used as class name in the import statements of the model file
                 tsImport.put("classname", im);
                 tsImport.put("filename", convertUsingFileNamingConvention(im));
+                if (cm.oneOf.contains(im)) {
+                    tsImport.put("oneOfMember", im);
+                }
                 tsImports.add(tsImport);
             }
         }
@@ -1159,7 +1163,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // Type names omit branch nullability. For oneOf, null is valid only when exactly one branch accepts it;
         // for anyOf, when at least one branch does.
         long nullableBranches = oneOfsList.stream().filter(cp -> cp.isNullable).count();
-        if (fromAnyOf ? nullableBranches >= 1 : nullableBranches == 1) {
+        if (cm.useOneOfTemplate() && (fromAnyOf ? nullableBranches >= 1 : nullableBranches == 1)) {
             cm.oneOf.add("null");
         }
 
@@ -1195,7 +1199,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
         cm.oneOfHasFreeFormMember = oneOfsList.stream().anyMatch(this::isFreeFormOneOfMember);
 
-        if (!cm.oneOf.isEmpty()) {
+        if (cm.useOneOfTemplate()) {
             // For oneOfs only import $refs within the oneOf
             cm.imports = cm.imports.stream()
                     .filter(im -> cm.oneOfModels.contains(im) || cm.oneOfArrays.contains(im))
@@ -2226,6 +2230,15 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     public class ExtendedCodegenModel extends CodegenModel {
+        // Mixed objects use the regular field converters as well as the selected branch.
+        public boolean useOneOfTemplate() {
+            return !oneOf.isEmpty() && !Boolean.TRUE.equals(vendorExtensions.get(X_MIXED_ALLOF_ONEOF));
+        }
+
+        public boolean nullableMixedObject() {
+            return isNullable && Boolean.TRUE.equals(vendorExtensions.get(X_MIXED_ALLOF_ONEOF));
+        }
+
         @Getter @Setter
         public Set<String> modelImports = new TreeSet<String>();
 

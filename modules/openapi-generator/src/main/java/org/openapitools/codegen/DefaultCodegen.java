@@ -292,6 +292,9 @@ public class DefaultCodegen implements CodegenConfig {
      * Note: all language generators should support this to comply with the OAS specification.
      */
     protected boolean supportsAdditionalPropertiesWithComposedSchema;
+    // Only enable this when union serializers also handle the common object fields.
+    protected boolean supportsMixedAllOfOneOf;
+    protected static final String X_MIXED_ALLOF_ONEOF = "x-mixed-allof-oneof";
     protected boolean supportsMixins;
     protected Map<String, String> supportedLibraries = new LinkedHashMap<>();
     protected String library;
@@ -3050,13 +3053,14 @@ public class DefaultCodegen implements CodegenConfig {
 
     protected void updateModelForComposedSchema(CodegenModel m, Schema schema, Map<String, Schema> allDefinitions) {
         final Schema composed = schema;
+        boolean mixedObjects = Boolean.TRUE.equals(m.vendorExtensions.get(X_MIXED_ALLOF_ONEOF));
         Map<String, Schema> properties = new LinkedHashMap<>();
         List<String> required = new ArrayList<>();
         Map<String, Schema> allProperties = new LinkedHashMap<>();
         List<String> allRequired = new ArrayList<>();
 
         // if schema has properties outside allOf/oneOf/anyOf, also add them to m
-        if (ModelUtils.hasProperties(composed)) {
+        if (!mixedObjects && ModelUtils.hasProperties(composed)) {
             if (ModelUtils.hasOneOf(composed)) {
                 LOGGER.warn("'oneOf' is intended to include only the additional optional OAS extension discriminator object. " +
                         "For more details, see https://json-schema.org/draft/2019-09/json-schema-core.html#rfc.section.9.2.1.3 and the OAS section on 'Composition and Inheritance'.");
@@ -3106,6 +3110,12 @@ public class DefaultCodegen implements CodegenConfig {
             if (m.interfaces == null)
                 m.interfaces = new ArrayList<>();
 
+            // getInterfaces selects allOf first. Register oneOf separately so
+            // branch-specific fields do not become mandatory on the common model.
+            if (mixedObjects) {
+                addOneOfAlternatives(m, composed.getOneOf());
+            }
+
             for (Schema interfaceSchema : interfaces) {
                 interfaceSchema = unaliasSchema(interfaceSchema);
 
@@ -3126,7 +3136,7 @@ public class DefaultCodegen implements CodegenConfig {
                         } else {
                             m.anyOf.add(languageType);
                         }
-                    } else if (composed.getOneOf() != null) {
+                    } else if (!mixedObjects && composed.getOneOf() != null) {
                         if (m.oneOf.contains(languageType)) {
                             LOGGER.debug("{} (oneOf schema) already has `{}` defined and therefore it's skipped.", m.name, languageType);
                         } else {
@@ -3169,7 +3179,7 @@ public class DefaultCodegen implements CodegenConfig {
 
                 if (composed.getAnyOf() != null) {
                     m.anyOf.add(modelName);
-                } else if (composed.getOneOf() != null) {
+                } else if (!mixedObjects && composed.getOneOf() != null) {
                     m.oneOf.add(modelName);
                     if (!m.permits.contains(modelName)) {
                         m.permits.add(modelName);
@@ -3217,6 +3227,14 @@ public class DefaultCodegen implements CodegenConfig {
             required.addAll(composed.getRequired());
             allRequired.addAll(composed.getRequired());
         }
+        if (mixedObjects) {
+            if (ModelUtils.hasProperties(composed)) {
+                properties.putAll(composed.getProperties());
+            }
+            // Required keys can be declared on a member or have no property definition.
+            required.forEach(key -> properties.computeIfAbsent(key, k -> new Schema<>()));
+            allProperties.putAll(properties);
+        }
 
         addVars(m, unaliasPropertySchema(properties), required, unaliasPropertySchema(allProperties), allRequired);
 
@@ -3240,11 +3258,30 @@ public class DefaultCodegen implements CodegenConfig {
             }
         }
 
-        if (ModelUtils.isNullable(schema)) {
+        if (mixedObjects) {
+            m.isNullable = ModelUtils.isNullableMixedObject(openAPI, schema);
+        } else if (ModelUtils.isNullable(schema)) {
             m.isNullable = Boolean.TRUE;
         }
 
         // end of code block for composed schema
+    }
+
+    private void addOneOfAlternatives(CodegenModel model, List<Schema> alternatives) {
+        for (Schema alternative : alternatives) {
+            Schema member = unaliasSchema(alternative);
+            if (StringUtils.isBlank(member.get$ref())) {
+                model.oneOf.add(getTypeDeclaration(member));
+                continue;
+            }
+
+            String name = toModelName(ModelUtils.getSimpleRef(member.get$ref()));
+            if (model.oneOf.add(name)) {
+                model.interfaces.add(name);
+                model.permits.add(name);
+                addImport(model, name);
+            }
+        }
     }
 
     /**
@@ -3599,7 +3636,10 @@ public class DefaultCodegen implements CodegenConfig {
         m.setTypeProperties(schema, openAPI);
         m.setFormat(schema.getFormat());
         m.setComposedSchemas(getComposedSchemas(schema));
-        if (ModelUtils.isArraySchema(schema)) {
+        if (supportsMixedAllOfOneOf && ModelUtils.isMixedObjectComposition(openAPI, schema)) {
+            // Collect properties once, after the allOf members have contributed their required keys.
+            m.vendorExtensions.put(X_MIXED_ALLOF_ONEOF, true);
+        } else if (ModelUtils.isArraySchema(schema)) {
             CodegenProperty arrayProperty = fromProperty(name, schema, false);
             m.setItems(arrayProperty.items);
             m.arrayModelType = arrayProperty.complexType;
@@ -8619,7 +8659,8 @@ public class DefaultCodegen implements CodegenConfig {
         // because it keeps models as refs and will not get their referenced schemas
         if (ModelUtils.isArraySchema(schema)) {
             updateRequestBodyForArray(codegenParameter, schema, name, imports, bodyParameterName);
-        } else if (ModelUtils.isTypeObjectSchema(schema)) {
+        } else if (ModelUtils.isTypeObjectSchema(schema)
+                || (supportsMixedAllOfOneOf && ModelUtils.isMixedObjectComposition(openAPI, schema))) {
             updateRequestBodyForObject(codegenParameter, schema, name, imports, bodyParameterName);
         } else if (ModelUtils.isIntegerSchema(schema)) { // integer type
             updateRequestBodyForPrimitiveType(codegenParameter, schema, bodyParameterName, imports);

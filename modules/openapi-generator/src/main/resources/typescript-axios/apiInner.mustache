@@ -50,8 +50,15 @@ export const {{classname}}AxiosParamCreator = function (configuration?: Configur
         {{nickname}}: async ({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{{dataType}}}{{#isNullable}} | null{{/isNullable}}{{/isEnum}}, {{/allParams}}options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
     {{#allParams}}
     {{#required}}
+    {{#vendorExtensions.x-nullable-mixed-body}}
+            if ({{paramName}} !== null) {
+                assertParamExists('{{nickname}}', '{{paramName}}', {{paramName}})
+            }
+    {{/vendorExtensions.x-nullable-mixed-body}}
+    {{^vendorExtensions.x-nullable-mixed-body}}
             // verify required parameter '{{paramName}}' is not null or undefined
             assertParamExists('{{nickname}}', '{{paramName}}', {{paramName}})
+    {{/vendorExtensions.x-nullable-mixed-body}}
     {{/required}}
     {{/allParams}}
             const localVarPath = `{{{path}}}`{{#pathParams}}

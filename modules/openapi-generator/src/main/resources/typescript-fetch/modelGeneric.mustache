@@ -3,6 +3,9 @@ import { mapValues{{^isDateLibraryString}}{{#vendorExtensions.x-hasDateVars}}, p
 {{#tsImports}}
 import type { {{{classname}}} } from './{{filename}}{{importFileExtension}}';
 import {
+    {{#oneOfMember}}
+    instanceOf{{{.}}},
+    {{/oneOfMember}}
     {{classname}}FromJSON,
     {{classname}}FromJSONTyped,
     {{classname}}ToJSON,
@@ -22,7 +25,10 @@ import { type {{modelName}}, {{modelName}}FromJSONTyped, {{modelName}}ToJSON, {{
 /**
  * Check if a given object implements the {{classname}} interface.
  */
-export function instanceOf{{classname}}(value: object): value is {{classname}} {
+export function instanceOf{{classname}}(value: object{{#nullableMixedObject}} | null{{/nullableMixedObject}}): value is {{classname}} {
+    {{#nullableMixedObject}}
+    if (value === null) return true;
+    {{/nullableMixedObject}}
     {{#vars}}
     {{#required}}
     {{#hasSanitizedName}}
@@ -56,7 +62,7 @@ export function instanceOf{{classname}}(value: object): value is {{classname}} {
     if ({{{vendorExtensions.x-typescript-fetch-not-enum-comparison}}}) return false;
     {{/vendorExtensions.x-typescript-fetch-not-enum-comparison}}
     {{/vars}}
-    return true;
+    return {{#oneOf}}instanceOf{{{.}}}(value){{^-last}} || {{/-last}}{{/oneOf}}{{^oneOf}}true{{/oneOf}};
 }
 
 export function {{classname}}FromJSON(json: any): {{classname}} {
@@ -83,7 +89,7 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
 
     }
 {{/discriminator}}
-    return {
+    {{#oneOf}}{{#-first}}const common ={{/-first}}{{/oneOf}}{{^oneOf}}return{{/oneOf}} {
         {{#parent}}...{{{.}}}FromJSONTyped(json, true),{{/parent}}
         {{#additionalPropertiesType}}
             ...json,
@@ -143,6 +149,14 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
         {{/vendorExtensions.x-nestedFromJson}}
         {{/vars}}
     };
+    {{#oneOf}}
+    if (instanceOf{{{.}}}(json)) {
+        return Object.assign(common, {{{.}}}FromJSONTyped(json, true));
+    }
+    {{/oneOf}}
+    {{#vendorExtensions.x-mixed-allof-oneof}}
+    return json;
+    {{/vendorExtensions.x-mixed-allof-oneof}}
     {{/hasVars}}
     {{^hasVars}}
     {{#isArray}}
@@ -185,7 +199,7 @@ export function {{classname}}ToJSONTyped(value?: {{#hasReadOnly}}Omit<{{classnam
     }
     {{/discriminator}}
 
-    return {
+    {{#oneOf}}{{#-first}}const common ={{/-first}}{{/oneOf}}{{^oneOf}}return{{/oneOf}} {
         {{#parent}}...{{{.}}}ToJSONTyped(value, true),{{/parent}}
         {{#additionalPropertiesType}}
             ...value,
@@ -241,6 +255,14 @@ export function {{classname}}ToJSONTyped(value?: {{#hasReadOnly}}Omit<{{classnam
         {{/isReadOnly}}
         {{/vars}}
     };
+    {{#oneOf}}
+    if (instanceOf{{{.}}}(value)) {
+        return Object.assign(common, {{{.}}}ToJSON(value));
+    }
+    {{/oneOf}}
+    {{#vendorExtensions.x-mixed-allof-oneof}}
+    return value;
+    {{/vendorExtensions.x-mixed-allof-oneof}}
     {{/hasVars}}
     {{^hasVars}}
     {{#isArray}}

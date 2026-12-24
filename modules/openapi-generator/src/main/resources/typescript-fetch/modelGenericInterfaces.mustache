@@ -1,6 +1,11 @@
 /**
  * {{#lambda.indented_star_1}}{{{unescapedDescription}}}{{/lambda.indented_star_1}}
  * @export
+{{#vendorExtensions.x-mixed-allof-oneof}}
+ */
+export type {{classname}} = ({{#oneOf}}{{{.}}}{{^-last}} | {{/-last}}{{/oneOf}}) & {
+{{/vendorExtensions.x-mixed-allof-oneof}}
+{{^vendorExtensions.x-mixed-allof-oneof}}
 {{^parentIsOneOf}}
  * @interface {{classname}}
  */
@@ -10,6 +15,7 @@ export interface {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{
  */
 export type {{classname}} = {{{parent}}} & {
 {{/parentIsOneOf}}
+{{/vendorExtensions.x-mixed-allof-oneof}}
 {{#additionalPropertiesType}}
     [key: string]: {{{additionalPropertiesType}}}{{#hasVars}} | any{{/hasVars}};
 {{/additionalPropertiesType}}
@@ -22,7 +28,7 @@ export type {{classname}} = {{{parent}}} & {
      */
     {{#isReadOnly}}readonly {{/isReadOnly}}{{name}}{{^required}}?{{/required}}: {{{datatypeWithEnum}}}{{#isNullable}} | null{{/isNullable}}{{^required}} | undefined{{/required}};
 {{/vars}}
-}{{#parentIsOneOf}};{{/parentIsOneOf}}{{#hasEnums}}
+}{{#nullableMixedObject}} | null{{/nullableMixedObject}}{{#parentIsOneOf}};{{/parentIsOneOf}}{{#vendorExtensions.x-mixed-allof-oneof}};{{/vendorExtensions.x-mixed-allof-oneof}}{{#hasEnums}}
 
 {{#vars}}
 {{#isEnum}}
