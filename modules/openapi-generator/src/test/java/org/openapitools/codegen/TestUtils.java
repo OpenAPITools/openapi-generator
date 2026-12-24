@@ -53,6 +53,20 @@ public class TestUtils {
     }
 
     /**
+     * Parses a spec and flattens its inline schemas with the given inline schema options and name mappings,
+     * like the generator does with the settings of a {@link CodegenConfig}.
+     */
+    public static OpenAPI parseFlattenSpec(String specFilePath, java.util.Map<String, String> inlineSchemaOptions,
+                                           java.util.Map<String, String> inlineSchemaNameMapping) {
+        OpenAPI openAPI = parseSpec(specFilePath);
+        InlineModelResolver inlineModelResolver = new InlineModelResolver();
+        inlineModelResolver.setInlineSchemaNameMapping(inlineSchemaNameMapping);
+        inlineModelResolver.setInlineSchemaOptions(inlineSchemaOptions);
+        inlineModelResolver.flatten(openAPI);
+        return openAPI;
+    }
+
+    /**
      * Helper method for parsing specs into an intermediary OpenAPI structure for pre-processing.
      * <p>
      * Use this method only for tests targeting processing helpers such as {@link org.openapitools.codegen.utils.ModelUtils}

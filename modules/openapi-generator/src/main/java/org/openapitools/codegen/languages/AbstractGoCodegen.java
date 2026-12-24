@@ -17,6 +17,7 @@
 
 package org.openapitools.codegen.languages;
 
+import com.google.common.collect.Iterables;
 import io.swagger.v3.oas.models.media.Schema;
 import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
@@ -30,6 +31,7 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.*;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.ModelUtils.hasAnyOf;
@@ -61,6 +63,12 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
     protected boolean generateMarshalJSON = true;
     @Setter
     protected boolean generateUnmarshalJSON = true;
+    @Setter
+    protected boolean generateTypeAliasesForDedupedSchemas = false;
+    // alias name -> aliased type, for the aliases already declared by a generated model file in this run.
+    // All models share one Go package, so each alias must be declared exactly once.
+    protected final Map<String, String> declaredTypeAliases = new HashMap<>();
+    private Set<String> specModelNames = null;
     @Setter
     protected boolean useDefaultValuesForRequiredVars = false;
     @Setter
@@ -174,6 +182,8 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
     @Override
     public void processOpts() {
         super.processOpts();
+        declaredTypeAliases.clear();
+        specModelNames = null;
 
         if (StringUtils.isEmpty(System.getenv("GO_POST_PROCESS_FILE"))) {
             LOGGER.info("Environment variable GO_POST_PROCESS_FILE not defined so Go code may not be properly formatted. To define it, try `export GO_POST_PROCESS_FILE=\"/usr/local/bin/gofmt -w\"` (Linux/Mac)");
@@ -759,6 +769,68 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
         }
     }
 
+    /**
+     * Makes properties that replaced a deduplicated inline schema use the alias name the schema would have had,
+     * e.g. {@code RecipeIngredients} instead of {@code BlogPostAuthor}, and records the alias to declare.
+     * Container types are rewritten to use the aliased item type.
+     *
+     * @param property   the property (or nested item property) to update
+     * @param newAliases receives the aliases that have to be declared by the model being processed
+     */
+    private void useTypeAliases(CodegenProperty property, List<Map<String, String>> newAliases) {
+        if (property == null) {
+            return;
+        }
+
+        for (CodegenProperty inner : Arrays.asList(property.items, property.additionalProperties)) {
+            if (inner == null) {
+                continue;
+            }
+            String before = inner.dataType;
+            useTypeAliases(inner, newAliases);
+            if (before != null && inner.dataType != null && !before.equals(inner.dataType) && property.dataType != null) {
+                property.dataType = property.dataType.replaceAll(
+                        "(?<![A-Za-z0-9_.])" + Pattern.quote(before) + "(?![A-Za-z0-9_])",
+                        Matcher.quoteReplacement(inner.dataType));
+            }
+        }
+        useTypeAliases(property.mostInnerItems, newAliases);
+
+        String alias = property.dataTypeAlias;
+        // Nullable properties are wrapped in a generated Nullable<Type> type that does not exist for aliases.
+        if (alias == null || property.isNullable || property.isContainer || alias.equals(property.dataType)) {
+            return;
+        }
+        String target = property.dataType;
+        if (!isTypeAliasAllowed(alias, target)) {
+            return;
+        }
+        if (declaredTypeAliases.putIfAbsent(alias, target) == null) {
+            Map<String, String> aliasMap = new HashMap<>();
+            aliasMap.put("aliasName", alias);
+            aliasMap.put("originalType", target);
+            newAliases.add(aliasMap);
+        }
+        property.dataType = alias;
+    }
+
+    /**
+     * An alias may not clash with a model, nor with an alias that was already declared for another type.
+     */
+    private boolean isTypeAliasAllowed(String alias, String target) {
+        if (specModelNames == null) {
+            specModelNames = new HashSet<>();
+            for (String schemaName : ModelUtils.getSchemas(openAPI).keySet()) {
+                specModelNames.add(toModelName(schemaName));
+            }
+        }
+        if (specModelNames.contains(alias)) {
+            return false;
+        }
+        String declaredTarget = declaredTypeAliases.get(alias);
+        return declaredTarget == null || declaredTarget.equals(target);
+    }
+
     @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         // remove model imports to avoid error
@@ -795,6 +867,15 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
                 // anyOf or oneOf, add all first level options
                 // from anyOf or oneOf.
                 codegenProperties.addAll(inheritedProperties);
+            }
+
+            // Use alias names for properties that replaced a deduplicated inline schema. Only applies to
+            // the model's own properties, not to the options of a oneOf/anyOf.
+            List<Map<String, String>> typeAliases = new ArrayList<>();
+            if (generateTypeAliasesForDedupedSchemas && (model.getComposedSchemas() == null || model.getComposedSchemas().getAllOf() != null)) {
+                for (CodegenProperty cp : Iterables.concat(model.vars, model.allVars, model.requiredVars, model.optionalVars)) {
+                    useTypeAliases(cp, typeAliases);
+                }
             }
 
             for (CodegenProperty cp : codegenProperties) {
@@ -892,6 +973,11 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
 
             if (generateUnmarshalJSON) {
                 model.vendorExtensions.putIfAbsent("x-go-generate-unmarshal-json", true);
+            }
+
+            if (!typeAliases.isEmpty()) {
+                model.vendorExtensions.put("x-go-type-aliases", typeAliases);
+                model.vendorExtensions.put("x-go-has-type-aliases", true);
             }
         }
 

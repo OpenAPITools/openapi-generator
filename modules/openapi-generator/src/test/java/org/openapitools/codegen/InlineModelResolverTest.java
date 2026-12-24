@@ -35,6 +35,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1440,6 +1441,122 @@ public class InlineModelResolverTest {
     }
 
     @Test
+    public void testDeduplicationAddsAliasName() {
+        // Test that when inline schemas are deduplicated, the x-alias-name extension is set
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+
+        // Create two models with identical inline schemas that will be deduplicated
+        openapi.getComponents().addSchemas("ModelA", new ObjectSchema()
+                .addProperty("name", new StringSchema())
+                .addProperty("details", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())
+                        .addProperty("field2", new IntegerSchema())));
+
+        openapi.getComponents().addSchemas("ModelB", new ObjectSchema()
+                .addProperty("title", new StringSchema())
+                .addProperty("info", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())
+                        .addProperty("field2", new IntegerSchema())));
+
+        InlineModelResolver resolver = new InlineModelResolver();
+        resolver.setInlineSchemaOptions(Collections.singletonMap(InlineModelResolver.RECORD_ALIAS_NAMES, "true"));
+        resolver.flatten(openapi);
+
+        // Check ModelA's property reference
+        Schema modelA = openapi.getComponents().getSchemas().get("ModelA");
+        assertNotNull(modelA);
+        Schema detailsRef = (Schema) modelA.getProperties().get("details");
+        assertNotNull(detailsRef);
+        assertNotNull(detailsRef.get$ref());
+        assertEquals("#/components/schemas/ModelA_details", detailsRef.get$ref());
+
+        // Check ModelB's property reference - should be deduplicated to ModelA_details
+        Schema modelB = openapi.getComponents().getSchemas().get("ModelB");
+        assertNotNull(modelB);
+        Schema infoRef = (Schema) modelB.getProperties().get("info");
+        assertNotNull(infoRef);
+        assertNotNull(infoRef.get$ref());
+        // The ref should point to the first schema created (ModelA_details)
+        assertEquals("#/components/schemas/ModelA_details", infoRef.get$ref());
+
+        // Verify x-alias-name extension is set on the deduplicated reference
+        assertNotNull(infoRef.getExtensions());
+        assertTrue(infoRef.getExtensions().containsKey("x-alias-name"));
+        assertEquals("ModelB_info", infoRef.getExtensions().get("x-alias-name"));
+
+        // Verify the first reference does not have x-alias-name (it's the original)
+        assertNull(detailsRef.getExtensions() != null ? detailsRef.getExtensions().get("x-alias-name") : null);
+    }
+
+    @Test
+    public void testDeduplicationDoesNotAddAliasNameByDefault() {
+        // The alias name is only recorded for generators that opt in, so other generators are unaffected
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+        openapi.getComponents().addSchemas("ModelA", new ObjectSchema()
+                .addProperty("details", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())));
+        openapi.getComponents().addSchemas("ModelB", new ObjectSchema()
+                .addProperty("info", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())));
+
+        new InlineModelResolver().flatten(openapi);
+
+        Schema infoRef = (Schema) openapi.getComponents().getSchemas().get("ModelB").getProperties().get("info");
+        assertEquals("#/components/schemas/ModelA_details", infoRef.get$ref());
+        assertTrue(infoRef.getExtensions() == null || !infoRef.getExtensions().containsKey("x-alias-name"));
+    }
+
+    @Test
+    public void testDeduplicationWithInlineSchemaNameMapping() {
+        // Test that x-alias-name respects inlineSchemaNameMapping configuration
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+
+        // Create two models with identical inline schemas that will be deduplicated
+        openapi.getComponents().addSchemas("ModelA", new ObjectSchema()
+                .addProperty("name", new StringSchema())
+                .addProperty("details", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())
+                        .addProperty("field2", new IntegerSchema())));
+
+        openapi.getComponents().addSchemas("ModelB", new ObjectSchema()
+                .addProperty("title", new StringSchema())
+                .addProperty("info", new ObjectSchema()
+                        .addProperty("field1", new StringSchema())
+                        .addProperty("field2", new IntegerSchema())));
+
+        // Configure inlineSchemaNameMapping to rename ModelB_info to CustomInfoName
+        InlineModelResolver resolver = new InlineModelResolver();
+        Map<String, String> inlineSchemaNames = new HashMap<>();
+        inlineSchemaNames.put("ModelB_info", "CustomInfoName");
+        resolver.setInlineSchemaNameMapping(inlineSchemaNames);
+        resolver.setInlineSchemaOptions(Collections.singletonMap(InlineModelResolver.RECORD_ALIAS_NAMES, "true"));
+        resolver.flatten(openapi);
+
+        // Check ModelB's property reference - should be deduplicated to ModelA_details
+        Schema modelB = openapi.getComponents().getSchemas().get("ModelB");
+        assertNotNull(modelB);
+        Schema infoRef = (Schema) modelB.getProperties().get("info");
+        assertNotNull(infoRef);
+        assertNotNull(infoRef.get$ref());
+        // The ref should point to the first schema created (ModelA_details)
+        assertEquals("#/components/schemas/ModelA_details", infoRef.get$ref());
+
+        // Verify x-alias-name extension uses the MAPPED name, not the original name
+        assertNotNull(infoRef.getExtensions());
+        assertTrue(infoRef.getExtensions().containsKey("x-alias-name"));
+        assertEquals("CustomInfoName", infoRef.getExtensions().get("x-alias-name"));
+
+        // Verify CustomInfoName schema was NOT created (since it was deduplicated)
+        assertNull(openapi.getComponents().getSchemas().get("CustomInfoName"));
+
+        // Verify ModelA_details schema was created (the deduplicated schema)
+        assertNotNull(openapi.getComponents().getSchemas().get("ModelA_details"));
+    }
+
+    @Test
     public void resolveInlineModelDeduplicatesWhenParserMutatesPropertyTypes() {
         // Regression test: the Swagger Parser shares a single resolved Schema object across all
         // usages of an external type (e.g. storage-backend.json) and strips the 'type' field
@@ -1760,5 +1877,24 @@ public class InlineModelResolverTest {
         assertRewritten("response headers", response.getHeaders().get("X-Response").getSchema());
         assertRewritten("encoding headers", response.getContent().get("application/json")
                 .getEncoding().get("ok").getHeaders().get("X-Encoding").getSchema());
+    }
+
+    @Test
+    public void testAliasNameOnlyRecordedWhereGeneratorsReadIt() {
+        // alias names are read for properties, array items and map values, not for oneOf members
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+        Schema inline = new ObjectSchema().addProperty("f", new StringSchema());
+        openapi.getComponents().addSchemas("A", new ObjectSchema().addProperty("p", inline));
+        openapi.getComponents().addSchemas("B", new ComposedSchema().addOneOfItem(
+                new ObjectSchema().addProperty("f", new StringSchema())));
+
+        InlineModelResolver resolver = new InlineModelResolver();
+        resolver.setInlineSchemaOptions(Collections.singletonMap(InlineModelResolver.RECORD_ALIAS_NAMES, "true"));
+        resolver.flatten(openapi);
+
+        Schema member = (Schema) ((ComposedSchema) openapi.getComponents().getSchemas().get("B")).getOneOf().get(0);
+        assertEquals("#/components/schemas/A_p", member.get$ref());
+        assertTrue(member.getExtensions() == null || !member.getExtensions().containsKey("x-alias-name"));
     }
 }

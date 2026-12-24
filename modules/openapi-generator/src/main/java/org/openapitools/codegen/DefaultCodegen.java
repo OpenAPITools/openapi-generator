@@ -4191,6 +4191,19 @@ public class DefaultCodegen implements CodegenConfig {
     }
 
     /**
+     * Returns the vendor extensions without the internal {@link InlineModelResolver#X_ALIAS_NAME} marker,
+     * which is consumed by {@code fromProperty} and must not leak into templates.
+     */
+    private static Map<String, Object> extensionsWithoutAliasName(Map<String, Object> extensions) {
+        if (extensions == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> filtered = new LinkedHashMap<>(extensions);
+        filtered.remove(InlineModelResolver.X_ALIAS_NAME);
+        return filtered;
+    }
+
+    /**
      * Convert OAS Property object to Codegen Property object.
      * <p>
      * The return value is cached. An internal cache is looked up to determine
@@ -4306,8 +4319,9 @@ public class DefaultCodegen implements CodegenConfig {
             property.isNullable = true;
         }
 
-        if (p.getExtensions() != null && !p.getExtensions().isEmpty()) {
-            property.getVendorExtensions().putAll(p.getExtensions());
+        Map<String, Object> propertyExtensions = extensionsWithoutAliasName(p.getExtensions());
+        if (!propertyExtensions.isEmpty()) {
+            property.getVendorExtensions().putAll(propertyExtensions);
         } else if (p.get$ref() != null) {
             Schema referencedSchema = ModelUtils.getReferencedSchema(this.openAPI, p);
             if (referencedSchema.getExtensions() != null && !referencedSchema.getExtensions().isEmpty()) {
@@ -4447,6 +4461,20 @@ public class DefaultCodegen implements CodegenConfig {
             String type = getSchemaType(p);
             setNonArrayMapProperty(property, type);
             property.isModel = (ModelUtils.isComposedSchema(referencedSchema) || ModelUtils.isObjectSchema(referencedSchema)) && ModelUtils.isModel(referencedSchema);
+
+            // If this property replaced an inline schema that InlineModelResolver deduplicated, the resolver recorded
+            // the original inline name (only for generators that opted in via RECORD_ALIAS_NAMES). Expose it so that
+            // generators supporting type aliases can use it.
+            if (p.get$ref() != null) {
+                // the marker is on the $ref; for a single-item allOf wrapper it is on the inner $ref (p)
+                Object dedupedName = p.getExtensions() != null ? p.getExtensions().get(InlineModelResolver.X_ALIAS_NAME) : null;
+                if (dedupedName == null && original != null && original.getExtensions() != null) {
+                    dedupedName = original.getExtensions().get(InlineModelResolver.X_ALIAS_NAME);
+                }
+                if (dedupedName instanceof String && ModelUtils.isModel(referencedSchema)) {
+                    property.dataTypeAlias = toModelName((String) dedupedName);
+                }
+            }
         }
 
         // restore original schema with default value, nullable, readonly etc
@@ -4464,9 +4492,7 @@ public class DefaultCodegen implements CodegenConfig {
             if (p.getWriteOnly() != null) {
                 property.isWriteOnly = p.getWriteOnly();
             }
-            if (original.getExtensions() != null) {
-                property.getVendorExtensions().putAll(original.getExtensions());
-            }
+            property.getVendorExtensions().putAll(extensionsWithoutAliasName(original.getExtensions()));
             if (original.getDeprecated() != null) {
                 property.deprecated = p.getDeprecated();
             }
