@@ -40,6 +40,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -729,7 +731,7 @@ public class CodegenConfigurator {
         ParseOptions options = new ParseOptions();
         options.setResolve(true);
         options.setResolveResponses(true);
-        SwaggerParseResult result = new OpenAPIParser().readLocation(inputSpec, authorizationValues, options);
+        SwaggerParseResult result = new OpenAPIParser().readLocation(normalizeFileUriLocation(inputSpec), authorizationValues, options);
 
         // TODO: Move custom validations to a separate type as part of a "Workflow"
         Set<String> validationMessages = new HashSet<>(null != result.getMessages() ? result.getMessages() : new ArrayList<>());
@@ -817,6 +819,29 @@ public class CodegenConfigurator {
         }
 
         return new Context<>(specification, generatorSettings, workflowSettings);
+    }
+
+    /**
+     * Rewrites "file:///path" (empty authority, as produced by Path#toUri and Maven's ${project.baseUri}) to "file:/path".
+     * swagger-parser's OAS 3.1 dereferencer compares the root location with URIs rebuilt by java.net.URI, which drop
+     * the empty authority; on a mismatch it inlines "#/components/..." refs found inside referenced schemas
+     * (https://github.com/OpenAPITools/openapi-generator/issues/20278).
+     */
+    static String normalizeFileUriLocation(String location) {
+        if (location == null || !location.regionMatches(true, 0, "file:", 0, 5)) {
+            return location;
+        }
+        try {
+            URI uri = new URI(location.replace('\\', '/'));
+            if (uri.isOpaque() || uri.getRawAuthority() != null || uri.getRawPath() == null
+                    || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+                return location;
+            }
+            // a path starting with "//" (file:////tmp/x) must stay as-is; dropping the empty authority would make a host "tmp"
+            return uri.getRawPath().startsWith("//") ? location : uri.getScheme() + ":" + uri.getRawPath();
+        } catch (URISyntaxException e) {
+            return location;
+        }
     }
 
     public ClientOptInput toClientOptInput() {

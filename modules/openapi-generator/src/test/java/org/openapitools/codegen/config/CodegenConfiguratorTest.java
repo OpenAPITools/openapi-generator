@@ -21,10 +21,12 @@ import ch.qos.logback.core.filter.Filter;
 import ch.qos.logback.core.read.ListAppender;
 import ch.qos.logback.core.spi.FilterReply;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.media.Schema;
 import org.junit.jupiter.api.Assertions;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConfig;
 import org.openapitools.codegen.CodegenConstants;
+import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.SpecValidationException;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.slf4j.LoggerFactory;
@@ -387,5 +389,38 @@ public class CodegenConfiguratorTest {
         // default validateSpec=true is unchanged by this fix: it still fails fast with the
         // existing, structured SpecValidationException rather than the new generic message.
         Assertions.assertThrows(SpecValidationException.class, configurator::toContext);
+    }
+
+    @Test // https://github.com/OpenAPITools/openapi-generator/issues/20278
+    public void keepsComponentRefsInReferencedSchemaWhenInputSpecIsFileUriWithEmptyAuthority() throws IOException {
+        // Path#toUri gives "file:///...", the form Maven's ${project.baseUri} expands to
+        String inputSpec = Paths.get("src", "test", "resources", "3_1", "issue_20278.yaml")
+                .toAbsolutePath().toUri().toString();
+        Assertions.assertTrue(inputSpec.startsWith("file:///"), inputSpec);
+
+        @SuppressWarnings("unchecked")
+        Context<OpenAPI> context = (Context<OpenAPI>) new CodegenConfigurator()
+                .setInputSpec(inputSpec).setGeneratorName("spring").toContext();
+        Schema<?> arrayType = (Schema<?>) context.getSpecDocument().getComponents().getSchemas()
+                .get("ExampleType").getProperties().get("arrayType");
+        Assertions.assertEquals("#/components/schemas/SubType", arrayType.getItems().get$ref(),
+                "items of a schema referenced through a $ref must keep their $ref instead of being inlined");
+
+        File output = Files.createTempDirectory("issue20278").toFile();
+        output.deleteOnExit();
+        List<File> generated = new DefaultGenerator().opts(new CodegenConfigurator()
+                .setInputSpec(inputSpec).setGeneratorName("spring")
+                .setOutputDir(output.getAbsolutePath()).toClientOptInput()).generate();
+        List<String> generatedNames = generated.stream().map(File::getName).collect(Collectors.toList());
+        assertTrue(generatedNames.contains("SubType.java"), String.valueOf(generatedNames));
+        assertFalse(generatedNames.contains("ExampleTypeArrayTypeInner.java"),
+                "an inlined array items schema must not show up as a duplicate inner model: " + generatedNames);
+    }
+
+    @Test
+    public void normalizeFileUriLocationLeavesPathStartingWithDoubleSlashUnchanged() {
+        // file:////tmp/x has a path of "//tmp/x"; rewriting it to file://tmp/x would make "tmp" the host
+        Assertions.assertEquals("file:////tmp/spec.yaml", CodegenConfigurator.normalizeFileUriLocation("file:////tmp/spec.yaml"));
+        Assertions.assertEquals("file:/tmp/spec.yaml", CodegenConfigurator.normalizeFileUriLocation("file:///tmp/spec.yaml"));
     }
 }
