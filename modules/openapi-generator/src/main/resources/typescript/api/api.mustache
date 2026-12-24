@@ -169,6 +169,20 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         {{#bodyParam}}
 
         // Body Params
+        {{#isFile}}
+        {{#consumes.0}}
+        requestContext.setHeaderParam("Content-Type", "{{{mediaType}}}");
+        {{/consumes.0}}
+        {{#platforms}}
+        {{#node}}
+        requestContext.setBody({{paramName}}{{^required}}?{{/required}}.data);
+        {{/node}}
+        {{^node}}
+        requestContext.setBody({{paramName}});
+        {{/node}}
+        {{/platforms}}
+        {{/isFile}}
+        {{^isFile}}
         const contentType = ObjectSerializer.getPreferredMediaType([{{#consumes}}
             "{{{mediaType}}}"{{^-last}},{{/-last}}
         {{/consumes}}]);
@@ -178,6 +192,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
             contentType
         );
         requestContext.setBody(serializedBody);
+        {{/isFile}}
         {{/bodyParam}}
 
         {{#hasAuthMethods}}
