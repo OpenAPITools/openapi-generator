@@ -117,7 +117,7 @@ class {{classname}} {
             {{#items.isString}}
             // validate array of string
             for (const item of instance) {
-                if (!(typeof item === 'number' && item % 1 === 0)) {
+                if (!(typeof item === 'string')) {
                     throw new Error("Invalid array items. Must be string. Input: " + instance);
                 }
                 {{#items.pattern}}
@@ -127,7 +127,7 @@ class {{classname}} {
                 {{/items.pattern}}
                 {{#items.minLength}}
                 {{#items.maxLength}}
-                if (item.length > {{items.maxLength}} && item.length < {{items.minLength}}) {
+                if (item.length > {{items.maxLength}} || item.length < {{items.minLength}}) {
                     throw new Error("Invalid string value in an array items. Max. length: {{{items.maxLength}}}. Min. length: {{{items.minLength}}}. Input: " + item);
                 }
                 {{/items.maxLength}}
@@ -149,7 +149,7 @@ class {{classname}} {
             {{#items.isNumber}}
             // validate array of number
             for (const item of instance) {
-                if (!(typeof instance === 'number' && instance % 1 != 0)) {
+                if (!(typeof item === 'number' && item % 1 != 0)) {
                     throw new Error("Invalid array items. Must be number. Input: " + JSON.stringify(instance));
                 }
             }
@@ -157,7 +157,7 @@ class {{classname}} {
             {{#items.isBoolean}}
             // validate array of boolean
             for (const item of instance) {
-                if (!(typeof instance === 'boolean')) {
+                if (!(typeof item === 'boolean')) {
                     throw new Error("Invalid array items. Must be boolean. Input: " + JSON.stringify(instance));
                 }
             }
@@ -201,7 +201,7 @@ class {{classname}} {
             {{/pattern}}
             {{#minLength}}
             {{#maxLength}}
-            if (instance.length > {{maxLength}} && instance.length < {{minLength}}) {
+            if (instance.length > {{maxLength}} || instance.length < {{minLength}}) {
                 throw new Error("Invalid string value. Max. length: {{{maxLength}}}. Min. length: {{{minLength}}}. Input: " + JSON.stringify(instance));
             }
             {{/maxLength}}
