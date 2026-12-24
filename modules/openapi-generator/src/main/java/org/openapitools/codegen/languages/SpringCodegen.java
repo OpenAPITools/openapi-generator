@@ -28,8 +28,10 @@ import com.samskivert.mustache.Mustache;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -50,6 +52,7 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.templating.mustache.SplitStringLambda;
 import org.openapitools.codegen.templating.mustache.SpringHttpStatusLambda;
 import org.openapitools.codegen.templating.mustache.TrimWhitespaceLambda;
+import org.openapitools.codegen.utils.ExamplesUtils;
 import org.openapitools.codegen.utils.JsonAnnotationPolicyUtils;
 import org.openapitools.codegen.utils.JsonIncludePolicy;
 import org.openapitools.codegen.utils.ModelUtils;
@@ -79,6 +82,8 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
 public class SpringCodegen extends AbstractJavaCodegen
         implements BeanValidationFeatures, PerformBeanValidationFeatures, OptionalFeatures, SwaggerUIFeatures {
     private final Logger LOGGER = LoggerFactory.getLogger(SpringCodegen.class);
+    private static final String X_EXAMPLES_MEDIA_TYPE = "x-examples-media-type";
+
     public static final String TITLE = "title";
     public static final String SERVER_PORT = "serverPort";
     public static final String CONFIG_PACKAGE = "configPackage";
@@ -1575,6 +1580,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         ProvideArgsParams provideArgsParams = reformatProvideArgsParams(operation);
 
         CodegenOperation codegenOperation = super.fromOperation(path, httpMethod, operation, servers);
+        addResponseProduces(codegenOperation);
         if (!provideArgsParams.names.isEmpty()) {
             codegenOperation.vendorExtensions.put("springProvideArgsNames", provideArgsParams.names);
         }
@@ -1695,6 +1701,42 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
 
         return codegenOperation;
+    }
+
+    @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        CodegenResponse codegenResponse = super.fromResponse(responseCode, response);
+        ExamplesUtils.getJsonSuffixMediaTypeWithExamples(openAPI, response)
+                .ifPresent(mediaType -> codegenResponse.vendorExtensions.put(X_EXAMPLES_MEDIA_TYPE, mediaType));
+        return codegenResponse;
+    }
+
+    @Override
+    protected Map<String, Example> getResponseExamples(ApiResponse response) {
+        return ExamplesUtils.getJsonSuffixMediaTypeWithExamples(openAPI, response)
+                .map(mediaType -> ModelUtils.getReferencedApiResponse(openAPI, response).getContent().get(mediaType).getExamples())
+                .orElseGet(() -> super.getResponseExamples(response));
+    }
+
+    private void addResponseProduces(CodegenOperation codegenOperation) {
+        if (codegenOperation.produces == null) {
+            return;
+        }
+        for (CodegenResponse response : codegenOperation.responses) {
+            Object examplesMediaType = response.vendorExtensions.get(X_EXAMPLES_MEDIA_TYPE);
+            List<Map<String, String>> responseProduces = new ArrayList<>();
+            for (Map<String, String> produce : codegenOperation.produces) {
+                Map<String, String> responseProduce = new HashMap<>(produce);
+                boolean isExamplesMediaType = examplesMediaType == null
+                        ? produce.containsKey("isJson")
+                        : examplesMediaType.equals(produce.get("rawMediaType"));
+                if (isExamplesMediaType && response.examples != null) {
+                    responseProduce.put("showExamples", "true");
+                }
+                responseProduces.add(responseProduce);
+            }
+            response.vendorExtensions.put("x-response-produces", responseProduces);
+        }
     }
 
     private ProvideArgsParams reformatProvideArgsParams(Operation operation) {
