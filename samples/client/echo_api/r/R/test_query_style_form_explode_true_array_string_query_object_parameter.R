@@ -23,8 +23,8 @@ TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter <- R6::R6Class(
     #' @param ... Other optional arguments.
     initialize = function(`values` = NULL, ...) {
       if (!is.null(`values`)) {
-        stopifnot(is.vector(`values`), length(`values`) != 0)
-        sapply(`values`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`values`))
+        sapply(`values`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`values` <- `values`
       }
     },
