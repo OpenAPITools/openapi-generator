@@ -202,7 +202,7 @@ public class JSON {
         try {
             if (isLenientOnJson) {
                 JsonReader jsonReader = new JsonReader(new StringReader(body));
-                jsonReader.setLenient(true);
+                jsonReader.setStrictness(com.google.gson.Strictness.LENIENT);
                 return gson.fromJson(jsonReader, returnType);
             } else {
                 return gson.fromJson(body, returnType);
@@ -229,7 +229,7 @@ public class JSON {
         try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
             if (isLenientOnJson) {
                 JsonReader jsonReader = new JsonReader(reader);
-                jsonReader.setLenient(true);
+                jsonReader.setStrictness(com.google.gson.Strictness.LENIENT);
                 return gson.fromJson(jsonReader, returnType);
             } else {
                 return gson.fromJson(reader, returnType);
