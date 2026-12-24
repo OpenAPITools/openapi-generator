@@ -3709,10 +3709,15 @@ public class SpringCodegenTest {
                 .bodyContainsLines("return Arrays.equals(this.picture, testObject.picture);");
     }
 
-    @Test
-    public void shouldCompileModelWithOptionalByteArray_issue19680() throws IOException {
+    @DataProvider
+    public Object[][] optionalByteArrayGenerators() {
+        return new Object[][]{{"spring"}, {"java-camel"}};
+    }
+
+    @Test(dataProvider = "optionalByteArrayGenerators")
+    public void shouldCompileModelWithOptionalByteArray_issue19680(String generatorName) throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_13385_2.yml", SPRING_BOOT,
-                Map.of(USE_OPTIONAL, true));
+                Map.of(USE_OPTIONAL, true), configurator -> configurator.setGeneratorName(generatorName));
         File model = files.get("TestObject.java");
         JavaFileAssert testObject = JavaFileAssert.assertThat(model);
         testObject.assertProperty("picture").withType("Optional<byte[]>");
