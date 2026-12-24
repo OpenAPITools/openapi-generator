@@ -1278,11 +1278,21 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     private void escapeOperationIds(OperationsMap operations) {
         for (CodegenOperation _op : operations.getOperations().getOperation()) {
             ExtendedCodegenOperation op = (ExtendedCodegenOperation) _op;
+            op.operationIdCamelCase = toTypeNamePrefix(op.operationIdCamelCase);
             if (op.imports.contains(op.operationIdCamelCase + "Request")) {
                 // we import a model with the same name as the generated operation, escape it
                 escapeOperationId(op);
             }
         }
+    }
+
+    /**
+     * The request interface and the enum types of an operation are named after operationIdCamelCase, so it
+     * must not start with a digit. An operation id such as "123_test" gives "123Test"; prefix it the same
+     * way toOperationId prefixes the method name ("_123Test").
+     */
+    static String toTypeNamePrefix(String operationIdCamelCase) {
+        return operationIdCamelCase.matches("^\\d.*") ? "_" + operationIdCamelCase : operationIdCamelCase;
     }
 
     private static void escapeOperationId(CodegenOperation op) {
@@ -1552,7 +1562,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     private void renameToGroupOperationId(CodegenOperation operation, List<CodegenOperation> variants) {
         String group = (String) operation.vendorExtensions.get(CodegenConstants.X_CONTENT_TYPE_VARIANT_GROUP);
         String operationId = toOperationId(group);
-        String camelCase = camelize(operationId);
+        String camelCase = toTypeNamePrefix(camelize(operationId));
         // escapeOperationIds ran on the variants' suffixed names, so it could not see the merged name:
         // its escape is replayed here. The merged method references every variant's types, hence the
         // union of their imports.
