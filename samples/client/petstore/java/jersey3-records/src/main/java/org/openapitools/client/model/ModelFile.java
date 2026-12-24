@@ -35,7 +35,7 @@ import org.openapitools.client.JSON;
  */
 
 @JsonTypeName("File")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record ModelFile(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("sourceURI")

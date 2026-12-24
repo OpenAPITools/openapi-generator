@@ -38,7 +38,7 @@ export class HttpException extends Error {
 /**
  * Represents the body of an outgoing HTTP request.
  */
-export type RequestBody = undefined | string | FormData | URLSearchParams;
+export type RequestBody = undefined | string | FormData | URLSearchParams | Buffer;
 
 type Headers = Record<string, string>;
 
@@ -88,7 +88,7 @@ export class RequestContext {
     }
 
     /**
-     * Sets the body of the http request either as a string or FormData
+     * Sets the body of the http request either as a string, FormData, URLSearchParams or binary data
      *
      * Note that setting a body on a HTTP GET, HEAD, DELETE, CONNECT or TRACE
      * request is discouraged.

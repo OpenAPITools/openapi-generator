@@ -1,0 +1,195 @@
+openapi: 3.0.0
+info:
+  description: Operations for the runtime tests in samples/client/petstore/typescript-nestjs/tests/default
+  version: 1.0.0
+  title: typescript-nestjs runtime tests
+servers:
+  - url: http://api.test
+paths:
+  /items:
+    post:
+      summary: A JSON body
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Item'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+  /items/{itemId}:
+    get:
+      summary: Path, query and header parameters
+      operationId: getItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: filter
+          in: query
+          schema:
+            type: string
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: X-Request-Id
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+    post:
+      summary: Form parameters, none of them a file
+      operationId: updateItemWithForm
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: successful operation
+  /items/{itemId}/multipart:
+    post:
+      summary: Multipart form parameters, none of them a file
+      operationId: updateItemWithMultipartForm
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: successful operation
+  /items/{itemId}/file:
+    post:
+      summary: A multipart form parameter that is a file
+      operationId: uploadItemFile
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: successful operation
+  /auth/api-key:
+    get:
+      summary: An API key in a header
+      operationId: getWithApiKey
+      security:
+        - apiKey: []
+      responses:
+        '200':
+          description: successful operation
+  /auth/basic:
+    get:
+      summary: Basic authentication
+      operationId: getWithBasic
+      security:
+        - basic: []
+      responses:
+        '200':
+          description: successful operation
+  /auth/bearer:
+    get:
+      summary: Bearer authentication
+      operationId: getWithBearer
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: successful operation
+  /auth/bearer-and-basic:
+    get:
+      summary: Two schemes for the Authorization header
+      operationId: getWithBearerAndBasic
+      security:
+        - bearer: []
+        - basic: []
+      responses:
+        '200':
+          description: successful operation
+  /tokens/{access_token}:
+    delete:
+      summary: A path parameter with the name of the access token
+      operationId: revokeToken
+      security:
+        - bearer: []
+      parameters:
+        - name: access_token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      name: X-Api-Key
+      in: header
+    basic:
+      type: http
+      scheme: basic
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string

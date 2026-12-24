@@ -61,7 +61,7 @@ import org.openapitools.client.JSON;
  * @param additionalProperties the additional (undeclared) properties, by name
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record NullableClass(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("integer_prop")

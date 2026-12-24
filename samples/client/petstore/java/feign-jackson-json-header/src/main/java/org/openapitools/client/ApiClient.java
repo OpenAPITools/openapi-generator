@@ -38,7 +38,7 @@ import org.openapitools.client.auth.ApiKeyAuth;
 import org.openapitools.client.ApiResponseDecoder;
 
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ApiClient {
   /** Serializes JSON-content headers with the client's Jackson configuration. */
   public static class JsonHeaderParamExpander implements feign.Param.Expander {

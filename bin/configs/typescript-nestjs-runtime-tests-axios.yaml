@@ -1,0 +1,4 @@
+generatorName: typescript-nestjs
+outputDir: samples/client/petstore/typescript-nestjs/builds/runtime-tests-axios
+inputSpec: modules/openapi-generator/src/test/resources/3_0/typescript-nestjs/runtime-tests.yaml
+templateDir: modules/openapi-generator/src/main/resources/typescript-nestjs

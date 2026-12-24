@@ -46,6 +46,7 @@ module {{moduleName}}
         end
 
       response = @faraday.run_request(method, path, request_body, request_headers) do |req|
+        req.options.params_encoder = QueryParams
         req.params.update(encode_query(request_query))
       end
       unless response.success?
@@ -71,10 +72,15 @@ module {{moduleName}}
       headers.compact.transform_keys(&:to_s)
     end
 
+    # An Array left in the query is an exploded one: QueryParams#encode repeats its name for
+    # each item, unless `query_array_encoding` asks for one comma-separated value (`:csv`) or
+    # for bracketed names (`:brackets`, `?tags[]=a&tags[]=b`).
     def encode_query(query)
-      query.compact.each_with_object({}) do |(k, v), out|
-        out[k.to_s] = v.is_a?(Array) ? @configuration.encode_array(v) : v
-      end
+      bracket_arrays(
+        query.compact.each_with_object({}) do |(k, v), out|
+          out[k.to_s] = v.is_a?(Array) ? @configuration.encode_array(v) : v
+        end
+      )
     end
 
     # Drops nil form values and wraps bare IO-like values (e.g. a plain `File.open(...)`)
@@ -83,12 +89,25 @@ module {{moduleName}}
     # that are already a FilePart/UploadIO (they respond to `:content_type`) or plain
     # scalars pass through untouched; the `:multipart`/`:url_encoded` middlewares
     # decide for themselves (based on whether any part looks like a file) which
-    # encoding to apply.
+    # encoding to apply. A url-encoded body goes through QueryParams#encode, like the query,
+    # so `query_array_encoding = :brackets` applies to it too; a multipart one does not.
     def wrap_form(form)
-      form.compact.transform_values do |v|
+      wrapped = form.compact.transform_values do |v|
         next v if !v.respond_to?(:read) || v.respond_to?(:content_type)
 
         Faraday::Multipart::FilePart.new(v, 'application/octet-stream')
+      end
+      wrapped.each_value.any? { |v| v.respond_to?(:content_type) } ? wrapped : bracket_arrays(wrapped)
+    end
+
+    # `query_array_encoding = :brackets`: every Array that QueryParams#encode would send flat
+    # goes under a Rack-style `name[]` key instead. Arrays of objects already get brackets.
+    def bracket_arrays(params)
+      return params unless @configuration.query_array_encoding == :brackets
+
+      params.to_h do |key, value|
+        flat = value.is_a?(Array) && QueryParams.encoder_for(value) == Faraday::FlatParamsEncoder
+        flat ? ["#{key}[]", value] : [key, value]
       end
     end
 

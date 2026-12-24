@@ -49,8 +49,19 @@ public class RubyNextgenClientCodegenTest {
                     + " Petstore::QueryParams.explode('defaultFilter', default_filter),"
                     + " Petstore::QueryParams.join('flatFilter', flat_filter),"
                     + " Petstore::QueryParams.deep_object('deepFilter', deep_filter),"
-                    + " { 'limit' => limit }.compact, { 'tags' => tags }.compact,"
-                    + " { 'contentFilter' => content_filter }.compact].reduce({}, :merge)");
+                    + " { 'limit' => limit }.compact,"
+                    + " Petstore::QueryParams.delimited('tags', tags, ','),"
+                    + " { 'explodedTags' => exploded_tags }.compact,"
+                    + " { 'formTags' => form_tags }.compact,"
+                    + " Petstore::QueryParams.delimited('spaceTags', space_tags, ' '),"
+                    + " Petstore::QueryParams.delimited('pipeTags', pipe_tags, '|'),"
+                    + " Petstore::QueryParams.delimited('defaultPipeTags', default_pipe_tags, '|'),"
+                    + " Petstore::QueryParams.json('contentFilter', content_filter),"
+                    + " Petstore::QueryParams.json('contentTags', content_tags),"
+                    + " Petstore::QueryParams.json('contentColor', content_color),"
+                    + " Petstore::QueryParams.json('contentName', content_name),"
+                    + " Petstore::QueryParams.json('vendorFilter', vendor_filter),"
+                    + " Petstore::QueryParams.json('patchFilter', patch_filter)].reduce({}, :merge)");
         // Models are serialized like maps: by their properties, never as one opaque value.
         // A referenced schema that is not an object (anyOf of scalars, enum, allOf wrapper
         // around one of those) stays a plain value, and a quote in a name is escaped.
@@ -69,7 +80,7 @@ public class RubyNextgenClientCodegenTest {
     }
 
     @Test
-    public void testQueryWithoutObjectParametersStaysAPlainHash() throws Exception {
+    public void testQueryWithoutSerializedParametersStaysAPlainHash() throws Exception {
         Path target = Files.createTempDirectory("test");
         target.toFile().deleteOnExit();
         ClientOptInput input =
@@ -82,8 +93,14 @@ public class RubyNextgenClientCodegenTest {
                         .toClientOptInput();
         new DefaultGenerator(false).opts(input).generate();
 
+        // Scalar query parameters only: the query stays a Hash literal.
         TestUtils.assertFileContains(
-                target.resolve("lib/petstore/api/pet.rb"), "query: { 'status' => status }");
+                target.resolve("lib/petstore/api/user.rb"),
+                "query: { 'username' => username, 'password' => password }");
+        // `status` is an array declared with `style: form, explode: false`: one delimited value.
+        TestUtils.assertFileContains(
+                target.resolve("lib/petstore/api/pet.rb"),
+                "query: [Petstore::QueryParams.delimited('status', status, ',')].reduce({}, :merge)");
     }
 
     @Test
@@ -709,5 +726,29 @@ public class RubyNextgenClientCodegenTest {
                 "UNKNOWN_DEFAULT_OPEN_API = 11184809",
                 "def self.build(value)",
                 "valid?(value) ? value : UNKNOWN_DEFAULT_OPEN_API");
+    }
+
+    @Test
+    public void testResponseDoesNotAdvertiseToHashWithoutHashData() throws Exception {
+        java.nio.file.Path target = java.nio.file.Files.createTempDirectory("test");
+        target.toFile().deleteOnExit();
+        org.openapitools.codegen.ClientOptInput input =
+                new org.openapitools.codegen.config.CodegenConfigurator()
+                        .setGeneratorName("ruby-nextgen")
+                        .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                        .setOutputDir(target.toString())
+                        .addAdditionalProperty("gemName", "petstore")
+                        .addAdditionalProperty("moduleName", "Petstore")
+                        .toClientOptInput();
+        new org.openapitools.codegen.DefaultGenerator(false).opts(input).generate();
+
+        java.nio.file.Path response = target.resolve("lib/petstore/response.rb");
+        org.openapitools.codegen.TestUtils.assertFileNotContains(response,
+                "def_delegators :data, :[], :each, :map, :to_a, :to_hash, :dig");
+        org.openapitools.codegen.TestUtils.assertFileContains(response,
+                "def respond_to_missing?(name, include_private = false)",
+                "def method_missing(name, ...)",
+                "(name == :to_hash && data.respond_to?(:to_hash)) || super",
+                "return data.to_hash(...) if name == :to_hash && data.respond_to?(:to_hash)");
     }
 }

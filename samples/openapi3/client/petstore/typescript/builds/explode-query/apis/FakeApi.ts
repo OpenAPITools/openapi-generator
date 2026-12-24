@@ -339,15 +339,8 @@ export class FakeApiRequestFactory extends BaseAPIRequestFactory {
 
 
         // Body Params
-        const contentType = ObjectSerializer.getPreferredMediaType([
-            "image/png"
-        ]);
-        requestContext.setHeaderParam("Content-Type", contentType);
-        const serializedBody = ObjectSerializer.stringify(
-            ObjectSerializer.serialize(body, "HttpFile", ""),
-            contentType
-        );
-        requestContext.setBody(serializedBody);
+        requestContext.setHeaderParam("Content-Type", "image/png");
+        requestContext.setBody(body.data);
 
         
         const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default

@@ -41,7 +41,7 @@ import org.openapitools.client.JSON;
  * @param map Get map
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record MixedPropertiesAndAdditionalPropertiesClass(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("uuid")
