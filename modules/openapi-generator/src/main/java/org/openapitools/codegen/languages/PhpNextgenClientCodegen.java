@@ -84,6 +84,11 @@ public class PhpNextgenClientCodegen extends AbstractPhpCodegen {
         modelTestTemplateFiles.put("model_test.mustache", ".php");
         embeddedTemplateDir = templateDir = "php-nextgen";
 
+        // methods of the API classes
+        reservedOperationMethodNames.addAll(Arrays.asList(
+                "sethostindex", "gethostindex", "getconfig", "createhttpclientoption", "getexceptionresponse",
+                "handleresponsewithdatatype", "responsewithinrangecode"));
+
         // default HIDE_GENERATION_TIMESTAMP to true
         hideGenerationTimestamp = Boolean.TRUE;
 
