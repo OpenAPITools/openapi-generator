@@ -57,9 +57,12 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Ignore;
 import org.testng.annotations.Test;
 
+import javax.tools.ToolProvider;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -3704,6 +3707,33 @@ public class SpringCodegenTest {
         JavaFileAssert.assertThat(files.get("TestObject.java"))
                 .assertMethod("equals")
                 .bodyContainsLines("return Arrays.equals(this.picture, testObject.picture);");
+    }
+
+    @Test
+    public void shouldCompileModelWithOptionalByteArray_issue19680() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_13385_2.yml", SPRING_BOOT,
+                Map.of(USE_OPTIONAL, true));
+        File model = files.get("TestObject.java");
+        JavaFileAssert testObject = JavaFileAssert.assertThat(model);
+        testObject.assertProperty("picture").withType("Optional<byte[]>");
+        testObject.assertMethod("equals", "Object");
+        testObject.assertMethod("hashCode");
+
+        // Strip framework annotations and imports so javac can check the generated model with just the JDK.
+        CompilationUnit unit = StaticJavaParser.parse(model);
+        unit.getImports().removeIf(i -> !i.getNameAsString().startsWith("java."));
+        unit.findAll(AnnotationExpr.class).stream()
+                .filter(annotation -> !annotation.getNameAsString().equals("Override"))
+                .forEach(AnnotationExpr::remove);
+        Path output = newTempFolder();
+        Path source = Files.writeString(output.resolve(model.getName()), unit.toString());
+
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        assertNotNull(compiler, "Compiling the generated model requires a JDK");
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = compiler.run(null, diagnostics, diagnostics,
+                "-proc:none", "-d", output.toString(), source.toString());
+        assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
     }
 
     @Test
