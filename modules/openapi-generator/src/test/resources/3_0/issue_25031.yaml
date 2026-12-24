@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info:
+  title: Referenced path item
+  version: '1.0'
+paths:
+  /branches/availability:
+    put:
+      operationId: changeBranchesAvailability
+      responses:
+        '204':
+          description: No content
+  /system/branches/availability:
+    $ref: '#/paths/~1branches~1availability'
