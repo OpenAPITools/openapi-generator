@@ -349,14 +349,13 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
 
                         // Add the more complicated component instead of just the brace.
                         CodegenParameter parameter = findPathParameterByName(op, parameterName.toString());
-                        if (parameter != null) {
-                            pathBuffer.append(parameter.paramName);
-                        } else {
-                            pathBuffer.append(toVarName(parameterName.toString()));
-                        }
+                        String paramName = parameter != null ? parameter.paramName : toVarName(parameterName.toString());
                         if (parameter != null && parameter.isDateTime) {
-                            pathBuffer.append(".toISOString()");
+                            // the parameter is a string by default, only a Date has toISOString()
+                            pathBuffer.append("(<any>").append(paramName).append(") instanceof Date ? (<any>")
+                                    .append(paramName).append(").toISOString() : ");
                         }
+                        pathBuffer.append(paramName);
                         pathBuffer.append("))}");
                         parameterName.setLength(0);
                         break;

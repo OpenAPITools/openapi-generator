@@ -96,6 +96,58 @@ export class DefaultService {
         );
     }
     /**
+     * Date-time parameters in the path and in the query
+     * 
+     * @param start 
+     * @param end 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [getEventsOpts.config] Override http request option.
+     */
+    public getEvents(start: string, end?: string, getEventsOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public getEvents(start: string, end?: string, getEventsOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        if (start === null || start === undefined) {
+            throw new Error('Required parameter start was null or undefined when calling getEvents.');
+        }
+
+        let queryParameters = new URLSearchParams();
+        if (end !== undefined && end !== null) {
+            queryParameters.append('end', (<any>end) instanceof Date ? (<any>end).toISOString() : <any>end);
+        }
+
+        let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<any>(`${this.basePath}/events/${encodeURIComponent(String((<any>start) instanceof Date ? (<any>start).toISOString() : start))}`,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...getEventsOpts?.config,
+                        headers: {...headers, ...getEventsOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
      * Path, query and header parameters
      * 
      * @param itemId 

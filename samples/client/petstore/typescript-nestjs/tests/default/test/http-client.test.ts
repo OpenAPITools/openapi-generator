@@ -52,6 +52,21 @@ describe('httpClient=http-client', () => {
         assert.equal(requests[0].headers.get('X-Request-Id'), 'abc');
     });
 
+    const dateTimes: [string, string, string][] = [
+        ['a string', '2020-01-02T03:04:05+01:00', '2020-01-02T03%3A04%3A05%2B01%3A00'],
+        // the parameters are typed as string, typeMappings DateTime=Date makes them a Date
+        ['a Date', new Date('2020-01-02T03:04:05.006Z') as unknown as string, '2020-01-02T03%3A04%3A05.006Z'],
+    ];
+    for (const [kind, dateTime, sent] of dateTimes) {
+        it(`sends date-time parameters given as ${kind}`, async (t) => {
+            const { api, requests } = await createClient(t, withConfiguration());
+
+            await api.getEvents(dateTime, dateTime);
+
+            assert.equal(requests[0].url, `http://localhost/events/${sent}?end=${sent}`);
+        });
+    }
+
     it('sends a JSON body', async (t) => {
         const { api, requests } = await createClient(t, withConfiguration(), { id: 1, name: 'a' });
 

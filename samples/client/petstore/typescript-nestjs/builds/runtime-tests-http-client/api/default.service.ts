@@ -91,6 +91,36 @@ export class DefaultService {
     }
 
     /**
+     * Date-time parameters in the path and in the query
+     * 
+     * @param start 
+     * @param end 
+     * @param {*} [getEventsOpts.config] Override http request option.
+     */
+    public async getEvents(start: string, end?: string, getEventsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        if (start === null || start === undefined) {
+            throw new Error('Required parameter start was null or undefined when calling getEvents.');
+        }
+
+        if (['', '.', '..'].includes(String(start))) {
+            throw new Error('Path parameter start was empty, "." or ".." when calling getEvents.');
+        }
+
+        const queryParameters = new URLSearchParams();
+        if (end !== undefined && end !== null) {
+            queryParameters.append('end', (<any>end) instanceof Date ? (<any>end).toISOString() : <any>end);
+        }
+
+        const headers = {...this.defaultHeaders};
+
+        return this.httpClient.get<void>(`${this.basePath}/events/${encodeURIComponent(String((<any>start) instanceof Date ? (<any>start).toISOString() : start))}`, {
+            query: queryParameters,
+            ...getEventsOpts?.config,
+            headers: this.mergeHeaders(headers, getEventsOpts?.config?.headers),
+        });
+    }
+
+    /**
      * Path, query and header parameters
      * 
      * @param itemId 

@@ -144,7 +144,7 @@ export class {{classname}} {
         {{^isArray}}
         if ({{paramName}} !== undefined && {{paramName}} !== null) {
         {{#isDateTime}}
-            queryParameters.append('{{baseName}}', (<any>{{paramName}}).toISOString());
+            queryParameters.append('{{baseName}}', (<any>{{paramName}}) instanceof Date ? (<any>{{paramName}}).toISOString() : <any>{{paramName}});
         {{/isDateTime}}
         {{^isDateTime}}
             queryParameters.append('{{baseName}}', <any>{{paramName}});

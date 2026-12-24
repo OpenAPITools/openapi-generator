@@ -55,6 +55,21 @@ describe('httpClient=axios', () => {
         assert.equal(requests[0].headers.get('X-Request-Id'), 'abc');
     });
 
+    const dateTimes: [string, string, string][] = [
+        ['a string', '2020-01-02T03:04:05+01:00', '2020-01-02T03%3A04%3A05%2B01%3A00'],
+        // the parameters are typed as string, typeMappings DateTime=Date makes them a Date
+        ['a Date', new Date('2020-01-02T03:04:05.006Z') as unknown as string, '2020-01-02T03%3A04%3A05.006Z'],
+    ];
+    for (const [kind, dateTime, sent] of dateTimes) {
+        it(`sends date-time parameters given as ${kind}`, async () => {
+            const { api, axiosRef, requests } = await createClient(withConfiguration());
+
+            await firstValueFrom(api.getEvents(dateTime, dateTime));
+
+            assert.equal(axiosRef.getUri(requests[0]), `http://localhost/events/${sent}?end=${sent}`);
+        });
+    }
+
     it('sends a JSON body', async () => {
         const { api, axiosRef, requests } = await createClient(withConfiguration(), { id: 1, name: 'a' });
 

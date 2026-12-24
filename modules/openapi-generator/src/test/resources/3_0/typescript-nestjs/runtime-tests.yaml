@@ -121,6 +121,25 @@ paths:
       responses:
         '200':
           description: successful operation
+  /events/{start}:
+    get:
+      summary: Date-time parameters in the path and in the query
+      operationId: getEvents
+      parameters:
+        - name: start
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: end
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: successful operation
   /auth/api-key:
     get:
       summary: An API key in a header
