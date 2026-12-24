@@ -777,8 +777,16 @@ use function sprintf;
         $uri = $this->uriFactory->createUri($basePath . $resourcePath)
             ->withHost($host)
             ->withScheme($scheme)
-            ->withPort($port)
-            ->withQuery(ObjectSerializer::buildQuery($queryParams));
+            ->withPort($port);
+
+        $query = ObjectSerializer::buildQuery($queryParams);
+        if ($query !== '') {
+            // support (constant) query string in the path, e.g. "/index.php?action=list"
+            if ($uri->getQuery() !== '') {
+                $query = $uri->getQuery() . '&' . $query;
+            }
+            $uri = $uri->withQuery($query);
+        }
 
         if ($user) {
             $uri = $uri->withUserInfo($user, $password);

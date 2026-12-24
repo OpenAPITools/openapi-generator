@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Enum discriminator validation
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    FileVariant:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [file]
+    FolderVariant:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [folder]
+    Metadata:
+      oneOf:
+        - $ref: '#/components/schemas/FileVariant'
+        - $ref: '#/components/schemas/FolderVariant'
+    OptionalValues:
+      type: object
+      properties:
+        nullable:
+          type: string
+          nullable: true
+          enum: [known]
+        escaped:
+          type: string
+          enum: ['a"b', 'c\d']
+        number:
+          type: integer
+          enum: [0, 1]
+        trueOnly:
+          type: boolean
+          enum: [true]
+        falseOnly:
+          type: boolean
+          enum: [false]

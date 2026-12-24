@@ -55,7 +55,7 @@ export interface Pet {
     /**
      * 
      */
-    friendId?: number;
+    friendId?: number | undefined;
     /**
      * 
      */
@@ -83,7 +83,7 @@ export interface Pet {
     /**
      * 
      */
-    optionalCategory?: Category;
+    optionalCategory?: Category | undefined;
     /**
      * 
      */
@@ -91,11 +91,11 @@ export interface Pet {
     /**
      * 
      */
-    _entries?: Array<Category>;
+    _entries?: Array<Category> | undefined;
     /**
      * 
      */
-    surname?: string;
+    surname?: string | undefined;
     /**
      * 
      */
@@ -107,7 +107,7 @@ export interface Pet {
     /**
      * 
      */
-    depStatus?: DeploymentRequestStatus;
+    depStatus?: DeploymentRequestStatus | undefined;
     /**
      * 
      */
@@ -123,7 +123,7 @@ export interface Pet {
     /**
      * 
      */
-    optionalTags?: Array<Tag>;
+    optionalTags?: Array<Tag> | undefined;
     /**
      * pet status in the store
      */
@@ -131,7 +131,7 @@ export interface Pet {
     /**
      * An array of all 15-minute time slots in 24 hours.
      */
-    regions?: Array<Array<number | null>>;
+    regions?: Array<Array<number | null>> | undefined;
 }
 
 
@@ -201,8 +201,8 @@ export function PetFromJSONTyped(json: any, ignoreDiscriminator: boolean): Pet {
     };
 }
 
-export function PetToJSON(json: any): Pet {
-    return PetToJSONTyped(json, false);
+export function PetToJSON(value?: Pet | null): any {
+    return PetToJSONTyped(value, false);
 }
 
 export function PetToJSONTyped(value?: Pet | null, ignoreDiscriminator: boolean = false): any {

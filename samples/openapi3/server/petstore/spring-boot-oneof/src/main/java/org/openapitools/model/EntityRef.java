@@ -30,7 +30,7 @@ import org.springframework.lang.Nullable;
   @JsonSubTypes.Type(value = FooRef.class, name = "FooRef")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class EntityRef {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -158,7 +158,7 @@ public class EntityRef {
    * When sub-classing, this defines the sub-class Extensible name
    * @return atType
    */
-  @NotNull 
+  
   @Schema(name = "@type", description = "When sub-classing, this defines the sub-class Extensible name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("@type")
   public String getAtType() {

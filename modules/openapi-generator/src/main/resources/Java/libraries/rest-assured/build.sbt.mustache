@@ -21,14 +21,14 @@ lazy val root = (project in file(".")).
       "com.google.code.findbugs" % "jsr305" % "3.0.2",
 {{#jackson}}
 {{#useJackson3}}
-      "tools.jackson.core" % "jackson-core" % "3.1.6",
+      "tools.jackson.core" % "jackson-core" % "3.1.7",
       "com.fasterxml.jackson.core" % "jackson-annotations" % "2.21",
-      "tools.jackson.core" % "jackson-databind" % "3.1.6",
+      "tools.jackson.core" % "jackson-databind" % "3.1.7",
       {{#openApiNullable}}
       "org.openapitools" % "jackson-databind-nullable" % "0.2.11",
       {{/openApiNullable}}
       {{#withXml}}
-      "tools.jackson.dataformat" % "jackson-dataformat-xml" % "3.1.6",
+      "tools.jackson.dataformat" % "jackson-dataformat-xml" % "3.1.7",
       {{/withXml}}
 {{/useJackson3}}
 {{^useJackson3}}

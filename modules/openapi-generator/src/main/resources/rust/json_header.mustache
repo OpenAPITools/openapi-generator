@@ -1,0 +1,14 @@
+/// Serialize JSON-content headers as ASCII, preserving Unicode through JSON UTF-16 escapes.
+pub fn parameter_to_json_header<T: serde::Serialize + ?Sized>(value: &T) -> Result<String, serde_json::Error> {
+    let mut header = String::new();
+    for ch in serde_json::to_string(value)?.chars() {
+        if ch <= '\u{007e}' {
+            header.push(ch);
+        } else {
+            for unit in ch.encode_utf16(&mut [0; 2]) {
+                header.push_str(&format!("\\u{:04x}", unit));
+            }
+        }
+    }
+    Ok(header)
+}

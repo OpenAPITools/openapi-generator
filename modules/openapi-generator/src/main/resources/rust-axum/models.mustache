@@ -1322,12 +1322,12 @@ impl std::str::FromStr for {{{classname}}} {
                      {{/isUuid}}
                      {{#isUuid}}
                        #[allow(clippy::redundant_clone)]
-                       "{{{baseName}}}" => intermediate_rep.{{{name}}}.push(<{{{dataType}}} as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?),
+                       "{{{baseName}}}" => intermediate_rep.{{{name}}}.push(<{{{dataType}}} as std::str::FromStr>::from_str(val).map_err(|_| String::from("can not parse data"))?),
                      {{/isUuid}}
                     {{/isString}}
                     {{^isString}}
                         #[allow(clippy::redundant_clone)]
-                       "{{{baseName}}}" => intermediate_rep.{{{name}}}.push(<{{{dataType}}} as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?),
+                       "{{{baseName}}}" => intermediate_rep.{{{name}}}.push(<{{{dataType}}} as std::str::FromStr>::from_str(val).map_err(|_| String::from("can not parse data"))?),
                     {{/isString}}
                   {{/isNullable}}
                 {{/isContainer}}

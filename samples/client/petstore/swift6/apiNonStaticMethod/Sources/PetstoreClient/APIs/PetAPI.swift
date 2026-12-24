@@ -85,9 +85,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func addPet(body: Pet) -> AnyPublisher<Void, Error> {
-        let requestBuilder = addPetWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.addPetWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -151,7 +152,13 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], [APIAuthScheme(name: "api_key_query", kind: .apiKeyInQuery("api_key_query")), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -161,7 +168,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
-        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -237,9 +246,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func deletePet(petId: Int64, apiKey: String? = nil) -> AnyPublisher<Void, Error> {
-        let requestBuilder = deletePetWithRequestBuilder(petId: petId, apiKey: apiKey)
+        return Deferred {
+        let requestBuilder = self.deletePetWithRequestBuilder(petId: petId, apiKey: apiKey)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -301,12 +311,18 @@ open class PetAPI {
     open func deletePetWithRequestBuilder(petId: Int64, apiKey: String? = nil) -> RequestBuilder<Void> {
         var localVariablePath = "/pet/{petId}"
         let petIdPreEscape = "\(APIHelper.mapValueToPathItem(petId))"
-        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{petId}", with: petIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "api_key": apiKey?.asParameter(codableHelper: apiConfiguration.codableHelper),
@@ -316,7 +332,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
-        return localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "DELETE", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -400,9 +418,10 @@ open class PetAPI {
      - returns: AnyPublisher<[Pet], Error>
      */
     open func findPetsByStatus(status: [Status_findPetsByStatus]) -> AnyPublisher<[Pet], Error> {
-        let requestBuilder = findPetsByStatusWithRequestBuilder(status: status)
+        return Deferred {
+        let requestBuilder = self.findPetsByStatusWithRequestBuilder(status: status)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[Pet], Error> { promise in
+        return Future<[Pet], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -464,11 +483,20 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
             "status": (wrappedValue: status.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: false),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        if let localVariablePercentEncodedQuery = localVariableUrlComponents?.percentEncodedQuery {
+            localVariableUrlComponents?.percentEncodedQuery = localVariablePercentEncodedQuery.replacingOccurrences(of: "+", with: "%2B")
+        }
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             :
@@ -478,7 +506,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<[Pet]>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -553,9 +583,10 @@ open class PetAPI {
      */
     @available(*, deprecated, message: "This operation is deprecated.")
     open func findPetsByTags(tags: [String]) -> AnyPublisher<[Pet], Error> {
-        let requestBuilder = findPetsByTagsWithRequestBuilder(tags: tags)
+        return Deferred {
+        let requestBuilder = self.findPetsByTagsWithRequestBuilder(tags: tags)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<[Pet], Error> { promise in
+        return Future<[Pet], Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -620,11 +651,20 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
         var localVariableUrlComponents = URLComponents(string: localVariableURLString)
         let localVariableQueryParameters: [String: (wrappedValue: (any Sendable)?, isExplode: Bool)] = [
             "tags": (wrappedValue: tags.asParameter(codableHelper: apiConfiguration.codableHelper), isExplode: false),
         ]
         localVariableUrlComponents?.queryItems = APIHelper.mapValuesToQueryItems(localVariableQueryParameters)
+        if let localVariablePercentEncodedQuery = localVariableUrlComponents?.percentEncodedQuery {
+            localVariableUrlComponents?.percentEncodedQuery = localVariablePercentEncodedQuery.replacingOccurrences(of: "+", with: "%2B")
+        }
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             :
@@ -634,7 +674,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<[Pet]>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -706,9 +748,10 @@ open class PetAPI {
      - returns: AnyPublisher<Pet, Error>
      */
     open func getPetById(petId: Int64) -> AnyPublisher<Pet, Error> {
-        let requestBuilder = getPetByIdWithRequestBuilder(petId: petId)
+        return Deferred {
+        let requestBuilder = self.getPetByIdWithRequestBuilder(petId: petId)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Pet, Error> { promise in
+        return Future<Pet, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -768,12 +811,18 @@ open class PetAPI {
     open func getPetByIdWithRequestBuilder(petId: Int64) -> RequestBuilder<Pet> {
         var localVariablePath = "/pet/{petId}"
         let petIdPreEscape = "\(APIHelper.mapValueToPathItem(petId))"
-        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{petId}", with: petIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters: [String: any Sendable]? = nil
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "api_key", kind: .apiKeyInHeader("api_key")), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             :
@@ -783,7 +832,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<Pet>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "GET", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -855,9 +906,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func updatePet(body: Pet) -> AnyPublisher<Void, Error> {
-        let requestBuilder = updatePetWithRequestBuilder(body: body)
+        return Deferred {
+        let requestBuilder = self.updatePetWithRequestBuilder(body: body)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -918,7 +970,13 @@ open class PetAPI {
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableParameters = JSONEncodingHelper.encodingParameters(forEncodableObject: body, codableHelper: apiConfiguration.codableHelper)
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/json",
@@ -928,7 +986,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
-        return localVariableRequestBuilder.init(method: "PUT", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "PUT", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -1008,9 +1068,10 @@ open class PetAPI {
      - returns: AnyPublisher<Void, Error>
      */
     open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> AnyPublisher<Void, Error> {
-        let requestBuilder = updatePetWithFormWithRequestBuilder(petId: petId, name: name, status: status)
+        return Deferred {
+        let requestBuilder = self.updatePetWithFormWithRequestBuilder(petId: petId, name: name, status: status)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<Void, Error> { promise in
+        return Future<Void, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1075,7 +1136,7 @@ open class PetAPI {
     open func updatePetWithFormWithRequestBuilder(petId: Int64, name: String? = nil, status: String? = nil) -> RequestBuilder<Void> {
         var localVariablePath = "/pet/{petId}"
         let petIdPreEscape = "\(APIHelper.mapValueToPathItem(petId))"
-        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{petId}", with: petIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableFormParams: [String: (any Sendable)?] = [
@@ -1086,7 +1147,13 @@ open class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "application/x-www-form-urlencoded",
@@ -1096,7 +1163,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<Void>.Type = apiConfiguration.requestBuilderFactory.getNonDecodableBuilder()
 
-        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -1176,9 +1245,10 @@ open class PetAPI {
      - returns: AnyPublisher<ApiResponse, Error>
      */
     open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> AnyPublisher<ApiResponse, Error> {
-        let requestBuilder = uploadFileWithRequestBuilder(petId: petId, additionalMetadata: additionalMetadata, file: file)
+        return Deferred {
+        let requestBuilder = self.uploadFileWithRequestBuilder(petId: petId, additionalMetadata: additionalMetadata, file: file)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<ApiResponse, Error> { promise in
+        return Future<ApiResponse, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1243,7 +1313,7 @@ open class PetAPI {
     open func uploadFileWithRequestBuilder(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> RequestBuilder<ApiResponse> {
         var localVariablePath = "/pet/{petId}/uploadImage"
         let petIdPreEscape = "\(APIHelper.mapValueToPathItem(petId))"
-        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{petId}", with: petIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableFormParams: [String: (any Sendable)?] = [
@@ -1254,7 +1324,13 @@ open class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "multipart/form-data",
@@ -1264,7 +1340,9 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<ApiResponse>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 
     /**
@@ -1344,9 +1422,10 @@ open class PetAPI {
      - returns: AnyPublisher<ApiResponse, Error>
      */
     open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> AnyPublisher<ApiResponse, Error> {
-        let requestBuilder = uploadFileWithRequiredFileWithRequestBuilder(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+        return Deferred {
+        let requestBuilder = self.uploadFileWithRequiredFileWithRequestBuilder(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
         let requestTask = requestBuilder.requestTask
-        return Deferred { Future<ApiResponse, Error> { promise in
+        return Future<ApiResponse, Error> { promise in
             nonisolated(unsafe) let promise = promise
             requestBuilder.execute { result in
                 switch result {
@@ -1411,7 +1490,7 @@ open class PetAPI {
     open func uploadFileWithRequiredFileWithRequestBuilder(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> RequestBuilder<ApiResponse> {
         var localVariablePath = "/fake/{petId}/uploadImageWithRequiredFile"
         let petIdPreEscape = "\(APIHelper.mapValueToPathItem(petId))"
-        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        let petIdPostEscape = petIdPreEscape.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))) ?? ""
         localVariablePath = localVariablePath.replacingOccurrences(of: "{petId}", with: petIdPostEscape, options: .literal, range: nil)
         let localVariableURLString = apiConfiguration.basePath + localVariablePath
         let localVariableFormParams: [String: (any Sendable)?] = [
@@ -1422,7 +1501,13 @@ open class PetAPI {
         let localVariableNonNullParameters = APIHelper.rejectNil(localVariableFormParams)
         let localVariableParameters = APIHelper.convertBoolToString(localVariableNonNullParameters)
 
-        let localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        let localVariableAuthRequirements: [[APIAuthScheme]] = [[APIAuthScheme(name: "petstore_auth", kind: .bearer), ], ]
+        let localVariableAuthentication = APIAuthParameters(requirements: localVariableAuthRequirements, credentials: apiConfiguration.authentication)
+        var localVariableUrlComponents = URLComponents(string: localVariableURLString)
+        if !localVariableAuthentication.queryItems.isEmpty, var localVariableAuthenticatedComponents = localVariableUrlComponents {
+            localVariableAuthenticatedComponents.percentEncodedQuery = localVariableAuthentication.percentEncodedQuery(appendingTo: localVariableAuthenticatedComponents.percentEncodedQuery)
+            localVariableUrlComponents = localVariableAuthenticatedComponents
+        }
 
         let localVariableNillableHeaders: [String: (any Sendable)?] = [
             "Content-Type": "multipart/form-data",
@@ -1432,6 +1517,8 @@ open class PetAPI {
 
         let localVariableRequestBuilder: RequestBuilder<ApiResponse>.Type = apiConfiguration.requestBuilderFactory.getBuilder()
 
-        return localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        let localVariableBuilder = localVariableRequestBuilder.init(method: "POST", URLString: (localVariableUrlComponents?.string ?? localVariableURLString), parameters: localVariableParameters, headers: localVariableHeaderParameters, requiresAuthentication: true, apiConfiguration: apiConfiguration)
+        localVariableBuilder.setAuthentication(requirements: localVariableAuthRequirements)
+        return localVariableBuilder
     }
 }

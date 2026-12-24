@@ -21,7 +21,7 @@ import org.springframework.lang.Nullable;
  * AdditionalPropertiesBoolean
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class AdditionalPropertiesBoolean {
 
   @JsonInclude(JsonInclude.Include.NON_DEFAULT)
@@ -136,6 +136,7 @@ public class AdditionalPropertiesBoolean {
 
     protected Builder copyOf(AdditionalPropertiesBoolean value) { 
       this.instance.setName(value.name);
+      this.instance.additionalProperties = value.additionalProperties;
       return this;
     }
 

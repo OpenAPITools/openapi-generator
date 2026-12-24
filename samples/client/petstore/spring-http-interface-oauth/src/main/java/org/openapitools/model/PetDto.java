@@ -24,7 +24,7 @@ import org.springframework.lang.Nullable;
  */
 
 @JsonTypeName("Pet")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class PetDto {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -204,6 +204,10 @@ public class PetDto {
     this.tags = tags;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public PetDto status(@Nullable StatusEnum status) {
     this.status = status;
     return this;
@@ -221,7 +225,7 @@ public class PetDto {
   }
 
   /**
-   * @deprecated
+   * @deprecated deprecated
    */
   @Deprecated
   @JsonProperty("status")

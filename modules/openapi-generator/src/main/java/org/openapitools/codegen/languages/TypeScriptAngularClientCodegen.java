@@ -60,6 +60,7 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
 
     public static enum PROVIDED_IN_LEVEL {none, root, any, platform}
 
+    private static final String WILDCARD_MIME = "*/*";
     // same expression as Configuration.isJsonMime in configuration.mustache
     private static final Pattern JSON_MIME_PATTERN = Pattern.compile("^(application/json|[^;/ \\t]+/[^;/ \\t]+[+]json)[ \\t]*(;.*)?$", Pattern.CASE_INSENSITIVE);
 
@@ -98,6 +99,7 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
     public static final String X_ANGULAR_HTTP_RESOURCE_TYPE = "x-angular-http-resource-type";
     public static final String X_ANGULAR_HTTP_RESOURCE_ACCEPT = "x-angular-http-resource-accept";
     public static final String X_ANGULAR_REQUEST_PARAMS_INTERFACE = "x-angular-request-params-interface";
+    public static final String X_ANGULAR_WILDCARD_RESPONSE_TYPE = "x-angular-wildcard-response-type";
 
     protected String ngVersion = "22.0.0";
     @Getter @Setter
@@ -468,6 +470,7 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
                 hasSomeFormParams = true;
             }
             op.httpMethod = op.httpMethod.toLowerCase(Locale.ENGLISH);
+            markWildcardResponseType(op);
             if (markHttpResource(op, nicknames)) {
                 hasSomeHttpResource = true;
             }
@@ -523,22 +526,77 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
         operations.put("hasSomeEncodableParams", hasSomeEncodableParams);
         operations.put("hasSomeHttpResource", hasSomeHttpResource);
 
-        // Add additional filename information for model imports in the services
-        List<Map<String, String>> imports = operations.getImports();
-        for (Map<String, String> im : imports) {
-            // This property is not used in the templates any more, subject for removal
-            im.put("filename", im.get("import"));
-            im.put("classname", im.get("classname"));
+        // Recompute model imports in services so all types from the same module are imported
+        Set<String> allImports = new TreeSet<>();
+        for (CodegenOperation op : ops) {
+            if (op.imports != null) {
+                allImports.addAll(op.imports);
+            }
         }
 
+        Set<Map<String, String>> serviceImports = new TreeSet<>(
+                Comparator.comparing((Map<String, String> o) -> o.getOrDefault("classname", ""))
+                        .thenComparing(o -> o.getOrDefault("filename", ""))
+        );
+
+        for (String nextImport : allImports) {
+            String mapping = importMapping.get(nextImport);
+            if (mapping != null) {
+                Map<String, String> im = new LinkedHashMap<>();
+                im.put("filename", mapping);
+                im.put("import", mapping);
+                im.put("classname", nextImport);
+                serviceImports.add(im);
+            } else {
+                Map<String, String> modelImports = toModelImportMap(nextImport);
+                for (Map.Entry<String, String> entry : modelImports.entrySet()) {
+                    Map<String, String> im = new LinkedHashMap<>();
+                    im.put("filename", entry.getKey());
+                    im.put("import", entry.getKey());
+                    im.put("classname", entry.getValue());
+                    serviceImports.add(im);
+                }
+            }
+        }
+
+        List<Map<String, String>> importsList = new ArrayList<>(serviceImports);
+        operations.setImports(importsList);
+        operations.put("hasImport", !importsList.isEmpty());
+
         return operations;
+    }
+
+    /**
+     * Stores the responseType to use when the selected Accept header is the wildcard {@code *}{@code /*}
+     * (e.g. springdoc's default for a controller without {@code produces}). Such an Accept header says
+     * nothing about the body, so the declared return type decides: a plain string is read as text, any
+     * other non-file type as JSON. Operations without a return type and file responses are left out.
+     *
+     * @param op the operation
+     */
+    private void markWildcardResponseType(CodegenOperation op) {
+        op.vendorExtensions.remove(X_ANGULAR_WILDCARD_RESPONSE_TYPE);
+        String responseType = wildcardResponseType(op);
+        if (responseType != null && op.produces != null && op.produces.stream()
+                .anyMatch(mediaType -> WILDCARD_MIME.equals(mediaType.get("mediaType")))) {
+            op.vendorExtensions.put(X_ANGULAR_WILDCARD_RESPONSE_TYPE, responseType);
+        }
+    }
+
+    private static String wildcardResponseType(CodegenOperation op) {
+        // isResponseFile is only set for 2xx responses, so a file declared only under default shows up as Blob
+        if (op.returnType == null || op.isResponseFile || "Blob".equals(op.returnType)) {
+            return null;
+        }
+        return "string".equals(op.returnType) ? "text" : "json";
     }
 
     /**
      * Marks a GET operation without a request body for an additional httpResource method.
      * The factory mirrors the responseType the Observable method picks at runtime for the default
      * Accept header (Configuration.selectHeaderAccept): JSON (or no produces) uses httpResource,
-     * text uses httpResource.text, anything else, and file responses, httpResource.blob.
+     * text uses httpResource.text, the wildcard {@code *}{@code /*} follows the return type
+     * (see {@link #markWildcardResponseType}), anything else, and file responses, httpResource.blob.
      *
      * @param op        the operation, with its http method already lower-cased
      * @param nicknames the nicknames of all operations of the same API class
@@ -575,6 +633,9 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
         } else if (accept == null || JSON_MIME_PATTERN.matcher(accept).matches()) {
             factory = "";
             type = op.returnType != null ? op.returnType : "any";
+        } else if (WILDCARD_MIME.equals(accept) && wildcardResponseType(op) != null) {
+            factory = "text".equals(wildcardResponseType(op)) ? ".text" : "";
+            type = op.returnType;
         } else {
             factory = ".blob";
             type = "Blob";
@@ -595,7 +656,44 @@ public class TypeScriptAngularClientCodegen extends AbstractTypeScriptClientCode
         if (additionalProperties.containsKey("basePath")) {
             objs.put("basePath", additionalProperties.get("basePath"));
         }
-        return super.postProcessSupportingFileData(objs);
+        objs = super.postProcessSupportingFileData(objs);
+
+        @SuppressWarnings("unchecked")
+        List<ModelMap> models = (List<ModelMap>) objs.get("models");
+        if (models == null) {
+            return objs;
+        }
+
+        Set<String> externalImports = new TreeSet<>();
+        for (ModelMap mo : models) {
+            CodegenModel cm = mo.getModel();
+            if (cm == null) {
+                continue;
+            }
+
+            String modelName = cm.classname != null ? cm.classname : cm.name;
+            String target = importMapping.get(modelName);
+            if (target == null && cm.name != null) {
+                target = importMapping.get(cm.name);
+            }
+            if (target == null) {
+                continue;
+            }
+
+            cm.vendorExtensions.put("x-is-external-model", true);
+            externalImports.add(target);
+        }
+
+        List<Map<String, Object>> externalModelExports = new ArrayList<>();
+        for (String module : externalImports) {
+            Map<String, Object> exportItem = new HashMap<>();
+            exportItem.put("module", module);
+            externalModelExports.add(exportItem);
+        }
+
+        objs.put("externalModelExports", externalModelExports);
+
+        return objs;
     }
 
     @Override

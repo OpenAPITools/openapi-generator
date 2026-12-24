@@ -64,6 +64,17 @@ public class PythonFastAPIServerCodegenTest {
         assertFileContains(p, "body: Optional[Dict[str, Any]] = Body(None, description=\"\"),");
     }
 
+    @Test(description = "only deprecated operations mark FastAPI routes as deprecated (#21702)")
+    public void testDeprecatedOperation() throws IOException {
+        final DefaultCodegen codegen = new PythonFastAPIServerCodegen();
+        final String outputPath = generateFiles(codegen, "src/test/resources/3_0/python-fastapi/petstore.yaml");
+        final Path api = Paths.get(outputPath + "src/openapi_server/apis/pet_api.py");
+
+        assertFileContains(api, "summary=\"Finds Pets by tags\",\n    deprecated=True,");
+        // Only the status query parameter is deprecated on this route.
+        assertFileNotContains(api, "summary=\"Finds Pets by status\",\n    deprecated=True,");
+    }
+
     @Test(description = "request body examples are rendered into FastAPI Body metadata")
     public void testRequestBodyExampleInBodyMetadata() throws IOException {
         final DefaultCodegen codegen = new PythonFastAPIServerCodegen();

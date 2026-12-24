@@ -50,10 +50,82 @@ paths:
             type: array
             items:
               type: string
+        - name: explodedTags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: formTags
+          in: query
+          style: form
+          schema:
+            type: array
+            items:
+              type: string
+        - name: spaceTags
+          in: query
+          style: spaceDelimited
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: pipeTags
+          in: query
+          style: pipeDelimited
+          explode: false
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: defaultPipeTags
+          in: query
+          style: pipeDelimited
+          schema:
+            type: array
+            items:
+              type: string
         - name: contentFilter
           in: query
           content:
             application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+        - name: contentTags
+          in: query
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        - name: contentColor
+          in: query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Color'
+        - name: contentName
+          in: query
+          content:
+            application/json:
+              schema:
+                type: string
+        - name: vendorFilter
+          in: query
+          content:
+            application/vnd.example+json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+        - name: patchFilter
+          in: query
+          content:
+            application/merge-patch+json; charset=utf-8:
               schema:
                 type: object
                 additionalProperties:

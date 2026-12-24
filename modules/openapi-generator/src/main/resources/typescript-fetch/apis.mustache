@@ -4,11 +4,13 @@
 
 import * as runtime from '../runtime{{importFileExtension}}';
 {{#withoutRuntimeChecks}}
+{{#imports.0}}
 import type {
 {{#imports}}
     {{className}},
 {{/imports}}
 } from '../models/index{{importFileExtension}}';
+{{/imports.0}}
 {{#jsonHeaderModelSerializers}}
 {{#imports}}
 import { {{className}}ToJSON } from '../models/{{classFileName}}{{importFileExtension}}';
@@ -34,7 +36,7 @@ import {
     member's body satisfies this one, and the body goes out under the wrong content-type }}
 export type {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterInterfaces}}{{operationIdCamelCase}}Request = {{#hasContentTypeRequestVariants}}runtime.ExclusiveUnion<{{/hasContentTypeRequestVariants}}
 {{#contentTypeRequestVariants}}
-    | { {{#hasContentTypeRequestVariants}}contentType{{#isDefault}}?{{/isDefault}}: '{{mediaType}}'; {{/hasContentTypeRequestVariants}}{{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{#hasReadOnly}}Omit<{{{dataType}}}, {{#readOnlyVars}}'{{baseName}}'{{^-last}}|{{/-last}}{{/readOnlyVars}}>{{/hasReadOnly}}{{^hasReadOnly}}{{{dataType}}}{{/hasReadOnly}}{{#isNullable}} | null{{/isNullable}}{{/isEnum}}; {{/allParams}}}
+    | { {{#hasContentTypeRequestVariants}}contentType{{#isDefault}}?{{/isDefault}}: '{{mediaType}}'; {{/hasContentTypeRequestVariants}}{{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{#hasReadOnly}}Omit<{{{dataType}}}, {{#readOnlyVars}}'{{baseName}}'{{^-last}}|{{/-last}}{{/readOnlyVars}}>{{/hasReadOnly}}{{^hasReadOnly}}{{{dataType}}}{{/hasReadOnly}}{{#isNullable}} | null{{/isNullable}}{{/isEnum}}{{^required}} | undefined{{/required}}; {{/allParams}}}
 {{/contentTypeRequestVariants}}
 {{#hasContentTypeRequestVariants}}>{{/hasContentTypeRequestVariants}};
 
@@ -49,7 +51,7 @@ export interface {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterIn
      * @deprecated
     {{/isDeprecated}}
      */
-    {{paramName}}{{^required}}?{{/required}}: {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{#hasReadOnly}}Omit<{{{dataType}}}, {{#readOnlyVars}}'{{name}}'{{^-last}}|{{/-last}}{{/readOnlyVars}}>{{/hasReadOnly}}{{^hasReadOnly}}{{{dataType}}}{{/hasReadOnly}}{{#isNullable}} | null{{/isNullable}}{{/isEnum}};
+    {{paramName}}{{^required}}?{{/required}}: {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{#hasReadOnly}}Omit<{{{dataType}}}, {{#readOnlyVars}}'{{name}}'{{^-last}}|{{/-last}}{{/readOnlyVars}}>{{/hasReadOnly}}{{^hasReadOnly}}{{{dataType}}}{{/hasReadOnly}}{{#isNullable}} | null{{/isNullable}}{{/isEnum}}{{^required}} | undefined{{/required}};
 {{/allParams}}
 }
 
@@ -193,6 +195,13 @@ export class {{classname}} extends runtime.BaseAPI {
         const queryParameters: any = {};
 
         {{#queryParams}}
+        {{#queryIsJsonMimeType}}
+        if (requestParameters['{{paramName}}'] != null) {
+            queryParameters['{{baseName}}'] = JSON.stringify({{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}{{dataType}}ToJSON({{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}}{{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}{{#jsonQueryUsesModelSerializer}}{{^withoutRuntimeChecks}}){{/withoutRuntimeChecks}}{{/jsonQueryUsesModelSerializer}});
+        }
+
+        {{/queryIsJsonMimeType}}
+        {{^queryIsJsonMimeType}}
         {{#isArray}}
         if (requestParameters['{{paramName}}'] != null) {
             {{#isCollectionFormatMulti}}
@@ -231,6 +240,7 @@ export class {{classname}} extends runtime.BaseAPI {
         }
 
         {{/isArray}}
+        {{/queryIsJsonMimeType}}
         {{/queryParams}}
         const headerParameters: runtime.HTTPHeaders = {};
 
@@ -285,7 +295,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{#isBasic}}
         {{#isBasicBasic}}
         if (this.configuration && (this.configuration.username !== undefined || this.configuration.password !== undefined)) {
-            headerParameters["Authorization"] = "Basic " + btoa((this.configuration.username || "") + ":" + (this.configuration.password || ""));
+            headerParameters["Authorization"] = "Basic " + runtime.encodeBasicAuth(this.configuration.username || "", this.configuration.password || "");
         }
         {{/isBasicBasic}}
         {{#isBasicBearer}}
@@ -440,7 +450,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{! type/subtype only, compared exactly: startsWith would let application/json win over
             application/json-patch+json, and a `; charset=` parameter would defeat an equality test.
             Lower-cased on both sides because a media type is case-insensitive (RFC 9110). }}
-        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
     {{#contentTypeResponseDispatch}}
     {{#-first}}
         if (responseContentType === '{{#lambda.lowercase}}{{mediaType}}{{/lambda.lowercase}}') {
@@ -473,11 +483,20 @@ export class {{classname}} extends runtime.BaseAPI {
         return new runtime.JSONApiResponse<any>(response);
         {{/isMap}}
         {{#isArray}}
+        {{#returnTypeIsSet}}
+        return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));
+        {{/returnTypeIsSet}}
+        {{^returnTypeIsSet}}
         return new runtime.JSONApiResponse<any>(response);
+        {{/returnTypeIsSet}}
         {{/isArray}}
         {{#returnSimpleType}}
         if (this.isJsonMime(response.headers.get('content-type'))) {
             return new runtime.JSONApiResponse<{{{returnType}}}>(response);
+        {{#isNumberResponse}}
+        } else if ((response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() === 'text/plain') {
+            return new runtime.NumberApiResponse(response);
+        {{/isNumberResponse}}
         } else {
             return new runtime.TextApiResponse(response) as any;
         }
@@ -485,7 +504,7 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/returnTypeIsPrimitive}}
         {{^returnTypeIsPrimitive}}
         {{#isArray}}
-        return new runtime.JSONApiResponse(response{{^withoutRuntimeChecks}}, (jsonValue) => {{#uniqueItems}}new Set({{/uniqueItems}}jsonValue.map({{returnBaseType}}FromJSON){{/withoutRuntimeChecks}}){{#uniqueItems}}){{/uniqueItems}};
+        return new runtime.JSONApiResponse(response{{^withoutRuntimeChecks}}, (jsonValue) => {{#returnTypeIsSet}}new Set({{/returnTypeIsSet}}jsonValue.map({{returnBaseType}}FromJSON){{#returnTypeIsSet}}){{/returnTypeIsSet}}{{/withoutRuntimeChecks}}{{#withoutRuntimeChecks}}{{#returnTypeIsSet}}, (jsonValue) => new Set(jsonValue){{/returnTypeIsSet}}{{/withoutRuntimeChecks}});
         {{/isArray}}
         {{^isArray}}
         {{#isMap}}

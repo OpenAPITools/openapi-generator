@@ -4,7 +4,7 @@ jspecify
 
 - API version: 1.0.0
 
-- Generator version: 7.28.0-SNAPSHOT
+- Generator version: 7.29.0-SNAPSHOT
 
 test fully qualified name and jspecify
 
@@ -75,7 +75,8 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.FileContent;
+import java.util.*;
 import org.openapitools.client.api.FileApi;
 
 public class FileApiExample {

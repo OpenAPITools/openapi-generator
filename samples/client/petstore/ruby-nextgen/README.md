@@ -66,7 +66,7 @@ begin
   client.<resource>.<action>
 rescue Petstore::ApiError => e
   e.status   # => HTTP status code (nil for a transport error)
-  e.body     # => the raw response body
+  e.body     # => the response body (decoded when the Content-Type is JSON)
   e.headers  # => the response headers
 end
 ```
@@ -94,6 +94,41 @@ An exploded object shares its names with the operation's other query parameters,
 its properties are sent without the parameter name. When two of them carry the same
 name, the one declared last in the OpenAPI document wins, and an API key sent in the
 query overrides both.
+
+## JSON query parameters
+
+A query parameter declared with `content: application/json`, or a `+json` media type
+(`application/vnd.example+json`), is sent as one JSON-encoded value, whatever its schema:
+`?filter={"tld":"com"}`, shown decoded (on the wire it is percent-encoded). A string is
+sent as a JSON string, quotes included. A model comes out under its JSON names, a `nil`
+entry of a Hash or an Array as `null`, and an omitted (`nil`) parameter is not sent.
+
+## Array query parameters
+
+A query parameter whose schema is an array takes an `Array` and is serialized according
+to its `style` and `explode`:
+
+| `style` / `explode` | Query string |
+| --- | --- |
+| `form`, `explode: true` (the default) | `?tags=a&tags=b` |
+| `form`, `explode: false` | `?tags=a,b` |
+| `spaceDelimited` | `?tags=a b` |
+| `pipeDelimited` | `?tags=a|b` |
+
+The query strings above are shown decoded: on the wire, the commas are sent as `%2C`, the
+spaces as `+` and the pipes as `%7C`. An empty array is sent as an empty value (`?tags=`).
+A delimited style raises `ArgumentError` for a value that is not an `Array`, and for an
+item that is an object or an array.
+
+An array held by an exploded object parameter is sent like an exploded array, and so is
+an array field of an `application/x-www-form-urlencoded` body (`tags=a&tags=b`, OpenAPI's
+default for a form field). Object fields keep their brackets (`filter[tld]=com`).
+
+`config.query_array_encoding` changes how an exploded array is sent, for a server that
+expects another form than the one its OpenAPI document declares: `:csv` sends one
+comma-separated value (`?tags=a,b`), and `:brackets` the Rack-style names
+(`?tags[]=a&tags[]=b`), in the query and in a url-encoded body alike. The default,
+`:repeat`, follows the document. The delimited styles are not affected.
 
 ## Custom middleware / request signing
 

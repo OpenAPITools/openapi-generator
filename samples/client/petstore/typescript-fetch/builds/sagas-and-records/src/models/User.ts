@@ -26,35 +26,35 @@ export interface User {
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    firstName?: string;
+    firstName?: string | undefined;
     /**
      * 
      */
-    lastName?: string;
+    lastName?: string | undefined;
     /**
      * 
      */
-    email?: string;
+    email?: string | undefined;
     /**
      * 
      */
-    password?: string;
+    password?: string | undefined;
     /**
      * 
      */
-    phone?: string;
+    phone?: string | undefined;
     /**
      * User Status
      */
-    userStatus?: number;
+    userStatus?: number | undefined;
     /**
      * 
      */
-    subUser?: User;
+    subUser?: User | undefined;
     /**
      * 
      */
@@ -93,8 +93,8 @@ export function UserFromJSONTyped(json: any, ignoreDiscriminator: boolean): User
     };
 }
 
-export function UserToJSON(json: any): User {
-    return UserToJSONTyped(json, false);
+export function UserToJSON(value?: User | null): any {
+    return UserToJSONTyped(value, false);
 }
 
 export function UserToJSONTyped(value?: User | null, ignoreDiscriminator: boolean = false): any {

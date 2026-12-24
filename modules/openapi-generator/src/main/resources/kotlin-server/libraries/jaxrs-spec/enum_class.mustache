@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
     * {{.}}
     */
     {{/enumDescription}}
-    @JsonProperty(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
+    {{#kotlinJacksonDefaultEnum}}@com.fasterxml.jackson.annotation.JsonEnumDefaultValue {{/kotlinJacksonDefaultEnum}}@JsonProperty(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
     {{#kotlinx_serialization}}
     @SerialName(value = {{^isString}}"{{/isString}}{{{value}}}{{^isString}}"{{/isString}})
     {{/kotlinx_serialization}}
@@ -54,10 +54,9 @@ import kotlinx.serialization.Serializable
         /**
          * Returns a valid [{{classname}}] for [data], null otherwise.
          */
-        @OptIn(ExperimentalStdlibApi::class)
         fun decode(data: Any?): {{classname}}? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }

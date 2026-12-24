@@ -17,7 +17,7 @@ Method | HTTP request | Description
 
 # **addPet**
 ```swift
-    open class func addPet(body: Pet) -> Observable<Void>
+    open class func addPet(body: Pet, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Add a new pet to the store
@@ -26,10 +26,16 @@ Add a new pet to the store
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Add a new pet to the store
+let disposable = PetAPI.addPet(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -55,7 +61,7 @@ Void (empty response body)
 
 # **deletePet**
 ```swift
-    open class func deletePet(petId: Int64, apiKey: String? = nil) -> Observable<Void>
+    open class func deletePet(petId: Int64, apiKey: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Deletes a pet
@@ -64,11 +70,17 @@ Deletes a pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let petId = 987 // Int64 | Pet id to delete
 let apiKey = "apiKey_example" // String |  (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Deletes a pet
+let disposable = PetAPI.deletePet(petId: petId, apiKey: apiKey)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -95,7 +107,7 @@ Void (empty response body)
 
 # **findPetsByStatus**
 ```swift
-    open class func findPetsByStatus(status: [Status_findPetsByStatus]) -> Observable<[Pet]>
+    open class func findPetsByStatus(status: [Status_findPetsByStatus], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<[Pet]>
 ```
 
 Finds Pets by status
@@ -106,10 +118,17 @@ Multiple status values can be provided with comma separated strings
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let status = ["status_example"] // [String] | Status values that need to be considered for filter
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Finds Pets by status
+let disposable = PetAPI.findPetsByStatus(status: status)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -135,7 +154,7 @@ Name | Type | Description  | Notes
 
 # **findPetsByTags**
 ```swift
-    open class func findPetsByTags(tags: [String]) -> Observable<[Pet]>
+    open class func findPetsByTags(tags: [String], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<[Pet]>
 ```
 
 Finds Pets by tags
@@ -146,10 +165,17 @@ Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let tags = ["inner_example"] // [String] | Tags to filter by
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Finds Pets by tags
+let disposable = PetAPI.findPetsByTags(tags: tags)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -175,7 +201,7 @@ Name | Type | Description  | Notes
 
 # **getPetById**
 ```swift
-    open class func getPetById(petId: Int64) -> Observable<Pet>
+    open class func getPetById(petId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Pet>
 ```
 
 Find pet by ID
@@ -186,10 +212,17 @@ Returns a single pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let petId = 987 // Int64 | ID of pet to return
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Find pet by ID
+let disposable = PetAPI.getPetById(petId: petId)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -215,7 +248,7 @@ Name | Type | Description  | Notes
 
 # **updatePet**
 ```swift
-    open class func updatePet(body: Pet) -> Observable<Void>
+    open class func updatePet(body: Pet, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Update an existing pet
@@ -224,10 +257,16 @@ Update an existing pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Update an existing pet
+let disposable = PetAPI.updatePet(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -253,7 +292,7 @@ Void (empty response body)
 
 # **updatePetWithForm**
 ```swift
-    open class func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> Observable<Void>
+    open class func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Updates a pet in the store with form data
@@ -262,12 +301,18 @@ Updates a pet in the store with form data
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let petId = 987 // Int64 | ID of pet that needs to be updated
 let name = "name_example" // String | Updated name of the pet (optional)
 let status = "status_example" // String | Updated status of the pet (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Updates a pet in the store with form data
+let disposable = PetAPI.updatePetWithForm(petId: petId, name: name, status: status)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -295,7 +340,7 @@ Void (empty response body)
 
 # **uploadFile**
 ```swift
-    open class func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: URL? = nil) -> Observable<ApiResponse>
+    open class func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: URL? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<ApiResponse>
 ```
 
 uploads an image
@@ -304,12 +349,19 @@ uploads an image
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let petId = 987 // Int64 | ID of pet to update
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 let file = URL(string: "https://example.com")! // URL | file to upload (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// uploads an image
+let disposable = PetAPI.uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -337,7 +389,7 @@ Name | Type | Description  | Notes
 
 # **uploadFileWithRequiredFile**
 ```swift
-    open class func uploadFileWithRequiredFile(petId: Int64, requiredFile: URL, additionalMetadata: String? = nil) -> Observable<ApiResponse>
+    open class func uploadFileWithRequiredFile(petId: Int64, requiredFile: URL, additionalMetadata: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<ApiResponse>
 ```
 
 uploads an image (required)
@@ -346,12 +398,19 @@ uploads an image (required)
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let petId = 987 // Int64 | ID of pet to update
 let requiredFile = URL(string: "https://example.com")! // URL | file to upload
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// uploads an image (required)
+let disposable = PetAPI.uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters

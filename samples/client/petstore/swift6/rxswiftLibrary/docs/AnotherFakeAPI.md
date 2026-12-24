@@ -9,7 +9,7 @@ Method | HTTP request | Description
 
 # **call123testSpecialTags**
 ```swift
-    open class func call123testSpecialTags(body: Client) -> Observable<Client>
+    open class func call123testSpecialTags(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Client>
 ```
 
 To test special tags
@@ -20,10 +20,17 @@ To test special tags and operation ID starting with number
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = Client(client: "client_example") // Client | client model
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// To test special tags
+let disposable = AnotherFakeAPI.call123testSpecialTags(body: body)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters

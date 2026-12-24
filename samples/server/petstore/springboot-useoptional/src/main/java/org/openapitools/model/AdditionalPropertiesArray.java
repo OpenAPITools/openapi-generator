@@ -22,7 +22,7 @@ import org.springframework.lang.Nullable;
  * AdditionalPropertiesArray
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class AdditionalPropertiesArray {
 
   @JsonInclude(JsonInclude.Include.NON_DEFAULT)
@@ -137,6 +137,7 @@ public class AdditionalPropertiesArray {
 
     protected Builder copyOf(AdditionalPropertiesArray value) { 
       this.instance.setName(value.name);
+      this.instance.additionalProperties = value.additionalProperties;
       return this;
     }
 

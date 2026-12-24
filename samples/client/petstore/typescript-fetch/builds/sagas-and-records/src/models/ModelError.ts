@@ -34,15 +34,15 @@ export interface ModelError {
     /**
      * 
      */
-    itemInfo?: ItemId;
+    itemInfo?: ItemId | undefined;
     /**
      * Simple explanation of the error
      */
-    details?: string;
+    details?: string | undefined;
     /**
      * Message of the exception that will help developer to debug this problem if needed
      */
-    exception?: string;
+    exception?: string | undefined;
 }
 
 /**
@@ -70,8 +70,8 @@ export function ModelErrorFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     };
 }
 
-export function ModelErrorToJSON(json: any): ModelError {
-    return ModelErrorToJSONTyped(json, false);
+export function ModelErrorToJSON(value?: ModelError | null): any {
+    return ModelErrorToJSONTyped(value, false);
 }
 
 export function ModelErrorToJSONTyped(value?: ModelError | null, ignoreDiscriminator: boolean = false): any {

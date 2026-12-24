@@ -122,7 +122,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |useJspecify|Use Jspecify for null checks| |false|
 |useOneOfInterfaces|whether to use a java interface to describe a set of oneOf options, where each option is a class that implements the interface| |true|
 |useOptional|Use Optional container for optional parameters| |false|
-|useRecords|Generate models as Java records where possible (requires Spring Boot 3 or 4). A model that cannot be a record yet stays a class, and the reason is logged: inheritance, additionalProperties (a record gets them only with useSpringBoot4, Jackson 2.18 or later), an anyOf or oneOf composition, a byte[] property, more than 250 properties, the FAIL null policy, a property name a record cannot have, or a request-parameter model that Spring's data binder cannot fill as a record. Not supported with hateoas, Lombok annotations, withXml and useOptional.| |false|
+|useRecords|Generate models as Java records where possible (requires Spring Boot 3 or 4). A model that cannot be a record yet stays a class, and the reason is logged: inheritance (a family of allOf children one level below a parent with a discriminator of its own can be records: the parent becomes an interface, which cannot be read under its own name (Jackson rejects a payload that carries it), and each child a record of all properties), additionalProperties (a record gets them only with useSpringBoot4, Jackson 2.18 or later), an anyOf or oneOf composition, a byte[] property, more than 250 properties, the FAIL null policy, a property name a record cannot have, extra annotations of a property that would repeat on one component, or a request-parameter model that Spring's data binder cannot fill as a record. Not supported with hateoas, Lombok annotations, withXml and useOptional.| |false|
 |useResponseEntity|Use the `ResponseEntity` type to wrap return values of generated API methods. If disabled, method are annotated using a `@ResponseStatus` annotation, which has the status of the first response declared in the Api definition| |true|
 |useSealed|Whether to generate sealed model interfaces and classes| |false|
 |useSpringBoot3|Generate code and provide dependencies for use with Spring Boot &ge; 3 (use jakarta instead of javax in imports). Enabling this option will also enable `useJakartaEe`.| |true|
@@ -132,6 +132,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |useSpringSecurityPreAuthorize|Generate Spring Security @PreAuthorize annotations from OAuth2/OpenID Connect security scopes.| |false|
 |useSwaggerUI|Open the OpenApi specification in swagger-ui. Will also import and configure needed dependencies| |true|
 |useTags|use tags for creating interface and controller classnames| |false|
+|validateResponseEntity|Add `@NotNull` to `ResponseEntity` return types and enable `@Valid` inside `ResponseEntity`. Requires `useResponseEntity` and `useBeanValidation`. Not supported with `reactive=true`. Executable validation of an annotated body type requires a `ValueExtractor&lt;ResponseEntity&lt;@ExtractedValue ?&gt;&gt;`. When disabled, no `@Valid` is added to `ResponseEntity` return types, including nested collection elements.| |false|
 |virtualService|Generates the virtual service. For more details refer - https://github.com/virtualansoftware/virtualan/wiki| |false|
 |withXml|whether to include support for application/xml content type and include XML annotations in the model (works with libraries that provide support for JSON and XML)| |false|
 |xImplementsSkip|Ability to choose interfaces that should NOT be implemented in the models despite their presence in vendor extension `x-implements`. Takes a list of fully qualified interface names. Example: yaml `xImplementsSkip: [com.some.pack.WithPhotoUrls]` skips implementing the interface `com.some.pack.WithPhotoUrls` in any schema| |empty list|
@@ -168,6 +169,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |Array|java.util.List|
 |ArrayList|java.util.ArrayList|
 |BigDecimal|java.math.BigDecimal|
+|BigInteger|java.math.BigInteger|
 |Date|java.util.Date|
 |DateTime|org.joda.time.*|
 |File|java.io.File|

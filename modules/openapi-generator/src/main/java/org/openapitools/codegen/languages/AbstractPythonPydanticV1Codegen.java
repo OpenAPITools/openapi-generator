@@ -242,6 +242,11 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
         // petId => pet_id
         name = underscore(name);
 
+        // a name made only of underscores would be empty once the leading underscores are removed
+        if (name.matches("^_+$")) {
+            name = name.replace("_", "_underscore");
+        }
+
         // remove leading underscore
         name = name.replaceAll("^_*", "");
 
@@ -331,6 +336,10 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
     }
 
     private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation) {
+        return toExampleValueRecursive(schema, includedSchemas, indentation, null);
+    }
+
+    private String toExampleValueRecursive(Schema schema, List<Schema> includedSchemas, int indentation, String referencedSchemaName) {
         boolean cycleFound = includedSchemas.stream().filter(s -> schema.equals(s)).count() > 1;
         if (cycleFound) {
             return "";
@@ -391,7 +400,8 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
                     if (StringUtils.isNotBlank(schema.getTitle()) && !"null".equals(schema.getTitle())) {
                         includedSchemas.add(schema);
                     }
-                    return toExampleValueRecursive(refSchema, includedSchemas, indentation);
+                    // The component key identifies the generated model; its title is descriptive metadata.
+                    return toExampleValueRecursive(refSchema, includedSchemas, indentation, ref);
                 }
             } else {
                 LOGGER.warn("allDefinitions not defined in toExampleValue!\n");
@@ -415,7 +425,7 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
             }
             if (StringUtils.isNotBlank(schema.getPattern())) {
                 String pattern = schema.getPattern();
-                RgxGen rgxGen = new RgxGen(patternCorrection(pattern));
+                RgxGen rgxGen = RgxGen.parse(patternCorrection(pattern));
                 // this seed makes it so if we have [a-z] we pick a
                 Random random = new Random(18);
                 String sample = rgxGen.generate(random);
@@ -487,7 +497,8 @@ public abstract class AbstractPythonPydanticV1Codegen extends DefaultCodegen imp
                 toExclude = schema.getDiscriminator().getPropertyName();
             }
 
-            example = packageName + ".models." + underscore(schema.getTitle()) + "." + schema.getTitle() + "(";
+            String modelName = StringUtils.isNotBlank(referencedSchemaName) ? referencedSchemaName : schema.getTitle();
+            example = packageName + ".models." + toModelFilename(modelName) + "." + toModelName(modelName) + "(";
 
             // if required only:
             // List<String> reqs = schema.getRequired();

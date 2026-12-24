@@ -73,6 +73,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public static final String DATE_LIBRARY_DATE = "date";
     public static final String DATE_LIBRARY_STRING = "string";
     public static final String DATE_LIBRARY_TEMPORAL = "temporal";
+    public static final String GENERATE_ANY_OF_AS_UNION = "generateAnyOfAsUnion";
+    public static final String GENERATE_ANY_OF_AS_UNION_DESC = "Generate anyOf schemas as TypeScript union types instead of one interface merging all members' properties. A value matching several object members keeps the properties of all of them. An anyOf schema that also declares its own properties, required, or additionalProperties, or that is combined with allOf or oneOf, stays an interface.";
     public static final String STRING_ENUMS = "stringEnums";
     public static final String STRING_ENUMS_DESC = "Generate string enums instead of objects for enum values.";
     public static final String IMPORT_FILE_EXTENSION_SWITCH = "importFileExtension";
@@ -96,6 +98,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     protected boolean addedModelIndex = false;
     protected boolean withoutRuntimeChecks = false;
     protected String dateLibrary = DATE_LIBRARY_DATE;
+    protected boolean generateAnyOfAsUnion = false;
     protected boolean stringEnums = false;
     protected String fileNaming = PASCAL_CASE;
     protected String apiDocPath = "docs";
@@ -173,6 +176,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         dateLibraryOption.setEnum(dateOptions);
         this.cliOptions.add(dateLibraryOption);
         this.cliOptions.add(new CliOption(SAGAS_AND_RECORDS, "Setting this property to true will generate additional files for use with redux-saga and immutablejs.", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
+        this.cliOptions.add(new CliOption(GENERATE_ANY_OF_AS_UNION, GENERATE_ANY_OF_AS_UNION_DESC, SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         this.cliOptions.add(new CliOption(STRING_ENUMS, STRING_ENUMS_DESC, SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         this.cliOptions.add(new CliOption(IMPORT_FILE_EXTENSION_SWITCH, IMPORT_FILE_EXTENSION_SWITCH_DESC).defaultValue(""));
         this.cliOptions.add(new CliOption(FILE_NAMING, "Naming convention for the output files: 'PascalCase', 'camelCase', 'kebab-case'.").defaultValue(this.fileNaming));
@@ -236,6 +240,14 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
     public void setDateLibrary(String dateLibrary) {
         this.dateLibrary = dateLibrary;
+    }
+
+    public Boolean getGenerateAnyOfAsUnion() {
+        return this.generateAnyOfAsUnion;
+    }
+
+    public void setGenerateAnyOfAsUnion(Boolean generateAnyOfAsUnion) {
+        this.generateAnyOfAsUnion = generateAnyOfAsUnion;
     }
 
     public Boolean getStringEnums() {
@@ -344,6 +356,11 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
         if (additionalProperties.containsKey(WITHOUT_RUNTIME_CHECKS)) {
             this.setWithoutRuntimeChecks(convertPropertyToBoolean(WITHOUT_RUNTIME_CHECKS));
+        }
+        writePropertyBack(WITHOUT_RUNTIME_CHECKS, getWithoutRuntimeChecks());
+
+        if (additionalProperties.containsKey(GENERATE_ANY_OF_AS_UNION)) {
+            this.setGenerateAnyOfAsUnion(convertPropertyToBoolean(GENERATE_ANY_OF_AS_UNION));
         }
 
         if (additionalProperties.containsKey(STRING_ENUMS)) {
@@ -612,6 +629,22 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             }
         }
 
+        // Split the oneOf/anyOf model members: the instanceOf check of an enum takes the primitive value itself,
+        // while the one of an object model needs an object.
+        Set<String> enumModelNames = allModels.stream()
+                .filter(m -> m.isEnum)
+                .map(m -> m.classname)
+                .collect(Collectors.toSet());
+        for (ExtendedCodegenModel m : allModels) {
+            for (String member : m.oneOfModels) {
+                if (enumModelNames.contains(member)) {
+                    m.oneOfEnumModels.add(member);
+                } else {
+                    m.oneOfObjectModels.add(member);
+                }
+            }
+        }
+
         for (ExtendedCodegenModel rootModel : allModels) {
             for (String curImport : rootModel.imports) {
                 boolean isModelImport = false;
@@ -725,7 +758,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         ExtendedCodegenParameter result = new ExtendedCodegenParameter(cp);
         Parameter resolvedParameter = ModelUtils.getReferencedParameter(openAPI, parameter);
         result.jsonHeaderUsesModelSerializer = cp.headerIsJsonMimeType && cp.isModel
-                && hasGeneratedModelHeaderSchema(openAPI, resolvedParameter);
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
+        result.jsonQueryUsesModelSerializer = cp.queryIsJsonMimeType && cp.isModel
+                && hasGeneratedModelContentSchema(openAPI, resolvedParameter);
         return result;
     }
 
@@ -778,7 +813,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return parameters != null && parameters.stream()
                 .map(parameter -> ModelUtils.getReferencedParameter(openAPI, parameter))
                 .anyMatch(parameter -> isJsonContentHeader(parameter)
-                        && hasGeneratedModelHeaderSchema(openAPI, parameter));
+                        && hasGeneratedModelContentSchema(openAPI, parameter));
     }
 
     private boolean isJsonContentHeader(Parameter parameter) {
@@ -793,7 +828,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return isJsonMimeType(contentType) || isJsonVendorMimeType(contentType);
     }
 
-    private boolean hasGeneratedModelHeaderSchema(OpenAPI openAPI, Parameter parameter) {
+    private boolean hasGeneratedModelContentSchema(OpenAPI openAPI, Parameter parameter) {
         if (parameter.getContent() == null || parameter.getContent().isEmpty()) {
             return false;
         }
@@ -851,7 +886,20 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     @Override
     public ExtendedCodegenModel fromModel(String name, Schema model) {
         CodegenModel cm = super.fromModel(name, model);
-        return new ExtendedCodegenModel(cm);
+        ExtendedCodegenModel result = new ExtendedCodegenModel(cm);
+        // The union template renders no properties, so an anyOf declaring properties, required or
+        // additionalProperties next to its members stays an interface, and so does one combined with allOf or oneOf.
+        result.anyOfStaysInterface = model.getAnyOf() != null && !model.getAnyOf().isEmpty()
+                && (isNotEmpty(model.getAllOf())
+                || isNotEmpty(model.getOneOf())
+                || (model.getProperties() != null && !model.getProperties().isEmpty())
+                || isNotEmpty(model.getRequired())
+                || ModelUtils.isMapSchema(model));
+        return result;
+    }
+
+    private static boolean isNotEmpty(List<?> list) {
+        return list != null && !list.isEmpty();
     }
 
     @Override
@@ -1098,8 +1146,20 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 .map(CodegenComposedSchemas::getOneOf)
                 .orElse(Collections.emptyList());
 
-        // Type names omit branch nullability. Null is valid only when exactly one branch accepts it.
-        if (oneOfsList.stream().filter(cp -> cp.isNullable).count() == 1) {
+        // With generateAnyOfAsUnion an anyOf is modeled like a oneOf, so the oneOf templates render it as a union.
+        boolean fromAnyOf = this.generateAnyOfAsUnion && cm.oneOf.isEmpty() && !cm.anyOf.isEmpty() && !cm.anyOfStaysInterface;
+        if (fromAnyOf) {
+            oneOfsList = Optional.ofNullable(cm.getComposedSchemas())
+                    .map(CodegenComposedSchemas::getAnyOf)
+                    .orElse(Collections.emptyList());
+            cm.oneOf.addAll(cm.anyOf);
+            cm.isAnyOfUnion = true;
+        }
+
+        // Type names omit branch nullability. For oneOf, null is valid only when exactly one branch accepts it;
+        // for anyOf, when at least one branch does.
+        long nullableBranches = oneOfsList.stream().filter(cp -> cp.isNullable).count();
+        if (fromAnyOf ? nullableBranches >= 1 : nullableBranches == 1) {
             cm.oneOf.add("null");
         }
 
@@ -1119,11 +1179,21 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(TreeSet::new));
 
+        // oneOf types to import; the union dedupes types used both directly and as array items
+        Set<String> oneOfImportNames = new TreeSet<>(cm.oneOfModels);
+        oneOfImportNames.addAll(cm.oneOfArrays);
+        cm.oneOfImports = oneOfImportNames.stream()
+                .filter(name -> !name.equals(cm.classname))
+                .map(name -> Map.of("classname", name, "filename", convertUsingFileNamingConvention(name)))
+                .collect(Collectors.toList());
+
         // create a set of primitive types used in the oneOf schemas for use in the to & from
         // typed JSON methods.
         cm.oneOfPrimitives = oneOfsList.stream()
                 .filter(CodegenProperty::getIsPrimitiveType)
                 .collect(Collectors.toCollection(HashSet::new));
+
+        cm.oneOfHasFreeFormMember = oneOfsList.stream().anyMatch(this::isFreeFormOneOfMember);
 
         if (!cm.oneOf.isEmpty()) {
             // For oneOfs only import $refs within the oneOf
@@ -1133,6 +1203,16 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         }
 
         return cm;
+    }
+
+    /**
+     * Objects without a model, maps and arrays of them have no instanceOf check that could recognize them at runtime.
+     */
+    private boolean isFreeFormOneOfMember(CodegenProperty cp) {
+        if (cp.isArray) {
+            return cp.items != null && isFreeFormOneOfMember(cp.items);
+        }
+        return cp.isFreeFormObject || cp.isMap || cp.isAnyType;
     }
 
     private boolean processCodegenProperty(ExtendedCodegenProperty var, String parentClassName, Object xEntityId) {
@@ -1355,7 +1435,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entry.returnSimpleType = variant.returnSimpleType;
                     entry.isArray = variant.isArray;
                     entry.isMap = variant.isMap;
-                    entry.uniqueItems = variant.uniqueItems;
+                    entry.returnTypeIsSet = isSetReturnType(variant.returnType);
                     entry.produces = variant.produces;
                 });
     }
@@ -1399,8 +1479,22 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<Map<String, String>> consumes, produces;
 
         // response axis
-        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, uniqueItems;
+        public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
         public String returnType, returnBaseType;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
+    }
+
+    /**
+     * Whether a resolved return type is a TypeScript {@code Set}, so the response has to be wrapped into one.
+     * Read from the return type rather than from {@code uniqueItems}: the latter stays set when
+     * {@code --type-mappings set=Array} turns the return type into an Array, and is also set when only an
+     * error response (not the one the method returns) declares unique items.
+     */
+    static boolean isSetReturnType(String returnType) {
+        return returnType != null && returnType.startsWith("Set<");
     }
 
     /**
@@ -1621,6 +1715,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         this.reservedWords.add("VoidApiResponse");
         this.reservedWords.add("BlobApiResponse");
         this.reservedWords.add("TextApiResponse");
+        this.reservedWords.add("NumberApiResponse");
         // "Index" would create a file "Index.ts" which on case insensitive filesystems
         // would override our "index.js" file
         this.reservedWords.add("Index");
@@ -1678,6 +1773,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public class ExtendedCodegenParameter extends CodegenParameter {
         public String dataTypeAlternate;
         public boolean jsonHeaderUsesModelSerializer;
+        public boolean jsonQueryUsesModelSerializer;
         public boolean isUniqueId; // this parameter represents a unique id (x-isUniqueId: true)
         public List<CodegenProperty> readOnlyVars; // a list of read-only properties
         public boolean hasReadOnly = false; // indicates the type has at least one read-only property
@@ -1707,6 +1803,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isPathParam = cp.isPathParam;
             this.isHeaderParam = cp.isHeaderParam;
             this.headerIsJsonMimeType = cp.headerIsJsonMimeType;
+            this.queryIsJsonMimeType = cp.queryIsJsonMimeType;
             this.isCookieParam = cp.isCookieParam;
             this.isBodyParam = cp.isBodyParam;
             this.isContainer = cp.isContainer;
@@ -1796,6 +1893,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             ExtendedCodegenParameter output = new ExtendedCodegenParameter(superCopy);
             output.dataTypeAlternate = this.dataTypeAlternate;
             output.jsonHeaderUsesModelSerializer = this.jsonHeaderUsesModelSerializer;
+            output.jsonQueryUsesModelSerializer = this.jsonQueryUsesModelSerializer;
             output.isUniqueId = this.isUniqueId;
             return output;
         }
@@ -1842,6 +1940,11 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public boolean isUniqueId; // The property represents a unique id (x-isUniqueId: true)
         public boolean keepAsJSObject;
         public boolean isReservedRecordField;
+
+        public boolean isStringType() {
+            // Date schemas retain their format flags even when dateLibrary maps them to strings.
+            return isString || ((isDate || isDateTime) && "string".equals(dataType));
+        }
 
         public boolean itemsAreUniqueId() {
             return TypeScriptFetchClientCodegen.itemsAreUniqueId(this.items);
@@ -2009,6 +2112,12 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
          * which only holds the surviving variant's parameters.
          */
         public List<CodegenParameter> contentTypeMergedEnumParams;
+        /** The method returns a {@code Set}: the response body has to be wrapped into one. */
+        public boolean returnTypeIsSet;
+
+        public boolean isNumberResponse() {
+            return "number".equals(returnType);
+        }
 
         public ExtendedCodegenOperation(CodegenOperation o) {
             super();
@@ -2034,6 +2143,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.path = o.path;
             this.operationId = o.operationId;
             this.returnType = o.returnType;
+            this.returnTypeIsSet = isSetReturnType(o.returnType);
             this.returnFormat = o.returnFormat;
             this.httpMethod = o.httpMethod;
             this.returnBaseType = o.returnBaseType;
@@ -2124,14 +2234,26 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // 'TypedJSON' conversion methods in the composed model classes.
         @Getter @Setter
         public Set<String> oneOfModels = new TreeSet<>();
+        // oneOfModels split by kind, see postProcessAllModels
+        public Set<String> oneOfObjectModels = new TreeSet<>();
+        public Set<String> oneOfEnumModels = new TreeSet<>();
         @Getter @Setter
         public Set<String> oneOfArrays = new TreeSet<>();
         @Getter @Setter
         public Set<CodegenProperty> oneOfPrimitives = new HashSet<>();
+        // true when a oneOf member cannot be checked at runtime, so unmatched values must be passed through
+        @Getter @Setter
+        public boolean oneOfHasFreeFormMember;
+        // classname/filename pairs of oneOfModels & oneOfArrays, file names follow the fileNaming option
+        @Getter @Setter
+        public List<Map<String, String>> oneOfImports = new ArrayList<>();
         @Getter @Setter
         public CodegenDiscriminator.MappedModel selfReferencingDiscriminatorMapping;
         @Getter @Setter
         public boolean parentIsOneOf; // true when this model's parent is a oneOf union type
+        @Getter @Setter
+        public boolean isAnyOfUnion; // true when an anyOf is generated as a union type (generateAnyOfAsUnion)
+        public boolean anyOfStaysInterface; // true when an anyOf schema declares properties, required or additionalProperties, or is combined with allOf or oneOf
 
         public boolean isEntity; // Is a model containing an "id" property marked as isUniqueId
         public String returnPassthrough;
@@ -2163,6 +2285,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.oneOf = cm.oneOf;
             this.allOf = cm.allOf;
             this.name = cm.name;
+            this.schemaName = cm.schemaName;
             this.classname = cm.classname;
             this.title = cm.title;
             this.description = cm.description;

@@ -21,7 +21,6 @@ import java.io.File
 import java.io.FileWriter
 import java.io.IOException
 import java.net.URLConnection
-import java.util.Locale
 import java.util.regex.Pattern
 import org.threeten.bp.LocalDate
 import org.threeten.bp.LocalDateTime
@@ -288,7 +287,9 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
     @OptIn(ExperimentalStdlibApi::class)
     protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
-        val body = response.body ?: return null
+        // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
+        @Suppress("USELESS_ELVIS")
+        val body: ResponseBody = response.body ?: return null
 
         if (T::class.java == Unit::class.java) {
             // No need to parse the body when we're not interested in the body
@@ -298,20 +299,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             // return tempFile
             val contentDisposition = response.header("Content-Disposition")
 
-            val fileName = if (contentDisposition != null) {
-                // Get filename from the Content-Disposition header.
-                val pattern = Pattern.compile("filename=['\"]?([^'\"\\s]+)['\"]?")
-                val matcher = pattern.matcher(contentDisposition)
-                if (matcher.find()) {
-                    matcher.group(1)
-                        ?.replace(".*[/\\\\]", "")
-                        ?.replace(";", "")
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
+            // Get filename from the Content-Disposition header.
+            val fileName = contentDisposition
+                ?.let { Regex("filename=['\"]?([^'\"\\s]+)['\"]?").find(it) }
+                ?.groupValues?.get(1)
+                ?.replace(Regex(".*[/\\\\]"), "")
+                ?.replace(";", "")
 
             var prefix: String?
             val suffix: String?
@@ -406,7 +399,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val contentType = if (headers[CONTENT_TYPE] != null) {
             // TODO: support multiple contentType options here.
-            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase(Locale.US)
+            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
         } else {
             null
         }
@@ -429,7 +422,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val response = client.newCall(request).execute()
 
-        val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase(Locale.US)
+        val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
         // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")

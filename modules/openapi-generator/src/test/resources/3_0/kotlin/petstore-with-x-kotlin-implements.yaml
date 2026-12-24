@@ -254,6 +254,29 @@ paths:
         - petstore_auth:
             - write:pets
             - read:pets
+  /pet/{petId}/color:
+    get:
+      tags:
+        - pet
+      summary: Returns the color of a pet
+      operationId: getPetColor
+      parameters:
+        - name: petId
+          in: path
+          description: ID of pet
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Color'
+        '404':
+          description: Pet not found
   /store/inventory:
     get:
       tags:
@@ -968,6 +991,7 @@ components:
           type: string
     Tag:
       type: object
+      x-kotlin-implements: [ "com.some.pack.GenericRepo<Category>", "com.some.pack.GenericPair<kotlin.String, org.openapitools.model.Category>" ]
       properties:
         id:
           type: integer

@@ -31,7 +31,7 @@ import org.springframework.lang.Nullable;
   @JsonSubTypes.Type(value = Dog.class, name = "Dog")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
 public class Animal {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -60,7 +60,7 @@ public class Animal {
    * Get className
    * @return className
    */
-  @NotNull 
+  
   @Schema(name = "className", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("className")
   public String getClassName() {

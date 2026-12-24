@@ -17,9 +17,12 @@ Method | HTTP request | Description
 
 # **addPet**
 ```swift
+    open func addPet(body: Pet, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func addPet(body: Pet) -> Promise<Void>
+    open func addPet(body: Pet) -> Observable<Void>
+    open func addPet(body: Pet) -> AnyPublisher<Void, Error>
     open func addPet(body: Pet) async throws(ErrorResponse)
-    open class func addPet( body: Pet) -> Promise<Void>
-    open class func addPet(body: Pet) -> Observable<Void>
+    open func addPet(body: Pet, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Add a new pet to the store
@@ -28,9 +31,38 @@ Add a new pet to the store
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
+// Add a new pet to the store
+PetAPI().addPet(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Add a new pet to the store
+PetAPI().addPet(body: body).done { _ in
+}.catch { error in
+    print(error)
+}
+// Add a new pet to the store
+let disposable = PetAPI().addPet(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Add a new pet to the store
+let cancellable = PetAPI().addPet(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // Add a new pet to the store
 do {
     try await PetAPI().addPet(body: body)
@@ -38,14 +70,14 @@ do {
     print(error)
 }
 // Add a new pet to the store
-PetAPI.addPet(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().addPet(body: body) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -71,9 +103,12 @@ Void (empty response body)
 
 # **deletePet**
 ```swift
+    open func deletePet(petId: Int64, apiKey: String? = nil, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func deletePet(petId: Int64, apiKey: String? = nil) -> Promise<Void>
+    open func deletePet(petId: Int64, apiKey: String? = nil) -> Observable<Void>
+    open func deletePet(petId: Int64, apiKey: String? = nil) -> AnyPublisher<Void, Error>
     open func deletePet(petId: Int64, apiKey: String? = nil) async throws(ErrorResponse)
-    open class func deletePet( petId: Int64,  apiKey: String? = nil) -> Promise<Void>
-    open class func deletePet(petId: Int64, apiKey: String? = nil) -> Observable<Void>
+    open func deletePet(petId: Int64, apiKey: String? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Deletes a pet
@@ -82,10 +117,39 @@ Deletes a pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let petId = 987 // Int64 | Pet id to delete
 let apiKey = "apiKey_example" // String |  (optional)
 
+// Deletes a pet
+PetAPI().deletePet(petId: petId, apiKey: apiKey) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Deletes a pet
+PetAPI().deletePet(petId: petId, apiKey: apiKey).done { _ in
+}.catch { error in
+    print(error)
+}
+// Deletes a pet
+let disposable = PetAPI().deletePet(petId: petId, apiKey: apiKey)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Deletes a pet
+let cancellable = PetAPI().deletePet(petId: petId, apiKey: apiKey)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // Deletes a pet
 do {
     try await PetAPI().deletePet(petId: petId, apiKey: apiKey)
@@ -93,14 +157,14 @@ do {
     print(error)
 }
 // Deletes a pet
-PetAPI.deletePet(petId: petId, apiKey: apiKey).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().deletePet(petId: petId, apiKey: apiKey) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -127,9 +191,12 @@ Void (empty response body)
 
 # **findPetsByStatus**
 ```swift
+    open func findPetsByStatus(status: [Status_findPetsByStatus], completion: @Sendable @escaping (_ data: [Pet]?, _ error: Error?) -> Void) -> RequestTask
+    open func findPetsByStatus(status: [Status_findPetsByStatus]) -> Promise<[Pet]>
+    open func findPetsByStatus(status: [Status_findPetsByStatus]) -> Observable<[Pet]>
+    open func findPetsByStatus(status: [Status_findPetsByStatus]) -> AnyPublisher<[Pet], Error>
     open func findPetsByStatus(status: [Status_findPetsByStatus]) async throws(ErrorResponse) -> [Pet]
-    open class func findPetsByStatus( status: [Status_findPetsByStatus]) -> Promise<[Pet]>
-    open class func findPetsByStatus(status: [Status_findPetsByStatus]) -> Observable<[Pet]>
+    open func findPetsByStatus(status: [Status_findPetsByStatus], completion: @Sendable @escaping (_ result: Swift.Result<[Pet], ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Finds Pets by status
@@ -140,9 +207,43 @@ Multiple status values can be provided with comma separated strings
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let status = ["status_example"] // [String] | Status values that need to be considered for filter
 
+// Finds Pets by status
+PetAPI().findPetsByStatus(status: status) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// Finds Pets by status
+PetAPI().findPetsByStatus(status: status).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Finds Pets by status
+let disposable = PetAPI().findPetsByStatus(status: status)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Finds Pets by status
+let cancellable = PetAPI().findPetsByStatus(status: status)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // Finds Pets by status
 do {
     let response = try await PetAPI().findPetsByStatus(status: status)
@@ -151,14 +252,14 @@ do {
     print(error)
 }
 // Finds Pets by status
-PetAPI.findPetsByStatus(status: status).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().findPetsByStatus(status: status) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -184,9 +285,12 @@ Name | Type | Description  | Notes
 
 # **findPetsByTags**
 ```swift
+    open func findPetsByTags(tags: [String], completion: @Sendable @escaping (_ data: [Pet]?, _ error: Error?) -> Void) -> RequestTask
+    open func findPetsByTags(tags: [String]) -> Promise<[Pet]>
+    open func findPetsByTags(tags: [String]) -> Observable<[Pet]>
+    open func findPetsByTags(tags: [String]) -> AnyPublisher<[Pet], Error>
     open func findPetsByTags(tags: [String]) async throws(ErrorResponse) -> [Pet]
-    open class func findPetsByTags( tags: [String]) -> Promise<[Pet]>
-    open class func findPetsByTags(tags: [String]) -> Observable<[Pet]>
+    open func findPetsByTags(tags: [String], completion: @Sendable @escaping (_ result: Swift.Result<[Pet], ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Finds Pets by tags
@@ -197,9 +301,43 @@ Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let tags = ["inner_example"] // [String] | Tags to filter by
 
+// Finds Pets by tags
+PetAPI().findPetsByTags(tags: tags) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// Finds Pets by tags
+PetAPI().findPetsByTags(tags: tags).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Finds Pets by tags
+let disposable = PetAPI().findPetsByTags(tags: tags)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Finds Pets by tags
+let cancellable = PetAPI().findPetsByTags(tags: tags)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // Finds Pets by tags
 do {
     let response = try await PetAPI().findPetsByTags(tags: tags)
@@ -208,14 +346,14 @@ do {
     print(error)
 }
 // Finds Pets by tags
-PetAPI.findPetsByTags(tags: tags).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().findPetsByTags(tags: tags) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -241,9 +379,12 @@ Name | Type | Description  | Notes
 
 # **getPetById**
 ```swift
+    open func getPetById(petId: Int64, completion: @Sendable @escaping (_ data: Pet?, _ error: Error?) -> Void) -> RequestTask
+    open func getPetById(petId: Int64) -> Promise<Pet>
+    open func getPetById(petId: Int64) -> Observable<Pet>
+    open func getPetById(petId: Int64) -> AnyPublisher<Pet, Error>
     open func getPetById(petId: Int64) async throws(ErrorResponse) -> Pet
-    open class func getPetById( petId: Int64) -> Promise<Pet>
-    open class func getPetById(petId: Int64) -> Observable<Pet>
+    open func getPetById(petId: Int64, completion: @Sendable @escaping (_ result: Swift.Result<Pet, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Find pet by ID
@@ -254,9 +395,43 @@ Returns a single pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let petId = 987 // Int64 | ID of pet to return
 
+// Find pet by ID
+PetAPI().getPetById(petId: petId) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// Find pet by ID
+PetAPI().getPetById(petId: petId).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// Find pet by ID
+let disposable = PetAPI().getPetById(petId: petId)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// Find pet by ID
+let cancellable = PetAPI().getPetById(petId: petId)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // Find pet by ID
 do {
     let response = try await PetAPI().getPetById(petId: petId)
@@ -265,14 +440,14 @@ do {
     print(error)
 }
 // Find pet by ID
-PetAPI.getPetById(petId: petId).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().getPetById(petId: petId) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -298,9 +473,12 @@ Name | Type | Description  | Notes
 
 # **updatePet**
 ```swift
+    open func updatePet(body: Pet, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func updatePet(body: Pet) -> Promise<Void>
+    open func updatePet(body: Pet) -> Observable<Void>
+    open func updatePet(body: Pet) -> AnyPublisher<Void, Error>
     open func updatePet(body: Pet) async throws(ErrorResponse)
-    open class func updatePet( body: Pet) -> Promise<Void>
-    open class func updatePet(body: Pet) -> Observable<Void>
+    open func updatePet(body: Pet, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Update an existing pet
@@ -309,9 +487,38 @@ Update an existing pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
+// Update an existing pet
+PetAPI().updatePet(body: body) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Update an existing pet
+PetAPI().updatePet(body: body).done { _ in
+}.catch { error in
+    print(error)
+}
+// Update an existing pet
+let disposable = PetAPI().updatePet(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Update an existing pet
+let cancellable = PetAPI().updatePet(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // Update an existing pet
 do {
     try await PetAPI().updatePet(body: body)
@@ -319,14 +526,14 @@ do {
     print(error)
 }
 // Update an existing pet
-PetAPI.updatePet(body: body).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().updatePet(body: body) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -352,9 +559,12 @@ Void (empty response body)
 
 # **updatePetWithForm**
 ```swift
+    open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil, completion: @Sendable @escaping (_ data: Void?, _ error: Error?) -> Void) -> RequestTask
+    open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> Promise<Void>
+    open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> Observable<Void>
+    open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> AnyPublisher<Void, Error>
     open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) async throws(ErrorResponse)
-    open class func updatePetWithForm( petId: Int64,  name: String? = nil,  status: String? = nil) -> Promise<Void>
-    open class func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil) -> Observable<Void>
+    open func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil, completion: @Sendable @escaping (_ result: Swift.Result<Void, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 Updates a pet in the store with form data
@@ -363,11 +573,40 @@ Updates a pet in the store with form data
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let petId = 987 // Int64 | ID of pet that needs to be updated
 let name = "name_example" // String | Updated name of the pet (optional)
 let status = "status_example" // String | Updated status of the pet (optional)
 
+// Updates a pet in the store with form data
+PetAPI().updatePetWithForm(petId: petId, name: name, status: status) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+}
+// Updates a pet in the store with form data
+PetAPI().updatePetWithForm(petId: petId, name: name, status: status).done { _ in
+}.catch { error in
+    print(error)
+}
+// Updates a pet in the store with form data
+let disposable = PetAPI().updatePetWithForm(petId: petId, name: name, status: status)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
+// Updates a pet in the store with form data
+let cancellable = PetAPI().updatePetWithForm(petId: petId, name: name, status: status)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 // Updates a pet in the store with form data
 do {
     try await PetAPI().updatePetWithForm(petId: petId, name: name, status: status)
@@ -375,14 +614,14 @@ do {
     print(error)
 }
 // Updates a pet in the store with form data
-PetAPI.updatePetWithForm(petId: petId, name: name, status: status).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().updatePetWithForm(petId: petId, name: name, status: status) { result in
+    switch result {
+    case .success:
+        break
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -410,9 +649,12 @@ Void (empty response body)
 
 # **uploadFile**
 ```swift
+    open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil, completion: @Sendable @escaping (_ data: ApiResponse?, _ error: Error?) -> Void) -> RequestTask
+    open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> Promise<ApiResponse>
+    open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> Observable<ApiResponse>
+    open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> AnyPublisher<ApiResponse, Error>
     open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) async throws(ErrorResponse) -> ApiResponse
-    open class func uploadFile( petId: Int64,  additionalMetadata: String? = nil,  file: Data? = nil) -> Promise<ApiResponse>
-    open class func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil) -> Observable<ApiResponse>
+    open func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: Data? = nil, completion: @Sendable @escaping (_ result: Swift.Result<ApiResponse, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 uploads an image
@@ -421,11 +663,45 @@ uploads an image
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let petId = 987 // Int64 | ID of pet to update
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 let file = Data([9, 8, 7]) // Data | file to upload (optional)
 
+// uploads an image
+PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// uploads an image
+PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// uploads an image
+let disposable = PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// uploads an image
+let cancellable = PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // uploads an image
 do {
     let response = try await PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file)
@@ -434,14 +710,14 @@ do {
     print(error)
 }
 // uploads an image
-PetAPI.uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
@@ -469,9 +745,12 @@ Name | Type | Description  | Notes
 
 # **uploadFileWithRequiredFile**
 ```swift
+    open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil, completion: @Sendable @escaping (_ data: ApiResponse?, _ error: Error?) -> Void) -> RequestTask
+    open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> Promise<ApiResponse>
+    open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> Observable<ApiResponse>
+    open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> AnyPublisher<ApiResponse, Error>
     open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) async throws(ErrorResponse) -> ApiResponse
-    open class func uploadFileWithRequiredFile( petId: Int64,  requiredFile: Data,  additionalMetadata: String? = nil) -> Promise<ApiResponse>
-    open class func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil) -> Observable<ApiResponse>
+    open func uploadFileWithRequiredFile(petId: Int64, requiredFile: Data, additionalMetadata: String? = nil, completion: @Sendable @escaping (_ result: Swift.Result<ApiResponse, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 uploads an image (required)
@@ -480,11 +759,45 @@ uploads an image (required)
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import PromiseKit
+import RxSwift
+import Combine
 
 let petId = 987 // Int64 | ID of pet to update
 let requiredFile = Data([9, 8, 7]) // Data | file to upload
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 
+// uploads an image (required)
+PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata) { response, error in
+    if let error {
+        print(error)
+        return
+    }
+
+    dump(response)
+}
+// uploads an image (required)
+PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata).done { response in
+    dump(response)
+}.catch { error in
+    print(error)
+}
+// uploads an image (required)
+let disposable = PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
+// uploads an image (required)
+let cancellable = PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
+        dump(response)
+    })
 // uploads an image (required)
 do {
     let response = try await PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
@@ -493,14 +806,14 @@ do {
     print(error)
 }
 // uploads an image (required)
-PetAPI.uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata).then {
-         // when the promise is fulfilled
-     }.always {
-         // regardless of whether the promise is fulfilled, or rejected
-     }.catch { errorType in
-         // when the promise is rejected
+PetAPI().uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata) { result in
+    switch result {
+    case .success(let response):
+        dump(response)
+    case .failure(let error):
+        print(error)
+    }
 }
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
 ```
 
 ### Parameters
