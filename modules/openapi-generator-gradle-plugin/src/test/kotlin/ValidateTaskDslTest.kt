@@ -15,18 +15,21 @@ class ValidateTaskDslTest : TestBase() {
     override var temp: File = createTempDirectory(javaClass.simpleName).toFile()
 
     @DataProvider(name = "gradle_version_provider")
-    fun gradleVersionProvider(): Array<Array<String?>> = arrayOf(
-        arrayOf(null, "STRING"), // uses the version of Gradle used to build the plugin itself
-        arrayOf(null, "FILE"), // uses the version of Gradle used to build the plugin itself
-        arrayOf("8.5", "STRING"),
-        arrayOf("8.5", "FILE")
-    )
+    private fun gradleVersionProvider(): Array<Array<String>> =
+        getCompatibleGradleVersions().flatMap {
+            listOf(
+                arrayOf(it, "STRING"),
+                arrayOf(it, "FILE")
+            )
+        }.toTypedArray()
 
+    
     @DataProvider(name = "gradle_version_only_provider")
-    fun gradleVersionOnlyProvider(): Array<Array<String?>> = arrayOf(
-        arrayOf(null), // uses the version of Gradle used to build the plugin itself
-        arrayOf("8.14.4")
-    )
+    fun gradleVersionOnlyProvider(): Array<Array<String?>> =
+        // null uses the version of Gradle used to build the plugin itself
+        (listOf<String?>(null) + getCompatibleGradleVersions()).map {
+            arrayOf(it)
+        }.toTypedArray()
 
     private fun getGradleRunner(gradleVersion: String?): GradleRunner {
         val gradleRunner = GradleRunner.create()
@@ -78,12 +81,14 @@ class ValidateTaskDslTest : TestBase() {
 
         // Assert
         val gradleActualVersion = gradleVersion ?: GradleVersion.current().version
-        val gradleVersionParts = gradleActualVersion.split(".")
-        val isBeforeGradle7 = (gradleVersionParts.isEmpty() || gradleVersionParts[0].toInt() < 7)
-        val expectedMessage = if (isBeforeGradle7) {
-            "some_location' specified for property 'inputSpec' does not exist"
-        } else {
-            "An input file was expected to be present but it doesn't exist."
+        val usedVersion = GradleVersion.version(gradleActualVersion)
+        val expectedMessage = when {
+            usedVersion < GradleVersion.version("7.0") ->
+                "some_location' specified for property 'inputSpec' does not exist"
+            usedVersion < GradleVersion.version("9.0") ->
+                "An input file was expected to be present but it doesn't exist." // V7 - V8
+            else ->
+                "An input file was expected to be present but it doesn't exist" // V9
         }
         assertTrue(
             result.output.contains(expectedMessage),
