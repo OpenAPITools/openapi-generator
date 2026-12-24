@@ -31,7 +31,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  */
 
 @JsonTypeName("test_form_object_multipart_request_marker")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record TestFormObjectMultipartRequestMarker(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("name")

@@ -2,7 +2,7 @@
 
 Features
 - API version: 1.0.0
-    - Generator version: 7.29.0-SNAPSHOT
+    - Generator version: 7.30.0-SNAPSHOT
 
 What the client does beyond parameter styles, one operation or field per feature: authentication, responses of each kind, request bodies of each kind, numeric enums and model JSON, written the OpenAPI 3.1 way (type arrays for null, contentMediaType and contentEncoding for bytes, schema-less binary content, shared path items, webhooks).
 
