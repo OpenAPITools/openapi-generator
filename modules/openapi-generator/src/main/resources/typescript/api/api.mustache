@@ -125,7 +125,21 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         if ({{paramName}}) {
         {{#isCollectionFormatMulti}}
             {{paramName}}.forEach((element) => {
+                {{^isFile}}
                 localVarFormParams.append('{{baseName}}', element as any);
+                {{/isFile}}
+                {{#isFile}}
+                if (localVarFormParams instanceof FormData) {
+                    {{#platforms}}
+                    {{#node}}
+                    localVarFormParams.append('{{baseName}}', element.data, element.name);
+                    {{/node}}
+                    {{^node}}
+                    localVarFormParams.append('{{baseName}}', element, element.name);
+                    {{/node}}
+                    {{/platforms}}
+                }
+                {{/isFile}}
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}

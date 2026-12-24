@@ -33,6 +33,7 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
     public static final String MODEL_SUFFIX = "";
     public static final String MODEL_FILE_SUFFIX = "";
     public static final String USE_SINGLE_REQUEST_PARAMETER = "false";
+    public static final String IMPORT_FILE_EXTENSION_VALUE = "";
 
     @Override
     public String getLanguage() {
@@ -55,6 +56,7 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
                 .put(TypeScriptNestjsClientCodegen.MODEL_FILE_SUFFIX, MODEL_FILE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.FILE_NAMING, FILE_NAMING_VALUE)
                 .put(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, USE_SINGLE_REQUEST_PARAMETER)
+                .put(TypeScriptNestjsClientCodegen.IMPORT_FILE_EXTENSION_SWITCH, IMPORT_FILE_EXTENSION_VALUE)
                 .build();
     }
 }

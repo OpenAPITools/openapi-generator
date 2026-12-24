@@ -3,11 +3,11 @@
 import type { Observable } from 'rxjs';
 
 {{#imports}}
-import type { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}{{importFileExtension}}';
 {{/imports}}
 
 
-import type { Configuration } from '../configuration';
+import type { Configuration } from '../configuration{{importFileExtension}}';
 
 {{#operations}}
 

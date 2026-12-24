@@ -32,7 +32,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
  * @param _double Get _double
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record NumberPropertiesOnly(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("number")

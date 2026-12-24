@@ -36,7 +36,7 @@ import org.openapitools.client.JSON;
  */
 
 @JsonTypeName("_foo_get_default_response")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record FooGetDefaultResponse(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("string")

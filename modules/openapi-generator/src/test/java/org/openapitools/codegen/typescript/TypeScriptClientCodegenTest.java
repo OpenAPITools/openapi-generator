@@ -306,6 +306,34 @@ public class TypeScriptClientCodegenTest {
         assertEquals(1, TestUtils.countOccurrences(content, "@deprecated"));
     }
 
+    @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
+    public void testMultipartFileArrayUsesRepeatedFormFields() throws IOException {
+        TestUtils.assertFileContains(generateMultipartFileArray("node"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', element.data, element.name);");
+        TestUtils.assertFileContains(generateMultipartFileArray("browser"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', element, element.name);");
+    }
+
+    private static Path generateMultipartFileArray(String platform) throws IOException {
+        final File output = Files.createTempDirectory("typescript_file_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .addAdditionalProperty("platform", platform)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("apis/MultipartApi.ts");
+        TestUtils.assertFileNotContains(api, "files.join(");
+        return api;
+    }
+
     @Test
     public void testCircularOneOfGeneratesImports() throws Exception {
         final File output = Files.createTempDirectory("typescriptclient_").toFile();

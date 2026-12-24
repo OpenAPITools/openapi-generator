@@ -20,6 +20,9 @@ import type { AbstractFlatStockPickOrderBaseDto } from './abstract-flat-stock-pi
 /**
  * @type FlatStockPickOrderDto
  */
-export type FlatStockPickOrderDto = AbstractFlatStockPickOrderBaseDto;
+export type FlatStockPickOrderDto = AbstractFlatStockPickOrderBaseDto & {
+    'blockedUntil'?: string;
+    'blockedById'?: number;
+};
 
 

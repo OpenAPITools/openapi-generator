@@ -34,7 +34,7 @@ import org.springframework.lang.Nullable;
  * @param registeredAt Get registeredAt
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Bike(
     @JsonInclude(JsonInclude.Include.NON_NULL)
     

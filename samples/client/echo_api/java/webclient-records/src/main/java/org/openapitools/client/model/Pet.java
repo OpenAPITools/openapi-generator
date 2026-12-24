@@ -39,7 +39,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
  * @param status pet status in the store
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Pet(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("id")
