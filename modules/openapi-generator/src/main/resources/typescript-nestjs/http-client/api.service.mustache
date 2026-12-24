@@ -54,8 +54,8 @@ export class {{classname}} {
 {{/withInterfaces}}
 
     protected basePath = '{{{basePath}}}';
-    public defaultHeaders: Record<string,string> = {};
-    public configuration = new Configuration();
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}defaultHeaders: Record<string,string> = {};
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}configuration = new Configuration();
     protected httpClient: NestHttpClient;
 
     constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {
@@ -102,10 +102,10 @@ export class {{classname}} {
      * @param {*} [{{nickname}}Opts.config] Override http request option.
      */
     {{#useSingleRequestParameter}}
-    public async {{nickname}}({{#allParams.0}}requestParameters: {{classname}}{{operationIdCamelCase}}Request, {{/allParams.0}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}async {{nickname}}({{#allParams.0}}requestParameters: {{classname}}{{operationIdCamelCase}}Request, {{/allParams.0}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
     {{/useSingleRequestParameter}}
     {{^useSingleRequestParameter}}
-    public async {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}async {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}{{nickname}}Opts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{{#isResponseFile}}ArrayBuffer{{/isResponseFile}}{{^isResponseFile}}{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}{{/isResponseFile}}>> {
     {{/useSingleRequestParameter}}
 {{#allParams.0}}
 {{#useSingleRequestParameter}}

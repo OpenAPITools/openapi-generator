@@ -25,56 +25,56 @@ export type NormalizedRecordEntity = NormalizedSchema<{ [key: string]: Map<strin
 export type NormalizedRecordEntities = NormalizedSchema<{ [key: string]: Map<string, RecordOf<any>> }, List<string>>;
 
 export abstract class ApiRecordUtils<TAPI, TREC extends RecordOf<any>> {
-    public abstract normalize(apiObject: TAPI, asEntity?: boolean): any;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract normalize(apiObject: TAPI, asEntity?: boolean): any;
 
-    public getSchema(): Schema {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getSchema(): Schema {
         console.log("Entity mode not supported on this record.");
         return new schema.Entity("entityNotSupported");
     }
 
-    public normalizeArray(apiObjectArray: TAPI[], asEntity?: boolean): TAPI[] {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}normalizeArray(apiObjectArray: TAPI[], asEntity?: boolean): TAPI[] {
         apiObjectArray.forEach(apiObject => this.normalize(apiObject, asEntity));
         return apiObjectArray;
     }
 
-    public normalizeAsEntities(apiObject: TAPI): NormalizedSchema<any, any> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}normalizeAsEntities(apiObject: TAPI): NormalizedSchema<any, any> {
         const normalized = this.normalize(apiObject, true);
         return normalize(normalized, this.getSchema());
     }
 
-    public normalizeArrayAsEntities(apiObject: TAPI[]): NormalizedSchema<any, any> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}normalizeArrayAsEntities(apiObject: TAPI[]): NormalizedSchema<any, any> {
         const normalized = this.normalizeArray(apiObject, true);
         return normalize(normalized, new schema.Array(this.getSchema()));
     }
 
-    public fromApi(apiObject: TAPI): TREC {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApi(apiObject: TAPI): TREC {
         return appFromJS(this.normalize(apiObject));
     }
 
-    public fromApiArray(apiObjectArray: TAPI[]): List<TREC> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApiArray(apiObjectArray: TAPI[]): List<TREC> {
         this.normalizeArray(apiObjectArray);
         return appFromJS(apiObjectArray);
     }
 
-    public fromApiAsEntities(apiObject: TAPI): NormalizedRecordEntity {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApiAsEntities(apiObject: TAPI): NormalizedRecordEntity {
         return ApiRecordUtils.toNormalizedRecordEntities(this.normalizeAsEntities(apiObject), false);
     }
 
-    public fromApiArrayAsEntities(apiObject: TAPI[]): NormalizedRecordEntities {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApiArrayAsEntities(apiObject: TAPI[]): NormalizedRecordEntities {
         return ApiRecordUtils.toNormalizedRecordEntities(this.normalizeArrayAsEntities(apiObject), true);
     }
 
-    public toApi(record: TREC): TAPI {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}toApi(record: TREC): TAPI {
         const apiObject = record.toJS();
         delete apiObject.recType;
         return apiObject;
     }
 
-    public toApiArray(records: List<TREC>): TAPI[] {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}toApiArray(records: List<TREC>): TAPI[] {
         return records.map(record => this.toApi(record)).toArray();
     }
 
-    public static toNormalizedRecordEntities(normalizedAsEntities: any, forArray: boolean) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static toNormalizedRecordEntities(normalizedAsEntities: any, forArray: boolean) {
         const entities = normalizedAsEntities.entities;
         for (const entityKey of Object.keys(entities)) {
             entities[entityKey] = appFromJS(entities[entityKey]);

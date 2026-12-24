@@ -106,11 +106,11 @@ export class {{classname}} {
         return this._basePath;
     }
 
-    public setDefaultAuthentication(auth: Authentication) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setDefaultAuthentication(auth: Authentication) {
         this.authentications.default = auth;
     }
 
-    public setApiKey(key: {{classname}}ApiKeys, value: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setApiKey(key: {{classname}}ApiKeys, value: string) {
         (this.authentications as any)[{{classname}}ApiKeys[key]].apiKey = value;
     }
 {{#hasAuthMethods}}
@@ -140,7 +140,7 @@ export class {{classname}} {
 {{/authMethods}}
 {{/hasAuthMethods}}
 
-    public addInterceptor(interceptor: Interceptor) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}addInterceptor(interceptor: Interceptor) {
         this.interceptors.push(interceptor);
     }
 
@@ -158,7 +158,7 @@ export class {{classname}} {
      * @deprecated
      {{/isDeprecated}}
      */
-    public async {{nickname}} ({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options: {headers: {[name: string]: string}} = {headers: {}}) : Promise<{ response: http.IncomingMessage; {{#returnType}}body: {{{.}}}; {{/returnType}}{{^returnType}}body?: any; {{/returnType}} }> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}async {{nickname}} ({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options: {headers: {[name: string]: string}} = {headers: {}}) : Promise<{ response: http.IncomingMessage; {{#returnType}}body: {{{.}}}; {{/returnType}}{{^returnType}}body?: any; {{/returnType}} }> {
         const localVarPath = this.basePath + '{{{path}}}'{{#pathParams}}
             .replace({{=<< >>=}}'{<<baseName>>}'<<={{ }}=>>, encodeURIComponent(String({{paramName}}))){{/pathParams}};
         let localVarQueryParameters: any = {};

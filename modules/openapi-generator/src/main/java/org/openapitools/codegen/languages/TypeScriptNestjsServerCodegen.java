@@ -83,6 +83,7 @@ public class TypeScriptNestjsServerCodegen extends AbstractTypeScriptClientCodeg
 
     public TypeScriptNestjsServerCodegen() {
         super();
+        removeOption(EXPLICIT_PUBLIC_MODIFIER);
 
         this.outputFolder = "generated-code/typescript-nestjs-server";
 

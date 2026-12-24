@@ -69,7 +69,7 @@ export type HttpFile = {{{fileContentDataType}}} & { readonly name: string };
 {{/platforms}}
 
 export class HttpException extends Error {
-    public constructor(msg: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(msg: string) {
         super(msg);
     }
 }
@@ -115,7 +115,7 @@ export class RequestContext {
      * @param url url of the requested resource
      * @param httpMethod http method
      */
-    public constructor(url: string, private httpMethod: HttpMethod) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(url: string, private httpMethod: HttpMethod) {
         this.url = new URL(ensureAbsoluteUrl(url));
     }
 
@@ -123,7 +123,7 @@ export class RequestContext {
      * Returns the url set in the constructor including the query string
      *
      */
-    public getUrl(): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getUrl(): string {
         return this.url.toString().endsWith("/") ?
             this.url.toString().slice(0, -1)
             : this.url.toString();
@@ -133,7 +133,7 @@ export class RequestContext {
      * Replaces the url set in the constructor with this url.
      *
      */
-    public setUrl(url: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setUrl(url: string) {
         this.url = new URL(ensureAbsoluteUrl(url));
     }
 
@@ -146,27 +146,27 @@ export class RequestContext {
      *
      * @param body the body of the request
      */
-    public setBody(body: RequestBody) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setBody(body: RequestBody) {
         this.body = body;
     }
 
-    public getHttpMethod(): HttpMethod {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getHttpMethod(): HttpMethod {
         return this.httpMethod;
     }
 
-    public getHeaders(): Headers {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getHeaders(): Headers {
         return this.headers;
     }
 
-    public getBody(): RequestBody {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getBody(): RequestBody {
         return this.body;
     }
 
-    public setQueryParam(name: string, value: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setQueryParam(name: string, value: string) {
         this.url.searchParams.set(name, value);
     }
 
-    public appendQueryParam(name: string, value: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}appendQueryParam(name: string, value: string) {
         this.url.searchParams.append(name, value);
     }
 
@@ -174,14 +174,14 @@ export class RequestContext {
      * Sets a cookie with the name and value. NO check  for duplicate cookies is performed
      *
      */
-    public addCookie(name: string, value: string): void {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}addCookie(name: string, value: string): void {
         if (!this.headers["Cookie"]) {
             this.headers["Cookie"] = "";
         }
         this.headers["Cookie"] += name + "=" + value + "; ";
     }
 
-    public setHeaderParam(key: string, value: string): void  {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setHeaderParam(key: string, value: string): void  {
         // Delete any existing headers with case-insensitive matching keys
         const lowerKey = key.toLowerCase();
         for (const existingKey in this.headers) {
@@ -192,21 +192,21 @@ export class RequestContext {
         this.headers[key] = value;
     }
 
-    public setSignal(signal: AbortSignal): void {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setSignal(signal: AbortSignal): void {
         this.signal = signal;
     }
 
-    public getSignal(): AbortSignal | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getSignal(): AbortSignal | undefined {
         return this.signal;
     }
 
     {{#platforms}}
     {{#node}}
-    public setDispatcher(dispatcher: Dispatcher): void {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setDispatcher(dispatcher: Dispatcher): void {
         this.dispatcher = dispatcher;
     }
 
-    public getDispatcher(): Dispatcher | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getDispatcher(): Dispatcher | undefined {
         return this.dispatcher;
     }
     {{/node}}
@@ -269,7 +269,7 @@ export class SelfDecodingBody implements ResponseBody {
 }
 
 export class ResponseContext {
-    public constructor(
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(
         public httpStatusCode: number,
         public headers: Headers,
         public body: ResponseBody
@@ -282,7 +282,7 @@ export class ResponseContext {
      * Parameter names are converted to lower case
      * The first parameter is returned with the key `""`
      */
-    public getParsedHeader(headerName: string): Headers {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getParsedHeader(headerName: string): Headers {
         const result: Headers = {};
         if (!this.headers[headerName]) {
             return result;
@@ -308,7 +308,7 @@ export class ResponseContext {
         return result;
     }
 
-    public async getBodyAsFile(): Promise<HttpFile> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}async getBodyAsFile(): Promise<HttpFile> {
         const data = await this.body.binary();
         const fileName = this.getParsedHeader("content-disposition")["filename"] || "";
         {{#platforms}}
@@ -334,7 +334,7 @@ export class ResponseContext {
      * Use a heuristic to get a body of unknown data structure.
      * Return as string if possible, otherwise as binary.
      */
-    public getBodyAsAny(): Promise<string | {{{fileContentDataType}}} | undefined> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getBodyAsAny(): Promise<string | {{{fileContentDataType}}} | undefined> {
         try {
             return this.body.text();
         } catch {}
@@ -364,7 +364,7 @@ export function wrapHttpLibrary(promiseHttpLibrary: PromiseHttpLibrary): HttpLib
 }
 
 export class HttpInfo<T> extends ResponseContext {
-    public constructor(
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(
         httpStatusCode: number,
         headers: Headers,
         body: ResponseBody,

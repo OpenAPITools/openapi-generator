@@ -86,7 +86,7 @@ const mapPrefix = "{ [key: string]: ";
 const mapSuffix = "; }";
 
 export class ObjectSerializer {
-    public static findCorrectType(data: any, expectedType: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static findCorrectType(data: any, expectedType: string) {
         if (data == undefined) {
             return expectedType;
         } else if (primitives.indexOf(expectedType.toLowerCase()) !== -1) {
@@ -121,7 +121,7 @@ export class ObjectSerializer {
         }
     }
 
-    public static serialize(data: any, type: string): any {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static serialize(data: any, type: string): any {
         if (data == undefined) {
             return data;
         } else if (primitives.indexOf(type.toLowerCase()) !== -1) {
@@ -182,7 +182,7 @@ export class ObjectSerializer {
         }
     }
 
-    public static deserialize(data: any, type: string): any {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static deserialize(data: any, type: string): any {
         // polymorphism may change the actual type.
         type = ObjectSerializer.findCorrectType(data, type);
         if (data == undefined) {
@@ -242,8 +242,8 @@ export interface Authentication {
 }
 
 export class HttpBasicAuth implements Authentication {
-    public username: string = '';
-    public password: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}username: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}password: string = '';
 
     applyToRequest(requestOptions: localVarRequest.Options): void {
         requestOptions.auth = {
@@ -253,7 +253,7 @@ export class HttpBasicAuth implements Authentication {
 }
 
 export class HttpBearerAuth implements Authentication {
-    public accessToken: string | (() => string) = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}accessToken: string | (() => string) = '';
 
     applyToRequest(requestOptions: localVarRequest.Options): void {
         if (requestOptions && requestOptions.headers) {
@@ -266,7 +266,7 @@ export class HttpBearerAuth implements Authentication {
 }
 
 export class ApiKeyAuth implements Authentication {
-    public apiKey: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}apiKey: string = '';
 
     constructor(private location: string, private paramName: string) {
     }
@@ -288,7 +288,7 @@ export class ApiKeyAuth implements Authentication {
 }
 
 export class OAuth implements Authentication {
-    public accessToken: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}accessToken: string = '';
 
     applyToRequest(requestOptions: localVarRequest.Options): void {
         if (requestOptions && requestOptions.headers) {
@@ -298,8 +298,8 @@ export class OAuth implements Authentication {
 }
 
 export class VoidAuth implements Authentication {
-    public username: string = '';
-    public password: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}username: string = '';
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}password: string = '';
 
     applyToRequest(_: localVarRequest.Options): void {
         // Do nothing

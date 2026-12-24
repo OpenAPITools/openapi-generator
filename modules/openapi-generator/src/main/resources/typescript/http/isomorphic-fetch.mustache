@@ -11,7 +11,7 @@ import "whatwg-fetch";
 
 export class IsomorphicFetchHttpLibrary implements HttpLibrary {
 
-    public send(request: RequestContext): Observable<ResponseContext> {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}send(request: RequestContext): Observable<ResponseContext> {
         let method = request.getHttpMethod().toString();
         let body = request.getBody();
 

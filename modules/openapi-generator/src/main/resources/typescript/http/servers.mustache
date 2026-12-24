@@ -11,7 +11,7 @@ export interface BaseServerConfiguration {
  *
  */
 export class ServerConfiguration<T extends { [key: string]: string }> implements BaseServerConfiguration {
-    public constructor(private url: string, private variableConfiguration: T) {}
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(private url: string, private variableConfiguration: T) {}
 
     /**
      * Sets the value of the variables of this server. Variables are included in 
@@ -20,11 +20,11 @@ export class ServerConfiguration<T extends { [key: string]: string }> implements
      * @param variableConfiguration a partial variable configuration for the 
      * variables contained in the url
      */
-    public setVariables(variableConfiguration: Partial<T>) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setVariables(variableConfiguration: Partial<T>) {
         Object.assign(this.variableConfiguration, variableConfiguration);
     }
 
-    public getConfiguration(): T {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getConfiguration(): T {
         return this.variableConfiguration
     }
 
@@ -44,7 +44,7 @@ export class ServerConfiguration<T extends { [key: string]: string }> implements
      * @param httpMethod httpMethod to be used
      *
      */
-    public makeRequestContext(endpoint: string, httpMethod: HttpMethod): RequestContext {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}makeRequestContext(endpoint: string, httpMethod: HttpMethod): RequestContext {
         return new RequestContext(this.getUrl() + endpoint, httpMethod);
     }
 }

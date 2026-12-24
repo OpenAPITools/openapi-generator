@@ -13,7 +13,7 @@ import { {{{ classname }}} } from "{{{ importPath }}}";
 
 export abstract class AbstractPromise{{classname}} {
     {{#operation}}
-    public abstract {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options?: Configuration): Promise<{{{returnType}}}{{^returnType}}void{{/returnType}}>;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options?: Configuration): Promise<{{{returnType}}}{{^returnType}}void{{/returnType}}>;
 
     {{/operation}}
 }

@@ -37,9 +37,9 @@ import * as apiServices from "./PromiseAPI";
 
 @injectable()
 class InjectableConfiguration implements AbstractConfiguration {
-    public httpApi: HttpLibrary = new DefaultHttpLibrary();
-    public middleware: Middleware[] = [];
-    public authMethods: AuthMethods = {};
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}httpApi: HttpLibrary = new DefaultHttpLibrary();
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}middleware: Middleware[] = [];
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}authMethods: AuthMethods = {};
 
     constructor(
         @inject(AbstractServerConfiguration) @optional() public baseServer: AbstractServerConfiguration{{#servers}} = server1{{/servers}},
@@ -79,7 +79,7 @@ export class ApiServiceBinder {
     /**
      * Allows you to bind a server configuration without having to import the service identifier.
      */
-    public get bindServerConfiguration() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}get bindServerConfiguration() {
         return this.container.bind(AbstractServerConfiguration);
     }
 
@@ -89,7 +89,7 @@ export class ApiServiceBinder {
      * To customize the server variables you can call `setVariables` on the
      * return value;
      */
-    public bindServerConfigurationToPredefined(idx: number) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}bindServerConfigurationToPredefined(idx: number) {
         if (!servers[idx]) {
             throw new Error(`Server ${idx} is not available.`);
         }
@@ -100,7 +100,7 @@ export class ApiServiceBinder {
     /**
      * Explicitly define the service base url
      */
-    public bindServerConfigurationToURL(url: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}bindServerConfigurationToURL(url: string) {
         return this.bindServerConfiguration.toConstantValue(
             new ServerConfiguration<{}>(url, {})
         );
@@ -109,7 +109,7 @@ export class ApiServiceBinder {
     /**
      * Allows you to bind a http library without having to import the service identifier.
      */
-    public get bindHttpLibrary() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}get bindHttpLibrary() {
       return this.container.bind(AbstractHttpLibrary);
     }
 
@@ -118,7 +118,7 @@ export class ApiServiceBinder {
      *
      * You can bind multiple middlewares by calling this multiple method times.
      */
-    public get bindMiddleware() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}get bindMiddleware() {
         return this.container.bind(AbstractMiddleware);
     }
 
@@ -128,7 +128,7 @@ export class ApiServiceBinder {
      * Note: The name of the bound auth method needs to be known in the specs,
      * because the name is used to decide for which endpoints to apply the authentication.
      */
-    public get bindAuthMethod() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}get bindAuthMethod() {
         return this.container.bind(AbstractAuthMethod);
     }
 
@@ -137,7 +137,7 @@ export class ApiServiceBinder {
      *
      * Make sure that you have injected all dependencies for it.
      */
-    public bindAuthMethodToPredefined(name: keyof AuthMethods) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}bindAuthMethodToPredefined(name: keyof AuthMethods) {
         return this.bindAuthMethod.to(authMethodServices[name]);
     }
 
@@ -146,7 +146,7 @@ export class ApiServiceBinder {
      *
      * If you want to only bind some of the apis, you need to do that manually.
      */
-    public bindAllApiServices() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}bindAllApiServices() {
         {{#apiInfo}}
         {{#apis}}
         {{#operations}}

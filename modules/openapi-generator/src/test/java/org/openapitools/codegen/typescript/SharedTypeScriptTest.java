@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.FileUtils;
@@ -22,13 +23,70 @@ import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.Generator;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.config.CodegenConfigurator;
+import org.openapitools.codegen.languages.AbstractTypeScriptClientCodegen;
 import org.openapitools.codegen.languages.TypeScriptAxiosClientCodegen;
 import org.openapitools.codegen.languages.TypeScriptFetchClientCodegen;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 @Test(groups = {TYPESCRIPT})
 public class SharedTypeScriptTest {
+
+    // Constructor parameter properties on their own line end with a comma or a type
+    private static final Pattern PUBLIC_MEMBER = Pattern.compile("(?m)^( *)public (?=.*[;{}(<]$)");
+
+    @DataProvider
+    public Object[][] generatorsWithPublicMembers() {
+        return new Object[][]{
+                {"typescript", Map.of()},
+                {"typescript", Map.of("framework", "jquery")},
+                {"typescript", Map.of("useInversify", "true")},
+                {"typescript", Map.of("useErasableSyntax", "true")},
+                {"typescript-angular", Map.of("withHttpResource", "true")},
+                {"typescript-axios", Map.of("useSingleRequestParameter", "true")},
+                {"typescript-fetch", Map.of("sagasAndRecords", "true")},
+                {"typescript-inversify", Map.of()},
+                {"typescript-jquery", Map.of()},
+                {"typescript-nestjs", Map.of()},
+                {"typescript-nestjs", Map.of("httpClient", "http-client")},
+                {"typescript-node", Map.of()},
+                {"typescript-rxjs", Map.of()},
+        };
+    }
+
+    @Test(dataProvider = "generatorsWithPublicMembers")
+    public void explicitPublicModifierFalseOnlyRemovesPublicFromMembers(String generatorName, Map<String, Object> options) throws IOException {
+        Map<String, String> withPublic = generateTypeScriptFiles(generatorName, options);
+        Map<String, Object> optionsWithoutPublic = new HashMap<>(options);
+        optionsWithoutPublic.put(AbstractTypeScriptClientCodegen.EXPLICIT_PUBLIC_MODIFIER, "false");
+        Map<String, String> withoutPublic = generateTypeScriptFiles(generatorName, optionsWithoutPublic);
+
+        Assert.assertTrue(withPublic.values().stream().anyMatch(content -> PUBLIC_MEMBER.matcher(content).find()));
+        Assert.assertEquals(withoutPublic.keySet(), withPublic.keySet());
+        withPublic.forEach((file, content) ->
+                Assert.assertEquals(withoutPublic.get(file), PUBLIC_MEMBER.matcher(content).replaceAll("$1"), file));
+    }
+
+    private Map<String, String> generateTypeScriptFiles(String generatorName, Map<String, Object> options) throws IOException {
+        Path output = TestUtils.newTempFolder();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName(generatorName)
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.toString());
+        options.forEach(config::addAdditionalProperty);
+
+        return getGenerator(config).generate().stream()
+                .map(File::toPath)
+                .filter(file -> file.toString().endsWith(".ts"))
+                .collect(Collectors.toMap(file -> output.relativize(file).toString(), file -> {
+                    try {
+                        return Files.readString(file);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                }));
+    }
 
     @Test(description = "Issue #21264")
     public void jquerySkipsAbsentFilesAndKeepsMultipartEncoding() throws IOException {

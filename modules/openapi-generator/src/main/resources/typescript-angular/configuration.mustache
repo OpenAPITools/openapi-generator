@@ -139,7 +139,7 @@ constructor({ accessToken, apiKeys, basePath, credentials, encodeParam, encoder,
      * @param contentTypes - the array of content types that are available for selection
      * @returns the selected content-type or <code>undefined</code> if no selection could be made.
      */
-    public selectHeaderContentType (contentTypes: string[]): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}selectHeaderContentType (contentTypes: string[]): string | undefined {
         if (contentTypes.length === 0) {
             return undefined;
         }
@@ -158,7 +158,7 @@ constructor({ accessToken, apiKeys, basePath, credentials, encodeParam, encoder,
      * @param accepts - the array of content types that are available for selection.
      * @returns the selected content-type or <code>undefined</code> if no selection could be made.
      */
-    public selectHeaderAccept(accepts: string[]): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}selectHeaderAccept(accepts: string[]): string | undefined {
         if (accepts.length === 0) {
             return undefined;
         }
@@ -180,26 +180,26 @@ constructor({ accessToken, apiKeys, basePath, credentials, encodeParam, encoder,
      * @param mime - MIME (Multipurpose Internet Mail Extensions)
      * @return True if the given MIME is JSON, false otherwise.
      */
-    public isJsonMime(mime: string): boolean {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}isJsonMime(mime: string): boolean {
         const jsonMime: RegExp = /^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$/i;
         return mime !== null && jsonMime.test(mime);
     }
 
-    public lookupCredential(key: string): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}lookupCredential(key: string): string | undefined {
         const value = this.credentials[key];
         return typeof value === 'function'
             ? value()
             : value;
     }
 
-    public addCredentialToHeaders(credentialKey: string, headerName: string, headers: HttpHeaders, prefix?: string): HttpHeaders {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}addCredentialToHeaders(credentialKey: string, headerName: string, headers: HttpHeaders, prefix?: string): HttpHeaders {
         const value = this.lookupCredential(credentialKey);
         return value
             ? headers.set(headerName, (prefix ?? '') + value)
             : headers;
     }
 
-    public addCredentialToQuery(credentialKey: string, paramName: string, query: OpenApiHttpParams): OpenApiHttpParams {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}addCredentialToQuery(credentialKey: string, paramName: string, query: OpenApiHttpParams): OpenApiHttpParams {
         const value = this.lookupCredential(credentialKey);
         return value
             ? query.set(paramName, value)

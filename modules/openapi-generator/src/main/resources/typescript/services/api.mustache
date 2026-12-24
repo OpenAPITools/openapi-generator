@@ -8,7 +8,7 @@ import { {{classname}} } from "{{filename}}";
 
 export abstract class Abstract{{classname}}RequestFactory {
     {{#operation}}
-    public abstract {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options?: Configuration): Promise<RequestContext>;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}options?: Configuration): Promise<RequestContext>;
 
     {{/operation}}
 }
@@ -16,7 +16,7 @@ export abstract class Abstract{{classname}}RequestFactory {
 
 export abstract class Abstract{{classname}}ResponseProcessor {
     {{#operation}}
-     public abstract {{nickname}}WithHttpInfo(response: ResponseContext): Promise<HttpInfo<{{{returnType}}} {{^returnType}}void{{/returnType}}>>;
+     {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract {{nickname}}WithHttpInfo(response: ResponseContext): Promise<HttpInfo<{{{returnType}}} {{^returnType}}void{{/returnType}}>>;
 
     {{/operation}}
 }

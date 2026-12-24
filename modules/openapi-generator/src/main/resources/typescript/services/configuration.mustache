@@ -12,10 +12,10 @@ export abstract class AbstractConfiguration implements Configuration {
 }
 
 export abstract class AbstractAuthMethod {
-    public abstract getName(): string;
-    public abstract applySecurityAuthentication(context: RequestContext): void | Promise<void>;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract getName(): string;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract applySecurityAuthentication(context: RequestContext): void | Promise<void>;
 };
 
 export abstract class AbstractTokenProvider implements TokenProvider {
-    public abstract getToken(): string | Promise<string>;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}abstract getToken(): string | Promise<string>;
 }

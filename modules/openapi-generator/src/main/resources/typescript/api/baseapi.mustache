@@ -47,9 +47,9 @@ export class BaseAPIRequestFactory {
 export class RequiredError extends Error {
     override name: "RequiredError" = "RequiredError";
     {{#useErasableSyntax}}
-    public api: string;
-    public method: string;
-    public field: string;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}api: string;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}method: string;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}field: string;
     constructor(api: string, method: string, field: string) {
         super("Required parameter " + field + " was null or undefined when calling " + api + "." + method + ".");
         this.api = api;

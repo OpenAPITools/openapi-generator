@@ -6,9 +6,9 @@ import { OpenApiHttpParams, QueryParamStyle, concatHttpParamsObject} from './que
 
 export class BaseService {
     protected basePath = '{{{basePath}}}';
-    public defaultHeaders = new HttpHeaders();
-    public configuration: {{configurationClassName}};
-    public encoder: HttpParameterCodec;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}defaultHeaders = new HttpHeaders();
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}configuration: {{configurationClassName}};
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}encoder: HttpParameterCodec;
 
     constructor(basePath?: string|string[], configuration?: {{configurationClassName}}) {
         this.configuration = configuration || new {{configurationClassName}}();

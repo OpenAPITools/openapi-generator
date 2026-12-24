@@ -27,6 +27,7 @@ public interface TypeScriptSharedClientOptionsProvider extends OptionsProvider {
     String DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT_VALUE = "true";
     String SNAPSHOT_VALUE = Boolean.FALSE.toString();
     String LICENCE_NAME_VALUE = "Unlicense";
+    String EXPLICIT_PUBLIC_MODIFIER_VALUE = "true";
 
     @Override
     default boolean isServer() {
@@ -54,7 +55,8 @@ public interface TypeScriptSharedClientOptionsProvider extends OptionsProvider {
                 entry(CodegenConstants.LEGACY_DISCRIMINATOR_BEHAVIOR, LEGACY_DISCRIMINATOR_BEHAVIOUR_VALUE),
                 entry(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT_VALUE),
                 entry(AbstractTypeScriptClientCodegen.SNAPSHOT, SNAPSHOT_VALUE),
-                entry(CodegenConstants.LICENSE_NAME, LICENCE_NAME_VALUE)
+                entry(CodegenConstants.LICENSE_NAME, LICENCE_NAME_VALUE),
+                entry(AbstractTypeScriptClientCodegen.EXPLICIT_PUBLIC_MODIFIER, EXPLICIT_PUBLIC_MODIFIER_VALUE)
         );
     }
 }

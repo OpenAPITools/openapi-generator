@@ -36,6 +36,7 @@ public class TypeScriptAureliaClientCodegen extends AbstractTypeScriptClientCode
 
     public TypeScriptAureliaClientCodegen() {
         super();
+        removeOption(EXPLICIT_PUBLIC_MODIFIER);
 
         modifyFeatureSet(features -> features
                 .includeDocumentationFeatures(DocumentationFeature.Readme)

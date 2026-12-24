@@ -267,6 +267,9 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
     public static final String NULL_SAFE_ADDITIONAL_PROPS = "nullSafeAdditionalProps";
     public static final String NULL_SAFE_ADDITIONAL_PROPS_DESC = "Set to make additional properties types declare that their indexer may return undefined";
 
+    public static final String EXPLICIT_PUBLIC_MODIFIER = "explicitPublicModifier";
+    public static final String EXPLICIT_PUBLIC_MODIFIER_DESC = "Write the 'public' modifier on class members. Set to false to omit it. Constructor parameter properties always keep it.";
+
     public static final String LICENSE_NAME_DEFAULT_VALUE = "Unlicense";
 
     // NOTE: SimpleDateFormat is not thread-safe and may not be static unless it is thread-local
@@ -416,6 +419,7 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
                 false));
         this.cliOptions.add(new CliOption(NULL_SAFE_ADDITIONAL_PROPS, NULL_SAFE_ADDITIONAL_PROPS_DESC).defaultValue(String.valueOf(this.getNullSafeAdditionalProps())));
         this.cliOptions.add(CliOption.newBoolean(ENUM_PROPERTY_NAMING_REPLACE_SPECIAL_CHAR, ENUM_PROPERTY_NAMING_REPLACE_SPECIAL_CHAR_DESC, false));
+        this.cliOptions.add(CliOption.newBoolean(EXPLICIT_PUBLIC_MODIFIER, EXPLICIT_PUBLIC_MODIFIER_DESC, true));
         cliOptions.add(new CliOption(CodegenConstants.LICENSE_NAME, CodegenConstants.LICENSE_NAME_DESC).defaultValue(this.licenseName));
     }
 
@@ -462,6 +466,9 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
         if (additionalProperties.containsKey(NULL_SAFE_ADDITIONAL_PROPS)) {
             setNullSafeAdditionalProps(Boolean.valueOf(additionalProperties.get(NULL_SAFE_ADDITIONAL_PROPS).toString()));
         }
+
+        additionalProperties.putIfAbsent(EXPLICIT_PUBLIC_MODIFIER, true);
+        convertPropertyToBooleanAndWriteBack(EXPLICIT_PUBLIC_MODIFIER);
 
         if (additionalProperties.containsKey(NPM_NAME)) {
             this.setNpmName(additionalProperties.get(NPM_NAME).toString());

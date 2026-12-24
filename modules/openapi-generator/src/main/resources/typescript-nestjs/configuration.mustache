@@ -61,7 +61,7 @@ export class Configuration {
      * @param contentTypes - the array of content types that are available for selection
      * @returns the selected content-type or <code>undefined</code> if no selection could be made.
      */
-    public selectHeaderContentType (contentTypes: string[]): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}selectHeaderContentType (contentTypes: string[]): string | undefined {
         if (contentTypes.length == 0) {
             return undefined;
         }
@@ -80,7 +80,7 @@ export class Configuration {
      * @param accepts - the array of content types that are available for selection.
      * @returns the selected content-type or <code>undefined</code> if no selection could be made.
      */
-    public selectHeaderAccept(accepts: string[]): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}selectHeaderAccept(accepts: string[]): string | undefined {
         if (accepts.length == 0) {
             return undefined;
         }
@@ -102,7 +102,7 @@ export class Configuration {
      * @param mime - MIME (Multipurpose Internet Mail Extensions)
      * @return True if the given MIME is JSON, false otherwise.
      */
-    public isJsonMime(mime: string): boolean {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}isJsonMime(mime: string): boolean {
         const jsonMime: RegExp = /^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$/i;
         return mime !== null && jsonMime.test(mime);
     }

@@ -52,6 +52,7 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
 
     public TypeScriptReduxQueryClientCodegen() {
         super();
+        removeOption(EXPLICIT_PUBLIC_MODIFIER);
 
         modifyFeatureSet(features -> features.includeSecurityFeatures(SecurityFeature.BearerToken));
 

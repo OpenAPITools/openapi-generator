@@ -6,14 +6,14 @@
  */
 export class ServerConfiguration<T extends { [key: string]: string }> {
     {{^useErasableSyntax}}
-    public constructor(private url: string, private variableConfiguration: T, private description: string) {}
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(private url: string, private variableConfiguration: T, private description: string) {}
     {{/useErasableSyntax}}
     {{#useErasableSyntax}}
     private url: string;
     private variableConfiguration: T;
     private description: string;
 
-    public constructor(url: string, variableConfiguration: T, description: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(url: string, variableConfiguration: T, description: string) {
         this.url = url;
         this.variableConfiguration = variableConfiguration;
         this.description = description;
@@ -25,15 +25,15 @@ export class ServerConfiguration<T extends { [key: string]: string }> {
      *
      * @param variableConfiguration a partial variable configuration for the variables contained in the url
      */
-    public setVariables(variableConfiguration: Partial<T>) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}setVariables(variableConfiguration: Partial<T>) {
         Object.assign(this.variableConfiguration, variableConfiguration);
     }
 
-    public getConfiguration(): T {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getConfiguration(): T {
         return this.variableConfiguration;
     }
 
-    public getDescription(): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getDescription(): string {
         return this.description;
     }
 
@@ -41,7 +41,7 @@ export class ServerConfiguration<T extends { [key: string]: string }> {
      * Constructs the URL for this server using the url with variables
      * replaced with their respective values.
      */
-    public getUrl(): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getUrl(): string {
         let replacedUrl = this.url;
         for (const key in this.variableConfiguration) {
             if (this.variableConfiguration.hasOwnProperty(key)) {

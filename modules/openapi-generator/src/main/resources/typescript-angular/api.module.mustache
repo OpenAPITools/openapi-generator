@@ -19,7 +19,7 @@ import { {{classname}} } from './{{importPath}}';
     {{/-last}}{{/apis}}{{/apiInfo}} {{/isProvidedInNone}}]
 })
 export class {{apiModuleClassName}} {
-    public static forRoot(configurationFactory: () => {{configurationClassName}}): ModuleWithProviders{{#enforceGenericModuleWithProviders}}<{{apiModuleClassName}}>{{/enforceGenericModuleWithProviders}} {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static forRoot(configurationFactory: () => {{configurationClassName}}): ModuleWithProviders{{#enforceGenericModuleWithProviders}}<{{apiModuleClassName}}>{{/enforceGenericModuleWithProviders}} {
         return {
             ngModule: {{apiModuleClassName}},
             providers: [ { provide: {{configurationClassName}}, useFactory: configurationFactory } ]

@@ -21,9 +21,9 @@ import { Configuration } from '../configuration';
 {{/description}}
 export class {{classname}} {
     protected basePath = '{{{basePath}}}';
-    public defaultHeaders: Array<string> = [];
-    public defaultExtraJQueryAjaxSettings?: JQueryAjaxSettings = undefined;
-    public configuration: Configuration = new Configuration();
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}defaultHeaders: Array<string> = [];
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}defaultExtraJQueryAjaxSettings?: JQueryAjaxSettings = undefined;
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}configuration: Configuration = new Configuration();
 
     constructor(basePath?: string, configuration?: Configuration, defaultExtraJQueryAjaxSettings?: JQueryAjaxSettings) {
         if (basePath) {
@@ -56,7 +56,7 @@ export class {{classname}} {
      * @param {{paramName}} {{description}}
      {{/allParams}}
      */
-    public {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}extraJQueryAjaxSettings?: JQueryAjaxSettings): JQuery.Promise<
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}{{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}extraJQueryAjaxSettings?: JQueryAjaxSettings): JQuery.Promise<
     { response: JQueryXHR; {{#returnType}}body: {{{.}}}; {{/returnType}}{{^returnType}}body?: any; {{/returnType}} },
     { response: JQueryXHR; errorThrown: string }
     > {

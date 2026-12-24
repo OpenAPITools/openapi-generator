@@ -46,6 +46,7 @@ public class JavascriptFlowtypedClientCodegen extends AbstractTypeScriptClientCo
 
     public JavascriptFlowtypedClientCodegen() {
         super();
+        removeOption(EXPLICIT_PUBLIC_MODIFIER);
 
         modifyFeatureSet(features -> features
                 .securityFeatures(EnumSet.of(

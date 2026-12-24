@@ -81,6 +81,7 @@ public class TypeScriptPlaywrightClientCodegen extends AbstractTypeScriptClientC
 
     public TypeScriptPlaywrightClientCodegen() {
         super();
+        removeOption(EXPLICIT_PUBLIC_MODIFIER);
 
         modifyFeatureSet(features -> features
                 .includeDocumentationFeatures(DocumentationFeature.Readme)

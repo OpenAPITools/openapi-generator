@@ -46,7 +46,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param apiKey: The api key to be used for every request
      */
-    public constructor({{#useInversify}}@inject(AuthApiKey) @named("{{name}}") {{/useInversify}}private apiKey: string) {}
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor({{#useInversify}}@inject(AuthApiKey) @named("{{name}}") {{/useInversify}}private apiKey: string) {}
     {{/useErasableSyntax}}
     {{#useErasableSyntax}}
     private apiKey: string;
@@ -55,7 +55,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param apiKey: The api key to be used for every request
      */
-    public constructor({{#useInversify}}@inject(AuthApiKey) @named("{{name}}") {{/useInversify}}apiKey: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor({{#useInversify}}@inject(AuthApiKey) @named("{{name}}") {{/useInversify}}apiKey: string) {
         this.apiKey = apiKey;
     }
     {{/useErasableSyntax}}
@@ -68,7 +68,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      * @param username username for http basic authentication
      * @param password password for http basic authentication
      */
-    public constructor(
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(
         {{#useInversify}}@inject(AuthUsername) @named("{{name}}") {{/useInversify}}private username: string,
         {{#useInversify}}@inject(AuthPassword) @named("{{name}}") {{/useInversify}}private password: string
     ) {}
@@ -82,7 +82,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      * @param username username for http basic authentication
      * @param password password for http basic authentication
      */
-    public constructor(
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(
         {{#useInversify}}@inject(AuthUsername) @named("{{name}}") {{/useInversify}}username: string,
         {{#useInversify}}@inject(AuthPassword) @named("{{name}}") {{/useInversify}}password: string
     ) {
@@ -98,7 +98,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param tokenProvider service that can provide the up-to-date token when needed
      */
-    public constructor({{#useInversify}}@inject(AbstractTokenProvider) @named("{{name}}") {{/useInversify}}private tokenProvider: TokenProvider) {}
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor({{#useInversify}}@inject(AbstractTokenProvider) @named("{{name}}") {{/useInversify}}private tokenProvider: TokenProvider) {}
     {{/useErasableSyntax}}
     {{#useErasableSyntax}}
     private tokenProvider: TokenProvider;
@@ -107,7 +107,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param tokenProvider service that can provide the up-to-date token when needed
      */
-    public constructor({{#useInversify}}@inject(AbstractTokenProvider) @named("{{name}}") {{/useInversify}}tokenProvider: TokenProvider) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor({{#useInversify}}@inject(AbstractTokenProvider) @named("{{name}}") {{/useInversify}}tokenProvider: TokenProvider) {
         this.tokenProvider = tokenProvider;
     }
     {{/useErasableSyntax}}
@@ -119,7 +119,7 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param accessToken: The access token to be used for every request
      */
-    public constructor(private accessToken: string) {}
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(private accessToken: string) {}
     {{/useErasableSyntax}}
     {{#useErasableSyntax}}
     private accessToken: string;
@@ -128,17 +128,17 @@ export class {{#lambda.pascalcase}}{{name}}{{/lambda.pascalcase}}Authentication 
      *
      * @param accessToken: The access token to be used for every request
      */
-    public constructor(accessToken: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor(accessToken: string) {
         this.accessToken = accessToken;
     }
     {{/useErasableSyntax}}
     {{/isOAuth}}
 
-    public getName(): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getName(): string {
         return "{{name}}";
     }
 
-    public {{#isBasicBearer}}async {{/isBasicBearer}}applySecurityAuthentication(context: RequestContext) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}{{#isBasicBearer}}async {{/isBasicBearer}}applySecurityAuthentication(context: RequestContext) {
         {{#isApiKey}}
         context.{{#isKeyInHeader}}setHeaderParam{{/isKeyInHeader}}{{#isKeyInQuery}}setQueryParam{{/isKeyInQuery}}{{#isKeyInCookie}}addCookie{{/isKeyInCookie}}("{{keyParamName}}", this.apiKey);
         {{/isApiKey}}

@@ -17,7 +17,8 @@
 
 package org.openapitools.codegen.options;
 
-import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
+import org.openapitools.codegen.languages.AbstractTypeScriptClientCodegen;
 
 import java.util.Map;
 
@@ -30,8 +31,7 @@ public class TypeScriptAureliaClientOptionsProvider implements TypeScriptSharedC
 
     @Override
     public Map<String, String> createOptions() {
-        return ImmutableMap.<String, String>builder()
-                .putAll(TypeScriptSharedClientOptionsProvider.super.createOptions())
-                .build();
+        return Maps.filterKeys(TypeScriptSharedClientOptionsProvider.super.createOptions(),
+                option -> !AbstractTypeScriptClientCodegen.EXPLICIT_PUBLIC_MODIFIER.equals(option));
     }
 }

@@ -71,7 +71,7 @@ export class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{
     }
     {{/isArray}}
 
-    public constructor() {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}constructor() {
         {{#parent}}
         super();
         {{/parent}}

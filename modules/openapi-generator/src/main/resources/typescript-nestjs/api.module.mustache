@@ -39,7 +39,7 @@ import { {{classname}} } from './{{importPath}}{{importFileExtension}}';
   ]
 })
 export class ApiModule {
-    public static forRoot(configurationFactory: () => Configuration): DynamicModule {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static forRoot(configurationFactory: () => Configuration): DynamicModule {
         return {
             module: ApiModule,
             providers: [ { provide: Configuration, useFactory: configurationFactory } ]

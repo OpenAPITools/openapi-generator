@@ -92,7 +92,7 @@ knownRecordFactories.set({{classname}}RecordEntityProps.recType, {{classname}}Re
 {{/isEntity}}
 
 class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname}}Record> {
-    public normalize(apiObject: {{classname}}, asEntity?: boolean): {{classname}} {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}normalize(apiObject: {{classname}}, asEntity?: boolean): {{classname}} {
         (apiObject as any).recType = {{#isEntity}}asEntity ? {{classname}}RecordEntityProps.recType : {{/isEntity}}{{classname}}RecordProps.recType;
 {{#vars}}
         {{#isUniqueId}}
@@ -123,7 +123,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
     }
 {{#isEntity}}
 
-    public getSchema(): Schema {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}getSchema(): Schema {
         return new schema.Entity("{{#lambda.camelcase}}{{classname}}{{/lambda.camelcase}}", {
 {{#vars}}
             {{#isEntity}}
@@ -142,7 +142,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
         });
     }
 
-    public *toInlined(entityId?: string | null) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}*toInlined(entityId?: string | null) {
         if (!entityId) {return undefined; }
         // @ts-ignore
         const entity = yield select(apiEntity{{classname}}Selector, {id: entityId});
@@ -192,7 +192,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
         });
     }
 
-    public *toInlinedArray(entityIds: List<string> | null) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}*toInlinedArray(entityIds: List<string> | null) {
         if (!entityIds) {return null; }
         let entities = List<{{classname}}Record>();
         for (let entityIndex = 0; entityIndex < entityIds.count(); entityIndex++) {
@@ -206,7 +206,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
     }
 {{/isEntity}}
 
-    public toApi(record: {{classname}}Record): {{classname}} {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}toApi(record: {{classname}}Record): {{classname}} {
         const apiObject = super.toApi(record);
 {{#vars}}
         {{#isUniqueId}}
@@ -238,7 +238,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
 {{#returnPassthrough}}
 {{#vars.1}}
 
-    public fromApiPassthrough(apiObject: {{classname}}): {{{dataTypeAlternate}}} {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApiPassthrough(apiObject: {{classname}}): {{{dataTypeAlternate}}} {
     {{#isModel}}
         if (!apiObject.{{{returnPassthrough}}}) {return {{{defaultValue}}}; }
         const normalizedApiObject = {{#lambda.camelcase}}{{{dataTypeAlternate}}}{{/lambda.camelcase}}Utils.normalize(apiObject.{{{returnPassthrough}}});
@@ -261,7 +261,7 @@ class {{classname}}RecordUtils extends ApiRecordUtils<{{classname}}, {{classname
     {{/isModel}}
     }
 
-    public fromApiPassthroughAsEntities(apiObject: {{classname}}): NormalizedRecordEntities {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}fromApiPassthroughAsEntities(apiObject: {{classname}}): NormalizedRecordEntities {
     {{#isEntity}}
         if (!apiObject.{{{returnPassthrough}}}) {return {entities: {}, result: List<string>()}; }
         return ApiRecordUtils.toNormalizedRecordEntities({{#lambda.camelcase}}{{{dataTypeAlternate}}}{{/lambda.camelcase}}Utils.normalizeArrayAsEntities([apiObject.{{{returnPassthrough}}}]), true);

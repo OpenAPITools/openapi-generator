@@ -109,7 +109,7 @@ const mapPrefix = "{ [key: string]: ";
 const mapSuffix = "; }";
 
 export class ObjectSerializer {
-    public static findCorrectType(data: any, expectedType: string) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static findCorrectType(data: any, expectedType: string) {
         if (data == undefined) {
             return expectedType;
         } else if (primitives.indexOf(expectedType.toLowerCase()) !== -1) {
@@ -147,7 +147,7 @@ export class ObjectSerializer {
         }
     }
 
-    public static serialize(data: any, type: string, format: string): any {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static serialize(data: any, type: string, format: string): any {
         if (data == undefined) {
             return data;
         } else if (primitives.indexOf(type.toLowerCase()) !== -1) {
@@ -214,7 +214,7 @@ export class ObjectSerializer {
         }
     }
 
-    public static deserialize(data: any, type: string, format: string): any {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static deserialize(data: any, type: string, format: string): any {
         // polymorphism may change the actual type.
         type = ObjectSerializer.findCorrectType(data, type);
         if (data == undefined) {
@@ -274,7 +274,7 @@ export class ObjectSerializer {
      * We currently do not handle any media types attributes, i.e. anything
      * after a semicolon. All content is assumed to be UTF-8 compatible.
      */
-    public static normalizeMediaType(mediaType: string | undefined): string | undefined {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static normalizeMediaType(mediaType: string | undefined): string | undefined {
         if (mediaType === undefined) {
             return undefined;
         }
@@ -287,7 +287,7 @@ export class ObjectSerializer {
      * The order of the given media types does not have any impact on the choice
      * made.
      */
-    public static getPreferredMediaType(mediaTypes: Array<string>): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static getPreferredMediaType(mediaTypes: Array<string>): string {
         /** According to OAS 3 we should default to json */
         if (mediaTypes.length === 0) {
             return "application/json";
@@ -309,7 +309,7 @@ export class ObjectSerializer {
     /**
      * Convert data to a string according the given media type
      */
-    public static stringify(data: any, mediaType: string): string {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static stringify(data: any, mediaType: string): string {
         if (isTextLikeMimeType(mediaType)) {
             return String(data);
         }
@@ -324,7 +324,7 @@ export class ObjectSerializer {
     /**
      * Parse data from a string according to the given media type
      */
-    public static parse(rawData: string, mediaType: string | undefined) {
+    {{#explicitPublicModifier}}public {{/explicitPublicModifier}}static parse(rawData: string, mediaType: string | undefined) {
         if (mediaType === undefined) {
             throw new Error("Cannot parse content. No Content-Type defined.");
         }
