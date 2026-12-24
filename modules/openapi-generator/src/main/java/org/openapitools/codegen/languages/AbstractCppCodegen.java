@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.net.URL;
 import java.util.*;
+import java.util.stream.Collectors;
 
 abstract public class AbstractCppCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractCppCodegen.class);
@@ -404,33 +405,31 @@ abstract public class AbstractCppCodegen extends DefaultCodegen implements Codeg
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> models = super.postProcessAllModels(objs);
-        for (final String key : models.keySet()) {
-            CodegenModel mo = ModelUtils.getModelByName(key, models);
-            addForwardDeclarations(mo, models);
-        }
+        List<CodegenModel> modelsWithVars = models.keySet().stream()
+                .map(key -> ModelUtils.getModelByName(key, models))
+                .filter(model -> model.hasVars)
+                .collect(Collectors.toList());
+        Set<String> classNamesWithVars = modelsWithVars.stream()
+                .map(CodegenModel::getClassname)
+                .collect(Collectors.toSet());
+        modelsWithVars.forEach(model -> addForwardDeclarations(model, classNamesWithVars));
         return models;
     }
 
-    private void addForwardDeclarations(CodegenModel parentModel, Map<String, ModelsMap> objs) {
+    private void addForwardDeclarations(CodegenModel parentModel, Set<String> classNamesWithVars) {
         List<String> forwardDeclarations = new ArrayList<>();
-        if (!parentModel.hasVars) {
-            return;
-        }
         for (CodegenProperty property : parentModel.vars) {
             if (!((property.isContainer && property.mostInnerItems.isModel) || (property.isModel))) {
                 continue;
             }
             String childPropertyType = property.isContainer ? property.mostInnerItems.baseType : property.baseType;
-            for (final String key : objs.keySet()) {
-                CodegenModel childModel = ModelUtils.getModelByName(key, objs);
-                if (!childPropertyType.equals(childModel.classname) || childPropertyType.equals(parentModel.classname) || !childModel.hasVars) {
-                    continue;
-                }
+            if (childPropertyType.equals(parentModel.classname) || !classNamesWithVars.contains(childPropertyType)) {
+                continue;
+            }
 
-                String forwardDecl = "class " + childPropertyType + ";";
-                if (!forwardDeclarations.contains(forwardDecl)) {
-                    forwardDeclarations.add(forwardDecl);
-                }
+            String forwardDecl = "class " + childPropertyType + ";";
+            if (!forwardDeclarations.contains(forwardDecl)) {
+                forwardDeclarations.add(forwardDecl);
             }
         }
         if (!forwardDeclarations.isEmpty()) {
