@@ -3,14 +3,14 @@
 {{! the aliases leave the names of the client free for the models of the spec }}
 import type { HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';
 {{#imports}}
-import type { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}{{importFileExtension}}';
 {{/imports}}
-import type { Configuration } from '../configuration';
+import type { Configuration } from '../configuration{{importFileExtension}}';
 {{#useSingleRequestParameter}}
 {{#operations}}
 {{#operation}}
 {{#allParams.0}}
-import type { {{classname}}{{operationIdCamelCase}}Request } from './{{classFilename}}';
+import type { {{classname}}{{operationIdCamelCase}}Request } from './{{classFilename}}{{importFileExtension}}';
 {{/allParams.0}}
 {{/operation}}
 {{/operations}}
