@@ -41,8 +41,8 @@ Special <- R6::R6Class(
     #' @param ... Other optional arguments.
     initialize = function(`set_test` = NULL, `item_self` = NULL, `item_private` = NULL, `item_super` = NULL, `123_number` = NULL, `array[test]` = NULL, `empty_string` = NULL, ...) {
       if (!is.null(`set_test`)) {
-        stopifnot(is.vector(`set_test`), length(`set_test`) != 0)
-        sapply(`set_test`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`set_test`))
+        sapply(`set_test`, function(x) stopifnot(is.character(x), length(x) == 1))
         if (!identical(`set_test`, unique(`set_test`))) {
           stop("Error! Items in `set_test` are not unique.")
         }
