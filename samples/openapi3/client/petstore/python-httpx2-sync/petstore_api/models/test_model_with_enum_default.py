@@ -96,13 +96,14 @@ class TestModelWithEnumDefault(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "test_enum": obj.get("test_enum"),
             "test_string": obj.get("test_string"),
             "test_enum_with_default": obj.get("test_enum_with_default") if obj.get("test_enum_with_default") is not None else TestEnumWithDefault.ZWEI,
             "test_string_with_default": obj.get("test_string_with_default") if obj.get("test_string_with_default") is not None else 'ahoy matey',
             "test_inline_defined_enum_with_default": obj.get("test_inline_defined_enum_with_default") if obj.get("test_inline_defined_enum_with_default") is not None else 'B'
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

@@ -344,7 +344,7 @@ class LegacyModel(BaseModel):
             ),
         )
 
-        _obj = cls.model_validate({
+        _values = {
             "inheritedValue": obj.get("inheritedValue"),
             "continue": obj.get("continue"),
             "ordinary": obj.get("ordinary"),
@@ -385,7 +385,8 @@ class LegacyModel(BaseModel):
             else None,
             "nullableValue": obj.get("nullableValue"),
             "defaultValue": obj.get("defaultValue") if obj.get("defaultValue") is not None else 'default'
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
     if TYPE_CHECKING:

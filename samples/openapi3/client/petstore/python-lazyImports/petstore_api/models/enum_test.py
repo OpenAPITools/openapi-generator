@@ -178,7 +178,7 @@ class EnumTest(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "enum_string": obj.get("enum_string"),
             "enum_string_required": obj.get("enum_string_required"),
             "enum_integer_default": obj.get("enum_integer_default") if obj.get("enum_integer_default") is not None else 5,
@@ -192,7 +192,8 @@ class EnumTest(BaseModel):
             "outerEnumIntegerDefaultValue": obj.get("outerEnumIntegerDefaultValue") if obj.get("outerEnumIntegerDefaultValue") is not None else OuterEnumIntegerDefaultValue.NUMBER_0,
             "enumNumberVendorExt": obj.get("enumNumberVendorExt"),
             "enumStringVendorExt": obj.get("enumStringVendorExt")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

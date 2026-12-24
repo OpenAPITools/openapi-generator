@@ -120,7 +120,7 @@ class DefaultValue(BaseModel):
             if _key not in cls.__properties:
                 raise ValueError("Error due to additional fields (not defined in DefaultValue) in the input: " + _key)
 
-        _obj = cls.model_validate({
+        _values = {
             "array_string_enum_ref_default": obj.get("array_string_enum_ref_default"),
             "array_string_enum_default": obj.get("array_string_enum_default"),
             "array_string_default": obj.get("array_string_default"),
@@ -129,7 +129,8 @@ class DefaultValue(BaseModel):
             "array_string_nullable": obj.get("array_string_nullable"),
             "array_string_extension_nullable": obj.get("array_string_extension_nullable"),
             "string_nullable": obj.get("string_nullable")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

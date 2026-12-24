@@ -156,7 +156,7 @@ class NullableClass(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "required_integer_prop": obj.get("required_integer_prop"),
             "integer_prop": obj.get("integer_prop"),
             "number_prop": obj.get("number_prop"),
@@ -170,7 +170,8 @@ class NullableClass(BaseModel):
             "object_nullable_prop": obj.get("object_nullable_prop"),
             "object_and_items_nullable_prop": obj.get("object_and_items_nullable_prop"),
             "object_items_nullable": obj.get("object_items_nullable")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

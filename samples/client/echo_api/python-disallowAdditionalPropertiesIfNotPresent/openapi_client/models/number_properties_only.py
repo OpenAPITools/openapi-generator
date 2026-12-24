@@ -89,11 +89,12 @@ class NumberPropertiesOnly(BaseModel):
             if _key not in cls.__properties:
                 raise ValueError("Error due to additional fields (not defined in NumberPropertiesOnly) in the input: " + _key)
 
-        _obj = cls.model_validate({
+        _values = {
             "number": obj.get("number"),
             "float": obj.get("float"),
             "double": obj.get("double")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

@@ -91,7 +91,7 @@ class AdditionalPropertiesClass(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "map_property": obj.get("map_property"),
             "map_of_map_property": obj.get("map_of_map_property"),
             "map_of_map_non_primitive_property": dict(
@@ -106,7 +106,8 @@ class AdditionalPropertiesClass(BaseModel):
             )
             if obj.get("map_of_map_non_primitive_property") is not None
             else None
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

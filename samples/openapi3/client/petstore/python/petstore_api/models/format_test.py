@@ -148,7 +148,7 @@ class FormatTest(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "integer": obj.get("integer"),
             "int32": obj.get("int32"),
             "int64": obj.get("int64"),
@@ -166,7 +166,8 @@ class FormatTest(BaseModel):
             "password": obj.get("password"),
             "pattern_with_digits": obj.get("pattern_with_digits"),
             "pattern_with_digits_and_delimiter": obj.get("pattern_with_digits_and_delimiter")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

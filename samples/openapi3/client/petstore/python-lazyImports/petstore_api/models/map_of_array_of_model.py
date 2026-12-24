@@ -97,14 +97,15 @@ class MapOfArrayOfModel(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "shopIdToOrgOnlineLipMap": {
                 _k: [Tag.from_dict(_item) for _item in _v] if _v is not None else None
                 for _k, _v in obj["shopIdToOrgOnlineLipMap"].items()
             }
             if obj.get("shopIdToOrgOnlineLipMap") is not None
             else None
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:
