@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Nullable bundle reproduction
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    InlineRecord:
+      type: object
+      properties:
+        name:
+          type: [string, "null"]
+    ExternalRecord:
+      $ref: './nullable-bundle-record.yaml'

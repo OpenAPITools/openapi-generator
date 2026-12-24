@@ -266,7 +266,7 @@ public class DefaultGenerator implements Generator {
             if (config.getUseOpenapiNormalizer()) {
                 SemVer version = new SemVer(openAPI.getOpenapi());
                 if (version.atLeast("3.1.0")) {
-                    config.openapiNormalizer().put("NORMALIZE_31SPEC", "true");
+                    config.openapiNormalizer().putIfAbsent("NORMALIZE_31SPEC", "true");
                 }
                 OpenAPINormalizer openapiNormalizer = OpenAPINormalizer.createNormalizer(openAPI, config.openapiNormalizer());
                 openapiNormalizer.normalize();

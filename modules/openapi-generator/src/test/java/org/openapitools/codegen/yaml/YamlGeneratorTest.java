@@ -17,9 +17,16 @@
 
 package org.openapitools.codegen.yaml;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.core.util.Yaml31;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.SpecVersion;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
+import org.apache.commons.io.FileUtils;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
@@ -33,10 +40,71 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
 public class YamlGeneratorTest {
+
+    @Test
+    public void preservesOpenApi30NullableProperty() throws Exception {
+        Path output = Files.createTempDirectory("openapi30-nullable");
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("openapi-yaml")
+                    .setInputSpec("src/test/resources/3_0/nullable-bundle.yaml")
+                    .setOutputDir(output.toString());
+
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+            JsonNode bundle = Yaml.mapper().readTree(output.resolve("openapi/openapi.yaml").toFile());
+            Assert.assertEquals(bundle.path("openapi").asText(), "3.0.3");
+            JsonNode property = bundle.at("/components/schemas/InlineRecord/properties/name");
+            Assert.assertEquals(property.path("type").asText(), "string");
+            Assert.assertTrue(property.path("nullable").asBoolean());
+        } finally {
+            FileUtils.deleteDirectory(output.toFile());
+        }
+    }
+
+    @Test
+    public void preservesOpenApi31NullableTypes() throws Exception {
+        Path output = Files.createTempDirectory("openapi31-nullable");
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("openapi-yaml")
+                    .setInputSpec("src/test/resources/3_1/nullable-bundle.yaml")
+                    .setOutputDir(output.toString());
+
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+            JsonNode bundle = Yaml31.mapper().readTree(output.resolve("openapi/openapi.yaml").toFile());
+            Assert.assertEquals(bundle.path("openapi").asText(), "3.1.0");
+            for (String schema : List.of("InlineRecord", "ExternalRecord")) {
+                JsonNode property = bundle.at("/components/schemas/" + schema + "/properties/name");
+                Assert.assertEquals(property.path("type"), Yaml31.mapper().readTree("[string, 'null']"));
+                Assert.assertFalse(property.has("nullable"));
+            }
+        } finally {
+            FileUtils.deleteDirectory(output.toFile());
+        }
+    }
+
+    @Test
+    public void usesDeclaredOpenApiVersionForProgrammaticInput() throws Exception {
+        Schema<?> nullableString = new JsonSchema().types(new LinkedHashSet<>(List.of("string", "null")));
+        OpenAPI spec = new OpenAPI().openapi("3.1.0")
+                .components(new Components().addSchemas("NullableString", nullableString));
+        Assert.assertEquals(spec.getSpecVersion(), SpecVersion.V30);
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("openAPI", spec);
+        new OpenAPIYamlGenerator().generateYAMLSpecFile(data);
+
+        JsonNode bundle = Yaml31.mapper().readTree((String) data.get("openapi-yaml"));
+        Assert.assertEquals(bundle.at("/components/schemas/NullableString/type"),
+                Yaml31.mapper().readTree("[string, 'null']"));
+    }
 
     @Test
     public void testGeneratePing() throws Exception {
