@@ -9,6 +9,10 @@ components:
         id: {type: integer}
         note: {type: string}
         state: {type: string, enum: [open, closed]}
+        states:
+          type: array
+          items: {$ref: '#/components/schemas/State'}
+    State: {type: string, enum: [open, closed]}
     Owner:
       properties:
         name: {type: string}
@@ -34,6 +38,23 @@ components:
         - required: [state]
           properties:
             state: {type: string, enum: [open]}
+    OpenItems:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - properties:
+            states:
+              type: array
+              items: {type: string, enum: [open]}
+    Vehicle:
+      properties:
+        vehicleType: {type: string}
+        wheels: {type: integer}
+      discriminator: {propertyName: vehicleType}
+    Car:
+      required: [wheels]
+      additionalProperties: {type: string}
+      allOf:
+        - $ref: '#/components/schemas/Vehicle'
     Cat:
       allOf:
         - $ref: '#/components/schemas/Base'

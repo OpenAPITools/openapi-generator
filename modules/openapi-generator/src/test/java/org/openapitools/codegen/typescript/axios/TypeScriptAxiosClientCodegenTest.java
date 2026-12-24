@@ -100,6 +100,8 @@ public class TypeScriptAxiosClientCodegenTest {
         // Narrowing an inherited string enum would turn the whole type into never.
         assertThat(models.resolve("open-item.ts")).content().contains("export type OpenItem = Base & {\n    'state': "
                 + (stringEnums ? "{} | null" : "OpenItemStateEnum") + ";\n};");
+        assertThat(models.resolve("open-items.ts")).content().contains("export type OpenItems = Base"
+                + (stringEnums ? ";" : " & {\n    'states'?: Array<OpenItemsStatesEnum>;\n};"));
         // Pet adds { petType: 'cat' }, which is not compatible with a string enum either.
         assertThat(models.resolve("cat.ts")).content().contains("export type Cat = Base & {\n    'petType': "
                 + (stringEnums ? "string" : "CatPetTypeEnum") + ";\n};");

@@ -20,4 +20,15 @@ import type {
  * @type SuperMan
  * @export
  */
-export type SuperMan = Hero & Human;
+export type SuperMan = Hero & Human & {
+    /**
+     * @type {string}
+     * @memberof SuperMan
+     */
+    category?: string;
+    /**
+     * @type {number}
+     * @memberof SuperMan
+     */
+    level: number;
+};
