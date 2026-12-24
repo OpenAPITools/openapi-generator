@@ -119,6 +119,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     private static final String X_HAS_DATE_VARS = "x-hasDateVars";
     private static final String X_NESTED_FROM_JSON = "x-nestedFromJson";
     private static final String X_NESTED_TO_JSON = "x-nestedToJson";
+    private static final String X_DROP_FROM_VALUE_SPREAD = "x-dropFromValueSpread";
     private static final String BLOB_API_EXAMPLE = "new Blob(['example file content'], { type: 'application/octet-stream' })";
     private static final String DATE_TYPE = "date";
     private static final String DATE_TIME_TYPE = "DateTime";
@@ -496,6 +497,81 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     @Override
+    protected void updateModelForObject(CodegenModel m, Schema schema) {
+        super.updateModelForObject(m, schema);
+        // composed schemas are handled in updateModelForComposedSchema, once the parent is known
+        if (!ModelUtils.isComposedSchema(schema)) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    @Override
+    protected void updateModelForAnyType(CodegenModel m, Schema schema) {
+        super.updateModelForAnyType(m, schema);
+        // a schema with properties but no type keyword is an object too;
+        // a bare {} stays any-type, and composed schemas are handled in updateModelForComposedSchema
+        if (schema.getProperties() != null && !ModelUtils.isComposedSchema(schema)) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    @Override
+    protected void updateModelForComposedSchema(CodegenModel m, Schema schema, Map<String, Schema> allDefinitions) {
+        super.updateModelForComposedSchema(m, schema, allDefinitions);
+        // without properties this can be a union of primitives, which must not become an object type
+        if (!m.vars.isEmpty()) {
+            addAdditionalPropertiesIfNotPresent(m, schema);
+        }
+    }
+
+    // the templates only read additionalPropertiesType, which the parent sets only for map and free-form schemas;
+    // a model with a parent inherits the extra keys from it
+    private void addAdditionalPropertiesIfNotPresent(CodegenModel m, Schema schema) {
+        if (!disallowAdditionalPropertiesIfNotPresent && schema.getAdditionalProperties() == null
+                && m.additionalPropertiesType == null && m.parent == null) {
+            addAdditionPropertiesToCodeGenModel(m, schema);
+        }
+    }
+
+    // ToJSON copies the input value into the JSON when the model or one of its parents takes additional
+    // properties. Read-only fields must not be sent, and a renamed field only under its baseName, so their
+    // keys are set to undefined after the spread (JSON.stringify skips them). FromJSON keeps the raw JSON
+    // keys too, so a renamed read-only field is also dropped under its baseName.
+    private void addDropFromValueSpread(CodegenModel m) {
+        boolean spreadsValue = false;
+        for (CodegenModel cur = m; cur != null && !spreadsValue; cur = cur.parentModel) {
+            spreadsValue = cur.additionalPropertiesType != null;
+        }
+        if (!spreadsValue) {
+            return;
+        }
+        Set<String> written = new HashSet<>();
+        Set<String> drop = new LinkedHashSet<>();
+        // allVars misses the properties declared next to an anyOf
+        List<CodegenProperty> fields = new ArrayList<>(m.allVars);
+        fields.addAll(m.vars);
+        for (CodegenProperty v : fields) {
+            boolean renamed = !v.name.equals(v.baseName);
+            if (v.isReadOnly) {
+                drop.add(v.name);
+                if (renamed) {
+                    drop.add(v.baseName);
+                }
+            } else {
+                written.add(v.baseName);
+                if (renamed) {
+                    drop.add(v.name);
+                }
+            }
+        }
+        // a key that a writable field sets after the spread needs no drop, and must not appear twice
+        drop.removeAll(written);
+        if (!drop.isEmpty()) {
+            m.vendorExtensions.put(X_DROP_FROM_VALUE_SPREAD, new ArrayList<>(drop));
+        }
+    }
+
+    @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         // postProcessModelsEnum applies inner enum fixes via the parent class override
         List<ModelMap> models = postProcessModelsEnum(objs).getModels();
@@ -611,6 +687,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entityModelClassnames.add(codegenModel.classname);
                 }
             }
+        }
+
+        for (ExtendedCodegenModel m : allModels) {
+            addDropFromValueSpread(m);
         }
 
         // Build a set of classnames that are oneOf models (union types)

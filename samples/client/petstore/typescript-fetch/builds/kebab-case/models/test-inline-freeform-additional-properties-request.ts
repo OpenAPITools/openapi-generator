@@ -42,8 +42,8 @@ export function TestInlineFreeformAdditionalPropertiesRequestFromJSONTyped(json:
         return json;
     }
     return {
-        
             ...json,
+        
         'someProperty': json['someProperty'] == null ? undefined : json['someProperty'],
     };
 }
@@ -58,8 +58,8 @@ export function TestInlineFreeformAdditionalPropertiesRequestToJSONTyped(value?:
     }
 
     return {
-        
             ...value,
+        
         'someProperty': value['someProperty'],
     };
 }
