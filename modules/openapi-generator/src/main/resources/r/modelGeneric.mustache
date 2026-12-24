@@ -465,7 +465,13 @@
         tmp <- sapply(input_json$`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
         {{/isMap}}
         {{#isArray}}
-        stopifnot(is.list(input_json$`{{name}}`), is.null(names(input_json$`{{name}}`)), length(input_json$`{{name}}`) != 0)
+        stopifnot(is.list(input_json$`{{name}}`), is.null(names(input_json$`{{name}}`)))
+        {{#minItems}}
+        stopifnot(length(input_json$`{{name}}`) >= {{minItems}})
+        {{/minItems}}
+        {{#maxItems}}
+        stopifnot(length(input_json$`{{name}}`) <= {{maxItems}})
+        {{/maxItems}}
         {{#uniqueItems}}
         if (!identical(input_json$`{{name}}`, unique(input_json$`{{name}}`))) {
           stop("Error! Items in `{{name}}` are not unique.")

@@ -1,9 +1,16 @@
         {{#isContainer}}
-        stopifnot(is.vector(`{{name}}`), length(`{{name}}`) != 0)
         {{#isMap}}
+        stopifnot(is.vector(`{{name}}`), length(`{{name}}`) != 0)
         sapply(`{{name}}`, function(x) stopifnot({{#isPrimitiveType}}is.character(x){{/isPrimitiveType}}{{^isPrimitiveType}}R6::is.R6(x){{/isPrimitiveType}}))
         {{/isMap}}
         {{#isArray}}
+        stopifnot(is.vector(`{{name}}`))
+        {{#minItems}}
+        stopifnot(length(`{{name}}`) >= {{minItems}})
+        {{/minItems}}
+        {{#maxItems}}
+        stopifnot(length(`{{name}}`) <= {{maxItems}})
+        {{/maxItems}}
         {{#isPrimitiveType}}
         sapply(`{{name}}`, function(x) stopifnot({{{vendorExtensions.x-r-json-item-check}}}))
         {{/isPrimitiveType}}
