@@ -1,0 +1,40 @@
+openapi: 3.0.3
+info:
+  title: Optional containers
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Widget:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+        uniqueTags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        matrix:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+        colors:
+          type: array
+          items:
+            type: string
+            enum: [red, green]
+        nullableItems:
+          type: array
+          nullable: true
+          items:
+            type: string
+            nullable: true
