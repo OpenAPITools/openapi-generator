@@ -2188,6 +2188,11 @@ public class SpringCodegen extends AbstractJavaCodegen
             boolean addNullableImports = false;
             for (CodegenProperty var : cm.vars) {
                 addNullableImports = isAddNullableImports(cm, addNullableImports, var);
+                // Match the Optional wrapper in nullableDataType.mustache and nullableDataTypeBeanValidation.mustache.
+                if (var.isByteArray && openApiNullable && useOptional && !var.required && !var.isNullable && !var.isContainer) {
+                    var.vendorExtensions.put("x-is-optional-byte-array", true);
+                    cm.vendorExtensions.put("x-optional-byte-array-helpers", true);
+                }
             }
             if (cm.isEnum && cm.allowableValues != null) {
                 cm.imports.add(importMapping.get("JsonValue"));
