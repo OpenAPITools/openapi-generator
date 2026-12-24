@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: R array defaults
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    State:
+      type: string
+      enum: [ready, done]
+    Arrays:
+      type: object
+      required: [counts, flags, states]
+      properties:
+        counts:
+          type: array
+          items:
+            type: integer
+            format: int64
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+        flags:
+          type: array
+          items:
+            type: boolean
+        states:
+          type: array
+          items:
+            $ref: '#/components/schemas/State'
+        enabled:
+          type: array
+          items:
+            type: boolean
+          default: [true, false]
+        weights:
+          type: array
+          items:
+            type: number
+          default: [1.5]
+        labels:
+          type: array
+          items:
+            type: string
+          default: []
+        escaped:
+          type: array
+          items:
+            type: string
+          default: ['say "hi"', 'a\b', "first\nsecond"]
