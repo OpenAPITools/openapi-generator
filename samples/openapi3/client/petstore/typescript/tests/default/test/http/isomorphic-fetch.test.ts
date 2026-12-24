@@ -1,7 +1,7 @@
 import * as petstore from "ts-petstore-client";
 
 import { expect} from "chai";
-import * as FormData from "form-data";
+import { FormData } from "undici";
 
 let libs: { [key: string]: petstore.HttpLibrary } = {
     "isomorphic-fetch": new petstore.IsomorphicFetchHttpLibrary()
@@ -35,7 +35,7 @@ for (let libName in libs) {
             requestContext.addCookie("test-cookie", "cookie-value");
             let formData: FormData = new FormData()
             formData.append("test", "test2");
-            formData.append("testFile", Buffer.from("abc"), "fileName.json");
+            formData.append("testFile", new Blob([Buffer.from("abc")]), "fileName.json");
 
             requestContext.setBody(formData);
             lib.send(requestContext).toPromise().then(

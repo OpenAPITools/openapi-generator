@@ -2,7 +2,7 @@
 import {BaseAPIRequestFactory, RequiredError, COLLECTION_FORMATS} from './baseapi';
 import {Configuration} from '../configuration';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http';
-import * as FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 import {ObjectSerializer} from '../models/ObjectSerializer';
 import {ApiException} from './exception';
@@ -599,7 +599,7 @@ export class FakeApiRequestFactory extends BaseAPIRequestFactory {
         if (binary !== undefined) {
              // TODO: replace .append with .set
              if (localVarFormParams instanceof FormData) {
-                 localVarFormParams.append('binary', binary.data, binary.name);
+                 localVarFormParams.append('binary', new Blob([binary.data]), binary.name);
              }
         }
         if (date !== undefined) {

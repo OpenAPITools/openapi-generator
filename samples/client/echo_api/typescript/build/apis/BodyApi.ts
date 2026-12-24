@@ -2,7 +2,7 @@
 import {BaseAPIRequestFactory, RequiredError, COLLECTION_FORMATS} from './baseapi';
 import {Configuration} from '../configuration';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http';
-import * as FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 import {ObjectSerializer} from '../models/ObjectSerializer';
 import {ApiException} from './exception';
@@ -109,7 +109,7 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
         if (files) {
             files.forEach((element) => {
                 if (localVarFormParams instanceof FormData) {
-                    localVarFormParams.append('files', element.data, element.name);
+                    localVarFormParams.append('files', new Blob([element.data]), element.name);
                 }
             })
         }
@@ -163,7 +163,7 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
         if (myFile !== undefined) {
              // TODO: replace .append with .set
              if (localVarFormParams instanceof FormData) {
-                 localVarFormParams.append('my-file', myFile.data, myFile.name);
+                 localVarFormParams.append('my-file', new Blob([myFile.data]), myFile.name);
              }
         }
 

@@ -4,7 +4,7 @@ import {Configuration} from '../configuration{{importFileExtension}}';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http{{importFileExtension}}';
 {{#platforms}}
 {{#node}}
-import {{^supportsES6}}* as{{/supportsES6}} FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 {{/node}}
 {{/platforms}}
@@ -132,7 +132,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
                 if (localVarFormParams instanceof FormData) {
                     {{#platforms}}
                     {{#node}}
-                    localVarFormParams.append('{{baseName}}', element.data, element.name);
+                    localVarFormParams.append('{{baseName}}', new Blob([element.data]), element.name);
                     {{/node}}
                     {{^node}}
                     localVarFormParams.append('{{baseName}}', element, element.name);
@@ -158,7 +158,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
              if (localVarFormParams instanceof FormData) {
                  {{#platforms}}
                  {{#node}}
-                 localVarFormParams.append('{{baseName}}', {{paramName}}.data, {{paramName}}.name);
+                 localVarFormParams.append('{{baseName}}', new Blob([{{paramName}}.data]), {{paramName}}.name);
                  {{/node}}
                  {{^node}}
                  localVarFormParams.append('{{baseName}}', {{paramName}}, {{paramName}}.name);
