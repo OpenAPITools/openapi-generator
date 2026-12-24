@@ -1,0 +1,47 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Response enum intersection",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/kind": {
+            "get": {
+                "operationId": "getKind",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/AnimalKind"
+                                        },
+                                        {
+                                            "enum": [
+                                                "DOG",
+                                                "HORSE"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "AnimalKind": {
+                "type": "string",
+                "enum": [
+                    "DOG",
+                    "CAT"
+                ]
+            }
+        }
+    }
+}
