@@ -6693,33 +6693,39 @@ public class DefaultCodegen implements CodegenConfig {
      * Ensures generated files are unique when compared case-insensitive
      * Not all operating systems support case-sensitive paths
      */
-    private String uniqueCaseInsensitiveString(String value, Map<String, String> seenValues) {
-        if (seenValues.containsKey(value)) {
-            return seenValues.get(value);
+    private String uniqueCaseInsensitiveString(String value, UniqueNames seen) {
+        String existing = seen.values.get(value);
+        if (existing != null) {
+            return existing;
         }
 
-        // Build the set of already-used lowercase values once, to avoid O(n) re-collection per loop iteration.
-        Set<String> lowercaseValues = seenValues.values().stream()
-                .map(v -> v.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
-
-        if (lowercaseValues.contains(value.toLowerCase(Locale.ROOT))) {
+        if (seen.lowercaseValues.contains(value.toLowerCase(Locale.ROOT))) {
             int counter = 0;
             String uniqueValue = value + "_" + counter;
-            while (lowercaseValues.contains(uniqueValue.toLowerCase(Locale.ROOT))) {
+            while (seen.lowercaseValues.contains(uniqueValue.toLowerCase(Locale.ROOT))) {
                 counter++;
                 uniqueValue = value + "_" + counter;
             }
 
-            seenValues.put(value, uniqueValue);
+            seen.put(value, uniqueValue);
             return uniqueValue;
         }
 
-        seenValues.put(value, value);
+        seen.put(value, value);
         return value;
     }
 
-    private final Map<String, String> seenApiFilenames = new HashMap<String, String>();
+    private static final class UniqueNames {
+        private final Map<String, String> values = new HashMap<>();
+        private final Set<String> lowercaseValues = new HashSet<>();
+
+        private void put(String value, String uniqueValue) {
+            values.put(value, uniqueValue);
+            lowercaseValues.add(uniqueValue.toLowerCase(Locale.ROOT));
+        }
+    }
+
+    private final UniqueNames seenApiFilenames = new UniqueNames();
 
     @Override
     public String apiFilename(String templateName, String tag) {
@@ -6735,7 +6741,7 @@ public class DefaultCodegen implements CodegenConfig {
         return outputDir + File.separator + toApiFilename(uniqueTag) + suffix;
     }
 
-    private final Map<String, String> seenModelFilenames = new HashMap<String, String>();
+    private final UniqueNames seenModelFilenames = new UniqueNames();
 
     @Override
     public String modelFilename(String templateName, String modelName) {
@@ -6751,7 +6757,7 @@ public class DefaultCodegen implements CodegenConfig {
         return outputDir + File.separator + toModelFilename(uniqueModelName) + suffix;
     }
 
-    private final Map<String, String> seenApiDocFilenames = new HashMap<String, String>();
+    private final UniqueNames seenApiDocFilenames = new UniqueNames();
 
     /**
      * Return the full path and API documentation file
@@ -6768,7 +6774,7 @@ public class DefaultCodegen implements CodegenConfig {
         return apiDocFileFolder() + File.separator + toApiDocFilename(uniqueTag) + suffix;
     }
 
-    private final Map<String, String> seenApiTestFilenames = new HashMap<String, String>();
+    private final UniqueNames seenApiTestFilenames = new UniqueNames();
 
     /**
      * Return the full path and API test file

@@ -5972,4 +5972,17 @@ public class DefaultCodegenTest {
         assertThat(cm.isAdditionalPropertiesTrue).as("isAdditionalPropertiesTrue of %s", model).isEqualTo(expectedType != null);
         assertThat(cm.additionalPropertiesType).as("additionalPropertiesType of %s", model).isEqualTo(expectedType);
     }
+
+    @Test
+    public void testModelFilenameIsUniqueCaseInsensitive() {
+        final DefaultCodegen codegen = new DefaultCodegen();
+        codegen.modelTemplateFiles().put("model.mustache", ".txt");
+        final String dir = "out" + File.separator;
+
+        assertThat(codegen.modelFilename("model.mustache", "Foo", "out")).isEqualTo(dir + "Foo.txt");
+        assertThat(codegen.modelFilename("model.mustache", "foo_0", "out")).isEqualTo(dir + "Foo0.txt");
+        assertThat(codegen.modelFilename("model.mustache", "foo", "out")).isEqualTo(dir + "Foo1.txt");
+        assertThat(codegen.modelFilename("model.mustache", "FOO", "out")).isEqualTo(dir + "FOO2.txt");
+        assertThat(codegen.modelFilename("model.mustache", "foo", "out")).isEqualTo(dir + "Foo1.txt");
+    }
 }
