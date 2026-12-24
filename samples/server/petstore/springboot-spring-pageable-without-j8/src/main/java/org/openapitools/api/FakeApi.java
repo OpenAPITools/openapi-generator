@@ -483,7 +483,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> testInlineAdditionalProperties(
-        @Parameter(name = "param", description = "request body", required = true) @RequestBody Map<String, String> param
+        @Parameter(name = "param", description = "request body", required = true) @NotNull @RequestBody Map<String, String> param
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 

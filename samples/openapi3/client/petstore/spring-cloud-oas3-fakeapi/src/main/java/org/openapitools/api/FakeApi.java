@@ -431,7 +431,7 @@ public interface FakeApi {
         consumes = "application/json"
     )
     ResponseEntity<Void> testInlineAdditionalProperties(
-        @Parameter(name = "request_body", description = "request body", required = true) @RequestBody Map<String, String> requestBody
+        @Parameter(name = "request_body", description = "request body", required = true) @NotNull @RequestBody Map<String, String> requestBody
     );
 
 
