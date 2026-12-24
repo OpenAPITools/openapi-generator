@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: Operations named like methods of the generated API class
+  version: 1.0.0
+paths:
+  /config:
+    get:
+      operationId: getConfig
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+    put:
+      operationId: setConfig
+      responses:
+        '204':
+          description: No Content
+  /host-index:
+    get:
+      operationId: get_host_index
+      responses:
+        '204':
+          description: No Content
+  /items:
+    post:
+      operationId: create
+      responses:
+        '204':
+          description: No Content
