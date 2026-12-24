@@ -1040,6 +1040,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                 }
                 String jsdocType = getJSDocType(operation);
                 operation.vendorExtensions.put("x-jsdoc-type", jsdocType);
+                operation.vendorExtensions.put("x-js-path", escapeJavaScriptString(operation.path));
 
                 // Format the return type correctly
                 if (operation.returnType != null) {
@@ -1147,6 +1148,21 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
         }
     }
 
+
+    /**
+     * Escapes a value for use inside a single-quoted JavaScript string literal.
+     */
+    static String escapeJavaScriptString(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\u2028", "\\u2028")
+                .replace("\u2029", "\\u2029");
+    }
 
     @Override
     public String escapeQuotationMark(String input) {
