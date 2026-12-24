@@ -17,6 +17,9 @@
 
 package org.openapitools.codegen;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.oas.models.*;
 import io.swagger.v3.oas.models.callbacks.Callback;
 import io.swagger.v3.oas.models.headers.Header;
@@ -473,6 +476,14 @@ public class OpenAPINormalizer {
         Paths paths = openAPI.getPaths();
         if (paths == null) {
             return;
+        }
+
+        if (getRule(FIX_DUPLICATED_OPERATIONID)) {
+            // The parser can resolve multiple paths to the same PathItem via $ref.
+            // Copy later occurrences before renaming any of their operations in place.
+            Set<PathItem> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            ObjectMapper mapper = SpecVersion.V31.equals(openAPI.getSpecVersion()) ? Json31.mapper() : Json.mapper();
+            paths.replaceAll((key, path) -> seen.add(path) ? path : mapper.convertValue(path, PathItem.class));
         }
 
         Filter filter = null;
