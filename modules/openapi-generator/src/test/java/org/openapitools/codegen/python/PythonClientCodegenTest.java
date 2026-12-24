@@ -289,6 +289,19 @@ public class PythonClientCodegenTest {
                 1);
     }
 
+    @Test(description = "UUID and date-time enums are generated as str enums")
+    public void testUuidAndDateTimeEnumsAreStrEnums() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/enum-string-formats.yaml");
+        Path models = Paths.get(output, "openapi_client", "models");
+        assertFileContains(models.resolve("uuid_enum.py"),
+                "class UuidEnum(str, Enum):",
+                "D6A8F2B0_MINUS_1C34_MINUS_4E56_MINUS_A789_MINUS_0ABCDEF12345 = 'd6a8f2b0-1c34-4e56-a789-0abcdef12345'");
+        assertFileContains(models.resolve("date_time_enum.py"),
+                "class DateTimeEnum(str, Enum):",
+                "ENUM_2024_MINUS_01_MINUS_02_T03_COLON_04_COLON_05_Z = '2024-01-02T03:04:05Z'");
+    }
+
     @Test
     public void testRegexWithEscapedDoubleQuote() throws IOException {
         String output = generateFiles(new PythonClientCodegen(),

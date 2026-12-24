@@ -1,0 +1,34 @@
+openapi: 3.0.1
+info:
+  title: Enums of string formats
+  version: 1.0.0
+paths:
+  /resource:
+    get:
+      operationId: getResource
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+components:
+  schemas:
+    Resource:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidEnum'
+        createdAt:
+          $ref: '#/components/schemas/DateTimeEnum'
+    UuidEnum:
+      type: string
+      format: uuid
+      enum:
+        - d6a8f2b0-1c34-4e56-a789-0abcdef12345
+    DateTimeEnum:
+      type: string
+      format: date-time
+      enum:
+        - '2024-01-02T03:04:05Z'
