@@ -33,9 +33,7 @@ import org.openapitools.codegen.utils.ModelUtils;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -273,12 +271,20 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
                     codegenModel.oneOf.addAll(codegenModel.anyOf);
                 }
                 if (!codegenModel.allOf.isEmpty()) {
-                    Collection<CodegenProperty> properties = getAllOfOwnProperties(
-                            codegenModel, allModels, literalDiscriminators);
+                    Map<String, CodegenProperty> properties = getAllOfOwnProperties(codegenModel, allModels, stringEnums);
+                    properties.replaceAll((name, own) -> {
+                        if (!own.getIsEnumOrRef() || !literalDiscriminators.contains(codegenModel.classname + "." + name)) {
+                            return own;
+                        }
+                        CodegenProperty property = own.clone();
+                        property.isEnum = false;
+                        property.dataType = "string";
+                        return property;
+                    });
                     if (!properties.isEmpty()) {
                         codegenModel.vendorExtensions.put("x-all-of-own-properties", Map.of(
-                                "vars", properties,
-                                "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                                "vars", properties.values(),
+                                "hasEnums", properties.values().stream().anyMatch(property -> property.isEnum)));
                     }
                 }
                 model.put("hasAllOf", codegenModel.allOf.size() > 0);
@@ -348,74 +354,12 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     /**
-     * Lists what an allOf schema adds to the models it references: the properties it declares itself or in
-     * inline members, and the inherited optional properties that it makes required.
-     */
-    private Collection<CodegenProperty> getAllOfOwnProperties(
-            CodegenModel model, Map<String, CodegenModel> allModels, Set<String> literalDiscriminators) {
-        Set<String> declared = new HashSet<>();
-        Set<String> required = new HashSet<>();
-        collectOwnNames(getModelNameToSchemaCache().get(model.classname), declared, required);
-        Map<String, CodegenProperty> properties = new LinkedHashMap<>();
-        model.vars.stream()
-                .filter(property -> declared.contains(property.baseName))
-                .forEach(property -> properties.put(property.baseName, property));
-        for (String name : model.allOf) {
-            CodegenModel referenced = allModels.get(name);
-            if (referenced == null) {
-                continue;
-            }
-            for (CodegenProperty inherited : referenced.allVars) {
-                CodegenProperty own = properties.get(inherited.baseName);
-                if (own != null && ("any".equals(own.dataType)
-                        || stringEnums && own.getIsEnumOrRef() && inherited.getIsEnumOrRef())) {
-                    // any would hide the inherited type, and two different string enums intersect to never.
-                    properties.remove(inherited.baseName);
-                }
-                if (!inherited.required && required.contains(inherited.baseName)) {
-                    // This type only removes undefined from the inherited one.
-                    CodegenProperty property = new CodegenProperty();
-                    property.baseName = inherited.baseName;
-                    property.required = true;
-                    property.dataType = "{} | null";
-                    properties.putIfAbsent(property.baseName, property);
-                }
-            }
-        }
-        properties.replaceAll((name, own) -> {
-            if (!own.getIsEnumOrRef() || !literalDiscriminators.contains(model.classname + "." + name)) {
-                return own;
-            }
-            CodegenProperty property = own.clone();
-            property.isEnum = false;
-            property.dataType = "string";
-            return property;
-        });
-        return properties.values();
-    }
-
-    /**
      * A mapped union intersects its members with the discriminator value as a string literal. A string enum
      * would turn that into never, so remember the property for the member and everything it references.
      */
     private static void collectDiscriminators(String model, String property, Map<String, CodegenModel> allModels, Set<String> found) {
         if (found.add(model + "." + property) && allModels.containsKey(model)) {
             allModels.get(model).allOf.forEach(name -> collectDiscriminators(name, property, allModels, found));
-        }
-    }
-
-    private static void collectOwnNames(Schema<?> schema, Set<String> declared, Set<String> required) {
-        if (schema == null || schema.get$ref() != null) {
-            return;
-        }
-        if (schema.getProperties() != null) {
-            declared.addAll(schema.getProperties().keySet());
-        }
-        if (schema.getRequired() != null) {
-            required.addAll(schema.getRequired());
-        }
-        if (schema.getAllOf() != null) {
-            schema.getAllOf().forEach(member -> collectOwnNames(member, declared, required));
         }
     }
 

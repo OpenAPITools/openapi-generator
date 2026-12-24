@@ -1,0 +1,18 @@
+{{#vars}}
+{{#isEnum}}
+/**
+ * @export
+ * @enum {string}
+{{#deprecated}}
+ * @deprecated
+{{/deprecated}}
+ */
+export enum {{classname}}{{enumName}} {
+{{#allowableValues}}
+    {{#enumVars}}
+    {{{name}}} = {{{value}}}{{^-last}},{{/-last}}
+    {{/enumVars}}
+{{/allowableValues}}
+}
+{{/isEnum}}
+{{/vars}}

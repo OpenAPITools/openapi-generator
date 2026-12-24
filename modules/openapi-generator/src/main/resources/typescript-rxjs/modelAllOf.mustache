@@ -11,4 +11,9 @@ import type {
  * {{{.}}}{{/description}}
  * @export
  */
-export type {{classname}} = {{#allOf}}{{{.}}}{{^-last}} & {{/-last}}{{/allOf}};
+export type {{classname}} = {{#allOf}}{{{.}}}{{^-last}} & {{/-last}}{{/allOf}}{{#vendorExtensions.x-all-of-own-properties}} & {
+{{>modelGenericProperties}}
+}{{/vendorExtensions.x-all-of-own-properties}};{{#vendorExtensions.x-all-of-own-properties}}{{#hasEnums}}
+
+{{>modelGenericEnums}}
+{{/hasEnums}}{{/vendorExtensions.x-all-of-own-properties}}

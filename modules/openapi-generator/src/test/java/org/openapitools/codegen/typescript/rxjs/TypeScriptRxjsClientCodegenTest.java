@@ -71,4 +71,36 @@ public class TypeScriptRxjsClientCodegenTest {
                 "query['until'] = (until as any) instanceof Date ? (until as any).toISOString() : until;",
                 "query['lastDay'] = (lastDay as any) instanceof Date ? (lastDay as any).toISOString().split('T')[0] : lastDay;");
     }
+
+    @Test
+    public void testAllOfOwnProperties() throws Exception {
+        final File output = Files.createTempDirectory("typescript_rxjs_allof_properties_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-rxjs")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/allof-own-properties.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(Paths.get(output + "/models/Plain.ts"), "export type Plain = Base & Owner;");
+        final Path item = Paths.get(output + "/models/Item.ts");
+        TestUtils.assertFileContains(item,
+                "export type Item = Base & {",
+                "    kind: ItemKindEnum;",
+                "    owner?: Owner;",
+                "    extra?: string | null;",
+                "    note: {} | null;",
+                "export enum ItemKindEnum {");
+        TestUtils.assertFileNotContains(item, "    id: number;");
+        // Narrowing an inherited enum would turn the property into never, so only required is applied.
+        final Path openItem = Paths.get(output + "/models/OpenItem.ts");
+        TestUtils.assertFileContains(openItem, "export type OpenItem = Base & {", "    state: {} | null;");
+        TestUtils.assertFileNotContains(openItem, "OpenItemStateEnum");
+        TestUtils.assertFileContains(Paths.get(output + "/models/OpenItems.ts"), "export type OpenItems = Base;");
+        TestUtils.assertFileContains(Paths.get(output + "/models/Car.ts"),
+                "export type Car = Vehicle & {\n    [key: string]: string | any;\n", "    wheels: {} | null;");
+    }
 }
