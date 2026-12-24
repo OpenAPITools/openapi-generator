@@ -38,6 +38,9 @@ class Pig {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 BasquePig.validateJSON(instance); // throw an exception if no match
                 // create BasquePig from JS object
@@ -54,6 +57,9 @@ class Pig {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 DanishPig.validateJSON(instance); // throw an exception if no match
                 // create DanishPig from JS object
