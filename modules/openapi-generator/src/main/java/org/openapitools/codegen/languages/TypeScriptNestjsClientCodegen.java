@@ -308,6 +308,9 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isCollectionFormatMulti = true;
+        }
     }
 
     @Override

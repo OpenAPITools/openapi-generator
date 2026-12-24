@@ -1141,6 +1141,15 @@ public class TypeScriptClientCodegen extends AbstractTypeScriptClientCodegen imp
     }
 
     @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isFile = true;
+            parameter.isCollectionFormatMulti = true;
+        }
+    }
+
+    @Override
     protected void addImport(Set<String> importsToBeAddedTo, String type) {
         if (type == null) {
             return;
