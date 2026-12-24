@@ -210,6 +210,17 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void openApiNullableOptionalFallsBackToTrueWhereUnsupported() {
+        codegen.additionalProperties().put(CodegenConstants.OPENAPI_NULLABLE, "optional");
+
+        codegen.processOpts();
+
+        Assert.assertTrue(codegen.isOpenApiNullable());
+        Assert.assertFalse(codegen.isOpenApiNullableOptional());
+        Assert.assertEquals(codegen.additionalProperties().get(CodegenConstants.OPENAPI_NULLABLE), Boolean.TRUE);
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         OpenAPI openAPI = TestUtils.createOpenAPI();
 

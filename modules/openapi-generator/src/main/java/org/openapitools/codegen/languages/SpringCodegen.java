@@ -484,6 +484,14 @@ public class SpringCodegen extends AbstractJavaCodegen
                 "Use `@Present` annotation to mark nullable and required properties. See (https://github.com/OpenAPITools/jackson-databind-nullable#requiring-a-property-to-be-present) for more details. Requires openApiNullable=true and useBeanValidation=true.",
                 openApiNullableUsePresent));
 
+        cliOptions.removeIf(option -> OPENAPI_NULLABLE.equals(option.getOpt()));
+        CliOption openApiNullableOpt = new CliOption(OPENAPI_NULLABLE,
+                "Enable OpenAPI Jackson Nullable library (jackson-databind-nullable) and choose which properties are wrapped in `JsonNullable`.")
+                .defaultValue("true");
+        openApiNullableOpt.addEnum("true", "Wrap every nullable property in `JsonNullable`.");
+        openApiNullableOpt.addEnum("false", "Do not use `JsonNullable`.");
+        openApiNullableOpt.addEnum(OPENAPI_NULLABLE_OPTIONAL, "Wrap every optional (not required) property in `JsonNullable`, nullable or not, so a property that is absent can be told from one that is present. Required properties are never wrapped.");
+        cliOptions.add(openApiNullableOpt);
     }
 
     @Override
@@ -1794,7 +1802,7 @@ public class SpringCodegen extends AbstractJavaCodegen
             if (lombokAnnotations != null && lombokAnnotations.containsKey("AllArgsConstructor")
                     && cm.additionalPropertiesType == null
                     && cm.requiredVars.size() == cm.vars.size()
-                    && cm.vars.stream().allMatch(p -> p.required && !(openApiNullable && p.isNullable))) {
+                    && cm.vars.stream().allMatch(p -> p.required && !isJsonNullable(p))) {
                 cm.vendorExtensions.put("x-java-lombok-duplicates-required-args-constructor", true);
             }
         }
@@ -2144,8 +2152,8 @@ public class SpringCodegen extends AbstractJavaCodegen
             return "property '" + cp.name + "' is a model or a container whose documented name differs from its Java name";
         }
         // the condition record.mustache writes the JsonNullable wrapper under (nullableDataType.mustache)
-        if (openApiNullable && cp.isNullable) {
-            return "property '" + cp.name + (modelOrContainer ? "' is a nullable model or container"
+        if (isJsonNullable(cp)) {
+            return "property '" + cp.name + (modelOrContainer ? "' is a model or container wrapped in JsonNullable"
                     : "' is wrapped in JsonNullable");
         }
         if (cp.isAnyType || cp.isFreeFormObject || "Object".equals(cp.dataType)) {
@@ -2224,6 +2232,11 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Override
     public void setUseSwaggerUI(boolean useSwaggerUI) {
         this.useSwaggerUI = useSwaggerUI;
+    }
+
+    @Override
+    protected boolean supportsOpenApiNullableOptional() {
+        return true;
     }
 
     /**
