@@ -176,7 +176,8 @@ Alternatively, you can scan an entire directory for OpenAPI specifications:
 | `collapsedSpec` | `openapi.generator.maven.plugin.collapsedSpec` | Path to the collapsed single-file representation of the OpenAPI spec. |
 | `includeCollapsedSpecInArtifacts` | `openapi.generator.maven.plugin.publishCollapsedSpec` | Includes the collapsed spec in the Maven artifacts (default: `false`). |
 | `auth` | `openapi.generator.maven.plugin.auth` | Adds authorization headers when fetching specs remotely. Format: `name:header` (URL-encoded). |
-| `strictSpec` | `openapi.generator.maven.plugin.strictSpec` | If `true`, treats recommendations (e.g. unused models) as errors (default: `false`). |
+| `recommend` | `openapi.generator.maven.plugin.recommend` | If `true`, reports recommendations (e.g. unused models) as warnings, like `validate --recommend` in the CLI (default: `false`). |
+| `strictSpec` | `openapi.generator.maven.plugin.strictSpec` | If `true`, treats warnings, including recommendations when `recommend` is on, as errors (default: `false`). |
 | `skipValidateSpec` | `openapi.generator.maven.plugin.skipValidateSpec` | Skips the validation goal execution. |
 | `skip` | `codegen.skip` | Global skip for all plugin goals (default: `false`). |
 | `dryRun` | `openapi.generator.maven.plugin.dryRun` | If `true`, reports validation issues without failing the build (default: `false`). |

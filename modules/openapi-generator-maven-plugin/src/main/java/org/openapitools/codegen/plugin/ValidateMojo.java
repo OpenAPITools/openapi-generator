@@ -186,6 +186,11 @@ public class ValidateMojo extends AbstractMojo {
   @Parameter(name = "strictSpec", property = "openapi.generator.maven.plugin.strictSpec", defaultValue = "false")
   private Boolean strictSpec;
   /**
+   * Report recommendations (e.g. unused models) as warnings, like the CLI's {@code validate --recommend}.
+   */
+  @Parameter(name = "recommend", property = "openapi.generator.maven.plugin.recommend", defaultValue = "false")
+  private Boolean recommend;
+  /**
    * Skip the execution.
    */
   @Parameter(name = "skip", property = "codegen.skip", defaultValue = "false")
@@ -374,7 +379,7 @@ public class ValidateMojo extends AbstractMojo {
     OpenAPI specification = result.getOpenAPI();
 
     RuleConfiguration ruleConfiguration = new RuleConfiguration();
-    ruleConfiguration.setEnableRecommendations(false);
+    ruleConfiguration.setEnableRecommendations(Boolean.TRUE.equals(recommend));
 
     OpenApiEvaluator evaluator = new OpenApiEvaluator(ruleConfiguration);
     ValidationResult validationResult = evaluator.validate(specification);
