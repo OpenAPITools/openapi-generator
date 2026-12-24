@@ -17,8 +17,10 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
@@ -866,13 +868,39 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                 else
                     return "\"" + ((String.valueOf(p.getDefault()))).replaceAll("\"", "\\\"") + "\"";
             }
-        } else if (ModelUtils.isArraySchema(p)) {
-            if (p.getDefault() != null) {
-                return p.getDefault().toString();
-            }
+        } else if (ModelUtils.isArraySchema(p) && p.getDefault() != null) {
+            return toArrayDefaultValue(p);
         }
 
         return null;
+    }
+
+    private String toArrayDefaultValue(Schema<?> schema) {
+        // The parser supplies either a JSON array or a Java list (e.g. through allOf).
+        JsonNode values = Json.mapper().valueToTree(schema.getDefault());
+        if (!values.isArray()) {
+            return null;
+        }
+
+        Schema<?> items = ModelUtils.getSchemaItems(schema);
+        Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, items);
+        String enumType = items != resolved && ModelUtils.isEnumSchema(resolved) ? getTypeDeclaration(items) : null;
+        // A list preserves empty and single-element arrays with jsonlite's auto_unbox.
+        StringJoiner result = new StringJoiner(", ", "list(", ")");
+        for (JsonNode value : values) {
+            String literal;
+            if (value.isTextual() || value.isNumber()) {
+                // JSON string literals already quote and escape the text for R.
+                literal = value.toString();
+            } else if (value.isBoolean()) {
+                literal = value.booleanValue() ? "TRUE" : "FALSE";
+            } else {
+                LOGGER.warn("Unsupported array default for property {}. Omitting the default.", schema.getName());
+                return null;
+            }
+            result.add(enumType == null ? literal : enumType + "$new(" + literal + ")");
+        }
+        return result.toString();
     }
 
     @Override
