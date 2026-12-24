@@ -91,7 +91,7 @@ class Color {
             if (!/^#(?:[0-9a-fA-F]{3}){1,2}$/.test(instance)) {
                 throw new Error("Invalid string value. Must conform to /^#(?:[0-9a-fA-F]{3}){1,2}$/. Input: " + JSON.stringify(instance));
             }
-            if (instance.length > 7 && instance.length < 7) {
+            if (instance.length > 7 || instance.length < 7) {
                 throw new Error("Invalid string value. Max. length: 7. Min. length: 7. Input: " + JSON.stringify(instance));
             }
             this.actualInstance = instance;
