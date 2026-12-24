@@ -23,7 +23,7 @@ import {
   Configuration,
   AnotherFakeApi,
 } from '';
-import type { 123testSpecialTagsRequest } from '';
+import type { _123testSpecialTagsRequest } from '';
 
 async function example() {
   console.log("🚀 Testing  SDK...");
@@ -32,7 +32,7 @@ async function example() {
   const body = {
     // Client | client model
     client: ...,
-  } satisfies 123testSpecialTagsRequest;
+  } satisfies _123testSpecialTagsRequest;
 
   try {
     const data = await api._123testSpecialTags(body);
