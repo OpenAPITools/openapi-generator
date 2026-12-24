@@ -22,10 +22,12 @@ jobs:
           java-version: 11
           distribution: 'zulu'
 
+      - uses: ./.github/actions/cache-maven-wrapper
+
       - name: Cache Maven packages
         uses: actions/cache@v6
         with:
-          path: ~/.m2
+          path: ~/.m2/repository
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
@@ -59,6 +61,8 @@ jobs:
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
+
+      - uses: ./.github/actions/cache-maven-wrapper
 
       - name: Publish package
         run: ./mvnw -DskipTests=true --batch-mode -P release -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }} deploy

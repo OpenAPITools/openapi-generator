@@ -44,6 +44,7 @@ jobs:
         with:
           java-version: ${{ matrix.java }}
           maven-version: 3.8.8
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Run maven
         run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet install
         env:
