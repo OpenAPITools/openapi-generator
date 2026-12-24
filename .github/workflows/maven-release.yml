@@ -60,6 +60,8 @@ jobs:
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
 
+      - uses: ./.github/actions/cache-maven-wrapper
+
       - name: Publish package
         run: ./mvnw -DskipTests=true --batch-mode -P release -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }} deploy
         env:

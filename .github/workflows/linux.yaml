@@ -97,6 +97,7 @@ jobs:
           java-version: 11
           maven-version: 3.8.8
           cache: gradle
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Download build artifact
         uses: actions/download-artifact@v8
         with:

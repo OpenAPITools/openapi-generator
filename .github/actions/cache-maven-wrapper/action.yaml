@@ -1,0 +1,9 @@
+name: 'Cache Maven Wrapper distribution'
+description: 'Cache the Maven distribution selected by the root Maven Wrapper'
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ~/.m2/wrapper/dists
+        key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}

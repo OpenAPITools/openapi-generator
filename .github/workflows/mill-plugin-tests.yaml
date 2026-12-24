@@ -19,6 +19,7 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
+      - uses: ./.github/actions/cache-maven-wrapper
       - name: Restore cache (read-only)
         # only use restore keys, no save key because we need to clear the cache before running the examples
         uses: actions/cache/restore@v6

@@ -77,6 +77,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - uses: ./.github/actions/cache-maven-wrapper
+        if: matrix.os == 'ubuntu-latest'
+
       # The loopback runtime regression compiles the generated contract code
       # against the Boost installed above and asserts wire behavior. With the
       # require flag set, missing Boost/compilers fail the job instead of
