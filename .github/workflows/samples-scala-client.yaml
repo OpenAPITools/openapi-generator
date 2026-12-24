@@ -77,7 +77,7 @@ jobs:
             ${{ matrix.sample }}/project/**.scala
             ${{ matrix.sample }}/project/**.sbt
       - name: Setup sbt launcher
-        uses: sbt/setup-sbt@v1.6.0
+        uses: sbt/setup-sbt@v1.6.1
       - name: Build and test
         working-directory: ${{ matrix.sample }}
         run: sbt -v test
