@@ -1,0 +1,33 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Profiles", "version": "1.0.0" },
+  "security": [ { "bearerAuth": [] } ],
+  "paths": {
+    "/user/profile": {
+      "get": {
+        "operationId": "getProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Profile" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProfile",
+        "security": [],
+        "responses": { "204": { "description": "OK" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "Profile": { "type": "object", "properties": { "name": { "type": "string" } } }
+    }
+  }
+}
