@@ -32,6 +32,7 @@ import java.io.OutputStream;
 import java.net.http.HttpRequest;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
+import java.nio.charset.StandardCharsets;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -97,7 +98,7 @@ public class PetApi {
       InputStream responseBody = ApiClient.getResponseBody(response);
       String body = null;
       if (responseBody != null) {
-        body = new String(responseBody.readAllBytes());
+        body = new String(responseBody.readAllBytes(), StandardCharsets.UTF_8);
         responseBody.close();
       }
       String message = formatExceptionMessage(operationId, response.statusCode(), body);
@@ -244,7 +245,7 @@ public class PetApi {
                 }
                 
                 
-                String responseBody = new String(localVarResponseBody.readAllBytes());
+                String responseBody = new String(localVarResponseBody.readAllBytes(), StandardCharsets.UTF_8);
                 Pet responseValue = responseBody.isBlank()? null: memberVarObjectMapper.readValue(responseBody, new TypeReference<Pet>() {});
                 
                 return CompletableFuture.completedFuture(
