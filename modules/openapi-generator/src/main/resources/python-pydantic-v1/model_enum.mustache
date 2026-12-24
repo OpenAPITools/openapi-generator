@@ -7,7 +7,7 @@ from aenum import Enum, no_arg
 {{#vendorExtensions.x-py-pydantic-imports}}{{#-first}}from pydantic import{{/-first}} {{{.}}}{{^-last}},{{/-last}}{{/vendorExtensions.x-py-pydantic-imports}}
 
 
-class {{classname}}({{vendorExtensions.x-py-enum-type}}, Enum):
+class {{classname}}({{#vendorExtensions.x-py-enum-type}}{{.}}, {{/vendorExtensions.x-py-enum-type}}Enum):
     """
     {{{description}}}{{^description}}{{{classname}}}{{/description}}
     """

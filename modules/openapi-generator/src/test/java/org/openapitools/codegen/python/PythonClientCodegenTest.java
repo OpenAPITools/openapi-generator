@@ -547,6 +547,15 @@ public class PythonClientCodegenTest {
         Assert.assertEquals("'\\\\'", defaultValue);
     }
 
+    @Test(description = "enums whose only value is null have no base type")
+    public void testNullOnlyEnumHasNoBaseType() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/enum-null-only.yaml");
+        Path models = Paths.get(output, "openapi_client", "models");
+        assertFileContains(models.resolve("typed_null.py"), "class TypedNull(Enum):");
+        assertFileContains(models.resolve("untyped_null.py"), "class UntypedNull(Enum):");
+    }
+
     @Test(description = "test string enum default is quoted")
     public void testStringEnumDefaultIsQuoted() {
         final PythonClientCodegen codegen = new PythonClientCodegen();
