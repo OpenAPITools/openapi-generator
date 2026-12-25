@@ -424,11 +424,12 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
         // the type.
         String openAPIType = getSchemaType(p);
         String ref = p.get$ref();
-        if (ref != null && !ref.isEmpty()) {
-            String tryRefV2 = "#/definitions/" + openAPIType;
-            String tryRefV3 = "#/components/schemas/" + openAPIType;
-            if (ref.equals(tryRefV2) || ref.equals(tryRefV3)) {
-                return toModelName(openAPIType);
+        if (ref != null && (ref.startsWith("#/definitions/") || ref.startsWith("#/components/schemas/"))) {
+            // getSchemaType has already turned the ref into its model name. Return it as is:
+            // calling toModelName again would add modelNamePrefix and modelNameSuffix twice.
+            String refName = ModelUtils.getSimpleRef(ref);
+            if (refName != null && openAPIType.equals(toModelName(refName))) {
+                return openAPIType;
             }
         }
 

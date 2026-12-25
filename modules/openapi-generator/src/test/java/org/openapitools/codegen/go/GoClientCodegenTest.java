@@ -24,6 +24,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.GoClientCodegen;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -210,6 +211,35 @@ public class GoClientCodegenTest {
                 .directory(output).redirectErrorStream(true).start();
         String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @DataProvider(name = "modelNameAffixes")
+    public Object[][] modelNameAffixes() {
+        return new Object[][]{
+                {CodegenConstants.MODEL_NAME_PREFIX, "ApiTag", "ApiPet", "api_model_pet.go"},
+                {CodegenConstants.MODEL_NAME_SUFFIX, "TagApi", "PetApi", "model_pet_api.go"},
+        };
+    }
+
+    @Test(dataProvider = "modelNameAffixes", description = "modelNamePrefix and modelNameSuffix are applied once to referenced models (#21483)")
+    public void testModelNameAffixAppliedOnceToRefs(String option, String tag, String pet, String petFile) throws IOException {
+        File output = Files.createTempDirectory("go-model-name-affix").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .addAdditionalProperty(option, "Api")
+                .setInputSpec("src/test/resources/3_0/go/model-name-prefix-suffix.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path model = Paths.get(output.getAbsolutePath(), petFile);
+        TestUtils.assertFileContains(model,
+                "type " + pet + " struct",
+                "Tag *" + tag + " `json:\"tag,omitempty\"`",
+                "Tags []" + tag + " `json:\"tags,omitempty\"`",
+                "TagsByName *map[string]" + tag + " `json:\"tagsByName,omitempty\"`");
+        TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "api_default.go"),
+                "func (r ApiListPetsRequest) Execute() ([]" + pet + ", *http.Response, error)");
     }
 
     @Test
