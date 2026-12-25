@@ -35,27 +35,33 @@ module {{title}}.API
 {{#hasAuthMethods}}
   -- ** Authentication
   , {{title}}Auth(..)
+{{#multiAuth}}
+  , {{title}}User
+  , AuthServer(..)
+{{#authPolicies}}
+  , AuthPolicy{{policy}}(..)
+  , clientAuth{{policy}}
+  , Protected{{policy}}
+{{/authPolicies}}
+{{/multiAuth}}
+{{^multiAuth}}
   , clientAuth
   , Protected
+{{/multiAuth}}
 {{/hasAuthMethods}}
   ) where
 
 import           {{title}}.Types
 
 import           Control.Monad.Catch                (Exception, MonadThrow, throwM)
-import           Control.Monad.Except               (ExceptT, runExceptT)
+import           Control.Monad.Except               (ExceptT, runExceptT{{#multiAuth}}, catchError{{/multiAuth}})
 import           Control.Monad.IO.Class
 import           Control.Monad.Trans.Reader         (ReaderT (..))
 import           Data.Aeson                         (Value)
 import qualified Data.Aeson                         as Aeson
-{{#authMethods}}
-{{#isApiKey}}
+{{#hasAuthMethods}}
 import           Data.ByteString                    (ByteString)
-{{/isApiKey}}
-{{#isBasicBearer}}
-import           Data.ByteString                    (ByteString)
-{{/isBasicBearer}}
-{{/authMethods}}
+{{/hasAuthMethods}}
 import qualified Data.ByteString.Lazy               as BSL
 import           Data.Coerce                        (coerce)
 import           Data.Data                          (Data)
@@ -76,28 +82,24 @@ import           Network.HTTP.Client.TLS            (tlsManagerSettings)
 import           Network.HTTP.Types.Method          (methodOptions)
 import           Network.Wai                        (Middleware{{#hasAuthMethods}}, Request, requestHeaders{{/hasAuthMethods}})
 import qualified Network.Wai.Handler.Warp           as Warp
-{{#authMethods}}
-{{#isBasicBearer}}
+{{#usesBearer}}
 import           Network.Wai.Middleware.HttpAuth    (extractBearerAuth)
-{{/isBasicBearer}}
-{{#isBasicBasic}}
+{{/usesBearer}}
+{{#usesBasic}}
 import           Network.Wai.Middleware.HttpAuth    (extractBasicAuth)
-{{/isBasicBasic}}
-{{/authMethods}}
-import           Servant                            (ServerError, serveWithContextT{{#hasAuthMethods}}, throwError{{/hasAuthMethods}})
+{{/usesBasic}}
+import           Servant                            (ServerError, serveWithContextT{{#hasAuthMethods}}, throwError{{/hasAuthMethods}}{{#multiAuth}}, errHTTPCode{{/multiAuth}})
 import           Servant.API                        hiding (addHeader)
-{{#authMethods}}
-{{#isBasicBasic}}
+{{#usesBasic}}
 import           Servant.API.BasicAuth              (BasicAuthData (..))
-{{/isBasicBasic}}
-{{/authMethods}}
+{{/usesBasic}}
 import           Servant.API.Verbs                  (StdMethod (..), Verb)
 {{#hasAuthMethods}}
 import           Servant.API.Experimental.Auth      (AuthProtect)
 {{/hasAuthMethods}}
 import           Servant.Client                     (ClientEnv, Scheme (Http), ClientError, client,
                                                      mkClientEnv, parseBaseUrl)
-import           Servant.Client.Core                (baseUrlPort, baseUrlHost{{#authMethods}}{{#isBasicBasic}}, basicAuthReq{{/isBasicBasic}}, AuthClientData, AuthenticatedRequest, addHeader, mkAuthenticatedRequest{{/authMethods}})
+import           Servant.Client.Core                (baseUrlPort, baseUrlHost{{#usesBasic}}, basicAuthReq{{/usesBasic}}{{#hasAuthMethods}}, AuthClientData, AuthenticatedRequest, addHeader, mkAuthenticatedRequest{{/hasAuthMethods}})
 import           Servant.Client.Internal.HttpClient (ClientM (..))
 import           Servant.Server                     (Handler (..), Application, Context ({{#hasAuthMethods}}(:.), {{/hasAuthMethods}}EmptyContext))
 {{#hasAuthMethods}}
@@ -183,7 +185,7 @@ instance Aeson.FromJSON a => FromHttpApiData (JSONQueryParam a) where
 {{#apiInfo}}
 -- | Servant type-level API, generated from the OpenAPI spec for {{title}}.
 type {{title}}API
-    =    {{#apis}}{{#operations}}{{#operation}}{{#hasAuthMethods}}Protected :> {{/hasAuthMethods}}{{& vendorExtensions.x-route-type}} -- '{{operationId}}' route{{^-last}}
+    =    {{#apis}}{{#operations}}{{#operation}}{{#hasAuthMethods}}Protected{{vendorExtensions.x-policy}} :> {{/hasAuthMethods}}{{& vendorExtensions.x-route-type}} -- '{{operationId}}' route{{^-last}}
     :<|> {{/-last}}{{/operation}}{{/operations}}{{^-last}}
     :<|> {{/-last}}{{/apis}}{{#serveStatic}}
     :<|> Raw{{/serveStatic}}
@@ -208,37 +210,19 @@ newtype {{title}}ClientError = {{title}}ClientError ClientError
 -- is a backend that executes actions by sending HTTP requests (see @create{{title}}Client@). Alternatively, provided
 -- a backend, the API can be served using @run{{title}}MiddlewareServer@.
 data {{title}}Backend{{#hasAuthMethods}} a{{/hasAuthMethods}} m = {{title}}Backend
-  { {{#apis}}{{#operations}}{{#operation}}{{operationId}} :: {{#hasAuthMethods}}a -> {{/hasAuthMethods}}{{& vendorExtensions.x-client-type}}{- ^ {{& notes}} -}{{^-last}}
+  { {{#apis}}{{#operations}}{{#operation}}{{operationId}} :: {{#hasAuthMethods}}a{{#vendorExtensions.x-policy}} Protected{{.}}{{/vendorExtensions.x-policy}} -> {{/hasAuthMethods}}{{& vendorExtensions.x-client-type}}{- ^ {{& notes}} -}{{^-last}}
   , {{/-last}}{{/operation}}{{/operations}}{{^-last}}
   , {{/-last}}{{/apis}}
   }
 
-{{#authMethods}}
-{{^isOAuth}}
--- | Authentication settings for {{title}}.
--- lookupUser is used to retrieve a user given a header value. The data type can be specified by providing an
--- type instance for AuthServerData. authError is a function that given a request returns a custom error that
--- is returned when the header is not found.
-{{/isOAuth}}
-{{#isApiKey}}
+{{#singleAuth}}
+-- | Verify the credential with lookupUser. Define an AuthServerData instance
+-- for Protected to choose the user type. Use authError for missing credentials.
 data {{title}}Auth = {{title}}Auth
-  { lookupUser :: ByteString -> Handler AuthServer
+  { lookupUser :: {{#isBasicBasic}}BasicAuthData{{/isBasicBasic}}{{^isBasicBasic}}ByteString{{/isBasicBasic}} -> Handler AuthServer
   , authError :: Request -> ServerError
   }
-{{/isApiKey}}
-{{#isBasicBearer}}
-data {{title}}Auth = {{title}}Auth
-  { lookupUser :: ByteString -> Handler AuthServer
-  , authError :: Request -> ServerError
-  }
-{{/isBasicBearer}}
-{{#isBasicBasic}}
-data {{title}}Auth = {{title}}Auth
-  { lookupUser :: BasicAuthData -> Handler AuthServer
-  , authError :: Request -> ServerError
-  }
-{{/isBasicBasic}}
-{{/authMethods}}
+{{/singleAuth}}
 
 newtype {{title}}Client a = {{title}}Client
   { runClient :: ClientEnv -> ExceptT ClientError IO a
@@ -328,12 +312,13 @@ serverWaiApplication{{title}} {{#useCustomMonad}}nat {{/useCustomMonad}}{{#hasAu
        serveDirectoryFileServer "static"{{/serveStatic}})
 {{/apiInfo}}
 
-{{#authMethods}}
-{{^isOAuth}}
--- Authentication is implemented with servants generalized authentication:
+{{#multiAuth}}
+{{>multiAuth}}
+{{/multiAuth}}
+{{^multiAuth}}
+{{#singleAuth}}
 -- https://docs.servant.dev/en/stable/tutorial/Authentication.html#generalized-authentication
 
-{{/isOAuth}}
 {{#isApiKey}}
 authHandler :: {{title}}Auth -> AuthHandler Request AuthServer
 authHandler {{title}}Auth{..} = mkAuthHandler handler
@@ -386,7 +371,8 @@ type instance AuthClientData Protected = BasicAuthData
 clientAuth :: BasicAuthData -> AuthClient
 clientAuth key = mkAuthenticatedRequest key basicAuthReq
 {{/isBasicBasic}}
-{{/authMethods}}
+{{/singleAuth}}
 
 serverContext :: {{#hasAuthMethods}}{{title}}Auth -> {{/hasAuthMethods}}Context ({{#hasAuthMethods}}AuthHandler Request AuthServer ': {{/hasAuthMethods}}'[])
 serverContext {{#hasAuthMethods}}auth {{/hasAuthMethods}}= {{#hasAuthMethods}}authHandler auth :. {{/hasAuthMethods}}EmptyContext
+{{/multiAuth}}

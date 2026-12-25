@@ -85,11 +85,40 @@ main :: IO ()
 main = do
   let server = {{title}}Backend{..}
       config = Config "http://localhost:8080/"
-  run{{title}}MiddlewareServer config requestMiddlewares server
+  run{{title}}MiddlewareServer config requestMiddlewares {{#hasAuthMethods}}auth {{/hasAuthMethods}}server
 ```
+{{#hasAuthMethods}}
 
 ## Authentication
 
+{{#multiAuth}}
+Public endpoints take no authentication argument. For a protected endpoint, pass the
+result of the matching client function as its first argument. Choose one constructor
+and supply every credential it requires. Use `BasicAuthData` for Basic authentication
+and `Text` for tokens and header API keys.
+
+| Operations | Client authentication argument |
+| --- | --- |
+{{#authPolicies}}
+| {{#routes}}`{{operationId}}`{{^-last}}, {{/-last}}{{/routes}} | {{#alternatives}}`clientAuth{{policy}} ({{constructor}}{{#checks}} {{key}}{{/checks}})`{{^-last}} or {{/-last}}{{/alternatives}} |
+{{/authPolicies}}
+
+On the server, enable `TypeFamilies` and define the authenticated user type in your
+application, for example `type instance {{title}}User = Account`. Supply a
+`{{title}}Auth` record with `authError` for missing or malformed credentials and a
+validator for each scheme.
+
+{{#authSchemes}}
+- `lookup{{vendorExtensions.x-auth-name}}` verifies `{{name}}`{{#isOAuth}}. Check the bearer token and every required scope passed to this function. The client must obtain the token separately{{/isOAuth}}.
+{{/authSchemes}}
+
+Return the user on success. Use `throwError err401` or `throwError err403` to reject
+credentials. The server then tries the next alternative, if any. Other errors propagate.
+The handler receives an `AuthServer` value whose `authenticatedUsers` field pairs each
+scheme name with its verified user. The list is empty for anonymous access, which is
+allowed only when the operation explicitly permits it.
+{{/multiAuth}}
+{{#singleAuth}}
 Currently basic, bearer and API key authentication is supported. The API key must be provided
 in the request header.
 
@@ -126,3 +155,5 @@ functions:
 ```
 run{{title}}MiddlewareServer config requestMiddlewares auth server
 ```
+{{/singleAuth}}
+{{/hasAuthMethods}}

@@ -20,11 +20,14 @@ package org.openapitools.codegen.languages;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.servers.Server;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
+import org.openapitools.codegen.model.ApiInfoMap;
+import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -513,6 +516,13 @@ public class HaskellServantCodegen extends DefaultCodegen implements CodegenConf
     public CodegenOperation fromOperation(String resourcePath, String httpMethod, Operation operation, List<Server> servers) {
         CodegenOperation op = super.fromOperation(resourcePath, httpMethod, operation, servers);
 
+        // DefaultGenerator flattens the alternatives into authMethods after fromOperation.
+        // Keep the original groups and distinguish an absent override from security: [].
+        List<SecurityRequirement> security = operation.getSecurity() == null ? openAPI.getSecurity() : operation.getSecurity();
+        if (security != null && security.stream().anyMatch(requirement -> !requirement.isEmpty())) {
+            op.vendorExtensions.put("x-security-requirements", security);
+        }
+
         List<String> path = pathToServantRoute(op.path, op.pathParams);
         List<String> type = pathToClientType(op.path, op.pathParams);
 
@@ -628,6 +638,135 @@ public class HaskellServantCodegen extends DefaultCodegen implements CodegenConf
             param.vendorExtensions.put("x-form-prefix", camelize(op.operationId, LOWERCASE_FIRST_LETTER));
         }
         return op;
+    }
+
+    /**
+     * Servant selects an AuthHandler by its result type. Give each distinct security policy
+     * its own type, sharing the handler between operations with identical requirements.
+     * Keep the original API for a single Basic, Bearer or header API key scheme.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> postProcessSupportingFileData(Map<String, Object> data) {
+        Map<String, CodegenSecurity> declared = new LinkedHashMap<>();
+        for (CodegenSecurity scheme : (List<CodegenSecurity>) data.getOrDefault("authMethods", Collections.emptyList())) {
+            declared.putIfAbsent(scheme.name, scheme); // One entry per OAuth flow, one validator per scheme.
+        }
+
+        Map<List<SecurityRequirement>, List<CodegenOperation>> policies = securityPolicies((ApiInfoMap) data.get("apiInfo"));
+        Set<String> used = new LinkedHashSet<>();
+        policies.keySet().forEach(security -> security.forEach(group -> used.addAll(group.keySet())));
+
+        // A single declared scheme historically exported clientAuth and Protected
+        // even for public-only APIs. Keep those exports without securing any route.
+        if (used.isEmpty() && declared.size() == 1) {
+            CodegenSecurity scheme = declared.values().iterator().next();
+            if (supportsSingleAuth(scheme)) {
+                used.add(scheme.name);
+            }
+        }
+
+        Set<String> identifiers = new HashSet<>();
+        List<CodegenSecurity> schemes = new ArrayList<>();
+        for (String name : used) {
+            CodegenSecurity scheme = declared.get(name);
+            if (scheme == null || !(supportsSingleAuth(scheme) || scheme.isOAuth)) {
+                throw new IllegalArgumentException("Unsupported or undefined Servant security scheme: " + name);
+            }
+            String suffix = StringUtils.defaultIfEmpty(camelize(sanitizeName(name)), "Scheme");
+            scheme.vendorExtensions.put("x-auth-name", uniqueAuthName(suffix, identifiers));
+            scheme.vendorExtensions.put("x-bearer", scheme.isBasicBearer || scheme.isOAuth);
+            schemes.add(scheme);
+        }
+        boolean basic = schemes.stream().anyMatch(s -> s.isBasicBasic);
+        boolean bearer = schemes.stream().anyMatch(s -> s.isBasicBearer || s.isOAuth);
+        data.put("usesBasic", basic);
+        data.put("usesBearer", bearer);
+        data.put("usesHttpAuth", basic || bearer);
+        data.put("hasAuthMethods", !schemes.isEmpty());
+
+        if (schemes.size() == 1 && !schemes.get(0).isOAuth
+                && policies.keySet().stream().allMatch(security -> security.size() == 1
+                        && security.get(0).get(schemes.get(0).name).isEmpty())) {
+            data.put("singleAuth", schemes.get(0));
+        } else if (!schemes.isEmpty()) {
+            data.put("multiAuth", true);
+            data.put("authSchemes", schemes);
+            List<Map<String, Object>> handlers = new ArrayList<>();
+            policies.forEach((security, operations) -> {
+                int id = handlers.size() + 1;
+                operations.forEach(op -> op.vendorExtensions.put("x-policy", id));
+                handlers.add(Map.of("policy", id, "routes", operations,
+                        "alternatives", authAlternatives(security, declared, id)));
+            });
+            data.put("authPolicies", handlers);
+        }
+        return data;
+    }
+
+    /** Schemes supported by the original single-handler API. */
+    private boolean supportsSingleAuth(CodegenSecurity scheme) {
+        return scheme.isBasicBasic || scheme.isBasicBearer || (scheme.isApiKey && scheme.isKeyInHeader);
+    }
+
+    /** Group generated routes by their original requirements, including OAuth scopes. */
+    @SuppressWarnings("unchecked")
+    private Map<List<SecurityRequirement>, List<CodegenOperation>> securityPolicies(ApiInfoMap info) {
+        Map<List<SecurityRequirement>, List<CodegenOperation>> policies = new LinkedHashMap<>();
+        for (OperationsMap api : info.getApis()) {
+            for (CodegenOperation op : api.getOperations().getOperation()) {
+                List<SecurityRequirement> security = (List<SecurityRequirement>) op.vendorExtensions.remove("x-security-requirements");
+                op.hasAuthMethods = security != null;
+                if (security != null) {
+                    policies.computeIfAbsent(security, key -> new ArrayList<>()).add(op);
+                }
+            }
+        }
+        return policies;
+    }
+
+    /** Model each OR branch as a client constructor and a list of mandatory server checks. */
+    private List<Map<String, Object>> authAlternatives(List<SecurityRequirement> security,
+                                                       Map<String, CodegenSecurity> declared, int id) {
+        List<Map<String, Object>> alternatives = new ArrayList<>();
+        Set<String> constructors = new HashSet<>();
+        for (SecurityRequirement group : security) {
+            if (group.isEmpty()) {
+                continue; // Try credentials before allowing anonymous access.
+            }
+            Set<String> headers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            List<Map<String, Object>> checks = new ArrayList<>();
+            StringJoiner names = new StringJoiner("And");
+            group.forEach((name, scopes) -> {
+                CodegenSecurity scheme = declared.get(name);
+                String header = scheme.isApiKey ? scheme.keyParamName : "Authorization";
+                if (!headers.add(header)) {
+                    throw new IllegalArgumentException("Servant cannot require multiple credentials in header " + header);
+                }
+                if (!scheme.isOAuth && !scopes.isEmpty()) {
+                    throw new IllegalArgumentException("Servant cannot enforce roles for security scheme " + name);
+                }
+                names.add((String) scheme.vendorExtensions.get("x-auth-name"));
+                List<String> requiredScopes = new ArrayList<>();
+                scopes.forEach(scope -> requiredScopes.add(escapeText(scope)));
+                checks.add(Map.of("method", scheme, "key", "key" + (checks.size() + 1), "requiredScopes", requiredScopes));
+            });
+            String constructor = uniqueAuthName("Auth" + id + "Via" + names, constructors);
+            alternatives.add(Map.of("constructor", constructor, "checks", checks));
+        }
+        if (security.stream().anyMatch(Map::isEmpty)) {
+            alternatives.add(Map.of("constructor", "Auth" + id + "Anonymous", "checks", Collections.emptyList(), "anonymous", true));
+        }
+        return alternatives;
+    }
+
+    /** Disambiguate scheme names that normalize to the same Haskell identifier. */
+    private String uniqueAuthName(String base, Set<String> used) {
+        String name = base;
+        for (int i = 2; !used.add(name); i++) {
+            name = base + i;
+        }
+        return name;
     }
 
     private String makeQueryListType(String type, String collectionFormat) {
