@@ -2140,7 +2140,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider
     public Object[][] mediaTypeOverloadLibraries() {
-        return new Object[][]{{RESTTEMPLATE, false}, {WEBCLIENT, false}, {WEBCLIENT, true}};
+        return new Object[][]{{RESTTEMPLATE, false}, {RESTCLIENT, false}, {WEBCLIENT, false}, {WEBCLIENT, true}};
     }
 
     @Test(dataProvider = "mediaTypeOverloadLibraries")
@@ -2161,11 +2161,17 @@ public class JavaClientCodegenTest {
                 .assertMethod("updateInvoiceWithHttpInfo", "String", "String", "String", "List<MediaType>", "MediaType")
                 .hasReturnType(reactive ? "Mono<ResponseEntity<Void>>" : "ResponseEntity<Void>");
 
-        String requestMethod = WEBCLIENT.equals(library) ? "updateInvoiceRequestCreation" : "updateInvoiceWithHttpInfo";
+        String requestMethod = RESTTEMPLATE.equals(library) ? "updateInvoiceWithHttpInfo" : "updateInvoiceRequestCreation";
         JavaFileAssert.assertThat(api)
                 .assertMethod(requestMethod, "String", "String", "String", "List<MediaType>", "MediaType")
                 .bodyContainsLines("accept2 != null ? accept2 : apiClient.selectHeaderAccept(localVarAccepts)",
-                        "contentType2 != null ? contentType2 : apiClient.selectHeaderContentType(localVarContentTypes)");
+                        "contentType2 != null ? contentType2 : apiClient.selectHeaderContentType(localVarContentTypes)",
+                        ".setAccept(accept2);", ".setContentType(contentType2);");
+
+        assertThat(files.get("ApiClient.java").toPath()).content().containsSubsequence(
+                "addHeadersToRequest(defaultHeaders, requestBuilder);",
+                "requestBuilder.accept(headerParams.getAccept()",
+                "requestBuilder.contentType(headerParams.getContentType());");
 
         // The extra arguments must not collide with the operation's accept and contentType query parameters.
         var type = StaticJavaParser.parse(api).getType(0);
@@ -2175,9 +2181,9 @@ public class JavaClientCodegenTest {
         }
     }
 
-    @Test
-    public void webClientForwardsMediaTypesWithSingleRequestParameter_issue19493() {
-        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", WEBCLIENT,
+    @Test(dataProvider = "springClients")
+    public void forwardsMediaTypesWithSingleRequestParameter_issue19493(String library) {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", library,
                 Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, USE_SINGLE_REQUEST_PARAMETER, "static"));
         JavaFileAssert.assertThat(files.get("DefaultApi.java"))
                 .assertMethod("updateInvoiceWithHttpInfo", "UpdateInvoiceRequest", "List<MediaType>", "MediaType")
@@ -2185,8 +2191,29 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void restClientForwardsMediaTypesWithRequestRecord_issue19493() {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", RESTCLIENT,
+                Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, USE_SINGLE_REQUEST_PARAMETER, "true"));
+        assertThat(files.get("DefaultApi.java")).content().containsSubsequence(
+                "public record UpdateInvoiceRequest(",
+                "updateInvoiceWithHttpInfo(UpdateInvoiceRequest requestParameters, ",
+                "List<MediaType> accept2,", "MediaType contentType2)",
+                "requestParameters.contentType(), accept2, contentType2);");
+    }
+
+    @Test
+    public void restClientForwardsMediaTypesForMultipartForm_issue19493() {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/form-multipart-binary-array.yaml", RESTCLIENT,
+                Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true));
+        JavaFileAssert.assertThat(files.get("MultipartApi.java"))
+                .assertMethod("multipartSingleWithHttpInfo", "File", "List<MediaType>", "MediaType")
+                .hasReturnType("ResponseEntity<Void>")
+                .bodyContainsLines("multipartSingleRequestCreation(_file, accept, contentType)");
+    }
+
+    @Test
     public void mediaTypeOverloadsImportNullableWithoutOptionalParameters_issue19493() {
-        for (String library : List.of(RESTTEMPLATE, WEBCLIENT)) {
+        for (String library : List.of(RESTTEMPLATE, RESTCLIENT, WEBCLIENT)) {
             Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", library,
                     Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, USE_JSPECIFY, true));
             JavaFileAssert.assertThat(files.get("DefaultApi.java")).fileContains(
@@ -2196,7 +2223,7 @@ public class JavaClientCodegenTest {
 
     @Test
     public void mediaTypeOverloadsAreOptIn_issue19493() {
-        for (String library : List.of(RESTTEMPLATE, WEBCLIENT)) {
+        for (String library : List.of(RESTTEMPLATE, RESTCLIENT, WEBCLIENT)) {
             Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", library);
             JavaFileAssert.assertThat(files.get("DefaultApi.java"))
                     .assertMethod("getInvoiceWithHttpInfo").doesNotHaveParameters()
