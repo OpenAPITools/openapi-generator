@@ -141,6 +141,7 @@ export interface TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter {
  * AuthApi - axios parameter creator
  */
 export const AuthApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * To test HTTP basic authentication
@@ -152,24 +153,24 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/auth/http/basic`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             // authentication http_auth required
             // http basic authentication required
-            setBasicAuthToObject(localVarRequestOptions, configuration)
+            setBasicAuthToObject(localVarRequestOptions, localVarConfiguration)
 
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -186,24 +187,24 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/auth/http/bearer`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             // authentication http_bearer_auth required
             // http bearer authentication required
-            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+            await setBearerAuthToObject(localVarHeaderParameter, localVarConfiguration)
 
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -218,6 +219,9 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
  */
 export const AuthApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = AuthApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * To test HTTP basic authentication
@@ -227,9 +231,9 @@ export const AuthApiFp = function(configuration?: Configuration) {
          */
         async testAuthHttpBasic(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testAuthHttpBasic(options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['AuthApi.testAuthHttpBasic']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['AuthApi.testAuthHttpBasic']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * To test HTTP bearer authentication
@@ -239,9 +243,9 @@ export const AuthApiFp = function(configuration?: Configuration) {
          */
         async testAuthHttpBearer(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testAuthHttpBearer(options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['AuthApi.testAuthHttpBearer']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['AuthApi.testAuthHttpBearer']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -251,6 +255,8 @@ export const AuthApiFp = function(configuration?: Configuration) {
  */
 export const AuthApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = AuthApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * To test HTTP basic authentication
@@ -259,7 +265,7 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testAuthHttpBasic(options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testAuthHttpBasic(options).then((request) => request(axios, basePath));
+            return localVarFp.testAuthHttpBasic(options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * To test HTTP bearer authentication
@@ -268,7 +274,7 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testAuthHttpBearer(options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testAuthHttpBearer(options).then((request) => request(axios, basePath));
+            return localVarFp.testAuthHttpBearer(options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
@@ -304,6 +310,7 @@ export class AuthApi extends BaseAPI {
  * BodyApi - axios parameter creator
  */
 export const BodyApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * Test binary (gif) response body
@@ -315,20 +322,20 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/binary/gif`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             localVarHeaderParameter['Accept'] = 'image/gif';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -346,12 +353,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/body/application/octetstream/binary`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -359,9 +366,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -381,15 +388,15 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/body/application/octetstream/array_of_binary`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
-            const localVarFormParams = new ((configuration && configuration.formDataCtor) || FormData)();
+            const localVarFormParams = new ((localVarConfiguration && localVarConfiguration.formDataCtor) || FormData)();
 
             if (files) {
                 files.forEach((element) => {
@@ -401,8 +408,8 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = localVarFormParams;
 
             return {
@@ -421,15 +428,15 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/body/application/octetstream/single_binary`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
-            const localVarFormParams = new ((configuration && configuration.formDataCtor) || FormData)();
+            const localVarFormParams = new ((localVarConfiguration && localVarConfiguration.formDataCtor) || FormData)();
 
 
             if (myFile !== undefined) { 
@@ -439,8 +446,8 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = localVarFormParams;
 
             return {
@@ -459,12 +466,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/allOf/Pet`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -472,9 +479,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'application/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -492,12 +499,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/FreeFormObject/response_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -505,9 +512,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -525,12 +532,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/Pet`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -538,9 +545,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'application/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -558,12 +565,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/Pet/response_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -571,9 +578,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(pet, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -591,12 +598,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/string_enum`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -604,9 +611,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'application/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -624,12 +631,12 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/echo/body/Tag/response_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -637,9 +644,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(tag, localVarRequestOptions, configuration)
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(tag, localVarRequestOptions, localVarConfiguration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -654,6 +661,9 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
  */
 export const BodyApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = BodyApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * Test binary (gif) response body
@@ -663,9 +673,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testBinaryGif(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<File>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testBinaryGif(options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testBinaryGif']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testBinaryGif']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test body parameter(s)
@@ -676,9 +686,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testBodyApplicationOctetstreamBinary(body?: File, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testBodyApplicationOctetstreamBinary(body, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testBodyApplicationOctetstreamBinary']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testBodyApplicationOctetstreamBinary']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test array of binary in multipart mime
@@ -689,9 +699,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testBodyMultipartFormdataArrayOfBinary(files: Array<File>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testBodyMultipartFormdataArrayOfBinary(files, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testBodyMultipartFormdataArrayOfBinary']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testBodyMultipartFormdataArrayOfBinary']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test single binary in multipart mime
@@ -702,9 +712,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testBodyMultipartFormdataSingleBinary(myFile?: File, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testBodyMultipartFormdataSingleBinary(myFile, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testBodyMultipartFormdataSingleBinary']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testBodyMultipartFormdataSingleBinary']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test body parameter(s)
@@ -715,9 +725,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyAllOfPet(pet?: Pet, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Pet>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyAllOfPet(pet, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyAllOfPet']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyAllOfPet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test free form object
@@ -728,9 +738,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyFreeFormObjectResponseString(body?: object, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyFreeFormObjectResponseString(body, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyFreeFormObjectResponseString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyFreeFormObjectResponseString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test body parameter(s)
@@ -741,9 +751,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyPet(pet?: Pet, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Pet>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyPet(pet, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyPet']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyPet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test empty response body
@@ -754,9 +764,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyPetResponseString(pet?: Pet, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyPetResponseString(pet, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyPetResponseString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyPetResponseString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test string enum response body
@@ -767,9 +777,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyStringEnum(body?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<StringEnumRef>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyStringEnum(body, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyStringEnum']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyStringEnum']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test empty json (request body)
@@ -780,9 +790,9 @@ export const BodyApiFp = function(configuration?: Configuration) {
          */
         async testEchoBodyTagResponseString(tag?: Tag, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyTagResponseString(tag, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['BodyApi.testEchoBodyTagResponseString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyTagResponseString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -792,6 +802,8 @@ export const BodyApiFp = function(configuration?: Configuration) {
  */
 export const BodyApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = BodyApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * Test binary (gif) response body
@@ -800,7 +812,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testBinaryGif(options?: RawAxiosRequestConfig): AxiosPromise<File> {
-            return localVarFp.testBinaryGif(options).then((request) => request(axios, basePath));
+            return localVarFp.testBinaryGif(options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test body parameter(s)
@@ -810,7 +822,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testBodyApplicationOctetstreamBinary(body?: File, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testBodyApplicationOctetstreamBinary(body, options).then((request) => request(axios, basePath));
+            return localVarFp.testBodyApplicationOctetstreamBinary(body, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test array of binary in multipart mime
@@ -820,7 +832,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testBodyMultipartFormdataArrayOfBinary(files: Array<File>, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testBodyMultipartFormdataArrayOfBinary(files, options).then((request) => request(axios, basePath));
+            return localVarFp.testBodyMultipartFormdataArrayOfBinary(files, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test single binary in multipart mime
@@ -830,7 +842,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testBodyMultipartFormdataSingleBinary(myFile?: File, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testBodyMultipartFormdataSingleBinary(myFile, options).then((request) => request(axios, basePath));
+            return localVarFp.testBodyMultipartFormdataSingleBinary(myFile, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test body parameter(s)
@@ -840,7 +852,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyAllOfPet(pet?: Pet, options?: RawAxiosRequestConfig): AxiosPromise<Pet> {
-            return localVarFp.testEchoBodyAllOfPet(pet, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyAllOfPet(pet, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test free form object
@@ -850,7 +862,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyFreeFormObjectResponseString(body?: object, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testEchoBodyFreeFormObjectResponseString(body, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyFreeFormObjectResponseString(body, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test body parameter(s)
@@ -860,7 +872,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyPet(pet?: Pet, options?: RawAxiosRequestConfig): AxiosPromise<Pet> {
-            return localVarFp.testEchoBodyPet(pet, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyPet(pet, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test empty response body
@@ -870,7 +882,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyPetResponseString(pet?: Pet, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testEchoBodyPetResponseString(pet, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyPetResponseString(pet, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test string enum response body
@@ -880,7 +892,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyStringEnum(body?: string, options?: RawAxiosRequestConfig): AxiosPromise<StringEnumRef> {
-            return localVarFp.testEchoBodyStringEnum(body, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyStringEnum(body, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test empty json (request body)
@@ -890,7 +902,7 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testEchoBodyTagResponseString(tag?: Tag, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testEchoBodyTagResponseString(tag, options).then((request) => request(axios, basePath));
+            return localVarFp.testEchoBodyTagResponseString(tag, options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
@@ -1015,6 +1027,7 @@ export class BodyApi extends BaseAPI {
  * FormApi - axios parameter creator
  */
 export const FormApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * Test form parameter(s)
@@ -1029,12 +1042,12 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/form/integer/boolean/string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
             const localVarFormParams = new URLSearchParams();
@@ -1055,8 +1068,8 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = localVarFormParams.toString();
 
             return {
@@ -1077,15 +1090,15 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/form/object/multipart`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
-            const localVarFormParams = new ((configuration && configuration.formDataCtor) || FormData)();
+            const localVarFormParams = new ((localVarConfiguration && localVarConfiguration.formDataCtor) || FormData)();
 
 
             if (marker !== undefined) { 
@@ -1095,8 +1108,8 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = localVarFormParams;
 
             return {
@@ -1120,12 +1133,12 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             const localVarPath = `/form/oneof`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'POST', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
             const localVarFormParams = new URLSearchParams();
@@ -1158,8 +1171,8 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = localVarFormParams.toString();
 
             return {
@@ -1175,6 +1188,9 @@ export const FormApiAxiosParamCreator = function (configuration?: Configuration)
  */
 export const FormApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = FormApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * Test form parameter(s)
@@ -1187,9 +1203,9 @@ export const FormApiFp = function(configuration?: Configuration) {
          */
         async testFormIntegerBooleanString(integerForm?: number, booleanForm?: boolean, stringForm?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testFormIntegerBooleanString(integerForm, booleanForm, stringForm, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['FormApi.testFormIntegerBooleanString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['FormApi.testFormIntegerBooleanString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test form parameter(s) for multipart schema
@@ -1200,9 +1216,9 @@ export const FormApiFp = function(configuration?: Configuration) {
          */
         async testFormObjectMultipart(marker: TestFormObjectMultipartRequestMarker, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testFormObjectMultipart(marker, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['FormApi.testFormObjectMultipart']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['FormApi.testFormObjectMultipart']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test form parameter(s) for oneOf schema
@@ -1218,9 +1234,9 @@ export const FormApiFp = function(configuration?: Configuration) {
          */
         async testFormOneof(form1?: string, form2?: number, form3?: string, form4?: boolean, id?: number, name?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testFormOneof(form1, form2, form3, form4, id, name, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['FormApi.testFormOneof']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['FormApi.testFormOneof']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -1230,6 +1246,8 @@ export const FormApiFp = function(configuration?: Configuration) {
  */
 export const FormApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = FormApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * Test form parameter(s)
@@ -1241,7 +1259,7 @@ export const FormApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testFormIntegerBooleanString(integerForm?: number, booleanForm?: boolean, stringForm?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testFormIntegerBooleanString(integerForm, booleanForm, stringForm, options).then((request) => request(axios, basePath));
+            return localVarFp.testFormIntegerBooleanString(integerForm, booleanForm, stringForm, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test form parameter(s) for multipart schema
@@ -1251,7 +1269,7 @@ export const FormApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testFormObjectMultipart(marker: TestFormObjectMultipartRequestMarker, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testFormObjectMultipart(marker, options).then((request) => request(axios, basePath));
+            return localVarFp.testFormObjectMultipart(marker, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test form parameter(s) for oneOf schema
@@ -1266,7 +1284,7 @@ export const FormApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testFormOneof(form1?: string, form2?: number, form3?: string, form4?: boolean, id?: number, name?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testFormOneof(form1, form2, form3, form4, id, name, options).then((request) => request(axios, basePath));
+            return localVarFp.testFormOneof(form1, form2, form3, form4, id, name, options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
@@ -1322,6 +1340,7 @@ export class FormApi extends BaseAPI {
  * HeaderApi - axios parameter creator
  */
 export const HeaderApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * Test header parameter(s)
@@ -1338,12 +1357,12 @@ export const HeaderApiAxiosParamCreator = function (configuration?: Configuratio
             const localVarPath = `/header/integer/boolean/string/enums`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1371,8 +1390,8 @@ export const HeaderApiAxiosParamCreator = function (configuration?: Configuratio
                     : JSON.stringify(enumRefStringHeader, replaceWithSerializableTypeIfNeeded);
             }
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1387,6 +1406,9 @@ export const HeaderApiAxiosParamCreator = function (configuration?: Configuratio
  */
 export const HeaderApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = HeaderApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * Test header parameter(s)
@@ -1401,9 +1423,9 @@ export const HeaderApiFp = function(configuration?: Configuration) {
          */
         async testHeaderIntegerBooleanStringEnums(integerHeader?: number, booleanHeader?: boolean, stringHeader?: string, enumNonrefStringHeader?: TestHeaderIntegerBooleanStringEnumsEnumNonrefStringHeaderEnum, enumRefStringHeader?: StringEnumRef, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testHeaderIntegerBooleanStringEnums(integerHeader, booleanHeader, stringHeader, enumNonrefStringHeader, enumRefStringHeader, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['HeaderApi.testHeaderIntegerBooleanStringEnums']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['HeaderApi.testHeaderIntegerBooleanStringEnums']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -1413,6 +1435,8 @@ export const HeaderApiFp = function(configuration?: Configuration) {
  */
 export const HeaderApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = HeaderApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * Test header parameter(s)
@@ -1426,7 +1450,7 @@ export const HeaderApiFactory = function (configuration?: Configuration, basePat
          * @throws {RequiredError}
          */
         testHeaderIntegerBooleanStringEnums(integerHeader?: number, booleanHeader?: boolean, stringHeader?: string, enumNonrefStringHeader?: TestHeaderIntegerBooleanStringEnumsEnumNonrefStringHeaderEnum, enumRefStringHeader?: StringEnumRef, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testHeaderIntegerBooleanStringEnums(integerHeader, booleanHeader, stringHeader, enumNonrefStringHeader, enumRefStringHeader, options).then((request) => request(axios, basePath));
+            return localVarFp.testHeaderIntegerBooleanStringEnums(integerHeader, booleanHeader, stringHeader, enumNonrefStringHeader, enumRefStringHeader, options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
@@ -1463,6 +1487,7 @@ export type TestHeaderIntegerBooleanStringEnumsEnumNonrefStringHeaderEnum = type
  * PathApi - axios parameter creator
  */
 export const PathApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * Test path parameter(s)
@@ -1490,20 +1515,20 @@ export const PathApiAxiosParamCreator = function (configuration?: Configuration)
                 .replace('{enum_ref_string_path}', encodeURIComponent(String(enumRefStringPath)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1518,6 +1543,9 @@ export const PathApiAxiosParamCreator = function (configuration?: Configuration)
  */
 export const PathApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = PathApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * Test path parameter(s)
@@ -1531,9 +1559,9 @@ export const PathApiFp = function(configuration?: Configuration) {
          */
         async testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString: string, pathInteger: number, enumNonrefStringPath: TestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathEnumNonrefStringPathEnum, enumRefStringPath: StringEnumRef, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString, pathInteger, enumNonrefStringPath, enumRefStringPath, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['PathApi.testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['PathApi.testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -1543,6 +1571,8 @@ export const PathApiFp = function(configuration?: Configuration) {
  */
 export const PathApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = PathApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * Test path parameter(s)
@@ -1555,7 +1585,7 @@ export const PathApiFactory = function (configuration?: Configuration, basePath?
          * @throws {RequiredError}
          */
         testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString: string, pathInteger: number, enumNonrefStringPath: TestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathEnumNonrefStringPathEnum, enumRefStringPath: StringEnumRef, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString, pathInteger, enumNonrefStringPath, enumRefStringPath, options).then((request) => request(axios, basePath));
+            return localVarFp.testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath(pathString, pathInteger, enumNonrefStringPath, enumRefStringPath, options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
@@ -1591,6 +1621,7 @@ export type TestsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumR
  * QueryApi - axios parameter creator
  */
 export const QueryApiAxiosParamCreator = function (configuration?: Configuration) {
+    const localVarConfiguration = configuration;
     return {
         /**
          * Test query parameter(s)
@@ -1604,12 +1635,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/enum_ref_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1624,8 +1655,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1645,12 +1676,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/datetime/date/string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1673,8 +1704,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1694,12 +1725,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/integer/boolean/string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1718,8 +1749,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1737,19 +1768,19 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_deepObject/explode_true/object`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             if (queryObject !== undefined) {
                 if (typeof queryObject === 'object' && queryObject !== null && !Array.isArray(queryObject)) {
-                    for (const [key, value] of Object.entries(queryObject)) {
-                        localVarQueryParameter[key] = value;
+                    for (const [localVarKey, localVarValue] of Object.entries(queryObject)) {
+                        localVarQueryParameter[localVarKey] = localVarValue;
                     }
                 } else {
                     localVarQueryParameter['query_object'] = queryObject;
@@ -1759,8 +1790,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1778,19 +1809,19 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_deepObject/explode_true/object/allOf`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             if (queryObject !== undefined) {
                 if (typeof queryObject === 'object' && queryObject !== null && !Array.isArray(queryObject)) {
-                    for (const [key, value] of Object.entries(queryObject)) {
-                        localVarQueryParameter[key] = value;
+                    for (const [localVarKey, localVarValue] of Object.entries(queryObject)) {
+                        localVarQueryParameter[localVarKey] = localVarValue;
                     }
                 } else {
                     localVarQueryParameter['query_object'] = queryObject;
@@ -1800,8 +1831,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1819,12 +1850,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_form/explode_false/array_integer`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1835,8 +1866,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1854,12 +1885,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_form/explode_false/array_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -1870,8 +1901,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1889,19 +1920,19 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_form/explode_true/array_string`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             if (queryObject !== undefined) {
                 if (typeof queryObject === 'object' && queryObject !== null && !Array.isArray(queryObject)) {
-                    for (const [key, value] of Object.entries(queryObject)) {
-                        localVarQueryParameter[key] = value;
+                    for (const [localVarKey, localVarValue] of Object.entries(queryObject)) {
+                        localVarQueryParameter[localVarKey] = localVarValue;
                     }
                 } else {
                     localVarQueryParameter['query_object'] = queryObject;
@@ -1911,8 +1942,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1930,19 +1961,19 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_form/explode_true/object`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             if (queryObject !== undefined) {
                 if (typeof queryObject === 'object' && queryObject !== null && !Array.isArray(queryObject)) {
-                    for (const [key, value] of Object.entries(queryObject)) {
-                        localVarQueryParameter[key] = value;
+                    for (const [localVarKey, localVarValue] of Object.entries(queryObject)) {
+                        localVarQueryParameter[localVarKey] = localVarValue;
                     }
                 } else {
                     localVarQueryParameter['query_object'] = queryObject;
@@ -1952,8 +1983,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -1971,19 +2002,19 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_form/explode_true/object/allOf`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
             if (queryObject !== undefined) {
                 if (typeof queryObject === 'object' && queryObject !== null && !Array.isArray(queryObject)) {
-                    for (const [key, value] of Object.entries(queryObject)) {
-                        localVarQueryParameter[key] = value;
+                    for (const [localVarKey, localVarValue] of Object.entries(queryObject)) {
+                        localVarQueryParameter[localVarKey] = localVarValue;
                     }
                 } else {
                     localVarQueryParameter['query_object'] = queryObject;
@@ -1993,8 +2024,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -2013,12 +2044,12 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             const localVarPath = `/query/style_jsonSerialization/object`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
+            let localVarBaseOptions;
+            if (localVarConfiguration) {
+                localVarBaseOptions = localVarConfiguration.baseOptions;
             }
 
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarRequestOptions = { method: 'GET', ...localVarBaseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -2033,8 +2064,8 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
             localVarHeaderParameter['Accept'] = 'text/plain';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            let localVarHeadersFromBaseOptions = localVarBaseOptions && localVarBaseOptions.headers ? localVarBaseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -2049,6 +2080,9 @@ export const QueryApiAxiosParamCreator = function (configuration?: Configuration
  */
 export const QueryApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = QueryApiAxiosParamCreator(configuration)
+    const localVarConfiguration = configuration;
+    const localVarGetGlobalAxios = () => globalAxios;
+    const localVarGetOperationServerMap = () => operationServerMap;
     return {
         /**
          * Test query parameter(s)
@@ -2060,9 +2094,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testEnumRefString(enumNonrefStringQuery?: TestEnumRefStringEnumNonrefStringQueryEnum, enumRefStringQuery?: StringEnumRef, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEnumRefString(enumNonrefStringQuery, enumRefStringQuery, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testEnumRefString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testEnumRefString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2075,9 +2109,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryDatetimeDateString(datetimeQuery?: string, dateQuery?: string, stringQuery?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryDatetimeDateString(datetimeQuery, dateQuery, stringQuery, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryDatetimeDateString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryDatetimeDateString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2090,9 +2124,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryIntegerBooleanString(integerQuery?: number, booleanQuery?: boolean, stringQuery?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryIntegerBooleanString(integerQuery, booleanQuery, stringQuery, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryIntegerBooleanString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryIntegerBooleanString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2103,9 +2137,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleDeepObjectExplodeTrueObject(queryObject?: Pet, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleDeepObjectExplodeTrueObject(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleDeepObjectExplodeTrueObject']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleDeepObjectExplodeTrueObject']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2116,9 +2150,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject?: TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleDeepObjectExplodeTrueObjectAllOf']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleDeepObjectExplodeTrueObjectAllOf']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2129,9 +2163,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleFormExplodeFalseArrayInteger(queryObject?: Array<number>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleFormExplodeFalseArrayInteger(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleFormExplodeFalseArrayInteger']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleFormExplodeFalseArrayInteger']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2142,9 +2176,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleFormExplodeFalseArrayString(queryObject?: Array<string>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleFormExplodeFalseArrayString(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleFormExplodeFalseArrayString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleFormExplodeFalseArrayString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2155,9 +2189,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleFormExplodeTrueArrayString(queryObject?: TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleFormExplodeTrueArrayString(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleFormExplodeTrueArrayString']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleFormExplodeTrueArrayString']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2168,9 +2202,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleFormExplodeTrueObject(queryObject?: Pet, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleFormExplodeTrueObject(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleFormExplodeTrueObject']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleFormExplodeTrueObject']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2181,9 +2215,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleFormExplodeTrueObjectAllOf(queryObject?: DataQuery, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleFormExplodeTrueObjectAllOf(queryObject, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleFormExplodeTrueObjectAllOf']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleFormExplodeTrueObjectAllOf']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Test query parameter(s)
@@ -2195,9 +2229,9 @@ export const QueryApiFp = function(configuration?: Configuration) {
          */
         async testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery?: Pet, jsonSerializedObjectArrayRefStringQuery?: Array<Pet>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<string>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery, jsonSerializedObjectArrayRefStringQuery, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['QueryApi.testQueryStyleJsonSerializationObject']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+            const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = localVarGetOperationServerMap()['QueryApi.testQueryStyleJsonSerializationObject']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
 };
@@ -2207,6 +2241,8 @@ export const QueryApiFp = function(configuration?: Configuration) {
  */
 export const QueryApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = QueryApiFp(configuration)
+    const localVarBasePath = basePath;
+    const localVarAxios = axios;
     return {
         /**
          * Test query parameter(s)
@@ -2217,7 +2253,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testEnumRefString(enumNonrefStringQuery?: TestEnumRefStringEnumNonrefStringQueryEnum, enumRefStringQuery?: StringEnumRef, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testEnumRefString(enumNonrefStringQuery, enumRefStringQuery, options).then((request) => request(axios, basePath));
+            return localVarFp.testEnumRefString(enumNonrefStringQuery, enumRefStringQuery, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2229,7 +2265,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryDatetimeDateString(datetimeQuery?: string, dateQuery?: string, stringQuery?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryDatetimeDateString(datetimeQuery, dateQuery, stringQuery, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryDatetimeDateString(datetimeQuery, dateQuery, stringQuery, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2241,7 +2277,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryIntegerBooleanString(integerQuery?: number, booleanQuery?: boolean, stringQuery?: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryIntegerBooleanString(integerQuery, booleanQuery, stringQuery, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryIntegerBooleanString(integerQuery, booleanQuery, stringQuery, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2251,7 +2287,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleDeepObjectExplodeTrueObject(queryObject?: Pet, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleDeepObjectExplodeTrueObject(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleDeepObjectExplodeTrueObject(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2261,7 +2297,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject?: TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleDeepObjectExplodeTrueObjectAllOf(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2271,7 +2307,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleFormExplodeFalseArrayInteger(queryObject?: Array<number>, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleFormExplodeFalseArrayInteger(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleFormExplodeFalseArrayInteger(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2281,7 +2317,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleFormExplodeFalseArrayString(queryObject?: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleFormExplodeFalseArrayString(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleFormExplodeFalseArrayString(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2291,7 +2327,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleFormExplodeTrueArrayString(queryObject?: TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleFormExplodeTrueArrayString(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleFormExplodeTrueArrayString(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2301,7 +2337,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleFormExplodeTrueObject(queryObject?: Pet, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleFormExplodeTrueObject(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleFormExplodeTrueObject(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2311,7 +2347,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleFormExplodeTrueObjectAllOf(queryObject?: DataQuery, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleFormExplodeTrueObjectAllOf(queryObject, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleFormExplodeTrueObjectAllOf(queryObject, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
          * Test query parameter(s)
@@ -2322,7 +2358,7 @@ export const QueryApiFactory = function (configuration?: Configuration, basePath
          * @throws {RequiredError}
          */
         testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery?: Pet, jsonSerializedObjectArrayRefStringQuery?: Array<Pet>, options?: RawAxiosRequestConfig): AxiosPromise<string> {
-            return localVarFp.testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery, jsonSerializedObjectArrayRefStringQuery, options).then((request) => request(axios, basePath));
+            return localVarFp.testQueryStyleJsonSerializationObject(jsonSerializedObjectRefStringQuery, jsonSerializedObjectArrayRefStringQuery, options).then((request) => request(localVarAxios, localVarBasePath));
         },
     };
 };
