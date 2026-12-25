@@ -190,18 +190,7 @@ public class GoClientCodegenTest {
                 "func parameterToJSONHeaderValue(obj interface{}) (string, error)",
                 "utf16.EncodeRune(r)");
 
-        try {
-            Process goVersion = new ProcessBuilder("go", "version").start();
-            if (goVersion.waitFor() != 0) {
-                return;
-            }
-            Matcher version = Pattern.compile("go(\\d+)\\.(\\d+)")
-                    .matcher(new String(goVersion.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
-            if (!version.find() || Integer.parseInt(version.group(1)) < 1
-                    || (Integer.parseInt(version.group(1)) == 1 && Integer.parseInt(version.group(2)) < 23)) {
-                return;
-            }
-        } catch (IOException ignored) {
+        if (!canRunGoTests()) {
             return;
         }
         Files.copy(Paths.get("src/test/resources/3_1/go/json-header-ascii_test.go"),
@@ -210,6 +199,46 @@ public class GoClientCodegenTest {
                 .directory(output).redirectErrorStream(true).start();
         String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @Test(description = "float64 query and header parameters are sent with full precision, not rounded to float32")
+    public void testFloatParametersKeepPrecision() throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-float-params").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .addAdditionalProperty("packageName", "floatparams")
+                .setInputSpec("src/test/resources/3_0/go/float-params.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "client.go"),
+                "strconv.FormatFloat(v.Float(), 'g', -1, v.Type().Bits())");
+
+        if (!canRunGoTests()) {
+            return;
+        }
+        Files.copy(Paths.get("src/test/resources/3_0/go/float-params_test.go"),
+                Paths.get(output.getAbsolutePath(), "float-params_test.go")).toFile().deleteOnExit();
+        Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-run", "^TestFloatParameterPrecision$", ".")
+                .directory(output).redirectErrorStream(true).start();
+        String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    // The generated go.mod declares go 1.23, so older toolchains (or none) skip the go test step.
+    private static boolean canRunGoTests() throws InterruptedException {
+        try {
+            Process goVersion = new ProcessBuilder("go", "version").start();
+            if (goVersion.waitFor() != 0) {
+                return false;
+            }
+            Matcher version = Pattern.compile("go(\\d+)\\.(\\d+)")
+                    .matcher(new String(goVersion.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            return version.find() && (Integer.parseInt(version.group(1)) > 1
+                    || (Integer.parseInt(version.group(1)) == 1 && Integer.parseInt(version.group(2)) >= 23));
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
     @Test

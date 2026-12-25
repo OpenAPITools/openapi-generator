@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: float params
+  version: 1.0.0
+paths:
+  /places:
+    get:
+      operationId: findPlaces
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: double
+        - name: X-Radius
+          in: header
+          schema:
+            type: number
+            format: float
+      responses:
+        '204':
+          description: no content
