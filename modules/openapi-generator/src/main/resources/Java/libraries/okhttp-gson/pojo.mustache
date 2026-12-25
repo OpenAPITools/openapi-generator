@@ -208,8 +208,11 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     return {{#vars}}{{#isByteArray}}Arrays{{/isByteArray}}{{^isByteArray}}Objects{{/isByteArray}}.equals(this.{{name}}, {{classVarName}}.{{name}}){{^-last}} &&
         {{/-last}}{{/vars}}{{#isAdditionalPropertiesTrue}}{{^vendorExtensions.x-inherits-additional-properties}}&&
         Objects.equals(this.additionalProperties, {{classVarName}}.additionalProperties){{/vendorExtensions.x-inherits-additional-properties}}{{/isAdditionalPropertiesTrue}}{{#parent}} &&
-        super.equals(o){{/parent}};{{/hasVars}}{{^hasVars}}
-    return {{#parent}}super.equals(o){{/parent}}{{^parent}}true{{/parent}};{{/hasVars}}
+        super.equals(o){{/parent}};{{/hasVars}}{{^hasVars}}{{#isAdditionalPropertiesTrue}}{{^vendorExtensions.x-inherits-additional-properties}}
+    {{classname}} {{classVarName}} = ({{classname}}) o;
+    return Objects.equals(this.additionalProperties, {{classVarName}}.additionalProperties){{#parent}} && super.equals(o){{/parent}};{{/vendorExtensions.x-inherits-additional-properties}}{{#vendorExtensions.x-inherits-additional-properties}}
+    return {{#parent}}super.equals(o){{/parent}}{{^parent}}true{{/parent}};{{/vendorExtensions.x-inherits-additional-properties}}{{/isAdditionalPropertiesTrue}}{{^isAdditionalPropertiesTrue}}
+    return {{#parent}}super.equals(o){{/parent}}{{^parent}}true{{/parent}};{{/isAdditionalPropertiesTrue}}{{/hasVars}}
   {{/useReflectionEqualsHashCode}}
   }{{#vendorExtensions.x-jackson-optional-nullable-helpers}}
 
