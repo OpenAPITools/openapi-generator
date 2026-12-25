@@ -131,6 +131,9 @@ export class {{classname}} {
         }
 
 {{/pathParams}}
+        const localVarPath = `{{{path}}}`{{#pathParams}}
+            .replace({{=<% %>=}}'{<%baseName%>}'<%={{ }}=%>, encodeURIComponent(String({{#isDateTime}}(<any>{{paramName}}) instanceof Date ? (<any>{{paramName}}).toISOString() : {{/isDateTime}}{{paramName}}))){{/pathParams}};
+
 {{#hasQueryParamsOrAuth}}
         const queryParameters = new URLSearchParams();
 {{#queryParams}}
@@ -283,7 +286,7 @@ export class {{classname}} {
 {{/formParams}}
 
 {{/hasFormParams}}
-        return this.httpClient.{{httpMethod}}{{^isResponseFile}}<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}>{{/isResponseFile}}(`${this.basePath}{{{path}}}`, {
+        return this.httpClient.{{httpMethod}}{{^isResponseFile}}<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}>{{/isResponseFile}}(`${this.basePath}${localVarPath}`, {
 {{#hasQueryParamsOrAuth}}
             query: queryParameters,
 {{/hasQueryParamsOrAuth}}

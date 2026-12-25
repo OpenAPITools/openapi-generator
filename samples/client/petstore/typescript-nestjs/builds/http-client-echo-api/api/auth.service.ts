@@ -58,6 +58,8 @@ export class AuthService implements AuthServiceInterface {
      * @param {*} [testAuthHttpBasicOpts.config] Override http request option.
      */
     public async testAuthHttpBasic(testAuthHttpBasicOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
+        const localVarPath = `/auth/http/basic`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (http_auth) required
@@ -74,7 +76,7 @@ export class AuthService implements AuthServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/auth/http/basic`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             ...testAuthHttpBasicOpts?.config,
             headers: this.mergeHeaders(headers, testAuthHttpBasicOpts?.config?.headers),
         });
@@ -86,6 +88,8 @@ export class AuthService implements AuthServiceInterface {
      * @param {*} [testAuthHttpBearerOpts.config] Override http request option.
      */
     public async testAuthHttpBearer(testAuthHttpBearerOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<string>> {
+        const localVarPath = `/auth/http/bearer`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (http_bearer_auth) required
@@ -107,7 +111,7 @@ export class AuthService implements AuthServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/auth/http/bearer`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             ...testAuthHttpBearerOpts?.config,
             headers: this.mergeHeaders(headers, testAuthHttpBearerOpts?.config?.headers),
         });

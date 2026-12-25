@@ -52,6 +52,15 @@ describe('httpClient=http-client', () => {
         assert.equal(requests[0].headers.get('X-Request-Id'), 'abc');
     });
 
+    it('sends every path parameter', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration());
+
+        // '$&' would be a pattern for String.replace(), if it were not encoded
+        await api.getItemPart('a/b', '$&');
+
+        assert.equal(requests[0].url, 'http://localhost/items/a%2Fb/parts/%24%26');
+    });
+
     const dateTimes: [string, string, string][] = [
         ['a string', '2020-01-02T03:04:05+01:00', '2020-01-02T03%3A04%3A05%2B01%3A00'],
         // the parameters are typed as string, typeMappings DateTime=Date makes them a Date

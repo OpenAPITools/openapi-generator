@@ -110,6 +110,8 @@ export class HeaderService implements HeaderServiceInterface {
             'enum_ref_string_header': enumRefStringHeader,
         } = requestParameters;
 
+        const localVarPath = `/header/integer/boolean/string/enums`;
+
         const headers = {...this.defaultHeaders};
         if (integerHeader !== undefined && integerHeader !== null) {
             headers['integer_header'] = String(integerHeader);
@@ -136,7 +138,7 @@ export class HeaderService implements HeaderServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/header/integer/boolean/string/enums`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             ...testHeaderIntegerBooleanStringEnumsOpts?.config,
             headers: this.mergeHeaders(headers, testHeaderIntegerBooleanStringEnumsOpts?.config?.headers),
         });

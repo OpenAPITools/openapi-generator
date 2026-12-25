@@ -134,6 +134,12 @@ export class PathService implements PathServiceInterface {
             throw new Error('Path parameter enumRefStringPath was empty, "." or ".." when calling testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath.');
         }
 
+        const localVarPath = `/path/string/{path_string}/integer/{path_integer}/{enum_nonref_string_path}/{enum_ref_string_path}`
+            .replace('{path_string}', encodeURIComponent(String(pathString)))
+            .replace('{path_integer}', encodeURIComponent(String(pathInteger)))
+            .replace('{enum_nonref_string_path}', encodeURIComponent(String(enumNonrefStringPath)))
+            .replace('{enum_ref_string_path}', encodeURIComponent(String(enumRefStringPath)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -145,7 +151,7 @@ export class PathService implements PathServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/path/string/${encodeURIComponent(String(pathString))}/integer/${encodeURIComponent(String(pathInteger))}/${encodeURIComponent(String(enumNonrefStringPath))}/${encodeURIComponent(String(enumRefStringPath))}`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             ...testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathOpts?.config,
             headers: this.mergeHeaders(headers, testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathOpts?.config?.headers),
         });
