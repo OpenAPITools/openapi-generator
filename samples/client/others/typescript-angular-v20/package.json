@@ -33,7 +33,7 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.1",
+    "@angular/build": "^22.3.2",
     "@angular/cli": "^21.1.0",
     "@angular/compiler-cli": "^20.3.0",
     "@types/jasmine": "~5.1.8",
