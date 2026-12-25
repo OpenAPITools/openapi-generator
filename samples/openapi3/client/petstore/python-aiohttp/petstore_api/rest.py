@@ -206,7 +206,9 @@ class RESTClientObject:
         post_params = post_params or {}
         headers = CIMultiDict(headers or {})
         # url already contains the URL query string
-        timeout = _request_timeout or 5 * 60
+        # No limit by default, like the urllib3 client. Pass it explicitly, or
+        # aiohttp applies the session default of 300 seconds in total.
+        timeout = _request_timeout or aiohttp.ClientTimeout()
         if isinstance(timeout, tuple) and len(timeout) == 2:
             # A (connection, read) pair has no total limit, so a long
             # response such as a stream only fails when reads stall.

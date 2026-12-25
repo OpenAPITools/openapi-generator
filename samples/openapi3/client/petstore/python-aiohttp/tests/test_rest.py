@@ -107,6 +107,8 @@ class TestRequestTimeout(unittest.IsolatedAsyncioTestCase):
             ((5, 10), aiohttp.ClientTimeout(connect=5, sock_read=10)),
             (5, 5),
             (aiohttp.ClientTimeout(total=5), aiohttp.ClientTimeout(total=5)),
+            (None, aiohttp.ClientTimeout()),
+            (0, aiohttp.ClientTimeout()),
         ]
         for request_timeout, expected in cases:
             with self.subTest(request_timeout=request_timeout):
@@ -134,3 +136,39 @@ class TestRequestTimeout(unittest.IsolatedAsyncioTestCase):
                 api = petstore_api.StoreApi(api_client)
                 with self.assertRaises(aiohttp.SocketTimeoutError):
                     await api.get_inventory(_request_timeout=(60.0, 0.1))
+
+    async def read_stream_for_a_day(self, **kwargs) -> bytes:
+        """Read a response that sends its last chunk a day after the first one."""
+        a_day_passed = asyncio.Event()
+
+        async def stream_handler(request: web.Request) -> web.StreamResponse:
+            response = web.StreamResponse()
+            await response.prepare(request)
+            await response.write(b"first\n")
+            await a_day_passed.wait()
+            await response.write(b"last\n")
+            return response
+
+        app = web.Application()
+        app.router.add_get("/v2/store/inventory", stream_handler)
+        async with test_utils.TestServer(app) as server:
+            config = petstore_api.Configuration(host=str(server.make_url("/v2")))
+            async with petstore_api.ApiClient(config) as api_client:
+                api = petstore_api.StoreApi(api_client)
+                response = await api.get_inventory_without_preload_content(**kwargs)
+                async with response:
+                    self.assertEqual(b"first\n", await response.content.readline())
+
+                    # Advance the clock that aiohttp timeouts are scheduled on.
+                    loop = asyncio.get_running_loop()
+                    real_time = loop.time
+                    with patch.object(loop, "time", lambda: real_time() + 24 * 60 * 60):
+                        a_day_passed.set()
+                        return await response.content.readline()
+
+    async def test_stream_is_not_limited_by_default(self):
+        self.assertEqual(b"last\n", await self.read_stream_for_a_day())
+
+    async def test_number_limits_whole_stream(self):
+        with self.assertRaises(asyncio.TimeoutError):
+            await self.read_stream_for_a_day(_request_timeout=300.0)
