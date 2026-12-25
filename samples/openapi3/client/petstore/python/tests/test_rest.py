@@ -132,3 +132,19 @@ class TestMultipleResponseTypes(unittest.TestCase):
 
         # if the request is successful, both int and dict body parameters were
         # successfully serialized
+
+
+class TestRESTResponse(unittest.TestCase):
+    def test_read_caches_response_body(self):
+        for body in (b"", b'{"message":"ok"}'):
+            with self.subTest(body=body):
+                raw = Mock(status=200, reason="OK", data=body,
+                           headers={"Content-Type": "application/json"})
+                response = petstore_api.rest.RESTResponse(raw)
+                self.assertIsNone(response.data)
+                self.assertEqual(response.read(), body)
+                raw.data = b"changed"
+                self.assertEqual(response.read(), body)
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.reason, "OK")
+                self.assertEqual(response.headers, raw.headers)

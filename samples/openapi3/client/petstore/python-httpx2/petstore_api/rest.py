@@ -12,7 +12,6 @@
 """  # noqa: E501
 
 
-import io
 import json
 import re
 import ssl
@@ -24,7 +23,7 @@ from petstore_api.exceptions import ApiException, ApiValueError
 
 RESTResponseType = httpx2.Response
 
-class RESTResponse(io.IOBase):
+class RESTResponse:
 
     def __init__(self, resp) -> None:
         self.response = resp
