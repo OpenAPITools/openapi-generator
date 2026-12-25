@@ -87,10 +87,13 @@ public class MustacheEngineAdapter implements TemplatingEngineAdapter {
         // which is harmless because compilation is pure/deterministic.
         Template tmpl = cache.get(templateFile);
         if (tmpl == null) {
-            tmpl = compiler
+            Mustache.Compiler templateCompiler = compiler
                     .withLoader(name -> findTemplate(executor, name))
-                    .defaultValue("")
-                    .compile(executor.getFullTemplateContents(templateFile));
+                    .defaultValue("");
+            if (templateCompiler.emptyStringIsFalse && templateCompiler.getClass() == Mustache.Compiler.class) {
+                templateCompiler = new MustacheSectionCompiler(templateCompiler);
+            }
+            tmpl = templateCompiler.compile(executor.getFullTemplateContents(templateFile));
             cache.put(templateFile, tmpl);
         }
         StringWriter out = new StringWriter();
