@@ -458,7 +458,7 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
             codegenModel.imports.remove("JsonProperty");
             codegenModel.imports.remove("JsonTypeName");
         }
-        if (isJsonb() && codegenModel.getAdditionalProperties() != null) {
+        if (isJsonb() && codegenModel.additionalPropertiesType != null) {
             LOGGER.warn("Model '{}' declares additionalProperties and is (de)serialized as a plain map with '{}={}'; declared properties are not mapped to its fields.",
                     codegenModel.name, CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JSONB);
         }

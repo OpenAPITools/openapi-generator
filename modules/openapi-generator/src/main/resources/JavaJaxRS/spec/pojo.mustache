@@ -10,13 +10,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-{{#additionalProperties}}
+{{#additionalPropertiesType}}
 import java.util.Map;
 import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonFormat;
-{{/additionalProperties}}
+{{/additionalPropertiesType}}
 {{/jackson}}
 {{#jsonb}}
 import {{javaxPackage}}.json.bind.annotation.JsonbCreator;
@@ -59,9 +59,9 @@ import {{javaxPackage}}.xml.bind.annotation.XmlEnumValue;
 @org.eclipse.microprofile.openapi.annotations.media.Schema({{#title}}title="{{{.}}}", {{/title}}{{#description}}description="{{{.}}}"{{/description}}{{^description}}description=""{{/description}}{{#isDeprecated}}, deprecated = true{{/isDeprecated}}){{/useMicroProfileOpenAPIAnnotations}}
 {{#jackson}}
 @JsonTypeName("{{#vendorExtensions.x-discriminator-value}}{{{vendorExtensions.x-discriminator-value}}}{{/vendorExtensions.x-discriminator-value}}{{^vendorExtensions.x-discriminator-value}}{{name}}{{/vendorExtensions.x-discriminator-value}}")
-{{#additionalProperties}}
+{{#additionalPropertiesType}}
 @JsonFormat(shape=JsonFormat.Shape.OBJECT)
-{{/additionalProperties}}
+{{/additionalPropertiesType}}
 {{/jackson}}
 {{#vendorExtensions.x-jsonb-polymorphic}}
 @jakarta.json.bind.annotation.JsonbTypeDeserializer({{package}}.{{classname}}.{{vendorExtensions.x-jsonb-deserializer-name}}.class)
@@ -97,7 +97,7 @@ public {{#vendorExtensions.x-abstract}}abstract {{/vendorExtensions.x-abstract}}
   {{/vars}}
 
   {{#generateBuilders}}
-  {{^additionalProperties}}
+  {{^additionalPropertiesType}}
   protected {{classname}}({{classname}}Builder<?, ?> b) {
     {{#parent}}
     super(b);
@@ -107,7 +107,7 @@ public {{#vendorExtensions.x-abstract}}abstract {{/vendorExtensions.x-abstract}}
     {{/vars}}
   }
 
-  {{/additionalProperties}}
+  {{/additionalPropertiesType}}
   {{/generateBuilders}}
   {{#vendorExtensions.x-abstract}}protected{{/vendorExtensions.x-abstract}}{{^vendorExtensions.x-abstract}}public{{/vendorExtensions.x-abstract}} {{classname}}() {
     {{#vendorExtensions.x-jsonb-discriminator-defaults}}
@@ -398,7 +398,7 @@ public {{#vendorExtensions.x-abstract}}abstract {{/vendorExtensions.x-abstract}}
     return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
-{{#generateBuilders}}{{^additionalProperties}}
+{{#generateBuilders}}{{^additionalPropertiesType}}
   {{^vendorExtensions.x-abstract}}
   public static {{classname}}Builder<?, ?> builder() {
     return new {{classname}}BuilderImpl();
@@ -448,7 +448,7 @@ public {{#vendorExtensions.x-abstract}}abstract {{/vendorExtensions.x-abstract}}
       return self();
     }
     {{/vars}}
-  }{{/additionalProperties}}{{/generateBuilders}}
+  }{{/additionalPropertiesType}}{{/generateBuilders}}
 {{#vendorExtensions.x-jsonb-polymorphic}}
 {{>jsonbPolymorphicDeserializer}}
 {{/vendorExtensions.x-jsonb-polymorphic}}
