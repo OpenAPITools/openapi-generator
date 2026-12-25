@@ -178,27 +178,7 @@ public class {{classname}} {
         {{/formParams}}
         {{/hasFormParams}}
 
-        final String[] localVarAccepts = { {{#hasProduces}}
-            {{#produces}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/produces}}
-        {{/hasProduces}}};
-        final List<MediaType> localVarAccept = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-accept-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-accept-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderAccept(localVarAccepts);
-        final String[] localVarContentTypes = { {{#hasConsumes}}
-            {{#consumes}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/consumes}}
-        {{/hasConsumes}}};
-        final MediaType localVarContentType = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-content-type-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-content-type-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderContentType(localVarContentTypes);
-
-        {{#generateMediaTypeOverloads}}
-        {{#vendorExtensions.x-accept-param}}
-        if ({{paramName}} != null) {
-            headerParams.setAccept({{paramName}});
-        }
-        {{/vendorExtensions.x-accept-param}}
-        {{#vendorExtensions.x-content-type-param}}
-        if ({{paramName}} != null) {
-            headerParams.setContentType({{paramName}});
-        }
-        {{/vendorExtensions.x-content-type-param}}
-        {{/generateMediaTypeOverloads}}
+{{>selectMediaTypes}}
         String[] localVarAuthNames = new String[] { {{#authMethods}}"{{name}}"{{^-last}}, {{/-last}}{{/authMethods}} };
 
         {{#returnType}}ParameterizedTypeReference<{{#vendorExtensions.x-webclient-return-except-list-of-string}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{returnBaseType}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{returnBaseType}}}{{/isResponseFile}}{{/vendorExtensions.x-webclient-return-except-list-of-string}}{{^vendorExtensions.x-webclient-return-except-list-of-string}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{returnType}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{returnType}}}{{/isResponseFile}}{{/vendorExtensions.x-webclient-return-except-list-of-string}}> localVarReturnType = new ParameterizedTypeReference<{{^java17}}{{#vendorExtensions.x-webclient-return-except-list-of-string}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{returnBaseType}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{returnBaseType}}}{{/isResponseFile}}{{/vendorExtensions.x-webclient-return-except-list-of-string}}{{^vendorExtensions.x-webclient-return-except-list-of-string}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{returnType}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{returnType}}}{{/isResponseFile}}{{/vendorExtensions.x-webclient-return-except-list-of-string}}{{/java17}}>() {};{{/returnType}}{{^returnType}}ParameterizedTypeReference<Void> localVarReturnType = new ParameterizedTypeReference<{{^java17}}Void{{/java17}}>() {};{{/returnType}}

@@ -308,7 +308,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newString(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, "Setting this property to \"true\" will generate functions with a single argument containing all API endpoint parameters instead of one argument per parameter. ONLY native, jersey2, jersey3, okhttp-gson, microprofile, Spring RestClient, Spring WebClient support this option. Setting this property to \"static\" does the same as \"true\", but also makes the generated arguments class static with single parameter instantiation.").defaultValue("false"));
         cliOptions.add(CliOption.newBoolean(WEBCLIENT_BLOCKING_OPERATIONS, "Making all WebClient operations blocking(sync). Note that if on operation 'x-webclient-blocking: false' then such operation won't be sync", this.webclientBlockingOperations));
         cliOptions.add(CliOption.newBoolean(GENERATE_CLIENT_AS_BEAN, "For resttemplate, restclient and webclient, configure whether to create `ApiClient.java` and Apis clients as bean (with `@Component` annotation).", this.generateClientAsBean));
-        cliOptions.add(CliOption.newBoolean(GENERATE_MEDIA_TYPE_OVERLOADS, "Generate `WithHttpInfo` overloads for `resttemplate` and `webclient` with per-request `Accept` (List<MediaType>) and, for requests with a body or form, `Content-Type` (MediaType). Pass null to use the usual selection for either header.", generateMediaTypeOverloads));
+        cliOptions.add(CliOption.newBoolean(GENERATE_MEDIA_TYPE_OVERLOADS, "Generate `WithHttpInfo` overloads for `resttemplate`, `restclient` and `webclient` with per-request `Accept` (List<MediaType>) and, for requests with a body or form, `Content-Type` (MediaType). Pass null to use the usual selection for either header.", generateMediaTypeOverloads));
         cliOptions.add(CliOption.newBoolean(SUPPORT_URL_QUERY, "Generate toUrlQueryString in POJO (default to true). Available on `native`, `apache-httpclient` libraries."));
         cliOptions.add(CliOption.newBoolean(GENERATE_INSECURE_TLS_HOOK, "Generate the hook that disables TLS certificate validation and trusts all certificates (default to true): ApiClient.disableCertificateValidation on jersey2/jersey3, ApiClient.setVerifyingSsl(false) on okhttp. Set to false to omit it, e.g. when static analysis flags the trust-all TrustManager it contains. Available on `jersey2`, `jersey3`, `okhttp` libraries.", true));
         cliOptions.add(CliOption.newBoolean(USE_ENUM_CASE_INSENSITIVE, "Use `equalsIgnoreCase` when String for enum comparison", useEnumCaseInsensitive));
@@ -1339,7 +1339,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public CodegenOperation fromOperation(String path, String httpMethod, Operation operation, List<Server> servers) {
         CodegenOperation op = super.fromOperation(path, httpMethod, operation, servers);
-        if (generateMediaTypeOverloads && (isLibrary(RESTTEMPLATE) || isLibrary(WEBCLIENT))) {
+        if (generateMediaTypeOverloads && (isLibrary(RESTTEMPLATE) || isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT))) {
             // Keep overload-only parameters out of allParams and the original operation signature.
             op.vendorExtensions.put("x-accept-param", mediaTypeParameter(op, "accept", "List<MediaType>"));
             if (op.getHasBodyOrFormParams()) {
