@@ -67,7 +67,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testBinaryGif() : java.io.File {
+    fun testBinaryGif(): java.io.File {
         val localVarResponse = testBinaryGifWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -95,7 +95,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testBinaryGifWithHttpInfo() : ApiResponse<java.io.File?> {
+    fun testBinaryGifWithHttpInfo(): ApiResponse<java.io.File?> {
         val localVariableConfig = testBinaryGifRequestConfig()
 
         return request<Unit, java.io.File>(
@@ -108,7 +108,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      *
      * @return RequestConfig
      */
-    fun testBinaryGifRequestConfig() : RequestConfig<Unit> {
+    fun testBinaryGifRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -138,7 +138,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testBodyApplicationOctetstreamBinary(body: java.io.File? = null) : kotlin.String {
+    fun testBodyApplicationOctetstreamBinary(body: java.io.File? = null): kotlin.String {
         val localVarResponse = testBodyApplicationOctetstreamBinaryWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
@@ -167,7 +167,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testBodyApplicationOctetstreamBinaryWithHttpInfo(body: java.io.File?) : ApiResponse<kotlin.String?> {
+    fun testBodyApplicationOctetstreamBinaryWithHttpInfo(body: java.io.File?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testBodyApplicationOctetstreamBinaryRequestConfig(body = body)
 
         return request<java.io.File, kotlin.String>(
@@ -181,7 +181,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param body  (optional)
      * @return RequestConfig
      */
-    fun testBodyApplicationOctetstreamBinaryRequestConfig(body: java.io.File?) : RequestConfig<java.io.File> {
+    fun testBodyApplicationOctetstreamBinaryRequestConfig(body: java.io.File?): RequestConfig<java.io.File> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -212,7 +212,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testBodyMultipartFormdataArrayOfBinary(files: kotlin.collections.List<java.io.File>) : kotlin.String {
+    fun testBodyMultipartFormdataArrayOfBinary(files: kotlin.collections.List<java.io.File>): kotlin.String {
         val localVarResponse = testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files = files)
 
         return when (localVarResponse.responseType) {
@@ -241,7 +241,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files: kotlin.collections.List<java.io.File>) : ApiResponse<kotlin.String?> {
+    fun testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files: kotlin.collections.List<java.io.File>): ApiResponse<kotlin.String?> {
         val localVariableConfig = testBodyMultipartFormdataArrayOfBinaryRequestConfig(files = files)
 
         return request<Map<String, PartConfig<*>>, kotlin.String>(
@@ -255,7 +255,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param files 
      * @return RequestConfig
      */
-    fun testBodyMultipartFormdataArrayOfBinaryRequestConfig(files: kotlin.collections.List<java.io.File>) : RequestConfig<Map<String, PartConfig<*>>> {
+    fun testBodyMultipartFormdataArrayOfBinaryRequestConfig(files: kotlin.collections.List<java.io.File>): RequestConfig<Map<String, PartConfig<*>>> {
         val localVariableBody = mapOf(
             "files" to PartConfig(body = files, headers = mutableMapOf()),)
         val localVariableQuery: MultiValueMap = mutableMapOf()
@@ -286,7 +286,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testBodyMultipartFormdataSingleBinary(myFile: java.io.File? = null) : kotlin.String {
+    fun testBodyMultipartFormdataSingleBinary(myFile: java.io.File? = null): kotlin.String {
         val localVarResponse = testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile = myFile)
 
         return when (localVarResponse.responseType) {
@@ -315,7 +315,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile: java.io.File?) : ApiResponse<kotlin.String?> {
+    fun testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile: java.io.File?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testBodyMultipartFormdataSingleBinaryRequestConfig(myFile = myFile)
 
         return request<Map<String, PartConfig<*>>, kotlin.String>(
@@ -329,7 +329,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param myFile  (optional)
      * @return RequestConfig
      */
-    fun testBodyMultipartFormdataSingleBinaryRequestConfig(myFile: java.io.File?) : RequestConfig<Map<String, PartConfig<*>>> {
+    fun testBodyMultipartFormdataSingleBinaryRequestConfig(myFile: java.io.File?): RequestConfig<Map<String, PartConfig<*>>> {
         val localVariableBody = mapOf(
             "my-file" to PartConfig(body = myFile, headers = mutableMapOf()),)
         val localVariableQuery: MultiValueMap = mutableMapOf()
@@ -360,7 +360,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testEchoBodyFreeFormObjectResponseString(body: kotlin.Any? = null) : kotlin.String {
+    fun testEchoBodyFreeFormObjectResponseString(body: kotlin.Any? = null): kotlin.String {
         val localVarResponse = testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
@@ -389,7 +389,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body: kotlin.Any?) : ApiResponse<kotlin.String?> {
+    fun testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body: kotlin.Any?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testEchoBodyFreeFormObjectResponseStringRequestConfig(body = body)
 
         return request<kotlin.Any, kotlin.String>(
@@ -403,7 +403,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param body Free form object (optional)
      * @return RequestConfig
      */
-    fun testEchoBodyFreeFormObjectResponseStringRequestConfig(body: kotlin.Any?) : RequestConfig<kotlin.Any> {
+    fun testEchoBodyFreeFormObjectResponseStringRequestConfig(body: kotlin.Any?): RequestConfig<kotlin.Any> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -434,7 +434,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testEchoBodyPet(apiPet: ApiPet? = null) : ApiPet {
+    fun testEchoBodyPet(apiPet: ApiPet? = null): ApiPet {
         val localVarResponse = testEchoBodyPetWithHttpInfo(apiPet = apiPet)
 
         return when (localVarResponse.responseType) {
@@ -463,7 +463,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testEchoBodyPetWithHttpInfo(apiPet: ApiPet?) : ApiResponse<ApiPet?> {
+    fun testEchoBodyPetWithHttpInfo(apiPet: ApiPet?): ApiResponse<ApiPet?> {
         val localVariableConfig = testEchoBodyPetRequestConfig(apiPet = apiPet)
 
         return request<ApiPet, ApiPet>(
@@ -477,7 +477,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param apiPet Pet object that needs to be added to the store (optional)
      * @return RequestConfig
      */
-    fun testEchoBodyPetRequestConfig(apiPet: ApiPet?) : RequestConfig<ApiPet> {
+    fun testEchoBodyPetRequestConfig(apiPet: ApiPet?): RequestConfig<ApiPet> {
         val localVariableBody = apiPet
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -508,7 +508,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testEchoBodyPetResponseString(apiPet: ApiPet? = null) : kotlin.String {
+    fun testEchoBodyPetResponseString(apiPet: ApiPet? = null): kotlin.String {
         val localVarResponse = testEchoBodyPetResponseStringWithHttpInfo(apiPet = apiPet)
 
         return when (localVarResponse.responseType) {
@@ -537,7 +537,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testEchoBodyPetResponseStringWithHttpInfo(apiPet: ApiPet?) : ApiResponse<kotlin.String?> {
+    fun testEchoBodyPetResponseStringWithHttpInfo(apiPet: ApiPet?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testEchoBodyPetResponseStringRequestConfig(apiPet = apiPet)
 
         return request<ApiPet, kotlin.String>(
@@ -551,7 +551,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param apiPet Pet object that needs to be added to the store (optional)
      * @return RequestConfig
      */
-    fun testEchoBodyPetResponseStringRequestConfig(apiPet: ApiPet?) : RequestConfig<ApiPet> {
+    fun testEchoBodyPetResponseStringRequestConfig(apiPet: ApiPet?): RequestConfig<ApiPet> {
         val localVariableBody = apiPet
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -582,7 +582,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testEchoBodyTagResponseString(apiTag: ApiTag? = null) : kotlin.String {
+    fun testEchoBodyTagResponseString(apiTag: ApiTag? = null): kotlin.String {
         val localVarResponse = testEchoBodyTagResponseStringWithHttpInfo(apiTag = apiTag)
 
         return when (localVarResponse.responseType) {
@@ -611,7 +611,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testEchoBodyTagResponseStringWithHttpInfo(apiTag: ApiTag?) : ApiResponse<kotlin.String?> {
+    fun testEchoBodyTagResponseStringWithHttpInfo(apiTag: ApiTag?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testEchoBodyTagResponseStringRequestConfig(apiTag = apiTag)
 
         return request<ApiTag, kotlin.String>(
@@ -625,7 +625,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param apiTag Tag object (optional)
      * @return RequestConfig
      */
-    fun testEchoBodyTagResponseStringRequestConfig(apiTag: ApiTag?) : RequestConfig<ApiTag> {
+    fun testEchoBodyTagResponseStringRequestConfig(apiTag: ApiTag?): RequestConfig<ApiTag> {
         val localVariableBody = apiTag
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

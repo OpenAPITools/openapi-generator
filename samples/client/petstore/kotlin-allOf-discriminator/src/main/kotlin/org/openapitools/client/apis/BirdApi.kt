@@ -67,7 +67,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getBird(id: java.util.UUID) : Bird {
+    fun getBird(id: java.util.UUID): Bird {
         val localVarResponse = getBirdWithHttpInfo(id = id)
 
         return when (localVarResponse.responseType) {
@@ -96,7 +96,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getBirdWithHttpInfo(id: java.util.UUID) : ApiResponse<Bird?> {
+    fun getBirdWithHttpInfo(id: java.util.UUID): ApiResponse<Bird?> {
         val localVariableConfig = getBirdRequestConfig(id = id)
 
         return request<Unit, Bird>(
@@ -110,7 +110,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param id 
      * @return RequestConfig
      */
-    fun getBirdRequestConfig(id: java.util.UUID) : RequestConfig<Unit> {
+    fun getBirdRequestConfig(id: java.util.UUID): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

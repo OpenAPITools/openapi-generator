@@ -66,7 +66,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun doGet() : DoGet200Response {
+    fun doGet(): DoGet200Response {
         val localVarResponse = doGetWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun doGetWithHttpInfo() : ApiResponse<DoGet200Response?> {
+    fun doGetWithHttpInfo(): ApiResponse<DoGet200Response?> {
         val localVariableConfig = doGetRequestConfig()
 
         return request<Unit, DoGet200Response>(
@@ -107,7 +107,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      *
      * @return RequestConfig
      */
-    fun doGetRequestConfig() : RequestConfig<Unit> {
+    fun doGetRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

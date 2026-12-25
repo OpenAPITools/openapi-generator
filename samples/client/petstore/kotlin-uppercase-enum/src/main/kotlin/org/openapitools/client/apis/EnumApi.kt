@@ -68,7 +68,7 @@ open class EnumApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getEnum() : PetEnum {
+    fun getEnum(): PetEnum {
         val localVarResponse = getEnumWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -96,7 +96,7 @@ open class EnumApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getEnumWithHttpInfo() : ApiResponse<PetEnum?> {
+    fun getEnumWithHttpInfo(): ApiResponse<PetEnum?> {
         val localVariableConfig = getEnumRequestConfig()
 
         return request<Unit, PetEnum>(
@@ -109,7 +109,7 @@ open class EnumApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      *
      * @return RequestConfig
      */
-    fun getEnumRequestConfig() : RequestConfig<Unit> {
+    fun getEnumRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()

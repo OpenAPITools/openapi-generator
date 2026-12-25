@@ -69,7 +69,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun getBird(id: java.util.UUID) : Bird {
+    fun getBird(id: java.util.UUID): Bird {
         val localVarResponse = getBirdWithHttpInfo(id = id)
 
         return when (localVarResponse.responseType) {
@@ -98,7 +98,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun getBirdWithHttpInfo(id: java.util.UUID) : ApiResponse<Bird?> {
+    fun getBirdWithHttpInfo(id: java.util.UUID): ApiResponse<Bird?> {
         val localVariableConfig = getBirdRequestConfig(id = id)
 
         return request<Unit, Bird>(
@@ -112,7 +112,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param id 
      * @return RequestConfig
      */
-    fun getBirdRequestConfig(id: java.util.UUID) : RequestConfig<Unit> {
+    fun getBirdRequestConfig(id: java.util.UUID): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -143,7 +143,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun uploadBirdWithMetadata(metadata: Bird, file: java.io.File) : kotlin.String {
+    fun uploadBirdWithMetadata(metadata: Bird, file: java.io.File): kotlin.String {
         val localVarResponse = uploadBirdWithMetadataWithHttpInfo(metadata = metadata, file = file)
 
         return when (localVarResponse.responseType) {
@@ -173,7 +173,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun uploadBirdWithMetadataWithHttpInfo(metadata: Bird, file: java.io.File) : ApiResponse<kotlin.String?> {
+    fun uploadBirdWithMetadataWithHttpInfo(metadata: Bird, file: java.io.File): ApiResponse<kotlin.String?> {
         val localVariableConfig = uploadBirdWithMetadataRequestConfig(metadata = metadata, file = file)
 
         return request<Map<String, PartConfig<*>>, kotlin.String>(
@@ -188,7 +188,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param file 
      * @return RequestConfig
      */
-    fun uploadBirdWithMetadataRequestConfig(metadata: Bird, file: java.io.File) : RequestConfig<Map<String, PartConfig<*>>> {
+    fun uploadBirdWithMetadataRequestConfig(metadata: Bird, file: java.io.File): RequestConfig<Map<String, PartConfig<*>>> {
         val localVariableBody = mapOf(
             "metadata" to PartConfig(body = metadata, headers = mutableMapOf("Content-Type" to "application/json"), serializer = { obj -> Serializer.kotlinxSerializationJson.encodeToString<Bird>(obj as Bird) }),
             "file" to PartConfig(body = file, headers = mutableMapOf()),)

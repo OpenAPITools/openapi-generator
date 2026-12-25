@@ -70,7 +70,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
          * This solves a problem when the variable name and its value are different, and ensures that
          * the client sends the correct enum values to the server always.
          */
-        override fun toString(): kotlin.String = "$value"
+        override fun toString(): kotlin.String = value
      }
 
     /**
@@ -88,7 +88,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testEnumRefString(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString? = null, enumRefStringQuery: ApiStringEnumRef? = null) : kotlin.String {
+    fun testEnumRefString(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString? = null, enumRefStringQuery: ApiStringEnumRef? = null): kotlin.String {
         val localVarResponse = testEnumRefStringWithHttpInfo(enumNonrefStringQuery = enumNonrefStringQuery, enumRefStringQuery = enumRefStringQuery)
 
         return when (localVarResponse.responseType) {
@@ -118,7 +118,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testEnumRefStringWithHttpInfo(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString?, enumRefStringQuery: ApiStringEnumRef?) : ApiResponse<kotlin.String?> {
+    fun testEnumRefStringWithHttpInfo(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString?, enumRefStringQuery: ApiStringEnumRef?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testEnumRefStringRequestConfig(enumNonrefStringQuery = enumNonrefStringQuery, enumRefStringQuery = enumRefStringQuery)
 
         return request<Unit, kotlin.String>(
@@ -133,7 +133,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param enumRefStringQuery  (optional)
      * @return RequestConfig
      */
-    fun testEnumRefStringRequestConfig(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString?, enumRefStringQuery: ApiStringEnumRef?) : RequestConfig<Unit> {
+    fun testEnumRefStringRequestConfig(enumNonrefStringQuery: EnumNonrefStringQueryTestEnumRefString?, enumRefStringQuery: ApiStringEnumRef?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -173,7 +173,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testQueryDatetimeDateString(datetimeQuery: java.time.OffsetDateTime? = null, dateQuery: java.time.LocalDate? = null, stringQuery: kotlin.String? = null) : kotlin.String {
+    fun testQueryDatetimeDateString(datetimeQuery: java.time.OffsetDateTime? = null, dateQuery: java.time.LocalDate? = null, stringQuery: kotlin.String? = null): kotlin.String {
         val localVarResponse = testQueryDatetimeDateStringWithHttpInfo(datetimeQuery = datetimeQuery, dateQuery = dateQuery, stringQuery = stringQuery)
 
         return when (localVarResponse.responseType) {
@@ -204,7 +204,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testQueryDatetimeDateStringWithHttpInfo(datetimeQuery: java.time.OffsetDateTime?, dateQuery: java.time.LocalDate?, stringQuery: kotlin.String?) : ApiResponse<kotlin.String?> {
+    fun testQueryDatetimeDateStringWithHttpInfo(datetimeQuery: java.time.OffsetDateTime?, dateQuery: java.time.LocalDate?, stringQuery: kotlin.String?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testQueryDatetimeDateStringRequestConfig(datetimeQuery = datetimeQuery, dateQuery = dateQuery, stringQuery = stringQuery)
 
         return request<Unit, kotlin.String>(
@@ -220,7 +220,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param stringQuery  (optional)
      * @return RequestConfig
      */
-    fun testQueryDatetimeDateStringRequestConfig(datetimeQuery: java.time.OffsetDateTime?, dateQuery: java.time.LocalDate?, stringQuery: kotlin.String?) : RequestConfig<Unit> {
+    fun testQueryDatetimeDateStringRequestConfig(datetimeQuery: java.time.OffsetDateTime?, dateQuery: java.time.LocalDate?, stringQuery: kotlin.String?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -263,7 +263,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testQueryIntegerBooleanString(integerQuery: kotlin.Int? = null, booleanQuery: kotlin.Boolean? = null, stringQuery: kotlin.String? = null) : kotlin.String {
+    fun testQueryIntegerBooleanString(integerQuery: kotlin.Int? = null, booleanQuery: kotlin.Boolean? = null, stringQuery: kotlin.String? = null): kotlin.String {
         val localVarResponse = testQueryIntegerBooleanStringWithHttpInfo(integerQuery = integerQuery, booleanQuery = booleanQuery, stringQuery = stringQuery)
 
         return when (localVarResponse.responseType) {
@@ -294,7 +294,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testQueryIntegerBooleanStringWithHttpInfo(integerQuery: kotlin.Int?, booleanQuery: kotlin.Boolean?, stringQuery: kotlin.String?) : ApiResponse<kotlin.String?> {
+    fun testQueryIntegerBooleanStringWithHttpInfo(integerQuery: kotlin.Int?, booleanQuery: kotlin.Boolean?, stringQuery: kotlin.String?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testQueryIntegerBooleanStringRequestConfig(integerQuery = integerQuery, booleanQuery = booleanQuery, stringQuery = stringQuery)
 
         return request<Unit, kotlin.String>(
@@ -310,7 +310,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param stringQuery  (optional)
      * @return RequestConfig
      */
-    fun testQueryIntegerBooleanStringRequestConfig(integerQuery: kotlin.Int?, booleanQuery: kotlin.Boolean?, stringQuery: kotlin.String?) : RequestConfig<Unit> {
+    fun testQueryIntegerBooleanStringRequestConfig(integerQuery: kotlin.Int?, booleanQuery: kotlin.Boolean?, stringQuery: kotlin.String?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -351,7 +351,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testQueryStyleDeepObjectExplodeTrueObject(queryObject: ApiPet? = null) : kotlin.String {
+    fun testQueryStyleDeepObjectExplodeTrueObject(queryObject: ApiPet? = null): kotlin.String {
         val localVarResponse = testQueryStyleDeepObjectExplodeTrueObjectWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
@@ -380,7 +380,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testQueryStyleDeepObjectExplodeTrueObjectWithHttpInfo(queryObject: ApiPet?) : ApiResponse<kotlin.String?> {
+    fun testQueryStyleDeepObjectExplodeTrueObjectWithHttpInfo(queryObject: ApiPet?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testQueryStyleDeepObjectExplodeTrueObjectRequestConfig(queryObject = queryObject)
 
         return request<Unit, kotlin.String>(
@@ -394,7 +394,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param queryObject  (optional)
      * @return RequestConfig
      */
-    fun testQueryStyleDeepObjectExplodeTrueObjectRequestConfig(queryObject: ApiPet?) : RequestConfig<Unit> {
+    fun testQueryStyleDeepObjectExplodeTrueObjectRequestConfig(queryObject: ApiPet?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -402,15 +402,11 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("query_object[id]", listOf(queryObject.id.toString()))
                     }
-                    if (queryObject.name != null) {
-                        put("query_object[name]", listOf(queryObject.name.toString()))
-                    }
+                    put("query_object[name]", listOf(queryObject.name.toString()))
                     if (queryObject.category != null) {
                         put("query_object[category]", listOf(queryObject.category.toString()))
                     }
-                    if (queryObject.photoUrls != null) {
-                        put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), ""))
-                    }
+                    put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), ""))
                     if (queryObject.tags != null) {
                         put("query_object[tags]", toMultiValue(queryObject.tags.toList(), ""))
                     }
@@ -446,7 +442,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testQueryStyleFormExplodeTrueArrayString(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter? = null) : kotlin.String {
+    fun testQueryStyleFormExplodeTrueArrayString(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter? = null): kotlin.String {
         val localVarResponse = testQueryStyleFormExplodeTrueArrayStringWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
@@ -475,7 +471,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testQueryStyleFormExplodeTrueArrayStringWithHttpInfo(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter?) : ApiResponse<kotlin.String?> {
+    fun testQueryStyleFormExplodeTrueArrayStringWithHttpInfo(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testQueryStyleFormExplodeTrueArrayStringRequestConfig(queryObject = queryObject)
 
         return request<Unit, kotlin.String>(
@@ -489,7 +485,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param queryObject  (optional)
      * @return RequestConfig
      */
-    fun testQueryStyleFormExplodeTrueArrayStringRequestConfig(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter?) : RequestConfig<Unit> {
+    fun testQueryStyleFormExplodeTrueArrayStringRequestConfig(queryObject: ApiTestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -526,7 +522,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testQueryStyleFormExplodeTrueObject(queryObject: ApiPet? = null) : kotlin.String {
+    fun testQueryStyleFormExplodeTrueObject(queryObject: ApiPet? = null): kotlin.String {
         val localVarResponse = testQueryStyleFormExplodeTrueObjectWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
@@ -555,7 +551,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testQueryStyleFormExplodeTrueObjectWithHttpInfo(queryObject: ApiPet?) : ApiResponse<kotlin.String?> {
+    fun testQueryStyleFormExplodeTrueObjectWithHttpInfo(queryObject: ApiPet?): ApiResponse<kotlin.String?> {
         val localVariableConfig = testQueryStyleFormExplodeTrueObjectRequestConfig(queryObject = queryObject)
 
         return request<Unit, kotlin.String>(
@@ -569,7 +565,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param queryObject  (optional)
      * @return RequestConfig
      */
-    fun testQueryStyleFormExplodeTrueObjectRequestConfig(queryObject: ApiPet?) : RequestConfig<Unit> {
+    fun testQueryStyleFormExplodeTrueObjectRequestConfig(queryObject: ApiPet?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -577,15 +573,11 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("id", listOf(queryObject.id.toString()))
                     }
-                    if (queryObject.name != null) {
-                        put("name", listOf(queryObject.name.toString()))
-                    }
+                    put("name", listOf(queryObject.name.toString()))
                     if (queryObject.category != null) {
                         put("category", listOf(queryObject.category.toString()))
                     }
-                    if (queryObject.photoUrls != null) {
-                        put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), ""))
-                    }
+                    put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), ""))
                     if (queryObject.tags != null) {
                         put("tags", toMultiValue(queryObject.tags.toList(), ""))
                     }

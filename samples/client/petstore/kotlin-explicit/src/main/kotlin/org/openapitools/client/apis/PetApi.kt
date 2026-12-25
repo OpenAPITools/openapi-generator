@@ -67,7 +67,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun addPet(body: Pet) : Unit {
+    public fun addPet(body: Pet) {
         val localVarResponse = addPetWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
@@ -95,7 +95,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun addPetWithHttpInfo(body: Pet) : ApiResponse<Unit?> {
+    public fun addPetWithHttpInfo(body: Pet): ApiResponse<Unit?> {
         val localVariableConfig = addPetRequestConfig(body = body)
 
         return request<Pet, Unit>(
@@ -109,7 +109,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param body Pet object that needs to be added to the store
      * @return RequestConfig
      */
-    public fun addPetRequestConfig(body: Pet) : RequestConfig<Pet> {
+    public fun addPetRequestConfig(body: Pet): RequestConfig<Pet> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -140,7 +140,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun deletePet(petId: kotlin.Long, apiKey: kotlin.String? = null) : Unit {
+    public fun deletePet(petId: kotlin.Long, apiKey: kotlin.String? = null) {
         val localVarResponse = deletePetWithHttpInfo(petId = petId, apiKey = apiKey)
 
         return when (localVarResponse.responseType) {
@@ -169,7 +169,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun deletePetWithHttpInfo(petId: kotlin.Long, apiKey: kotlin.String?) : ApiResponse<Unit?> {
+    public fun deletePetWithHttpInfo(petId: kotlin.Long, apiKey: kotlin.String?): ApiResponse<Unit?> {
         val localVariableConfig = deletePetRequestConfig(petId = petId, apiKey = apiKey)
 
         return request<Unit, Unit>(
@@ -184,7 +184,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param apiKey  (optional)
      * @return RequestConfig
      */
-    public fun deletePetRequestConfig(petId: kotlin.Long, apiKey: kotlin.String?) : RequestConfig<Unit> {
+    public fun deletePetRequestConfig(petId: kotlin.Long, apiKey: kotlin.String?): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -216,7 +216,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
          * This solves a problem when the variable name and its value are different, and ensures that
          * the client sends the correct enum values to the server always.
          */
-        override fun toString(): kotlin.String = "$value"
+        override fun toString(): kotlin.String = value
      }
 
     /**
@@ -233,7 +233,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun findPetsByStatus(status: kotlin.collections.List<StatusFindPetsByStatus>) : kotlin.collections.List<Pet> {
+    public fun findPetsByStatus(status: kotlin.collections.List<StatusFindPetsByStatus>): kotlin.collections.List<Pet> {
         val localVarResponse = findPetsByStatusWithHttpInfo(status = status)
 
         return when (localVarResponse.responseType) {
@@ -262,7 +262,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun findPetsByStatusWithHttpInfo(status: kotlin.collections.List<StatusFindPetsByStatus>) : ApiResponse<kotlin.collections.List<Pet>?> {
+    public fun findPetsByStatusWithHttpInfo(status: kotlin.collections.List<StatusFindPetsByStatus>): ApiResponse<kotlin.collections.List<Pet>?> {
         val localVariableConfig = findPetsByStatusRequestConfig(status = status)
 
         return request<Unit, kotlin.collections.List<Pet>>(
@@ -276,7 +276,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param status Status values that need to be considered for filter
      * @return RequestConfig
      */
-    public fun findPetsByStatusRequestConfig(status: kotlin.collections.List<StatusFindPetsByStatus>) : RequestConfig<Unit> {
+    public fun findPetsByStatusRequestConfig(status: kotlin.collections.List<StatusFindPetsByStatus>): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -310,7 +310,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
     @Deprecated(message = "This operation is deprecated.")
-    public fun findPetsByTags(tags: kotlin.collections.List<kotlin.String>) : kotlin.collections.List<Pet> {
+    public fun findPetsByTags(tags: kotlin.collections.List<kotlin.String>): kotlin.collections.List<Pet> {
         @Suppress("DEPRECATION")
         val localVarResponse = findPetsByTagsWithHttpInfo(tags = tags)
 
@@ -341,7 +341,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
     @Deprecated(message = "This operation is deprecated.")
-    public fun findPetsByTagsWithHttpInfo(tags: kotlin.collections.List<kotlin.String>) : ApiResponse<kotlin.collections.List<Pet>?> {
+    public fun findPetsByTagsWithHttpInfo(tags: kotlin.collections.List<kotlin.String>): ApiResponse<kotlin.collections.List<Pet>?> {
         @Suppress("DEPRECATION")
         val localVariableConfig = findPetsByTagsRequestConfig(tags = tags)
 
@@ -357,7 +357,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @return RequestConfig
      */
     @Deprecated(message = "This operation is deprecated.")
-    public fun findPetsByTagsRequestConfig(tags: kotlin.collections.List<kotlin.String>) : RequestConfig<Unit> {
+    public fun findPetsByTagsRequestConfig(tags: kotlin.collections.List<kotlin.String>): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf<kotlin.String, kotlin.collections.List<kotlin.String>>()
             .apply {
@@ -390,7 +390,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun getPetById(petId: kotlin.Long) : Pet {
+    public fun getPetById(petId: kotlin.Long): Pet {
         val localVarResponse = getPetByIdWithHttpInfo(petId = petId)
 
         return when (localVarResponse.responseType) {
@@ -419,7 +419,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun getPetByIdWithHttpInfo(petId: kotlin.Long) : ApiResponse<Pet?> {
+    public fun getPetByIdWithHttpInfo(petId: kotlin.Long): ApiResponse<Pet?> {
         val localVariableConfig = getPetByIdRequestConfig(petId = petId)
 
         return request<Unit, Pet>(
@@ -433,7 +433,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param petId ID of pet to return
      * @return RequestConfig
      */
-    public fun getPetByIdRequestConfig(petId: kotlin.Long) : RequestConfig<Unit> {
+    public fun getPetByIdRequestConfig(petId: kotlin.Long): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -462,7 +462,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun updatePet(body: Pet) : Unit {
+    public fun updatePet(body: Pet) {
         val localVarResponse = updatePetWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
@@ -490,7 +490,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun updatePetWithHttpInfo(body: Pet) : ApiResponse<Unit?> {
+    public fun updatePetWithHttpInfo(body: Pet): ApiResponse<Unit?> {
         val localVariableConfig = updatePetRequestConfig(body = body)
 
         return request<Pet, Unit>(
@@ -504,7 +504,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param body Pet object that needs to be added to the store
      * @return RequestConfig
      */
-    public fun updatePetRequestConfig(body: Pet) : RequestConfig<Pet> {
+    public fun updatePetRequestConfig(body: Pet): RequestConfig<Pet> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -536,7 +536,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun updatePetWithForm(petId: kotlin.Long, name: kotlin.String? = null, status: kotlin.String? = null) : Unit {
+    public fun updatePetWithForm(petId: kotlin.Long, name: kotlin.String? = null, status: kotlin.String? = null) {
         val localVarResponse = updatePetWithFormWithHttpInfo(petId = petId, name = name, status = status)
 
         return when (localVarResponse.responseType) {
@@ -566,7 +566,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun updatePetWithFormWithHttpInfo(petId: kotlin.Long, name: kotlin.String?, status: kotlin.String?) : ApiResponse<Unit?> {
+    public fun updatePetWithFormWithHttpInfo(petId: kotlin.Long, name: kotlin.String?, status: kotlin.String?): ApiResponse<Unit?> {
         val localVariableConfig = updatePetWithFormRequestConfig(petId = petId, name = name, status = status)
 
         return request<Map<String, PartConfig<*>>, Unit>(
@@ -582,7 +582,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param status Updated status of the pet (optional)
      * @return RequestConfig
      */
-    public fun updatePetWithFormRequestConfig(petId: kotlin.Long, name: kotlin.String?, status: kotlin.String?) : RequestConfig<Map<String, PartConfig<*>>> {
+    public fun updatePetWithFormRequestConfig(petId: kotlin.Long, name: kotlin.String?, status: kotlin.String?): RequestConfig<Map<String, PartConfig<*>>> {
         val localVariableBody = mapOf(
             "name" to PartConfig(body = name, headers = mutableMapOf()),
             "status" to PartConfig(body = status, headers = mutableMapOf()),)
@@ -616,7 +616,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: java.io.File? = null) : ModelApiResponse {
+    public fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: java.io.File? = null): ModelApiResponse {
         val localVarResponse = uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file)
 
         return when (localVarResponse.responseType) {
@@ -647,7 +647,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun uploadFileWithHttpInfo(petId: kotlin.Long, additionalMetadata: kotlin.String?, file: java.io.File?) : ApiResponse<ModelApiResponse?> {
+    public fun uploadFileWithHttpInfo(petId: kotlin.Long, additionalMetadata: kotlin.String?, file: java.io.File?): ApiResponse<ModelApiResponse?> {
         val localVariableConfig = uploadFileRequestConfig(petId = petId, additionalMetadata = additionalMetadata, file = file)
 
         return request<Map<String, PartConfig<*>>, ModelApiResponse>(
@@ -663,7 +663,7 @@ public open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call
      * @param file file to upload (optional)
      * @return RequestConfig
      */
-    public fun uploadFileRequestConfig(petId: kotlin.Long, additionalMetadata: kotlin.String?, file: java.io.File?) : RequestConfig<Map<String, PartConfig<*>>> {
+    public fun uploadFileRequestConfig(petId: kotlin.Long, additionalMetadata: kotlin.String?, file: java.io.File?): RequestConfig<Map<String, PartConfig<*>>> {
         val localVariableBody = mapOf(
             "additionalMetadata" to PartConfig(body = additionalMetadata, headers = mutableMapOf()),
             "file" to PartConfig(body = file, headers = mutableMapOf()),)

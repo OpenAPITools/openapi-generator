@@ -66,7 +66,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun deleteOrder(orderId: kotlin.String) : Unit {
+    public fun deleteOrder(orderId: kotlin.String) {
         val localVarResponse = deleteOrderWithHttpInfo(orderId = orderId)
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun deleteOrderWithHttpInfo(orderId: kotlin.String) : ApiResponse<Unit?> {
+    public fun deleteOrderWithHttpInfo(orderId: kotlin.String): ApiResponse<Unit?> {
         val localVariableConfig = deleteOrderRequestConfig(orderId = orderId)
 
         return request<Unit, Unit>(
@@ -108,7 +108,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param orderId ID of the order that needs to be deleted
      * @return RequestConfig
      */
-    public fun deleteOrderRequestConfig(orderId: kotlin.String) : RequestConfig<Unit> {
+    public fun deleteOrderRequestConfig(orderId: kotlin.String): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -137,7 +137,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun getInventory() : kotlin.collections.Map<kotlin.String, kotlin.Int> {
+    public fun getInventory(): kotlin.collections.Map<kotlin.String, kotlin.Int> {
         val localVarResponse = getInventoryWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -165,7 +165,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun getInventoryWithHttpInfo() : ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> {
+    public fun getInventoryWithHttpInfo(): ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> {
         val localVariableConfig = getInventoryRequestConfig()
 
         return request<Unit, kotlin.collections.Map<kotlin.String, kotlin.Int>>(
@@ -178,7 +178,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      *
      * @return RequestConfig
      */
-    public fun getInventoryRequestConfig() : RequestConfig<Unit> {
+    public fun getInventoryRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -208,7 +208,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun getOrderById(orderId: kotlin.Long) : Order {
+    public fun getOrderById(orderId: kotlin.Long): Order {
         val localVarResponse = getOrderByIdWithHttpInfo(orderId = orderId)
 
         return when (localVarResponse.responseType) {
@@ -237,7 +237,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun getOrderByIdWithHttpInfo(orderId: kotlin.Long) : ApiResponse<Order?> {
+    public fun getOrderByIdWithHttpInfo(orderId: kotlin.Long): ApiResponse<Order?> {
         val localVariableConfig = getOrderByIdRequestConfig(orderId = orderId)
 
         return request<Unit, Order>(
@@ -251,7 +251,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param orderId ID of pet that needs to be fetched
      * @return RequestConfig
      */
-    public fun getOrderByIdRequestConfig(orderId: kotlin.Long) : RequestConfig<Unit> {
+    public fun getOrderByIdRequestConfig(orderId: kotlin.Long): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -281,7 +281,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun placeOrder(body: Order) : Order {
+    public fun placeOrder(body: Order): Order {
         val localVarResponse = placeOrderWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
@@ -310,7 +310,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun placeOrderWithHttpInfo(body: Order) : ApiResponse<Order?> {
+    public fun placeOrderWithHttpInfo(body: Order): ApiResponse<Order?> {
         val localVariableConfig = placeOrderRequestConfig(body = body)
 
         return request<Order, Order>(
@@ -324,7 +324,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param body order placed for purchasing the pet
      * @return RequestConfig
      */
-    public fun placeOrderRequestConfig(body: Order) : RequestConfig<Order> {
+    public fun placeOrderRequestConfig(body: Order): RequestConfig<Order> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
