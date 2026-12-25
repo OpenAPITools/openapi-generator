@@ -323,6 +323,33 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
+    public void testOneOfModelImportsItsMembersByFile() throws IOException {
+        // the model directory has no index file, so every member is imported from its own file
+        for (String extension : new String[]{"", ".js"}) {
+            Path root = generate("nestjs-one-of", "src/test/resources/3_0/typescript-nestjs/one-of.yaml",
+                    TypeScriptNestjsClientCodegen.IMPORT_FILE_EXTENSION_SWITCH, extension);
+
+            TestUtils.assertFileContains(root.resolve("model/pet.ts"),
+                    "import type { Cat } from './cat" + extension + "';",
+                    "import type { Dog } from './dog" + extension + "';",
+                    "export type Pet = Cat | Dog;");
+            // an enum is imported like any other model
+            TestUtils.assertFileContains(root.resolve("model/petSize.ts"),
+                    "import type { Size } from './size" + extension + "';",
+                    "export type PetSize = Size | number;");
+            // primitive types need no import
+            TestUtils.assertFileContains(root.resolve("model/petId.ts"),
+                    "export type PetId = number | string;");
+            TestUtils.assertFileNotContains(root.resolve("model/petId.ts"),
+                    "import ");
+
+            for (String file : new String[]{"model/pet.ts", "model/petSize.ts", "model/petId.ts"}) {
+                TestUtils.assertFileNotContains(root.resolve(file), "from './'");
+            }
+        }
+    }
+
+    @Test
     public void testHttpClientOption() throws IOException {
         Path root = generate("nestjs-http-client", "src/test/resources/3_0/petstore.yaml",
                 TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,

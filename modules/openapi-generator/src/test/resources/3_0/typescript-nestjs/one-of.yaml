@@ -1,0 +1,60 @@
+openapi: 3.0.0
+info:
+  description: Models that are composed with oneOf
+  version: 1.0.0
+  title: typescript-nestjs oneOf models
+servers:
+  - url: http://api.test
+paths:
+  /shelter:
+    get:
+      summary: A response with oneOf models
+      operationId: getShelter
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shelter'
+components:
+  schemas:
+    Shelter:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/PetId'
+        pet:
+          $ref: '#/components/schemas/Pet'
+        size:
+          $ref: '#/components/schemas/PetSize'
+    Pet:
+      description: A union of two object schemas
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    Cat:
+      type: object
+      properties:
+        hunts:
+          type: boolean
+    Dog:
+      type: object
+      properties:
+        barks:
+          type: boolean
+    PetId:
+      description: A union of two primitive types
+      oneOf:
+        - type: string
+        - type: integer
+    PetSize:
+      description: A union of an enum and a primitive type
+      oneOf:
+        - $ref: '#/components/schemas/Size'
+        - type: number
+    Size:
+      type: string
+      enum:
+        - small
+        - large
