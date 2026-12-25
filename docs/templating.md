@@ -861,8 +861,12 @@ This is used to define names of the enum items.
 `x-enum-descriptions` can be used to provide an individual description for each value.
 This is used for comments in the code (like javadoc if the target language is java).
 
-`x-enum-descriptions` and `x-enum-varnames` are each expected to be list of items containing the same number of items as `enum`.
-The order of the items in the list matters: their position is used to group them together.
+`x-enum-deprecated` marks individual enum values as deprecated. The `java` and `spring` generators
+add `@Deprecated` to each constant whose flag is `true`. Use `deprecated: true` on the schema to
+deprecate the entire enum. When the normalizer simplifies OpenAPI 3.1 `oneOf` or `anyOf` branches
+with `const` values into an enum, it preserves branch-level `deprecated: true` flags in `x-enum-deprecated`.
+
+For each extension, supply one item per `enum` value in the same order.
 
 Example:
 
@@ -882,9 +886,11 @@ WeatherType:
     - Sunny
     - Cloudy
     - Rainy
+  x-enum-deprecated: [false, true, false]
 ```
 
-In the example for the integer value `42`, the description will be `Blue sky` and the name of the enum item will be `Sunny` (some generators changes it to `SUNNY` to respect some coding convention).
+The integer value `42` has the description `Blue sky` and the name `Sunny` (some generators convert it to `SUNNY`).
+Only `Cloudy`, the constant for `18`, is deprecated.
 
 ### ObjC
 #### x-objc-operationId

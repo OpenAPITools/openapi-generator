@@ -40,6 +40,9 @@ import jakarta.json.bind.annotation.JsonbTypeAdapter;
    * {{.}}
    */
      {{/enumDescription}}
+  {{#enumDeprecated}}
+  @Deprecated
+  {{/enumDeprecated}}
   {{#withXml}}
   @XmlEnumValue({{#lambda.javaStringLiteral}}{{{rawValue}}}{{/lambda.javaStringLiteral}})
   {{/withXml}}
