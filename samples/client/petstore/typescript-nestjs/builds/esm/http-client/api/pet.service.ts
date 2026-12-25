@@ -216,6 +216,8 @@ export class PetService implements PetServiceInterface {
             throw new Error('Required parameter pet was null or undefined when calling addPet.');
         }
 
+        const localVarPath = `/pet`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (petstore_auth) required
@@ -248,7 +250,7 @@ export class PetService implements PetServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<Pet>(`${this.basePath}/pet`, {
+        return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`, {
             json: pet,
             ...addPetOpts?.config,
             headers: this.mergeHeaders(headers, addPetOpts?.config?.headers),
@@ -275,6 +277,9 @@ export class PetService implements PetServiceInterface {
             throw new Error('Path parameter petId was empty, "." or ".." when calling deletePet.');
         }
 
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
+
         const headers = {...this.defaultHeaders};
         if (apiKey !== undefined && apiKey !== null) {
             headers['api_key'] = String(apiKey);
@@ -290,7 +295,7 @@ export class PetService implements PetServiceInterface {
             }
         }
 
-        return this.httpClient.delete<void>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {
+        return this.httpClient.delete<void>(`${this.basePath}${localVarPath}`, {
             ...deletePetOpts?.config,
             headers: this.mergeHeaders(headers, deletePetOpts?.config?.headers),
         });
@@ -310,6 +315,8 @@ export class PetService implements PetServiceInterface {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling findPetsByStatus.');
         }
+
+        const localVarPath = `/pet/findByStatus`;
 
         const queryParameters = new URLSearchParams();
         if (status) {
@@ -338,7 +345,7 @@ export class PetService implements PetServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`, {
+        return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...findPetsByStatusOpts?.config,
             headers: this.mergeHeaders(headers, findPetsByStatusOpts?.config?.headers),
@@ -359,6 +366,8 @@ export class PetService implements PetServiceInterface {
         if (tags === null || tags === undefined) {
             throw new Error('Required parameter tags was null or undefined when calling findPetsByTags.');
         }
+
+        const localVarPath = `/pet/findByTags`;
 
         const queryParameters = new URLSearchParams();
         if (tags) {
@@ -387,7 +396,7 @@ export class PetService implements PetServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`, {
+        return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...findPetsByTagsOpts?.config,
             headers: this.mergeHeaders(headers, findPetsByTagsOpts?.config?.headers),
@@ -413,6 +422,9 @@ export class PetService implements PetServiceInterface {
             throw new Error('Path parameter petId was empty, "." or ".." when calling getPetById.');
         }
 
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -430,7 +442,7 @@ export class PetService implements PetServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {
+        return this.httpClient.get<Pet>(`${this.basePath}${localVarPath}`, {
             ...getPetByIdOpts?.config,
             headers: this.mergeHeaders(headers, getPetByIdOpts?.config?.headers),
         });
@@ -450,6 +462,8 @@ export class PetService implements PetServiceInterface {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling updatePet.');
         }
+
+        const localVarPath = `/pet`;
 
         const headers = {...this.defaultHeaders};
 
@@ -483,7 +497,7 @@ export class PetService implements PetServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.put<Pet>(`${this.basePath}/pet`, {
+        return this.httpClient.put<Pet>(`${this.basePath}${localVarPath}`, {
             json: pet,
             ...updatePetOpts?.config,
             headers: this.mergeHeaders(headers, updatePetOpts?.config?.headers),
@@ -511,6 +525,9 @@ export class PetService implements PetServiceInterface {
             throw new Error('Path parameter petId was empty, "." or ".." when calling updatePetWithForm.');
         }
 
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
+
         const headers = {...this.defaultHeaders};
 
         // authentication (petstore_auth) required
@@ -536,7 +553,7 @@ export class PetService implements PetServiceInterface {
             formParams.append('status', <any>status);
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...updatePetWithFormOpts?.config,
             headers: this.mergeHeaders(headers, updatePetWithFormOpts?.config?.headers),
@@ -563,6 +580,9 @@ export class PetService implements PetServiceInterface {
         if (['', '.', '..'].includes(String(petId))) {
             throw new Error('Path parameter petId was empty, "." or ".." when calling uploadFile.');
         }
+
+        const localVarPath = `/pet/{petId}/uploadImage`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         const headers = {...this.defaultHeaders};
 
@@ -598,7 +618,7 @@ export class PetService implements PetServiceInterface {
             formParams.append('file', <any>file);
         }
 
-        return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`, {
+        return this.httpClient.post<ApiResponse>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...uploadFileOpts?.config,
             headers: this.mergeHeaders(headers, uploadFileOpts?.config?.headers),

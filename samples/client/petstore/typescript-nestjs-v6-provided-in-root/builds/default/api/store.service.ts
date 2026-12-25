@@ -56,6 +56,9 @@ export class StoreService {
             throw new Error('Required parameter orderId was null or undefined when calling deleteOrder.');
         }
 
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -77,7 +80,7 @@ export class StoreService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deleteOrderOpts?.config,
@@ -96,6 +99,8 @@ export class StoreService {
      */
     public getInventory(getInventoryOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<{ [key: string]: number; }>>;
     public getInventory(getInventoryOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/store/inventory`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -123,7 +128,7 @@ export class StoreService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}/store/inventory`,
+                return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getInventoryOpts?.config,
@@ -146,6 +151,9 @@ export class StoreService {
         if (orderId === null || orderId === undefined) {
             throw new Error('Required parameter orderId was null or undefined when calling getOrderById.');
         }
+
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -170,7 +178,7 @@ export class StoreService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Order>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
+                return this.httpClient.get<Order>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getOrderByIdOpts?.config,
@@ -193,6 +201,8 @@ export class StoreService {
         if (order === null || order === undefined) {
             throw new Error('Required parameter order was null or undefined when calling placeOrder.');
         }
+
+        const localVarPath = `/store/order`;
 
         let headers = {...this.defaultHeaders};
 
@@ -222,7 +232,7 @@ export class StoreService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<Order>(`${this.basePath}/store/order`,
+                return this.httpClient.post<Order>(`${this.basePath}${localVarPath}`,
                     order,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),

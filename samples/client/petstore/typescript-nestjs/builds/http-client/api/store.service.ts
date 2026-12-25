@@ -67,9 +67,12 @@ export class StoreService {
             throw new Error('Path parameter orderId was empty, "." or ".." when calling deleteOrder.');
         }
 
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
+
         const headers = {...this.defaultHeaders};
 
-        return this.httpClient.delete<void>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`, {
+        return this.httpClient.delete<void>(`${this.basePath}${localVarPath}`, {
             ...deleteOrderOpts?.config,
             headers: this.mergeHeaders(headers, deleteOrderOpts?.config?.headers),
         });
@@ -81,6 +84,8 @@ export class StoreService {
      * @param {*} [getInventoryOpts.config] Override http request option.
      */
     public async getInventory(getInventoryOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<{ [key: string]: number; }>> {
+        const localVarPath = `/store/inventory`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -97,7 +102,7 @@ export class StoreService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}/store/inventory`, {
+        return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}${localVarPath}`, {
             ...getInventoryOpts?.config,
             headers: this.mergeHeaders(headers, getInventoryOpts?.config?.headers),
         });
@@ -118,6 +123,9 @@ export class StoreService {
             throw new Error('Path parameter orderId was empty, "." or ".." when calling getOrderById.');
         }
 
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -130,7 +138,7 @@ export class StoreService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<Order>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`, {
+        return this.httpClient.get<Order>(`${this.basePath}${localVarPath}`, {
             ...getOrderByIdOpts?.config,
             headers: this.mergeHeaders(headers, getOrderByIdOpts?.config?.headers),
         });
@@ -146,6 +154,8 @@ export class StoreService {
         if (order === null || order === undefined) {
             throw new Error('Required parameter order was null or undefined when calling placeOrder.');
         }
+
+        const localVarPath = `/store/order`;
 
         const headers = {...this.defaultHeaders};
 
@@ -168,7 +178,7 @@ export class StoreService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<Order>(`${this.basePath}/store/order`, {
+        return this.httpClient.post<Order>(`${this.basePath}${localVarPath}`, {
             json: order,
             ...placeOrderOpts?.config,
             headers: this.mergeHeaders(headers, placeOrderOpts?.config?.headers),

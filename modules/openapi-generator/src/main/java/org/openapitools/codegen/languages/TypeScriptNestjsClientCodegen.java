@@ -328,52 +328,6 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
             }
             op.httpMethod = op.httpMethod.toLowerCase(Locale.ENGLISH);
 
-            // Prep a string buffer where we're going to set up our new version of the string.
-            StringBuilder pathBuffer = new StringBuilder();
-            StringBuilder parameterName = new StringBuilder();
-            int insideCurly = 0;
-
-            // Iterate through existing string, one character at a time.
-            for (int i = 0; i < op.path.length(); i++) {
-                switch (op.path.charAt(i)) {
-                    case '{':
-                        // We entered curly braces, so track that.
-                        insideCurly++;
-
-                        // Add the more complicated component instead of just the brace.
-                        pathBuffer.append("${encodeURIComponent(String(");
-                        break;
-                    case '}':
-                        // We exited curly braces, so track that.
-                        insideCurly--;
-
-                        // Add the more complicated component instead of just the brace.
-                        CodegenParameter parameter = findPathParameterByName(op, parameterName.toString());
-                        if (parameter != null) {
-                            pathBuffer.append(parameter.paramName);
-                        } else {
-                            pathBuffer.append(toVarName(parameterName.toString()));
-                        }
-                        if (parameter != null && parameter.isDateTime) {
-                            pathBuffer.append(".toISOString()");
-                        }
-                        pathBuffer.append("))}");
-                        parameterName.setLength(0);
-                        break;
-                    default:
-                        char nextChar = op.path.charAt(i);
-                        if (insideCurly > 0) {
-                            parameterName.append(nextChar);
-                        } else {
-                            pathBuffer.append(nextChar);
-                        }
-                        break;
-                }
-            }
-
-            // Overwrite path to TypeScript template string, after applying everything we just did.
-            op.path = pathBuffer.toString();
-
             for (CodegenParameter param : op.allParams) {
                 param.vendorExtensions.putIfAbsent("x-param-has-sanitized-name", !param.baseName.equals(param.paramName));
             }
@@ -389,22 +343,6 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         }
 
         return operations;
-    }
-
-    /**
-     * Finds and returns a path parameter of an operation by its name
-     *
-     * @param operation     the operation
-     * @param parameterName the name of the parameter
-     * @return param
-     */
-    private CodegenParameter findPathParameterByName(CodegenOperation operation, String parameterName) {
-        for (CodegenParameter param : operation.pathParams) {
-            if (param.baseName.equals(parameterName)) {
-                return param;
-            }
-        }
-        return null;
     }
 
     @Override

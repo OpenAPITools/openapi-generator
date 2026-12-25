@@ -63,6 +63,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUser.');
         }
 
+        const localVarPath = `/user`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -79,7 +81,7 @@ export class UserService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/user`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             json: user,
             ...createUserOpts?.config,
             headers: this.mergeHeaders(headers, createUserOpts?.config?.headers),
@@ -97,6 +99,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithArrayInput.');
         }
 
+        const localVarPath = `/user/createWithArray`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -113,7 +117,7 @@ export class UserService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/user/createWithArray`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             json: user,
             ...createUsersWithArrayInputOpts?.config,
             headers: this.mergeHeaders(headers, createUsersWithArrayInputOpts?.config?.headers),
@@ -131,6 +135,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithListInput.');
         }
 
+        const localVarPath = `/user/createWithList`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -147,7 +153,7 @@ export class UserService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/user/createWithList`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             json: user,
             ...createUsersWithListInputOpts?.config,
             headers: this.mergeHeaders(headers, createUsersWithListInputOpts?.config?.headers),
@@ -169,6 +175,9 @@ export class UserService {
             throw new Error('Path parameter username was empty, "." or ".." when calling deleteUser.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -176,7 +185,7 @@ export class UserService {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
-        return this.httpClient.delete<void>(`${this.basePath}/user/${encodeURIComponent(String(username))}`, {
+        return this.httpClient.delete<void>(`${this.basePath}${localVarPath}`, {
             ...deleteUserOpts?.config,
             headers: this.mergeHeaders(headers, deleteUserOpts?.config?.headers),
         });
@@ -197,6 +206,9 @@ export class UserService {
             throw new Error('Path parameter username was empty, "." or ".." when calling getUserByName.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -209,7 +221,7 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<User>(`${this.basePath}/user/${encodeURIComponent(String(username))}`, {
+        return this.httpClient.get<User>(`${this.basePath}${localVarPath}`, {
             ...getUserByNameOpts?.config,
             headers: this.mergeHeaders(headers, getUserByNameOpts?.config?.headers),
         });
@@ -231,6 +243,8 @@ export class UserService {
             throw new Error('Required parameter password was null or undefined when calling loginUser.');
         }
 
+        const localVarPath = `/user/login`;
+
         const queryParameters = new URLSearchParams();
         if (username !== undefined && username !== null) {
             queryParameters.append('username', <any>username);
@@ -251,7 +265,7 @@ export class UserService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/user/login`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...loginUserOpts?.config,
             headers: this.mergeHeaders(headers, loginUserOpts?.config?.headers),
@@ -264,6 +278,8 @@ export class UserService {
      * @param {*} [logoutUserOpts.config] Override http request option.
      */
     public async logoutUser(logoutUserOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/user/logout`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -271,7 +287,7 @@ export class UserService {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
-        return this.httpClient.get<void>(`${this.basePath}/user/logout`, {
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
             ...logoutUserOpts?.config,
             headers: this.mergeHeaders(headers, logoutUserOpts?.config?.headers),
         });
@@ -297,6 +313,9 @@ export class UserService {
             throw new Error('Path parameter username was empty, "." or ".." when calling updateUser.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         const headers = {...this.defaultHeaders};
 
         // authentication (api_key) required
@@ -313,7 +332,7 @@ export class UserService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.put<void>(`${this.basePath}/user/${encodeURIComponent(String(username))}`, {
+        return this.httpClient.put<void>(`${this.basePath}${localVarPath}`, {
             json: user,
             ...updateUserOpts?.config,
             headers: this.mergeHeaders(headers, updateUserOpts?.config?.headers),
