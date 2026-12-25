@@ -175,7 +175,7 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
         additionalProperties.put(CodegenConstants.GEM_NAME, gemName);
         additionalProperties.put(CodegenConstants.MODULE_NAME, moduleName);
         if (additionalProperties.containsKey(GEM_VERSION)) {
-            setGemVersion((String) additionalProperties.get(GEM_VERSION));
+            setGemVersion(Objects.toString(additionalProperties.get(GEM_VERSION), null));
         }
         additionalProperties.put(GEM_VERSION, gemVersion);
         if (additionalProperties.containsKey(API_NAMESPACE)) {
