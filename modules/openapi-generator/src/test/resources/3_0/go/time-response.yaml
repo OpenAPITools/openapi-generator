@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: time responses
+  version: 1.0.0
+paths:
+  /now:
+    get:
+      operationId: getNow
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date-time
+  /times:
+    get:
+      operationId: getTimes
+      tags:
+        - since
+      parameters:
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date-time
+  /times-by-name:
+    get:
+      operationId: getTimesByName
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                  format: date-time

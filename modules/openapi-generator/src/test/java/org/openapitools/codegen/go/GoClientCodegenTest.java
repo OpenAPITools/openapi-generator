@@ -20,6 +20,7 @@ package org.openapitools.codegen.go;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.GoClientCodegen;
@@ -210,6 +211,32 @@ public class GoClientCodegenTest {
                 .directory(output).redirectErrorStream(true).start();
         String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @Test(description = "operations that return a time, or a slice or map of them, import time (#7072)")
+    public void testTimeResponseImportsTime() throws IOException {
+        File output = Files.createTempDirectory("go-time-response").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/go/time-response.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        // only the return types use time here
+        Path api = Paths.get(output.getAbsolutePath(), "api_default.go");
+        TestUtils.assertFileContains(api,
+                "func (r ApiGetNowRequest) Execute() (*time.Time, *http.Response, error)",
+                "func (r ApiGetTimesByNameRequest) Execute() (*map[string]time.Time, *http.Response, error)");
+        Assert.assertEquals(StringUtils.countMatches(Files.readString(api), "\t\"time\"\n"), 1,
+                "api_default.go must import time exactly once");
+
+        // a time parameter and a time response must not import time twice
+        Path sinceApi = Paths.get(output.getAbsolutePath(), "api_since.go");
+        TestUtils.assertFileContains(sinceApi,
+                "func (r ApiGetTimesRequest) Execute() ([]time.Time, *http.Response, error)");
+        Assert.assertEquals(StringUtils.countMatches(Files.readString(sinceApi), "\t\"time\"\n"), 1,
+                "api_since.go must import time exactly once");
     }
 
     @Test
