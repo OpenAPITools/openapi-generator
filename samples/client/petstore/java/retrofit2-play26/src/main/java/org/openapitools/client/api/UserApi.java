@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface UserApi {
   /**
@@ -31,7 +30,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @POST("user")
-  CompletionStage<Response<Void>> createUser(
+  CompletionStage<retrofit2.Response<Void>> createUser(
     @retrofit2.http.Body User body
   );
 
@@ -42,7 +41,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @POST("user/createWithArray")
-  CompletionStage<Response<Void>> createUsersWithArrayInput(
+  CompletionStage<retrofit2.Response<Void>> createUsersWithArrayInput(
     @retrofit2.http.Body List<@Valid User> body
   );
 
@@ -53,7 +52,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @POST("user/createWithList")
-  CompletionStage<Response<Void>> createUsersWithListInput(
+  CompletionStage<retrofit2.Response<Void>> createUsersWithListInput(
     @retrofit2.http.Body List<@Valid User> body
   );
 
@@ -64,7 +63,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @DELETE("user/{username}")
-  CompletionStage<Response<Void>> deleteUser(
+  CompletionStage<retrofit2.Response<Void>> deleteUser(
     @retrofit2.http.Path("username") String username
   );
 
@@ -75,7 +74,7 @@ public interface UserApi {
    * @return Call&lt;User&gt;
    */
   @GET("user/{username}")
-  CompletionStage<Response<User>> getUserByName(
+  CompletionStage<retrofit2.Response<User>> getUserByName(
     @retrofit2.http.Path("username") String username
   );
 
@@ -87,7 +86,7 @@ public interface UserApi {
    * @return Call&lt;String&gt;
    */
   @GET("user/login")
-  CompletionStage<Response<String>> loginUser(
+  CompletionStage<retrofit2.Response<String>> loginUser(
     @retrofit2.http.Query("username") String username, @retrofit2.http.Query("password") String password
   );
 
@@ -97,7 +96,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @GET("user/logout")
-  CompletionStage<Response<Void>> logoutUser();
+  CompletionStage<retrofit2.Response<Void>> logoutUser();
     
 
   /**
@@ -108,7 +107,7 @@ public interface UserApi {
    * @return Call&lt;Void&gt;
    */
   @PUT("user/{username}")
-  CompletionStage<Response<Void>> updateUser(
+  CompletionStage<retrofit2.Response<Void>> updateUser(
     @retrofit2.http.Path("username") String username, @retrofit2.http.Body User body
   );
 

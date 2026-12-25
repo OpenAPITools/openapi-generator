@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface FakeClassnameTags123Api {
   /**
@@ -33,7 +32,7 @@ public interface FakeClassnameTags123Api {
     "Content-Type:application/json"
   })
   @PATCH("fake_classname_test")
-  CompletionStage<Response<Client>> testClassname(
+  CompletionStage<retrofit2.Response<Client>> testClassname(
     @retrofit2.http.Body Client body
   );
 

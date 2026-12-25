@@ -1,0 +1,30 @@
+openapi: 3.0.0
+info:
+  title: Retrofit2 model named Response
+  description: >
+    The model named Response shares its simple name with retrofit2.Response, which
+    the Play API interfaces use as the return type wrapper.
+  version: 1.0.0
+paths:
+  /response:
+    get:
+      operationId: getResponse
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+    delete:
+      operationId: deleteResponse
+      responses:
+        '204':
+          description: No content
+components:
+  schemas:
+    Response:
+      type: object
+      properties:
+        message:
+          type: string
