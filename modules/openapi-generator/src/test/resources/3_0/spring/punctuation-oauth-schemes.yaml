@@ -1,0 +1,17 @@
+openapi: 3.0.0
+info: { title: My API, version: 1.0.0 }
+components:
+  securitySchemes:
+    '---': { type: oauth2, flows: { clientCredentials: { tokenUrl: 'https://example.com/1', scopes: {} } } }
+    '...': { type: oauth2, flows: { clientCredentials: { tokenUrl: 'https://example.com/2', scopes: {} } } }
+    '___': { type: oauth2, flows: { clientCredentials: { tokenUrl: 'https://example.com/3', scopes: {} } } }
+security:
+  - '---': []
+  - '...': []
+  - '___': []
+paths:
+  /test:
+    get:
+      operationId: testGet
+      responses:
+        '200': { description: OK }
