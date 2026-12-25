@@ -1571,6 +1571,51 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 && (model.anyOf == null || model.anyOf.isEmpty());
     }
 
+    // Match the resolved Java type. A string schema mapped to UUID or a date must
+    // still be passed directly to Jackson, without the String token check.
+    private static String jacksonScalarTokenCheck(String type) {
+        switch (StringUtils.removeStart(type, "java.lang.")) {
+            case "Integer":
+            case "Long":
+                return "token == JsonToken.VALUE_NUMBER_INT";
+            case "Float":
+            case "Double":
+                return "token == JsonToken.VALUE_NUMBER_FLOAT";
+            case "Boolean":
+                return "token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE";
+            case "String":
+                return "token == JsonToken.VALUE_STRING";
+            default:
+                return null;
+        }
+    }
+
+    private void configureJacksonOneOfGuards(CodegenModel model, List<CodegenProperty> variants) {
+        boolean nativeClient = isLibrary(NATIVE);
+        boolean needsToken = false;
+        boolean needsCoercion = false;
+        for (CodegenProperty variant : variants) {
+            String type = nativeClient ? variant.dataType : variant.baseType;
+            String guard = variant.isContainer || type == null ? null : jacksonScalarTokenCheck(type);
+            if (guard != null) {
+                // Jackson 3 no longer exposes ALLOW_COERCION_OF_SCALARS.
+                if (!useJackson3) {
+                    needsCoercion = true;
+                    guard = "typeCoercion || " + guard;
+                }
+                if (variant.isNullable) {
+                    guard += " || token == JsonToken.VALUE_NULL";
+                }
+            } else if (nativeClient && variant.isArray) {
+                guard = "token == JsonToken.START_ARRAY";
+            }
+            variant.vendorExtensions.put("x-jackson-oneof-guard", guard != null ? guard : false);
+            needsToken |= guard != null;
+        }
+        model.vendorExtensions.put("x-jackson-oneof-token", needsToken);
+        model.vendorExtensions.put("x-jackson-oneof-coercion", needsCoercion);
+    }
+
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
@@ -1584,6 +1629,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                     continue;
                 }
                 List<CodegenProperty> variants = model.getComposedSchemas().getOneOf();
+                configureJacksonOneOfGuards(model, variants);
                 if (variants.size() <= JACKSON_ONEOF_VARIANTS_PER_METHOD) {
                     continue;
                 }
