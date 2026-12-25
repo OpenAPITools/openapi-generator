@@ -2138,6 +2138,47 @@ public class JavaClientCodegenTest {
                 );
     }
 
+    @DataProvider
+    public Object[][] mediaTypeOverloadLibraries() {
+        return new Object[][]{{RESTTEMPLATE, false}, {WEBCLIENT, false}, {WEBCLIENT, true}};
+    }
+
+    @Test(dataProvider = "mediaTypeOverloadLibraries")
+    public void shouldGenerateMediaTypeOverloads_issue19493(String library, boolean blocking) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", library,
+                Map.of("generateMediaTypeOverloads", true, WEBCLIENT_BLOCKING_OPERATIONS, blocking));
+        File api = files.get("DefaultApi.java");
+        boolean reactive = WEBCLIENT.equals(library) && !blocking;
+        JavaFileAssert.assertThat(api)
+                .assertMethod("getInvoiceWithHttpInfo", "List<MediaType>")
+                .hasReturnType(reactive ? "Mono<ResponseEntity<String>>" : "ResponseEntity<String>")
+                .toFileAssert()
+                .hasNoMethod("getInvoiceWithHttpInfo", "List<MediaType>", "MediaType")
+                .assertMethod("updateInvoiceWithHttpInfo", "String", "String", "String")
+                .hasReturnType(reactive ? "Mono<ResponseEntity<Void>>" : "ResponseEntity<Void>")
+                .toFileAssert()
+                .assertMethod("updateInvoiceWithHttpInfo", "String", "String", "String", "List<MediaType>", "MediaType")
+                .hasReturnType(reactive ? "Mono<ResponseEntity<Void>>" : "ResponseEntity<Void>");
+
+        // The extra arguments must not collide with the operation's accept and contentType query parameters.
+        var type = StaticJavaParser.parse(api).getType(0);
+        assertThat(type.getMethodsBySignature("getInvoiceWithHttpInfo")).hasSize(1);
+        for (MethodDeclaration method : type.getMethods()) {
+            assertThat(method.getParameters()).extracting(p -> p.getNameAsString()).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    public void mediaTypeOverloadsAreOptIn_issue19493() {
+        for (String library : List.of(RESTTEMPLATE, WEBCLIENT)) {
+            Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", library);
+            JavaFileAssert.assertThat(files.get("DefaultApi.java"))
+                    .assertMethod("getInvoiceWithHttpInfo").doesNotHaveParameters()
+                    .toFileAssert()
+                    .hasNoMethod("updateInvoiceWithHttpInfo", "String", "String", "String", "List<MediaType>", "MediaType");
+        }
+    }
+
     @Test
     public void shouldGenerateBlockingAndNoBlockingOperationsForWebClient() {
         final Path output = newTempFolder();
