@@ -1934,6 +1934,126 @@ public class SpringCodegenTest {
         configAssert.assertValue(SpringCodegen.UNHANDLED_EXCEPTION_HANDLING, codegen::isUnhandledException, true);
     }
 
+    /** Each registration sharing a flow needs its own interceptor and an unambiguous manager. */
+    @Test
+    public void springCloudSharedOAuthFlow() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.setLibrary(SPRING_CLOUD_LIBRARY);
+        Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/spring/issue-15268.yaml");
+        String config = Files.readString(files.get("ClientConfiguration.java").toPath());
+        String properties = Files.readString(files.get("ClientPropertiesConfiguration.java").toPath());
+
+        assertThat(config).containsOnlyOnce("String CLIENT_PRINCIPAL_APPLICATION =");
+        for (String id : List.of("oAuth2ClientCredentials1Application", "oAuth2ClientCredentials2Application")) {
+            assertThat(config).containsOnlyOnce("OAuth2RequestInterceptor " + id + "OAuth2RequestInterceptor(")
+                    .containsOnlyOnce("OAuth2AuthorizedClientManager " + id + "AuthorizedClientManager(")
+                    .contains("@Qualifier(\"" + id + "AuthorizedClientManager\")",
+                            "withClientRegistrationId(\"" + id + "\")",
+                            "spring.security.oauth2.client.registration." + id + "\"");
+            assertThat(properties).contains("spring.security.oauth2.client.registration." + id + ".client-id");
+        }
+    }
+
+    /** Normalization can produce a leading digit and can map different names to the same stem. */
+    @Test
+    public void springCloudSanitizedOAuthNames() throws IOException {
+        String spec = Files.readString(Paths.get("src/test/resources/3_0/spring/issue-15268.yaml"))
+                .replace("oAuth2ClientCredentials1", "123-foo.bar")
+                .replace("oAuth2ClientCredentials2", "123_foo-bar");
+        Map<String, File> files = generateSpringCloudAuth(spec);
+        String config = Files.readString(files.get("ClientConfiguration.java").toPath());
+        String properties = Files.readString(files.get("ClientPropertiesConfiguration.java").toPath());
+
+        StaticJavaParser.parse(config);
+        StaticJavaParser.parse(properties);
+        for (String id : List.of("123fooBarApplication", "123fooBarApplication2")) {
+            assertThat(config).containsOnlyOnce("withClientRegistrationId(\"" + id + "\")");
+            assertThat(properties).containsOnlyOnce("spring.security.oauth2.client.registration." + id + ".client-id");
+        }
+    }
+
+    /** Punctuation-only OAuth names leave just the flow as the registration ID stem. */
+    @Test
+    public void springCloudPunctuationOnlyOAuthNames() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/punctuation-oauth-schemes.yaml",
+                SPRING_CLOUD_LIBRARY);
+        String config = Files.readString(files.get("ClientConfiguration.java").toPath());
+        String properties = Files.readString(files.get("ClientPropertiesConfiguration.java").toPath());
+
+        StaticJavaParser.parse(config);
+        StaticJavaParser.parse(properties);
+        assertThat(config).containsOnlyOnce("String CLIENT_PRINCIPAL_APPLICATION =");
+        for (int i = 1; i <= 3; i++) {
+            String id = i == 1 ? "Application" : "Application" + i;
+            assertThat(config).containsOnlyOnce("withClientRegistrationId(\"" + id + "\")")
+                    .containsOnlyOnce("@Qualifier(\"" + id + "AuthorizedClientManager\")")
+                    .containsOnlyOnce("OAuth2RequestInterceptor " + id + "OAuth2RequestInterceptor(")
+                    .containsOnlyOnce("OAuth2AuthorizedClientManager " + id + "AuthorizedClientManager(");
+            assertThat(properties).containsOnlyOnce("spring.security.oauth2.client.provider." + id
+                    + ".token-uri\", \"https://example.com/" + i + "\"");
+        }
+    }
+
+    /** Basic and header keys need distinct beans even when all three names sanitize to empty. */
+    @Test
+    public void springCloudPunctuationOnlySecurityNames() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/punctuation-security-schemes.yaml",
+                SPRING_CLOUD_LIBRARY);
+        String config = Files.readString(files.get("ClientConfiguration.java").toPath());
+        ClassOrInterfaceDeclaration type = StaticJavaParser.parse(config).getClassByName("ClientConfiguration").orElseThrow();
+
+        assertThat(type.getMethods()).extracting(MethodDeclaration::getNameAsString).hasSize(3).doesNotHaveDuplicates();
+        assertThat(config).contains("my.security.auth.username", "my.security.auth.key", "my.security.auth2.key",
+                "\"X-First\"", "\"X-Second\"").doesNotContain(".security..");
+    }
+
+    /** Basic, API key and OAuth2 interceptors share a Spring bean namespace. */
+    @Test
+    public void springCloudMixedSecurityNames() throws IOException {
+        String spec = Files.readString(Paths.get("src/test/resources/3_0/spring/issue-15268.yaml"))
+                .replace("security:", "    12.foo: {type: http, scheme: basic}\n"
+                        + "    12-foo: {type: apiKey, in: header, name: X-Token}\n"
+                        + "    oAuth2ClientCredentials1ApplicationOAuth2: {type: http, scheme: basic}\nsecurity:");
+        Map<String, File> files = generateSpringCloudAuth(spec);
+        String config = Files.readString(files.get("ClientConfiguration.java").toPath());
+
+        ClassOrInterfaceDeclaration type = StaticJavaParser.parse(config).getClassByName("ClientConfiguration").orElseThrow();
+        assertThat(type.getMethods()).extracting(MethodDeclaration::getNameAsString).hasSize(7).doesNotHaveDuplicates();
+        assertThat(config).contains("withClientRegistrationId(\"oAuth2ClientCredentials1Application\")",
+                ".security.12foo.username", ".security.12foo.key");
+    }
+
+    /** Generate a Spring Cloud project for a variation of the reported specification. */
+    private Map<String, File> generateSpringCloudAuth(String spec) throws IOException {
+        Path input = Files.createTempFile("spring-cloud-auth", ".yaml");
+        input.toFile().deleteOnExit();
+        Files.writeString(input, spec);
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.setLibrary(SPRING_CLOUD_LIBRARY);
+        return generateFiles(codegen, input.toString());
+    }
+
+    /** Keep the existing flow-based names when each flow occurs only once. */
+    @Test
+    public void springCloudUniqueOAuthFlows() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.setLibrary(SPRING_CLOUD_LIBRARY);
+        Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/spring/petstore-auth.yaml");
+        assertFileContains(files.get("ClientConfiguration.java").toPath(),
+                "applicationOAuth2RequestInterceptor(", "accessCodeOAuth2RequestInterceptor(",
+                "applicationAuthorizedClientManager(", "accessCodeAuthorizedClientManager(");
+    }
+
+    /** A public API needs no OAuth2 configuration. */
+    @Test
+    public void springCloudWithoutOAuth() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.setLibrary(SPRING_CLOUD_LIBRARY);
+        Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/rootOperation.yaml");
+        assertFileNotContains(files.get("ClientConfiguration.java").toPath(), "OAuth2", "Qualifier");
+        assertThat(files).doesNotContainKey("ClientPropertiesConfiguration.java");
+    }
+
     @Test
     public void testGenerationOfClientPropertiesConfigurationForOAuth() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
