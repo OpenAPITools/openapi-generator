@@ -30,6 +30,86 @@ import java.util.Map;
 public class JavascriptClientCodegenTest {
 
     @Test
+    public void testEnumValuesAreValidated() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-enum");
+        codegen.setOutputDir(output.toString());
+        codegen.openapiNormalizer().put("SIMPLIFY_BOOLEAN_ENUM", "false");
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/oneof-enum.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/model/FileVariant.js"),
+                "![\"file\"].includes(data['kind'] instanceof String ? data['kind'].valueOf() : data['kind'])");
+        TestUtils.assertFileContains(output.resolve("src/model/OptionalValues.js"),
+                "data['nullable'] !== undefined && data['nullable'] !== null",
+                "![0, 1].includes(data['number'])",
+                "![true].includes(data['trueOnly'])",
+                "![false].includes(data['falseOnly'])",
+                "![\"a\\\"b\", \"c\\\\d\"].includes(");
+    }
+
+    @Test
+    public void testJsonContentHeadersAndGeneratorReuse() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-json-header");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/json-content-headers.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/api/FakeApi.js"),
+                "'X-Json': this.apiClient.paramToJsonHeader(xJson)",
+                "'X-Vendor-Json': this.apiClient.paramToJsonHeader(opts['xVendorJson'])",
+                "'X-Plain': xPlain");
+        TestUtils.assertFileContains(output.resolve("src/ApiClient.js"), "paramToJsonHeader(param)",
+                "replace(/[\\u007f-\\uffff]/g", "char.charCodeAt(0).toString(16)", ".slice(-4)");
+
+        java.nio.file.Path plainOutput = java.nio.file.Files.createTempDirectory("javascript-no-json-header");
+        codegen.setOutputDir(plainOutput.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml"))).generate();
+        TestUtils.assertFileNotContains(plainOutput.resolve("src/ApiClient.js"), "paramToJsonHeader(param)");
+
+        JavascriptClientCodegen apollo = new JavascriptClientCodegen();
+        apollo.setLibrary(JavascriptClientCodegen.LIBRARY_APOLLO);
+        apollo.setOutputDir(java.nio.file.Files.createTempDirectory("apollo-json-header").toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(apollo).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/json-content-headers.yaml"))).generate();
+        Assert.assertFalse(apollo.additionalProperties().containsKey("x-js-has-json-header"));
+    }
+
+    @Test
+    public void testSelectedBinaryResponseAndLibraryScope() throws java.io.IOException {
+        for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
+            JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+            codegen.setLibrary(library);
+            java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary-selection");
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/binary-responses.yaml"))).generate();
+            String api = java.nio.file.Files.readString(output.resolve("src/api/DefaultApi.js"));
+            Assert.assertEquals(api.split("let returnType = JsonPayload;", -1).length - 1, 2);
+            if (library.equals(JavascriptClientCodegen.LIBRARY_JAVASCRIPT)) {
+                Assert.assertEquals(api.split("let returnType = 'Blob';", -1).length - 1, 2);
+                Assert.assertFalse(api.contains("let returnType = File;"));
+                Assert.assertTrue(api.contains("Returns a Blob in browsers or a Buffer in Node.js."));
+                TestUtils.assertFileContains(output.resolve("docs/DefaultApi.md"), "Blob in browsers or a Buffer in Node.js");
+            } else {
+                Assert.assertEquals(api.split("let returnType = File;", -1).length - 1, 2);
+                Assert.assertFalse(api.contains("let returnType = 'Blob';"));
+            }
+        }
+    }
+
+    @Test
+    public void testBinaryResponsesUseBlobTransport() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/petstore-with-fake-endpoints-models-for-testing.yaml"))).generate();
+        TestUtils.assertFileContains(output.resolve("src/api/FakeApi.js"), "let returnType = 'Blob';");
+        TestUtils.assertFileNotContains(output.resolve("src/api/FakeApi.js"), "let returnType = File;");
+    }
+
+    @Test
     public void testInitialConfigValues() throws Exception {
         final JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         codegen.processOpts();

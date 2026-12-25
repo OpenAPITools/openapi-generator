@@ -45,12 +45,31 @@ internal class OpenISO8601DateFormatter: DateFormatter, @unchecked Sendable {
     }
 
     override internal func date(from string: String) -> Date? {
-        if let result = super.date(from: string) {
+        if let result = OpenISO8601DateFormatter.dateWithFractionalSeconds(from: string) {
+            return result
+        } else if let result = super.date(from: string) {
             return result
         } else if let result = OpenISO8601DateFormatter.withoutSeconds.date(from: string) {
             return result
         }
 
         return OpenISO8601DateFormatter.withoutTime.date(from: string)
+    }
+
+    private static func dateWithFractionalSeconds(from string: String) -> Date? {
+        guard let separator = string.firstIndex(of: "."),
+              string[..<separator].range(of: #"T\d{2}:\d{2}:\d{2}$"#, options: .regularExpression) != nil else {
+            return nil
+        }
+
+        let digits = string[string.index(after: separator)...].prefix { $0.isASCII && $0.isNumber }
+        guard !digits.isEmpty, let fraction = Double("0." + digits) else {
+            return nil
+        }
+
+        guard let date = withoutSeconds.date(from: String(string[..<separator]) + String(string[digits.endIndex...])) else {
+            return nil
+        }
+        return date.addingTimeInterval(fraction)
     }
 }

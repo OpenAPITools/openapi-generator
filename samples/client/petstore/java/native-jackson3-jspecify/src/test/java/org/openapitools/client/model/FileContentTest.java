@@ -53,4 +53,12 @@ class FileContentTest {
         // TODO: test size
     }
 
+    /**
+     * Test the property 'virusScan'
+     */
+    @Test
+    void virusScanTest() {
+        // TODO: test virusScan
+    }
+
 }

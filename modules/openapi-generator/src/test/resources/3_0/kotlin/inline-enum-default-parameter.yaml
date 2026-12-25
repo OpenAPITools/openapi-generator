@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: Scalar enum parameter defaults
+  version: 1.0.0
+paths:
+  /items:
+    get:
+      operationId: getItems
+      parameters:
+        - name: color
+          in: query
+          schema:
+            type: string
+            enum: [red, blue]
+            default: red
+        - name: priority
+          in: query
+          schema:
+            type: integer
+            enum: [1, 2]
+            default: 2
+        - name: Accept-Language
+          in: header
+          schema:
+            type: string
+            enum: [en-US, de-DE]
+            default: en-US
+        - name: currency
+          in: query
+          schema:
+            type: string
+            enum: ['cost$quote', free]
+            default: 'cost$quote'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '204':
+          description: No content
+components:
+  schemas:
+    Status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+      default: ACTIVE

@@ -26,12 +26,14 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
     public static final String STRING_ENUMS_VALUE = "false";
     private static final String NPM_REPOSITORY = "https://registry.npmjs.org";
     public static final String NEST_VERSION = "6";
+    public static final String HTTP_CLIENT = "axios";
     public static final String FILE_NAMING_VALUE = "camelCase";
     public static final String SERVICE_SUFFIX = "Service";
     public static final String SERVICE_FILE_SUFFIX = ".service";
     public static final String MODEL_SUFFIX = "";
     public static final String MODEL_FILE_SUFFIX = "";
     public static final String USE_SINGLE_REQUEST_PARAMETER = "false";
+    public static final String IMPORT_FILE_EXTENSION_VALUE = "";
 
     @Override
     public String getLanguage() {
@@ -47,12 +49,14 @@ public class TypeScriptNestjsClientOptionsProvider implements TypeScriptSharedCl
                 .put(TypeScriptNestjsClientCodegen.TAGGED_UNIONS, Boolean.FALSE.toString())
                 .put(TypeScriptNestjsClientCodegen.NPM_REPOSITORY, NPM_REPOSITORY)
                 .put(TypeScriptNestjsClientCodegen.NEST_VERSION, NEST_VERSION)
+                .put(TypeScriptNestjsClientCodegen.HTTP_CLIENT, HTTP_CLIENT)
                 .put(TypeScriptNestjsClientCodegen.SERVICE_SUFFIX, SERVICE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.SERVICE_FILE_SUFFIX, SERVICE_FILE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.MODEL_SUFFIX, MODEL_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.MODEL_FILE_SUFFIX, MODEL_FILE_SUFFIX)
                 .put(TypeScriptNestjsClientCodegen.FILE_NAMING, FILE_NAMING_VALUE)
                 .put(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, USE_SINGLE_REQUEST_PARAMETER)
+                .put(TypeScriptNestjsClientCodegen.IMPORT_FILE_EXTENSION_SWITCH, IMPORT_FILE_EXTENSION_VALUE)
                 .build();
     }
 }

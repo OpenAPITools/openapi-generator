@@ -30,22 +30,22 @@ export interface ObjectWithDeprecatedFields {
     /**
      * 
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
      * @deprecated
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      * @deprecated
      */
-    deprecatedRef?: DeprecatedObject;
+    deprecatedRef?: DeprecatedObject | undefined;
     /**
      * 
      * @deprecated
      */
-    bars?: Array<string>;
+    bars?: Array<string> | undefined;
 }
 
 /**
@@ -72,8 +72,8 @@ export function ObjectWithDeprecatedFieldsFromJSONTyped(json: any, ignoreDiscrim
     };
 }
 
-export function ObjectWithDeprecatedFieldsToJSON(json: any): ObjectWithDeprecatedFields {
-    return ObjectWithDeprecatedFieldsToJSONTyped(json, false);
+export function ObjectWithDeprecatedFieldsToJSON(value?: ObjectWithDeprecatedFields | null): any {
+    return ObjectWithDeprecatedFieldsToJSONTyped(value, false);
 }
 
 export function ObjectWithDeprecatedFieldsToJSONTyped(value?: ObjectWithDeprecatedFields | null, ignoreDiscriminator: boolean = false): any {

@@ -9,7 +9,7 @@ Method | HTTP request | Description
 
 # **call123testSpecialTags**
 ```swift
-    open class func call123testSpecialTags(body: Client, completion: @escaping (_ data: Client?, _ error: Error?) -> Void)
+    open class func call123testSpecialTags(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Client, Error>
 ```
 
 To test special tags
@@ -20,20 +20,19 @@ To test special tags and operation ID starting with number
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let body = Client(client: "client_example") // Client | client model
 
 // To test special tags
-AnotherFakeAPI.call123testSpecialTags(body: body) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = AnotherFakeAPI.call123testSpecialTags(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters

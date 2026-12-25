@@ -118,7 +118,7 @@ sealed class {{classname}}
     enum class {{{nameInPascalCase}}}(val value: {{{dataType}}}){
     {{#allowableValues}}
     {{#enumVars}}
-        {{&name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
+        {{#kotlinJacksonDefaultEnum}}@com.fasterxml.jackson.annotation.JsonEnumDefaultValue {{/kotlinJacksonDefaultEnum}}{{#kotlinJacksonStringEnum}}@com.fasterxml.jackson.annotation.JsonProperty(value = {{{value}}}) {{/kotlinJacksonStringEnum}}{{&name}}({{{value}}}){{^-last}},{{/-last}}{{#-last}};{{/-last}}
     {{/enumVars}}
     {{/allowableValues}}
     }

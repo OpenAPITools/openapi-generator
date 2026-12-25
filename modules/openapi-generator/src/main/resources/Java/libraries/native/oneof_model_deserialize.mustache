@@ -1,0 +1,48 @@
+            // deserialize {{{dataType}}}
+            try {
+                boolean attemptParsing = true;
+                {{#isArray}}
+                attemptParsing = (token == JsonToken.START_ARRAY);
+                {{/isArray}}
+                {{^isContainer}}
+                // ensure that we respect type coercion as set on the client ObjectMapper
+                if ({{{dataType}}}.class.equals(Integer.class) || {{{dataType}}}.class.equals(Long.class) || {{{dataType}}}.class.equals(Float.class) || {{{dataType}}}.class.equals(Double.class) || {{{dataType}}}.class.equals(Boolean.class) || {{{dataType}}}.class.equals(String.class)) {
+                    attemptParsing = typeCoercion;
+                    if (!attemptParsing) {
+                        attemptParsing |= (({{{dataType}}}.class.equals(Integer.class) || {{{dataType}}}.class.equals(Long.class)) && token == JsonToken.VALUE_NUMBER_INT);
+                        attemptParsing |= (({{{dataType}}}.class.equals(Float.class) || {{{dataType}}}.class.equals(Double.class)) && token == JsonToken.VALUE_NUMBER_FLOAT);
+                        attemptParsing |= ({{{dataType}}}.class.equals(Boolean.class) && (token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE));
+                        attemptParsing |= ({{{dataType}}}.class.equals(String.class) && token == JsonToken.VALUE_STRING);
+                        {{#isNullable}}
+                        attemptParsing |= (token == JsonToken.VALUE_NULL);
+                        {{/isNullable}}
+                    }
+                }
+                {{/isContainer}}
+                if (attemptParsing) {
+                    {{#isContainer}}
+{{^useJackson3}}
+                    deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<{{{dataType}}}>() {});
+{{/useJackson3}}
+{{#useJackson3}}
+                    deserialized = ctxt.readTreeAsValue(tree, ctxt.getTypeFactory().constructType(new TypeReference<{{{dataType}}}>() {}));
+{{/useJackson3}}
+                    {{/isContainer}}
+                    {{^isContainer}}
+{{^useJackson3}}
+                    deserialized = tree.traverse(jp.getCodec()).readValueAs({{{dataType}}}.class);
+{{/useJackson3}}
+{{#useJackson3}}
+                    deserialized = ctxt.readTreeAsValue(tree, {{{dataType}}}.class);
+{{/useJackson3}}
+                    {{/isContainer}}
+                    // TODO: there is no validation against JSON schema constraints
+                    // (min, max, enum, pattern...), this does not perform a strict JSON
+                    // validation, which means the 'match' count may be higher than it should be.
+                    match++;
+                    log.log(Level.FINER, "Input data matches schema '{{{dataType}}}'");
+                }
+            } catch (Exception e) {
+                // deserialization failed, continue
+                log.log(Level.FINER, "Input data does not match schema '{{{dataType}}}'", e);
+            }

@@ -1110,14 +1110,14 @@ public class DefaultGenerator implements Generator {
                     "# The following entries are pre-populated based on the input obtained via",
                     "# the option `openapiGeneratorIgnoreList` (--openapi-generator-ignore-list in CLI for example).",
                     "");
-            Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8);
-            fileWriter.write(header);
-            // add entries provided by the users
-            for (String entry : config.getOpenapiGeneratorIgnoreList()) {
-                fileWriter.write(entry);
-                fileWriter.write("\n");
+            try (Writer fileWriter = Files.newBufferedWriter(ignoreFile.toPath(), StandardCharsets.UTF_8)) {
+                fileWriter.write(header);
+                // add entries provided by the users
+                for (String entry : config.getOpenapiGeneratorIgnoreList()) {
+                    fileWriter.write(entry);
+                    fileWriter.write("\n");
+                }
             }
-            fileWriter.close();
             // re-create ignore processor based on the newly-created .openapi-generator-ignore
             this.ignoreProcessor = new CodegenIgnoreProcessor(ignoreFile);
         } catch (IOException e) {
@@ -1144,17 +1144,16 @@ public class DefaultGenerator implements Generator {
                         ? support.getDestinationFilename()
                         : outputFolder + File.separator + support.getDestinationFilename().replace('/', File.separatorChar);
 
-                if (!of.isDirectory()) {
+                boolean shouldGenerate = true;
+                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
+                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
+                }
+
+                if (shouldGenerate && !of.isDirectory()) {
                     // check that its not a dryrun and the files in the directory aren't ignored before we make the directory
                     if (!dryRun && ignoreProcessor.allowsFile(new File(outputFilename)) && !of.mkdirs()) {
                         once(LOGGER).debug("Output directory {} not created. It {}.", outputFolder, of.exists() ? "already exists." : "may not have appropriate permissions.");
                     }
-                }
-
-
-                boolean shouldGenerate = true;
-                if (supportingFilesToGenerate != null && !supportingFilesToGenerate.isEmpty()) {
-                    shouldGenerate = supportingFilesToGenerate.contains(support.getDestinationFilename());
                 }
 
                 File written = processTemplateToFile(bundle, support.getTemplateFile(), outputFilename, shouldGenerate, CodegenConstants.SUPPORTING_FILES);

@@ -1,6 +1,6 @@
 /*
  * OpenAPI Petstore
- * This spec is mainly for testing Petstore server and contains fake endpoints, models. Please do not use this for any other purpose. Special characters: \" \\
+ * This is a sample server Petstore server. For this sample, you can use the api key `special-key` to test the authorization filters.
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -69,13 +69,7 @@ public class ApiClient {
       Interceptor auth = null;
       if ("petstore_auth".equals(authName)) {
         auth = new OAuth(OAuthFlow.IMPLICIT, "http://petstore.swagger.io/api/oauth/dialog", "", "write:pets, read:pets");
-      } else if ("api_key".equals(authName)) {
-        auth = new ApiKeyAuth("header", "api_key");
-      } else if ("api_key_query".equals(authName)) {
-        auth = new ApiKeyAuth("query", "api_key_query");
-      } else if ("http_basic_test".equals(authName)) {
-        auth = new HttpBasicAuth();
-              } else {
+      } else {
         throw new RuntimeException("auth name \"" + authName + "\" not found in available auth names");
       }
       if (auth != null) {
@@ -133,7 +127,7 @@ public class ApiClient {
   public void createDefaultAdapter() {
     json = new JSON();
 
-    String baseUrl = "http://petstore.swagger.io:80/v2";
+    String baseUrl = "http://petstore.swagger.io/v2";
     if (!baseUrl.endsWith("/"))
       baseUrl = baseUrl + "/";
 

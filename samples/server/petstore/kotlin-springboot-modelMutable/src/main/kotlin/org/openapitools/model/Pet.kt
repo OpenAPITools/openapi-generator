@@ -62,6 +62,7 @@ data class Pet(
     @get:JsonProperty("tags") var tags: kotlin.collections.MutableList<@Valid Tag>? = null,
 
     @Schema(description = "pet status in the store")
+    @Deprecated(message = "")
     @field:JsonInclude(JsonInclude.Include.NON_DEFAULT)
     @field:JsonSetter(nulls = Nulls.SKIP)
     @param:JsonProperty("status")

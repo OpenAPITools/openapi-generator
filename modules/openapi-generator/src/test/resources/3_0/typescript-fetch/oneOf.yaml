@@ -82,6 +82,19 @@ components:
         - $ref: "#/components/schemas/TestA"
         - $ref: "#/components/schemas/TestB"
         - type: string
+    TestFreeFormResponse:
+      oneOf:
+        - $ref: "#/components/schemas/TestA"
+        - type: object
+        - type: array
+          items:
+            type: object
+    TestMapResponse:
+      oneOf:
+        - $ref: "#/components/schemas/TestA"
+        - type: object
+          additionalProperties:
+            type: string
     TestA:
       type: object
       properties:

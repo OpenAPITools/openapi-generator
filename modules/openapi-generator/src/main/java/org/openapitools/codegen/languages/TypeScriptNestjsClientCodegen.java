@@ -51,6 +51,11 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
     public static final String WITH_INTERFACES = "withInterfaces";
     public static final String TAGGED_UNIONS = "taggedUnions";
     public static final String NEST_VERSION = "nestVersion";
+    public static final String HTTP_CLIENT = "httpClient";
+    public static final String HTTP_CLIENT_AXIOS = "axios";
+    public static final String HTTP_CLIENT_NEST = "http-client";
+    public static final String HTTP_CLIENT_NEST_MIN_VERSION = "11.0.0";
+    public static final String HTTP_CLIENT_NEST_DEFAULT_VERSION = "12.0.0";
     public static final String SERVICE_SUFFIX = "serviceSuffix";
     public static final String SERVICE_FILE_SUFFIX = "serviceFileSuffix";
     public static final String MODEL_SUFFIX = "modelSuffix";
@@ -59,8 +64,11 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
     public static final String STRING_ENUMS = "stringEnums";
     public static final String STRING_ENUMS_DESC = "Generate string enums instead of objects for enum values.";
     public static final String USE_SINGLE_REQUEST_PARAMETER = "useSingleRequestParameter";
+    public static final String IMPORT_FILE_EXTENSION_SWITCH = "importFileExtension";
+    public static final String IMPORT_FILE_EXTENSION_SWITCH_DESC = "File extension to use with relative imports. Set it to '.js' or '.mjs' when using [ESM](https://nodejs.org/api/esm.html).";
 
     protected String nestVersion = "8.0.0";
+    protected String httpClient = HTTP_CLIENT_AXIOS;
     @Getter @Setter
     protected String npmRepository = null;
     protected String serviceSuffix = "Service";
@@ -101,7 +109,8 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         this.cliOptions.add(CliOption.newBoolean(TAGGED_UNIONS,
                 "Use discriminators to create tagged unions instead of extending interfaces.",
                 this.taggedUnions));
-        this.cliOptions.add(new CliOption(NEST_VERSION, "The version of Nestjs.").addEnum("8.0.0", "Use new HttpModule and HttpService from @nestjs/axios.").addEnum("6.0.0", "Use old HttpModule and HttpService from @nestjs/common.").defaultValue(this.nestVersion));
+        this.cliOptions.add(new CliOption(NEST_VERSION, "The version of Nestjs. With httpClient=http-client the default is 12.0.0 and 11.0.0 is the lowest supported version.").addEnum("8.0.0", "Use new HttpModule and HttpService from @nestjs/axios.").addEnum("6.0.0", "Use old HttpModule and HttpService from @nestjs/common.").defaultValue(this.nestVersion));
+        this.cliOptions.add(new CliOption(HTTP_CLIENT, "The HTTP client the generated services use.").addEnum(HTTP_CLIENT_AXIOS, "Use HttpService from @nestjs/axios, or from @nestjs/common before NestJS 8.").addEnum(HTTP_CLIENT_NEST, "Use HttpClient from @nestjs/http-client. Requires NestJS 11 or later.").defaultValue(this.httpClient));
         this.cliOptions.add(new CliOption(SERVICE_SUFFIX, "The suffix of the generated service.").defaultValue(this.serviceSuffix));
         this.cliOptions.add(new CliOption(SERVICE_FILE_SUFFIX, "The suffix of the file of the generated service (service<suffix>.ts).").defaultValue(this.serviceFileSuffix));
         this.cliOptions.add(new CliOption(MODEL_SUFFIX, "The suffix of the generated model."));
@@ -109,6 +118,7 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         this.cliOptions.add(new CliOption(FILE_NAMING, "Naming convention for the output files: 'camelCase', 'kebab-case'.").defaultValue(this.fileNaming));
         this.cliOptions.add(new CliOption(STRING_ENUMS, STRING_ENUMS_DESC).defaultValue(String.valueOf(this.stringEnums)));
         this.cliOptions.add(new CliOption(USE_SINGLE_REQUEST_PARAMETER, "Setting this property to true will generate functions with a single argument containing all API endpoint parameters instead of one argument per parameter.").defaultValue(Boolean.FALSE.toString()));
+        this.cliOptions.add(new CliOption(IMPORT_FILE_EXTENSION_SWITCH, IMPORT_FILE_EXTENSION_SWITCH_DESC).defaultValue(""));
     }
 
     @Override
@@ -143,14 +153,23 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
         supportingFiles.add(new SupportingFile("git_push.sh.mustache", "", "git_push.sh"));
         supportingFiles.add(new SupportingFile("README.mustache", getIndexDirectory(), "README.md"));
 
+        if (additionalProperties.containsKey(HTTP_CLIENT)) {
+            this.setHttpClient(additionalProperties.get(HTTP_CLIENT).toString());
+        }
+        boolean useNestHttpClient = HTTP_CLIENT_NEST.equals(httpClient);
+
         // determine Nestjs version
         SemVer nestVersion;
         if (additionalProperties.containsKey(NEST_VERSION)) {
             nestVersion = new SemVer(additionalProperties.get(NEST_VERSION).toString());
         } else {
-            nestVersion = new SemVer(this.nestVersion);
+            nestVersion = new SemVer(useNestHttpClient ? HTTP_CLIENT_NEST_DEFAULT_VERSION : this.nestVersion);
             LOGGER.info("generating code for Nestjs {} ...", nestVersion);
             LOGGER.info("  (you can select the nestjs version by setting the additionalProperty nestVersion)");
+        }
+        if (useNestHttpClient && !nestVersion.atLeast(HTTP_CLIENT_NEST_MIN_VERSION)) {
+            throw new IllegalArgumentException("Invalid nestVersion '" + nestVersion +
+                    "'. httpClient=" + HTTP_CLIENT_NEST + " requires NestJS 11 or later");
         }
 
         if (additionalProperties.containsKey(NPM_NAME)) {
@@ -170,6 +189,17 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
             boolean withInterfaces = convertPropertyToBooleanAndWriteBack(WITH_INTERFACES);
             if (withInterfaces) {
                 apiTemplateFiles.put("apiInterface.mustache", "Interface.ts");
+            }
+        }
+
+        additionalProperties.put("useNestHttpClient", useNestHttpClient);
+        if (useNestHttpClient) {
+            // the services and their interfaces have templates of their own
+            String templateFolder = HTTP_CLIENT_NEST + File.separator;
+            apiTemplateFiles.remove("api.service.mustache");
+            apiTemplateFiles.put(templateFolder + "api.service.mustache", ".ts");
+            if (apiTemplateFiles.remove("apiInterface.mustache") != null) {
+                apiTemplateFiles.put(templateFolder + "apiInterface.mustache", "Interface.ts");
             }
         }
 
@@ -278,6 +308,9 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isCollectionFormatMulti = true;
+        }
     }
 
     @Override
@@ -526,6 +559,20 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
             throw new IllegalArgumentException(
                     String.format(Locale.ROOT, "%s class suffix only allows alphanumeric characters.", argument)
             );
+        }
+    }
+
+    /**
+     * Set the HTTP client the generated services use.
+     *
+     * @param httpClient the HTTP client to use
+     */
+    private void setHttpClient(String httpClient) {
+        if (HTTP_CLIENT_AXIOS.equals(httpClient) || HTTP_CLIENT_NEST.equals(httpClient)) {
+            this.httpClient = httpClient;
+        } else {
+            throw new IllegalArgumentException("Invalid httpClient '" +
+                    httpClient + "'. Must be '" + HTTP_CLIENT_AXIOS + "' or '" + HTTP_CLIENT_NEST + "'");
         }
     }
 

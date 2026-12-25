@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.apis
@@ -51,8 +59,8 @@ class StoreApiTest : ShouldSpec() {
         // to test placeOrder
         should("test placeOrder") {
             // uncomment below to test placeOrder
-            //val body : Order =  // Order | order placed for purchasing the pet
-            //val result : Order = apiInstance.placeOrder(body)
+            //val order : Order =  // Order | order placed for purchasing the pet
+            //val result : Order = apiInstance.placeOrder(order)
             //result shouldBe ("TODO")
         }
 

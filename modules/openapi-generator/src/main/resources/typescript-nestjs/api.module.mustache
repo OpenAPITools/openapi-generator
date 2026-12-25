@@ -1,21 +1,34 @@
+{{#useNestHttpClient}}
+import { Module, Global } from '@nestjs/common';
+import { HttpClientModule } from '@nestjs/http-client';
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
 {{#useAxiosHttpModule}}
-import { DynamicModule, Module, Global, Provider } from '@nestjs/common';
-import { HttpModule, HttpService } from '@nestjs/axios';
+import { Module, Global } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 {{/useAxiosHttpModule}}
 {{^useAxiosHttpModule}}
-import { DynamicModule, HttpService, HttpModule, Module, Global, Provider } from '@nestjs/common';
+import { HttpModule, Module, Global } from '@nestjs/common';
 {{/useAxiosHttpModule}}
-import { AsyncConfiguration, Configuration, ConfigurationFactory } from './configuration';
+{{/useNestHttpClient}}
+import type { DynamicModule, Provider } from '@nestjs/common';
+import { Configuration } from './configuration{{importFileExtension}}';
+import type { AsyncConfiguration, ConfigurationFactory } from './configuration{{importFileExtension}}';
 
 {{#apiInfo}}
 {{#apis}}
-import { {{classname}} } from './{{importPath}}';
+import { {{classname}} } from './{{importPath}}{{importFileExtension}}';
 {{/apis}}
 {{/apiInfo}}
 
 @Global()
 @Module({
+{{#useNestHttpClient}}
+  imports:      [ HttpClientModule.register() ],
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
   imports:      [ HttpModule ],
+{{/useNestHttpClient}}
   exports:      [
     {{#apiInfo}}{{#apis}}{{classname}}{{^-last}},
     {{/-last}}{{/apis}}{{/apiInfo}}
@@ -76,6 +89,4 @@ export class ApiModule {
             inject: (options.useExisting && [options.useExisting]) || (options.useClass && [options.useClass]) || [],
         };
     }
-
-    constructor( httpService: HttpService) { }
 }

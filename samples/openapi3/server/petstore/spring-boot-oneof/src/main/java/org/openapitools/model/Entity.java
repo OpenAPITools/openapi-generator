@@ -34,7 +34,7 @@ import org.springframework.lang.Nullable;
   @JsonSubTypes.Type(value = PizzaSpeziale.class, name = "PizzaSpeziale")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Entity {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -156,7 +156,7 @@ public class Entity {
    * When sub-classing, this defines the sub-class Extensible name
    * @return atType
    */
-  @NotNull 
+  
   @Schema(name = "@type", description = "When sub-classing, this defines the sub-class Extensible name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("@type")
   public String getAtType() {

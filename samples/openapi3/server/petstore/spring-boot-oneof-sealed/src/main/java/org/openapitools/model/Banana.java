@@ -21,7 +21,7 @@ import org.springframework.lang.Nullable;
  * Banana
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public final class Banana implements Fruit {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -72,7 +72,7 @@ public final class Banana implements Fruit {
    * Get fruitType
    * @return fruitType
    */
-  @NotNull @Valid 
+  @Valid 
   @Schema(name = "fruitType", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("fruitType")
   public FruitType getFruitType() {

@@ -4,7 +4,7 @@ oneOf/anyOf with array and map members
 
 - API version: 1.0.0
 
-- Generator version: 7.29.0-SNAPSHOT
+- Generator version: 7.30.0-SNAPSHOT
 
 Generic container types as oneOf/anyOf members in the native client (see issues 22249 and 22304)
 
@@ -75,7 +75,13 @@ Please follow the [installation](#installation) instruction and execute the foll
 ```java
 
 import org.openapitools.client.*;
-import org.openapitools.client.model.*;
+import org.openapitools.client.model.CountsOrName;
+import org.openapitools.client.model.Numbers;
+import org.openapitools.client.model.PetOrPets;
+import org.openapitools.client.model.Projects;
+import org.openapitools.client.model.ProjectsRequest;
+import org.openapitools.client.model.TagsOrLabel;
+import java.util.*;
 import org.openapitools.client.api.DefaultApi;
 
 public class DefaultApiExample {

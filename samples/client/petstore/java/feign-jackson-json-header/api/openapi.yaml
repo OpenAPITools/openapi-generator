@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: Feign JSON header
+  version: 1.0.0
+servers:
+- url: /
+paths:
+  /array:
+    get:
+      operationId: getArray
+      parameters:
+      - content:
+          application/json:
+            schema:
+              items:
+                $ref: "#/components/schemas/HeaderArg"
+        in: header
+        name: X-Json-Array
+        required: true
+      responses:
+        "204":
+          description: Success
+      x-accepts:
+      - application/json
+  /metadata:
+    get:
+      operationId: getMetadata
+      parameters:
+      - content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeaderArg"
+        in: header
+        name: X-Json-Arg
+        required: true
+      - explode: false
+        in: header
+        name: X-Plain
+        required: false
+        schema:
+          type: string
+        style: simple
+      responses:
+        "204":
+          description: Success
+      x-accepts:
+      - application/json
+components:
+  schemas:
+    HeaderArg:
+      properties:
+        path:
+          type: string
+        optionalValue:
+          type: string
+

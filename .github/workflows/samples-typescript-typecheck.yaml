@@ -39,3 +39,19 @@ jobs:
 
       - name: Run type checker
         run: ./bin/ts-typecheck-all.sh
+
+  typescript-nestjs-compile-check:
+    name: Compile check for typescript-nestjs samples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Run type checker
+        working-directory: samples/client/petstore/typescript-nestjs/tests/compile-check
+        run: |
+          npm ci
+          npm test

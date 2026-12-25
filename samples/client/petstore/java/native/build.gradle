@@ -74,7 +74,7 @@ ext {
     beanvalidation_version = "2.0.2"
     junit_version = "5.10.2"
     httpmime_version = "4.5.13"
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
 }
 
 dependencies {

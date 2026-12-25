@@ -28,6 +28,13 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     "AdditionalPropertiesModel",
     "AnyOfModel",
     "LegacyBase",
@@ -49,6 +56,13 @@ from legacy_model_dict_client.exceptions import ApiValueError as ApiValueError
 from legacy_model_dict_client.exceptions import ApiKeyError as ApiKeyError
 from legacy_model_dict_client.exceptions import ApiAttributeError as ApiAttributeError
 from legacy_model_dict_client.exceptions import ApiException as ApiException
+from legacy_model_dict_client.exceptions import BadRequestException as BadRequestException
+from legacy_model_dict_client.exceptions import NotFoundException as NotFoundException
+from legacy_model_dict_client.exceptions import UnauthorizedException as UnauthorizedException
+from legacy_model_dict_client.exceptions import ForbiddenException as ForbiddenException
+from legacy_model_dict_client.exceptions import ServiceException as ServiceException
+from legacy_model_dict_client.exceptions import ConflictException as ConflictException
+from legacy_model_dict_client.exceptions import UnprocessableEntityException as UnprocessableEntityException
 
 # import models into sdk package
 from legacy_model_dict_client.models.additional_properties_model import AdditionalPropertiesModel as AdditionalPropertiesModel

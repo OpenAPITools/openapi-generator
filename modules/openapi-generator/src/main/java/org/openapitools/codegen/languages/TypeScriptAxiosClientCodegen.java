@@ -32,9 +32,14 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -56,6 +61,10 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     public static final String AXIOS_VERSION = "axiosVersion";
     public static final String DEFAULT_AXIOS_VERSION = "^1.18.0";
     public static final String WITH_AWSV4_SIGNATURE = "withAWSV4Signature";
+    public static final String GENERATE_ANY_OF_AS_UNION = "generateAnyOfAsUnion";
+    public static final String GENERATE_ANY_OF_AS_UNION_DESC = "Generate anyOf schemas as TypeScript union types instead of one interface merging the properties of all members. An anyOf schema that also declares its own properties, required, or additionalProperties, or that is combined with allOf or oneOf, stays an interface.";
+    // Marks the models that are rendered as a union of their anyOf members. It is set in fromModel, where the schema is still available.
+    private static final String X_ANY_OF_AS_UNION = "x-typescript-axios-any-of-as-union";
 
     @Getter @Setter
     protected String npmRepository = null;
@@ -65,6 +74,8 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     @Getter @Setter
     protected String axiosVersion = DEFAULT_AXIOS_VERSION;
     protected boolean withAWSV4Signature = false;
+    @Getter @Setter
+    protected boolean generateAnyOfAsUnion = false;
 
     private String tsModelPackage = "";
 
@@ -100,6 +111,7 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
         this.cliOptions.add(new CliOption(USE_SQUARE_BRACKETS_IN_ARRAY_NAMES, "Setting this property to true will add brackets to array attribute names, e.g. my_values[].", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         this.cliOptions.add(new CliOption(AXIOS_VERSION, "Use this property to override the axios version in package.json").defaultValue(DEFAULT_AXIOS_VERSION));
         this.cliOptions.add(new CliOption(WITH_AWSV4_SIGNATURE, "whether to include AWS v4 signature support", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
+        this.cliOptions.add(new CliOption(GENERATE_ANY_OF_AS_UNION, GENERATE_ANY_OF_AS_UNION_DESC, SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         // Templates have no mapping between formatted property names and original base names so use only "original" and remove this option
         removeOption(CodegenConstants.MODEL_PROPERTY_NAMING);
     }
@@ -193,6 +205,9 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
         }
         additionalProperties.put(CodegenConstants.WITH_AWSV4_SIGNATURE_COMMENT, withAWSV4Signature);
 
+        if (additionalProperties.containsKey(GENERATE_ANY_OF_AS_UNION)) {
+            this.setGenerateAnyOfAsUnion(convertPropertyToBoolean(GENERATE_ANY_OF_AS_UNION));
+        }
     }
 
     @Override
@@ -239,16 +254,170 @@ public class TypeScriptAxiosClientCodegen extends AbstractTypeScriptClientCodege
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
+        Map<String, CodegenModel> allModels = getAllModels(result);
+        Set<String> literalDiscriminators = new HashSet<>();
+        for (CodegenModel union : allModels.values()) {
+            if (stringEnums && union.discriminator != null
+                    && (!union.oneOf.isEmpty() || union.vendorExtensions.containsKey(X_ANY_OF_AS_UNION))) {
+                union.discriminator.getMappedModels().forEach(mapped -> collectDiscriminators(
+                        mapped.getModelName(), union.discriminator.getPropertyName(), allModels, literalDiscriminators));
+            }
+        }
         for (ModelsMap entry : result.values()) {
             for (ModelMap model : entry.getModels()) {
                 CodegenModel codegenModel = model.getModel();
+                if (Boolean.TRUE.equals(codegenModel.vendorExtensions.get(X_ANY_OF_AS_UNION))
+                        && !codegenModel.isEnum
+                        && !codegenModel.anyOf.isEmpty()) {
+                    // The oneOf templates render a union of the members, which is what an anyOf describes as a type.
+                    codegenModel.oneOf.addAll(codegenModel.anyOf);
+                }
+                if (!codegenModel.allOf.isEmpty()) {
+                    Collection<CodegenProperty> properties = getAllOfOwnProperties(
+                            codegenModel, allModels, literalDiscriminators);
+                    if (!properties.isEmpty()) {
+                        codegenModel.vendorExtensions.put("x-all-of-own-properties", Map.of(
+                                "vars", properties,
+                                "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                    }
+                }
                 model.put("hasAllOf", codegenModel.allOf.size() > 0);
                 model.put("hasOneOf", codegenModel.oneOf.size() > 0);
+                if (!codegenModel.oneOf.isEmpty()) {
+                    Schema schema = getModelNameToSchemaCache().get(codegenModel.classname);
+                    if (schema != null) {
+                        // vars also contains properties from the union's branches. Only sibling
+                        // properties apply to every alternative and belong in the intersection.
+                        List<CodegenProperty> properties = new ArrayList<>();
+                        if (schema.getProperties() != null) {
+                            codegenModel.vars.stream()
+                                    .filter(property -> schema.getProperties().containsKey(property.baseName))
+                                    .forEach(properties::add);
+                        }
+                        if (schema.getRequired() != null) {
+                            for (Object required : schema.getRequired()) {
+                                String name = (String) required;
+                                if (schema.getProperties() == null || !schema.getProperties().containsKey(name)) {
+                                    // required constrains presence even without a sibling property schema.
+                                    // unknown preserves each branch's own type through the intersection.
+                                    CodegenProperty property = new CodegenProperty();
+                                    property.baseName = name;
+                                    property.required = true;
+                                    property.dataType = "unknown";
+                                    properties.add(property);
+                                }
+                            }
+                        }
+                        if (!properties.isEmpty()) {
+                            codegenModel.vendorExtensions.put("x-one-of-sibling-properties", Map.of(
+                                    "vars", properties,
+                                    "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                        }
+                    }
+                }
             }
         }
         return result;
     }
 
+
+    @Override
+    public CodegenModel fromModel(String name, Schema schema) {
+        CodegenModel codegenModel = super.fromModel(name, schema);
+        if (generateAnyOfAsUnion && isPlainAnyOf(schema)) {
+            codegenModel.vendorExtensions.put(X_ANY_OF_AS_UNION, true);
+        }
+        return codegenModel;
+    }
+
+    /**
+     * Whether the schema is only a list of anyOf members. The union template renders no
+     * properties, so an anyOf that declares properties, required or additionalProperties next
+     * to its members stays an interface. The same holds when it is combined with enum, allOf
+     * or oneOf, as those members would either duplicate declarations or be dropped.
+     */
+    private static boolean isPlainAnyOf(Schema schema) {
+        return schema != null
+                && schema.getAnyOf() != null && !schema.getAnyOf().isEmpty()
+                && (schema.getEnum() == null || schema.getEnum().isEmpty())
+                && (schema.getAllOf() == null || schema.getAllOf().isEmpty())
+                && (schema.getOneOf() == null || schema.getOneOf().isEmpty())
+                && (schema.getProperties() == null || schema.getProperties().isEmpty())
+                && (schema.getRequired() == null || schema.getRequired().isEmpty())
+                && !ModelUtils.isMapSchema(schema);
+    }
+
+    /**
+     * Lists what an allOf schema adds to the models it references: the properties it declares itself or in
+     * inline members, and the inherited optional properties that it makes required.
+     */
+    private Collection<CodegenProperty> getAllOfOwnProperties(
+            CodegenModel model, Map<String, CodegenModel> allModels, Set<String> literalDiscriminators) {
+        Set<String> declared = new HashSet<>();
+        Set<String> required = new HashSet<>();
+        collectOwnNames(getModelNameToSchemaCache().get(model.classname), declared, required);
+        Map<String, CodegenProperty> properties = new LinkedHashMap<>();
+        model.vars.stream()
+                .filter(property -> declared.contains(property.baseName))
+                .forEach(property -> properties.put(property.baseName, property));
+        for (String name : model.allOf) {
+            CodegenModel referenced = allModels.get(name);
+            if (referenced == null) {
+                continue;
+            }
+            for (CodegenProperty inherited : referenced.allVars) {
+                CodegenProperty own = properties.get(inherited.baseName);
+                if (own != null && ("any".equals(own.dataType)
+                        || stringEnums && own.getIsEnumOrRef() && inherited.getIsEnumOrRef())) {
+                    // any would hide the inherited type, and two different string enums intersect to never.
+                    properties.remove(inherited.baseName);
+                }
+                if (!inherited.required && required.contains(inherited.baseName)) {
+                    // This type only removes undefined from the inherited one.
+                    CodegenProperty property = new CodegenProperty();
+                    property.baseName = inherited.baseName;
+                    property.required = true;
+                    property.dataType = "{} | null";
+                    properties.putIfAbsent(property.baseName, property);
+                }
+            }
+        }
+        properties.replaceAll((name, own) -> {
+            if (!own.getIsEnumOrRef() || !literalDiscriminators.contains(model.classname + "." + name)) {
+                return own;
+            }
+            CodegenProperty property = own.clone();
+            property.isEnum = false;
+            property.dataType = "string";
+            return property;
+        });
+        return properties.values();
+    }
+
+    /**
+     * A mapped union intersects its members with the discriminator value as a string literal. A string enum
+     * would turn that into never, so remember the property for the member and everything it references.
+     */
+    private static void collectDiscriminators(String model, String property, Map<String, CodegenModel> allModels, Set<String> found) {
+        if (found.add(model + "." + property) && allModels.containsKey(model)) {
+            allModels.get(model).allOf.forEach(name -> collectDiscriminators(name, property, allModels, found));
+        }
+    }
+
+    private static void collectOwnNames(Schema<?> schema, Set<String> declared, Set<String> required) {
+        if (schema == null || schema.get$ref() != null) {
+            return;
+        }
+        if (schema.getProperties() != null) {
+            declared.addAll(schema.getProperties().keySet());
+        }
+        if (schema.getRequired() != null) {
+            required.addAll(schema.getRequired());
+        }
+        if (schema.getAllOf() != null) {
+            schema.getAllOf().forEach(member -> collectOwnNames(member, declared, required));
+        }
+    }
 
     @Override
     protected void addAdditionPropertiesToCodeGenModel(CodegenModel codegenModel, Schema schema) {

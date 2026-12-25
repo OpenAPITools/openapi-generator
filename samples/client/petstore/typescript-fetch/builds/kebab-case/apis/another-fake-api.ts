@@ -19,7 +19,7 @@ import {
     ClientToJSON,
 } from '../models/client';
 
-export interface 123testSpecialTagsRequest {
+export interface _123testSpecialTagsRequest {
     /**
      * client model
      */
@@ -34,7 +34,7 @@ export class AnotherFakeApi extends runtime.BaseAPI {
     /**
      * Creates request options for _123testSpecialTags without sending the request
      */
-    async _123testSpecialTagsRequestOpts(requestParameters: 123testSpecialTagsRequest): Promise<runtime.RequestOpts> {
+    async _123testSpecialTagsRequestOpts(requestParameters: _123testSpecialTagsRequest): Promise<runtime.RequestOpts> {
         if (requestParameters['client'] == null) {
             throw new runtime.RequiredError(
                 'client',
@@ -64,7 +64,7 @@ export class AnotherFakeApi extends runtime.BaseAPI {
      * To test special tags and operation ID starting with number
      * To test special tags
      */
-    async _123testSpecialTagsRaw(requestParameters: 123testSpecialTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Client>> {
+    async _123testSpecialTagsRaw(requestParameters: _123testSpecialTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Client>> {
         const requestOptions = await this._123testSpecialTagsRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
@@ -75,7 +75,7 @@ export class AnotherFakeApi extends runtime.BaseAPI {
      * To test special tags and operation ID starting with number
      * To test special tags
      */
-    async _123testSpecialTags(requestParameters: 123testSpecialTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Client> {
+    async _123testSpecialTags(requestParameters: _123testSpecialTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Client> {
         const response = await this._123testSpecialTagsRaw(requestParameters, initOverrides);
         return await response.value();
     }

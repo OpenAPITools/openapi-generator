@@ -1,6 +1,6 @@
 /*
  * OpenAPI Petstore
- * This spec is mainly for testing Petstore server and contains fake endpoints, models. Please do not use this for any other purpose. Special characters: \" \\
+ * This is a sample server Petstore server. For this sample, you can use the api key `special-key` to test the authorization filters.
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -49,50 +49,6 @@ public class JSON {
 
     public static GsonBuilder createGson() {
         GsonFireBuilder fireBuilder = new GsonFireBuilder()
-          .registerTypeSelector(Animal.class, new TypeSelector() {
-            @Override
-            public Class getClassForElement(JsonElement readElement) {
-                Map classByDiscriminatorValue = new HashMap();
-                classByDiscriminatorValue.put("BigCat".toUpperCase(Locale.ROOT), BigCat.class);
-                classByDiscriminatorValue.put("Cat".toUpperCase(Locale.ROOT), Cat.class);
-                classByDiscriminatorValue.put("Dog".toUpperCase(Locale.ROOT), Dog.class);
-                classByDiscriminatorValue.put("Animal".toUpperCase(Locale.ROOT), Animal.class);
-                return getClassByDiscriminator(
-                            classByDiscriminatorValue,
-                            getDiscriminatorValue(readElement, "className"));
-            }
-          })
-          .registerTypeSelector(BigCat.class, new TypeSelector() {
-            @Override
-            public Class getClassForElement(JsonElement readElement) {
-                Map classByDiscriminatorValue = new HashMap();
-                classByDiscriminatorValue.put("BigCat".toUpperCase(Locale.ROOT), BigCat.class);
-                return getClassByDiscriminator(
-                            classByDiscriminatorValue,
-                            getDiscriminatorValue(readElement, "className"));
-            }
-          })
-          .registerTypeSelector(Cat.class, new TypeSelector() {
-            @Override
-            public Class getClassForElement(JsonElement readElement) {
-                Map classByDiscriminatorValue = new HashMap();
-                classByDiscriminatorValue.put("BigCat".toUpperCase(Locale.ROOT), BigCat.class);
-                classByDiscriminatorValue.put("Cat".toUpperCase(Locale.ROOT), Cat.class);
-                return getClassByDiscriminator(
-                            classByDiscriminatorValue,
-                            getDiscriminatorValue(readElement, "className"));
-            }
-          })
-          .registerTypeSelector(Dog.class, new TypeSelector() {
-            @Override
-            public Class getClassForElement(JsonElement readElement) {
-                Map classByDiscriminatorValue = new HashMap();
-                classByDiscriminatorValue.put("Dog".toUpperCase(Locale.ROOT), Dog.class);
-                return getClassByDiscriminator(
-                            classByDiscriminatorValue,
-                            getDiscriminatorValue(readElement, "className"));
-            }
-          })
         
         ;
         return fireBuilder.createGsonBuilder();

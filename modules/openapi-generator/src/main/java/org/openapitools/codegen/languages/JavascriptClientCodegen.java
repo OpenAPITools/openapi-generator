@@ -245,6 +245,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public void processOpts() {
+        additionalProperties.remove("x-js-has-json-header");
         super.processOpts();
 
         if (StringUtils.isEmpty(System.getenv("JS_POST_PROCESS_FILE"))) {
@@ -301,6 +302,16 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
         }
         if (additionalProperties.containsKey(CodegenConstants.LIBRARY)) {
             setLibrary((String) additionalProperties.get(CodegenConstants.LIBRARY));
+        }
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && parameter.isHeaderParam
+                && (isJsonMimeType(parameter.contentType) || isJsonVendorMimeType(parameter.contentType))) {
+            parameter.vendorExtensions.put("x-js-json-header", true);
+            additionalProperties.put("x-js-has-json-header", true);
         }
     }
 
@@ -1015,6 +1026,18 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                     String jsdocType = getJSDocType(cp);
                     cp.vendorExtensions.put("x-jsdoc-type", jsdocType);
                 }
+                // Match the response used for the return type: lowest 2xx, then default.
+                // isResponseFile also includes other successful response variants.
+                CodegenResponse selectedResponse = operation.responses.stream()
+                        .filter(response -> response.is2xx || response.isDefault)
+                        .min(Comparator.comparing(response -> response.isDefault ? "default" : response.code))
+                        .orElse(null);
+                if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && selectedResponse != null && selectedResponse.isFile) {
+                    operation.returnType = "Blob";
+                    operation.returnBaseType = "Blob";
+                    operation.returnTypeIsPrimitive = true;
+                    operation.vendorExtensions.put("x-js-binary-response", true);
+                }
                 String jsdocType = getJSDocType(operation);
                 operation.vendorExtensions.put("x-jsdoc-type", jsdocType);
 
@@ -1117,7 +1140,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public String toEnumValue(String value, String datatype) {
-        if ("Integer".equals(datatype) || "Number".equals(datatype)) {
+        if ("Integer".equals(datatype) || "Number".equals(datatype) || "Boolean".equals(datatype)) {
             return value;
         } else {
             return "\"" + escapeText(value) + "\"";

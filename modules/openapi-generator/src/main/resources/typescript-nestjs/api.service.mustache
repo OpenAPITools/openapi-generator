@@ -11,12 +11,12 @@ import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
 {{#imports}}
-import { {{classname}} } from '../{{filename}}';
+import type { {{classname}} } from '../{{filename}}{{importFileExtension}}';
 {{/imports}}
-import { Configuration } from '../configuration';
-import { COLLECTION_FORMATS } from '../variables';
+import { Configuration } from '../configuration{{importFileExtension}}';
+import { COLLECTION_FORMATS } from '../variables{{importFileExtension}}';
 {{#withInterfaces}}
-import { {{classname}}Interface } from './{{classFilename}}Interface';
+import type { {{classname}}Interface } from './{{classFilename}}Interface{{importFileExtension}}';
 {{/withInterfaces}}
 
 {{#operations}}
@@ -239,20 +239,11 @@ export class {{classname}} {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-{{#formParams}}
-{{#isFile}}
-
-        // use FormData to transmit files using content-type "multipart/form-data"
-        // see https://stackoverflow.com/questions/4007969/application-x-www-form-urlencoded-or-multipart-form-data
-        useForm = canConsumeForm;
-{{/isFile}}
-{{/formParams}}
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 {{#formParams}}
 
@@ -260,30 +251,30 @@ export class {{classname}} {
         if ({{paramName}}) {
         {{#isCollectionFormatMulti}}
             {{paramName}}.forEach((element) => {
-                formParams!.append('{{baseName}}', <any>element);
+                formParams.append('{{baseName}}', <any>element);
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}
-            formParams!.append('{{baseName}}', {{paramName}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
+            formParams.append('{{baseName}}', {{paramName}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
         {{/isCollectionFormatMulti}}
         }
         {{/isArray}}
         {{^isArray}}
         if ({{paramName}} !== undefined) {
-            formParams!.append('{{baseName}}', <any>{{paramName}});
+            formParams.append('{{baseName}}', <any>{{paramName}});
         }
         {{/isArray}}
 {{/formParams}}
 
 {{/hasFormParams}}
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.{{httpMethod}}{{^isResponseFile}}<{{#returnType}}{{{returnType}}}{{#isResponseTypeFile}}|undefined{{/isResponseTypeFile}}{{/returnType}}{{^returnType}}any{{/returnType}}>{{/isResponseFile}}(`${this.basePath}{{{path}}}`,{{#isBodyAllowed}}
-                    {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}{{#hasFormParams}}convertFormParamsToString ? formParams!.toString() : formParams!{{/hasFormParams}}{{^hasFormParams}}null{{/hasFormParams}}{{/bodyParam}},{{/isBodyAllowed}}
+                    {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}{{#hasFormParams}}formParams{{/hasFormParams}}{{^hasFormParams}}null{{/hasFormParams}}{{/bodyParam}},{{/isBodyAllowed}}
                     {
         {{#hasQueryParams}}
                         params: queryParameters,
@@ -291,7 +282,7 @@ export class {{classname}} {
         {{#isResponseFile}}
                         responseType: "blob",
         {{/isResponseFile}}
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...{{nickname}}Opts?.config,
                         headers: {...headers, ...{{nickname}}Opts?.config?.headers},
                     }

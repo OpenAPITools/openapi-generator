@@ -287,7 +287,9 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
 
     @OptIn(ExperimentalStdlibApi::class)
     protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
-        val body = response.body ?: return null
+        // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
+        @Suppress("USELESS_ELVIS")
+        val body: ResponseBody = response.body ?: return null
 
         if (T::class.java == Unit::class.java) {
             // No need to parse the body when we're not interested in the body

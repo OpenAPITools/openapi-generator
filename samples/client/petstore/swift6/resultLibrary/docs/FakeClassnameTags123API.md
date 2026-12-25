@@ -9,7 +9,7 @@ Method | HTTP request | Description
 
 # **testClassname**
 ```swift
-    internal class func testClassname(body: Client, completion: @escaping (_ data: Client?, _ error: Error?) -> Void)
+    internal class func testClassname(body: Client, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared, completion: @Sendable @escaping (_ result: Swift.Result<Client, ErrorResponse>) -> Void) -> RequestTask
 ```
 
 To test class name in snake case
@@ -24,14 +24,12 @@ import PetstoreClient
 let body = Client(client: "client_example") // Client | client model
 
 // To test class name in snake case
-FakeClassnameTags123API.testClassname(body: body) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+FakeClassnameTags123API.testClassname(body: body) { result in
+    switch result {
+    case .success(let response):
         dump(response)
+    case .failure(let error):
+        print(error)
     }
 }
 ```

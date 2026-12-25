@@ -63,7 +63,7 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import org.openapitools.client.JSON;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 @JsonDeserialize(using = Quadrilateral.QuadrilateralDeserializer.class)
 @JsonSerialize(using = Quadrilateral.QuadrilateralSerializer.class)
 public class Quadrilateral extends AbstractOpenApiSchema {
@@ -100,17 +100,19 @@ public class Quadrilateral extends AbstractOpenApiSchema {
             Quadrilateral newQuadrilateral = new Quadrilateral();
             Map<String, Object> result2 = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<Map<String, Object>>() {});
             String discriminatorValue = (String)result2.get("quadrilateralType");
-            switch (discriminatorValue) {
-                case "ComplexQuadrilateral":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(ComplexQuadrilateral.class);
-                    newQuadrilateral.setActualInstance(deserialized);
-                    return newQuadrilateral;
-                case "SimpleQuadrilateral":
-                    deserialized = tree.traverse(jp.getCodec()).readValueAs(SimpleQuadrilateral.class);
-                    newQuadrilateral.setActualInstance(deserialized);
-                    return newQuadrilateral;
-                default:
-                    log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Quadrilateral. Possible values: ComplexQuadrilateral SimpleQuadrilateral", discriminatorValue));
+            if (discriminatorValue != null) {
+                switch (discriminatorValue) {
+                    case "ComplexQuadrilateral":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(ComplexQuadrilateral.class);
+                        newQuadrilateral.setActualInstance(deserialized);
+                        return newQuadrilateral;
+                    case "SimpleQuadrilateral":
+                        deserialized = tree.traverse(jp.getCodec()).readValueAs(SimpleQuadrilateral.class);
+                        newQuadrilateral.setActualInstance(deserialized);
+                        return newQuadrilateral;
+                    default:
+                        log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Quadrilateral. Possible values: ComplexQuadrilateral SimpleQuadrilateral", discriminatorValue));
+                }
             }
 
             boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
@@ -153,7 +155,7 @@ public class Quadrilateral extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Quadrilateral: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Quadrilateral: %d classes match result, expected 1", match));
         }
 
         /**

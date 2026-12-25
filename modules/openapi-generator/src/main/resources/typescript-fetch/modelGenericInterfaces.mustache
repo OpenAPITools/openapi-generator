@@ -20,7 +20,7 @@ export type {{classname}} = {{{parent}}} & {
      * @deprecated
     {{/deprecated}}
      */
-    {{#isReadOnly}}readonly {{/isReadOnly}}{{name}}{{^required}}?{{/required}}: {{{datatypeWithEnum}}}{{#isNullable}} | null{{/isNullable}};
+    {{#isReadOnly}}readonly {{/isReadOnly}}{{name}}{{^required}}?{{/required}}: {{{datatypeWithEnum}}}{{#isNullable}} | null{{/isNullable}}{{^required}} | undefined{{/required}};
 {{/vars}}
 }{{#parentIsOneOf}};{{/parentIsOneOf}}{{#hasEnums}}
 

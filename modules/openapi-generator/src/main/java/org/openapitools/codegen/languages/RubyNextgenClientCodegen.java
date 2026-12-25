@@ -33,6 +33,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
@@ -435,7 +436,8 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
             String varName = name
                     .replace("-", "MINUS_")
                     .replace("+", "PLUS_")
-                    .replace(".", "_DOT_");
+                    .replace(".", "_DOT_")
+                    .toUpperCase(Locale.ROOT);
             return varName.matches("^\\d.*") ? NUMERIC_ENUM_PREFIX + varName : varName;
         }
         // Standard case (mirrors the stock ruby generator): upcase the underscored value.
@@ -901,24 +903,36 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
             // guard block followed by a single blank line (and omit both when there are none).
             boolean hasRequired = co.allParams.stream().anyMatch(p -> p.required);
             co.vendorExtensions.put("x-rb-has-required-params", hasRequired);
-            // An object query parameter contributes zero, one or several query entries depending
-            // on its style/explode, so it cannot be a fixed `'name' => value` pair. As soon as
-            // an operation has one, api_operations.mustache merges one Hash per parameter
-            // (x-rb-query-expr); otherwise it keeps the plain Hash literal.
-            boolean hasObjectQuery = false;
+            // A JSON-content, object or delimited-array query parameter contributes zero, one or
+            // several query entries depending on its content type or style/explode, so it cannot
+            // be a fixed `'name' => value` pair. As soon as an operation has one, api_operations.mustache
+            // merges one Hash per parameter (x-rb-query-expr); otherwise it keeps the plain
+            // Hash literal.
+            boolean hasSerializedQuery = false;
             for (CodegenParameter p : co.queryParams) {
-                String objectExpression = objectQueryExpression(p, objectModelNames);
-                hasObjectQuery |= objectExpression != null;
+                String expression = jsonQueryExpression(p);
+                if (expression == null) {
+                    expression = objectQueryExpression(p, objectModelNames);
+                }
+                if (expression == null) {
+                    expression = arrayQueryExpression(p);
+                }
+                hasSerializedQuery |= expression != null;
                 p.vendorExtensions.put(
                         "x-rb-query-expr",
-                        objectExpression != null
-                                ? objectExpression
+                        expression != null
+                                ? expression
                                 : "{ " + rubyString(p.baseName) + " => " + p.paramName + " }.compact");
             }
-            co.vendorExtensions.put("x-rb-has-object-query", hasObjectQuery);
+            co.vendorExtensions.put("x-rb-has-serialized-query", hasSerializedQuery);
         }
         return objs;
     }
+
+    // application/json, or any structured-syntax JSON subtype (RFC 6839 `+json`), with or
+    // without media type parameters.
+    private static final Pattern JSON_CONTENT_TYPE =
+            Pattern.compile("(?i)application/([^;]*\\+)?json\\s*(;.*)?");
 
     /**
      * Single-quoted Ruby literal for a string coming from the document.
@@ -985,5 +999,58 @@ public class RubyNextgenClientCodegen extends AbstractRubyCodegen {
                 + ", "
                 + p.paramName
                 + ")";
+    }
+
+    /**
+     * Ruby expression serializing an array query parameter whose style sends it as a single
+     * delimited value ({@code form} with {@code explode: false}, {@code spaceDelimited},
+     * {@code pipeDelimited}), through the generated {@code QueryParams} module. An exploded
+     * array needs no expression: the client's query encoder repeats its name for each item.
+     *
+     * @param p a query parameter
+     * @return the expression, or null when the parameter is not an array, is sent as JSON
+     *     content, or is exploded
+     */
+    private String arrayQueryExpression(CodegenParameter p) {
+        if (!p.isArray || p.queryIsJsonMimeType || p.isExplode) {
+            return null;
+        }
+        String delimiter;
+        if (p.isSpaceDelimited) {
+            delimiter = " ";
+        } else if (p.isPipeDelimited) {
+            delimiter = "|";
+        } else if (p.isFormStyle) {
+            delimiter = ",";
+        } else {
+            return null;
+        }
+        return moduleName
+                + "::QueryParams.delimited("
+                + rubyString(p.baseName)
+                + ", "
+                + p.paramName
+                + ", "
+                + rubyString(delimiter)
+                + ")";
+    }
+
+    /**
+     * Ruby expression serializing a query parameter declared with {@code content:
+     * application/json}, or a structured-syntax JSON media type such as
+     * {@code application/vnd.example+json}, through the generated {@code QueryParams} module:
+     * the whole value is sent as one JSON-encoded entry.
+     *
+     * @param p a query parameter
+     * @return the expression, or null when the parameter is not sent as JSON content
+     */
+    private String jsonQueryExpression(CodegenParameter p) {
+        // DefaultCodegen#isJsonMimeType only matches application/json itself.
+        boolean json = p.queryIsJsonMimeType
+                || (p.contentType != null && JSON_CONTENT_TYPE.matcher(p.contentType).matches());
+        if (!json) {
+            return null;
+        }
+        return moduleName + "::QueryParams.json(" + rubyString(p.baseName) + ", " + p.paramName + ")";
     }
 }

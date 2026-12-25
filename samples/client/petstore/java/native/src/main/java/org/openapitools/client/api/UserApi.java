@@ -52,7 +52,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class UserApi {
   /**
    * Utility class for extending HttpRequest.Builder functionality.
@@ -157,8 +157,13 @@ public class UserApi {
     }
     File file = null;
     if (filename != null) {
-      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native");
-      java.nio.file.Path filePath = java.nio.file.Files.createFile(tempDir.resolve(filename));
+      java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("swagger-gen-native").normalize();
+      java.nio.file.Path filePath = tempDir.resolve(filename).normalize();
+      if (!tempDir.equals(filePath.getParent())) {
+        java.nio.file.Files.delete(tempDir);
+        throw new IOException("Invalid filename in Content-Disposition: " + filename);
+      }
+      java.nio.file.Files.createFile(filePath);
       file = filePath.toFile();
       tempDir.toFile().deleteOnExit();   // best effort cleanup
       file.deleteOnExit(); // best effort cleanup

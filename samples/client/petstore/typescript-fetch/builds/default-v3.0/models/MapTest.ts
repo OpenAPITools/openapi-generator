@@ -22,19 +22,19 @@ export interface MapTest {
     /**
      * 
      */
-    mapMapOfString?: { [key: string]: { [key: string]: string; }; };
+    mapMapOfString?: { [key: string]: { [key: string]: string; }; } | undefined;
     /**
      * 
      */
-    mapOfEnumString?: { [key: string]: MapTestMapOfEnumStringEnum; };
+    mapOfEnumString?: { [key: string]: MapTestMapOfEnumStringEnum; } | undefined;
     /**
      * 
      */
-    directMap?: { [key: string]: boolean; };
+    directMap?: { [key: string]: boolean; } | undefined;
     /**
      * 
      */
-    indirectMap?: { [key: string]: boolean; };
+    indirectMap?: { [key: string]: boolean; } | undefined;
 }
 
 
@@ -72,8 +72,8 @@ export function MapTestFromJSONTyped(json: any, ignoreDiscriminator: boolean): M
     };
 }
 
-export function MapTestToJSON(json: any): MapTest {
-    return MapTestToJSONTyped(json, false);
+export function MapTestToJSON(value?: MapTest | null): any {
+    return MapTestToJSONTyped(value, false);
 }
 
 export function MapTestToJSONTyped(value?: MapTest | null, ignoreDiscriminator: boolean = false): any {

@@ -1,0 +1,13 @@
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given {{#fnCodecName}}{{datatypeWithEnum}}{{/fnCodecName}}: JsonValueCodec[{{datatypeWithEnum}}] = {{invokerPackage}}.EnumCodec{{#enumUnknownDefaultCase}}.withUnknownCase{{/enumUnknownDefaultCase}}(
+      {{datatypeWithEnum}}.values,
+      {{#enumUnknownDefaultCase}}
+      {{datatypeWithEnum}}.`unknown_default_open_api`,
+      {{/enumUnknownDefaultCase}}
+      {{#_enum}}
+      {{#fnStringLiteral}}{{{.}}}{{/fnStringLiteral}},
+      {{/_enum}}
+      {{#enumUnknownDefaultCase}}
+      "unknown_default_open_api",
+      {{/enumUnknownDefaultCase}}
+    )

@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: Multipart Without File
+  version: 1.0.0
+paths:
+  /upload:
+    post:
+      operationId: uploadMetadata
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  format: byte
+                createdAt:
+                  type: string
+                  format: date-time
+                note:
+                  type: string
+      responses:
+        '204':
+          description: Successful upload

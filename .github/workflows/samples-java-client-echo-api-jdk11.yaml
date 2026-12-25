@@ -27,14 +27,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
       - name: Setup node.js
         uses: actions/setup-node@v7
       - name: Run echo server

@@ -51,6 +51,94 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 public class CSharpClientCodegenTest {
 
     @Test
+    public void testNullableIntegerBoundsPromoteToLong() throws IOException {
+        for (String library : List.of("httpclient", "restsharp", "generichost")) {
+            Path output = Files.createTempDirectory("csharp-nullable-integer-bounds");
+            CSharpClientCodegen codegen = new CSharpClientCodegen();
+            codegen.setLibrary(library);
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseSpec("src/test/resources/3_1/csharp/nullable-integer-bounds.yaml"))).generate();
+            String plainType = "generichost".equals(library) ? "long?" : "long";
+            assertThat(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs")).content()
+                    .contains("public long? NullableMaximum", "public long? NullableMinimum",
+                            "public int? NullableInt", "public int? ExclusiveMaximum", "public int? ExclusiveMinimum",
+                            "public long? OutsideMaximum", "public long? OutsideMinimum",
+                            "public " + plainType + " PlainMaximum",
+                            "public " + plainType + " PlainMinimum")
+                    .doesNotContain("(int?)4294967295", "(int?)-2147483649");
+            if ("generichost".equals(library)) {
+                assertFileContains(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"),
+                        "Option<long?> nullableMaximum", "Option<long?> nullableMinimum");
+                String model = Files.readString(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"));
+                for (String property : List.of("nullableMaximum", "nullableMinimum", "outsideMaximum", "outsideMinimum")) {
+                    int start = model.indexOf("case \"" + property + "\":");
+                    assertThat(start).isNotNegative();
+                    assertThat(model.substring(start, model.indexOf("break;", start)))
+                            .contains(property + " = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());");
+                }
+            } else {
+                assertFileContains(output.resolve("src/Org.OpenAPITools/Model/IntegerBounds.cs"),
+                        "long? nullableMaximum = default", "long? nullableMinimum = default",
+                        "long plainMaximum = default", "long plainMinimum = default");
+            }
+        }
+    }
+
+    @Test
+    public void testIntegerRangePromotionPreservesBaseType() {
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.processOpts();
+        IntegerSchema schema = new IntegerSchema();
+        schema.setMaximum(new java.math.BigDecimal("4294967295"));
+        CodegenProperty property = codegen.fromProperty("value", schema);
+        String baseType = property.baseType;
+        codegen.postProcessModelProperty(new CodegenModel(), property);
+        assertThat(property.dataType).isEqualTo("long");
+        assertThat(property.isLong).isTrue();
+        assertThat(property.baseType).isEqualTo(baseType);
+    }
+
+    @Test
+    public void testRequiredByteArrayDefaults() throws IOException {
+        for (boolean conditional : new boolean[]{false, true}) {
+            OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/csharp/byte-array-defaults.yaml");
+            Path output = Files.createTempDirectory("csharp-required-byte-defaults");
+            CSharpClientCodegen codegen = new CSharpClientCodegen();
+            codegen.setLibrary("httpclient");
+            codegen.additionalProperties().put("conditionalSerialization", conditional);
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+            String model = Files.readString(output.resolve("src/Org.OpenAPITools/Model/RequiredByteDefaults.cs"));
+            assertThat(model).contains("empty = System.Convert.FromBase64String(\"\");",
+                    "nonempty = System.Convert.FromBase64String(\"aGVsbG8=\");",
+                    "throw new ArgumentNullException(\"missing is a required property");
+            Assert.assertTrue(model.indexOf("empty = System.Convert.FromBase64String")
+                    < model.indexOf("throw new ArgumentNullException(\"empty"));
+            Assert.assertTrue(model.indexOf("nonempty = System.Convert.FromBase64String")
+                    < model.indexOf("throw new ArgumentNullException(\"nonempty"));
+        }
+    }
+
+    @Test
+    public void testHttpClientByteArrayDefaults() throws IOException {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/csharp/byte-array-defaults.yaml");
+        File output = Files.createTempDirectory("csharp-byte-defaults").toFile();
+        CSharpClientCodegen codegen = new CSharpClientCodegen();
+        codegen.setLibrary("httpclient");
+        codegen.setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+
+        Path model = output.toPath().resolve("src/Org.OpenAPITools/Model/ByteDefaults.cs");
+        assertFileContains(model,
+                "byte[] empty = default", "byte[] nonempty = default",
+                "this.Empty = empty ?? System.Convert.FromBase64String(\"\");",
+                "this.Nonempty = nonempty ?? System.Convert.FromBase64String(\"aGVsbG8=\");",
+                "string plain = @\"hello\"");
+        assertFileNotContains(model, "byte[] empty = \"\"", "byte[] nonempty = \"aGVsbG8=\"");
+    }
+
+    @Test
     public void testGenericHostUsesPropertySpecificDateFormatsSymmetrically() throws IOException {
         DateTimeSchema customDateTime = new DateTimeSchema();
         customDateTime.addExtension("x-csharp-datetime-format", "yyyyMMdd'T'HHmmssK");

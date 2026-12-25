@@ -55,7 +55,7 @@
                                     <version>3</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
-                                    <version>11</version>
+                                    <version>{{#useRecords}}17{{/useRecords}}{{^useRecords}}11{{/useRecords}}</version>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
@@ -332,8 +332,14 @@
         <swagger-annotations-version>2.2.15</swagger-annotations-version>
         {{/swagger2AnnotationLibrary}}
         {{^useJackson3}}
+        {{^useRecords}}
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
+        {{/useRecords}}
+        {{#useRecords}}
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        {{/useRecords}}
         {{/useJackson3}}
         {{#useJackson3}}
         <maven.compiler.source>17</maven.compiler.source>
@@ -345,7 +351,7 @@
         <jackson-databind-nullable-version>0.2.13</jackson-databind-nullable-version>
         {{/useJackson3}}
         {{#useJackson3}}
-        <jackson3-version>3.1.6</jackson3-version>
+        <jackson3-version>3.1.7</jackson3-version>
         <jackson-annotations-version>2.21</jackson-annotations-version>
         <jackson-databind-nullable-version>0.2.13</jackson-databind-nullable-version>
         {{/useJackson3}}
@@ -361,7 +367,7 @@
         <httpmime-version>4.5.14</httpmime-version>
         {{/hasFormParamsInSpec}}
         {{#useReflectionEqualsHashCode}}
-        <commons-lang3-version>3.17.0</commons-lang3-version>
+        <commons-lang3-version>3.18.0</commons-lang3-version>
         {{/useReflectionEqualsHashCode}}
         <junit-version>5.10.2</junit-version>
         <spotless.version>2.27.2</spotless.version>

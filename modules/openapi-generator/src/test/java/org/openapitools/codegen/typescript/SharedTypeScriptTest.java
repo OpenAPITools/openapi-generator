@@ -30,6 +30,23 @@ import org.testng.annotations.Test;
 @Test(groups = {TYPESCRIPT})
 public class SharedTypeScriptTest {
 
+    @Test(description = "Issue #21264")
+    public void jquerySkipsAbsentFilesAndKeepsMultipartEncoding() throws IOException {
+        Path output = TestUtils.newTempFolder();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("typescript-jquery")
+                .setInputSpec("src/test/resources/2_0/petstore.yaml")
+                .setOutputDir(output.toString());
+        getGenerator(config).generate();
+
+        TestUtils.assertFileContains(output.resolve("api/PetApi.ts"),
+                "file?: File",
+                "reqHasFile = true;\n" +
+                "        if (file !== null && file !== undefined) {\n" +
+                "            formParams.append(\"file\", file);\n" +
+                "        }");
+    }
+
     @Test(description = "Issue #25711")
     public void nestjsServerImportsNumberedInlineModelByItsGeneratedFilename() throws IOException {
         Path output = TestUtils.newTempFolder();

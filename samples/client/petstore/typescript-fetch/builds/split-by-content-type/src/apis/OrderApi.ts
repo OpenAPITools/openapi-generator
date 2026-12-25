@@ -20,7 +20,7 @@ import {
 } from '../models/Order';
 
 export type GetOrdersRequest = 
-    | { orderBy?: GetOrdersOrderByEnum; }
+    | { orderBy?: GetOrdersOrderByEnum | undefined; }
 ;
 
 /**
@@ -61,7 +61,7 @@ export class OrderApi extends runtime.BaseAPI {
         const requestOptions = await this.getOrdersRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
         if (responseContentType === 'application/pdf') {
             return new runtime.BlobApiResponse(response) as any;
         } else {

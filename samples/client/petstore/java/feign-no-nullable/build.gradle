@@ -29,7 +29,7 @@ ext {
     feign_form_version = "3.8.0"
     junit_version = "5.7.0"
     scribejava_version = "8.0.0"
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
 }
 
 if(hasProperty('target') && target == 'android') {

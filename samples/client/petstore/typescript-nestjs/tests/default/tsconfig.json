@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "CommonJS",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "rootDir": "../..",
+    "outDir": "dist",
+    "paths": {
+      "@nestjs/*": [
+        "./node_modules/@nestjs/*"
+      ],
+      "axios": [
+        "./node_modules/axios"
+      ],
+      "rxjs": [
+        "./node_modules/rxjs"
+      ]
+    }
+  }
+}

@@ -22,27 +22,27 @@ export interface Order {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    petId?: number;
+    petId?: number | undefined;
     /**
      * 
      */
-    quantity?: number;
+    quantity?: number | undefined;
     /**
      * 
      */
-    shipDate?: Date;
+    shipDate?: Date | undefined;
     /**
      * Order Status
      */
-    status?: OrderStatusEnum;
+    status?: OrderStatusEnum | undefined;
     /**
      * 
      */
-    complete?: boolean;
+    complete?: boolean | undefined;
 }
 
 
@@ -83,8 +83,8 @@ export function OrderFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ord
     };
 }
 
-export function OrderToJSON(json: any): Order {
-    return OrderToJSONTyped(json, false);
+export function OrderToJSON(value?: Order | null): any {
+    return OrderToJSONTyped(value, false);
 }
 
 export function OrderToJSONTyped(value?: Order | null, ignoreDiscriminator: boolean = false): any {
