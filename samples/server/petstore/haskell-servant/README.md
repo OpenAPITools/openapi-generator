@@ -85,44 +85,32 @@ main :: IO ()
 main = do
   let server = OpenAPIPetstoreBackend{..}
       config = Config "http://localhost:8080/"
-  runOpenAPIPetstoreMiddlewareServer config requestMiddlewares server
+  runOpenAPIPetstoreMiddlewareServer config requestMiddlewares auth server
 ```
 
 ## Authentication
 
-Currently basic, bearer and API key authentication is supported. The API key must be provided
-in the request header.
+Public endpoints take no authentication argument. For a protected endpoint, pass the
+result of the matching client function as its first argument. Choose one constructor
+and supply every credential it requires. Use `BasicAuthData` for Basic authentication
+and `Text` for tokens and header API keys.
 
-For clients authentication the function `clientAuth` is generated automatically. For basic
-authentication the argument is of type `BasicAuthData` provided by `Servant.API.BasicAuth`.
-For bearer and API key authentication the argument is the key/token and is of type `Text`.
-Protected endpoints on the client will receive an extra argument. The value returned by
-`clientAuth keyTokenOrBasic` can then be used to make authenticated requests.
+| Operations | Client authentication argument |
+| --- | --- |
+| `addPet`, `deletePet`, `updatePet`, `updatePetWithForm`, `uploadFile` | `clientAuth1 (Auth1ViaPetstoreAuth key1)` |
+| `findPets`, `findPetsByStatus`, `findPetsByTags` | `clientAuth2 (Auth2ViaPetstoreAuth key1)` |
+| `getPetById`, `getInventory`, `createUser`, `createUsersWithArrayInput`, `createUsersWithListInput`, `deleteUser`, `logoutUser`, `updateUser` | `clientAuth3 (Auth3ViaApiKey key1)` |
 
-For the server you are free to choose a custom data type. After you specified an instance of
-`AuthServerData` it is automatically added as a first argument to protected endpoints:
+On the server, enable `TypeFamilies` and define the authenticated user type in your
+application, for example `type instance OpenAPIPetstoreUser = Account`. Supply a
+`OpenAPIPetstoreAuth` record with `authError` for missing or malformed credentials and a
+validator for each scheme.
 
-```
-newtype Account = Account {unAccount :: Text}
-type instance AuthServerData Protected = Account
-```
+- `lookupPetstoreAuth` verifies `petstore_auth`. Check the bearer token and every required scope passed to this function. The client must obtain the token separately.
+- `lookupApiKey` verifies `api_key`.
 
-Additionally, you have to provide value for the `OpenAPIPetstoreAuth` type provided by the
-`OpenAPIPetstore.API` module:
-
-```
-auth :: OpenAPIPetstoreAuth
-auth =
-  OpenAPIPetstoreAuth
-    { lookupUser = lookupAccount,
-      authError = \request -> err401 {errBody = "Missing header"}
-    }
-```
-
-`lookupAccount` is a user defined function used to verify the key, token or basic auth data.
-`authError` takes a `Request` and returns a `ServerError`. The value is used by the server
-functions:
-
-```
-runOpenAPIPetstoreMiddlewareServer config requestMiddlewares auth server
-```
+Return the user on success. Use `throwError err401` or `throwError err403` to reject
+credentials. The server then tries the next alternative, if any. Other errors propagate.
+The handler receives an `AuthServer` value whose `authenticatedUsers` field pairs each
+scheme name with its verified user. The list is empty for anonymous access, which is
+allowed only when the operation explicitly permits it.
