@@ -58,6 +58,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |generateClientAsBean|For resttemplate, restclient and webclient, configure whether to create `ApiClient.java` and Apis clients as bean (with `@Component` annotation).| |false|
 |generateConstructorWithAllArgs|whether to generate a constructor for all arguments| |false|
 |generateInsecureTlsHook|Generate the hook that disables TLS certificate validation and trusts all certificates (default to true): ApiClient.disableCertificateValidation on jersey2/jersey3, ApiClient.setVerifyingSsl(false) on okhttp. Set to false to omit it, e.g. when static analysis flags the trust-all TrustManager it contains. Available on `jersey2`, `jersey3`, `okhttp` libraries.| |true|
+|generateMediaTypeOverloads|Generate `WithHttpInfo` overloads for `resttemplate`, `restclient` and `webclient` with per-request `Accept` (List&lt;MediaType&gt;) and, for requests with a body or form, `Content-Type` (MediaType). Pass null to use the usual selection for either header.| |false|
 |gradleProperties|Append additional Gradle properties to the gradle.properties file| |null|
 |groupId|groupId in generated pom.xml| |org.openapitools|
 |hideGenerationTimestamp|Hides the generation timestamp when files are generated.| |false|

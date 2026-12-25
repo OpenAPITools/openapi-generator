@@ -790,6 +790,9 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
 
         addHeadersToRequest(headerParams, requestBuilder);
         addHeadersToRequest(defaultHeaders, requestBuilder);
+        {{#generateMediaTypeOverloads}}
+        {{>applyMediaTypeOverrides}}
+        {{/generateMediaTypeOverloads}}
         addCookiesToRequest(cookieParams, requestBuilder);
         addCookiesToRequest(defaultCookies, requestBuilder);
 

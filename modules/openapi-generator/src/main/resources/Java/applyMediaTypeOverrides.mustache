@@ -1,0 +1,7 @@
+// Explicit media types replace any values appended by default headers.
+if (headerParams.getFirst(HttpHeaders.ACCEPT) != null) {
+    requestBuilder.accept(headerParams.getAccept().toArray(new MediaType[0]));
+}
+if (headerParams.getContentType() != null) {
+    requestBuilder.contentType(headerParams.getContentType());
+}
