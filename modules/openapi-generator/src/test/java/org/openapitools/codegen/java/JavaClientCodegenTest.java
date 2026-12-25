@@ -28,6 +28,7 @@ import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.stmt.IfStmt;
+import com.github.javaparser.ast.stmt.TryStmt;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
@@ -7577,6 +7578,40 @@ public class JavaClientCodegenTest {
                         "}"
                 )
                 .fileContainsPattern("if \\(jsonElement\\.isJsonObject\\(\\)\\) \\{[\\s\\S]*?// validate the json string with Cat");
+    }
+
+    @DataProvider
+    public Object[][] jacksonOneOfOptions() {
+        return new Object[][]{{NATIVE, false}, {NATIVE, true}, {OKHTTP, false}, {OKHTTP, true}};
+    }
+
+    @Test(dataProvider = "jacksonOneOfOptions")
+    public void testJacksonOneOfScalarChecks_issue17620(String library, boolean jackson3) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_17620.yaml", library,
+                Map.of(SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON, USE_JACKSON_3, jackson3));
+
+        assertThat(oneOfGuards(files.get("Mammal.java"))).containsExactly("", "");
+        String coercion = jackson3 ? "" : "typeCoercion || ";
+        String integer = coercion + "token == JsonToken.VALUE_NUMBER_INT";
+        String floating = coercion + "token == JsonToken.VALUE_NUMBER_FLOAT";
+        // Each entry corresponds to a oneOf alternative in declaration order. UUID and maps
+        // are always attempted, while only native checks the token before reading an array.
+        assertThat(oneOfGuards(files.get("MixedValue.java"))).containsExactly(
+                integer, integer, floating, floating,
+                coercion + "token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE",
+                coercion + "token == JsonToken.VALUE_STRING || token == JsonToken.VALUE_NULL",
+                "", NATIVE.equals(library) ? "token == JsonToken.START_ARRAY" : "", "");
+    }
+
+    private static List<String> oneOfGuards(File model) throws IOException {
+        MethodDeclaration decoder = StaticJavaParser.parse(model)
+                .findFirst(MethodDeclaration.class, method -> method.getNameAsString().equals("deserialize"))
+                .orElseThrow();
+        assertThat(decoder.toString()).as(model.getName()).doesNotContain(".class.equals(");
+        return decoder.findAll(TryStmt.class).stream()
+                .map(attempt -> attempt.getTryBlock().findFirst(IfStmt.class)
+                        .map(guard -> guard.getCondition().toString()).orElse(""))
+                .collect(Collectors.toList());
     }
 
     @DataProvider(name = "jacksonComposedSchemaLibraries")
