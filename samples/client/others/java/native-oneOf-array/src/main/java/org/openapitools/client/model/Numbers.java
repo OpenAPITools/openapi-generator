@@ -34,7 +34,6 @@ import java.util.HashSet;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
@@ -82,14 +81,11 @@ public class Numbers extends AbstractOpenApiSchema {
         public Numbers deserialize(JsonParser jp, DeserializationContext ctxt) throws IOException, JsonProcessingException {
             JsonNode tree = ctxt.readTree(jp);
             Object deserialized = null;
-            boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
             int match = 0;
             JsonToken token = tree.traverse(jp.getCodec()).nextToken();
             // deserialize List<BigDecimal>
             try {
-                boolean attemptParsing = true;
-                attemptParsing = (token == JsonToken.START_ARRAY);
-                if (attemptParsing) {
+                if (token == JsonToken.START_ARRAY) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<List<BigDecimal>>() {});
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
@@ -104,9 +100,7 @@ public class Numbers extends AbstractOpenApiSchema {
 
             // deserialize List<Integer>
             try {
-                boolean attemptParsing = true;
-                attemptParsing = (token == JsonToken.START_ARRAY);
-                if (attemptParsing) {
+                if (token == JsonToken.START_ARRAY) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<List<Integer>>() {});
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
