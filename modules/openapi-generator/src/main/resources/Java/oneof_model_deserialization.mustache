@@ -1,0 +1,28 @@
+{{#vendorExtensions.x-jackson-oneof-coercion}}
+            boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
+{{/vendorExtensions.x-jackson-oneof-coercion}}
+            int match = 0;
+{{#vendorExtensions.x-jackson-oneof-token}}
+{{^useJackson3}}
+            JsonToken token = tree.traverse(jp.getCodec()).nextToken();
+{{/useJackson3}}
+{{#useJackson3}}
+            JsonToken token = tree.asToken();
+{{/useJackson3}}
+{{/vendorExtensions.x-jackson-oneof-token}}
+            {{#vendorExtensions.x-jackson-oneof-batches}}
+            {{#-first}}
+            DeserializationResult result = new DeserializationResult();
+            {{/-first}}
+            deserializeBatch{{index}}(jp, ctxt, tree, {{#vendorExtensions.x-jackson-oneof-coercion}}typeCoercion, {{/vendorExtensions.x-jackson-oneof-coercion}}{{#vendorExtensions.x-jackson-oneof-token}}token, {{/vendorExtensions.x-jackson-oneof-token}}result);
+            {{#-last}}
+            deserialized = result.value;
+            match = result.match;
+            {{/-last}}
+            {{/vendorExtensions.x-jackson-oneof-batches}}
+{{^vendorExtensions.x-jackson-oneof-batches}}
+            {{#composedSchemas.oneOf}}
+{{>oneof_model_deserialize}}
+
+            {{/composedSchemas.oneOf}}
+{{/vendorExtensions.x-jackson-oneof-batches}}
