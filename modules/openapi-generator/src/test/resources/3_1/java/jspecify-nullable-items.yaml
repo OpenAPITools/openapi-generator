@@ -1,0 +1,81 @@
+openapi: 3.1.0
+info:
+  title: jspecify nullable array items
+  version: 1.0.0
+paths:
+  /item-annotations:
+    get:
+      operationId: getItemAnnotations
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemAnnotations'
+components:
+  schemas:
+    ItemAnnotations:
+      type: object
+      required:
+        - nonNullItems
+        - nullableItems
+      properties:
+        nonNullItems:
+          type: array
+          items:
+            type: string
+        nullableItems:
+          type: array
+          items:
+            type:
+              - string
+              - 'null'
+        nullableArray:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+        nullableTimestamps:
+          type: array
+          items:
+            type:
+              - string
+              - 'null'
+            format: date-time
+        nullableRatios:
+          type: array
+          items:
+            type:
+              - number
+              - 'null'
+            minimum: 0.5
+        nullableLabels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NullableLabel'
+        nullablePets:
+          type: array
+          items:
+            $ref: '#/components/schemas/NullablePet'
+        pets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pet'
+    NullableLabel:
+      type:
+        - string
+        - 'null'
+    NullablePet:
+      type:
+        - object
+        - 'null'
+      properties:
+        name:
+          type: string
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

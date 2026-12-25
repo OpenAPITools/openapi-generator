@@ -8600,6 +8600,30 @@ public class SpringCodegenTest {
         }
     }
 
+    @Test
+    public void testJspecifyNullableArrayItems() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_1/java/jspecify-nullable-items.yaml", SPRING_BOOT,
+                Map.of(USE_JSPECIFY, true,
+                        USE_BEANVALIDATION, true,
+                        USE_SPRING_BOOT3, true,
+                        USE_JAKARTA_EE, true),
+                codegenConfigurator -> codegenConfigurator.addTypeMapping("DateTime", "java.time.Instant"));
+
+        JavaFileAssert.assertThat(files.get("ItemAnnotations.java"))
+                .assertTypeAnnotations().doesImportAnnotation("org.jspecify.annotations.Nullable").toType()
+                .fileContains(
+                        "private List<String> nonNullItems",
+                        "private List<@Nullable String> nullableItems",
+                        "public List<@Nullable String> getNullableItems()",
+                        "public void setNullableItems(List<@Nullable String> nullableItems)",
+                        "List<java.time.@Nullable Instant> nullableTimestamps",
+                        "@Nullable BigDecimal> nullableRatios",
+                        "List<@Nullable String> nullableLabels",
+                        "List<@Valid @Nullable NullablePet> nullablePets",
+                        "List<@Valid Pet> pets")
+                .fileDoesNotContain("List<@Nullable String> nullableArray");
+    }
+
     @DataProvider(name = "jspecifyLibrariesUseOptional")
     public Object[][] jspecifyLibrariesUseOptional() {
         return new Object[][]{
