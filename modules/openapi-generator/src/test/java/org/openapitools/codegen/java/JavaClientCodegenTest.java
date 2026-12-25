@@ -675,6 +675,56 @@ public class JavaClientCodegenTest {
                 .assertMethod("cookieOnly");
     }
 
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/5598")
+    public void testRetrofit2PlayApiWithModelNamedResponse() throws IOException {
+        assertPlayApiSupportsModelNamedResponse(new JavaClientCodegen(), "CompletionStage");
+    }
+
+    @DataProvider
+    public static Object[][] legacyPlayApiTemplates() {
+        return new Object[][]{{"play24/api.mustache", "F.Promise"}, {"play25/api.mustache", "CompletionStage"}};
+    }
+
+    @Test(dataProvider = "legacyPlayApiTemplates",
+            description = "the play24 and play25 templates still ship, but only a customized generator selects them")
+    public void testRetrofit2LegacyPlayApiWithModelNamedResponse(String template, String asyncType) throws IOException {
+        JavaClientCodegen codegen = new JavaClientCodegen() {
+            @Override
+            public void processOpts() {
+                super.processOpts();
+                apiTemplateFiles.remove("play26/api.mustache");
+                apiTemplateFiles.put(template, ".java");
+            }
+        };
+
+        assertPlayApiSupportsModelNamedResponse(codegen, asyncType);
+    }
+
+    private static void assertPlayApiSupportsModelNamedResponse(JavaClientCodegen codegen, String asyncType) throws IOException {
+        Path output = newTempFolder();
+        codegen.setLibrary(JavaClientCodegen.RETROFIT_2);
+        codegen.setOutputDir(output.toString());
+        codegen.additionalProperties().put(USE_PLAY_WS, true);
+        codegen.additionalProperties().put(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON);
+
+        List<File> files = new DefaultGenerator().opts(new ClientOptInput()
+                .openAPI(TestUtils.parseFlattenSpec("src/test/resources/3_0/java/retrofit2-response-model.yaml"))
+                .config(codegen)).generate();
+        validateJavaSourceFiles(files);
+
+        CompilationUnit api = StaticJavaParser.parse(output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java"));
+        // Two single-type imports sharing a simple name do not compile, so only the model may be imported.
+        assertThat(api.getImports().stream()
+                .filter(i -> !i.isAsterisk() && i.getName().getIdentifier().equals("Response"))
+                .map(i -> i.getNameAsString()))
+                .containsExactly("org.openapitools.client.model.Response");
+        assertThat(api.findAll(MethodDeclaration.class).stream()
+                .collect(Collectors.toMap(MethodDeclaration::getNameAsString, MethodDeclaration::getTypeAsString)))
+                .containsOnly(
+                        entry("getResponse", asyncType + "<retrofit2.Response<Response>>"),
+                        entry("deleteResponse", asyncType + "<retrofit2.Response<Void>>"));
+    }
+
     @Test
     public void testSupportedSecuritySchemesJersey() {
         final JavaClientCodegen codegen = new JavaClientCodegen();

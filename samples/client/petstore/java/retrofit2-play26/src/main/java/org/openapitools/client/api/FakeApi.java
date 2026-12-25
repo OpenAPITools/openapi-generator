@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface FakeApi {
   /**
@@ -41,7 +40,7 @@ public interface FakeApi {
     "Content-Type:application/xml"
   })
   @POST("fake/create_xml_item")
-  CompletionStage<Response<Void>> createXmlItem(
+  CompletionStage<retrofit2.Response<Void>> createXmlItem(
     @retrofit2.http.Body XmlItem xmlItem
   );
 
@@ -52,7 +51,7 @@ public interface FakeApi {
    * @return Call&lt;Boolean&gt;
    */
   @POST("fake/outer/boolean")
-  CompletionStage<Response<Boolean>> fakeOuterBooleanSerialize(
+  CompletionStage<retrofit2.Response<Boolean>> fakeOuterBooleanSerialize(
     @retrofit2.http.Body Boolean body
   );
 
@@ -63,7 +62,7 @@ public interface FakeApi {
    * @return Call&lt;OuterComposite&gt;
    */
   @POST("fake/outer/composite")
-  CompletionStage<Response<OuterComposite>> fakeOuterCompositeSerialize(
+  CompletionStage<retrofit2.Response<OuterComposite>> fakeOuterCompositeSerialize(
     @retrofit2.http.Body OuterComposite body
   );
 
@@ -74,7 +73,7 @@ public interface FakeApi {
    * @return Call&lt;BigDecimal&gt;
    */
   @POST("fake/outer/number")
-  CompletionStage<Response<BigDecimal>> fakeOuterNumberSerialize(
+  CompletionStage<retrofit2.Response<BigDecimal>> fakeOuterNumberSerialize(
     @retrofit2.http.Body BigDecimal body
   );
 
@@ -85,7 +84,7 @@ public interface FakeApi {
    * @return Call&lt;String&gt;
    */
   @POST("fake/outer/string")
-  CompletionStage<Response<String>> fakeOuterStringSerialize(
+  CompletionStage<retrofit2.Response<String>> fakeOuterStringSerialize(
     @retrofit2.http.Body String body
   );
 
@@ -99,7 +98,7 @@ public interface FakeApi {
     "Content-Type:application/json"
   })
   @PUT("fake/body-with-file-schema")
-  CompletionStage<Response<Void>> testBodyWithFileSchema(
+  CompletionStage<retrofit2.Response<Void>> testBodyWithFileSchema(
     @retrofit2.http.Body FileSchemaTestClass body
   );
 
@@ -114,7 +113,7 @@ public interface FakeApi {
     "Content-Type:application/json"
   })
   @PUT("fake/body-with-query-params")
-  CompletionStage<Response<Void>> testBodyWithQueryParams(
+  CompletionStage<retrofit2.Response<Void>> testBodyWithQueryParams(
     @retrofit2.http.Query("query") String query, @retrofit2.http.Body User body
   );
 
@@ -128,7 +127,7 @@ public interface FakeApi {
     "Content-Type:application/json"
   })
   @PATCH("fake")
-  CompletionStage<Response<Client>> testClientModel(
+  CompletionStage<retrofit2.Response<Client>> testClientModel(
     @retrofit2.http.Body Client body
   );
 
@@ -153,7 +152,7 @@ public interface FakeApi {
    */
   @retrofit2.http.FormUrlEncoded
   @POST("fake")
-  CompletionStage<Response<Void>> testEndpointParameters(
+  CompletionStage<retrofit2.Response<Void>> testEndpointParameters(
     @retrofit2.http.Field("number") BigDecimal number, @retrofit2.http.Field("double") Double _double, @retrofit2.http.Field("pattern_without_delimiter") String patternWithoutDelimiter, @retrofit2.http.Field("byte") byte[] _byte, @retrofit2.http.Field("integer") Integer integer, @retrofit2.http.Field("int32") Integer int32, @retrofit2.http.Field("int64") Long int64, @retrofit2.http.Field("float") Float _float, @retrofit2.http.Field("string") String string, @retrofit2.http.Field("binary") MultipartBody.Part binary, @retrofit2.http.Field("date") LocalDate date, @retrofit2.http.Field("dateTime") OffsetDateTime dateTime, @retrofit2.http.Field("password") String password, @retrofit2.http.Field("callback") String paramCallback
   );
 
@@ -172,7 +171,7 @@ public interface FakeApi {
    */
   @retrofit2.http.FormUrlEncoded
   @GET("fake")
-  CompletionStage<Response<Void>> testEnumParameters(
+  CompletionStage<retrofit2.Response<Void>> testEnumParameters(
     @retrofit2.http.Header("enum_header_string_array") List<String> enumHeaderStringArray, @retrofit2.http.Header("enum_header_string") String enumHeaderString, @retrofit2.http.Query("enum_query_string_array") CSVParams enumQueryStringArray, @retrofit2.http.Query("enum_query_string") String enumQueryString, @retrofit2.http.Query("enum_query_integer") Integer enumQueryInteger, @retrofit2.http.Query("enum_query_double") Double enumQueryDouble, @retrofit2.http.Field("enum_form_string_array") List<String> enumFormStringArray, @retrofit2.http.Field("enum_form_string") String enumFormString
   );
 
@@ -188,7 +187,7 @@ public interface FakeApi {
    * @return Call&lt;Void&gt;
    */
   @DELETE("fake")
-  CompletionStage<Response<Void>> testGroupParameters(
+  CompletionStage<retrofit2.Response<Void>> testGroupParameters(
     @retrofit2.http.Query("required_string_group") Integer requiredStringGroup, @retrofit2.http.Header("required_boolean_group") Boolean requiredBooleanGroup, @retrofit2.http.Query("required_int64_group") Long requiredInt64Group, @retrofit2.http.Query("string_group") Integer stringGroup, @retrofit2.http.Header("boolean_group") Boolean booleanGroup, @retrofit2.http.Query("int64_group") Long int64Group
   );
 
@@ -202,7 +201,7 @@ public interface FakeApi {
     "Content-Type:application/json"
   })
   @POST("fake/inline-additionalProperties")
-  CompletionStage<Response<Void>> testInlineAdditionalProperties(
+  CompletionStage<retrofit2.Response<Void>> testInlineAdditionalProperties(
     @retrofit2.http.Body Map<String, String> param
   );
 
@@ -215,7 +214,7 @@ public interface FakeApi {
    */
   @retrofit2.http.FormUrlEncoded
   @GET("fake/jsonFormData")
-  CompletionStage<Response<Void>> testJsonFormData(
+  CompletionStage<retrofit2.Response<Void>> testJsonFormData(
     @retrofit2.http.Field("param") String param, @retrofit2.http.Field("param2") String param2
   );
 
@@ -230,7 +229,7 @@ public interface FakeApi {
    * @return Call&lt;Void&gt;
    */
   @PUT("fake/test-query-parameters")
-  CompletionStage<Response<Void>> testQueryParameterCollectionFormat(
+  CompletionStage<retrofit2.Response<Void>> testQueryParameterCollectionFormat(
     @retrofit2.http.Query("pipe") CSVParams pipe, @retrofit2.http.Query("ioutil") CSVParams ioutil, @retrofit2.http.Query("http") SSVParams http, @retrofit2.http.Query("url") CSVParams url, @retrofit2.http.Query("context") List<String> context
   );
 
