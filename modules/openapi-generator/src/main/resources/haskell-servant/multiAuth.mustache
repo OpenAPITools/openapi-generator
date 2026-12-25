@@ -1,0 +1,69 @@
+-- | Define this type in the application, e.g. @type instance {{title}}User = Account@.
+type family {{title}}User
+
+-- | Verify credentials and throw a ServerError on failure. OAuth validators must
+-- check the token and all the scopes required by the operation.
+data {{title}}Auth = {{title}}Auth
+  { {{#authSchemes}}lookup{{vendorExtensions.x-auth-name}} :: {{#isOAuth}}[Text] -> {{/isOAuth}}{{#isBasicBasic}}BasicAuthData{{/isBasicBasic}}{{^isBasicBasic}}ByteString{{/isBasicBasic}} -> Handler {{title}}User
+  , {{/authSchemes}}authError :: Request -> ServerError
+  }
+
+-- | Keep the policy in the result type so Servant selects the correct context entry.
+-- Each successful requirement returns all its principals, keyed by scheme name.
+newtype AuthServer policy = AuthServer { authenticatedUsers :: [(Text, {{title}}User)] }
+type AuthClient = AuthenticatedRequest
+
+{{#authSchemes}}
+check{{vendorExtensions.x-auth-name}} :: {{title}}Auth -> Request -> {{#isOAuth}}[Text] -> {{/isOAuth}}Handler (Text, {{title}}User)
+check{{vendorExtensions.x-auth-name}} {{title}}Auth{..} req{{#isOAuth}} scopes{{/isOAuth}} = do
+{{#isBasicBasic}}
+  user <- case lookup "Authorization" (requestHeaders req) >>= extractBasicAuth of
+    Just (username, password) -> lookup{{vendorExtensions.x-auth-name}} (BasicAuthData username password)
+{{/isBasicBasic}}
+{{#vendorExtensions.x-bearer}}
+  user <- case lookup "Authorization" (requestHeaders req) >>= extractBearerAuth of
+    Just key -> lookup{{vendorExtensions.x-auth-name}} {{#isOAuth}}scopes {{/isOAuth}}key
+{{/vendorExtensions.x-bearer}}
+{{#isApiKey}}
+  user <- case lookup "{{{keyParamName}}}" (requestHeaders req) of
+    Just key -> lookup{{vendorExtensions.x-auth-name}} key
+{{/isApiKey}}
+    Nothing -> throwError (authError req)
+  pure ("{{name}}", user)
+
+{{/authSchemes}}
+-- Try another alternative on authentication failure, but propagate server errors.
+orElse :: Handler a -> Handler a -> Handler a
+orElse first next = catchError first $ \err ->
+  if errHTTPCode err `elem` [401, 403] then next else throwError err
+
+{{#authPolicies}}
+-- | Choose one constructor. All fields of that constructor are required.
+data AuthPolicy{{policy}}
+  = {{#alternatives}}{{constructor}}{{#checks}} {{#method.isBasicBasic}}BasicAuthData{{/method.isBasicBasic}}{{^method.isBasicBasic}}Text{{/method.isBasicBasic}}{{/checks}}{{^-last}}
+  | {{/-last}}{{/alternatives}}
+
+type Protected{{policy}} = AuthProtect AuthPolicy{{policy}}
+type instance AuthServerData Protected{{policy}} = AuthServer Protected{{policy}}
+type instance AuthClientData Protected{{policy}} = AuthPolicy{{policy}}
+
+authHandler{{policy}} :: {{title}}Auth -> AuthHandler Request (AuthServer Protected{{policy}})
+authHandler{{policy}} auth = mkAuthHandler $ \req -> AuthServer <$>
+  ({{#alternatives}}sequence [{{#checks}}check{{method.vendorExtensions.x-auth-name}} auth req{{#method.isOAuth}} [{{#requiredScopes}}"{{{.}}}"{{^-last}}, {{/-last}}{{/requiredScopes}}]{{/method.isOAuth}}{{^-last}}, {{/-last}}{{/checks}}]{{^-last}} `orElse` {{/-last}}{{/alternatives}})
+
+clientAuth{{policy}} :: AuthPolicy{{policy}} -> AuthClient Protected{{policy}}
+clientAuth{{policy}} credentials = mkAuthenticatedRequest credentials apply
+  where
+{{#alternatives}}
+    apply ({{constructor}}{{#checks}} {{key}}{{/checks}}) ={{#anonymous}} id{{/anonymous}}
+{{#checks}}
+      {{^-first}}. {{/-first}}{{#method.isBasicBasic}}basicAuthReq {{key}}{{/method.isBasicBasic}}{{#method.isApiKey}}addHeader "{{{method.keyParamName}}}" {{key}}{{/method.isApiKey}}{{#method.vendorExtensions.x-bearer}}addHeader "Authorization" ("Bearer " <> {{key}}){{/method.vendorExtensions.x-bearer}}
+{{/checks}}
+{{/alternatives}}
+
+{{/authPolicies}}
+serverContext :: {{title}}Auth
+  -> Context ({{#authPolicies}}AuthHandler Request (AuthServer Protected{{policy}}) ':
+              {{/authPolicies}}'[])
+serverContext auth =
+  {{#authPolicies}}authHandler{{policy}} auth :. {{/authPolicies}}EmptyContext

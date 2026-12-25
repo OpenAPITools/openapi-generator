@@ -39,12 +39,7 @@ library
                      , swagger2
                      , uuid
                      , bytestring
-{{#authMethods}}
-{{#isBasicBearer}}
+{{#usesHttpAuth}}
                      , wai-extra
-{{/isBasicBearer}}
-{{#isBasicBasic}}
-                     , wai-extra
-{{/isBasicBasic}}
-{{/authMethods}}
+{{/usesHttpAuth}}
   default-language:    Haskell2010
