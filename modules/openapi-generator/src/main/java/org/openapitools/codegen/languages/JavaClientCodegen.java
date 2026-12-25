@@ -2057,6 +2057,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public List<VendorExtension> getSupportedVendorExtensions() {
         List<VendorExtension> extensions = super.getSupportedVendorExtensions();
         extensions.add(VendorExtension.X_WEBCLIENT_BLOCKING);
+        extensions.add(VendorExtension.X_ENUM_DEPRECATED);
         extensions.add(VendorExtension.X_JACKSON_DEFAULT_IMPL);
         return extensions;
     }

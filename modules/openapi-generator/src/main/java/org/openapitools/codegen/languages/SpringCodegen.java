@@ -2248,6 +2248,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         extensions.add(VendorExtension.X_MINIMUM_MESSAGE);
         extensions.add(VendorExtension.X_MAXIMUM_MESSAGE);
         extensions.add(VendorExtension.X_SPRING_API_VERSION);
+        extensions.add(VendorExtension.X_ENUM_DEPRECATED);
         extensions.add(VendorExtension.X_JACKSON_DEFAULT_IMPL);
         extensions.add(VendorExtension.X_JACKSON_JSON_INCLUDE_POLICY);
         extensions.add(VendorExtension.X_JACKSON_JSON_SETTER_NULLS);

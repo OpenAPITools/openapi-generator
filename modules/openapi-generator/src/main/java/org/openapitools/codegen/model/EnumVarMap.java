@@ -20,6 +20,8 @@ public class EnumVarMap extends HashMap<String, Object> {
     public static final String ENUM_IS_STRING = "isString";
     // The description that should be attached to an entry in "enumVars"
     public static final String ENUM_DESCRIPTION = "enumDescription";
+    // Whether this individual enum constant is deprecated
+    public static final String ENUM_DEPRECATED = "enumDeprecated";
 
     public EnumVarMap() {
 

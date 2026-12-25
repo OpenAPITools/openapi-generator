@@ -33,6 +33,9 @@ import java.net.URI;
    * {{.}}
    */
      {{/enumDescription}}
+  {{#enumDeprecated}}
+  @Deprecated
+  {{/enumDeprecated}}
   {{#withXml}}
   @XmlEnumValue({{#lambda.javaStringLiteral}}{{{rawValue}}}{{/lambda.javaStringLiteral}})
   {{/withXml}}

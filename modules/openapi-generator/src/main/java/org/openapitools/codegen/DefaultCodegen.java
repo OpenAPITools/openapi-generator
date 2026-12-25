@@ -904,11 +904,7 @@ public class DefaultCodegen implements CodegenConfig {
             // for enum model
             if (cm.isEnum && cm.allowableValues != null) {
                 List<Object> values = getEnumValues(cm.allowableValues);
-                List<EnumVarMap> enumVars = buildEnumVars(values, cm.dataType);
-                postProcessEnumVars(enumVars);
-                // if "x-enum-varnames" or "x-enum-descriptions" defined, update varnames
-                updateEnumVarsWithExtensions(enumVars, cm.getVendorExtensions(), cm.dataType);
-                cm.allowableValues.put(ENUM_VARS, enumVars);
+                cm.allowableValues.put(ENUM_VARS, buildEnumVarsWithExtensions(values, cm.dataType, cm.getVendorExtensions()));
             }
 
             // update codegen property enum with proper naming convention
@@ -7261,15 +7257,11 @@ public class DefaultCodegen implements CodegenConfig {
         String varDataType = var.mostInnerItems != null ? var.mostInnerItems.dataType : var.dataType;
         Schema referencedSchema = getModelNameToSchemaCache().get(varDataType);
         String dataType = referencedSchema != null ? getTypeDeclaration(referencedSchema) : varDataType;
-        List<EnumVarMap> enumVars = buildEnumVars(values, dataType);
-        postProcessEnumVars(enumVars);
-
-        // if "x-enum-varnames" or "x-enum-descriptions" defined, update varnames
         Map<String, Object> extensions = var.mostInnerItems != null ? var.mostInnerItems.getVendorExtensions() : var.getVendorExtensions();
         if (referencedSchema != null) {
             extensions = referencedSchema.getExtensions();
         }
-        updateEnumVarsWithExtensions(enumVars, extensions, dataType);
+        List<EnumVarMap> enumVars = buildEnumVarsWithExtensions(values, dataType, extensions);
         allowableValues.put(ENUM_VARS, enumVars);
 
         // handle default value for enum, e.g. available => StatusEnum.AVAILABLE
@@ -7304,6 +7296,26 @@ public class DefaultCodegen implements CodegenConfig {
             enumDefaultValue = defaultValue;
         }
         return enumDefaultValue;
+    }
+
+    private List<EnumVarMap> buildEnumVarsWithExtensions(List<Object> values, String dataType, Map<String, Object> extensions) {
+        List<EnumVarMap> enumVars = buildEnumVars(values, dataType);
+        postProcessEnumVars(enumVars);
+        updateEnumVarsWithExtensions(enumVars, extensions, dataType);
+
+        Object deprecated = extensions == null ? null : extensions.get(X_ENUM_DEPRECATED);
+        if (deprecated instanceof List<?>) {
+            List<?> flags = (List<?>) deprecated;
+            // Flags follow the schema values. buildEnumVars skips nulls and may append a fallback.
+            int size = Math.min(values.size(), flags.size());
+            int index = 0;
+            for (int i = 0; i < size && index < enumVars.size(); i++) {
+                if (values.get(i) != null) {
+                    enumVars.get(index++).put(ENUM_DEPRECATED, Boolean.TRUE.equals(flags.get(i)));
+                }
+            }
+        }
+        return enumVars;
     }
 
     /**
