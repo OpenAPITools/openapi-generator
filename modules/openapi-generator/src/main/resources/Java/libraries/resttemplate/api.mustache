@@ -109,7 +109,28 @@ public class {{classname}} extends BaseApi {
     {{#isDeprecated}}
     @Deprecated
     {{/isDeprecated}}
-    public ResponseEntity<{{#returnType}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{.}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{.}}}{{/isResponseFile}}{{/returnType}}{{^returnType}}Void{{/returnType}}> {{operationId}}WithHttpInfo({{#allParams}}{{>nullableArgumentForApi}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws RestClientException {
+    public {{>httpInfoReturnType}} {{operationId}}WithHttpInfo({{#allParams}}{{>nullableArgumentForApi}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws RestClientException {
+        {{#generateMediaTypeOverloads}}
+        return {{operationId}}WithHttpInfo({{#allParams}}{{paramName}}, {{/allParams}}null{{#hasBodyOrFormParams}}, null{{/hasBodyOrFormParams}});
+    }
+
+    /**
+     * {{summary}}{{^summary}}Invoke {{operationId}} with per-request media types.{{/summary}}
+     {{#allParams}}
+     * @param {{paramName}} {{description}}{{^description}}The {{paramName}} parameter{{/description}}
+     {{/allParams}}
+{{>mediaTypeOverloadDocs}}
+     * @return The HTTP response
+     * @throws RestClientException if an error occurs while attempting to invoke the API
+     {{#isDeprecated}}
+     * @deprecated
+     {{/isDeprecated}}
+     */
+    {{#isDeprecated}}
+    @Deprecated
+    {{/isDeprecated}}
+    public {{>httpInfoReturnType}} {{operationId}}WithHttpInfo({{#allParams}}{{>nullableArgumentForApi}} {{paramName}}, {{/allParams}}{{>mediaTypeOverloadParams}}) throws RestClientException {
+        {{/generateMediaTypeOverloads}}
         {{#allParams}}{{#required}}
         // verify the required parameter '{{paramName}}' is set
         if ({{paramName}} == null) {
@@ -172,12 +193,24 @@ public class {{classname}} extends BaseApi {
         final String[] localVarAccepts = { {{#hasProduces}}
             {{#produces}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/produces}}
         {{/hasProduces}} };
-        final List<MediaType> localVarAccept = apiClient.selectHeaderAccept(localVarAccepts);
+        final List<MediaType> localVarAccept = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-accept-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-accept-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderAccept(localVarAccepts);
         final String[] localVarContentTypes = { {{#hasConsumes}}
             {{#consumes}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/consumes}}
         {{/hasConsumes}} };
-        final MediaType localVarContentType = apiClient.selectHeaderContentType(localVarContentTypes);
+        final MediaType localVarContentType = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-content-type-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-content-type-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderContentType(localVarContentTypes);
 
+        {{#generateMediaTypeOverloads}}
+        {{#vendorExtensions.x-accept-param}}
+        if ({{paramName}} != null) {
+            localVarHeaderParams.setAccept({{paramName}});
+        }
+        {{/vendorExtensions.x-accept-param}}
+        {{#vendorExtensions.x-content-type-param}}
+        if ({{paramName}} != null) {
+            localVarHeaderParams.setContentType({{paramName}});
+        }
+        {{/vendorExtensions.x-content-type-param}}
+        {{/generateMediaTypeOverloads}}
         String[] localVarAuthNames = new String[] { {{#authMethods}}"{{name}}"{{^-last}}, {{/-last}}{{/authMethods}} };
 
         {{#returnType}}ParameterizedTypeReference<{{#returnType}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{.}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{.}}}{{/isResponseFile}}{{/returnType}}> localReturnType = new ParameterizedTypeReference<{{^java17}}{{#returnType}}{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{.}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{.}}}{{/isResponseFile}}{{/returnType}}{{/java17}}>() {};{{/returnType}}{{^returnType}}ParameterizedTypeReference<Void> localReturnType = new ParameterizedTypeReference<{{^java17}}Void{{/java17}}>() {};{{/returnType}}

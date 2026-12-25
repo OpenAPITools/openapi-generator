@@ -2146,7 +2146,7 @@ public class JavaClientCodegenTest {
     @Test(dataProvider = "mediaTypeOverloadLibraries")
     public void shouldGenerateMediaTypeOverloads_issue19493(String library, boolean blocking) throws IOException {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", library,
-                Map.of("generateMediaTypeOverloads", true, WEBCLIENT_BLOCKING_OPERATIONS, blocking));
+                Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, WEBCLIENT_BLOCKING_OPERATIONS, blocking));
         File api = files.get("DefaultApi.java");
         boolean reactive = WEBCLIENT.equals(library) && !blocking;
         JavaFileAssert.assertThat(api)
@@ -2156,15 +2156,41 @@ public class JavaClientCodegenTest {
                 .hasNoMethod("getInvoiceWithHttpInfo", "List<MediaType>", "MediaType")
                 .assertMethod("updateInvoiceWithHttpInfo", "String", "String", "String")
                 .hasReturnType(reactive ? "Mono<ResponseEntity<Void>>" : "ResponseEntity<Void>")
+                .bodyContainsLines("return updateInvoiceWithHttpInfo(body, accept, contentType, null, null);")
                 .toFileAssert()
                 .assertMethod("updateInvoiceWithHttpInfo", "String", "String", "String", "List<MediaType>", "MediaType")
                 .hasReturnType(reactive ? "Mono<ResponseEntity<Void>>" : "ResponseEntity<Void>");
+
+        String requestMethod = WEBCLIENT.equals(library) ? "updateInvoiceRequestCreation" : "updateInvoiceWithHttpInfo";
+        JavaFileAssert.assertThat(api)
+                .assertMethod(requestMethod, "String", "String", "String", "List<MediaType>", "MediaType")
+                .bodyContainsLines("accept2 != null ? accept2 : apiClient.selectHeaderAccept(localVarAccepts)",
+                        "contentType2 != null ? contentType2 : apiClient.selectHeaderContentType(localVarContentTypes)");
 
         // The extra arguments must not collide with the operation's accept and contentType query parameters.
         var type = StaticJavaParser.parse(api).getType(0);
         assertThat(type.getMethodsBySignature("getInvoiceWithHttpInfo")).hasSize(1);
         for (MethodDeclaration method : type.getMethods()) {
             assertThat(method.getParameters()).extracting(p -> p.getNameAsString()).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    public void webClientForwardsMediaTypesWithSingleRequestParameter_issue19493() {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_19493.yaml", WEBCLIENT,
+                Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, USE_SINGLE_REQUEST_PARAMETER, "static"));
+        JavaFileAssert.assertThat(files.get("DefaultApi.java"))
+                .assertMethod("updateInvoiceWithHttpInfo", "UpdateInvoiceRequest", "List<MediaType>", "MediaType")
+                .bodyContainsLines("requestParameters.contentType(), accept2, contentType2)");
+    }
+
+    @Test
+    public void mediaTypeOverloadsImportNullableWithoutOptionalParameters_issue19493() {
+        for (String library : List.of(RESTTEMPLATE, WEBCLIENT)) {
+            Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", library,
+                    Map.of(GENERATE_MEDIA_TYPE_OVERLOADS, true, USE_JSPECIFY, true));
+            JavaFileAssert.assertThat(files.get("DefaultApi.java")).fileContains(
+                    "import org.jspecify.annotations.Nullable;", "pingGetWithHttpInfo(@Nullable List<MediaType> accept)");
         }
     }
 
