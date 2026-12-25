@@ -7,11 +7,13 @@ on:
       - samples/client/petstore/java/jersey3/**
       - samples/client/petstore/java/jersey3-records/**
       - samples/client/petstore/java/jersey2-records/**
+      - samples/client/petstore/java/resteasy-records/**
   pull_request:
     paths:
       - samples/client/petstore/java/jersey3/**
       - samples/client/petstore/java/jersey3-records/**
       - samples/client/petstore/java/jersey2-records/**
+      - samples/client/petstore/java/resteasy-records/**
 jobs:
   build:
     name: Build Java Client JDK17
@@ -23,6 +25,7 @@ jobs:
           - samples/client/petstore/java/jersey3
           - samples/client/petstore/java/jersey3-records
           - samples/client/petstore/java/jersey2-records
+          - samples/client/petstore/java/resteasy-records
     services:
       petstore-api:
         image: swaggerapi/petstore
