@@ -97,7 +97,6 @@ components:
           nullable: true
           type: string
         type: array
-        default: null
     AnyOfAnyType:
       example: null
       default: null
