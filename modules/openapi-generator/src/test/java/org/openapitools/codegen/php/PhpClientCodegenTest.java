@@ -27,6 +27,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.PhpClientCodegen;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -299,5 +300,39 @@ public class PhpClientCodegenTest {
         Assert.assertListContains(createUriLines,
                 a -> a.equals("$query = $uri->getQuery() . '&' . $query;"),
                 "createUri must append query parameters to the query string in the path");
+    }
+
+    @DataProvider
+    public Object[][] libraries() {
+        return new Object[][]{{PhpClientCodegen.GUZZLE}, {PhpClientCodegen.PSR18}};
+    }
+
+    @Test(dataProvider = "libraries")
+    public void testSingleQuotesInPathAreEscaped(String library) throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/quoted-path.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.setLibrary(library);
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
+
+        Assert.assertListContains(extractMethodLines(apiContent, "getAccountRequest"),
+                a -> a.equals("$resourcePath = '/Accounts(\\'{AccountID}\\')';"),
+                "getAccountRequest must escape the single quotes in the resource path");
+        Assert.assertListContains(extractMethodLines(apiContent, "getContactRequest"),
+                a -> a.equals("$resourcePath = '/Contacts/{ContactID}';"),
+                "getContactRequest must keep the resource path /Contacts/{ContactID}");
     }
 }

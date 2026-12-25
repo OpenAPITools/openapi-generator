@@ -975,8 +975,19 @@ public abstract class AbstractPhpCodegen extends DefaultCodegen implements Codeg
             // for API test method name
             // e.g. public function test{{vendorExtensions.x-testOperationId}}()
             op.vendorExtensions.put("x-test-operation-id", camelize(op.operationId));
+            op.vendorExtensions.put("x-php-path", escapePathInSingleQuotes(op.path));
         }
         return objs;
+    }
+
+    /**
+     * Escapes backslashes and single quotes of a path to be used in a single quoted PHP string.
+     *
+     * @param path the operation path
+     * @return the escaped path
+     */
+    private String escapePathInSingleQuotes(String path) {
+        return path.replace("\\", "\\\\").replace("'", "\\'");
     }
 
     @Override
