@@ -7,6 +7,9 @@ import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.languages.ScalaSttp4JsoniterClientCodegen;
+import org.openapitools.codegen.meta.FeatureSet;
+import org.openapitools.codegen.meta.features.DataTypeFeature;
+import org.openapitools.codegen.meta.features.SchemaSupportFeature;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -23,6 +26,8 @@ import java.util.stream.Stream;
 import static org.openapitools.codegen.TestUtils.assertFileContains;
 import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 /**
  * What the generator writes for features.yaml (OpenAPI 3.1), the spec of the
@@ -47,7 +52,11 @@ public class ScalaSttp4JsoniterFeaturesTest {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
 
-        OpenAPI openAPI = new OpenAPIParser().readLocation(spec, null, new ParseOptions()).getOpenAPI();
+        // parsed as CodegenConfigurator parses it, so this is the code of the samples
+        ParseOptions parseOptions = new ParseOptions();
+        parseOptions.setResolve(true);
+        parseOptions.setResolveResponses(true);
+        OpenAPI openAPI = new OpenAPIParser().readLocation(spec, null, parseOptions).getOpenAPI();
 
         ScalaSttp4JsoniterClientCodegen codegen = new ScalaSttp4JsoniterClientCodegen();
         codegen.setOutputDir(output.getAbsolutePath());
@@ -91,7 +100,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
     public void pathItemRefsAreResolved() throws IOException {
         assertFileContains(generate().resolve("api/FeaturesApi.scala"),
                 "def sharedPathItem(using",
-                "ParamEncoding.url(baseUrl, \"shared\")");
+                "ParamEncoding.url(baseUri, \"shared\")");
     }
 
     @Test
@@ -105,9 +114,14 @@ public class ScalaSttp4JsoniterFeaturesTest {
         Path project = generate().resolve("../../../../../..").normalize();
 
         assertFileContains(project.resolve("README.md"),
-                "- **API key parameter name**: X-API-Key\n    - **Location**: HTTP header",
-                "- **API key parameter name**: api_key\n    - **Location**: URL query string",
-                "- **API key parameter name**: session\n    - **Location**: HTTP cookie");
+                "- **API key parameter name**: X-API-Key\n- **Location**: HTTP header",
+                "- **API key parameter name**: api_key\n- **Location**: URL query string",
+                "- **API key parameter name**: session\n- **Location**: HTTP cookie",
+                "### bearerAuth\n\n- **Type**: HTTP Bearer Token authentication");
+        // not indented: four spaces would make the section a code block
+        String readme = Files.readString(project.resolve("README.md"));
+        String auth = readme.substring(readme.indexOf("Authentication schemes defined for the API:"), readme.indexOf("## Author"));
+        assertEquals(auth.lines().filter(line -> line.startsWith(" ")).collect(Collectors.toList()), List.of());
     }
 
     @Test
@@ -166,12 +180,12 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 // a download: the file is not created while the request is built
                 ".response(asFile(temporaryDownloadFile()).mapWithMetadata(",
                 // an optional body: no Content-Type either when it is None
-                ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
+                ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(jsonBody(body)))",
                 // an array or a map too: None is no body, an empty one is [] or {}
                 "def optionalArrayBody(ref: Option[Seq[Ref]] = scala.None)",
-                ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
+                ".optionalBody(ref)((request, body) => request.contentType(\"application/json\").body(jsonBody(body)))",
                 "def optionalMapBody(requestBody: Option[Map[String, String]] = scala.None)",
-                ".optionalBody(requestBody)((request, body) => request.contentType(\"application/json\").body(asJson(body)))",
+                ".optionalBody(requestBody)((request, body) => request.contentType(\"application/json\").body(jsonBody(body)))",
                 // multipart: contentMediaType is a file, contentEncoding: base64 bytes
                 "avatar: Option[File] = scala.None",
                 "signature: Option[Array[Byte]] = scala.None",
@@ -198,7 +212,7 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 // a schema-less binary response is a download
                 "def echoRaw(body: File)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]]",
                 // 200 is a Thing and 201 a Ref: only 200 is read as the method's Thing
-                ".response(onlyForStatus(code => code == 200, asJson[Thing]))");
+                ".response(onlyForStatus(code => code == 200, asJsonBody[Thing]))");
     }
 
     @Test
@@ -272,8 +286,8 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "import java.util.UUID",
                 "import org.openapitools.client.model.Status",
                 "ParamEncoding.path(\"code\", code, ParamStyle.SIMPLE, false)",
-                ".body(asJson(code2))",
-                ".response(asJson[String | Long])");
+                ".body(jsonBody(code2))",
+                ".response(asJsonBody[String | Long])");
         // neither a union nor the model it was resolved into is imported
         assertFileNotContains(api, "import org.openapitools.client.model.String", "model.Code", "model.PutCodeAltParameter");
     }
@@ -564,6 +578,117 @@ public class ScalaSttp4JsoniterFeaturesTest {
     }
 
     @Test
+    public void theFeatureSetDeclaresAllOfAndNull() {
+        FeatureSet features = new ScalaSttp4JsoniterClientCodegen().getGeneratorMetadata().getFeatureSet();
+
+        assertTrue(features.getSchemaSupportFeatures().containsAll(List.of(SchemaSupportFeature.allOf,
+                SchemaSupportFeature.oneOf, SchemaSupportFeature.anyOf, SchemaSupportFeature.Union)));
+        assertFalse(features.getSchemaSupportFeatures().contains(SchemaSupportFeature.Polymorphism));
+        assertTrue(features.getDataTypeFeatures().contains(DataTypeFeature.Null));
+    }
+
+    /** An allOf is a model with the properties of all its parts, and what every part requires. */
+    @Test
+    public void allOfIsAModelOfEveryPart() throws IOException {
+        for (String version : List.of("3.0.3", "3.1.0")) {
+            Path model = generateSchemas(version, codegen -> { },
+                    "Address: {type: object, required: [street], properties: {street: {type: string}, city: {type: string}}}",
+                    // a part with only `required`, which the normalizer folds into the model
+                    "RequiredLater: {allOf: [{$ref: '#/components/schemas/Address'}, {required: [city]}]}",
+                    // a chain of them
+                    "Level2: {allOf: [{$ref: '#/components/schemas/RequiredLater'}, {type: object, properties: {floor: {type: integer}}}]}",
+                    "Level3: {allOf: [{$ref: '#/components/schemas/Level2'}, {type: object, required: [door], properties: {door: {type: string}}}]}",
+                    "InlineParts: {allOf: [{type: object, required: [a], properties: {a: {type: string}}}, "
+                            + "{type: object, properties: {b: {type: integer}}}]}",
+                    // a property in two parts is one field
+                    "SameProperty: {allOf: [{$ref: '#/components/schemas/Address'}, {type: object, properties: {street: {type: string, maxLength: 9}}}]}",
+                    // a discriminator on the base, and no oneOf: each model has the property itself
+                    "Vehicle: {type: object, required: [kind], properties: {kind: {type: string}}, "
+                            + "discriminator: {propertyName: kind, mapping: {car: '#/components/schemas/Car'}}}",
+                    "Car: {allOf: [{$ref: '#/components/schemas/Vehicle'}, {type: object, properties: {doors: {type: integer}}}]}",
+                    "Email: {type: string, format: email}",
+                    "Color: {type: string, enum: [red, green]}",
+                    // allOf one reference, to add a description or a constraint: the type referred to
+                    "Holder: {type: object, required: [address, email, color], properties: {"
+                            + "address: {description: where it goes, allOf: [{$ref: '#/components/schemas/Address'}]}, "
+                            + "email: {allOf: [{$ref: '#/components/schemas/Email'}], maxLength: 50}, "
+                            + "color: {allOf: [{$ref: '#/components/schemas/Color'}]}}}").resolve("model");
+
+            assertFileContains(model.resolve("RequiredLater.scala"), "street: String,", "city: String\n)");
+            assertFileContains(model.resolve("Level3.scala"), "street: String,", "city: String,",
+                    "floor: Option[Int] = scala.None,", "door: String\n)");
+            assertFileContains(model.resolve("InlineParts.scala"), "a: String,", "b: Option[Int] = scala.None\n)");
+            assertFileContains(model.resolve("SameProperty.scala"), "street: String,", "city: Option[String] = scala.None\n)");
+            assertFileContains(model.resolve("Car.scala"), "kind: String,", "doors: Option[Int] = scala.None\n)");
+            assertFileContains(model.resolve("Holder.scala"), "/* where it goes */", "address: Address,",
+                    "email: String,", "color: Color\n)");
+            for (String file : List.of("Address", "RequiredLater", "Level2", "Level3", "InlineParts", "SameProperty")) {
+                assertFileContains(model.resolve(file + ".scala"), "case class " + file + "(");
+            }
+        }
+    }
+
+    /** The allOf and null examples of features.yaml. */
+    @Test
+    public void shipmentsComposeAddressesWithAllOf() throws IOException {
+        Path model = generate().resolve("model");
+
+        assertFileContains(model.resolve("ShippingAddress.scala"), "case class ShippingAddress(",
+                "@named(\"street\") street: String,", "@named(\"city\") city: String,",
+                "@named(\"instructions\") instructions: Option[String] = scala.None\n)");
+        assertFileContains(model.resolve("Shipment.scala"),
+                "@named(\"to\") to: ShippingAddress,",
+                "/* where it leaves from */",
+                "@named(\"from\") from: Address,",
+                // required but nullable: an Option with no default, written as null
+                "@named(\"returnTo\") returnTo: Option[Address]\n)");
+        assertFileContains(generate().resolve("api/FeaturesApi.scala"),
+                "def ship(shipment: Shipment)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): "
+                        + "sttp.client4.Request[Either[ResponseException[String], Shipment]]",
+                ".body(jsonBody(shipment))", ".response(asJsonBody[Shipment])");
+    }
+
+    /**
+     * OpenAPI 3.1: a required parameter, form field or JSON body whose schema allows null is an
+     * Option with no default, and so is a JSON response; null is RFC 6570's undefined.
+     */
+    @Test
+    public void aRequiredValueThatMayBeNullIsAnOption() throws IOException {
+        Path api = generate().resolve("api/FeaturesApi.scala");
+
+        assertFileContains(api,
+                "def trackShipment(carrier: Option[String], since: Option[LocalDate], codes: Option[Seq[Int]], "
+                        + "xRegion: Option[String], session: Option[String], near: Option[Address])",
+                "Request[Either[ResponseException[String], Option[Shipment]]]",
+                // JSON content: a None is the JSON null
+                "ParamEncoding.queryJson(\"near\", Some(near))",
+                ".response(asJsonBody[Option[Shipment]](using deriveJsonCodec[Option[Shipment]], summon))",
+                "def saveDraft(shipment: Option[Shipment])",
+                "Request[Either[ResponseException[String], Option[Seq[Shipment]]]]",
+                ".body(ParamEncoding.nullableJsonBody(shipment))",
+                "def printLabel(format: Option[String], copies: Option[Int])",
+                "def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], "
+                        + "scan: Option[File], pages: Option[Seq[File]], stamp: Option[Array[Byte]] = scala.None)",
+                // each part as its Encoding Object says, and a contentEncoding as application/octet-stream
+                "scan.map(multipartFile(\"scan\", _).contentType(\"application/pdf\"))",
+                "pages.toSeq.flatten.map(multipartFile(\"pages\", _).contentType(\"image/png\"))",
+                "multipart(name, value).contentType(\"application/octet-stream\"))",
+                // security: [{}, ...] allows the call without credentials
+                // in parentheses: <:< binds tighter than |
+                "def optionalAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.ApiKey"
+                        + " | org.openapitools.client.core.Authorization.NoAuthorization.type))",
+                "def eitherAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.BearerToken"
+                        + " | org.openapitools.client.core.Authorization.ApiKey))",
+                "extras.toSeq.flatten.map(item =>",
+                // what may not be null is as it was, and a text body has no null to send
+                "def renameThing(id: Long, body: String)",
+                "def ship(shipment: Shipment)");
+        assertFileNotContains(api, "def renameThing(id: Long, body: Option[String])", "ids: Option[String | Seq[Option[String]]]");
+        // an Option given in JsonSupport would be taken for the models' Option fields
+        assertFileNotContains(generate().resolve("core/JsonSupport.scala"), "JsonValueCodec[Option[");
+    }
+
+    @Test
     public void aUnionWithAMemberOfNoTypeIsAnyJson() throws IOException {
         Path client = generateSchemas(
                 "Coupon: {type: object, required: [code], properties: {code: {type: integer}}}",
@@ -596,6 +721,139 @@ public class ScalaSttp4JsoniterFeaturesTest {
                 "implicit final lazy val ByteArrayCodec: JsonValueCodec[Array[Byte]]",
                 "in.readBase64AsBytes(default)",
                 "out.writeBase64Val(x, true)");
+    }
+
+    /**
+     * A multipart part's Content-Type is its Encoding Object's contentType when that names one
+     * media type the part can be: any for a file, a JSON one for a JSON part, another for text.
+     * A list or a wildcard names none, and a JSON part asked to be XML stays JSON, with a warning.
+     */
+    @Test
+    public void multipartPartsTakeTheirEncodingsContentType() throws IOException {
+        String spec = String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: parts, version: '1'}",
+                "paths:",
+                "  /parts:",
+                "    post:",
+                "      operationId: upload",
+                "      tags: [parts]",
+                "      requestBody:",
+                "        required: true",
+                "        content:",
+                "          multipart/form-data:",
+                "            schema:",
+                "              type: object",
+                "              required: [vendorJson, xml, csv, quoted, anyImage, either, text, stamp, stamps]",
+                "              properties:",
+                "                vendorJson: {$ref: '#/components/schemas/Point'}",
+                "                xml: {$ref: '#/components/schemas/Point'}",
+                "                csv: {type: string}",
+                "                quoted: {type: string}",
+                "                anyImage: {type: string, format: binary}",
+                "                either: {type: string, format: binary}",
+                "                text: {type: string}",
+                // base64 bytes said by the schema a field refers to, or by an array's
+                "                stamp: {$ref: '#/components/schemas/Stamp'}",
+                "                stamps: {$ref: '#/components/schemas/Stamps'}",
+                "            encoding:",
+                "              vendorJson: {contentType: application/vnd.point+json}",
+                "              xml: {contentType: application/xml}",
+                "              csv: {contentType: text/csv}",
+                "              quoted: {contentType: 'text/plain; charset=\"utf-8\"'}",
+                "              anyImage: {contentType: 'image/*'}",
+                "              either: {contentType: 'image/png, image/jpeg'}",
+                "              text: {contentType: application/json}",
+                "      responses: {'204': {description: ok}}",
+                "components:",
+                "  schemas:",
+                "    Point: {type: object, properties: {x: {type: integer}}}",
+                "    Stamp: {type: string, contentEncoding: base64}",
+                "    Stamps: {type: array, items: {$ref: '#/components/schemas/Stamp'}}");
+        Path file = Files.createTempFile("parts", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, spec);
+        Path api = generate(file.toString()).resolve("api/PartsApi.scala");
+        assertFileContains(api,
+                "Some(multipart(\"vendorJson\", ParamEncoding.json(vendorJson)).contentType(\"application/vnd.point+json\"))",
+                // written as JSON: an XML type would mislabel it
+                "Some(multipart(\"xml\", ParamEncoding.json(xml)).contentType(sttp.model.MediaType.ApplicationJson))",
+                "ParamEncoding.multipart(\"csv\", csv, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType(\"text/csv\"))",
+                "multipart(name, value).contentType(\"text/plain; charset=\\\"utf-8\\\"\"))",
+                // a wildcard or a list names no one type: the default stays
+                "Some(multipartFile(\"anyImage\", anyImage)),",
+                "Some(multipartFile(\"either\", either)),",
+                // text is not written as JSON, so not labelled so
+                "ParamEncoding.multipart(\"text\", text, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),",
+                "ParamEncoding.multipart(\"stamp\", stamp, ParamStyle.FORM, true)"
+                        + ".map((name, value) => multipart(name, value).contentType(\"application/octet-stream\")),",
+                "ParamEncoding.multipart(\"stamps\", stamps, ParamStyle.FORM, true)"
+                        + ".map((name, value) => multipart(name, value).contentType(\"application/octet-stream\"))");
+    }
+
+    /**
+     * A scheme the client has no credentials for (HTTP digest or signature, OpenID Connect) is left
+     * to the caller: the client's own credentials are not sent for it, whatever they are.
+     */
+    @Test
+    public void unsupportedSecuritySchemesSendNoCredentials() throws IOException {
+        String spec = String.join("\n",
+                "openapi: 3.1.0",
+                "info: {title: auth, version: '1'}",
+                "paths:",
+                "  /digest: {get: {operationId: digestOnly, tags: [auth], security: [{digest: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "  /oidc: {get: {operationId: oidcOnly, tags: [auth], security: [{oidc: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "  /mixed: {get: {operationId: digestOrKey, tags: [auth], security: [{digest: []}, {key: []}],"
+                        + " responses: {'204': {description: ok}}}}",
+                "components:",
+                "  securitySchemes:",
+                "    digest: {type: http, scheme: digest}",
+                "    oidc: {type: openIdConnect, openIdConnectUrl: 'https://example.com/.well-known/openid-configuration'}",
+                "    key: {type: apiKey, in: header, name: X-Key}");
+        Path file = Files.createTempFile("auth", ".yaml");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, spec);
+        String api = Files.readString(generate(file.toString()).resolve("api/AuthApi.scala"));
+        java.util.function.Function<String, String> method = name -> {
+            int start = api.indexOf("def " + name);
+            assertTrue(start >= 0, name);
+            int end = api.indexOf("\n  def ", start + 1);
+            return api.substring(start, end < 0 ? api.length() : end);
+        };
+        for (String name : List.of("digestOnly", "oidcOnly")) {
+            String body = method.apply(name);
+            assertTrue(body.startsWith("def " + name + ": sttp.client4.Request"), body);
+            assertFalse(body.contains(".auth("), body);
+        }
+        String mixed = method.apply("digestOrKey");
+        assertTrue(mixed.startsWith("def digestOrKey(using Auth <:< org.openapitools.client.core.Authorization.ApiKey)"), mixed);
+        assertEquals(mixed.split("\\.auth\\(", -1).length - 1, 1, mixed);
+        assertTrue(mixed.contains(".auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, \"X-Key\")"), mixed);
+    }
+
+    /**
+     * The generated code changes case with Locale.ROOT: with the JVM's default locale, Turkish
+     * lowercases ISO-8859-1 to ıso-8859-1, which names no charset. Mustache expressions run in the
+     * generator and are left out.
+     */
+    @Test
+    public void generatedCodeChangesCaseWhateverTheDefaultLocale() throws IOException {
+        java.util.regex.Pattern defaultLocale =
+                java.util.regex.Pattern.compile("\\.to(?:Lower|Upper)Case\\b(?!\\((?:java\\.util\\.)?Locale\\.ROOT\\))");
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> templates = Files.list(Path.of("src/main/resources/scala-sttp4-jsoniter"))) {
+            for (Path template : templates.filter(p -> p.toString().endsWith(".mustache")).sorted().collect(Collectors.toList())) {
+                List<String> lines = Files.readAllLines(template);
+                for (int i = 0; i < lines.size(); i++) {
+                    if (defaultLocale.matcher(lines.get(i).replaceAll("\\{\\{[^}]*}}}?", "")).find()) {
+                        found.add(template.getFileName() + ":" + (i + 1) + ": " + lines.get(i).trim());
+                    }
+                }
+            }
+        }
+        assertTrue(found.isEmpty(), String.join("\n", found));
     }
 
 }

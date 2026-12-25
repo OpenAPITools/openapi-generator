@@ -35,6 +35,9 @@ object PathApi:
     PathApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class PathApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PathApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -64,7 +67,7 @@ case class PathApi[Auth <: org.openapitools.client.core.Authorization] private (
     val enumNonrefStringPathPathParam = ParamEncoding.path("enum_nonref_string_path", enumNonrefStringPath, ParamStyle.SIMPLE, false)
     val enumRefStringPathPathParam = ParamEncoding.path("enum_ref_string_path", enumRefStringPath, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "path", "string", pathStringPathParam, "integer", pathIntegerPathParam, enumNonrefStringPathPathParam, enumRefStringPathPathParam)
+      ParamEncoding.url(baseUri, "path", "string", pathStringPathParam, "integer", pathIntegerPathParam, enumNonrefStringPathPathParam, enumRefStringPathPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)

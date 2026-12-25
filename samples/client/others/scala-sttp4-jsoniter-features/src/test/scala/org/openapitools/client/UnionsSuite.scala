@@ -170,7 +170,7 @@ class UnionsSuite extends munit.FunSuite:
     file.delete()
     request.body match
       case m: MultipartBody[?] =>
-        assertEquals(m.parts.filter(_.name.startsWith("attachment")).map(p => (p.name, p.body.asInstanceOf[StringBody].s, p.contentType.map(_.takeWhile(_ != ';')))), Seq(
+        assertEquals(m.parts.filter(_.name.startsWith("attachment")).map(p => (p.name, p.body.asText, p.contentType.map(_.takeWhile(_ != ';')))), Seq(
           ("attachment", "a \"b\"", Some("text/plain")),
           ("attachments", "c", Some("text/plain")),
           ("attachments", """{"radius":2.0}""", Some("application/json"))))
@@ -179,7 +179,7 @@ class UnionsSuite extends munit.FunSuite:
   test("body and response") {
     var sent    = ""
     val backend = SyncBackendStub.whenRequestMatches { r =>
-      sent = r.body match { case StringBody(s, _, _) => s; case other => other.toString }
+      sent = r.body match { case BodyText(s) => s; case other => other.toString }
       true
     }.thenRespondAdjust("""{"petType":"dog","name":"b"}""")
     val response = FeaturesApi().withApiKeyAuth("key").replacePet(Cat("cat", "a")).send(backend)

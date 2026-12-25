@@ -1278,6 +1278,15 @@ public class OpenAPINormalizer {
             // copy metadata to the allOf schema
             for (Schema metadataOnlySchema: metadataOnlySchemas) {
                 ModelUtils.copyMetadata(metadataOnlySchema, schema);
+                // a part such as {required: [city]} constrains the whole allOf: the properties it
+                // names are required in the result, whichever part declares them
+                if (metadataOnlySchema.getRequired() != null) {
+                    for (Object name : metadataOnlySchema.getRequired()) {
+                        if (schema.getRequired() == null || !schema.getRequired().contains(name)) {
+                            schema.addRequiredItem((String) name);
+                        }
+                    }
+                }
             }
         }
     }

@@ -36,6 +36,9 @@ object FakeApi:
     FakeApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class FakeApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): FakeApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -62,7 +65,7 @@ case class FakeApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def parameterTypes(uuid: Option[UUID] = scala.None, datetime: Option[OffsetDateTime] = scala.None, date: Option[LocalDate] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "fake", "misc")
+      ParamEncoding.url(baseUri, "fake", "misc")
         .addQuerySegments(ParamEncoding.query("uuid", uuid, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("datetime", datetime, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("date", date, ParamStyle.FORM, true))

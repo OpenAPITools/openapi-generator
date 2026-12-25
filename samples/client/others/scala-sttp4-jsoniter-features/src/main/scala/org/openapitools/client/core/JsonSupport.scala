@@ -224,6 +224,7 @@ object JsonSupport extends AdditionalTypeSerializers:
   given seqPaymentCodec: JsonValueCodec[Seq[Payment]] = deriveJsonCodec
   given coloredRingCodec: JsonValueCodec[ColoredRing] = deriveJsonCodec
   given henCodec: JsonValueCodec[Hen] = deriveJsonCodec
+  given shipmentCodec: JsonValueCodec[Shipment] = deriveJsonCodec
   given cashCodec: JsonValueCodec[Cash] = deriveJsonCodec
   given openCodec: JsonValueCodec[Open] = deriveJsonCodec
   given seqStringCodec: JsonValueCodec[Seq[String]] = deriveJsonCodec

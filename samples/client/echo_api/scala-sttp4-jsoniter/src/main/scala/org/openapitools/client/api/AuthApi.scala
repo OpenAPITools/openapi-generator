@@ -33,6 +33,9 @@ object AuthApi:
     AuthApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class AuthApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): AuthApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -56,7 +59,7 @@ case class AuthApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testAuthHttpBasic(using Auth <:< org.openapitools.client.core.Authorization.BasicAuth): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "auth", "http", "basic")
+      ParamEncoding.url(baseUri, "auth", "http", "basic")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -74,7 +77,7 @@ case class AuthApi[Auth <: org.openapitools.client.core.Authorization] private (
    */
   def testAuthHttpBearer(using Auth <:< org.openapitools.client.core.Authorization.BearerToken): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "auth", "http", "bearer")
+      ParamEncoding.url(baseUri, "auth", "http", "bearer")
 
     basicRequest
       .method(Method.POST, requestURL)

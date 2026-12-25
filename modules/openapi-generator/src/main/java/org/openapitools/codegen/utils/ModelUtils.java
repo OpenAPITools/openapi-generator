@@ -2807,10 +2807,19 @@ public class ModelUtils {
         // if only one element left, simplify to just the element (schema)
         if (subSchemas.size() == 1) {
             Schema<?> subSchema = subSchemas.get(0);
-            // The parser may reuse a $ref schema instance in multiple locations. Clone the
-            // remaining $ref before applying parent metadata so those locations stay isolated.
-            if (subSchema.get$ref() != null) {
+            // The parser may reuse a schema instance in multiple locations: a $ref, and an inline
+            // schema such as {type: string} too. Clone the remaining one before applying parent
+            // metadata (nullable above all) so those locations stay isolated.
+            boolean changesChild = nullSubSchemaRemoved || Boolean.TRUE.equals(schema.getNullable())
+                    || Boolean.TRUE.equals(schema.getReadOnly()) || Boolean.TRUE.equals(schema.getWriteOnly())
+                    || subSchema.getDescription() == null && schema.getDescription() != null;
+            if (subSchema.get$ref() != null || changesChild) {
                 subSchema = cloneSchema(subSchema, openapi31);
+                if (subSchema.get$ref() == null) {
+                    // the copy takes the original's place in the parent, which callers that do not
+                    // use the returned schema (allOf items) still see, as when it was changed in place
+                    subSchemas.set(0, subSchema);
+                }
             }
             // Preserve parent-level docs when anyOf/oneOf collapses to a single child schema.
             // Exception: a non-nullable collapse to a $ref is a pure alias. Adding the parent

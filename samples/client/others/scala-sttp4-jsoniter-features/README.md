@@ -63,31 +63,39 @@ Class | Method | HTTP request | Description
 *FeaturesApi* | **draw** | **POST** /drawings | 
 *FeaturesApi* | **echoBlob** | **POST** /blob | 
 *FeaturesApi* | **echoRaw** | **POST** /raw | 
+*FeaturesApi* | **eitherAuthThing** | **GET** /things/either-auth | 
 *FeaturesApi* | **getThing** | **GET** /things/${idPathParam} | 
 *FeaturesApi* | **getThingName** | **GET** /things/${idPathParam}/name | 
 *FeaturesApi* | **levels** | **GET** /levels | 
 *FeaturesApi* | **optionalArrayBody** | **POST** /optional-body/array | 
+*FeaturesApi* | **optionalAuthThing** | **GET** /things/optional-auth | 
 *FeaturesApi* | **optionalBody** | **POST** /optional-body | 
 *FeaturesApi* | **optionalMapBody** | **POST** /optional-body/map | 
 *FeaturesApi* | **pay** | **POST** /payments/${levelPathParam} | 
 *FeaturesApi* | **payAll** | **POST** /payments | 
 *FeaturesApi* | **payByForm** | **POST** /payments/form | 
 *FeaturesApi* | **payByUpload** | **POST** /payments/upload | 
+*FeaturesApi* | **printLabel** | **POST** /shipments/label | 
 *FeaturesApi* | **publicInfo** | **GET** /public | 
 *FeaturesApi* | **putCode** | **PUT** /codes/${codePathParam} | 
 *FeaturesApi* | **putThing** | **PUT** /things/${idPathParam} | 
 *FeaturesApi* | **renameThing** | **PUT** /things/${idPathParam}/name | 
 *FeaturesApi* | **replacePet** | **POST** /pets | 
+*FeaturesApi* | **saveDraft** | **PUT** /shipments/draft | 
 *FeaturesApi* | **sharedPathItem** | **GET** /shared | 
+*FeaturesApi* | **ship** | **POST** /shipments | 
 *FeaturesApi* | **submitForm** | **POST** /form | 
 *FeaturesApi* | **textCode** | **POST** /codes | 
+*FeaturesApi* | **trackShipment** | **GET** /shipments/${carrierPathParam}/track | 
 *FeaturesApi* | **upload** | **POST** /upload | 
+*FeaturesApi* | **uploadLabel** | **POST** /shipments/label/upload | 
 *FeaturesApi* | **uploadStyled** | **POST** /upload/styled | 
 *FeaturesApi* | **uploadThingFile** | **PUT** /things/${idPathParam}/file | 
 
 
 ## Documentation for Models
 
+ - [Address](Address.md)
  - [Animal](Animal.md)
  - [Blank](Blank.md)
  - [Blob](Blob.md)
@@ -145,6 +153,8 @@ Class | Method | HTTP request | Description
  - [ReplacePetFilterParameter](ReplacePetFilterParameter.md)
  - [ReplacePetNearParameter](ReplacePetNearParameter.md)
  - [Shape](Shape.md)
+ - [Shipment](Shipment.md)
+ - [ShippingAddress](ShippingAddress.md)
  - [Square](Square.md)
  - [Status](Status.md)
  - [Tagged](Tagged.md)
@@ -157,27 +167,32 @@ Class | Method | HTTP request | Description
 
 
 Authentication schemes defined for the API:
-    <a id="apiKeyHeader"></a>
-    ### apiKeyHeader
 
-    - **Type**: API key
-    - **API key parameter name**: X-API-Key
-    - **Location**: HTTP header
-                
-    <a id="apiKeyQuery"></a>
-    ### apiKeyQuery
+<a id="apiKeyHeader"></a>
+### apiKeyHeader
 
-    - **Type**: API key
-    - **API key parameter name**: api_key
-    - **Location**: URL query string
-                
-    <a id="apiKeyCookie"></a>
-    ### apiKeyCookie
+- **Type**: API key
+- **API key parameter name**: X-API-Key
+- **Location**: HTTP header
 
-    - **Type**: API key
-    - **API key parameter name**: session
-    - **Location**: HTTP cookie
-                
+<a id="apiKeyQuery"></a>
+### apiKeyQuery
+
+- **Type**: API key
+- **API key parameter name**: api_key
+- **Location**: URL query string
+
+<a id="apiKeyCookie"></a>
+### apiKeyCookie
+
+- **Type**: API key
+- **API key parameter name**: session
+- **Location**: HTTP cookie
+
+<a id="bearerAuth"></a>
+### bearerAuth
+
+- **Type**: HTTP Bearer Token authentication
 
 ## Author
 

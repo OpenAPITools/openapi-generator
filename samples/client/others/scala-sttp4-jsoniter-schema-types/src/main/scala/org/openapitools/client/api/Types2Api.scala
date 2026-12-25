@@ -43,6 +43,9 @@ object Types2Api:
     Types2Api(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): Types2Api[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -86,7 +89,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "alias", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "alias", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -100,8 +103,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[String])
+      .body(jsonBody(body))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -112,13 +115,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def aliasForm(fForm: String, fFormJoined: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "alias", "form")
+      ParamEncoding.url(baseUri, "types", "alias", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -140,7 +143,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def aliasOptional(qForm: Option[String] = scala.None, qFormJoined: Option[String] = scala.None, hJoined: Option[String] = scala.None, cJoined: Option[String] = scala.None, hExploded: Option[String] = scala.None, cExploded: Option[String] = scala.None, jsonQuery: Option[String] = scala.None, jsonHeader: Option[String] = scala.None, jsonCookie: Option[String] = scala.None, body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "alias", "optional")
+      ParamEncoding.url(baseUri, "types", "alias", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -153,8 +156,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -164,7 +167,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def aliasPart(part: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "alias", "part")
+      ParamEncoding.url(baseUri, "types", "alias", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -182,7 +185,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def aliasText(body: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "alias", "text")
+      ParamEncoding.url(baseUri, "types", "alias", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -221,7 +224,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "boolean", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "boolean", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -235,8 +238,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[Boolean])
+      .body(jsonBody(body))
+      .response(asJsonBody[Boolean])
 
   /**
    * Expected answers:
@@ -247,13 +250,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def booleanForm(fForm: Boolean, fFormJoined: Boolean): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "boolean", "form")
+      ParamEncoding.url(baseUri, "types", "boolean", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -275,7 +278,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def booleanOptional(qForm: Option[Boolean] = scala.None, qFormJoined: Option[Boolean] = scala.None, hJoined: Option[Boolean] = scala.None, cJoined: Option[Boolean] = scala.None, hExploded: Option[Boolean] = scala.None, cExploded: Option[Boolean] = scala.None, jsonQuery: Option[Boolean] = scala.None, jsonHeader: Option[Boolean] = scala.None, jsonCookie: Option[Boolean] = scala.None, body: Option[Boolean] = scala.None): sttp.client4.Request[Either[ResponseException[String], Boolean]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "boolean", "optional")
+      ParamEncoding.url(baseUri, "types", "boolean", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -288,8 +291,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Boolean])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Boolean])
 
   /**
    * Expected answers:
@@ -299,7 +302,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def booleanPart(part: Boolean): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "boolean", "part")
+      ParamEncoding.url(baseUri, "types", "boolean", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -317,7 +320,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def booleanText(body: Boolean): sttp.client4.Request[Either[ResponseException[String], Boolean]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "boolean", "text")
+      ParamEncoding.url(baseUri, "types", "boolean", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -356,7 +359,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "const", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "const", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -370,8 +373,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[String])
+      .body(jsonBody(body))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -382,13 +385,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def constForm(fForm: ConstFormEnums.FForm, fFormJoined: ConstFormEnums.FFormJoined): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "const", "form")
+      ParamEncoding.url(baseUri, "types", "const", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -410,7 +413,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def constOptional(qForm: Option[ConstOptionalEnums.QForm] = scala.None, qFormJoined: Option[ConstOptionalEnums.QFormJoined] = scala.None, hJoined: Option[ConstOptionalEnums.HJoined] = scala.None, cJoined: Option[ConstOptionalEnums.CJoined] = scala.None, hExploded: Option[ConstOptionalEnums.HExploded] = scala.None, cExploded: Option[ConstOptionalEnums.CExploded] = scala.None, jsonQuery: Option[ConstOptionalEnums.JsonQuery] = scala.None, jsonHeader: Option[ConstOptionalEnums.JsonHeader] = scala.None, jsonCookie: Option[ConstOptionalEnums.JsonCookie] = scala.None, body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "const", "optional")
+      ParamEncoding.url(baseUri, "types", "const", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -423,8 +426,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -434,7 +437,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def constPart(part: ConstPartEnums.Part): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "const", "part")
+      ParamEncoding.url(baseUri, "types", "const", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -452,7 +455,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def constText(body: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "const", "text")
+      ParamEncoding.url(baseUri, "types", "const", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -491,7 +494,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "decimal", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "decimal", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -505,8 +508,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[Double])
+      .body(jsonBody(body))
+      .response(asJsonBody[Double])
 
   /**
    * Expected answers:
@@ -517,13 +520,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def decimalForm(fForm: Double, fFormJoined: Double): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "decimal", "form")
+      ParamEncoding.url(baseUri, "types", "decimal", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -545,7 +548,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def decimalOptional(qForm: Option[Double] = scala.None, qFormJoined: Option[Double] = scala.None, hJoined: Option[Double] = scala.None, cJoined: Option[Double] = scala.None, hExploded: Option[Double] = scala.None, cExploded: Option[Double] = scala.None, jsonQuery: Option[Double] = scala.None, jsonHeader: Option[Double] = scala.None, jsonCookie: Option[Double] = scala.None, body: Option[Double] = scala.None): sttp.client4.Request[Either[ResponseException[String], Double]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "decimal", "optional")
+      ParamEncoding.url(baseUri, "types", "decimal", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -558,8 +561,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Double])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Double])
 
   /**
    * Expected answers:
@@ -569,7 +572,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def decimalPart(part: Double): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "decimal", "part")
+      ParamEncoding.url(baseUri, "types", "decimal", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -587,7 +590,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def decimalText(body: Double): sttp.client4.Request[Either[ResponseException[String], Double]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "decimal", "text")
+      ParamEncoding.url(baseUri, "types", "decimal", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -626,7 +629,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumInline", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "enumInline", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -640,8 +643,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[String])
+      .body(jsonBody(body))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -652,13 +655,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumInlineForm(fForm: EnumInlineFormEnums.FForm, fFormJoined: EnumInlineFormEnums.FFormJoined): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumInline", "form")
+      ParamEncoding.url(baseUri, "types", "enumInline", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -680,7 +683,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumInlineOptional(qForm: Option[EnumInlineOptionalEnums.QForm] = scala.None, qFormJoined: Option[EnumInlineOptionalEnums.QFormJoined] = scala.None, hJoined: Option[EnumInlineOptionalEnums.HJoined] = scala.None, cJoined: Option[EnumInlineOptionalEnums.CJoined] = scala.None, hExploded: Option[EnumInlineOptionalEnums.HExploded] = scala.None, cExploded: Option[EnumInlineOptionalEnums.CExploded] = scala.None, jsonQuery: Option[EnumInlineOptionalEnums.JsonQuery] = scala.None, jsonHeader: Option[EnumInlineOptionalEnums.JsonHeader] = scala.None, jsonCookie: Option[EnumInlineOptionalEnums.JsonCookie] = scala.None, body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumInline", "optional")
+      ParamEncoding.url(baseUri, "types", "enumInline", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -693,8 +696,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String])
 
   /**
    * Expected answers:
@@ -704,7 +707,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumInlinePart(part: EnumInlinePartEnums.Part): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumInline", "part")
+      ParamEncoding.url(baseUri, "types", "enumInline", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -722,7 +725,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumInlineText(body: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumInline", "text")
+      ParamEncoding.url(baseUri, "types", "enumInline", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -761,7 +764,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "enumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -775,8 +778,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[OrderStatus])
+      .body(jsonBody(body))
+      .response(asJsonBody[OrderStatus])
 
   /**
    * Expected answers:
@@ -787,13 +790,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumRefForm(fForm: OrderStatus, fFormJoined: OrderStatus): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumRef", "form")
+      ParamEncoding.url(baseUri, "types", "enumRef", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -815,7 +818,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumRefOptional(qForm: Option[OrderStatus] = scala.None, qFormJoined: Option[OrderStatus] = scala.None, hJoined: Option[OrderStatus] = scala.None, cJoined: Option[OrderStatus] = scala.None, hExploded: Option[OrderStatus] = scala.None, cExploded: Option[OrderStatus] = scala.None, jsonQuery: Option[OrderStatus] = scala.None, jsonHeader: Option[OrderStatus] = scala.None, jsonCookie: Option[OrderStatus] = scala.None, body: Option[OrderStatus] = scala.None): sttp.client4.Request[Either[ResponseException[String], OrderStatus]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumRef", "optional")
+      ParamEncoding.url(baseUri, "types", "enumRef", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -828,8 +831,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[OrderStatus])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[OrderStatus])
 
   /**
    * Expected answers:
@@ -839,7 +842,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumRefPart(part: OrderStatus): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumRef", "part")
+      ParamEncoding.url(baseUri, "types", "enumRef", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -857,7 +860,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumRefText(body: OrderStatus): sttp.client4.Request[Either[ResponseException[String], OrderStatus]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enumRef", "text")
+      ParamEncoding.url(baseUri, "types", "enumRef", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -896,7 +899,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enums", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "enums", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -910,8 +913,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(enumsEverywhereRequest))
-      .response(asJson[OrderStatus | Priority])
+      .body(jsonBody(enumsEverywhereRequest))
+      .response(asJsonBody[OrderStatus | Priority])
 
   /**
    * Expected answers:
@@ -922,13 +925,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumsForm(fForm: OrderStatus | Priority, fFormJoined: OrderStatus | Priority): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enums", "form")
+      ParamEncoding.url(baseUri, "types", "enums", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -950,7 +953,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumsOptional(qForm: Option[OrderStatus | Priority] = scala.None, qFormJoined: Option[OrderStatus | Priority] = scala.None, hJoined: Option[OrderStatus | Priority] = scala.None, cJoined: Option[OrderStatus | Priority] = scala.None, hExploded: Option[OrderStatus | Priority] = scala.None, cExploded: Option[OrderStatus | Priority] = scala.None, jsonQuery: Option[OrderStatus | Priority] = scala.None, jsonHeader: Option[OrderStatus | Priority] = scala.None, jsonCookie: Option[OrderStatus | Priority] = scala.None, enumsEverywhereRequest: Option[OrderStatus | Priority] = scala.None): sttp.client4.Request[Either[ResponseException[String], OrderStatus | Priority]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enums", "optional")
+      ParamEncoding.url(baseUri, "types", "enums", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -963,8 +966,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(enumsEverywhereRequest)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[OrderStatus | Priority])
+      .optionalBody(enumsEverywhereRequest)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[OrderStatus | Priority])
 
   /**
    * Expected answers:
@@ -974,7 +977,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumsPart(part: OrderStatus | Priority): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enums", "part")
+      ParamEncoding.url(baseUri, "types", "enums", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -992,7 +995,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def enumsText(enumsEverywhereRequest: OrderStatus | Priority): sttp.client4.Request[Either[ResponseException[String], OrderStatus | Priority]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "enums", "text")
+      ParamEncoding.url(baseUri, "types", "enums", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1031,7 +1034,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "formats", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "formats", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1045,8 +1048,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(formatsEverywhereRequest))
-      .response(asJson[UUID | LocalDate])
+      .body(jsonBody(formatsEverywhereRequest))
+      .response(asJsonBody[UUID | LocalDate])
 
   /**
    * Expected answers:
@@ -1057,13 +1060,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def formatsForm(fForm: UUID | LocalDate, fFormJoined: UUID | LocalDate): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "formats", "form")
+      ParamEncoding.url(baseUri, "types", "formats", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1085,7 +1088,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def formatsOptional(qForm: Option[UUID | LocalDate] = scala.None, qFormJoined: Option[UUID | LocalDate] = scala.None, hJoined: Option[UUID | LocalDate] = scala.None, cJoined: Option[UUID | LocalDate] = scala.None, hExploded: Option[UUID | LocalDate] = scala.None, cExploded: Option[UUID | LocalDate] = scala.None, jsonQuery: Option[UUID | LocalDate] = scala.None, jsonHeader: Option[UUID | LocalDate] = scala.None, jsonCookie: Option[UUID | LocalDate] = scala.None, formatsEverywhereRequest: Option[UUID | LocalDate] = scala.None): sttp.client4.Request[Either[ResponseException[String], UUID | LocalDate]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "formats", "optional")
+      ParamEncoding.url(baseUri, "types", "formats", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1098,8 +1101,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(formatsEverywhereRequest)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[UUID | LocalDate])
+      .optionalBody(formatsEverywhereRequest)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[UUID | LocalDate])
 
   /**
    * Expected answers:
@@ -1109,7 +1112,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def formatsPart(part: UUID | LocalDate): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "formats", "part")
+      ParamEncoding.url(baseUri, "types", "formats", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1127,7 +1130,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def formatsText(formatsEverywhereRequest: UUID | LocalDate): sttp.client4.Request[Either[ResponseException[String], UUID | LocalDate]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "formats", "text")
+      ParamEncoding.url(baseUri, "types", "formats", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1166,7 +1169,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumInline", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "integerEnumInline", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1180,8 +1183,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[Int])
+      .body(jsonBody(body))
+      .response(asJsonBody[Int])
 
   /**
    * Expected answers:
@@ -1192,13 +1195,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumInlineForm(fForm: Int, fFormJoined: Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumInline", "form")
+      ParamEncoding.url(baseUri, "types", "integerEnumInline", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1220,7 +1223,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumInlineOptional(qForm: Option[Int] = scala.None, qFormJoined: Option[Int] = scala.None, hJoined: Option[Int] = scala.None, cJoined: Option[Int] = scala.None, hExploded: Option[Int] = scala.None, cExploded: Option[Int] = scala.None, jsonQuery: Option[Int] = scala.None, jsonHeader: Option[Int] = scala.None, jsonCookie: Option[Int] = scala.None, body: Option[Int] = scala.None): sttp.client4.Request[Either[ResponseException[String], Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumInline", "optional")
+      ParamEncoding.url(baseUri, "types", "integerEnumInline", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1233,8 +1236,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Int])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Int])
 
   /**
    * Expected answers:
@@ -1244,7 +1247,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumInlinePart(part: Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumInline", "part")
+      ParamEncoding.url(baseUri, "types", "integerEnumInline", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1262,7 +1265,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumInlineText(body: Int): sttp.client4.Request[Either[ResponseException[String], Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumInline", "text")
+      ParamEncoding.url(baseUri, "types", "integerEnumInline", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1301,7 +1304,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "integerEnumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1315,8 +1318,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[Priority])
+      .body(jsonBody(body))
+      .response(asJsonBody[Priority])
 
   /**
    * Expected answers:
@@ -1327,13 +1330,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumRefForm(fForm: Priority, fFormJoined: Priority): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumRef", "form")
+      ParamEncoding.url(baseUri, "types", "integerEnumRef", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1355,7 +1358,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumRefOptional(qForm: Option[Priority] = scala.None, qFormJoined: Option[Priority] = scala.None, hJoined: Option[Priority] = scala.None, cJoined: Option[Priority] = scala.None, hExploded: Option[Priority] = scala.None, cExploded: Option[Priority] = scala.None, jsonQuery: Option[Priority] = scala.None, jsonHeader: Option[Priority] = scala.None, jsonCookie: Option[Priority] = scala.None, body: Option[Priority] = scala.None): sttp.client4.Request[Either[ResponseException[String], Priority]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumRef", "optional")
+      ParamEncoding.url(baseUri, "types", "integerEnumRef", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1368,8 +1371,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Priority])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Priority])
 
   /**
    * Expected answers:
@@ -1379,7 +1382,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumRefPart(part: Priority): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumRef", "part")
+      ParamEncoding.url(baseUri, "types", "integerEnumRef", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1397,7 +1400,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def integerEnumRefText(body: Priority): sttp.client4.Request[Either[ResponseException[String], Priority]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "integerEnumRef", "text")
+      ParamEncoding.url(baseUri, "types", "integerEnumRef", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1427,31 +1430,31 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param jsonCookie 
    * @param body 
    */
-  def nullableEverywhere(pSimple: String, pSimpleExploded: String, pLabel: String, pLabelExploded: String, pMatrix: String, pMatrixExploded: String, qForm: String, qFormJoined: String, hJoined: String, cJoined: String, hExploded: String, cExploded: String, jsonPath: String, jsonQuery: String, jsonHeader: String, jsonCookie: String, body: String): sttp.client4.Request[Either[ResponseException[String], String]] =
+  def nullableEverywhere(pSimple: Option[String], pSimpleExploded: Option[String], pLabel: Option[String], pLabelExploded: Option[String], pMatrix: Option[String], pMatrixExploded: Option[String], qForm: Option[String], qFormJoined: Option[String], hJoined: Option[String], cJoined: Option[String], hExploded: Option[String], cExploded: Option[String], jsonPath: Option[String], jsonQuery: Option[String], jsonHeader: Option[String], jsonCookie: Option[String], body: Option[String]): sttp.client4.Request[Either[ResponseException[String], Option[String]]] =
     val pSimplePathParam = ParamEncoding.path("pSimple", pSimple, ParamStyle.SIMPLE, false)
     val pSimpleExplodedPathParam = ParamEncoding.path("pSimpleExploded", pSimpleExploded, ParamStyle.SIMPLE, true)
     val pLabelPathParam = ParamEncoding.path("pLabel", pLabel, ParamStyle.LABEL, false)
     val pLabelExplodedPathParam = ParamEncoding.path("pLabelExploded", pLabelExploded, ParamStyle.LABEL, true)
     val pMatrixPathParam = ParamEncoding.path("pMatrix", pMatrix, ParamStyle.MATRIX, false)
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
-    val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
+    val jsonPathPathParam = ParamEncoding.pathJson(Some(jsonPath))
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "nullable", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "nullable", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
-        .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
+        .addQuerySegments(ParamEncoding.queryJson("jsonQuery", Some(jsonQuery)))
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .headers(ParamEncoding.header("hJoined", hJoined, false))
       .headers(ParamEncoding.header("hExploded", hExploded, true))
-      .headers(ParamEncoding.headerJson("jsonHeader", jsonHeader))
+      .headers(ParamEncoding.headerJson("jsonHeader", Some(jsonHeader)))
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
-      .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[String])
+      .addCookies(ParamEncoding.cookieJson("jsonCookie", Some(jsonCookie)))
+      .body(ParamEncoding.nullableJsonBody(body))
+      .response(asJsonBody[Option[String]](using deriveJsonCodec[Option[String]], summon))
 
   /**
    * Expected answers:
@@ -1460,15 +1463,15 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param fForm 
    * @param fFormJoined 
    */
-  def nullableForm(fForm: String, fFormJoined: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def nullableForm(fForm: Option[String], fFormJoined: Option[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "nullable", "form")
+      ParamEncoding.url(baseUri, "types", "nullable", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1488,9 +1491,9 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    * @param jsonCookie 
    * @param body 
    */
-  def nullableOptional(qForm: Option[String] = scala.None, qFormJoined: Option[String] = scala.None, hJoined: Option[String] = scala.None, cJoined: Option[String] = scala.None, hExploded: Option[String] = scala.None, cExploded: Option[String] = scala.None, jsonQuery: Option[String] = scala.None, jsonHeader: Option[String] = scala.None, jsonCookie: Option[String] = scala.None, body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], String]] =
+  def nullableOptional(qForm: Option[String] = scala.None, qFormJoined: Option[String] = scala.None, hJoined: Option[String] = scala.None, cJoined: Option[String] = scala.None, hExploded: Option[String] = scala.None, cExploded: Option[String] = scala.None, jsonQuery: Option[String] = scala.None, jsonHeader: Option[String] = scala.None, jsonCookie: Option[String] = scala.None, body: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], Option[String]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "nullable", "optional")
+      ParamEncoding.url(baseUri, "types", "nullable", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1503,8 +1506,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Option[String]](using deriveJsonCodec[Option[String]], summon))
 
   /**
    * Expected answers:
@@ -1512,9 +1515,9 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    * 
    * @param part 
    */
-  def nullablePart(part: String): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def nullablePart(part: Option[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "nullable", "part")
+      ParamEncoding.url(baseUri, "types", "nullable", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1532,7 +1535,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def nullableText(body: String): sttp.client4.Request[Either[ResponseException[String], String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "nullable", "text")
+      ParamEncoding.url(baseUri, "types", "nullable", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1571,7 +1574,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "numberEnumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "numberEnumRef", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1585,8 +1588,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[Scale])
+      .body(jsonBody(body))
+      .response(asJsonBody[Scale])
 
   /**
    * Expected answers:
@@ -1597,13 +1600,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def numberEnumRefForm(fForm: Scale, fFormJoined: Scale): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "numberEnumRef", "form")
+      ParamEncoding.url(baseUri, "types", "numberEnumRef", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, false),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1625,7 +1628,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def numberEnumRefOptional(qForm: Option[Scale] = scala.None, qFormJoined: Option[Scale] = scala.None, hJoined: Option[Scale] = scala.None, cJoined: Option[Scale] = scala.None, hExploded: Option[Scale] = scala.None, cExploded: Option[Scale] = scala.None, jsonQuery: Option[Scale] = scala.None, jsonHeader: Option[Scale] = scala.None, jsonCookie: Option[Scale] = scala.None, body: Option[Scale] = scala.None): sttp.client4.Request[Either[ResponseException[String], Scale]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "numberEnumRef", "optional")
+      ParamEncoding.url(baseUri, "types", "numberEnumRef", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1638,8 +1641,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[Scale])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[Scale])
 
   /**
    * Expected answers:
@@ -1649,7 +1652,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def numberEnumRefPart(part: Scale): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "numberEnumRef", "part")
+      ParamEncoding.url(baseUri, "types", "numberEnumRef", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1667,7 +1670,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def numberEnumRefText(body: Scale): sttp.client4.Request[Either[ResponseException[String], Scale]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "numberEnumRef", "text")
+      ParamEncoding.url(baseUri, "types", "numberEnumRef", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1706,7 +1709,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "primitives", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "primitives", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1720,8 +1723,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(primitivesEverywhereRequest))
-      .response(asJson[String | Int])
+      .body(jsonBody(primitivesEverywhereRequest))
+      .response(asJsonBody[String | Int])
 
   /**
    * Expected answers:
@@ -1732,13 +1735,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def primitivesForm(fForm: String | Int, fFormJoined: String | Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "primitives", "form")
+      ParamEncoding.url(baseUri, "types", "primitives", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1760,7 +1763,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def primitivesOptional(qForm: Option[String | Int] = scala.None, qFormJoined: Option[String | Int] = scala.None, hJoined: Option[String | Int] = scala.None, cJoined: Option[String | Int] = scala.None, hExploded: Option[String | Int] = scala.None, cExploded: Option[String | Int] = scala.None, jsonQuery: Option[String | Int] = scala.None, jsonHeader: Option[String | Int] = scala.None, jsonCookie: Option[String | Int] = scala.None, primitivesEverywhereRequest: Option[String | Int] = scala.None): sttp.client4.Request[Either[ResponseException[String], String | Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "primitives", "optional")
+      ParamEncoding.url(baseUri, "types", "primitives", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1773,8 +1776,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(primitivesEverywhereRequest)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String | Int])
+      .optionalBody(primitivesEverywhereRequest)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String | Int])
 
   /**
    * Expected answers:
@@ -1784,7 +1787,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def primitivesPart(part: String | Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "primitives", "part")
+      ParamEncoding.url(baseUri, "types", "primitives", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1802,7 +1805,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def primitivesText(primitivesEverywhereRequest: String | Int): sttp.client4.Request[Either[ResponseException[String], String | Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "primitives", "text")
+      ParamEncoding.url(baseUri, "types", "primitives", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1841,7 +1844,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrArray", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "stringOrArray", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1855,8 +1858,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(stringOrArrayEverywhereRequest))
-      .response(asJson[String | Seq[String]])
+      .body(jsonBody(stringOrArrayEverywhereRequest))
+      .response(asJsonBody[String | Seq[String]])
 
   /**
    * Expected answers:
@@ -1867,13 +1870,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrArrayForm(fForm: String | Seq[String], fFormJoined: String | Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrArray", "form")
+      ParamEncoding.url(baseUri, "types", "stringOrArray", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -1895,7 +1898,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrArrayOptional(qForm: Option[String | Seq[String]] = scala.None, qFormJoined: Option[String | Seq[String]] = scala.None, hJoined: Option[String | Seq[String]] = scala.None, cJoined: Option[String | Seq[String]] = scala.None, hExploded: Option[String | Seq[String]] = scala.None, cExploded: Option[String | Seq[String]] = scala.None, jsonQuery: Option[String | Seq[String]] = scala.None, jsonHeader: Option[String | Seq[String]] = scala.None, jsonCookie: Option[String | Seq[String]] = scala.None, stringOrArrayEverywhereRequest: Option[String | Seq[String]] = scala.None): sttp.client4.Request[Either[ResponseException[String], String | Seq[String]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrArray", "optional")
+      ParamEncoding.url(baseUri, "types", "stringOrArray", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1908,8 +1911,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(stringOrArrayEverywhereRequest)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String | Seq[String]])
+      .optionalBody(stringOrArrayEverywhereRequest)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String | Seq[String]])
 
   /**
    * Expected answers:
@@ -1919,7 +1922,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrArrayPart(part: String | Seq[String]): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrArray", "part")
+      ParamEncoding.url(baseUri, "types", "stringOrArray", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1937,7 +1940,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrArrayText(stringOrArrayEverywhereRequest: String | Seq[String]): sttp.client4.Request[Either[ResponseException[String], String | Seq[String]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrArray", "text")
+      ParamEncoding.url(baseUri, "types", "stringOrArray", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -1976,7 +1979,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrObject", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "stringOrObject", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -1990,8 +1993,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(stringOrObjectEverywhereRequest))
-      .response(asJson[StringOrObjectEverywhereRequest])
+      .body(jsonBody(stringOrObjectEverywhereRequest))
+      .response(asJsonBody[StringOrObjectEverywhereRequest])
 
   /**
    * Expected answers:
@@ -2002,13 +2005,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrObjectForm(fForm: StringOrObjectEverywhereRequest, fFormJoined: StringOrObjectEverywhereRequest): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrObject", "form")
+      ParamEncoding.url(baseUri, "types", "stringOrObject", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -2030,7 +2033,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrObjectOptional(qForm: Option[StringOrObjectEverywhereRequest] = scala.None, qFormJoined: Option[StringOrObjectEverywhereRequest] = scala.None, hJoined: Option[StringOrObjectEverywhereRequest] = scala.None, cJoined: Option[StringOrObjectEverywhereRequest] = scala.None, hExploded: Option[StringOrObjectEverywhereRequest] = scala.None, cExploded: Option[StringOrObjectEverywhereRequest] = scala.None, jsonQuery: Option[StringOrObjectEverywhereRequest] = scala.None, jsonHeader: Option[StringOrObjectEverywhereRequest] = scala.None, jsonCookie: Option[StringOrObjectEverywhereRequest] = scala.None, stringOrObjectEverywhereRequest: Option[StringOrObjectEverywhereRequest] = scala.None): sttp.client4.Request[Either[ResponseException[String], StringOrObjectEverywhereRequest]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrObject", "optional")
+      ParamEncoding.url(baseUri, "types", "stringOrObject", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -2043,8 +2046,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(stringOrObjectEverywhereRequest)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[StringOrObjectEverywhereRequest])
+      .optionalBody(stringOrObjectEverywhereRequest)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[StringOrObjectEverywhereRequest])
 
   /**
    * Expected answers:
@@ -2054,7 +2057,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrObjectPart(part: StringOrObjectEverywhereRequest): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrObject", "part")
+      ParamEncoding.url(baseUri, "types", "stringOrObject", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -2072,7 +2075,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def stringOrObjectText(stringOrObjectEverywhereRequest: StringOrObjectEverywhereRequest): sttp.client4.Request[Either[ResponseException[String], StringOrObjectEverywhereRequest]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "stringOrObject", "text")
+      ParamEncoding.url(baseUri, "types", "stringOrObject", "text")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -2111,7 +2114,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
     val pMatrixExplodedPathParam = ParamEncoding.path("pMatrixExploded", pMatrixExploded, ParamStyle.MATRIX, true)
     val jsonPathPathParam = ParamEncoding.pathJson(jsonPath)
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "typeArray", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
+      ParamEncoding.url(baseUri, "types", "typeArray", pSimplePathParam, pSimpleExplodedPathParam, pLabelPathParam, pLabelExplodedPathParam, pMatrixPathParam, pMatrixExplodedPathParam, jsonPathPathParam)
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -2125,8 +2128,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .body(asJson(body))
-      .response(asJson[String | Int])
+      .body(jsonBody(body))
+      .response(asJsonBody[String | Int])
 
   /**
    * Expected answers:
@@ -2137,13 +2140,13 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def typeArrayForm(fForm: String | Int, fFormJoined: String | Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "typeArray", "form")
+      ParamEncoding.url(baseUri, "types", "typeArray", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("fForm", fForm, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("fFormJoined", fFormJoined, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -2165,7 +2168,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def typeArrayOptional(qForm: Option[String | Int] = scala.None, qFormJoined: Option[String | Int] = scala.None, hJoined: Option[String | Int] = scala.None, cJoined: Option[String | Int] = scala.None, hExploded: Option[String | Int] = scala.None, cExploded: Option[String | Int] = scala.None, jsonQuery: Option[String | Int] = scala.None, jsonHeader: Option[String | Int] = scala.None, jsonCookie: Option[String | Int] = scala.None, body: Option[String | Int] = scala.None): sttp.client4.Request[Either[ResponseException[String], String | Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "typeArray", "optional")
+      ParamEncoding.url(baseUri, "types", "typeArray", "optional")
         .addQuerySegments(ParamEncoding.query("qForm", qForm, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("qFormJoined", qFormJoined, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.queryJson("jsonQuery", jsonQuery))
@@ -2178,8 +2181,8 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
       .addCookies(ParamEncoding.cookie("cJoined", cJoined, false))
       .addCookies(ParamEncoding.cookie("cExploded", cExploded, true))
       .addCookies(ParamEncoding.cookieJson("jsonCookie", jsonCookie))
-      .optionalBody(body)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(asJson[String | Int])
+      .optionalBody(body)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asJsonBody[String | Int])
 
   /**
    * Expected answers:
@@ -2189,7 +2192,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def typeArrayPart(part: String | Int): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "typeArray", "part")
+      ParamEncoding.url(baseUri, "types", "typeArray", "part")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -2207,7 +2210,7 @@ case class Types2Api[Auth <: org.openapitools.client.core.Authorization] private
    */
   def typeArrayText(body: String | Int): sttp.client4.Request[Either[ResponseException[String], String | Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "types", "typeArray", "text")
+      ParamEncoding.url(baseUri, "types", "typeArray", "text")
 
     basicRequest
       .method(Method.POST, requestURL)

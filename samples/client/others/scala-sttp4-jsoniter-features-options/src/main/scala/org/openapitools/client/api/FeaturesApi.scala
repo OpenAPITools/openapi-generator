@@ -11,6 +11,7 @@
  */
 package org.openapitools.client.api
 
+import org.openapitools.client.model.Address
 import scala.math.BigDecimal
 import org.openapitools.client.model.Blob
 import org.openapitools.client.model.Card
@@ -19,6 +20,7 @@ import org.openapitools.client.model.Error
 import java.io.File
 import org.openapitools.client.model.Level.*
 import org.openapitools.client.model.Level
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import org.openapitools.client.model.PayByUploadRequestExtrasInner
 import org.openapitools.client.model.PayByUploadRequestStatus
@@ -32,9 +34,9 @@ import org.openapitools.client.model.Ref
 import org.openapitools.client.model.ReplacePetFilterParameter
 import org.openapitools.client.model.ReplacePetNearParameter
 import org.openapitools.client.model.Shape
+import org.openapitools.client.model.Shipment
 import org.openapitools.client.model.Thing
 import java.util.UUID
-import java.time.LocalDate
 import org.openapitools.client.model.Status
 import scala.collection.immutable.Seq
 import org.openapitools.client.core.JsonSupport.{*, given}
@@ -59,6 +61,9 @@ object FeaturesApi:
     FeaturesApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): FeaturesApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -80,7 +85,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def authCookie(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "auth", "cookie")
+      ParamEncoding.url(baseUri, "auth", "cookie")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -96,7 +101,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def authHeader(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "auth", "header")
+      ParamEncoding.url(baseUri, "auth", "header")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -112,7 +117,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def authQuery(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "auth", "query")
+      ParamEncoding.url(baseUri, "auth", "query")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -130,14 +135,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareBytes(body: Array[Byte])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Array[Byte]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "bytes")
+      ParamEncoding.url(baseUri, "bare", "bytes")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(body))
-      .response(asJson[Array[Byte]].orFail)
+      .body(jsonBody(body))
+      .response(asJsonBody[Array[Byte]].orFail)
 
   /**
    * Expected answers:
@@ -150,14 +155,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareCodes(stringInt: Seq[String | Int])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Seq[String | Int]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "codes")
+      ParamEncoding.url(baseUri, "bare", "codes")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(stringInt))
-      .response(asJson[Seq[String | Int]].orFail)
+      .body(jsonBody(stringInt))
+      .response(asJsonBody[Seq[String | Int]].orFail)
 
   /**
    * Expected answers:
@@ -170,14 +175,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareDateTime(body: OffsetDateTime)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[OffsetDateTime] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "date-time")
+      ParamEncoding.url(baseUri, "bare", "date-time")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(body))
-      .response(asJson[OffsetDateTime].orFail)
+      .body(jsonBody(body))
+      .response(asJsonBody[OffsetDateTime].orFail)
 
   /**
    * Expected answers:
@@ -190,14 +195,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareDecimal(body: BigDecimal)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[BigDecimal] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "decimal")
+      ParamEncoding.url(baseUri, "bare", "decimal")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(body)(using deriveStringNumbersCodec[BigDecimal]))
-      .response(asJson[BigDecimal](using deriveStringNumbersCodec[BigDecimal], summon).orFail)
+      .body(jsonBody(body)(using deriveStringNumbersCodec[BigDecimal]))
+      .response(asJsonBody[BigDecimal](using deriveStringNumbersCodec[BigDecimal], summon).orFail)
 
   /**
    * Expected answers:
@@ -210,14 +215,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareDecimalStrings(bigDecimal: Seq[BigDecimal])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Seq[BigDecimal]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "decimal-strings")
+      ParamEncoding.url(baseUri, "bare", "decimal-strings")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(bigDecimal)(using deriveStringNumbersCodec[Seq[BigDecimal]]))
-      .response(asJson[Seq[BigDecimal]](using deriveStringNumbersCodec[Seq[BigDecimal]], summon).orFail)
+      .body(jsonBody(bigDecimal)(using deriveStringNumbersCodec[Seq[BigDecimal]]))
+      .response(asJsonBody[Seq[BigDecimal]](using deriveStringNumbersCodec[Seq[BigDecimal]], summon).orFail)
 
   /**
    * Expected answers:
@@ -230,14 +235,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareEnums(requestBody: Seq[BareEnumsEnums.RequestBody])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Seq[String]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "enums")
+      ParamEncoding.url(baseUri, "bare", "enums")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(requestBody))
-      .response(asJson[Seq[String]].orFail)
+      .body(jsonBody(requestBody))
+      .response(asJsonBody[Seq[String]].orFail)
 
   /**
    * Expected answers:
@@ -250,14 +255,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def bareUuid(body: UUID)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[UUID] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "bare", "uuid")
+      ParamEncoding.url(baseUri, "bare", "uuid")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(body))
-      .response(asJson[UUID].orFail)
+      .body(jsonBody(body))
+      .response(asJsonBody[UUID].orFail)
 
   /**
    * Expected answers:
@@ -269,12 +274,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def createThing(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Thing] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "created")
+      ParamEncoding.url(baseUri, "created")
 
     basicRequest
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .response(onlyForStatus(code => code == 200, asJson[Thing]).orFail)
+      .response(onlyForStatus(code => code == 200, asJsonBody[Thing]).orFail)
 
   /**
    * Expected answers:
@@ -285,12 +290,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def defaultOnly(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Ref] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "default-only")
+      ParamEncoding.url(baseUri, "default-only")
 
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .response(asJson[Ref].orFail)
+      .response(asJsonBody[Ref].orFail)
 
   /**
    * Expected answers:
@@ -305,7 +310,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def deleteThing(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam)
+      ParamEncoding.url(baseUri, "things", idPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
@@ -325,7 +330,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def downloadThingFile(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[File] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam, "file")
+      ParamEncoding.url(baseUri, "things", idPathParam, "file")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -343,14 +348,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def draw(drawing: Drawing)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Seq[Shape]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "drawings")
+      ParamEncoding.url(baseUri, "drawings")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(drawing))
-      .response(asJson[Seq[Shape]].orFail)
+      .body(jsonBody(drawing))
+      .response(asJsonBody[Seq[Shape]].orFail)
 
   /**
    * Expected answers:
@@ -363,14 +368,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def echoBlob(blob: Blob)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Blob] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "blob")
+      ParamEncoding.url(baseUri, "blob")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(blob))
-      .response(asJson[Blob].orFail)
+      .body(jsonBody(blob))
+      .response(asJsonBody[Blob].orFail)
 
   /**
    * Expected answers:
@@ -383,7 +388,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def echoRaw(body: File)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[File] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "raw")
+      ParamEncoding.url(baseUri, "raw")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -391,6 +396,24 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(body)
       .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 204 :  (no content)
+   * 
+   * Available security schemes:
+   *   bearerAuth (http)
+   *   apiKeyHeader (apiKey)
+   */
+  def eitherAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.BearerToken | org.openapitools.client.core.Authorization.ApiKey)): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "things", "either-auth")
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**
    * Expected answers:
@@ -405,12 +428,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def getThing(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Thing] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam)
+      ParamEncoding.url(baseUri, "things", idPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .response(asJson[Thing].orFail)
+      .response(asJsonBody[Thing].orFail)
 
   /**
    * Expected answers:
@@ -424,7 +447,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def getThingName(id: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[String] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam, "name")
+      ParamEncoding.url(baseUri, "things", idPathParam, "name")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -443,7 +466,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def levels(level: Level, others: Seq[Level] = Seq.empty)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "levels")
+      ParamEncoding.url(baseUri, "levels")
         .addQuerySegments(ParamEncoding.query("level", level, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("others", others, ParamStyle.FORM, true))
 
@@ -463,12 +486,28 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def optionalArrayBody(ref: Option[Seq[Ref]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "optional-body", "array")
+      ParamEncoding.url(baseUri, "optional-body", "array")
 
     basicRequest
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .optionalBody(ref)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(ref)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 204 :  (no content)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   */
+  def optionalAuthThing(using Auth <:< (org.openapitools.client.core.Authorization.ApiKey | org.openapitools.client.core.Authorization.NoAuthorization.type)): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "things", "optional-auth")
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**
@@ -482,12 +521,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def optionalBody(ref: Option[Ref] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "optional-body")
+      ParamEncoding.url(baseUri, "optional-body")
 
     basicRequest
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .optionalBody(ref)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(ref)((request, body) => request.contentType("application/json").body(jsonBody(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**
@@ -501,12 +540,12 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def optionalMapBody(requestBody: Option[Map[String, String]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "optional-body", "map")
+      ParamEncoding.url(baseUri, "optional-body", "map")
 
     basicRequest
       .method(Method.POST, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .optionalBody(requestBody)((request, body) => request.contentType("application/json").body(asJson(body)))
+      .optionalBody(requestBody)((request, body) => request.contentType("application/json").body(jsonBody(body)))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**
@@ -528,7 +567,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def pay(level: PayLevelParameter, status: Option[PayStatusParameter] = scala.None, days: Option[LocalDate | Seq[LocalDate]] = scala.None, codes: Seq[String | Int] = Seq.empty, xTrace: Option[PayXTraceParameter] = scala.None, seen: Option[String | Seq[String]] = scala.None, payment: Option[Payment] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Payment] =
     val levelPathParam = ParamEncoding.path("level", level, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "payments", levelPathParam)
+      ParamEncoding.url(baseUri, "payments", levelPathParam)
         .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("days", days, ParamStyle.PIPEDELIMITED, false))
         .addQuerySegments(ParamEncoding.query("codes", codes, ParamStyle.FORM, true))
@@ -538,8 +577,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .headers(ParamEncoding.header("X-Trace", xTrace, false))
       .addCookies(ParamEncoding.cookie("seen", seen, true))
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .optionalBody(payment)((request, body) => request.contentType("application/json").body(asJson(body)))
-      .response(onlyForStatus(code => code == 200, asJson[Payment]).orFail)
+      .optionalBody(payment)((request, body) => request.contentType("application/json").body(jsonBody(body)))
+      .response(onlyForStatus(code => code == 200, asJsonBody[Payment]).orFail)
 
   /**
    * Expected answers:
@@ -552,14 +591,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def payAll(payment: Seq[Payment])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Map[String, Payment]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "payments")
+      ParamEncoding.url(baseUri, "payments")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(payment))
-      .response(asJson[Map[String, Payment]].orFail)
+      .body(jsonBody(payment))
+      .response(asJsonBody[Map[String, Payment]].orFail)
 
   /**
    * Expected answers:
@@ -573,14 +612,14 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def payByForm(by: ReplacePetFilterParameter, tags: Option[String | Seq[String]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "payments", "form")
+      ParamEncoding.url(baseUri, "payments", "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("by", by, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("by", by, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("tags", tags, ParamStyle.FORM, false)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
@@ -600,7 +639,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def payByUpload(receipt: File, when: Option[PayByUploadRequestWhen] = scala.None, status: Option[PayByUploadRequestStatus] = scala.None, styled: Option[Shape] = scala.None, extras: Seq[Option[PayByUploadRequestExtrasInner]] = Seq.empty)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "payments", "upload")
+      ParamEncoding.url(baseUri, "payments", "upload")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -617,11 +656,35 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
 
   /**
    * Expected answers:
+   *   code 204 :  (printed)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param format 
+   * @param copies 
+   */
+  def printLabel(format: Option[String], copies: Option[Int])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "shipments", "label")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/x-www-form-urlencoded")
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .body(ParamSerializer.urlencodedBody(
+        ParamEncoding.urlencoded("format", format, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("copies", copies, ParamStyle.FORM, true)
+      ))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
    *   code 204 :  (no content)
    */
   def publicInfo: sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "public")
+      ParamEncoding.url(baseUri, "public")
 
     basicRequest
       .method(Method.GET, requestURL)
@@ -642,7 +705,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def putCode(code: String | Long, code2: String | Long, alt: Option[String | Int] = scala.None, moment: Option[String | Status | LocalDate | UUID] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[String | Long] =
     val codePathParam = ParamEncoding.path("code", code, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "codes", codePathParam)
+      ParamEncoding.url(baseUri, "codes", codePathParam)
         .addQuerySegments(ParamEncoding.query("alt", alt, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("moment", moment, ParamStyle.FORM, true))
 
@@ -650,8 +713,8 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(code2))
-      .response(asJson[String | Long].orFail)
+      .body(jsonBody(code2))
+      .response(asJsonBody[String | Long].orFail)
 
   /**
    * Expected answers:
@@ -666,13 +729,13 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def putThing(id: Long, thing: Thing)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam)
+      ParamEncoding.url(baseUri, "things", idPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(thing))
+      .body(jsonBody(thing))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
   /**
@@ -688,7 +751,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def renameThing(id: Long, body: String)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam, "name")
+      ParamEncoding.url(baseUri, "things", idPathParam, "name")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -711,7 +774,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def replacePet(pet: Pet, ids: Option[String | Seq[String]] = scala.None, filter: Option[ReplacePetFilterParameter] = scala.None, near: Option[ReplacePetNearParameter] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Pet] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "pets")
+      ParamEncoding.url(baseUri, "pets")
         .addQuerySegments(ParamEncoding.query("ids", ids, ParamStyle.FORM, true))
         .addQuerySegments(ParamEncoding.query("filter", filter, ParamStyle.DEEPOBJECT, false))
         .addQuerySegments(ParamEncoding.queryJson("near", near))
@@ -720,8 +783,28 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
-      .body(asJson(pet))
-      .response(asJson[Pet].orFail)
+      .body(jsonBody(pet))
+      .response(asJsonBody[Pet].orFail)
+
+  /**
+   * Expected answers:
+   *   code 200 : Seq[Shipment] (the draft)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param shipment 
+   */
+  def saveDraft(shipment: Option[Shipment])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Option[Seq[Shipment]]] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "shipments", "draft")
+
+    basicRequest
+      .method(Method.PUT, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .body(ParamEncoding.nullableJsonBody(shipment))
+      .response(asJsonBody[Option[Seq[Shipment]]](using deriveJsonCodec[Option[Seq[Shipment]]], summon).orFail)
 
   /**
    * Expected answers:
@@ -732,12 +815,32 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def sharedPathItem(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "shared")
+      ParamEncoding.url(baseUri, "shared")
 
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 200 : Shipment (the shipment as booked)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param shipment 
+   */
+  def ship(shipment: Shipment)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Shipment] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "shipments")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .body(jsonBody(shipment))
+      .response(asJsonBody[Shipment].orFail)
 
   /**
    * Expected answers:
@@ -753,16 +856,16 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def submitForm(name: String, ids: Seq[Int] = Seq.empty, ratio: Option[Double] = scala.None, when: Option[OffsetDateTime] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "form")
+      ParamEncoding.url(baseUri, "form")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("ids", ids, ParamStyle.FORM, true) ++ 
-        ParamEncoding.urlencoded("ratio", ratio, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("ids", ids, ParamStyle.FORM, true),
+        ParamEncoding.urlencoded("ratio", ratio, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("when", when, ParamStyle.FORM, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
@@ -778,7 +881,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def textCode(body: String | Int)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[LocalDate | String] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "codes")
+      ParamEncoding.url(baseUri, "codes")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -786,6 +889,35 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
       .body(ParamSerializer.unquoted(ParamEncoding.json(body)))
       .response(asPlainText[LocalDate | String].orFail)
+
+  /**
+   * Expected answers:
+   *   code 200 : Shipment (the shipment, or null if there is none)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param carrier 
+   * @param since 
+   * @param codes 
+   * @param xRegion 
+   * @param session 
+   * @param near 
+   */
+  def trackShipment(carrier: Option[String], since: Option[LocalDate], codes: Option[Seq[Int]], xRegion: Option[String], session: Option[String], near: Option[Address])(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Option[Shipment]] =
+    val carrierPathParam = ParamEncoding.path("carrier", carrier, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "shipments", carrierPathParam, "track")
+        .addQuerySegments(ParamEncoding.query("since", since, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("codes", codes, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.queryJson("near", Some(near)))
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .headers(ParamEncoding.header("X-Region", xRegion, false))
+      .addCookies(ParamEncoding.cookie("session", session, true))
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .response(asJsonBody[Option[Shipment]](using deriveJsonCodec[Option[Shipment]], summon).orFail)
 
   /**
    * Expected answers:
@@ -813,7 +945,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def upload(file: File, count: Int, avatar: Option[File] = scala.None, files: Seq[File] = Seq.empty, ratio: Option[Double] = scala.None, when: Option[OffsetDateTime] = scala.None, tags: Seq[String] = Seq.empty, level: Option[Level] = scala.None, signature: Option[Array[Byte]] = scala.None, meta: Option[Ref] = scala.None, refs: Seq[Ref] = Seq.empty, attributes: Seq[Map[String, String]] = Seq.empty, grid: Seq[Seq[Int]] = Seq.empty, code: Option[String | Long] = scala.None, attachment: Option[ReplacePetFilterParameter] = scala.None, attachments: Seq[ReplacePetFilterParameter] = Seq.empty)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "upload")
+      ParamEncoding.url(baseUri, "upload")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -828,7 +960,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("when", when, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("tags", tags, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("level", level, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
-        ParamEncoding.multipart("signature", signature, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        ParamEncoding.multipart("signature", signature, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType("application/octet-stream")),
         meta.map(value => multipart("meta", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
         attributes.map(item => multipart("attributes", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
@@ -836,6 +968,38 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("code", code, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         attachment.map(value => multipartValue("attachment", ParamEncoding.json(value))),
         attachments.map(item => multipartValue("attachments", ParamEncoding.json(item)))
+      ).flatten)
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
+
+  /**
+   * Expected answers:
+   *   code 204 :  (uploaded)
+   * 
+   * Available security schemes:
+   *   apiKeyHeader (apiKey)
+   * 
+   * @param note 
+   * @param to 
+   * @param extras 
+   * @param scan 
+   * @param pages 
+   * @param stamp 
+   */
+  def uploadLabel(note: Option[String], to: Option[Address], extras: Option[Seq[Address]], scan: Option[File], pages: Option[Seq[File]], stamp: Option[Array[Byte]] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
+    val requestURL =
+      ParamEncoding.url(baseUri, "shipments", "label", "upload")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("multipart/form-data")
+      .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "X-API-Key")
+      .multipartBody(Seq(
+        ParamEncoding.multipart("note", note, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
+        Some(multipart("to", ParamEncoding.json(to)).contentType(sttp.model.MediaType.ApplicationJson)),
+        extras.toSeq.flatten.map(item => multipart("extras", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
+        scan.map(multipartFile("scan", _).contentType("application/pdf")),
+        pages.toSeq.flatten.map(multipartFile("pages", _).contentType("image/png")),
+        ParamEncoding.multipart("stamp", stamp, ParamStyle.FORM, true).map((name, value) => multipart(name, value).contentType("application/octet-stream"))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
@@ -857,7 +1021,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
    */
   def uploadStyled(joined: Seq[String] = Seq.empty, piped: Seq[Int] = Seq.empty, deep: Option[Error] = scala.None, exploded: Option[Error] = scala.None, flat: Option[Error] = scala.None, labels: Map[String, String] = Map.empty, refs: Seq[Ref] = Seq.empty, json: Option[Ref] = scala.None)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "upload", "styled")
+      ParamEncoding.url(baseUri, "upload", "styled")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -871,7 +1035,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
         ParamEncoding.multipart("flat", flat, ParamStyle.FORM, false).map((name, value) => multipart(name, value)),
         ParamEncoding.multipart("labels", labels, ParamStyle.DEEPOBJECT, false).map((name, value) => multipart(name, value)),
         refs.map(item => multipart("refs", ParamEncoding.json(item)).contentType(sttp.model.MediaType.ApplicationJson)),
-        json.map(value => multipart("json", ParamEncoding.json(value)).contentType(sttp.model.MediaType.ApplicationJson))
+        json.map(value => multipart("json", ParamEncoding.json(value)).contentType("application/json"))
       ).flatten)
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))).orFail)
 
@@ -888,7 +1052,7 @@ case class FeaturesApi[Auth <: org.openapitools.client.core.Authorization] priva
   def uploadThingFile(id: Long, body: File)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Unit] =
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "things", idPathParam, "file")
+      ParamEncoding.url(baseUri, "things", idPathParam, "file")
 
     basicRequest
       .method(Method.PUT, requestURL)

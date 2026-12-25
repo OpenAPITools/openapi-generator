@@ -97,16 +97,16 @@ Class | Method | HTTP request | Description
 
 
 Authentication schemes defined for the API:
-    <a id="http_auth"></a>
-    ### http_auth
 
-        - **Type**: HTTP basic authentication
-            
-    <a id="http_bearer_auth"></a>
-    ### http_bearer_auth
+<a id="http_auth"></a>
+### http_auth
 
-            - **Type**: HTTP Bearer Token authentication
-        
+- **Type**: HTTP basic authentication
+
+<a id="http_bearer_auth"></a>
+### http_bearer_auth
+
+- **Type**: HTTP Bearer Token authentication
 
 ## Author
 

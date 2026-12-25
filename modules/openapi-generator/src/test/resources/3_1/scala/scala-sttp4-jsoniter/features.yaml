@@ -887,6 +887,124 @@ paths:
       responses:
         '204':
           description: no content
+  /shipments:
+    post:
+      tags: [features]
+      operationId: ship
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shipment'
+      responses:
+        '200':
+          description: the shipment as booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+  /shipments/{carrier}/track:
+    # required parameters that may be null: null is undefined (RFC 6570) and left out
+    get:
+      tags: [features]
+      operationId: trackShipment
+      parameters:
+        - {name: carrier, in: path, required: true, schema: {type: [string, "null"]}}
+        - {name: since, in: query, required: true, schema: {type: [string, "null"], format: date}}
+        - {name: codes, in: query, required: true, schema: {type: [array, "null"], items: {type: integer}}}
+        - {name: X-Region, in: header, required: true, schema: {type: [string, "null"]}}
+        - {name: session, in: cookie, required: true, schema: {oneOf: [{type: string}, {type: "null"}]}}
+        - name: near
+          in: query
+          required: true
+          # JSON content: null is the JSON null
+          content:
+            application/json:
+              schema: {oneOf: [{$ref: '#/components/schemas/Address'}, {type: "null"}]}
+      responses:
+        '200':
+          description: the shipment, or null if there is none
+          content:
+            application/json:
+              schema: {oneOf: [{$ref: '#/components/schemas/Shipment'}, {type: "null"}]}
+  /shipments/draft:
+    put:
+      tags: [features]
+      operationId: saveDraft
+      requestBody:
+        # required, and may be null: null clears the draft
+        required: true
+        content:
+          application/json:
+            schema: {oneOf: [{$ref: '#/components/schemas/Shipment'}, {type: "null"}]}
+      responses:
+        '200':
+          description: the draft
+          content:
+            application/json:
+              schema: {type: [array, "null"], items: {$ref: '#/components/schemas/Shipment'}}
+  /shipments/label:
+    post:
+      tags: [features]
+      operationId: printLabel
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [format, copies]
+              properties:
+                format: {type: [string, "null"]}
+                copies: {type: [integer, "null"]}
+      responses:
+        '204':
+          description: printed
+  /things/optional-auth:
+    get:
+      tags: [features]
+      operationId: optionalAuthThing
+      # {} makes security optional: the call is allowed with or without the key
+      security: [{}, {apiKeyHeader: []}]
+      responses:
+        '204':
+          description: no content
+  /things/either-auth:
+    get:
+      tags: [features]
+      operationId: eitherAuthThing
+      # alternatives: either one is enough
+      security: [{apiKeyHeader: []}, {bearerAuth: []}]
+      responses:
+        '204':
+          description: no content
+  /shipments/label/upload:
+    post:
+      tags: [features]
+      operationId: uploadLabel
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [note, to, extras, scan, pages]
+              properties:
+                note: {type: [string, "null"]}
+                to: {oneOf: [{$ref: '#/components/schemas/Address'}, {type: "null"}]}
+                extras: {type: [array, "null"], items: {$ref: '#/components/schemas/Address'}}
+                scan: {type: [string, "null"], format: binary}
+                pages: {type: [array, "null"], items: {type: string, contentMediaType: image/png}}
+                # with contentEncoding, a part is application/octet-stream
+                stamp: {type: string, contentEncoding: base64}
+            encoding:
+              # each part as its Encoding Object says
+              scan: {contentType: application/pdf}
+              pages: {contentType: image/png}
+      responses:
+        '204':
+          description: uploaded
 components:
   pathItems:
     Shared:
@@ -909,6 +1027,9 @@ components:
       type: apiKey
       in: cookie
       name: session
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     # ---- oneOf/anyOf with objects and arrays ----
     Cat:
@@ -1454,3 +1575,36 @@ components:
             - type: integer
         nothing:
           type: "null"
+    Address:
+      type: object
+      required: [street]
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+    ShippingAddress:
+      # allOf: the properties of every part; a part with only `required` applies to all of them
+      allOf:
+        - $ref: '#/components/schemas/Address'
+        - required: [city]
+        - type: object
+          properties:
+            instructions:
+              type: [string, "null"]
+    Shipment:
+      type: object
+      required: [to, from, returnTo]
+      properties:
+        to:
+          $ref: '#/components/schemas/ShippingAddress'
+        from:
+          # allOf one reference, to give it a description: that model
+          description: where it leaves from
+          allOf:
+            - $ref: '#/components/schemas/Address'
+        returnTo:
+          # required, but may be null: an address or null
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: "null"

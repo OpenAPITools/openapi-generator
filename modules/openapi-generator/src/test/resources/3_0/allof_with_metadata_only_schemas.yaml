@@ -45,3 +45,20 @@ components:
             - $ref: '#/components/schemas/ProductType'
             - description: 'this is foo'
             - example: 'this is bar'
+    Address:
+      type: object
+      required:
+        - street
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+    RequiredCity:
+      allOf:
+        - $ref: '#/components/schemas/Address'
+        - required:
+            - city
+        - required:
+            - street
+          description: an address with a city

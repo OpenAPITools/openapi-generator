@@ -184,6 +184,12 @@ public class OpenAPINormalizerTest {
         assertEquals(schema2.getAllOf().size(), 1);
         assertEquals(schema2.getExample(), "IEAN1234");
         assertEquals(((Schema) schema2.getAllOf().get(0)).get$ref(), "#/components/schemas/IEAN8");
+
+        // a part with only `required` constrains the whole allOf: its names stay required, once each
+        Schema requiredCity = openAPI.getComponents().getSchemas().get("RequiredCity");
+        assertEquals(requiredCity.getAllOf().size(), 1);
+        assertEquals(requiredCity.getRequired(), List.of("city", "street"));
+        assertEquals(requiredCity.getDescription(), "an address with a city");
     }
 
     @Test

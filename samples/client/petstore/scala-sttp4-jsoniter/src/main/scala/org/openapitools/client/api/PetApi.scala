@@ -41,6 +41,9 @@ object PetApi:
     PetApi(baseUrl, org.openapitools.client.core.Authorization.BearerToken(token))
 
 case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (baseUrl: String, authConfig: org.openapitools.client.core.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PetApi[org.openapitools.client.core.Authorization.BasicAuth] =
     copy(authConfig = org.openapitools.client.core.Authorization.BasicAuth(username, password))
 
@@ -64,13 +67,13 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def addPet(pet: Pet): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet")
+      ParamEncoding.url(baseUri, "pet")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
-      .body(asJson(pet))
-      .response(asJson[Pet])
+      .body(jsonBody(pet))
+      .response(asJsonBody[Pet])
 
   /**
    * 
@@ -84,7 +87,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
   def deletePet(petId: Long, apiKey: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val petIdPathParam = ParamEncoding.path("petId", petId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
+      ParamEncoding.url(baseUri, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
@@ -103,13 +106,13 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def findPetsByStatus(status: Seq[FindPetsByStatusEnums.Status], statusList: Seq[PetStatus] = Seq.empty): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", "findByStatus")
+      ParamEncoding.url(baseUri, "pet", "findByStatus")
         .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.query("statusList", statusList, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .response(asJson[Seq[Pet]])
+      .response(asJsonBody[Seq[Pet]])
 
   /**
    * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
@@ -124,14 +127,14 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def findPetsByTags(tags: Seq[String], colors: Set[PetColor] = Set.empty, uniqueTags: Set[String] = Set.empty): sttp.client4.Request[Either[ResponseException[String], Seq[Pet]]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", "findByTags")
+      ParamEncoding.url(baseUri, "pet", "findByTags")
         .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.query("colors", colors, ParamStyle.FORM, false))
         .addQuerySegments(ParamEncoding.query("uniqueTags", uniqueTags, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .response(asJson[Seq[Pet]])
+      .response(asJsonBody[Seq[Pet]])
 
   /**
    * Returns a single pet
@@ -149,12 +152,12 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
   def getPetById(petId: Long)(using Auth <:< org.openapitools.client.core.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val petIdPathParam = ParamEncoding.path("petId", petId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
+      ParamEncoding.url(baseUri, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
       .auth(authConfig, org.openapitools.client.core.ApiKeyLocation.HEADER, "api_key")
-      .response(asJson[Pet])
+      .response(asJsonBody[Pet])
 
   /**
    * 
@@ -169,13 +172,13 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
    */
   def updatePet(pet: Pet): sttp.client4.Request[Either[ResponseException[String], Pet]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet")
+      ParamEncoding.url(baseUri, "pet")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
-      .body(asJson(pet))
-      .response(asJson[Pet])
+      .body(jsonBody(pet))
+      .response(asJsonBody[Pet])
 
   /**
    * 
@@ -190,13 +193,13 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
   def updatePetWithForm(petId: Long, name: Option[String] = scala.None, status: Option[String] = scala.None): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val petIdPathParam = ParamEncoding.path("petId", petId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", petIdPathParam)
+      ParamEncoding.url(baseUri, "pet", petIdPathParam)
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/x-www-form-urlencoded")
       .body(ParamSerializer.urlencodedBody(
-        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true) ++ 
+        ParamEncoding.urlencoded("name", name, ParamStyle.FORM, true),
         ParamEncoding.urlencoded("status", status, ParamStyle.FORM, true)
       ))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
@@ -214,7 +217,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
   def uploadFile(petId: Long, additionalMetadata: Option[String] = scala.None, file: Option[File] = scala.None): sttp.client4.Request[Either[ResponseException[String], ApiResponse]] =
     val petIdPathParam = ParamEncoding.path("petId", petId, ParamStyle.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "pet", petIdPathParam, "uploadImage")
+      ParamEncoding.url(baseUri, "pet", petIdPathParam, "uploadImage")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -223,7 +226,7 @@ case class PetApi[Auth <: org.openapitools.client.core.Authorization] private (b
         ParamEncoding.multipart("additionalMetadata", additionalMetadata, ParamStyle.FORM, true).map((name, value) => multipart(name, value)),
         file.map(multipartFile("file", _))
       ).flatten)
-      .response(asJson[ApiResponse])
+      .response(asJsonBody[ApiResponse])
 
 end PetApi
 

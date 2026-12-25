@@ -36,7 +36,7 @@ class FeaturesSuite extends munit.FunSuite:
       case m: MultipartBody[?] =>
         m.parts.map { p =>
           val content = p.body match
-            case StringBody(s, _, _)  => s
+            case BodyText(s)  => s
             case FileBody(f, _)       => s"file:${f.name}"
             case other                => other.toString
           (p.name, content, p.contentType)
@@ -91,6 +91,16 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(r.header("X-API-Key"), None)
     assertEquals(r.uri.toString, "http://localhost/v1/public")
   }
+  test("auth: security: [{}, ...] makes the key optional: sent when configured, the call allowed without") {
+    assertEquals(exchange(api.withApiKeyAuth("k1").optionalAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), Some("k1"))
+    assertEquals(exchange(FeaturesApi().optionalAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), None)
+  }
+  test("auth: alternative security requirements: either credential is enough") {
+    assertEquals(exchange(api.withApiKeyAuth("k1").eitherAuthThing, status = StatusCode.NoContent)._1.header("X-API-Key"), Some("k1"))
+    val (bearer, _) = exchange(FeaturesApi().withBearerTokenAuth("t").eitherAuthThing, status = StatusCode.NoContent)
+    assertEquals((bearer.header("Authorization"), bearer.header("X-API-Key")), (Some("Bearer t"), None))
+    assert(compileErrors("FeaturesApi().eitherAuthThing").nonEmpty)
+  }
   test("auth: an operation that needs a key does not compile on a client without one") {
     assert(compileErrors("FeaturesApi().getThing(7)").nonEmpty)
     assert(compileErrors("FeaturesApi().withBearerTokenAuth(\"t\").getThing(7)").nonEmpty)
@@ -116,6 +126,50 @@ class FeaturesSuite extends munit.FunSuite:
   test("response: malformed JSON is a deserialization error") {
     val (_, body) = exchange(api.getThing(7), """{"id":""")
     assert(body.left.exists(_.isInstanceOf[ResponseException.DeserializationException]), body)
+  }
+  test("response: JSON is read from the body's bytes, in the charset the Content-Type gives") {
+    import java.nio.charset.StandardCharsets.{ISO_8859_1, UTF_8}
+    def respond[T](request: Request[T], body: Array[Byte], contentType: String, status: StatusCode = StatusCode.Ok): T =
+      val headers = Seq(sttp.model.Header(sttp.model.HeaderNames.ContentType, contentType))
+      request.send(SyncBackendStub.whenAnyRequest.thenRespond(
+        sttp.client4.testing.ResponseStub.adjust(body, status, headers))).body
+    val json = """{"id":7,"name":"café"}"""
+    // UTF-8, said or not, and any other charset decoded as it says, as sttp's asString does
+    assertEquals(respond(api.getThing(7), json.getBytes(UTF_8), "application/json").map(_.name), Right("café"))
+    assertEquals(respond(api.getThing(7), json.getBytes(UTF_8), "application/json; charset=UTF-8").map(_.name), Right("café"))
+    assertEquals(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=ISO-8859-1").map(_.name),
+      Right("café"))
+    assertEquals(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=\"iso-8859-1\"").map(_.name),
+      Right("café"))
+    // an error's body is its text, in its charset
+    assertEquals(unexpectedStatus(respond(api.getThing(7), json.getBytes(ISO_8859_1), "application/json; charset=ISO-8859-1",
+      StatusCode.NotFound)), (StatusCode.NotFound, json))
+    // a charset the JVM does not know, or a name no charset can have, is an error, not an exception;
+    // the body is shown as UTF-8
+    for (charset, error) <- Seq("x-no-such-charset" -> "UnsupportedCharsetException", "bad name!" -> "IllegalCharsetNameException") do
+      respond(api.getThing(7), json.getBytes(UTF_8), s"application/json; charset=$charset") match
+        case Left(e: ResponseException.DeserializationException) =>
+          assertEquals((e.body, e.cause.getClass.getSimpleName), (json, error))
+        case other => fail(s"expected a deserialization error for charset $charset, got $other")
+    // with an error status, the status is what matters
+    assertEquals(unexpectedStatus(respond(api.getThing(7), json.getBytes(UTF_8), "application/json; charset=x-no-such-charset",
+      StatusCode.NotFound)), (StatusCode.NotFound, json))
+    // an empty or blank body is null for an Option, so None
+    assertEquals(respond(api.trackShipment(None, None, None, None, None, None), " \n".getBytes(UTF_8), "application/json"),
+      Right(None))
+    // an empty body is empty in any charset, even an unknown one; whether other bytes are blank
+    // depends on the charset, so with one the JVM does not know they are an error
+    val unknownCharset = "application/json; charset=x-no-such-charset"
+    assertEquals(respond(api.trackShipment(None, None, None, None, None, None), Array.emptyByteArray, unknownCharset), Right(None))
+    respond(api.trackShipment(None, None, None, None, None, None), " ".getBytes(UTF_8), unknownCharset) match
+      case Left(e: ResponseException.DeserializationException) =>
+        assertEquals((e.body, e.cause.getClass.getSimpleName), (" ", "UnsupportedCharsetException"))
+      case other => fail(s"expected a deserialization error for a blank body in an unknown charset, got $other")
+    // bytes that are not UTF-8 are an error, with the body's text: they are not replaced unseen
+    val malformed = """{"id":7,"name":"caf""".getBytes(UTF_8) ++ Array(0xff.toByte) ++ "\"}".getBytes(UTF_8)
+    respond(api.getThing(7), malformed, "application/json") match
+      case Left(e: ResponseException.DeserializationException) => assert(e.body.startsWith("""{"id":7,"name":"caf"""), e.body)
+      case other                                               => fail(s"expected a deserialization error, got $other")
   }
   test("response: an error status keeps its status and body") {
     val (_, body) = exchange(api.getThing(7), """{"code":404,"message":"no thing"}""", StatusCode.NotFound)
@@ -189,14 +243,14 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(r.method, Method.PUT)
     assert(r.header("Content-Type").exists(_.startsWith("application/json")), r.headers)
     r.body match
-      case StringBody(s, _, _) => assertEquals(readFromString[Thing](s), thing)
+      case BodyText(s) => assertEquals(readFromString[Thing](s), thing)
       case other               => fail(s"expected a JSON body, got $other")
   }
   test("body: text/plain is sent as the text, not as a JSON string") {
     val (r, _) = exchange(api.renameThing(7, "new \"name\""), status = StatusCode.NoContent)
     assert(r.header("Content-Type").exists(_.startsWith("text/plain")), r.headers)
     r.body match
-      case StringBody(s, _, _) => assertEquals(s, "new \"name\"")
+      case BodyText(s) => assertEquals(s, "new \"name\"")
       case other               => fail(s"expected a text body, got $other")
   }
   test("body: an optional body left out sends no body and no Content-Type") {
@@ -204,13 +258,13 @@ class FeaturesSuite extends munit.FunSuite:
     assertEquals(none.body, NoBody)
     assertEquals(none.header("Content-Type"), None)
     val (some, _) = exchange(api.optionalBody(Some(Ref(4L))), status = StatusCode.NoContent)
-    assertEquals(some.body.asInstanceOf[StringBody].s, """{"id":4}""")
+    assertEquals(some.body.asText, """{"id":4}""")
     assert(some.header("Content-Type").exists(_.startsWith("application/json")), some.headers)
   }
   test("body: an optional array or map left out sends no body, an empty one is sent") {
     def sent(request: Request[Either[ResponseException[String], Unit]]) =
       val (r, _) = exchange(request, status = StatusCode.NoContent)
-      (r.body match { case StringBody(s, _, _) => Some(s); case _ => None }, r.header("Content-Type").map(_.takeWhile(_ != ';')))
+      (r.body match { case BodyText(s) => Some(s); case _ => None }, r.header("Content-Type").map(_.takeWhile(_ != ';')))
     val json = Some("application/json")
     assertEquals(sent(api.optionalArrayBody()), (None, None))
     assertEquals(sent(api.optionalArrayBody(Some(Seq.empty))), (Some("[]"), json))
@@ -256,7 +310,7 @@ class FeaturesSuite extends munit.FunSuite:
       ("tags", "a b", Some("text/plain")),               // a part per item, not percent-encoded
       ("tags", "c,d", Some("text/plain")),
       ("level", "3", Some("text/plain")),                // an enum's wire value
-      ("signature", "c2ln", Some("text/plain")),         // contentEncoding: base64
+      ("signature", "c2ln", Some("application/octet-stream")), // contentEncoding: bytes, not text
       ("meta", """{"id":5}""", Some("application/json"))
     ))
   }
@@ -306,20 +360,20 @@ class FeaturesSuite extends munit.FunSuite:
       status = StatusCode.NoContent)
     assert(r.header("Content-Type").exists(_.startsWith("application/x-www-form-urlencoded")), r.headers)
     r.body match
-      case StringBody(s, _, _) =>
+      case BodyText(s) =>
         // explode=true, the default for a field without an Encoding entry: an array repeats its name
         assertEquals(s, "name=a%20b%26c&ids=1&ids=2&ratio=0.0000001&when=2024-01-02T03%3A04%3A00Z")
       case other => fail(s"expected a form body, got $other")
   }
 
   test("form: the delimiter of a joined array is not encoded, one in an item is") {
-    assertEquals(api.payByForm("x", Some(Seq("a,b", "c"))).body.asInstanceOf[StringBody].s, "by=x&tags=a%2Cb,c")
+    assertEquals(api.payByForm("x", Some(Seq("a,b", "c"))).body.asText, "by=x&tags=a%2Cb,c")
   }
 
   // ---- a single value as a whole body or response -----------------------------------------
   private def echoed[T](json: String)(request: T => Request[Either[ResponseException[String], T]])(value: T): Unit =
     val (sent, body) = exchange(request(value), json)
-    assertEquals(sent.body.asInstanceOf[StringBody].s, json)
+    assertEquals(sent.body.asText, json)
     body match
       // arrays of bytes are equal by their items
       case Right(read: Array[Byte]) => assertEquals(read.toSeq, value.asInstanceOf[Array[Byte]].toSeq)
@@ -336,7 +390,7 @@ class FeaturesSuite extends munit.FunSuite:
     // an inline enum is a type of what is sent; what is read has no model to declare it in
     import org.openapitools.client.api.BareEnumsEnums.RequestBody
     val (sent, body) = exchange(api.bareEnums(Seq(RequestBody.`up`, RequestBody.`down`)), """["up"]""")
-    assertEquals(sent.body.asInstanceOf[StringBody].s, """["up","down"]""")
+    assertEquals(sent.body.asText, """["up","down"]""")
     assertEquals(body, Right(Seq("up")))
     echoed("""["a",1]""")(api.bareCodes)(Seq("a", 1))
   }
@@ -417,11 +471,11 @@ class FeaturesSuite extends munit.FunSuite:
   test("union: as a parameter each member is sent as its type is; as a body and a response, as JSON") {
     val (r, body) = exchange(api.putCode("A 1", 9000000000L, alt = Some(2)), "\"B2\"")
     assertEquals(r.uri.toString, "http://localhost/v1/codes/A%201?alt=2")
-    assertEquals(r.body.asInstanceOf[StringBody].s, "9000000000")
+    assertEquals(r.body.asText, "9000000000")
     assertEquals(body, Right("B2"))
     val (n, number) = exchange(api.putCode(7L, "x", alt = Some("y z")), "8")
     assertEquals(n.uri.toString, "http://localhost/v1/codes/7?alt=y%20z")
-    assertEquals(n.body.asInstanceOf[StringBody].s, "\"x\"")
+    assertEquals(n.body.asText, "\"x\"")
     assertEquals(number, Right(8L))
   }
   test("union: a string format is its Scala type, read and written as alone") {
@@ -480,10 +534,92 @@ class FeaturesSuite extends munit.FunSuite:
   }
   test("model: bytes (contentEncoding: base64 and format: byte) are base64 strings") {
     val (r, body) = exchange(api.echoBlob(Blob(Some("hi".getBytes), Some(Array[Byte](0, -1)))), """{"data":"aGk=","legacy":"AP8="}""")
-    assertEquals(r.body.asInstanceOf[StringBody].s, """{"data":"aGk=","legacy":"AP8="}""")
+    assertEquals(r.body.asText, """{"data":"aGk=","legacy":"AP8="}""")
     val blob = body.toOption.get
     assertEquals(blob.data.map(_.toSeq), Some("hi".getBytes.toSeq))
     assertEquals(blob.legacy.map(_.toSeq), Some(Seq[Byte](0, -1)))
+  }
+
+  // ---- allOf ------------------------------------------------------------------------------
+  // fields only, so JsonSupport has no codec of them: derived as it derives the others
+  private given JsonValueCodec[Address]         = org.openapitools.client.core.JsonSupport.deriveJsonCodec
+  private given JsonValueCodec[ShippingAddress] = org.openapitools.client.core.JsonSupport.deriveJsonCodec
+  private val home     = Address("1 Main St", Some("Springfield"))
+  private val shipment = Shipment(
+    to = ShippingAddress("2 Elm St", "Shelbyville", Some("back door")),
+    from = home,
+    returnTo = None)
+
+  test("allOf: a model with the fields of every part, flat in the JSON") {
+    val json = """{"street":"2 Elm St","city":"Shelbyville","instructions":"back door"}"""
+    assertEquals(writeToString(shipment.to), json)
+    assertEquals(readFromString[ShippingAddress](json), shipment.to)
+  }
+  test("allOf: a part with only `required` makes the field of another part required") {
+    // Address leaves city optional; ShippingAddress requires it
+    assertEquals(readFromString[Address]("""{"street":"x"}"""), Address("x"))
+    val e = intercept[JsonReaderException](readFromString[ShippingAddress]("""{"street":"x"}"""))
+    assert(e.getMessage.contains("city"), e.getMessage)
+  }
+  test("allOf: one reference with a description is that model; a required nullable one is written as null") {
+    val (r, body) = exchange(api.ship(shipment), writeToString(shipment.copy(returnTo = Some(home))))
+    assertEquals(r.body.asText,
+      """{"to":{"street":"2 Elm St","city":"Shelbyville","instructions":"back door"},""" +
+        """"from":{"street":"1 Main St","city":"Springfield"},"returnTo":null}""")
+    assertEquals(body, Right(shipment.copy(returnTo = Some(home))))
+    assertEquals(readFromString[Shipment]("""{"to":{"street":"a","city":"b"},"from":{"street":"c"},"returnTo":null}""").returnTo, None)
+  }
+
+  // ---- null (OpenAPI 3.1: type [T, "null"], or oneOf T and {type: "null"}) ------------------
+  test("null: a required parameter that may be null is an Option; None is undefined (RFC 6570), so sent as nothing, or as null if its content is JSON") {
+    val (r, _) = exchange(api.trackShipment(None, None, None, None, None, None), "null")
+    // an undefined path value expands to nothing; JSON content says null
+    assertEquals(r.uri.toString, "http://localhost/v1/shipments//track?near=null")
+    assertEquals(r.header("X-Region"), None)
+    assertEquals(r.header("Cookie"), None)
+  }
+  test("null: the same parameters with values are sent as any other") {
+    val (r, _) = exchange(api.trackShipment(Some("ups"), Some(LocalDate.of(2024, 1, 2)), Some(Seq(1, 2)), Some("eu"), Some("s1"), Some(home)), "null")
+    assertEquals(r.uri.toString,
+      "http://localhost/v1/shipments/ups/track?since=2024-01-02&codes=1&codes=2&near=%7B%22street%22%3A%221%20Main%20St%22%2C%22city%22%3A%22Springfield%22%7D")
+    assertEquals(r.header("X-Region"), Some("eu"))
+    assertEquals(r.header("Cookie"), Some("session=s1"))
+  }
+  test("null: a response that may be null is an Option, null is None") {
+    assertEquals(exchange(api.trackShipment(None, None, None, None, None, None), "null")._2, Right(None))
+    assertEquals(exchange(api.trackShipment(None, None, None, None, None, None), writeToString(shipment))._2, Right(Some(shipment)))
+    assertEquals(exchange(api.saveDraft(None), "null")._2, Right(None))
+    assertEquals(exchange(api.saveDraft(None), "[]")._2, Right(Some(Seq())))
+  }
+  test("null: a required JSON body that may be null sends None as null, with its Content-Type") {
+    val (cleared, _) = exchange(api.saveDraft(None), "null")
+    assertEquals(cleared.body.asText, "null")
+    assert(cleared.header("Content-Type").exists(_.startsWith("application/json")), cleared.headers)
+    val (saved, _) = exchange(api.saveDraft(Some(shipment)), "null")
+    assertEquals(readFromString[Shipment](saved.body.asText), shipment)
+    // written as bytes, as any other JSON body, not as a String the backend encodes again
+    assert(cleared.body.isInstanceOf[sttp.client4.ByteArrayBody], cleared.body)
+    assert(saved.body.isInstanceOf[sttp.client4.ByteArrayBody], saved.body)
+  }
+  test("null: a form field that is None is left out; a multipart JSON part says null, a text part is left out") {
+    assertEquals(exchange(api.printLabel(None, None))._1.body.asText, "")
+    assertEquals(exchange(api.printLabel(Some("pdf"), Some(2)))._1.body.asText, "format=pdf&copies=2")
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, None, None))._1), Seq(("to", "null", Some("application/json"))))
+    // a file has no null either: a None leaves its part out. Each file part has the Content-Type
+    // its Encoding Object gives
+    val (scan, page) = (tempFile("scan"), tempFile("page"))
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, Some(scan), Some(Seq(page, page))))._1), Seq(
+      ("to", "null", Some("application/json")),
+      ("scan", s"file:${scan.getName}", Some("application/pdf")),
+      ("pages", s"file:${page.getName}", Some("image/png")),
+      ("pages", s"file:${page.getName}", Some("image/png"))))
+    // a string with a contentEncoding is application/octet-stream (OAS 3.1.1 4.8.15.1.1)
+    assertEquals(parts(exchange(api.uploadLabel(None, None, None, None, None, Some("hi".getBytes)))._1).last,
+      ("stamp", "aGk=", Some("application/octet-stream")))
+    assertEquals(parts(exchange(api.uploadLabel(Some("fragile"), Some(home), Some(Seq(home)), None, None))._1), Seq(
+      ("note", "fragile", Some("text/plain; charset=utf-8")),
+      ("to", """{"street":"1 Main St","city":"Springfield"}""", Some("application/json")),
+      ("extras", """{"street":"1 Main St","city":"Springfield"}""", Some("application/json"))))
   }
 
 /** Error is only an error body, so JsonSupport, which has body and response types, has no codec for it. */

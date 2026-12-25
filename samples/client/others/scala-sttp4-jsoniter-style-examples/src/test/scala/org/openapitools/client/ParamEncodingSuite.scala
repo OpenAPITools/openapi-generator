@@ -150,16 +150,16 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(empty, Seq.fill(empty.size)(""))
   }
   test("url: segments are appended to the base URL's path without being encoded again") {
-    assertEquals(ParamEncoding.url("http://h/v1", "pets", "a%3Ab").toString, "http://h/v1/pets/a%3Ab")
-    assertEquals(ParamEncoding.url("http://h/v1/", "pets").toString, "http://h/v1/pets")
-    assertEquals(ParamEncoding.url("http://h", "files", s"${"x%20y"}.json").toString, "http://h/files/x%20y.json")
-    assertEquals(ParamEncoding.url("http://h", "pets", "").toString, "http://h/pets/")
-    assertEquals(ParamEncoding.url("http://h", "").toString, "http://h/")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h/v1"), "pets", "a%3Ab").toString, "http://h/v1/pets/a%3Ab")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h/v1/"), "pets").toString, "http://h/v1/pets")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h"), "files", s"${"x%20y"}.json").toString, "http://h/files/x%20y.json")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h"), "pets", "").toString, "http://h/pets/")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h"), "").toString, "http://h/")
   }
   test("path: a `.` or `..` value is escaped, so it is not removed as a dot segment") {
     val up = ParamEncoding.path("id", "..", ParamStyle.SIMPLE, false)
     assertEquals(up, "%2E%2E")
-    assertEquals(ParamEncoding.url("http://h", "items", up).toString, "http://h/items/%2E%2E")
+    assertEquals(ParamEncoding.url(sttp.model.Uri.unsafeParse("http://h"), "items", up).toString, "http://h/items/%2E%2E")
     assertEquals(ParamEncoding.path("id", ".", ParamStyle.SIMPLE, false), "%2E")
     assertEquals(ParamEncoding.path("id", Seq(".."), ParamStyle.SIMPLE, false), "%2E%2E")
     assertEquals(ParamEncoding.path("id", ".", ParamStyle.LABEL, false), ".%2E") // not `..`
@@ -210,6 +210,49 @@ class ParamEncodingSuite extends munit.FunSuite:
     assertEquals(q(ParamEncoding.query("t", java.time.OffsetDateTime.parse("2024-01-02T03:04:05.000000001+05:30"), ParamStyle.FORM, true)),
       "t=2024-01-02T03%3A04%3A05.000000001%2B05%3A30")
   }
+  test("date and date-time: the text of the JDK's ISO formatters, for any value") {
+    import java.time.*, java.time.format.DateTimeFormatter.*
+    val random = scala.util.Random(6570)
+    def one(t: OffsetDateTime) =
+      assertEquals(ParamSerializer.dateTime(t), ISO_OFFSET_DATE_TIME.format(t), t)
+      assertEquals(ParamEncoding.header("d", t.toLocalDate, false), Map("d" -> ISO_LOCAL_DATE.format(t.toLocalDate)))
+    // every width of fraction, offsets with seconds, years that need a sign or a fifth digit
+    val edges = Seq(-10000, -1, 0, 1, 999, 1000, 9999, 10000, 999999999)
+    for year <- edges; nano <- Seq(0, 1, 10, 100_000, 120_000_000, 999_999_999) do
+      one(OffsetDateTime.of(year, 12, 31, 23, 59, 59, nano, ZoneOffset.ofTotalSeconds(-(18 * 3600))))
+    for _ <- 1 to 20000 do
+      val nano = random.nextInt(4) match
+        case 0 => 0
+        case 1 => random.nextInt(1000) * 1_000_000
+        case _ => random.nextInt(1_000_000_000)
+      one(OffsetDateTime.of(random.between(-3000, 12000), random.between(1, 13), random.between(1, 29),
+        random.nextInt(24), random.nextInt(60), random.nextInt(60), nano,
+        ZoneOffset.ofTotalSeconds(random.between(-18 * 3600, 18 * 3600 + 1))))
+  }
+  test("percent-encoding: the same as a plain byte-by-byte encoder, for any text") {
+    // the encoder as it was written first: simple, and slow
+    def reference(s: String, kept: String, keepEscapes: Boolean): String =
+      def isKept(c: Int) = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || kept.indexOf(c) >= 0
+      val bytes = s.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      def isHex(i: Int) = i < bytes.length && Character.digit(bytes(i).toChar, 16) >= 0
+      val b = StringBuilder()
+      for i <- bytes.indices do
+        val c = bytes(i) & 0xff
+        if isKept(c) || (keepEscapes && c == '%' && isHex(i + 1) && isHex(i + 2)) then b.append(c.toChar)
+        else b.append(f"%%$c%02X")
+      b.toString
+    val random = scala.util.Random(3986)
+    val pool   = ((0 until 128).map(_.toChar) ++ "%%%%aF09zZéß€\u0000ÿ😀\ud800").mkString
+    def value(segments: Seq[sttp.model.Uri.QuerySegment]) = segments match
+      case Seq(sttp.model.Uri.QuerySegment.KeyValue(_, v, _, _)) => v
+      case other                                                  => fail(s"one segment expected, got $other")
+    for _ <- 1 to 20000 do
+      val s = Seq.fill(random.nextInt(24))(pool(random.nextInt(pool.length))).mkString
+      assertEquals(value(ParamSerializer.query("q", ParamValue.Scalar(s), ParamStyle.FORM, true)),
+        reference(s, "-._~", keepEscapes = false), s)
+      assertEquals(value(ParamSerializer.query("q", ParamValue.Scalar(s), ParamStyle.FORM, true, allowReserved = true)),
+        reference(s, "-._~:/?#[]@!$&'()*+,;=", keepEscapes = true), s)
+  }
 
   // ---- names and headers -------------------------------------------------------------
   test("query names are percent-encoded like values: a space is %20, not +") {
@@ -228,6 +271,18 @@ class ParamEncodingSuite extends munit.FunSuite:
   test("enum: sent as its wire value, not JSON-quoted") {
     assertEquals(q(ParamEncoding.query("s", Status.active, ParamStyle.FORM, true)), "s=active")
     assertEquals(q(ParamEncoding.query("s", Seq(Status.active, Status.inactive), ParamStyle.FORM, false)), "s=active,inactive")
+  }
+  test("enum: a wire value is cached with its codec, so another codec of the type gets its own") {
+    import com.github.plokhotnyuk.jsoniter_scala.core.{JsonReader, JsonWriter}
+    val upper: JsonValueCodec[Status] = new JsonValueCodec[Status]:
+      def nullValue: Status                                    = null
+      def decodeValue(in: JsonReader, default: Status): Status = throw UnsupportedOperationException()
+      def encodeValue(x: Status, out: JsonWriter): Unit        = out.writeVal(x.toString.toUpperCase)
+    assert(Status.active.isInstanceOf[scala.runtime.EnumValue]) // what the cache keys on
+    for _ <- 1 to 2 do
+      assertEquals(ParamSerializer.enumWireValue(Status.active), "active")
+      assertEquals(ParamSerializer.enumWireValue(Status.active)(using upper), "ACTIVE")
+      assertEquals(ParamSerializer.enumWireValue(Status.inactive), "inactive")
   }
   test("optional items and map values: a None is left out, an empty string is sent (RFC 6570)") {
     val tags = Seq(Some("a"), None, Some(""), Some("b"))
