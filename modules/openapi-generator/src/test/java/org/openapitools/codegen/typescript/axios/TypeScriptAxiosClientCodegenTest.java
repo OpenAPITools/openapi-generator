@@ -300,7 +300,39 @@ public class TypeScriptAxiosClientCodegenTest {
                 "localVarQueryParameter['cursor'] = cursor;");
         TestUtils.assertFileContains(api,
                 "if (typeof filter === 'object' && filter !== null && !Array.isArray(filter)) {",
-                "for (const [key, value] of Object.entries(filter)) {");
+                "for (const [localVarKey, localVarValue] of Object.entries(filter)) {");
+    }
+
+    @Test(description = "Params named configuration, basePath, key etc. don't clash with the generated code")
+    public void testParamNamesDoNotClashWithGeneratedCode() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_param_name_clash_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/param-name-clash.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path api = Paths.get(output + "/api.ts");
+        TestUtils.assertFileContains(api,
+                // the params keep their names
+                "updateConfig: async (configuration: string, baseOptions?: string, basePath?: string, axios?: string, globalAxios?: string, headersFromBaseOptions?: string, operationServerMap?: string, key?: Filter, value?: Filter, mapped?: Array<string>, options: RawAxiosRequestConfig = {})",
+                "const localVarConfiguration = configuration;",
+                "const localVarGetGlobalAxios = () => globalAxios;",
+                "const localVarGetOperationServerMap = () => operationServerMap;",
+                "const localVarBasePath = basePath;",
+                "const localVarAxios = axios;",
+                "localVarBaseOptions = localVarConfiguration.baseOptions;",
+                "for (const [localVarKey, localVarValue] of Object.entries(key)) {",
+                "for (const [localVarKey, localVarValue] of Object.entries(value)) {",
+                "let localVarMapped = mapped.map(",
+                "{...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers}",
+                "createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)",
+                "localVarGetOperationServerMap()['DefaultApi.updateConfig']",
+                "=> request(localVarAxios, localVarBasePath))");
     }
 
     @Test(description = "Verify multipart file arrays use repeated form fields")
