@@ -1656,6 +1656,55 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(runtime, "export function serializeDateTime(");
     }
 
+    @Test(description = "Verify date responses, and containers of dates, are converted to the type the method returns")
+    public void testDateResponsesAreConverted() throws IOException {
+        for (String library : Arrays.asList("date", "temporal")) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(TypeScriptFetchClientCodegen.DATE_LIBRARY, library);
+            Path api = generate(properties, DATE_HANDLING_SPEC).toPath().resolve("apis/DefaultApi.ts");
+
+            String date = "date".equals(library) ? "Date" : "Temporal.PlainDate";
+            String dateTime = "date".equals(library) ? "Date" : "Temporal.Instant";
+            TestUtils.assertFileContains(api,
+                    "new runtime.JSONApiResponse<" + date + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue));",
+                    "new runtime.JSONApiResponse<" + dateTime + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue));",
+                    "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "jsonValue.map((v0: any) => v0 == null ? v0 : runtime.parseDate(v0)));",
+                    "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "runtime.mapValues(jsonValue, (v0: any) => v0 == null ? v0 : "
+                            + "new Set(v0.map((v1: any) => v1 == null ? v1 : runtime.parseDateTime(v1)))));");
+        }
+    }
+
+    @Test(description = "Verify date responses are converted per content-type when the operation is split")
+    public void testDateResponseVariantsAreConverted() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(DATE_HANDLING_SPEC)
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
+                "return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                        + "jsonValue.map((v0: any) => v0 == null ? v0 : runtime.parseDate(v0))) as any;",
+                "return new runtime.JSONApiResponse<string>(response) as any;");
+    }
+
+    @Test(description = "Verify date responses are returned as they are when dates are mapped to strings")
+    public void testDateResponsesAreNotConvertedToStrings() throws IOException {
+        for (String option : Arrays.asList(TypeScriptFetchClientCodegen.DATE_LIBRARY, TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS)) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(option, TypeScriptFetchClientCodegen.DATE_LIBRARY.equals(option) ? "string" : "true");
+            Path api = generate(properties, DATE_HANDLING_SPEC).toPath().resolve("apis/DefaultApi.ts");
+
+            TestUtils.assertFileContains(api, "new runtime.JSONApiResponse<string>(response);", "new runtime.JSONApiResponse<any>(response);");
+            TestUtils.assertFileNotContains(api, "parseDate");
+        }
+    }
+
     @Test(description = "Verify oneOf date and date-time branches use their mapped runtime type, for scalars and arrays")
     public void testOneOfDateStrings() throws IOException {
         for (String library : Arrays.asList("string", "date", "temporal")) {

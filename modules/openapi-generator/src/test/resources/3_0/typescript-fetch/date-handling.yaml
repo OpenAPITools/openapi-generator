@@ -62,6 +62,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Event'
+  /events/nextDate:
+    get:
+      operationId: getNextEventDate
+      responses:
+        '200':
+          description: a bare date
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date
+  /events/lastUpdate:
+    get:
+      operationId: getLastUpdate
+      responses:
+        '200':
+          description: a bare date-time
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date-time
+  /events/dates:
+    get:
+      operationId: listEventDates
+      responses:
+        '200':
+          description: an array of dates, or a file with one date per line
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date
+            text/csv:
+              schema:
+                type: string
+  /events/updatesByVenue:
+    get:
+      operationId: listUpdatesByVenue
+      responses:
+        '200':
+          description: a map of sets of date-times
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: date-time
 components:
   schemas:
     Event:
