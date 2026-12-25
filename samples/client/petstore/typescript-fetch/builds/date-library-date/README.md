@@ -53,7 +53,11 @@ All URIs are relative to *http://localhost*
 | Class | Method | HTTP request | Description
 | ----- | ------ | ------------ | -------------
 *DefaultApi* | [**createEvent**](docs/DefaultApi.md#createevent) | **POST** /events | 
+*DefaultApi* | [**getLastUpdate**](docs/DefaultApi.md#getlastupdate) | **GET** /events/lastUpdate | 
+*DefaultApi* | [**getNextEventDate**](docs/DefaultApi.md#getnexteventdate) | **GET** /events/nextDate | 
+*DefaultApi* | [**listEventDates**](docs/DefaultApi.md#listeventdates) | **GET** /events/dates | 
 *DefaultApi* | [**listEvents**](docs/DefaultApi.md#listevents) | **GET** /events/{onDate} | 
+*DefaultApi* | [**listUpdatesByVenue**](docs/DefaultApi.md#listupdatesbyvenue) | **GET** /events/updatesByVenue | 
 
 
 ### Models

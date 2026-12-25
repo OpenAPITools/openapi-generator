@@ -9,19 +9,19 @@
 {{^isResponseFile}}
 {{#returnTypeIsPrimitive}}
 {{#isMap}}
-            return new runtime.JSONApiResponse<any>(response) as any;
+            return new runtime.JSONApiResponse<any>(response{{#returnDateConversion}}, (jsonValue) => {{{returnDateConversion}}}{{/returnDateConversion}}) as any;
 {{/isMap}}
 {{#isArray}}
 {{#returnTypeIsSet}}
-            return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue)) as any;
+            return new runtime.JSONApiResponse(response, (jsonValue) => {{#returnDateConversion}}{{{returnDateConversion}}}{{/returnDateConversion}}{{^returnDateConversion}}new Set(jsonValue){{/returnDateConversion}}) as any;
 {{/returnTypeIsSet}}
 {{^returnTypeIsSet}}
-            return new runtime.JSONApiResponse<any>(response) as any;
+            return new runtime.JSONApiResponse<any>(response{{#returnDateConversion}}, (jsonValue) => {{{returnDateConversion}}}{{/returnDateConversion}}) as any;
 {{/returnTypeIsSet}}
 {{/isArray}}
 {{#returnSimpleType}}
             if (this.isJsonMime(responseContentType)) {
-                return new runtime.JSONApiResponse<{{{returnType}}}>(response) as any;
+                return new runtime.JSONApiResponse<{{{returnType}}}>(response{{#returnDateConversion}}, (jsonValue) => {{{returnDateConversion}}}{{/returnDateConversion}}) as any;
             {{#isNumberResponse}}
             } else if (responseContentType === 'text/plain') {
                 return new runtime.NumberApiResponse(response);
