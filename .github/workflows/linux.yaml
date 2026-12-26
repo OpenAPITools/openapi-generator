@@ -54,7 +54,7 @@ jobs:
         uses: s4u/setup-maven-action@v1.22.0
         with:
           java-version: ${{ matrix.java }}
-          maven-version: 3.8.8
+          maven-version: 3.10.2
 
       - name: Build with Maven
         shell: bash
@@ -96,7 +96,7 @@ jobs:
         uses: s4u/setup-maven-action@v1.22.0
         with:
           java-version: 11
-          maven-version: 3.8.8
+          maven-version: 3.10.2
           cache: gradle
       - name: Download build artifact
         uses: actions/download-artifact@v8

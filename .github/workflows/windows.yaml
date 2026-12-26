@@ -43,7 +43,7 @@ jobs:
         uses: s4u/setup-maven-action@v1.22.0
         with:
           java-version: ${{ matrix.java }}
-          maven-version: 3.8.8
+          maven-version: 3.10.2
       - name: Run maven
         run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet install
         env:
