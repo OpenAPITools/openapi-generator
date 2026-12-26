@@ -1,0 +1,20 @@
+# OpenAPI 3.1: "required" next to a $ref makes optional properties of the referenced schema required
+openapi: 3.1.0
+info:
+  title: JsonCreator with required next to a ref
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Base:
+      type: object
+      properties:
+        label:
+          type: [string, 'null']
+        note:
+          type: string
+    Narrowed:
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/Base'
+          required: [label, note]

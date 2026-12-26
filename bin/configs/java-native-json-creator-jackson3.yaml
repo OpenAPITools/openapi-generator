@@ -1,0 +1,12 @@
+generatorName: java
+outputDir: samples/client/others/java/native-json-creator-jackson3
+library: native
+inputSpec: modules/openapi-generator/src/test/resources/3_0/java/native/json-creator.yaml
+templateDir: modules/openapi-generator/src/main/resources/Java
+additionalProperties:
+  artifactId: native-json-creator-jackson3
+  hideGenerationTimestamp: "true"
+  generateJsonCreator: "true"
+  withXml: "true"
+  useJackson3: "true"
+  openApiNullable: "false"

@@ -1,0 +1,32 @@
+# a model whose parent is rendered as a oneOf wrapper class, which has neither properties nor a creator
+openapi: 3.0.3
+info:
+  title: JsonCreator with a oneOf parent
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Wrapper:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind]
+      properties:
+        kind: {type: string}
+      oneOf:
+        - $ref: '#/components/schemas/First'
+        - $ref: '#/components/schemas/Second'
+    First:
+      type: object
+      properties:
+        first: {type: string}
+    Second:
+      type: object
+      properties:
+        second: {type: string}
+    WrapperChild:
+      allOf:
+        - $ref: '#/components/schemas/Wrapper'
+        - type: object
+          required: [own]
+          properties:
+            own: {type: string}

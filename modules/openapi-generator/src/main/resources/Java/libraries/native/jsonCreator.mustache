@@ -1,0 +1,53 @@
+  /**
+   * Constructor with required and read-only properties
+   */
+  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  public {{classname}}(
+  {{#vendorExtensions.x-java-json-creator-vars}}
+    @JsonProperty(value = JSON_PROPERTY_{{nameInSnakeCase}}, required = {{required}})
+    @JsonInclude({{#isMap}}{{#items.isNullable}}content = JsonInclude.Include.ALWAYS, {{/items.isNullable}}{{/isMap}}value = JsonInclude.Include.{{#required}}ALWAYS{{/required}}{{^required}}USE_DEFAULTS{{/required}})
+{{#withXml}}
+    @JacksonXmlProperty(localName = "{{items.xmlName}}{{^items.xmlName}}{{xmlName}}{{^xmlName}}{{baseName}}{{/xmlName}}{{/items.xmlName}}"{{#isXmlAttribute}}, isAttribute = true{{/isXmlAttribute}}{{#xmlNamespace}}, namespace = "{{.}}"{{/xmlNamespace}})
+{{#isContainer}}
+    @JacksonXmlElementWrapper({{#isXmlWrapped}}localName = "{{xmlName}}{{^xmlName}}{{baseName}}{{/xmlName}}", {{#xmlNamespace}}namespace = "{{.}}", {{/xmlNamespace}}{{/isXmlWrapped}}useWrapping = {{isXmlWrapped}})
+{{/isContainer}}
+{{/withXml}}
+    {{>nullableArgumentWithEnum}} {{name}}{{^-last}},{{/-last}}
+  {{/vendorExtensions.x-java-json-creator-vars}}
+  ) {
+    {{{vendorExtensions.x-java-json-creator-super-call}}};
+  {{#vendorExtensions.x-java-json-creator-assign-vars}}
+  {{! The setter is bypassed, so repeat its check. Read-only enums have no list of values and no setter. }}
+  {{#vendorExtensions.x-enum-as-string}}
+  {{^isReadOnly}}
+    if ({{#isNullable}}{{name}} != null && {{/isNullable}}!{{{nameInSnakeCase}}}_VALUES.contains({{name}})) {
+      throw new IllegalArgumentException({{name}} + " is invalid. Possible values for {{name}}: " + String.join(", ", {{{nameInSnakeCase}}}_VALUES));
+    }
+  {{/isReadOnly}}
+  {{/vendorExtensions.x-enum-as-string}}
+  {{#required}}
+    this.{{name}} = {{#vendorExtensions.x-is-jackson-optional-nullable}}JsonNullable.<{{{datatypeWithEnum}}}>of({{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{name}}{{/vendorExtensions.x-is-jackson-optional-nullable}};
+  {{/required}}
+  {{^required}}
+  {{#isNullable}}
+    {{! null and absent look alike here, so assign like the read-only constructor without this option does }}
+    this.{{name}} = {{#vendorExtensions.x-is-jackson-optional-nullable}}{{name}} == null ? JsonNullable.<{{{datatypeWithEnum}}}>undefined() : JsonNullable.of({{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{name}}{{/vendorExtensions.x-is-jackson-optional-nullable}};
+  {{/isNullable}}
+  {{^isNullable}}
+    {{! keep the default value of the field if the property is absent }}
+    if ({{name}} != null) {
+      this.{{name}} = {{#vendorExtensions.x-is-jackson-optional-nullable}}JsonNullable.<{{{datatypeWithEnum}}}>of({{name}}){{/vendorExtensions.x-is-jackson-optional-nullable}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{name}}{{/vendorExtensions.x-is-jackson-optional-nullable}};
+    }
+  {{/isNullable}}
+  {{/required}}
+  {{/vendorExtensions.x-java-json-creator-assign-vars}}
+  {{#vendorExtensions.x-java-json-creator-setter-vars}}
+    super.{{setter}}({{name}});
+  {{/vendorExtensions.x-java-json-creator-setter-vars}}
+  }{{#vendorExtensions.x-java-json-creator-nullable-getter-vars}}
+
+  @Override
+  @JsonInclude(value = JsonInclude.Include.ALWAYS)
+  public {{>nullableDatatypeWithEnum}} {{getter}}() {
+    return super.{{getter}}();
+  }{{/vendorExtensions.x-java-json-creator-nullable-getter-vars}}
