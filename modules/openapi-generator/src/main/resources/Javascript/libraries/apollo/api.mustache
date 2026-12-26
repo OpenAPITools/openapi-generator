@@ -2,8 +2,8 @@
 
 {{=< >=}}
 
-import ApiClient from "../ApiClient";
-<#imports>import <&import> from '../<#modelPackage><&modelPackage>/</modelPackage><import>';
+import ApiClient from "<apiRoot>/ApiClient";
+<#imports>import <&import> from '<apiRoot>/<#modelPackage><&modelPackage>/</modelPackage><import>';
 </imports>
 
 <#emitJSDoc>/**
