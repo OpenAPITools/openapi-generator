@@ -89,6 +89,33 @@ import java.util.concurrent.atomic.AtomicLong
         .add(UUIDAdapter())
         .add(ByteArrayAdapter())
         .add(URIAdapter())
+        {{^enumUnknownDefaultCase}}
+        {{#models}}
+        {{#model}}
+        {{#isEnum}}
+        {{#isNumeric}}
+        .add({{modelPackage}}.{{classname}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.entries) { it.value })
+        {{/isNumeric}}
+        {{/isEnum}}
+        {{^isEnum}}
+        {{^isAlias}}
+        {{#hasEnums}}
+        {{#vars}}
+        {{#isEnum}}
+        {{#isNumeric}}
+        .add({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.entries) { it.value })
+        {{/isNumeric}}
+        {{#mostInnerItems.isNumeric}}
+        .add({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.entries) { it.value })
+        {{/mostInnerItems.isNumeric}}
+        {{/isEnum}}
+        {{/vars}}
+        {{/hasEnums}}
+        {{/isAlias}}
+        {{/isEnum}}
+        {{/model}}
+        {{/models}}
+        {{/enumUnknownDefaultCase}}
         {{^moshiCodeGen}}
         .add(KotlinJsonAdapterFactory())
         {{/moshiCodeGen}}
