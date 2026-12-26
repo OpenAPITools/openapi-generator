@@ -10,6 +10,11 @@
 
 
 export interface Filter { 
+    optionalNumber?: number;
+    requiredNumber: number;
+    optionalString?: string;
+    requiredString: string;
+    optionalInteger?: number;
     /**
      * The name
      */
