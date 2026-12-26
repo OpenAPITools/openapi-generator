@@ -30,6 +30,24 @@ import java.util.Map;
 public class JavascriptClientCodegenTest {
 
     @Test
+    public void testApiImportsRelativeToApiPackage() throws java.io.IOException {
+        for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
+            for (Map.Entry<String, String> entry : Map.of("", ".", "api", "..", "nested/api", "../..").entrySet()) {
+                JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+                codegen.setLibrary(library);
+                codegen.setApiPackage(entry.getKey());
+                java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-api-package");
+                codegen.setOutputDir(output.toString());
+                new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                        TestUtils.parseFlattenSpec("src/test/resources/3_0/petstore.yaml"))).generate();
+                TestUtils.assertFileContains(output.resolve("src").resolve(entry.getKey()).resolve("PetApi.js"),
+                        "import ApiClient from \"" + entry.getValue() + "/ApiClient\";",
+                        "import Pet from '" + entry.getValue() + "/model/Pet';");
+            }
+        }
+    }
+
+    @Test
     public void testEnumValuesAreValidated() throws java.io.IOException {
         JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-enum");
