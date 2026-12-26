@@ -206,6 +206,7 @@ public class InlineModelResolver {
         flattenWebhooks();
         flattenComponents();
         flattenComponentResponses();
+        flattenComponentHeaders();
         deduplicateComponents();
     }
 
@@ -655,6 +656,32 @@ public class InlineModelResolver {
     }
 
     /**
+     * Flatten inline models in headers (e.g. response headers)
+     *
+     * @param headers    target headers
+     * @param namePrefix model name prefix
+     */
+    private void flattenHeaders(Map<String, Header> headers, String namePrefix) {
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            // $ref headers point to components/headers, which are flattened separately.
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    namePrefix + "_" + entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
+            }
+        }
+    }
+
+    /**
      * Flatten inline models in ApiResponses
      *
      * @param modelName model name prefix
@@ -669,9 +696,10 @@ public class InlineModelResolver {
         for (Map.Entry<String, ApiResponse> responsesEntry : responses.entrySet()) {
             String key = responsesEntry.getKey();
             ApiResponse response = responsesEntry.getValue();
+            String name = (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response";
 
-            flattenContent(response.getContent(),
-                    (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response");
+            flattenContent(response.getContent(), name);
+            flattenHeaders(response.getHeaders(), name);
         }
     }
 
@@ -686,6 +714,30 @@ public class InlineModelResolver {
 
         for (Map.Entry<String, ApiResponse> entry : apiResponses.entrySet()) {
             flattenContent(entry.getValue().getContent(), null);
+            flattenHeaders(entry.getValue().getHeaders(), entry.getKey() + "_response");
+        }
+    }
+
+    /**
+     * Flatten inline models in the headers section in the components.
+     */
+    private void flattenComponentHeaders() {
+        Map<String, Header> headers = openAPI.getComponents().getHeaders();
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
+            }
         }
     }
 
