@@ -66,20 +66,27 @@ class FileSchemaTestClass(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of file
         if self.file:
-            _dict['file'] = self.file.to_dict()
+            _nested.add("file")
+            _overrides['file'] = self.file.to_dict()
         # override the default output from pydantic by calling `to_dict()` of each item in files (list)
         _items = []
         if self.files:
+            _nested.add("files")
             for _item_files in self.files:
                 _items.append(_item_files.to_dict() if _item_files is not None else None)
-            _dict['files'] = _items
+            _overrides['files'] = _items
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod

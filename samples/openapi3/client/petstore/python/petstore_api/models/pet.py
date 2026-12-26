@@ -85,20 +85,27 @@ class Pet(BaseModel):
             "additional_properties",
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of category
         if self.category:
-            _dict['category'] = self.category.to_dict()
+            _nested.add("category")
+            _overrides['category'] = self.category.to_dict()
         # override the default output from pydantic by calling `to_dict()` of each item in tags (list)
         _items = []
         if self.tags:
+            _nested.add("tags")
             for _item_tags in self.tags:
                 _items.append(_item_tags.to_dict() if _item_tags is not None else None)
-            _dict['tags'] = _items
+            _overrides['tags'] = _items
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():

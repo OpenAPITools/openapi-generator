@@ -65,17 +65,23 @@ class SecondCircularAllOfRef(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each item in circular_all_of_ref (list)
         _items = []
         if self.circular_all_of_ref:
+            _nested.add("circular_all_of_ref")
             for _item_circular_all_of_ref in self.circular_all_of_ref:
                 _items.append(_item_circular_all_of_ref.to_dict() if _item_circular_all_of_ref is not None else None)
-            _dict['circularAllOfRef'] = _items
+            _overrides['circularAllOfRef'] = _items
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod

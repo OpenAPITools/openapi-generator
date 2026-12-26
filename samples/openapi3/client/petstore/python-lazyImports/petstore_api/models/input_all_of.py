@@ -68,17 +68,23 @@ class InputAllOf(BaseModel):
             "additional_properties",
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each value in some_data (dict)
         _field_dict = {}
         if self.some_data:
+            _nested.add("some_data")
             for _key_some_data in self.some_data:
                 _field_dict[_key_some_data] = self.some_data[_key_some_data].to_dict() if self.some_data[_key_some_data] is not None else None
-            _dict['some_data'] = _field_dict
+            _overrides['some_data'] = _field_dict
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():

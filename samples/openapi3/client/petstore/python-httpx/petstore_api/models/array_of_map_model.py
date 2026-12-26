@@ -65,19 +65,25 @@ class ArrayOfMapModel(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each item in array_of_map_property (list of dict)
         _items = []
         if self.array_of_map_property:
+            _nested.add("array_of_map_property")
             for _item_array_of_map_property in self.array_of_map_property:
                 _items.append(
                      {_inner_key: _inner_value.to_dict() if _inner_value is not None else None for _inner_key, _inner_value in _item_array_of_map_property.items()} if _item_array_of_map_property is not None else None
                 )
-            _dict['array_of_map_property'] = _items
+            _overrides['array_of_map_property'] = _items
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod

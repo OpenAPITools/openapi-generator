@@ -69,19 +69,25 @@ class ArrayTest(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each item in array_array_of_model (list of list)
         _items = []
         if self.array_array_of_model:
+            _nested.add("array_array_of_model")
             for _item_array_array_of_model in self.array_array_of_model:
                 _items.append(
                      [_inner_item.to_dict() if _inner_item is not None else None for _inner_item in _item_array_array_of_model] if _item_array_array_of_model is not None else None
                 )
-            _dict['array_array_of_model'] = _items
+            _overrides['array_array_of_model'] = _items
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod
