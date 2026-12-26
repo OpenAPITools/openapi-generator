@@ -24,16 +24,20 @@ components:
     ToAddress:
       type: object
       additionalProperties: false
-      required: [street]
+      required: [channel, street]
       properties:
+        channel:
+          type: string
         street:
           type: string
           minLength: 1
     ToPickUpPoint:
       type: object
       additionalProperties: false
-      required: [pointId]
+      required: [channel, pointId]
       properties:
+        channel:
+          type: string
         pointId:
           type: string
           pattern: '^[0-9]{6}$'

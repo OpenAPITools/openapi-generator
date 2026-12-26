@@ -13573,7 +13573,10 @@ public class SpringCodegenTest {
         Map<String, File> files = generateFromContract(
                 "src/test/resources/3_1/spring/issue-25789-oneof-notnull.yaml", SPRING_BOOT, props);
 
-        // Merged oneOf class keeps branch-level constraints but must not require every branch's fields with @NotNull
+        // Merged oneOf class keeps branch-level constraints and @NotNull only for properties required by every branch
+        JavaFileAssert.assertThat(files.get("DeliveryRequest.java"))
+                .assertMethod("getChannel")
+                .hasAnnotation("NotNull");
         JavaFileAssert.assertThat(files.get("DeliveryRequest.java"))
                 .assertMethod("getStreet")
                 .doesNotHaveAnnotation("NotNull")
@@ -13585,9 +13588,15 @@ public class SpringCodegenTest {
 
         // Individual branch models still keep @NotNull on their own required properties
         JavaFileAssert.assertThat(files.get("ToAddress.java"))
+                .assertMethod("getChannel")
+                .hasAnnotation("NotNull");
+        JavaFileAssert.assertThat(files.get("ToAddress.java"))
                 .assertMethod("getStreet")
                 .hasAnnotation("NotNull")
                 .hasAnnotation("Size");
+        JavaFileAssert.assertThat(files.get("ToPickUpPoint.java"))
+                .assertMethod("getChannel")
+                .hasAnnotation("NotNull");
         JavaFileAssert.assertThat(files.get("ToPickUpPoint.java"))
                 .assertMethod("getPointId")
                 .hasAnnotation("NotNull")
