@@ -5537,6 +5537,43 @@ public class JavaClientCodegenTest {
     }
 
     /**
+     * With asyncNative, response bodies are buffered by the HttpClient so that reading them does not
+     * block ForkJoinPool.commonPool(); file downloads keep streaming.
+     */
+    @Test
+    public void nativeAsyncBuffersResponseBodiesExceptFileDownloads() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.NATIVE)
+                .addAdditionalProperty("asyncNative", true)
+                .setInputSpec("src/test/resources/3_0/java/native/async-response-body.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        Map<String, File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        File apiFile = files.get("DefaultApi.java");
+        assertNotNull(apiFile);
+
+        String code = Files.readString(apiFile.toPath());
+        // the last *WithHttpInfo overload of each operation is the one that sends the request
+        int getItemStart = code.lastIndexOf(" getItemWithHttpInfo(");
+        String getItem = code.substring(getItemStart, code.indexOf("private HttpRequest.Builder", getItemStart));
+        int downloadItemStart = code.lastIndexOf(" downloadItemWithHttpInfo(");
+        String downloadItem = code.substring(downloadItemStart, code.indexOf("private HttpRequest.Builder", downloadItemStart));
+
+        assertThat(getItem).contains(
+                "localVarResponseInfo -> HttpResponse.BodySubscribers.<byte[], InputStream>mapping(",
+                "HttpResponse.BodySubscribers.ofByteArray(), ByteArrayInputStream::new)")
+                .doesNotContain("BodyHandlers.ofInputStream()");
+        assertThat(downloadItem).contains("HttpResponse.BodyHandlers.ofInputStream()")
+                .doesNotContain("BodySubscribers.ofByteArray()");
+    }
+
+    /**
      * oneOf/anyOf members that are arrays or maps must not generate invalid Java such as
      * {@code getList<String>()} or {@code List<String>.class}.
      * See https://github.com/OpenAPITools/openapi-generator/issues/22304 and
