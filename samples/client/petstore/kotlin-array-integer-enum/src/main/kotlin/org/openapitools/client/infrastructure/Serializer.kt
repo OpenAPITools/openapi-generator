@@ -12,6 +12,7 @@ object Serializer {
         .add(UUIDAdapter())
         .add(ByteArrayAdapter())
         .add(URIAdapter())
+        .add(org.openapitools.client.models.ModelWithIntArrayEnum.DaysOfWeek::class.java, NumericEnumAdapter(org.openapitools.client.models.ModelWithIntArrayEnum.DaysOfWeek.entries) { it.value })
         .add(KotlinJsonAdapterFactory())
         .add(BigDecimalAdapter())
         .add(BigIntegerAdapter())

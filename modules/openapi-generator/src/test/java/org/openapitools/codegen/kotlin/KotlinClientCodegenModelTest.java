@@ -406,7 +406,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 31);
+        Assert.assertEquals(files.size(), 32);
         TestUtils.assertFileContains(Paths.get(output + "/src/main/kotlin/xyz/abcdef/api/DefaultApi.kt"),
                 "fun getSomeValue(@Query(\"since\") since: kotlin.String? = null, @Query(\"sinceBuild\") sinceBuild: kotlin.String? = null, @Query(\"maxBuilds\") maxBuilds: kotlin.Int? = null, @Query(\"maxWaitSecs\") maxWaitSecs: kotlin.Int? = null)"
         );
@@ -649,7 +649,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 36);
+        Assert.assertEquals(files.size(), 37);
 
         final Path carFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Car.kt");
         final Path vehicleFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Vehicle.kt");
@@ -1071,6 +1071,54 @@ public class KotlinClientCodegenModelTest {
       // EnumJsonAdapter is not null-safe, so every registered fallback adapter must be wrapped
       TestUtils.assertFileContains(helperKt, ".nullSafe())");
       TestUtils.assertFileNotContains(helperKt, "unknown_default_open_api))");
+  }
+
+  private Path generateMoshiNumericEnumInfrastructure(boolean enumUnknownDefaultCase) throws IOException {
+      File output = Files.createTempDirectory("test").toFile();
+      output.deleteOnExit();
+
+      final CodegenConfigurator configurator = new CodegenConfigurator()
+              .setGeneratorName(KOTLIN_GENERATOR)
+              .setInputSpec("src/test/resources/3_0/kotlin/issue8458-moshi-numeric-enum.yaml")
+              .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+              .addAdditionalProperty(CodegenConstants.SERIALIZATION_LIBRARY, "moshi")
+              .addAdditionalProperty(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, enumUnknownDefaultCase);
+      new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+      return Paths.get(output.getAbsolutePath(), "src/main/kotlin/org/openapitools/client/infrastructure");
+  }
+
+  @Test
+  public void testMoshiNumericEnumsUseNumericEnumAdapter() throws IOException {
+      final Path infrastructure = generateMoshiNumericEnumInfrastructure(false);
+      final Path serializerKt = infrastructure.resolve("Serializer.kt");
+      final String models = "org.openapitools.client.models.";
+
+      // Moshi's built-in enum adapter only reads and writes JSON strings
+      TestUtils.assertFileExists(infrastructure.resolve("NumericEnumAdapter.kt"));
+      for (String numericEnum : List.of("Priority", "Ticket.Status", "Ticket.Code", "Ticket.Rate", "Ticket.Flags")) {
+          TestUtils.assertFileContains(serializerKt,
+                  ".add(" + models + numericEnum + "::class.java, NumericEnumAdapter(" + models + numericEnum + ".entries) { it.value })");
+      }
+      // string enums stay on moshi's adapter
+      TestUtils.assertFileNotContains(serializerKt, "Color", "Ticket.Kind", "Ticket.Labels");
+  }
+
+  @Test
+  public void testMoshiNumericEnumsWithUnknownDefaultCase() throws IOException {
+      final Path infrastructure = generateMoshiNumericEnumInfrastructure(true);
+      final Path helperKt = infrastructure.resolve("SerializerHelper.kt");
+      final String models = "org.openapitools.client.models.";
+
+      for (String numericEnum : List.of("Priority", "Ticket.Status", "Ticket.Code", "Ticket.Rate", "Ticket.Flags")) {
+          TestUtils.assertFileContains(helperKt,
+                  ".add(" + models + numericEnum + "::class.java, NumericEnumAdapter(" + models + numericEnum + ".entries, " + models + numericEnum + ".");
+          TestUtils.assertFileNotContains(helperKt, "EnumJsonAdapter.create(" + models + numericEnum + "::class.java)");
+      }
+      for (String stringEnum : List.of("Color", "Ticket.Kind", "Ticket.Labels")) {
+          TestUtils.assertFileContains(helperKt, "EnumJsonAdapter.create(" + models + stringEnum + "::class.java)");
+      }
+      TestUtils.assertFileNotContains(infrastructure.resolve("Serializer.kt"), "NumericEnumAdapter");
   }
 
   @Test
