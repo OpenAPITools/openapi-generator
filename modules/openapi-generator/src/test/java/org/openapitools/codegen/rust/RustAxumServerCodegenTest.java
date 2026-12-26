@@ -170,6 +170,12 @@ public class RustAxumServerCodegenTest {
         TestUtils.assertFileContains(modelsPath, "pub positive_int64: u64");
         TestUtils.assertFileContains(modelsPath, "pub small_positive: u8");
         TestUtils.assertFileContains(modelsPath, "pub struct GetIntegersQueryParams");
+        // Integer enums are read and written as numbers
+        TestUtils.assertFileContains(modelsPath, "#[repr(i8)]\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde_repr::Serialize_repr, serde_repr::Deserialize_repr)]");
+        TestUtils.assertFileContains(modelsPath, "Low = -1,", "Normal = 0,", "High = 1,");
+        TestUtils.assertFileContains(modelsPath, "#[repr(u64)]", "Variant9007199254740993 = 9007199254740993,");
+        TestUtils.assertFileNotContains(modelsPath, "#[serde(rename = \"1\")]");
+        TestUtils.assertFileContains(Path.of(target.toString(), "Cargo.toml"), "serde_repr = \"0.1\"");
         // No union needs impl_deserialize_tagged!
         TestUtils.assertFileNotContains(Path.of(target.toString(), "/src/types.rs"), "macro_rules! impl_deserialize_tagged");
     }
@@ -203,6 +209,8 @@ public class RustAxumServerCodegenTest {
         // Discriminator property of "Mouse" is optional -> untagged
         TestUtils.assertFileContains(modelsPath, "#[serde(untagged)]\n#[allow(non_camel_case_types, clippy::large_enum_variant)]\npub enum Rodent {");
         TestUtils.assertFileNotContains(modelsPath, "Mouse::_name_for_kind");
+        // Discriminator property of "Parcel" is an integer enum -> untagged
+        TestUtils.assertFileContains(modelsPath, "#[serde(untagged)]\n#[allow(non_camel_case_types, clippy::large_enum_variant)]\npub enum Parcel {");
         // Several discriminator values map to the same variant -> deserialized through impl_deserialize_tagged!
         TestUtils.assertFileContains(modelsPath, "#[derive(Debug, Clone, PartialEq)]\n#[allow(non_camel_case_types, clippy::large_enum_variant)]\npub enum Fruit {");
         TestUtils.assertFileContains(modelsPath, "crate::impl_deserialize_tagged!(Fruit, \"fruitType\", {");
