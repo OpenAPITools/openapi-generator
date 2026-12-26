@@ -689,6 +689,63 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(a.to_dict(), {'uuid': uuid.UUID('16ce5deb-4464-4712-bff9-1e795a43cc75')})
         self.assertEqual(json.loads(a.to_json()), {'uuid': '16ce5deb-4464-4712-bff9-1e795a43cc75'})
 
+    def test_to_dict_serializes_each_nested_model_once(self):
+        """Regression for https://github.com/OpenAPITools/openapi-generator/issues/26080."""
+        category_to_dict_calls = 0
+        tag_to_dict_calls = 0
+        pet_model_dump_excludes: list[set[str]] = []
+
+        original_category_to_dict = petstore_api.Category.to_dict
+        original_tag_to_dict = petstore_api.Tag.to_dict
+        original_pet_model_dump = petstore_api.Pet.model_dump
+
+        def category_to_dict(model_self):
+            nonlocal category_to_dict_calls
+            category_to_dict_calls += 1
+            return original_category_to_dict(model_self)
+
+        def tag_to_dict(model_self):
+            nonlocal tag_to_dict_calls
+            tag_to_dict_calls += 1
+            return original_tag_to_dict(model_self)
+
+        def pet_model_dump(model_self, *args, **kwargs):
+            exclude = kwargs.get("exclude")
+            if exclude is not None:
+                pet_model_dump_excludes.append(set(exclude))
+            return original_pet_model_dump(model_self, *args, **kwargs)
+
+        petstore_api.Category.to_dict = category_to_dict
+        petstore_api.Tag.to_dict = tag_to_dict
+        petstore_api.Pet.model_dump = pet_model_dump
+        try:
+            pet_dict = self.pet.to_dict()
+            inner = petstore_api.SelfReferenceModel(size=3)
+            dummy = petstore_api.DummyModel(category="leaf", self_ref=inner)
+            nested_dict = petstore_api.SelfReferenceModel(size=1, nested=dummy).to_dict()
+        finally:
+            petstore_api.Category.to_dict = original_category_to_dict
+            petstore_api.Tag.to_dict = original_tag_to_dict
+            petstore_api.Pet.model_dump = original_pet_model_dump
+
+        self.assertEqual(1, category_to_dict_calls)
+        self.assertEqual(1, tag_to_dict_calls)
+        self.assertEqual(1, len(pet_model_dump_excludes))
+        self.assertIn("category", pet_model_dump_excludes[0])
+        self.assertIn("tags", pet_model_dump_excludes[0])
+
+        self.assertEqual(pet_dict, self.pet.to_dict())
+        self.assertEqual(
+            nested_dict,
+            petstore_api.SelfReferenceModel(
+                size=1,
+                nested=petstore_api.DummyModel(
+                    category="leaf",
+                    self_ref=petstore_api.SelfReferenceModel(size=3),
+                ),
+            ).to_dict(),
+        )
+
 class TestdditionalPropertiesAnyType(unittest.TestCase):
     def test_additional_properties(self):
         a1 = petstore_api.AdditionalPropertiesAnyType()

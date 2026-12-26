@@ -84,11 +84,16 @@ class DefaultValue(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         _dict = self.model_dump(
             by_alias=True,
-            exclude=excluded_fields,
+            exclude=excluded_fields | _nested,
             exclude_none=True,
         )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         # set to None if array_string_nullable (nullable) is None
         # and model_fields_set contains the field
         if self.array_string_nullable is None and "array_string_nullable" in self.model_fields_set:

@@ -67,19 +67,25 @@ class AdditionalPropertiesClass(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each value in map_of_map_non_primitive_property (dict of dict)
         _field_dict_of_dict = {}
         if self.map_of_map_non_primitive_property:
+            _nested.add("map_of_map_non_primitive_property")
             for _key_map_of_map_non_primitive_property, _value_map_of_map_non_primitive_property in self.map_of_map_non_primitive_property.items():
                 _field_dict_of_dict[_key_map_of_map_non_primitive_property] = {
                     _key: _value.to_dict() if _value is not None else None for _key, _value in _value_map_of_map_non_primitive_property.items()
                 } if _value_map_of_map_non_primitive_property is not None else None
-            _dict['map_of_map_non_primitive_property'] = _field_dict_of_dict
+            _overrides['map_of_map_non_primitive_property'] = _field_dict_of_dict
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod

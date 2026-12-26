@@ -74,11 +74,16 @@ class User(BaseModel):
             "additional_properties",
         ])
 
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         _dict = self.model_dump(
             by_alias=True,
-            exclude=excluded_fields,
+            exclude=excluded_fields | _nested,
             exclude_none=True,
         )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
