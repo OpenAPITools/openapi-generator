@@ -21,6 +21,7 @@ import com.samskivert.mustache.Mustache;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
@@ -1071,6 +1072,33 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     }
 
     @Override
+    protected String getEnumDefaultValue(String defaultValue, String dataType) {
+        // Match unformatted number defaults (e.g. 0) to the Kotlin literals in enumVars
+        // (0.0 or 0f), leaving already resolved enum members and float literals alone.
+        if (("kotlin.Double".equals(dataType) || "kotlin.Float".equals(dataType))
+                && !defaultValue.endsWith("f") && NumberUtils.isCreatable(defaultValue)) {
+            return toEnumValue(defaultValue, dataType);
+        }
+        return super.getEnumDefaultValue(defaultValue, dataType);
+    }
+
+    private String numberModelDefault(CodegenProperty property) {
+        if (property.isEnum || property.isEnumRef) {
+            return property.defaultValue;
+        }
+        if (MULTIPLATFORM.equals(getLibrary())) {
+            return "(" + property.defaultValue + ").toDouble()";
+        }
+        if (isDataTypeString(property.dataType) || "kotlin.Double".equals(property.dataType)
+                || "kotlin.Float".equals(property.dataType) || "kotlin.Int".equals(property.dataType)
+                || "kotlin.Long".equals(property.dataType)) {
+            return toEnumValue(property.defaultValue, property.dataType);
+        }
+        // Preserve the string constructor for BigDecimal and custom number types.
+        return property.dataType + "(\"" + property.defaultValue + "\")";
+    }
+
+    @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         ModelsMap objects = super.postProcessModels(objs);
 
@@ -1095,6 +1123,9 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
             for (CodegenProperty var : vars) {
                 var.vendorExtensions.put(VENDOR_EXTENSION_BASE_NAME_LITERAL, var.baseName.replace("$", "\\$"));
+                if (var.isNumber && var.defaultValue != null) {
+                    var.vendorExtensions.put("x-kotlin-number-default", numberModelDefault(var));
+                }
             }
         }
 

@@ -17,7 +17,7 @@ components:
   schemas:
     Recording:
       type: object
-      required: [plays, mode, speed]
+      required: [plays, mode, speed, gain, scale]
       properties:
         plays:
           type: integer
@@ -27,7 +27,26 @@ components:
           enum: [fast, slow]
         ratio:
           type: number
-          enum: [0.5, 1.5]
+          enum: [0, 0.5, 1.5]
+          default: 0
+        gain:
+          type: number
+          default: 1
+        scale:
+          type: number
+          enum: [0, 1]
+          x-enum-varnames: [small, large]
+          default: 1
+        offset:
+          type: number
+          default: -2.5
+        threshold:
+          type: number
+          enum: [0.0000001, 0.0000002]
+          x-enum-varnames: [low, high]
+          default: 0.0000001
+        level:
+          $ref: '#/components/schemas/Level'
         weight:
           type: number
           format: double
@@ -36,6 +55,10 @@ components:
           $ref: '#/components/schemas/Speed'
         label:
           $ref: '#/components/schemas/Label'
+    Level:
+      type: number
+      enum: [0, 1]
+      default: 0
     Speed:
       type: integer
       enum: [1, 2]
