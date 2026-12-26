@@ -69,6 +69,7 @@ public class InlineModelResolver {
     private Map<String, String> inlineSchemaOptions = new HashMap<>();
     private Set<String> inlineSchemaNameMappingValues = new HashSet<>();
     public boolean resolveInlineEnums = false;
+    private final boolean resolveInlineEnumAlternatives;
     public boolean skipSchemaReuse = false; // skip reusing inline schema if set to true
     public Boolean refactorAllOfInlineSchemas = null; // refactor allOf inline schemas into $ref
 
@@ -147,6 +148,11 @@ public class InlineModelResolver {
     final Logger LOGGER = LoggerFactory.getLogger(InlineModelResolver.class);
 
     public InlineModelResolver() {
+        this(false);
+    }
+
+    InlineModelResolver(boolean resolveInlineEnumAlternatives) {
+        this.resolveInlineEnumAlternatives = resolveInlineEnumAlternatives;
         this.inlineSchemaOptions.put("ARRAY_ITEM_SUFFIX", "_inner");
         this.inlineSchemaOptions.put("MAP_ITEM_SUFFIX", "_value");
     }
@@ -520,7 +526,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_anyOf");
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(),
+                            modelPrefix + "_anyOf", resolveInlineEnumAlternatives);
                     newAnyOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setAnyOf(newAnyOf);
@@ -531,7 +538,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_oneOf");
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(),
+                            modelPrefix + "_oneOf", resolveInlineEnumAlternatives);
                     newOneOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setOneOf(newOneOf);
@@ -560,10 +568,15 @@ public class InlineModelResolver {
      * @return the $ref schema that replaces {@code schema}, or null when it stays inline
      */
     private Schema extractInlineModel(Schema schema, String title, String fallbackName) {
+        return extractInlineModel(schema, title, fallbackName, false);
+    }
+
+    private Schema extractInlineModel(Schema schema, String title, String fallbackName, boolean resolveInlineEnum) {
         String schemaName = resolveModelName(title, fallbackName);
         // Recurse to create $refs for inner models
         gatherInlineModels(schema, schemaName);
-        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
+        boolean isInlineEnum = resolveInlineEnum && schema.get$ref() == null && isEnumSchema(schema);
+        return isInlineEnum || isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
     }
 
     /**
