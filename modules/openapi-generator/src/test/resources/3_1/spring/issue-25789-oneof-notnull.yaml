@@ -1,0 +1,39 @@
+openapi: 3.1.0
+info:
+  title: Example
+  version: 1.0.0
+paths:
+  /deliveries:
+    post:
+      operationId: createDelivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryRequest'
+      responses:
+        '201':
+          description: created
+components:
+  schemas:
+    DeliveryRequest:
+      oneOf:
+        - $ref: '#/components/schemas/ToAddress'
+        - $ref: '#/components/schemas/ToPickUpPoint'
+    ToAddress:
+      type: object
+      additionalProperties: false
+      required: [street]
+      properties:
+        street:
+          type: string
+          minLength: 1
+    ToPickUpPoint:
+      type: object
+      additionalProperties: false
+      required: [pointId]
+      properties:
+        pointId:
+          type: string
+          pattern: '^[0-9]{6}$'

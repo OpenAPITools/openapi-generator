@@ -13559,4 +13559,38 @@ public class SpringCodegenTest {
         assertSource(files, "Pet.java").contains("public sealed interface Pet permits Cat, Dog, Plain {", "String petType();");
         assertSource(files, "Cat.java").contains("public record Cat(", ") implements Pet, PetPick {", "public Cat.Builder lives(Integer lives) {");
     }
+
+    @Test
+    public void mergedOneOfDoesNotAnnotateBranchRequiredPropertiesNotNull_issue25789() throws IOException {
+        Map<String, Object> props = new HashMap<>();
+        props.put(INTERFACE_ONLY, "true");
+        props.put(USE_BEANVALIDATION, "true");
+        props.put(AbstractJavaCodegen.USE_ONE_OF_INTERFACES, "false");
+        props.put(AbstractJavaCodegen.OPENAPI_NULLABLE, "false");
+        props.put(USE_SPRING_BOOT4, "true");
+        props.put(USE_JACKSON_3, "true");
+
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_1/spring/issue-25789-oneof-notnull.yaml", SPRING_BOOT, props);
+
+        // Merged oneOf class keeps branch-level constraints but must not require every branch's fields with @NotNull
+        JavaFileAssert.assertThat(files.get("DeliveryRequest.java"))
+                .assertMethod("getStreet")
+                .doesNotHaveAnnotation("NotNull")
+                .hasAnnotation("Size");
+        JavaFileAssert.assertThat(files.get("DeliveryRequest.java"))
+                .assertMethod("getPointId")
+                .doesNotHaveAnnotation("NotNull")
+                .hasAnnotation("Pattern");
+
+        // Individual branch models still keep @NotNull on their own required properties
+        JavaFileAssert.assertThat(files.get("ToAddress.java"))
+                .assertMethod("getStreet")
+                .hasAnnotation("NotNull")
+                .hasAnnotation("Size");
+        JavaFileAssert.assertThat(files.get("ToPickUpPoint.java"))
+                .assertMethod("getPointId")
+                .hasAnnotation("NotNull")
+                .hasAnnotation("Pattern");
+    }
 }
