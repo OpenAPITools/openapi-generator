@@ -1,0 +1,49 @@
+# a oneOf interface which also has an allOf child: its model refers to the child and the child to the model
+openapi: 3.0.3
+info:
+  title: oneOf interface with a child
+  version: 1.0.0
+paths:
+  /wrapper:
+    post:
+      operationId: postWrapper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Wrapper'
+      responses:
+        '204':
+          description: ok
+components:
+  schemas:
+    Wrapper:
+      type: object
+      discriminator:
+        propertyName: kind
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+      oneOf:
+        - $ref: '#/components/schemas/First'
+        - $ref: '#/components/schemas/Second'
+    First:
+      type: object
+      properties:
+        first:
+          type: string
+    Second:
+      type: object
+      properties:
+        second:
+          type: string
+    WrapperChild:
+      allOf:
+        - $ref: '#/components/schemas/Wrapper'
+        - type: object
+          properties:
+            own:
+              type: string

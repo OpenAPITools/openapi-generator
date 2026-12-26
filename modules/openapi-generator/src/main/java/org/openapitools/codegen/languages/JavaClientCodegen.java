@@ -471,6 +471,13 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
         convertPropertyToStringAndWriteBack(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, this::setUseSingleRequestParameter);
         convertPropertyToBooleanAndWriteBack(USE_SEALED_ONE_OF_INTERFACES, this::setUseSealedOneOfInterfaces);
+        if (libNative && useSealedOneOfInterfaces) {
+            // a sealed interface needs final implementations and Java 17: the classes of this library are not final,
+            // and only with useRecords does it target Java 17
+            LOGGER.warn("{} is not supported by the 'native' library, ignoring it.", USE_SEALED_ONE_OF_INTERFACES);
+            setUseSealedOneOfInterfaces(false);
+            additionalProperties.put(USE_SEALED_ONE_OF_INTERFACES, false);
+        }
         convertPropertyToBooleanAndWriteBack(USE_UNARY_INTERCEPTOR, this::setUseUnaryInterceptor);
         writePropertyBack(SINGLE_REQUEST_PARAMETER, getSingleRequestParameter());
         writePropertyBack(STATIC_REQUEST, getStaticRequest());
@@ -1160,6 +1167,11 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
 
+        Set<String> exampleImplementations = new TreeSet<>();
+        if (isLibrary(NATIVE) && useOneOfInterfaces && objs.getOperations() != null) {
+            exampleImplementations = useImplementationsInExamples(objs.getOperations().getOperation(), allModels);
+        }
+
         if (isLibrary(FEIGN) && jackson && objs.getOperations() != null) {
             for (CodegenOperation operation : objs.getOperations().getOperation()) {
                 if (operation.allParams.stream().anyMatch(p -> p.isHeaderParam && p.headerIsJsonMimeType)) {
@@ -1316,7 +1328,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
 
         if (isLibrary(NATIVE)) {
             // Preserve resolved imports inside operation-level documentation sections.
-            objs.put("nativeDocImports", objs.getImports());
+            objs.put("nativeDocImports", withModelImports(objs.getImports(), exampleImplementations));
         }
         return objs;
     }
@@ -2038,6 +2050,79 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             apiVarName = escapeReservedWord(apiVarName);
         }
         return apiVarName;
+    }
+
+    /**
+     * A oneOf interface cannot be instantiated, so the examples in the docs create one of its
+     * implementations instead.
+     *
+     * @return the class names of the implementations which the examples create
+     */
+    private Set<String> useImplementationsInExamples(List<CodegenOperation> operations, List<ModelMap> allModels) {
+        Set<String> used = new TreeSet<>();
+        Map<String, CodegenModel> models = new HashMap<>();
+        for (ModelMap modelMap : allModels) {
+            models.put(modelMap.getModel().classname, modelMap.getModel());
+        }
+        for (CodegenOperation operation : operations) {
+            for (CodegenParameter parameter : operation.allParams) {
+                CodegenModel model = models.get(parameter.dataType);
+                if (model != null && isOneOfInterface(model)
+                        && ("new " + parameter.dataType + "()").equals(parameter.example)) {
+                    // by identity: the hashCode of a CodegenModel follows its parent, children and interfaces
+                    Optional<String> implementation =
+                            findImplementation(model, models, Collections.newSetFromMap(new IdentityHashMap<>()));
+                    parameter.example = implementation.map(this::modelExample).orElse("null");
+                    implementation.ifPresent(used::add);
+                }
+            }
+        }
+        return used;
+    }
+
+    /**
+     * Returns the given imports plus those of the given models. The imports of the operations stay as they are,
+     * because the api classes do not need the additional ones.
+     */
+    private List<Map<String, String>> withModelImports(List<Map<String, String>> imports, Set<String> models) {
+        if (models.isEmpty()) {
+            return imports;
+        }
+        List<Map<String, String>> result = new ArrayList<>(imports);
+        for (String model : models) {
+            String name = toModelImport(model);
+            if (result.stream().noneMatch(i -> name.equals(i.get("import")))) {
+                result.add(Collections.singletonMap("import", name));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns the first class implementing the given oneOf interface, also through nested interfaces.
+     */
+    private Optional<String> findImplementation(CodegenModel oneOfInterface, Map<String, CodegenModel> models,
+                                                Set<CodegenModel> visited) {
+        if (!visited.add(oneOfInterface)) {
+            return Optional.empty();
+        }
+        for (String name : oneOfInterface.oneOf) {
+            CodegenModel member = models.get(name);
+            if (member == null || member.isEnum) {
+                continue;
+            }
+            Optional<String> implementation = isOneOfInterface(member)
+                    ? findImplementation(member, models, visited)
+                    : Optional.of(member.classname);
+            if (implementation.isPresent()) {
+                return implementation;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isOneOfInterface(CodegenModel model) {
+        return Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE));
     }
 
     @Override

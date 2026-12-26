@@ -1,0 +1,57 @@
+# oneOf interfaces which the examples in the generated docs cannot instantiate
+openapi: 3.0.3
+info:
+  title: oneOf interfaces in examples
+  version: 1.0.0
+paths:
+  /nested:
+    post:
+      operationId: postNested
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Outer'
+      responses:
+        '204':
+          description: ok
+  /inline:
+    post:
+      operationId: postInline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Cat'
+                - $ref: '#/components/schemas/Dog'
+      responses:
+        '204':
+          description: ok
+components:
+  schemas:
+    Outer:
+      oneOf:
+        - $ref: '#/components/schemas/AInner'
+        - $ref: '#/components/schemas/Zebra'
+    AInner:
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    Cat:
+      type: object
+      properties:
+        meow:
+          type: string
+    Dog:
+      type: object
+      properties:
+        bark:
+          type: string
+    Zebra:
+      type: object
+      properties:
+        stripes:
+          type: integer
