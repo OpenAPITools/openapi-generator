@@ -106,6 +106,41 @@ components:
       properties:
         kind:
           "$ref": "#/components/schemas/RodentKind"
+    ParcelSize:
+      type: integer
+      enum:
+        - 1
+        - 2
+    # Discriminator property is an integer enum, which is not written as a string -> untagged
+    Parcel:
+      discriminator:
+        propertyName: size
+        mapping:
+          '1': "#/components/schemas/Letter"
+          '2': "#/components/schemas/Carton"
+      oneOf:
+        - "$ref": "#/components/schemas/Letter"
+        - "$ref": "#/components/schemas/Carton"
+    Letter:
+      type: object
+      properties:
+        size:
+          "$ref": "#/components/schemas/ParcelSize"
+        stamp:
+          type: string
+      required:
+        - size
+        - stamp
+    Carton:
+      type: object
+      properties:
+        size:
+          "$ref": "#/components/schemas/ParcelSize"
+        weight:
+          type: integer
+      required:
+        - size
+        - weight
     # Several discriminator values map to the same variant, discriminator property is a $ref to an enum
     # (from 3_0/oneOf_reuseRef.yaml)
     FruitType:
