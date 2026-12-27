@@ -117,6 +117,14 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
     {{#parent}}
     super({{#parentRequiredVars}}{{name}}{{^-last}}, {{/-last}}{{/parentRequiredVars}});
     {{/parent}}
+    {{#vendorExtensions.x-java-parent-overridden-required-vars}}
+    {{#openApiNullable}}
+    super.{{setter}}({{#isNullable}}JsonNullable.of({{/isNullable}}{{#useOptional}}{{^isNullable}}{{^isContainer}}Optional.ofNullable({{/isContainer}}{{/isNullable}}{{/useOptional}}{{name}}{{#isNullable}}){{/isNullable}}{{#useOptional}}{{^isNullable}}{{^isContainer}}){{/isContainer}}{{/isNullable}}{{/useOptional}});
+    {{/openApiNullable}}
+    {{^openApiNullable}}
+    super.{{setter}}({{name}});
+    {{/openApiNullable}}
+    {{/vendorExtensions.x-java-parent-overridden-required-vars}}
     {{#vars}}
     {{#required}}
     {{#openApiNullable}}
@@ -281,6 +289,53 @@ public {{>sealed}}class {{classname}}{{#parent}} extends {{{parent}}}{{/parent}}
   {{! end feature: getter and setter }}
   {{/vars}}
 {{>additionalProperties}}
+
+  {{#vendorExtensions.x-java-parent-overridden-required-vars}}
+  {{^lombok.Data}}
+  {{^lombok.Getter}}
+  {{^useOptional}}
+
+  /**
+  {{#description}}
+   * {{{.}}}
+  {{/description}}
+  {{^description}}
+   * Get {{name}}
+  {{/description}}
+  {{#minimum}}
+   * minimum: {{.}}
+  {{/minimum}}
+  {{#maximum}}
+   * maximum: {{.}}
+  {{/maximum}}
+   * @return {{name}}
+  {{#deprecated}}
+   * @deprecated
+  {{/deprecated}}
+   */
+  @Override
+  {{#vendorExtensions.x-extra-annotation}}
+  {{{vendorExtensions.x-extra-annotation}}}
+  {{/vendorExtensions.x-extra-annotation}}
+  {{#useBeanValidation}}
+  {{>beanValidation}}{{! prevent indent}}
+  {{/useBeanValidation}}
+  {{#swagger2AnnotationLibrary}}
+  @Schema(name = "{{{baseName}}}"{{#isReadOnly}}, accessMode = Schema.AccessMode.READ_ONLY{{/isReadOnly}}{{#example}}, example = "{{{.}}}"{{/example}}{{#description}}, description = "{{{.}}}"{{/description}}{{#deprecated}}, deprecated = true{{/deprecated}}, requiredMode = Schema.RequiredMode.REQUIRED{{#isNullable}}, nullable = true{{/isNullable}})
+  {{/swagger2AnnotationLibrary}}
+  {{#swagger1AnnotationLibrary}}
+  @ApiModelProperty({{#example}}example = "{{{.}}}", {{/example}}required = true, {{#isReadOnly}}readOnly = {{{isReadOnly}}}, {{/isReadOnly}}value = "{{{description}}}")
+  {{/swagger1AnnotationLibrary}}
+  {{#deprecated}}
+  @Deprecated
+  {{/deprecated}}
+{{#jackson}}{{>jackson_annotations}}{{/jackson}}{{#withXml}}{{>xmlAccessorAnnotation}}{{/withXml}}  public {{>nullableAnnotation}}{{>nullableDataTypeBeanValidation}} {{getter}}() {
+    return super.{{getter}}();
+  }
+  {{/useOptional}}
+  {{/lombok.Getter}}
+  {{/lombok.Data}}
+  {{/vendorExtensions.x-java-parent-overridden-required-vars}}
 
   {{^lombok.Data}}
   {{#parentVars}}

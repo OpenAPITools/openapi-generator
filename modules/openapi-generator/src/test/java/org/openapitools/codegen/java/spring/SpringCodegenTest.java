@@ -13559,4 +13559,70 @@ public class SpringCodegenTest {
         assertSource(files, "Pet.java").contains("public sealed interface Pet permits Cat, Dog, Plain {", "String petType();");
         assertSource(files, "Cat.java").contains("public record Cat(", ") implements Pet, PetPick {", "public Cat.Builder lives(Integer lives) {");
     }
+
+    @Test
+    public void testAllOfRequiredOverrideOfOptionalParentProperty() throws IOException {
+        String spec = "openapi: 3.0.3\n"
+                + "info:\n"
+                + "  title: Title\n"
+                + "  version: \"1\"\n"
+                + "paths:\n"
+                + "  /test:\n"
+                + "    get:\n"
+                + "      responses:\n"
+                + "        \"200\":\n"
+                + "          description: Success\n"
+                + "          content:\n"
+                + "            application/json:\n"
+                + "              schema:\n"
+                + "                $ref: '#/components/schemas/ChildType'\n"
+                + "components:\n"
+                + "  schemas:\n"
+                + "    ParentType:\n"
+                + "      type: object\n"
+                + "      properties:\n"
+                + "        optionalProp:\n"
+                + "          type: string\n"
+                + "        requiredProp:\n"
+                + "          type: string\n"
+                + "      required:\n"
+                + "        - requiredProp\n"
+                + "    ChildType:\n"
+                + "      allOf:\n"
+                + "        - $ref: '#/components/schemas/ParentType'\n"
+                + "        - type: object\n"
+                + "          required:\n"
+                + "            - optionalProp\n";
+        File specFile = Files.createTempFile("issue22686-", ".yaml").toFile();
+        specFile.deleteOnExit();
+        Files.writeString(specFile.toPath(), spec);
+        File output = Files.createTempDirectory("issue22686-out-").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("spring")
+                .setInputSpec(specFile.getAbsolutePath())
+                .setOutputDir(output.getAbsolutePath())
+                .addOpenapiNormalizer("REF_AS_PARENT_IN_ALLOF", "true");
+
+        final DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(configurator.toClientOptInput()).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String parentContent = Files.readString(files.get("ParentType.java").toPath());
+        assertThat(parentContent)
+                .contains("public ParentType(String requiredProp)")
+                .contains("requiredMode = Schema.RequiredMode.NOT_REQUIRED");
+
+        String childContent = Files.readString(files.get("ChildType.java").toPath());
+        assertThat(childContent)
+                .contains("public class ChildType extends ParentType")
+                .contains("public ChildType(String optionalProp, String requiredProp)")
+                .contains("super(requiredProp);")
+                .contains("super.setOptionalProp(optionalProp);")
+                .contains("@Override")
+                .contains("@NotNull")
+                .contains("requiredMode = Schema.RequiredMode.REQUIRED")
+                .contains("return super.getOptionalProp();");
+    }
 }

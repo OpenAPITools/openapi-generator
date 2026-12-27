@@ -886,6 +886,26 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 }
                 if (codegenModel.getParentModel() != null) {
                     codegenModel.parentRequiredVars = new ArrayList<>(codegenModel.getParentModel().requiredVars);
+                    Set<String> parentRequiredNames = codegenModel.parentRequiredVars.stream()
+                            .map(p -> p.name)
+                            .collect(Collectors.toSet());
+                    Set<String> ownVarNames = codegenModel.vars.stream()
+                            .map(p -> p.name)
+                            .collect(Collectors.toSet());
+                    Set<String> parentVarNames = codegenModel.parentVars.stream()
+                            .map(p -> p.name)
+                            .collect(Collectors.toSet());
+                    List<CodegenProperty> overriddenRequiredParentVars = new ArrayList<>();
+                    for (CodegenProperty requiredVar : codegenModel.requiredVars) {
+                        if (!parentRequiredNames.contains(requiredVar.name)
+                                && !ownVarNames.contains(requiredVar.name)
+                                && parentVarNames.contains(requiredVar.name)) {
+                            overriddenRequiredParentVars.add(requiredVar);
+                        }
+                    }
+                    if (!overriddenRequiredParentVars.isEmpty()) {
+                        codegenModel.vendorExtensions.put("x-java-parent-overridden-required-vars", overriddenRequiredParentVars);
+                    }
                 }
                 // There must be a better way ...
                 for (String imp : inheritedImports) {
