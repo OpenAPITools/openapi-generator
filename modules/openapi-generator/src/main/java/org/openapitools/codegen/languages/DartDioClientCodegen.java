@@ -411,6 +411,8 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
                 }
             }
         }
+        // For built_value, optional properties need their container builder factories and inline enums
+        // registered explicitly; optional non-container inline enums also need the unwrapped type to be the enum name.
         if (SERIALIZATION_LIBRARY_BUILT_VALUE.equals(library)) {
             for (ModelMap modelMap : models) {
                 for (CodegenProperty property : modelMap.getModel().vars) {
@@ -428,6 +430,10 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
         return objs;
     }
 
+    /**
+     * Recursively registers the built_value builder factories required by a container property,
+     * including those of nested containers.
+     */
     private void registerOptionalBuilderFactories(CodegenProperty prop) {
         if (!prop.isContainer || prop.items == null) {
             return;
@@ -449,6 +455,9 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
         }
     }
 
+    /**
+     * Records an inline enum so that it is listed in the {@code @SerializersFor} annotation.
+     */
     private void registerOptionalInlineEnum(CodegenProperty prop) {
         if (!isInlineEnum(prop)) {
             return;
@@ -460,10 +469,17 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
         });
     }
 
+    /**
+     * Returns whether the property is an enum declared inline, rather than a container or a model.
+     */
     private boolean isInlineEnum(CodegenProperty prop) {
         return !prop.isContainer && !prop.isModel && prop.isEnum && prop.enumName != null;
     }
 
+    /**
+     * Renders the arguments of the Dart {@code FullType} describing a container property,
+     * e.g. {@code BuiltList, [FullType(String)]}.
+     */
     private String renderSpecifiedTypeArgs(CodegenProperty prop) {
         CodegenProperty items = prop.items;
         String itemsType = items.isContainer ? renderSpecifiedTypeArgs(items) : items.datatypeWithEnum;
@@ -471,6 +487,10 @@ public class DartDioClientCodegen extends AbstractDartCodegen {
                 + "FullType" + (items.isNullable ? ".nullable" : "") + "(" + itemsType + ")]";
     }
 
+    /**
+     * Renders the Dart type of a property, including nested generics and nullability,
+     * e.g. {@code BuiltList<String?>}.
+     */
     private String renderSpecifiedDartType(CodegenProperty prop) {
         String type = prop.isContainer
                 ? prop.baseType + "<" + (prop.isMap ? "String, " : "") + renderSpecifiedDartType(prop.items) + ">"
