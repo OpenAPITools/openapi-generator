@@ -102,7 +102,8 @@ public class PythonFastapiCodegenTest {
         files.forEach(File::deleteOnExit);
 
         TestUtils.assertFileContains(Paths.get(output + "/src/openapi_server/apis/default_api.py"),
-                "r\"^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+$\"");
+                "r\"^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+$\"",
+                "regex=r\"^key=[a-z]+&value=[0-9]+$\"");
     }
 
     @Test
