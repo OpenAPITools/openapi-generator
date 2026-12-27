@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -376,6 +377,17 @@ public class CodegenConfiguratorTest {
         } finally {
             logger.detachAppender(listAppender);
         }
+    }
+
+    @Test
+    public void shouldRejectMissingDiscriminatorPropertyBeforeJavaGeneration_issue1095() {
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setInputSpec("src/test/resources/3_0/issue_1095.yaml")
+                .setGeneratorName("java");
+
+        SpecValidationException exception = Assertions.assertThrows(SpecValidationException.class, configurator::toContext);
+        assertThat(exception.getErrors())
+                .anySatisfy(message -> assertThat(message).contains("Base", "type").containsIgnoringCase("discriminator"));
     }
 
     // https://github.com/OpenAPITools/openapi-generator/issues/24212

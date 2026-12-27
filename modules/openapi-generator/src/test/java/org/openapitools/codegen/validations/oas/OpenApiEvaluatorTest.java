@@ -13,6 +13,7 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.validation.Invalid;
 import org.openapitools.codegen.validation.ValidationResult;
 import org.testng.Assert;
@@ -22,7 +23,21 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 public class OpenApiEvaluatorTest {
+
+    @Test
+    public void testMissingDiscriminatorPropertyIsAnError_issue1095() {
+        RuleConfiguration config = new RuleConfiguration();
+        config.setEnableRecommendations(false);
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/issue_1095.yaml");
+
+        ValidationResult result = new OpenApiEvaluator(config).validate(openAPI);
+
+        assertThat(result.getErrors()).extracting(Invalid::getMessage)
+                .anySatisfy(message -> assertThat(message).contains("Base", "type").containsIgnoringCase("discriminator"));
+    }
 
     private static OpenAPI buildSpecWithEnumDefault(List<?> enumValues, Object defaultValue) {
         OpenAPI openAPI = new OpenAPI();
