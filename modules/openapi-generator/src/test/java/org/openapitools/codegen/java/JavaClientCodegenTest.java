@@ -1472,6 +1472,22 @@ public class JavaClientCodegenTest {
         softly.assertAll();
     }
 
+    @DataProvider
+    public static Object[][] retrofit2JakartaAnnotationVersions() {
+        return new Object[][]{{true, "2.1.1"}, {false, "1.3.5"}};
+    }
+
+    @Test(dataProvider = "retrofit2JakartaAnnotationVersions")
+    public void testRetrofit2GradleJakartaAnnotationVersion(boolean useJakartaEe, String version) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", RETROFIT_2,
+                Map.of(USE_JAKARTA_EE, useJakartaEe),
+                configurator -> configurator.addGlobalProperty(SUPPORTING_FILES, "build.gradle"));
+        List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).collect(Collectors.toList());
+
+        assertThat(lines.stream().filter(line -> line.startsWith("jakarta_annotation_version =")).collect(Collectors.toList()))
+                .containsExactly("jakarta_annotation_version = \"" + version + "\"");
+    }
+
     @Test
     public void testMicroprofileWithJackson3() {
         final Path output = newTempFolder();
