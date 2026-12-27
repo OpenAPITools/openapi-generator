@@ -272,7 +272,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
             mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
-            mediaType == TEXT_MEDIA_TYPE -> {
+            mediaType.startsWith("text/") -> {
                 val textualContent = when (content) {
                     is Char, is CharSequence -> content.toString()
                     is Number -> content.toString()
@@ -373,6 +373,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             }
             mediaType == OCTET_MEDIA_TYPE -> body.bytes() as? T
             mediaType == TEXT_MEDIA_TYPE -> body.string() as? T
+            // other text types, such as text/csv, are only readable as plain text
+            mediaType.startsWith("text/") && T::class.java == String::class.java -> body.string() as T
             else ->  throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
         }
     }
