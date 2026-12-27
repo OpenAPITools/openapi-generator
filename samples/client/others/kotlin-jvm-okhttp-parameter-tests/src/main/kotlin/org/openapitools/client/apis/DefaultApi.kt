@@ -229,6 +229,15 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
         headerDefaultEnum?.apply { localVariableHeaders["header_default_enum"] = this.toString() }
         headerDefaultInt?.apply { localVariableHeaders["header_default_int"] = this.toString() }
         headerNullable?.apply { localVariableHeaders["header_nullable"] = this.toString() }
+        val localVariableCookies = listOfNotNull(
+            cookieDefault?.let { "cookie_default=${parameterToString(it)}" },
+            cookieDefaultEnum?.let { "cookie_default_enum=${parameterToString(it)}" },
+            cookieDefaultInt?.let { "cookie_default_int=${parameterToString(it)}" },
+            cookieNullable?.let { "cookie_nullable=${parameterToString(it)}" }
+        )
+        if (localVariableCookies.isNotEmpty()) {
+            localVariableHeaders["Cookie"] = localVariableCookies.joinToString("; ")
+        }
 
         return RequestConfig(
             method = RequestMethod.GET,
