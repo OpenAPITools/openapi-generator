@@ -921,6 +921,23 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testAllOfEnumUnionResolvesReferences() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+        for (String modelName : Arrays.asList("RefFirst", "RefLast", "BothRefs")) {
+            Schema<?> composed = openAPI.getComponents().getSchemas().get(modelName);
+
+            CodegenModel model = codegen.fromModel(modelName, composed);
+            hasEnum(model, "type", Arrays.asList("cat", "dog"));
+            hasEnum(openAPI, "AnimalName", List.of("cat"));
+            hasEnum(openAPI, "OtherAnimalName", List.of("dog", "cat"));
+            hasEnum(openAPI.getComponents().getSchemas().get("ByValue"), "type", List.of("cat", "dog"));
+            hasEnum(codegen.fromModel(modelName, composed), "type", Arrays.asList("cat", "dog"));
+        }
+    }
+
+    @Test
     public void testOneOfMergeKeepsExistingPlainTypeWhenNewTypeIsEnum() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
         final DefaultCodegen codegen = new DefaultCodegen();
@@ -5854,7 +5871,7 @@ public class DefaultCodegenTest {
         assertEquals("defaultType", var.defaultValue);
     }
 
-    private void hasEnum(CodegenModel model, String fieldName, List<String> enumValues) {
+    private void hasEnum(CodegenModel model, String fieldName, List<String> expectedEnumValues) {
         List<String> values = null;
         for (CodegenProperty cp : model.vars) {
             if (fieldName.equals(cp.name)) {
@@ -5862,11 +5879,15 @@ public class DefaultCodegenTest {
                 break;
             }
         }
-        assertEquals(values, enumValues);
+        assertEquals(expectedEnumValues, values);
     }
 
-    private void hasEnum(Schema<?> model, String fieldName, List<String> enumValues) {
-        assertEquals(((Schema<?>) model.getProperties().get(fieldName)).getEnum(), enumValues);
+    private void hasEnum(Schema<?> model, String fieldName, List<String> expectedEnumValues) {
+        assertEquals(expectedEnumValues, ((Schema<?>) model.getProperties().get(fieldName)).getEnum());
+    }
+
+    private void hasEnum(OpenAPI openAPI, String schemaName, List<String> expectedEnumValues) {
+        assertEquals(expectedEnumValues, openAPI.getComponents().getSchemas().get(schemaName).getEnum());
     }
 
     private static CodegenModel modelWithVars(String modelName, CodegenProperty... vars) {

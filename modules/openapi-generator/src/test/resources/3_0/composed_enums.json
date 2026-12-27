@@ -84,6 +84,59 @@
           }
         },
         "required" : [ "type" ]
+      },
+      "AnimalName": {
+        "type": "string",
+        "enum": [ "cat" ]
+      },
+      "AnimalNameAlias": {
+        "$ref": "#/components/schemas/AnimalName"
+      },
+      "OtherAnimalName": {
+        "type": "string",
+        "enum": [ "dog", "cat" ]
+      },
+      "ByRef": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AnimalName" }
+        }
+      },
+      "ByAlias": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AnimalNameAlias" }
+        }
+      },
+      "ByOtherRef": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/OtherAnimalName" }
+        }
+      },
+      "ByValue": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": [ "cat", "dog" ] }
+        }
+      },
+      "RefFirst": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ByRef" },
+          { "$ref": "#/components/schemas/ByValue" }
+        ]
+      },
+      "RefLast": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ByValue" },
+          { "$ref": "#/components/schemas/ByRef" }
+        ]
+      },
+      "BothRefs": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ByAlias" },
+          { "$ref": "#/components/schemas/ByOtherRef" }
+        ]
       }
     }
   }
