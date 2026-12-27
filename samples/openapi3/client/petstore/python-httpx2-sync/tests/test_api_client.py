@@ -4,12 +4,32 @@
 
 import unittest
 import weakref
+from unittest.mock import patch
 
 import petstore_api
 
 HOST = 'http://localhost/v2'
 
 class TestApiClient(unittest.IsolatedAsyncioTestCase):
+    async def test_request_timeout(self):
+        config = petstore_api.Configuration()
+        self.assertIsNone(config.request_timeout)
+        async with petstore_api.ApiClient(config) as client:
+            api = petstore_api.StoreApi(client)
+            with patch.object(client.rest_client, 'request') as request:
+                for timeout in (None, 2.0, (1.0, 3.0)):
+                    with self.subTest(timeout=timeout):
+                        config.request_timeout = timeout
+                        await api.get_inventory_without_preload_content()
+                        self.assertEqual(request.call_args.kwargs['_request_timeout'], timeout)
+
+                await api.get_inventory_without_preload_content(_request_timeout=4.0)
+                self.assertEqual(request.call_args.kwargs['_request_timeout'], 4.0)
+
+                # Generated API methods validate timeouts as strictly positive.
+                await client.call_api('GET', HOST, _request_timeout=0)
+                self.assertEqual(request.call_args.kwargs['_request_timeout'], 0)
+
     async def test_ignore_operation_servers(self):
         config = petstore_api.Configuration(host=HOST)
         async with petstore_api.ApiClient(config) as client:
