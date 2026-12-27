@@ -668,6 +668,21 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testRetrofit2GradleAnnotationApiMatchesGeneratedNamespace() {
+        for (boolean useJakartaEe : new boolean[]{false, true}) {
+            final Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", RETROFIT_2,
+                    Map.of(JavaClientCodegen.USE_JAKARTA_EE, useJakartaEe));
+            final String version = useJakartaEe ? "2.1.1" : "1.3.5";
+
+            assertThat(files.get("Pet.java")).content()
+                    .contains(useJakartaEe ? "@jakarta.annotation.Generated" : "@javax.annotation.Generated");
+            assertThat(files.get("build.gradle")).content()
+                    .contains("jakarta_annotation_version = \"" + version + "\"",
+                            "jakarta.annotation:jakarta.annotation-api:$jakarta_annotation_version");
+        }
+    }
+
+    @Test
     public void testRetrofit2CookieParamsOmittedFromSignature() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
