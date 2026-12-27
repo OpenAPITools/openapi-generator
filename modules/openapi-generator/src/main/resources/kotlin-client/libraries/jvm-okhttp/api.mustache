@@ -278,6 +278,16 @@ import {{packageName}}.infrastructure.Serializer
 {{#headerParams}}
         {{{paramName}}}{{^required}}?{{/required}}.apply { localVariableHeaders["{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}"] = {{#isContainer}}this.joinToString(separator = collectionDelimiter("{{collectionFormat}}")){{/isContainer}}{{^isContainer}}this.toString(){{/isContainer}} }
 {{/headerParams}}
+{{#hasCookieParams}}
+        val localVariableCookies = listOfNotNull(
+            {{#cookieParams}}
+            {{{paramName}}}{{^required}}?{{/required}}{{#required}}{{#isNullable}}?{{/isNullable}}{{/required}}.let { "{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}=${parameterToString(it)}" }{{^-last}},{{/-last}}
+            {{/cookieParams}}
+        )
+        if (localVariableCookies.isNotEmpty()) {
+            localVariableHeaders["Cookie"] = localVariableCookies.joinToString("; ")
+        }
+{{/hasCookieParams}}
 
         return RequestConfig(
             method = RequestMethod.{{httpMethod}},
