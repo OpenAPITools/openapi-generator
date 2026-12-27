@@ -28,7 +28,10 @@ public class KotlinClientDefaultValuesTest {
 
     @Test
     public void escapesADollarSign() throws IOException {
-        assertFileContains(generate(Map.of()).resolve("models/Pet.kt"), "val price: kotlin.String? = \"costs \\$five\"");
+        assertFileContains(generate(Map.of()).resolve("models/Pet.kt"),
+                "val price: kotlin.String? = \"costs \\$five\"",
+                "val path: kotlin.String? = \"C:\\\\\\$temp\"",
+                "arrayListOf(\"\\$one\")");
     }
 
     private static Path generate(Map<String, Object> properties) throws IOException {

@@ -21,5 +21,7 @@ components:
         id: {type: string, format: uuid, default: 7d3c1b52-0d0e-4b5c-9f43-2a3f7c1f5d11}
         ids: {type: array, items: {type: string, format: uuid}, default: [7d3c1b52-0d0e-4b5c-9f43-2a3f7c1f5d11]}
         price: {type: string, default: costs $five}
+        path: {type: string, default: 'C:\$temp'}
+        prices: {type: array, items: {type: string}, default: [$one]}
         content: {type: string, format: byte, default: iVD/}
         status: {type: string, enum: [new, old], default: new}

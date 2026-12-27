@@ -42,6 +42,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -123,6 +125,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public static final String MAP_FILE_BINARY_TO_BYTE_ARRAY = "mapFileBinaryToByteArray";
 
     public static final String GENERATE_ONEOF_ANYOF_WRAPPERS = "generateOneOfAnyOfWrappers";
+    private static final Pattern ESCAPE_SEQUENCE_OR_DOLLAR = Pattern.compile("\\\\.|\\$");
 
     public static final String COMPANION_OBJECT = "companionObject";
 
@@ -1088,8 +1091,9 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         if (value == null || !ModelUtils.isStringSchema(resolved)) {
             return value;
         }
-        // an unescaped dollar sign starts a string template
-        String literal = value.replaceAll("(?<!\\\\)\\$", "\\\\\\$");
+        // an unescaped dollar sign starts a string template, also after an escaped backslash
+        String literal = ESCAPE_SEQUENCE_OR_DOLLAR.matcher(value)
+                .replaceAll(match -> Matcher.quoteReplacement("$".equals(match.group()) ? "\\$" : match.group()));
         boolean isUuidClass = ModelUtils.isUUIDSchema(resolved) && "java.util.UUID".equals(importMapping.get("UUID"));
         return isUuidClass ? "java.util.UUID.fromString(" + literal + ")" : literal;
     }
