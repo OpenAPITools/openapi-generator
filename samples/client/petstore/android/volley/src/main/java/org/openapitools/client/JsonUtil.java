@@ -22,7 +22,6 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Date;
-import org.openapitools.client.model.*;
 
 public class JsonUtil {
   public static GsonBuilder gsonBuilder;
@@ -58,27 +57,27 @@ public class JsonUtil {
     String className = cls.getSimpleName();
     
     if ("ApiResponse".equalsIgnoreCase(className)) {
-      return new TypeToken<List<ApiResponse>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.ApiResponse>>(){}.getType();
     }
     
     if ("Category".equalsIgnoreCase(className)) {
-      return new TypeToken<List<Category>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.Category>>(){}.getType();
     }
     
     if ("Order".equalsIgnoreCase(className)) {
-      return new TypeToken<List<Order>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.Order>>(){}.getType();
     }
     
     if ("Pet".equalsIgnoreCase(className)) {
-      return new TypeToken<List<Pet>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.Pet>>(){}.getType();
     }
     
     if ("Tag".equalsIgnoreCase(className)) {
-      return new TypeToken<List<Tag>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.Tag>>(){}.getType();
     }
     
     if ("User".equalsIgnoreCase(className)) {
-      return new TypeToken<List<User>>(){}.getType();
+      return new TypeToken<List<org.openapitools.client.model.User>>(){}.getType();
     }
     
     return new TypeToken<List<Object>>(){}.getType();
@@ -88,27 +87,27 @@ public class JsonUtil {
     String className = cls.getSimpleName();
     
     if ("ApiResponse".equalsIgnoreCase(className)) {
-      return new TypeToken<ApiResponse>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.ApiResponse>(){}.getType();
     }
     
     if ("Category".equalsIgnoreCase(className)) {
-      return new TypeToken<Category>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.Category>(){}.getType();
     }
     
     if ("Order".equalsIgnoreCase(className)) {
-      return new TypeToken<Order>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.Order>(){}.getType();
     }
     
     if ("Pet".equalsIgnoreCase(className)) {
-      return new TypeToken<Pet>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.Pet>(){}.getType();
     }
     
     if ("Tag".equalsIgnoreCase(className)) {
-      return new TypeToken<Tag>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.Tag>(){}.getType();
     }
     
     if ("User".equalsIgnoreCase(className)) {
-      return new TypeToken<User>(){}.getType();
+      return new TypeToken<org.openapitools.client.model.User>(){}.getType();
     }
     
     return new TypeToken<Object>(){}.getType();
