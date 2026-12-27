@@ -449,6 +449,16 @@ import com.squareup.moshi.adapter
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
         {{#authMethods}}
         {{#isApiKey}}
+        {{#isKeyInCookie}}
+        apiKey["{{keyParamName}}"]?.let { key ->
+            val cookies = requestConfig.headers["Cookie"]?.split("; ").orEmpty()
+            if (cookies.none { it.startsWith("{{keyParamName}}=") }) {
+                val value = apiKeyPrefix["{{keyParamName}}"]?.let { prefix -> "$prefix $key" } ?: key
+                requestConfig.headers["Cookie"] = (cookies + "{{keyParamName}}=$value").joinToString("; ")
+            }
+        }
+        {{/isKeyInCookie}}
+        {{^isKeyInCookie}}
         {{#isKeyInHeader}}
         if (requestConfig.headers["{{keyParamName}}"].isNullOrEmpty()) {
         {{/isKeyInHeader}}
@@ -478,6 +488,7 @@ import com.squareup.moshi.adapter
         {{#isKeyInHeader}}
         }
         {{/isKeyInHeader}}
+        {{/isKeyInCookie}}
         {{/isApiKey}}
         {{#isBasic}}
         {{#isBasicBasic}}
