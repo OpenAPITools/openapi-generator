@@ -122,7 +122,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
     var accessTokenProvider: () -> String? = { accessToken }
 
     /**
-     * Returns the API key to send for the name of a header or query parameter, or null to send none.
+     * Returns the API key to send for the name of a header, query parameter or cookie, or null to send none.
      * It uses the keys shared by all clients unless it is replaced for this instance.
      */
     var apiKeyProvider: (String) -> String? = { name -> apiKey[name] }

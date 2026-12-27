@@ -23,8 +23,9 @@ public class KotlinOkHttpApiKeyProviderTest {
                 "apiKeyProvider(\"X-Api-Key\")?.let { key ->",
                 "requestConfig.headers[\"X-Api-Key\"] = key",
                 "apiKeyProvider(\"key\")?.let { key ->",
-                "requestConfig.query[\"key\"] = listOf(key)");
-        assertFileNotContains(client, "apiKey[\"X-Api-Key\"]", "apiKey[\"key\"]");
+                "requestConfig.query[\"key\"] = listOf(key)",
+                "apiKeyProvider(\"SESSION\")?.let { key ->");
+        assertFileNotContains(client, "apiKey[\"X-Api-Key\"]", "apiKey[\"key\"]", "apiKey[\"SESSION\"]");
     }
 
     private static Path generate(Map<String, Object> properties) throws IOException {

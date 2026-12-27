@@ -1,12 +1,13 @@
 openapi: 3.0.3
 info:
-  title: API keys in a header and in the query
+  title: API keys in a header, in the query and in a cookie
   version: 1.0.0
 servers:
   - url: http://localhost
 security:
   - header: []
   - query: []
+  - cookie: []
 paths:
   /ping:
     get:
@@ -24,3 +25,7 @@ components:
       type: apiKey
       in: query
       name: key
+    cookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
