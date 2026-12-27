@@ -288,6 +288,37 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             else -> throw UnsupportedOperationException("requestBody currently only supports JSON body, text body, byte body and File body.")
         }
 
+    /**
+     * Reads the file name from a Content-Disposition header, without any directories.
+     * The extended parameter `filename*` (RFC 6266) takes precedence over `filename`.
+     *
+     * @param contentDisposition The value of the header
+     * @return The file name or null if the header has none
+     */
+    protected fun fileNameFromContentDisposition(contentDisposition: String): String? {
+        val extended = Regex("filename\\*\\s*=\\s*([\\w-]+)'[^']*'([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.destructured
+            ?.let { (charset, encoded) -> decodeFileName(encoded, charset) }
+        val quoted = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.groupValues?.get(1)
+            ?.replace(Regex("\\\\([\"\\\\])"), "$1")
+        val unquoted = Regex("filename\\s*=\\s*'?([^\"';\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.groupValues?.get(1)
+        return (extended ?: quoted ?: unquoted)
+            ?.replace(Regex(".*[/\\\\]"), "")
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    private fun decodeFileName(encoded: String, charset: String): String? =
+        try {
+            // URLDecoder would turn a literal plus sign into a space
+            java.net.URLDecoder.decode(encoded.replace("+", "%2B"), charset)
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: java.io.UnsupportedEncodingException) {
+            null
+        }
+
     protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
@@ -302,11 +333,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             val contentDisposition = response.header("Content-Disposition")
 
             // Get filename from the Content-Disposition header.
-            val fileName = contentDisposition
-                ?.let { Regex("filename=['\"]?([^'\"\\s]+)['\"]?").find(it) }
-                ?.groupValues?.get(1)
-                ?.replace(Regex(".*[/\\\\]"), "")
-                ?.replace(";", "")
+            val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
             var prefix: String?
             val suffix: String?
