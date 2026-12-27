@@ -6,9 +6,12 @@ import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.Paths;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.Discriminator;
 import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
@@ -21,6 +24,7 @@ import org.testng.annotations.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +41,96 @@ public class OpenApiEvaluatorTest {
 
         assertThat(result.getErrors()).extracting(Invalid::getMessage)
                 .anySatisfy(message -> assertThat(message).contains("Base", "type").containsIgnoringCase("discriminator"));
+    }
+
+    private static Schema<?> discriminatedObject() {
+        return new ObjectSchema().discriminator(new Discriminator().propertyName("kind"));
+    }
+
+    @Test
+    public void testDiscriminatorPropertyMayBeDeclaredOrRequired() {
+        OpenAPI api = TestUtils.createOpenAPI();
+        api.getComponents()
+                .addSchemas("Declared", discriminatedObject().addProperty("kind", new StringSchema()).addRequiredItem("kind"))
+                .addSchemas("Optional", discriminatedObject().addProperty("kind", new StringSchema()))
+                .addSchemas("RequiredOnly", discriminatedObject().addRequiredItem("kind"));
+
+        assertThat(OpenApiEvaluator.validateDiscriminatorProperties(api).getErrors()).isEmpty();
+    }
+
+    @Test
+    public void testDiscriminatorValidationVisitsInlineSchemasWithoutFillingInArrayItems() {
+        OpenAPI api = TestUtils.createOpenAPI().openapi("3.1.0");
+        Schema<?> array = new JsonSchema().types(Set.of("array"));
+        api.getComponents().addSchemas("Container", new ObjectSchema()
+                .addProperty("values", array)
+                .addProperty("nested", discriminatedObject()));
+
+        assertThat(OpenApiEvaluator.validateDiscriminatorProperties(api).getErrors())
+                .extracting(Invalid::getMessage).singleElement().asString().contains("kind");
+        assertThat(array.getItems()).isNull();
+    }
+
+    @Test
+    public void testDiscriminatorPropertyInheritedThroughAllOfInEitherOrder() {
+        OpenAPI api = TestUtils.createOpenAPI();
+        Schema<?> parent = new Schema<>().$ref("#/components/schemas/Parent");
+        Schema<?> other = new ObjectSchema().addProperty("other", new StringSchema());
+        api.getComponents()
+                .addSchemas("Root", new ObjectSchema().addProperty("kind", new StringSchema()))
+                .addSchemas("Alias", new Schema<>().$ref("#/components/schemas/Root"))
+                .addSchemas("Parent", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Alias")))
+                .addSchemas("First", discriminatedObject().addAllOfItem(parent).addAllOfItem(other))
+                .addSchemas("Last", discriminatedObject().addAllOfItem(other).addAllOfItem(parent))
+                .addSchemas("RequiredOnly", discriminatedObject().addAllOfItem(new Schema<>().addRequiredItem("kind")));
+
+        assertThat(OpenApiEvaluator.validateDiscriminatorProperties(api).getErrors()).isEmpty();
+    }
+
+    @Test
+    public void testMissingDiscriminatorReportedOncePerDeclaringSchema() {
+        OpenAPI api = TestUtils.createOpenAPI();
+        Schema<?> base = discriminatedObject();
+        base.getDiscriminator().mapping("child", "#/components/schemas/Child");
+        api.getComponents()
+                .addSchemas("Base", base)
+                .addSchemas("Child", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Base"))
+                        .addProperty("kind", new StringSchema()))
+                .addSchemas("Sibling", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/Base")))
+                .addSchemas("WrongCase", discriminatedObject().addProperty("Kind", new StringSchema()).addRequiredItem("Kind"));
+
+        assertThat(new OpenApiEvaluator(new RuleConfiguration()).validate(api).getErrors())
+                .extracting(Invalid::getMessage).hasSize(2)
+                .anySatisfy(message -> assertThat(message).contains("Base", "kind"))
+                .anySatisfy(message -> assertThat(message).contains("WrongCase", "kind"));
+    }
+
+    @Test
+    public void testDiscriminatorValidationDefersUnionsAndUnresolvableInheritance() {
+        OpenAPI api = TestUtils.createOpenAPI();
+        api.getComponents()
+                .addSchemas("One", discriminatedObject().addOneOfItem(new ObjectSchema()))
+                .addSchemas("Any", discriminatedObject().addAnyOfItem(new ObjectSchema()))
+                .addSchemas("InheritedUnion", discriminatedObject().addAllOfItem(new Schema<>().$ref("#/components/schemas/One")))
+                .addSchemas("Unresolved", discriminatedObject().addAllOfItem(new Schema<>().$ref("#/components/schemas/Unknown")))
+                .addSchemas("A", discriminatedObject().addAllOfItem(new Schema<>().$ref("#/components/schemas/B")))
+                .addSchemas("B", new Schema<>().addAllOfItem(new Schema<>().$ref("#/components/schemas/A")));
+
+        assertThat(OpenApiEvaluator.validateDiscriminatorProperties(api).getErrors()).isEmpty();
+    }
+
+    @Test
+    public void testMissingDiscriminatorPropertyInSwaggerAndOpenApi31() {
+        String info = "info: {title: Discriminator, version: '1'}\npaths: {}\n";
+        OpenAPI swagger = TestUtils.parseContent("swagger: '2.0'\n" + info
+                + "definitions:\n  Base: {type: object, discriminator: kind}\n");
+        OpenAPI openApi31 = TestUtils.parseContent("openapi: 3.1.0\n" + info
+                + "components:\n  schemas:\n    Base: {type: object, discriminator: {propertyName: kind}}\n");
+
+        for (OpenAPI api : List.of(swagger, openApi31)) {
+            assertThat(OpenApiEvaluator.validateDiscriminatorProperties(api).getErrors())
+                    .extracting(Invalid::getMessage).singleElement().asString().contains("Base", "kind");
+        }
     }
 
     private static OpenAPI buildSpecWithEnumDefault(List<?> enumValues, Object defaultValue) {

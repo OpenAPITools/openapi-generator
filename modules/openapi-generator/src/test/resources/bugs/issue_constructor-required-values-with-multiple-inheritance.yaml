@@ -14,6 +14,7 @@ components:
       required:
         - schemaVersion
         - id
+        - type
       properties:
         schemaVersion:
           $ref: "#/components/schemas/SchemaVersion"

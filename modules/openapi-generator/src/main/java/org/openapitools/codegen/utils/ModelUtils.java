@@ -372,10 +372,8 @@ public class ModelUtils {
                 }
             }
         } else if (ModelUtils.isArraySchema(schema)) {
-            Schema itemsSchema = ModelUtils.getSchemaItems(schema);
-            if (itemsSchema != null) {
-                visitSchema(openAPI, itemsSchema, mimeType, visitedSchemas, visitor);
-            }
+            // Visiting a document for validation must not synthesize missing items.
+            visitSchema(openAPI, schema.getItems(), mimeType, visitedSchemas, visitor);
         } else if (isMapSchema(schema)) {
             Object additionalProperties = schema.getAdditionalProperties();
             if (additionalProperties instanceof Schema) {
