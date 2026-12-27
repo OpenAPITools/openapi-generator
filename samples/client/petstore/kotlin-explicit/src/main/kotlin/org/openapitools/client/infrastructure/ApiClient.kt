@@ -159,12 +159,21 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
      */
     protected fun buildPartHeaders(name: String, headers: Map<String, String>, filename: String? = null): Headers {
         val disposition = if (filename != null) {
-            "form-data; name=\"$name\"; filename=\"$filename\""
+            "form-data; name=\"${escapeQuotedValue(name)}\"; filename=\"${escapeQuotedValue(filename)}\""
         } else {
-            "form-data; name=\"$name\""
+            "form-data; name=\"${escapeQuotedValue(name)}\""
         }
-        return (headers.filterKeys { it != "Content-Type" } + ("Content-Disposition" to disposition)).toHeaders()
+        return headers.filterKeys { it != "Content-Type" && it != "Content-Disposition" }.toHeaders().newBuilder()
+            // field and file names are sent as UTF-8, as browsers do
+            .addUnsafeNonAscii("Content-Disposition", disposition)
+            .build()
     }
+
+    /**
+     * Escapes a field or file name for a quoted Content-Disposition parameter, as defined for forms by the HTML standard.
+     */
+    private fun escapeQuotedValue(value: String): String =
+        value.replace("\n", "%0A").replace("\r", "%0D").replace("\"", "%22")
 
     /**
      * Adds a File to a MultipartBody.Builder
