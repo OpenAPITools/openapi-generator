@@ -138,12 +138,14 @@ public class {{{classname}}}Example {
             }
             e.printStackTrace();
         {{/asyncNative}}
+        {{^asyncNative}}
         } catch (ApiException e) {
             System.err.println("Exception when calling {{{classname}}}#{{{operationId}}}");
             System.err.println("Status code: " + e.getCode());
             System.err.println("Reason: " + e.getResponseBody());
             System.err.println("Response headers: " + e.getResponseHeaders());
             e.printStackTrace();
+        {{/asyncNative}}
         }
     }
 }
