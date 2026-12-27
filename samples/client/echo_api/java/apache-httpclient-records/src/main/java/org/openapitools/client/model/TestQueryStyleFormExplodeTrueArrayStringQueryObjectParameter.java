@@ -38,7 +38,7 @@ import org.openapitools.client.ApiClient;
  */
 
 @JsonTypeName("test_query_style_form_explode_true_array_string_query_object_parameter")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("values")

@@ -44,7 +44,7 @@ import jakarta.validation.Valid;
     )
 })
 @Path("/store")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class StoreApi {
 
     @DELETE

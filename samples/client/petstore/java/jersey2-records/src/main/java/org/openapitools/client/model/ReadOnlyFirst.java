@@ -35,7 +35,7 @@ import org.openapitools.client.JSON;
  * @param baz Get baz
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record ReadOnlyFirst(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("bar")

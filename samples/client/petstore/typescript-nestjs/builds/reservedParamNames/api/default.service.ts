@@ -129,9 +129,9 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/test`,

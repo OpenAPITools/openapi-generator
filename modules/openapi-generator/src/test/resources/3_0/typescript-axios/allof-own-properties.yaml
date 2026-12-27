@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info: {title: allOf with own properties, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Base:
+      required: [id]
+      properties:
+        id: {type: integer}
+        note: {type: string}
+        state: {type: string, enum: [open, closed]}
+    Owner:
+      properties:
+        name: {type: string}
+    Plain:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - $ref: '#/components/schemas/Owner'
+    Item:
+      required: [id, note]
+      properties:
+        extra: {type: string, nullable: true}
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - required: [kind]
+          properties:
+            kind: {type: string, enum: [a, b]}
+        - allOf:
+            - properties:
+                owner: {$ref: '#/components/schemas/Owner'}
+    OpenItem:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - required: [state]
+          properties:
+            state: {type: string, enum: [open]}
+    Cat:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - required: [petType]
+          properties:
+            petType: {type: string, enum: [cat]}
+            note: {description: the type is inherited}
+    Dog:
+      properties:
+        petType: {type: string}
+    Pet:
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      discriminator:
+        propertyName: petType
+        mapping: {cat: '#/components/schemas/Cat', dog: '#/components/schemas/Dog'}

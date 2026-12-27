@@ -35,7 +35,7 @@ import org.openapitools.client.JSON;
  * @param justNumber Get justNumber
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record NumberOnly(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("JustNumber")

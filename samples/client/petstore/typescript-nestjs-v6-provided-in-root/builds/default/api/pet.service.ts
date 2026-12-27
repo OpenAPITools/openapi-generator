@@ -88,9 +88,9 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<Pet>(`${this.basePath}/pet`,
@@ -145,9 +145,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
@@ -204,9 +204,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
@@ -264,9 +264,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
@@ -317,9 +317,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
@@ -377,9 +377,9 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.put<Pet>(`${this.basePath}/pet`,
@@ -452,9 +452,9 @@ export class PetService {
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
@@ -528,9 +528,9 @@ export class PetService {
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,

@@ -2,12 +2,7 @@ package org.openapitools.client
 
 import io.kotlintest.shouldBe
 import io.kotlintest.specs.ShouldSpec
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.openapitools.client.infrastructure.ApiClient
 import org.openapitools.client.infrastructure.RequestConfig
 import org.openapitools.client.infrastructure.RequestMethod
@@ -38,9 +33,7 @@ class ApiClientTest : ShouldSpec({
     }
 })
 
-private class TestApiClient(
-    private val recorder: RecordingInterceptor = RecordingInterceptor()
-) : ApiClient("http://localhost", OkHttpClient.Builder().addInterceptor(recorder).build()) {
+private class TestApiClient(private val server: FakeServer = FakeServer()) : ApiClient("http://localhost", server.client) {
 
     fun contentTypeOf(bytes: ByteArray): String = guessContentTypeFromByteArray(bytes)
 
@@ -54,22 +47,6 @@ private class TestApiClient(
                 body = body
             )
         )
-        return recorder.requests.single()
-    }
-}
-
-/** Answers every request itself, so that no server is needed. */
-private class RecordingInterceptor : Interceptor {
-    val requests = mutableListOf<Request>()
-
-    override fun intercept(chain: Interceptor.Chain): Response {
-        requests += chain.request()
-        return Response.Builder()
-            .request(chain.request())
-            .protocol(Protocol.HTTP_1_1)
-            .code(200)
-            .message("OK")
-            .body("".toResponseBody())
-            .build()
+        return server.request
     }
 }

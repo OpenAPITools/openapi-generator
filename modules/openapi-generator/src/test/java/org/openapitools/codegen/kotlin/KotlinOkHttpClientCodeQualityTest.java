@@ -53,7 +53,7 @@ public class KotlinOkHttpClientCodeQualityTest {
     }
 
     @Test
-    public void apiKeysAreOnlyAppliedToHeaderAndQuery() throws IOException {
+    public void apiKeysAreAppliedWithoutRedundantNullHandling() throws IOException {
         String apiClient = generateApiClient("moshi", false);
 
         assertThat(functionSource(apiClient, "updateAuthParams")).isEqualTo(String.join("\n",
@@ -68,6 +68,13 @@ public class KotlinOkHttpClientCodeQualityTest {
                 "            apiKey[\"api_key\"]?.let { key ->",
                 "                val prefixedKey = apiKeyPrefix[\"api_key\"]?.let { prefix -> \"$prefix $key\" } ?: key",
                 "                requestConfig.query[\"api_key\"] = listOf(prefixedKey)",
+                "            }",
+                "        }",
+                "        apiKey[\"session\"]?.let { key ->",
+                "            val cookies = requestConfig.headers[\"Cookie\"]?.split(\"; \").orEmpty()",
+                "            if (cookies.none { it.startsWith(\"session=\") }) {",
+                "                val value = apiKeyPrefix[\"session\"]?.let { prefix -> \"$prefix $key\" } ?: key",
+                "                requestConfig.headers[\"Cookie\"] = (cookies + \"session=$value\").joinToString(\"; \")",
                 "            }",
                 "        }"));
     }

@@ -39,7 +39,7 @@ import org.openapitools.client.JSON;
  * @param indirectMap Get indirectMap
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record MapTest(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("map_map_of_string")

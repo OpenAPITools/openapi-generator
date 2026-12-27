@@ -16,12 +16,19 @@ In your Nestjs project:
 ```
 // without configuring providers
 import { ApiModule } from '{{npmName}}';
+{{^useNestHttpClient}}
 import { HttpModule } from '@nestjs/{{#useAxiosHttpModule}}axios{{/useAxiosHttpModule}}{{^useAxiosHttpModule}}common{{/useAxiosHttpModule}}';
+{{/useNestHttpClient}}
 
 @Module({
     imports: [
+{{#useNestHttpClient}}
+        ApiModule
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
         ApiModule,
         HttpModule
+{{/useNestHttpClient}}
     ],
     providers: []
 })
@@ -67,13 +74,20 @@ in order to avoid naming conflicts:
 ```
 import { ApiModule } from 'my-api-path';
 import { ApiModule as OtherApiModule } from 'my-other-api-path';
+{{^useNestHttpClient}}
 import { HttpModule } from '@nestjs/{{#useAxiosHttpModule}}axios{{/useAxiosHttpModule}}{{^useAxiosHttpModule}}common{{/useAxiosHttpModule}}';
+{{/useNestHttpClient}}
 
 @Module({
   imports: [
     ApiModule,
+{{#useNestHttpClient}}
+    OtherApiModule
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
     OtherApiModule,
     HttpModule
+{{/useNestHttpClient}}
   ]
 })
 export class AppModule {
@@ -132,6 +146,57 @@ You can also use the Nestjs Config Module/Service to configure your app with `fo
 export class AppModule {}
 ```
 
+{{#useNestHttpClient}}
+#### HTTP client
+
+The services send their requests with the `HttpClient` of [@nestjs/http-client](https://github.com/nestjs/http-client), which is built on `fetch` and needs NestJS 11 or later. Every method returns a `Promise` of an `HttpResponse`, the response body is in `data`:
+
+```
+const { data } = await defaultService.getSomething();
+```
+
+What to know when you come from the Axios based client:
+
+* A response outside 2xx rejects with `HttpResponseError` (`status`, `headers`, `body`), a timeout with `HttpTimeoutError`, a connection error with `HttpNetworkError`.
+* `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` requests are sent up to 3 times by default: again after a connection error, a timeout or a 408, 429, 500, 502, 503 or 504 response.
+* There is no timeout by default.
+* The response body is read by its `Content-Type`: JSON is parsed, anything else is returned as a string, an empty body as `undefined`. A file response is returned as an `ArrayBuffer`.
+* A path parameter that is empty, `.` or `..` is rejected before the request, because it would send the request to another endpoint.
+
+The last argument of a method takes the options of a single request:
+
+```
+await defaultService.getSomething({ config: { timeout: '5s', retry: false } });
+```
+
+`config` takes the request options of the client, such as `timeout`, `retry`, `headers` and `signal`. The method sets `responseType`, `method` and the path itself: `responseType` is not accepted, `method` is ignored and `params` throws. A `query` in `config` replaces the query of the request, including an API key that is sent there. With `throwOnHttpError: false` a response outside 2xx resolves and `data` is its body, so check `ok` first.
+
+The defaults of `HttpClientModule.forRoot()` in your application apply to the services as well. To set options for these services only, or to add interceptors, pass your own client. If it has a `baseUrl`, the `basePath` has to be on the same origin.
+
+```
+import { HttpClient } from '@nestjs/http-client';
+
+ApiModule.forRoot(() => new Configuration({
+    httpClient: new HttpClient({ timeout: '10s', retry: false }),
+}))
+```
+
+A named client of `HttpClientModule` is passed the same way:
+
+```
+import { HttpClientModule, getHttpClientToken } from '@nestjs/http-client';
+import type { HttpClient } from '@nestjs/http-client';
+
+ApiModule.forRootAsync({
+    imports: [HttpClientModule.register({ name: 'petstore', timeout: '10s' })],
+    inject: [getHttpClientToken('petstore')],
+    useFactory: (httpClient: HttpClient) => new Configuration({ httpClient }),
+})
+```
+
+`@nestjs/http-client` is an ES module. An application compiled to CommonJS loads it with `require()`, which needs Node.js 20.19, 22.12 or later, and with `"module": "nodenext"` TypeScript 5.8 or later.
+
+{{/useNestHttpClient}}
 #### Using @nestjs/cli
 First extend your `src/environments/*.ts` files by adding the corresponding base path:
 

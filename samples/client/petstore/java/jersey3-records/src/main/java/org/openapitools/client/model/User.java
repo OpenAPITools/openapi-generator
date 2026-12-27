@@ -49,7 +49,7 @@ import org.openapitools.client.JSON;
  * @param anyTypePropNullable test code generation for any type Here the 'type' attribute is not specified, which means the value can be anything, including the null value, string, number, boolean, array or object. The 'nullable' attribute does not change the allowed values.
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record User(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("id")

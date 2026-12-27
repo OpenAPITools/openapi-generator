@@ -40,7 +40,7 @@ import org.openapitools.client.JSON;
  * @param additionalProperties the additional (undeclared) properties, by name
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record ComplexQuadrilateral(
     @JsonInclude(value = JsonInclude.Include.ALWAYS)
     @JsonProperty("shapeType")
