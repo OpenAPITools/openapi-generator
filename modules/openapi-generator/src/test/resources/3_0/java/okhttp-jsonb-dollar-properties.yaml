@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: OkHttp JSON-B dollar-prefixed properties
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Plain:
+      type: object
+      properties:
+        $type:
+          type: string
+        type:
+          type: string
+        $id:
+          type: string
+          readOnly: true
+    Animal:
+      type: object
+      required: [$type]
+      discriminator:
+        propertyName: $type
+        mapping:
+          Dog: '#/components/schemas/Dog'
+      properties:
+        $type:
+          type: string
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/Animal'
+        - type: object
+          properties:
+            breed:
+              type: string
