@@ -12,6 +12,11 @@ paths:
           schema:
             type: string
             pattern: '^[a-zA-Z0-9]+[a-zA-Z0-9\.\-_]*[a-zA-Z0-9]+$'
+        - in: query
+          name: filter
+          schema:
+            type: string
+            pattern: '^key=[a-z]+&value=[0-9]+$'
       responses:
         "200":
           description: test
