@@ -16,6 +16,11 @@
 
 package org.openapitools.codegen.languages;
 
+import com.samskivert.mustache.Mustache;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.openapitools.codegen.CliOption;
 import org.openapitools.codegen.CodegenOperation;
 import org.openapitools.codegen.SupportingFile;
@@ -27,9 +32,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>Mustache templates are located in {@code src/main/resources/python-flask/}.
@@ -38,6 +49,10 @@ public class PythonFlaskConnexionServerCodegen extends AbstractPythonConnexionSe
     private final Logger LOGGER = LoggerFactory.getLogger(PythonFlaskConnexionServerCodegen.class);
 
     public static final String USE_CONNEXION_3 = "useConnexion3";
+
+    private static final String ROUTER_CONTROLLER = "x-openapi-router-controller";
+    private static final List<String> SECURITY_CALLBACKS = List.of("x-apikeyInfoFunc",
+            "x-basicInfoFunc", "x-bearerInfoFunc", "x-tokenInfoFunc", "x-scopeValidateFunc");
 
     protected boolean useConnexion3 = false;
 
@@ -62,6 +77,92 @@ public class PythonFlaskConnexionServerCodegen extends AbstractPythonConnexionSe
             this.useConnexion3 = Boolean.parseBoolean(String.valueOf(additionalProperties.get(USE_CONNEXION_3)));
         }
         additionalProperties.put(USE_CONNEXION_3, useConnexion3);
+
+        String localModelPackage = modelPackage.substring(packageName.length() + 1);
+        additionalProperties.put("localModelPackage", localModelPackage);
+        additionalProperties.put("modelRoot", relativeRoot(modelPackage));
+        additionalProperties.put("controllerRoot", relativeRoot(controllerPackage));
+        additionalProperties.put("testRoot", relativeRoot(testPackage));
+        additionalProperties.put("modelImport", localImport(modelPackage));
+        additionalProperties.put("controllerImport", localImport(controllerPackage));
+        // With a separate source root, generated test modules live outside the installed package.
+        boolean packagedTests = pythonSrcRoot.isEmpty();
+        additionalProperties.put("testBase", packagedTests ? "." : packageName + ".test");
+        additionalProperties.put("testImport", packagedTests ? localImport(testPackage)
+                : (Mustache.Lambda) (fragment, writer) -> writer.write(fragment.execute()));
+    }
+
+    private String relativeRoot(String fromPackage) {
+        return ".".repeat(1 + fromPackage.substring(packageName.length() + 1).split("\\.").length);
+    }
+
+    private Mustache.Lambda localImport(String fromPackage) {
+        String here = "from " + fromPackage + ".";
+        String generated = "from " + packageName + ".";
+        String root = "from " + relativeRoot(fromPackage);
+        return (fragment, writer) -> {
+            String statement = fragment.execute();
+            if (statement.startsWith(here)) {
+                writer.write("from ." + statement.substring(here.length()));
+            } else if (statement.startsWith(generated)) {
+                writer.write(root + statement.substring(generated.length()));
+            } else {
+                writer.write(statement);
+            }
+        };
+    }
+
+    @Override
+    public void preprocessOpenAPI(OpenAPI openAPI) {
+        // Remember only the references that the parent generator is about to supply.
+        // An explicit reference may point outside the generated package even when
+        // its dotted module name starts with the configured controller package.
+        Map<String, Map<PathItem.HttpMethod, Operation>> generatedControllers = new LinkedHashMap<>();
+        if (openAPI.getPaths() != null) {
+            openAPI.getPaths().forEach((path, pathItem) ->
+                    pathItem.readOperationsMap().forEach((method, operation) -> {
+                        if (operation.getExtensions() == null || operation.getExtensions().get(ROUTER_CONTROLLER) == null) {
+                            generatedControllers.computeIfAbsent(path, key -> new LinkedHashMap<>()).put(method, operation);
+                        }
+                    }));
+        }
+
+        Map<String, SecurityScheme> securitySchemes = openAPI.getComponents() != null
+                && openAPI.getComponents().getSecuritySchemes() != null
+                ? openAPI.getComponents().getSecuritySchemes() : Collections.emptyMap();
+        Map<String, Set<String>> explicitSecurityExtensions = new HashMap<>();
+        securitySchemes.forEach((name, scheme) -> explicitSecurityExtensions.put(name,
+                scheme.getExtensions() == null ? Collections.emptySet() : new HashSet<>(scheme.getExtensions().keySet())));
+
+        super.preprocessOpenAPI(openAPI);
+
+        List<Map<String, String>> controllers = new ArrayList<>();
+        // Use the original path spelling: the parent restores OpenAPI parameter
+        // names before serializing the bundled specification.
+        generatedControllers.forEach((path, operations) -> operations.forEach((method, operation) ->
+                addRelocatableReference(controllers, path, method.name().toLowerCase(Locale.ROOT),
+                        operation.getExtensions().get(ROUTER_CONTROLLER))));
+        List<Map<String, String>> callbacks = new ArrayList<>();
+        securitySchemes.forEach((name, scheme) -> {
+            if (scheme.getExtensions() != null) {
+                for (String key : SECURITY_CALLBACKS) {
+                    if (!explicitSecurityExtensions.get(name).contains(key)) {
+                        addRelocatableReference(callbacks, name, key, scheme.getExtensions().get(key));
+                    }
+                }
+            }
+        });
+
+        additionalProperties.put("relocatableControllers", controllers);
+        additionalProperties.put("relocatableSecurityCallbacks", callbacks);
+    }
+
+    private void addRelocatableReference(List<Map<String, String>> references,
+                                         String location, String key, Object target) {
+        if (target instanceof String) {
+            references.add(Map.of("location", toPythonStringLiteral(location),
+                    "key", toPythonStringLiteral(key), "target", toPythonStringLiteral((String) target)));
+        }
     }
 
     @Override
@@ -172,6 +273,7 @@ public class PythonFlaskConnexionServerCodegen extends AbstractPythonConnexionSe
         supportingFiles.add(new SupportingFile("tox.mustache", "", "tox.ini"));
         supportingFiles.add(new SupportingFile("git_push.sh.mustache", "", "git_push.sh"));
         supportingFiles.add(new SupportingFile("travis.mustache", "", ".travis.yml"));
+        supportingFiles.add(new SupportingFile("specification.mustache", packagePath(), "specification.py"));
         supportingFiles.add(new SupportingFile("encoder.mustache", packagePath(), "encoder.py"));
         supportingFiles.add(new SupportingFile("__init__test.mustache", packagePath() + File.separatorChar + testPackage, "__init__.py"));
         supportingFiles.add(new SupportingFile("__init__.mustache", packagePath(), "__init__.py"));

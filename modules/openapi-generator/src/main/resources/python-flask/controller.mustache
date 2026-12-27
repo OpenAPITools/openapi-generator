@@ -6,12 +6,12 @@ from typing import Dict
 from typing import Tuple
 from typing import Union
 
-{{#imports}}{{import}}  # noqa: E501
+{{#imports}}{{#controllerImport}}{{{import}}}{{/controllerImport}}  # noqa: E501
 {{/imports}}
 {{#hasObjectHeaderParam}}
-from {{packageName}} import param_parsing
+from {{controllerRoot}} import param_parsing
 {{/hasObjectHeaderParam}}
-from {{packageName}} import util
+from {{controllerRoot}} import util
 {{#operations}}
 {{#operation}}
 

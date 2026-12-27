@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info: {title: Explicit handlers, version: '1'}
+servers: [{url: /v1}]
+paths:
+  /external:
+    get:
+      tags: [health]
+      operationId: external_ping
+      x-openapi-router-controller: inventory.controllers.site_handlers
+      security: [{apiKey: []}]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: string}}}}}
+  /scoped:
+    get:
+      tags: [health]
+      operationId: scoped
+      security: [{oauth: [read]}]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: string}}}}}
+  /basic:
+    get:
+      tags: [health]
+      operationId: basic_operation
+      security: [{httpBasic: []}]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: string}}}}}
+  /bearer:
+    get:
+      tags: [health]
+      operationId: bearer_operation
+      security: [{httpBearer: []}]
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: string}}}}}
+  /explicit-same-controller:
+    get:
+      tags: [health]
+      operationId: explicit_same_controller
+      x-openapi-router-controller: inventory.controllers.health_controller
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: string}}}}}
+components:
+  securitySchemes:
+    apiKey: {type: apiKey, name: X-Test-Key, in: header, x-apikeyInfoFunc: inventory.controllers.site_auth.key}
+    oauth:
+      type: oauth2
+      flows: {implicit: {authorizationUrl: 'https://example.invalid/oauth', scopes: {read: Read}}}
+      x-tokenInfoFunc: inventory.controllers.site_auth.token
+      x-scopeValidateFunc: inventory.controllers.site_auth.scope
+    httpBasic: {type: http, scheme: basic}
+    httpBearer: {type: http, scheme: bearer}

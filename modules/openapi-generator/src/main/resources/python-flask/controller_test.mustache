@@ -2,9 +2,9 @@ import unittest
 
 from flask import json
 
-{{#imports}}{{import}}  # noqa: E501
+{{#imports}}{{#testImport}}{{{import}}}{{/testImport}}  # noqa: E501
 {{/imports}}
-from {{packageName}}.test import BaseTestCase
+from {{testBase}} import BaseTestCase
 
 
 class {{#operations}}Test{{classname}}(BaseTestCase):

@@ -2,8 +2,8 @@ import unittest
 
 from flask import json
 
-from openapi_server.models.order import Order  # noqa: E501
-from openapi_server.test import BaseTestCase
+from ..models.order import Order  # noqa: E501
+from . import BaseTestCase
 
 
 class TestStoreController(BaseTestCase):

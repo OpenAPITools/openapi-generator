@@ -3,7 +3,7 @@ from typing import Dict
 from typing import Tuple
 from typing import Union
 
-from openapi_server import util
+from .. import util
 
 
 def fake_query_param_default(has_default=None, no_default=None):  # noqa: E501

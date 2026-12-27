@@ -18,7 +18,15 @@ pip3 install -r requirements.txt
 python3 -m openapi_server
 ```
 
-and open your browser to here:
+To include the generated package in an existing Python project, move the entire
+`openapi_server` package (including `openapi/openapi.yaml`) and start it by its
+new dotted name, for example `python3 -m myapp.services.catalog` after moving it
+to `myapp/services/catalog`. Use that name in your host project's entry points.
+Generated controller and security callback references follow the new package
+name; any references explicitly supplied in the input specification keep
+their original values.
+
+Open your browser to:
 
 ```
 http://localhost:8080/v2/ui/

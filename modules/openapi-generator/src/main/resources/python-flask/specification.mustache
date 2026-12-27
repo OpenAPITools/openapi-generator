@@ -1,0 +1,37 @@
+from pathlib import Path
+
+from connexion.spec import Specification
+
+
+def add_api(app, **options):
+    """Register the bundled specification from this package's installed location."""
+    original = '{{packageName}}'
+    if __package__ == original:
+        return app.add_api('openapi.yaml', **options)
+
+    path = Path(__file__).parent / 'openapi' / 'openapi.yaml'
+    spec = Specification.load(path, arguments=options.get('arguments')).raw
+
+    def relocate(mapping, key, expected):
+        if mapping.get(key) == expected:
+            mapping[key] = __package__ + expected[len(original):]
+
+    # Only references supplied by the generator are relocatable. Explicit
+    # references and any subsequent edits to the specification keep their values.
+    paths = spec.get('paths', {})
+    for path_name, method, expected in (
+{{#relocatableControllers}}
+        ({{{location}}}, {{{key}}}, {{{target}}}),
+{{/relocatableControllers}}
+    ):
+        relocate(paths.get(path_name, {}).get(method, {}), 'x-openapi-router-controller', expected)
+
+    schemes = spec.get('components', {}).get('securitySchemes', {})
+    for name, key, expected in (
+{{#relocatableSecurityCallbacks}}
+        ({{{location}}}, {{{key}}}, {{{target}}}),
+{{/relocatableSecurityCallbacks}}
+    ):
+        relocate(schemes.get(name, {}), key, expected)
+
+    return app.add_api(spec, **options)

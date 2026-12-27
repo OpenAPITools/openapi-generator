@@ -2,7 +2,7 @@ import unittest
 
 from flask import json
 
-from openapi_server.test import BaseTestCase
+from . import BaseTestCase
 
 
 class TestFakeController(BaseTestCase):

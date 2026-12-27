@@ -2,7 +2,7 @@ import pprint
 
 import typing
 
-from openapi_server import util
+from .. import util
 
 T = typing.TypeVar('T')
 

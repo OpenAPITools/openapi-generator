@@ -2,9 +2,9 @@ import unittest
 
 from flask import json
 
-from openapi_server.models.api_response import ApiResponse  # noqa: E501
-from openapi_server.models.pet import Pet  # noqa: E501
-from openapi_server.test import BaseTestCase
+from ..models.api_response import ApiResponse  # noqa: E501
+from ..models.pet import Pet  # noqa: E501
+from . import BaseTestCase
 
 
 class TestPetController(BaseTestCase):

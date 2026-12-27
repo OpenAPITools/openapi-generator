@@ -2,8 +2,8 @@ import unittest
 
 from flask import json
 
-from openapi_server.models.user import User  # noqa: E501
-from openapi_server.test import BaseTestCase
+from ..models.user import User  # noqa: E501
+from . import BaseTestCase
 
 
 class TestUserController(BaseTestCase):

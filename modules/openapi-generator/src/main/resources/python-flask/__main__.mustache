@@ -14,9 +14,10 @@ from flask_cors import CORS
 {{/featureCORS}}
 {{/useConnexion3}}
 
-from {{packageName}} import encoder
+from . import encoder
+from .specification import add_api
 {{#connexionObjectParams}}
-from {{packageName}} import param_parsing
+from . import param_parsing
 {{/connexionObjectParams}}
 
 
@@ -25,10 +26,10 @@ def main():
     app = connexion.App(__name__, specification_dir='./openapi/'{{#connexionObjectParams}},
                         options={'uri_parser_class': param_parsing.ObjectParameterURIParser}{{/connexionObjectParams}})
     app.app.json_encoder = encoder.JSONEncoder
-    app.add_api('openapi.yaml',
-                arguments={'title': {{{appNameSingleQuotedLiteral}}}},
-                pythonic_params=True{{#connexionObjectParams}},
-                validator_map={'parameter': param_parsing.ObjectParameterValidator}{{/connexionObjectParams}})
+    add_api(app,
+            arguments={'title': {{{appNameSingleQuotedLiteral}}}},
+            pythonic_params=True{{#connexionObjectParams}},
+            validator_map={'parameter': param_parsing.ObjectParameterValidator}{{/connexionObjectParams}})
 {{/useConnexion3}}
 {{#useConnexion3}}
     app = connexion.FlaskApp(__name__, specification_dir='./openapi/')
@@ -49,12 +50,12 @@ def main():
         allow_headers=["*"],
     )
 {{/featureCORS}}
-    app.add_api('openapi.yaml',
-                arguments={'title': {{{appNameSingleQuotedLiteral}}}},
-                pythonic_params=True,
-                jsonifier=Jsonifier(cls=encoder.JSONEncoder){{#connexionObjectParams}},
-                uri_parser_class=param_parsing.ObjectParameterURIParser,
-                validator_map={'parameter': param_parsing.ObjectParameterValidator}{{/connexionObjectParams}})
+    add_api(app,
+            arguments={'title': {{{appNameSingleQuotedLiteral}}}},
+            pythonic_params=True,
+            jsonifier=Jsonifier(cls=encoder.JSONEncoder){{#connexionObjectParams}},
+            uri_parser_class=param_parsing.ObjectParameterURIParser,
+            validator_map={'parameter': param_parsing.ObjectParameterValidator}{{/connexionObjectParams}})
 {{/useConnexion3}}
 {{^useConnexion3}}
 {{#featureCORS}}
