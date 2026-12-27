@@ -1351,7 +1351,7 @@ public class SpringCodegenTest {
                 .assertMethod("test")
                 .assertMethodAnnotations()
                 .containsWithNameAndAttributes("Parameters", ImmutableMap.of(
-                        "value", "{ @Parameter(name = \"testHeader\", description = \"Test header\", required = true, in = ParameterIn.HEADER) }"
+                        "value", "{ @Parameter(name = \"testHeader\", example = \"523028ac-2e0e-41ab-b6f7-38c1efdbac45\", description = \"Test header\", required = true, in = ParameterIn.HEADER) }"
                         // in = ParameterIn.HEADER is missing?!
                 ));
     }
@@ -13558,5 +13558,78 @@ public class SpringCodegenTest {
 
         assertSource(files, "Pet.java").contains("public sealed interface Pet permits Cat, Dog, Plain {", "String petType();");
         assertSource(files, "Cat.java").contains("public record Cat(", ") implements Pet, PetPick {", "public Cat.Builder lives(Integer lives) {");
+    }
+
+    @Test
+    public void testParameterExampleAnnotation() throws IOException {
+        String spec = "openapi: 3.0.0\n"
+                + "info:\n"
+                + "  title: Example\n"
+                + "  version: 0.0.1\n"
+                + "paths:\n"
+                + "  /api/Example:\n"
+                + "    get:\n"
+                + "      responses:\n"
+                + "        \"200\":\n"
+                + "          description: OK\n"
+                + "      parameters:\n"
+                + "        - name: exampleStr\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          example: _param_example_\n"
+                + "          in: query\n"
+                + "        - name: schemaExampleStr\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "            example: todo\n"
+                + "          in: query\n"
+                + "        - name: exampleInt\n"
+                + "          schema:\n"
+                + "            type: integer\n"
+                + "          example: 42\n"
+                + "          in: query\n"
+                + "        - name: exampleEnum\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "            enum:\n"
+                + "              - FOO\n"
+                + "              - BAR\n"
+                + "          example: FOO\n"
+                + "          in: query\n"
+                + "        - name: escapedExample\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          example: 'say \"hi\"'\n"
+                + "          in: query\n"
+                + "        - name: noExample\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          in: query\n";
+        File specFile = Files.createTempFile("issue22638-", ".yaml").toFile();
+        specFile.deleteOnExit();
+        Files.writeString(specFile.toPath(), spec);
+        File output = Files.createTempDirectory("issue22638-out-").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("spring")
+                .setLibrary("spring-boot")
+                .addAdditionalProperty(USE_SPRING_BOOT3, "true")
+                .addAdditionalProperty(INTERFACE_ONLY, "true")
+                .setInputSpec(specFile.getAbsolutePath())
+                .setOutputDir(output.getAbsolutePath());
+
+        final DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(configurator.toClientOptInput()).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("ApiApi.java").toPath());
+        assertThat(apiContent)
+                .contains("@Parameter(name = \"exampleStr\", example = \"_param_example_\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"schemaExampleStr\", example = \"todo\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"exampleInt\", example = \"42\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"exampleEnum\", example = \"FOO\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"escapedExample\", example = \"say \\\"hi\\\"\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"noExample\", description = \"\", in = ParameterIn.QUERY)");
     }
 }

@@ -28,6 +28,7 @@ import com.samskivert.mustache.Mustache;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.servers.Server;
@@ -1428,6 +1429,25 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
         name = sanitizeName(name);
         return camelize(name) + apiNameSuffix;
+    }
+
+    @Override
+    public void setParameterExampleValue(CodegenParameter codegenParameter, io.swagger.v3.oas.models.parameters.Parameter parameter) {
+        String rawExample = null;
+        if (parameter.getExample() != null) {
+            rawExample = parameter.getExample().toString();
+        } else if (parameter.getExamples() != null && !parameter.getExamples().isEmpty()) {
+            Example example = parameter.getExamples().values().iterator().next();
+            if (example != null && example.getValue() != null) {
+                rawExample = example.getValue().toString();
+            }
+        } else if (parameter.getSchema() != null && parameter.getSchema().getExample() != null) {
+            rawExample = parameter.getSchema().getExample().toString();
+        }
+        if (rawExample != null) {
+            codegenParameter.vendorExtensions.put("x-spring-parameter-example", escapeText(rawExample));
+        }
+        super.setParameterExampleValue(codegenParameter, parameter);
     }
 
     @Override
