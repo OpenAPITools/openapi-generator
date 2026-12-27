@@ -109,6 +109,18 @@ public class JavaOkHttpJsonbDollarPropertiesTest {
         assertEquals(plain.getMethod("get$Id").invoke(restored), "id-1");
     }
 
+    @Test
+    public void testDollarPropertiesOnHierarchyRoot() throws Exception {
+        // The root binds through plain JSON-B. Use a value different from the constructor default.
+        Class<?> animal = loader.loadClass("org.openapitools.client.model.Animal");
+        Object value = jsonb.fromJson("{\"$type\":\"creature\",\"$label\":\"friend\"}", animal);
+        assertEquals(value.getClass(), animal);
+        assertEquals(animal.getMethod("get$Type").invoke(value), "creature");
+        assertEquals(animal.getMethod("get$Label").invoke(value), "friend");
+        String wire = jsonb.toJson(value, animal);
+        assertEquals(jsonb.fromJson(wire, Map.class), Map.of("$type", "creature", "$label", "friend"));
+    }
+
     @DataProvider
     public Object[][] declaredTypes() {
         return new Object[][]{{"Animal"}, {"Dog"}};

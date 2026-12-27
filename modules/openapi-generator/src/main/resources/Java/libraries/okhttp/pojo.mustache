@@ -336,11 +336,19 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   {{{vendorExtensions.x-extra-annotation}}}
 {{/vendorExtensions.x-extra-annotation}}
 {{#jackson}}{{> jackson_annotations}}{{/jackson}}
+{{#isJsonb}}
+  {{! Yasson can treat get$Type()/set$Type() as a separate property named $Type.
+      Bind both accessors to the same wire name as the $type field. }}
+  @JsonbProperty(SERIALIZED_NAME_{{nameInSnakeCase}})
+{{/isJsonb}}
   public {{>nullableDatatypeWithEnum}} {{getter}}() {
     return {{name}};
   }
 
   {{^isReadOnly}}
+{{#isJsonb}}
+  @JsonbProperty(SERIALIZED_NAME_{{nameInSnakeCase}})
+{{/isJsonb}}
 {{#vendorExtensions.x-setter-extra-annotation}}  {{{vendorExtensions.x-setter-extra-annotation}}}
 {{/vendorExtensions.x-setter-extra-annotation}}{{#deprecated}}  @Deprecated
 {{/deprecated}}{{#jackson}}{{> jackson_annotations}}{{/jackson}}  public void {{setter}}({{>nullableArgumentWithEnum}} {{name}}) {

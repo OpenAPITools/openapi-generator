@@ -21,9 +21,12 @@ components:
       discriminator:
         propertyName: $type
         mapping:
+          creature: '#/components/schemas/Animal'
           Dog: '#/components/schemas/Dog'
       properties:
         $type:
+          type: string
+        $label:
           type: string
     Dog:
       allOf:
