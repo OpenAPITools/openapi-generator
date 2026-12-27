@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: Cookie parameters and cookie authentication
+  version: 1.0.0
+servers:
+  - url: http://localhost
+security:
+  - session: []
+paths:
+  /cookies:
+    get:
+      operationId: getWithCookies
+      parameters:
+        - {name: tracking, in: cookie, required: true, schema: {type: string}}
+        - {name: theme-id, in: cookie, schema: {type: integer}}
+      responses:
+        '204':
+          description: ok
+  /plain:
+    get:
+      operationId: getWithoutCookies
+      responses:
+        '204':
+          description: ok
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
