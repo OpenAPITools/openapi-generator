@@ -282,7 +282,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 if (content == null) {
                     EMPTY_REQUEST
                 } else {
-                    Serializer.jacksonObjectMapper.writeValueAsString(content)
+                    // the declared type keeps the discriminator of list items, which Jackson does not see at runtime
+                    Serializer.jacksonObjectMapper.writerFor(object : TypeReference<T>() {}).writeValueAsString(content)
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
             mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
