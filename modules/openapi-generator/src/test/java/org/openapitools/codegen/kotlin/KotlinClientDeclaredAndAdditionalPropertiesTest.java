@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import static org.openapitools.codegen.TestUtils.assertFileContains;
+import static org.openapitools.codegen.TestUtils.assertFileExists;
 import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 
 public class KotlinClientDeclaredAndAdditionalPropertiesTest {
@@ -35,12 +36,26 @@ public class KotlinClientDeclaredAndAdditionalPropertiesTest {
         assertFileNotContains(models.resolve("Plain.kt"), "JsonAnyGetter", "JsonAutoDetect");
     }
 
+    @Test
+    public void ktorSupportsGsonToo() throws IOException {
+        Path infrastructure = generate("gson", "jvm-ktor").resolve("infrastructure");
+
+        assertFileExists(infrastructure.resolve("AdditionalPropertiesAdapterFactory.kt"));
+        assertFileContains(infrastructure.resolve("ApiClient.kt"),
+                ".registerTypeAdapterFactory(AdditionalPropertiesAdapterFactory(org.openapitools.client.models.Labels::class.java, listOf(\"id\", \"note\")))");
+    }
+
     private static Path generate(String serializationLibrary) throws IOException {
+        return generate(serializationLibrary, "jvm-okhttp4");
+    }
+
+    private static Path generate(String serializationLibrary, String library) throws IOException {
         Path output = Files.createTempDirectory("kotlin-client");
         output.toFile().deleteOnExit();
         new DefaultGenerator(false).opts(new CodegenConfigurator()
                 .setGeneratorName("kotlin")
-                .setInputSpec("src/test/resources/3_0/kotlin/declared-and-additional-properties.yaml")
+                .setLibrary(library)
+                .setInputSpec("src/test/resources/3_0/kotlin/additional-properties-gson-jackson.yaml")
                 .setOutputDir(output.toString())
                 .setAdditionalProperties(Map.of("serializationLibrary", serializationLibrary))
                 .toClientOptInput()).generate();

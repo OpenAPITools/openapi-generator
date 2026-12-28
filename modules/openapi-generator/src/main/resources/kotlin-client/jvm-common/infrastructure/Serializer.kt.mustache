@@ -132,19 +132,7 @@ import java.util.concurrent.atomic.AtomicLong
         .registerTypeAdapter(LocalDate::class.java, LocalDateAdapter())
         .registerTypeAdapter(ByteArray::class.java, ByteArrayAdapter())
         {{^generateOneOfAnyOfWrappers}}
-        {{#models}}
-        {{#model}}
-        {{^isEnum}}
-        {{^isAlias}}
-        {{#isMap}}
-        {{#hasVars}}
-        .registerTypeAdapterFactory(AdditionalPropertiesAdapterFactory({{modelPackage}}.{{classname}}::class.java, listOf({{#allVars}}"{{{vendorExtensions.x-base-name-literal}}}"{{^-last}}, {{/-last}}{{/allVars}})))
-        {{/hasVars}}
-        {{/isMap}}
-        {{/isAlias}}
-        {{/isEnum}}
-        {{/model}}
-        {{/models}}
+{{>gson_additional_properties}}
         {{/generateOneOfAnyOfWrappers}}
         {{#generateOneOfAnyOfWrappers}}
         {{#models}}

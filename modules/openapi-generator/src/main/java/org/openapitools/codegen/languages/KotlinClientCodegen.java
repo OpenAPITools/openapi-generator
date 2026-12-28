@@ -932,6 +932,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AdditionalPropertiesAdapterFactory.kt.mustache", infrastructureFolder, "AdditionalPropertiesAdapterFactory.kt"));
         }
 
         supportingFiles.add(new SupportingFile("auth/ApiKeyAuth.kt.mustache", authFolder, "ApiKeyAuth.kt"));

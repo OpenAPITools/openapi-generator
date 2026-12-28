@@ -2,21 +2,18 @@ openapi: 3.0.3
 info:
   title: Declared and additional properties
   version: 1.0.0
+servers:
+  - url: http://localhost
 paths: {}
 components:
   schemas:
-    Labels:
+    Settings:
       type: object
-      required: [id]
       properties:
-        id:
-          type: integer
-        note:
-          type: string
-      additionalProperties:
-        type: integer
+        known: {type: string}
+        other-name: {type: string}
+      additionalProperties: {type: integer}
     Plain:
       type: object
       properties:
-        id:
-          type: integer
+        known: {type: string}
