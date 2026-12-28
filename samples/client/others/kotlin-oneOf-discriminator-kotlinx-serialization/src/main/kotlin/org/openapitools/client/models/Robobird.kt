@@ -27,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -49,9 +50,11 @@ data class Robobird (
     @SerialName(value = "another_discriminator")
     val anotherDiscriminator: kotlin.String,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "propertyB")
     val propertyB: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "sameNameProperty")
     val sameNameProperty: kotlin.String? = null
 
