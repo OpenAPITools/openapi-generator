@@ -225,7 +225,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * Multiple status values can be provided with comma separated strings
      * @param status Status values that need to be considered for filter
      * @return kotlin.collections.List<Pet>
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -237,7 +237,8 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
         val localVarResponse = findPetsByStatusWithHttpInfo(status = status)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation findPetsByStatus requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -301,7 +302,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
      * @param tags Tags to filter by
      * @return kotlin.collections.List<Pet>
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -315,7 +316,8 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
         val localVarResponse = findPetsByTagsWithHttpInfo(tags = tags)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.List<Pet>?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation findPetsByTags requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -382,7 +384,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * Returns a single pet
      * @param petId ID of pet to return
      * @return Pet
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -394,7 +396,8 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
         val localVarResponse = getPetByIdWithHttpInfo(petId = petId)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
+            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getPetById requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -608,7 +611,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * @param additionalMetadata Additional data to pass to server (optional)
      * @param file file to upload (optional)
      * @return ModelApiResponse
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -620,7 +623,8 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
         val localVarResponse = uploadFileWithHttpInfo(petId = petId, additionalMetadata = additionalMetadata, file = file)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ModelApiResponse
+            ResponseType.Success -> (localVarResponse as Success<*>).data as ModelApiResponse?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation uploadFile requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

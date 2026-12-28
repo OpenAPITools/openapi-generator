@@ -346,7 +346,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * 
      * @param username The name that needs to be fetched. Use user1 for testing.
      * @return User
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -358,7 +358,8 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = getUserByNameWithHttpInfo(username = username)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as User
+            ResponseType.Success -> (localVarResponse as Success<*>).data as User?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getUserByName requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -420,7 +421,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param username The user name for login
      * @param password The password for login in clear text
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -432,7 +433,8 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = loginUserWithHttpInfo(username = username, password = password)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation loginUser requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

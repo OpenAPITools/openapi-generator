@@ -62,7 +62,7 @@ open class FakeApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param typeWithUnderscore type_
      * @param httpDebugOption http debug option (to test parameter naming option)
      * @return Environment
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -74,7 +74,8 @@ open class FakeApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = getParameterNameMappingWithHttpInfo(underscoreType = underscoreType, type = type, typeWithUnderscore = typeWithUnderscore, httpDebugOption = httpDebugOption)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as Environment
+            ResponseType.Success -> (localVarResponse as Success<*>).data as Environment?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getParameterNameMapping requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

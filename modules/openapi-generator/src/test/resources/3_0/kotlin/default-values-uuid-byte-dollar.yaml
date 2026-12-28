@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info:
+  title: Default values
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      parameters:
+        - {name: owner, in: query, schema: {type: string, format: uuid, default: 7d3c1b52-0d0e-4b5c-9f43-2a3f7c1f5d11}}
+      responses:
+        '204':
+          description: ok
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        id: {type: string, format: uuid, default: 7d3c1b52-0d0e-4b5c-9f43-2a3f7c1f5d11}
+        ids: {type: array, items: {type: string, format: uuid}, default: [7d3c1b52-0d0e-4b5c-9f43-2a3f7c1f5d11]}
+        price: {type: string, default: costs $five}
+        path: {type: string, default: 'C:\$temp'}
+        prices: {type: array, items: {type: string}, default: [$one]}
+        content: {type: string, format: byte, default: iVD/}
+        status: {type: string, enum: [new, old], default: new}

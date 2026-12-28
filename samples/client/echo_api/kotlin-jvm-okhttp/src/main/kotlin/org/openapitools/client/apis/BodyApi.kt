@@ -59,7 +59,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test binary (gif) response body
      * Test binary (gif) response body
      * @return java.io.File
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -71,7 +71,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testBinaryGifWithHttpInfo()
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as java.io.File
+            ResponseType.Success -> (localVarResponse as Success<*>).data as java.io.File?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBinaryGif requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -130,7 +131,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test body parameter(s)
      * @param body  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -142,7 +143,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testBodyApplicationOctetstreamBinaryWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyApplicationOctetstreamBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -204,7 +206,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test array of binary in multipart mime
      * @param files 
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -216,7 +218,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files = files)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataArrayOfBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -278,7 +281,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test single binary in multipart mime
      * @param myFile  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -290,7 +293,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile = myFile)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataSingleBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -352,7 +356,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test free form object
      * @param body Free form object (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -364,7 +368,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyFreeFormObjectResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -426,7 +431,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test body parameter(s)
      * @param apiPet Pet object that needs to be added to the store (optional)
      * @return ApiPet
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -438,7 +443,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testEchoBodyPetWithHttpInfo(apiPet = apiPet)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as ApiPet
+            ResponseType.Success -> (localVarResponse as Success<*>).data as ApiPet?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPet requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -500,7 +506,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test empty response body
      * @param apiPet Pet object that needs to be added to the store (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -512,7 +518,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testEchoBodyPetResponseStringWithHttpInfo(apiPet = apiPet)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPetResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -574,7 +581,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * Test empty json (request body)
      * @param apiTag Tag object (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -586,7 +593,8 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testEchoBodyTagResponseStringWithHttpInfo(apiTag = apiTag)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyTagResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

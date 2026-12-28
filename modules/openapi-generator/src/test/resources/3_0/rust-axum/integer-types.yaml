@@ -40,6 +40,10 @@ paths:
             type: integer
             minimum: 0
             maximum: 255
+        - name: level
+          in: query
+          schema:
+            $ref: '#/components/schemas/Level'
       responses:
         '200':
           description: OK
@@ -76,3 +80,23 @@ components:
           type: integer
           minimum: 0
           maximum: 255
+        level:
+          $ref: '#/components/schemas/Level'
+        big_enum:
+          $ref: '#/components/schemas/BigEnum'
+    Level:
+      type: integer
+      enum:
+        - -1
+        - 0
+        - 1
+      x-enum-varnames:
+        - Low
+        - Normal
+        - High
+    BigEnum:
+      type: integer
+      format: int64
+      enum:
+        - 1
+        - 9007199254740993

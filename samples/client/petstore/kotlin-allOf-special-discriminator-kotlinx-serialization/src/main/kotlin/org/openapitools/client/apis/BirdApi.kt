@@ -61,7 +61,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * 
      * @param id 
      * @return Bird
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -73,7 +73,8 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = getBirdWithHttpInfo(id = id)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as Bird
+            ResponseType.Success -> (localVarResponse as Success<*>).data as Bird?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getBird requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -135,7 +136,7 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param metadata 
      * @param file 
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -147,7 +148,8 @@ open class BirdApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = uploadBirdWithMetadataWithHttpInfo(metadata = metadata, file = file)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation uploadBirdWithMetadata requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
