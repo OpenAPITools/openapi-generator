@@ -219,8 +219,6 @@ public class ScalaPekkoClientCodegen extends AbstractScalaCodegen implements Cod
         if (response.getHeaders() == null) {
             return;
         }
-        // fromProperty caches properties shared by schema and content headers.
-        headers.replaceAll(CodegenProperty::clone);
         for (CodegenProperty header : headers) {
             Header definition = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
             // Scalar getters expect unencoded values, so media-type content must remain raw.

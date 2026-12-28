@@ -784,8 +784,6 @@ public class RustServerCodegenDeprecated extends AbstractRustCodegen implements 
                     }
                 }
             }
-            // Keep wire types independent when headers share a cached schema property.
-            rsp.headers.replaceAll(CodegenProperty::clone);
             for (CodegenProperty header : rsp.headers) {
                 // FromStr handles simple/form values, not media-type content. Keep content headers raw.
                 boolean hasContent = rsp.getResponseHeaders().stream().anyMatch(parameter ->

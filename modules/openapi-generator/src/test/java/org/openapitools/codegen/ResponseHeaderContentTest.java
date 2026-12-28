@@ -78,6 +78,32 @@ public class ResponseHeaderContentTest {
         assertEquals(header.dataType, expectedType);
     }
 
+    @Test
+    public void testHeaderAttributesAreIsolatedAcrossResponses() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec(
+                "src/test/resources/3_1/response-headers/typed-response-headers.yaml");
+        var requiredResponse = openAPI.getPaths().get("/download").getGet().getResponses().get("200");
+        var optionalResponse = openAPI.getPaths().get("/headers-only").getGet().getResponses().get("204");
+        requiredResponse.getHeaders().get("X-When").required(true).description("Required content header");
+        optionalResponse.getHeaders().get("X-When").required(false).description("Optional ordinary header");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+
+        CodegenProperty required = codegen.fromResponse("200", requiredResponse).headers.stream()
+                .filter(header -> "X-When".equals(header.baseName)).findFirst().orElseThrow();
+        CodegenProperty optional = codegen.fromResponse("204", optionalResponse).headers.stream()
+                .filter(header -> "X-When".equals(header.baseName)).findFirst().orElseThrow();
+        assertTrue(required.required);
+        assertFalse(optional.required);
+        assertEquals(required.description, "Required content header");
+        assertEquals(optional.description, "Optional ordinary header");
+        assertNotSame(required, optional);
+
+        codegen.fromResponse("200", requiredResponse);
+        assertFalse(optional.required);
+        assertEquals(optional.description, "Optional ordinary header");
+    }
+
     @DataProvider
     public Object[][] scalaGenerators() {
         return new Object[][] {{"scala-akka"}, {"scala-pekko"}};

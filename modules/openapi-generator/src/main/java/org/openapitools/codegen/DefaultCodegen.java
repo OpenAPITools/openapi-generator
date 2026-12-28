@@ -6278,7 +6278,7 @@ public class DefaultCodegen implements CodegenConfig {
                     LOGGER.warn("No schema defined for Header '{}', using a String schema", headerEntry.getKey());
                     schema = new StringSchema();
                 }
-                CodegenProperty cp = fromProperty(headerEntry.getKey(), schema, false);
+                CodegenProperty cp = fromProperty(headerEntry.getKey(), schema, false).clone();
                 cp.setDescription(escapeText(description));
                 cp.setUnescapedDescription(description);
                 if (header.getRequired() != null) {
