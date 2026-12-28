@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info: {title: Nullable client, version: '1'}
+paths: {}
+components:
+  schemas:
+    Patch:
+      type: object
+      required: [id]
+      properties:
+        id: {type: [integer, 'null']}
+        nickname: {type: [string, 'null']}

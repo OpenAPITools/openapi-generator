@@ -1,0 +1,10 @@
+swagger: '2.0'
+info: {title: Nullable client, version: '1'}
+paths: {}
+definitions:
+  Patch:
+    type: object
+    required: [id]
+    properties:
+      id: {type: integer, x-nullable: true}
+      nickname: {type: string, x-nullable: true}
