@@ -408,6 +408,157 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Banana> {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
 #[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
+pub struct Carton {
+    #[serde(rename = "size")]
+    #[validate(nested)]
+    pub size: models::ParcelSize,
+
+    #[serde(rename = "weight")]
+    pub weight: i32,
+}
+
+impl Carton {
+    #[allow(clippy::new_without_default, clippy::too_many_arguments)]
+    pub fn new(size: models::ParcelSize, weight: i32) -> Carton {
+        Carton { size, weight }
+    }
+}
+
+/// Converts the Carton value to the Query Parameters representation (style=form, explode=false)
+/// specified in https://swagger.io/docs/specification/serialization/
+/// Should be implemented in a serde serializer
+impl std::fmt::Display for Carton {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let params: Vec<Option<String>> = vec![
+            // Skipping size in query parameter serialization
+            Some("weight".to_string()),
+            Some(self.weight.to_string()),
+        ];
+
+        write!(
+            f,
+            "{}",
+            params.into_iter().flatten().collect::<Vec<_>>().join(",")
+        )
+    }
+}
+
+/// Converts Query Parameters representation (style=form, explode=false) to a Carton value
+/// as specified in https://swagger.io/docs/specification/serialization/
+/// Should be implemented in a serde deserializer
+impl std::str::FromStr for Carton {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        /// An intermediate representation of the struct to use for parsing.
+        #[derive(Default)]
+        #[allow(dead_code)]
+        struct IntermediateRep {
+            pub size: Vec<models::ParcelSize>,
+            pub weight: Vec<i32>,
+        }
+
+        let mut intermediate_rep = IntermediateRep::default();
+
+        // Parse into intermediate representation
+        let mut string_iter = s.split(',');
+        let mut key_result = string_iter.next();
+
+        while key_result.is_some() {
+            let val = match string_iter.next() {
+                Some(x) => x,
+                None => {
+                    return std::result::Result::Err(
+                        "Missing value while parsing Carton".to_string(),
+                    );
+                }
+            };
+
+            if let Some(key) = key_result {
+                #[allow(clippy::match_single_binding)]
+                match key {
+                    #[allow(clippy::redundant_clone)]
+                    "size" => intermediate_rep.size.push(
+                        <models::ParcelSize as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
+                    #[allow(clippy::redundant_clone)]
+                    "weight" => intermediate_rep.weight.push(
+                        <i32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
+                    _ => {
+                        return std::result::Result::Err(
+                            "Unexpected key while parsing Carton".to_string(),
+                        );
+                    }
+                }
+            }
+
+            // Get the next key
+            key_result = string_iter.next();
+        }
+
+        // Use the intermediate representation to return the struct
+        std::result::Result::Ok(Carton {
+            size: intermediate_rep
+                .size
+                .into_iter()
+                .next()
+                .ok_or_else(|| "size missing in Carton".to_string())?,
+            weight: intermediate_rep
+                .weight
+                .into_iter()
+                .next()
+                .ok_or_else(|| "weight missing in Carton".to_string())?,
+        })
+    }
+}
+
+// Methods for converting between header::IntoHeaderValue<Carton> and HeaderValue
+
+#[cfg(feature = "server")]
+impl std::convert::TryFrom<header::IntoHeaderValue<Carton>> for HeaderValue {
+    type Error = String;
+
+    fn try_from(
+        hdr_value: header::IntoHeaderValue<Carton>,
+    ) -> std::result::Result<Self, Self::Error> {
+        let hdr_value = hdr_value.to_string();
+        match HeaderValue::from_str(&hdr_value) {
+            std::result::Result::Ok(value) => std::result::Result::Ok(value),
+            std::result::Result::Err(e) => std::result::Result::Err(format!(
+                r#"Invalid header value for Carton - value: {hdr_value} is invalid {e}"#
+            )),
+        }
+    }
+}
+
+#[cfg(feature = "server")]
+impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Carton> {
+    type Error = String;
+
+    fn try_from(hdr_value: HeaderValue) -> std::result::Result<Self, Self::Error> {
+        match hdr_value.to_str() {
+            std::result::Result::Ok(value) => {
+                match <Carton as std::str::FromStr>::from_str(value) {
+                    std::result::Result::Ok(value) => {
+                        std::result::Result::Ok(header::IntoHeaderValue(value))
+                    }
+                    std::result::Result::Err(err) => std::result::Result::Err(format!(
+                        r#"Unable to convert header value '{value}' into Carton - {err}"#
+                    )),
+                }
+            }
+            std::result::Result::Err(e) => std::result::Result::Err(format!(
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
+            )),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
+#[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
 pub struct Cat {
     #[serde(default = "Cat::_name_for_kind")]
     #[serde(serialize_with = "Cat::_serialize_kind")]
@@ -1115,6 +1266,154 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Hamster> {
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
 #[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
+pub struct Letter {
+    #[serde(rename = "size")]
+    #[validate(nested)]
+    pub size: models::ParcelSize,
+
+    #[serde(rename = "stamp")]
+    #[validate(custom(function = "check_xss_string"))]
+    pub stamp: String,
+}
+
+impl Letter {
+    #[allow(clippy::new_without_default, clippy::too_many_arguments)]
+    pub fn new(size: models::ParcelSize, stamp: String) -> Letter {
+        Letter { size, stamp }
+    }
+}
+
+/// Converts the Letter value to the Query Parameters representation (style=form, explode=false)
+/// specified in https://swagger.io/docs/specification/serialization/
+/// Should be implemented in a serde serializer
+impl std::fmt::Display for Letter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let params: Vec<Option<String>> = vec![
+            // Skipping size in query parameter serialization
+            Some("stamp".to_string()),
+            Some(self.stamp.to_string()),
+        ];
+
+        write!(
+            f,
+            "{}",
+            params.into_iter().flatten().collect::<Vec<_>>().join(",")
+        )
+    }
+}
+
+/// Converts Query Parameters representation (style=form, explode=false) to a Letter value
+/// as specified in https://swagger.io/docs/specification/serialization/
+/// Should be implemented in a serde deserializer
+impl std::str::FromStr for Letter {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        /// An intermediate representation of the struct to use for parsing.
+        #[derive(Default)]
+        #[allow(dead_code)]
+        struct IntermediateRep {
+            pub size: Vec<models::ParcelSize>,
+            pub stamp: Vec<String>,
+        }
+
+        let mut intermediate_rep = IntermediateRep::default();
+
+        // Parse into intermediate representation
+        let mut string_iter = s.split(',');
+        let mut key_result = string_iter.next();
+
+        while key_result.is_some() {
+            let val = match string_iter.next() {
+                Some(x) => x,
+                None => {
+                    return std::result::Result::Err(
+                        "Missing value while parsing Letter".to_string(),
+                    );
+                }
+            };
+
+            if let Some(key) = key_result {
+                #[allow(clippy::match_single_binding)]
+                match key {
+                    #[allow(clippy::redundant_clone)]
+                    "size" => intermediate_rep.size.push(
+                        <models::ParcelSize as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
+                    "stamp" => intermediate_rep.stamp.push(val.to_string()),
+                    _ => {
+                        return std::result::Result::Err(
+                            "Unexpected key while parsing Letter".to_string(),
+                        );
+                    }
+                }
+            }
+
+            // Get the next key
+            key_result = string_iter.next();
+        }
+
+        // Use the intermediate representation to return the struct
+        std::result::Result::Ok(Letter {
+            size: intermediate_rep
+                .size
+                .into_iter()
+                .next()
+                .ok_or_else(|| "size missing in Letter".to_string())?,
+            stamp: intermediate_rep
+                .stamp
+                .into_iter()
+                .next()
+                .ok_or_else(|| "stamp missing in Letter".to_string())?,
+        })
+    }
+}
+
+// Methods for converting between header::IntoHeaderValue<Letter> and HeaderValue
+
+#[cfg(feature = "server")]
+impl std::convert::TryFrom<header::IntoHeaderValue<Letter>> for HeaderValue {
+    type Error = String;
+
+    fn try_from(
+        hdr_value: header::IntoHeaderValue<Letter>,
+    ) -> std::result::Result<Self, Self::Error> {
+        let hdr_value = hdr_value.to_string();
+        match HeaderValue::from_str(&hdr_value) {
+            std::result::Result::Ok(value) => std::result::Result::Ok(value),
+            std::result::Result::Err(e) => std::result::Result::Err(format!(
+                r#"Invalid header value for Letter - value: {hdr_value} is invalid {e}"#
+            )),
+        }
+    }
+}
+
+#[cfg(feature = "server")]
+impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Letter> {
+    type Error = String;
+
+    fn try_from(hdr_value: HeaderValue) -> std::result::Result<Self, Self::Error> {
+        match hdr_value.to_str() {
+            std::result::Result::Ok(value) => {
+                match <Letter as std::str::FromStr>::from_str(value) {
+                    std::result::Result::Ok(value) => {
+                        std::result::Result::Ok(header::IntoHeaderValue(value))
+                    }
+                    std::result::Result::Err(err) => std::result::Result::Err(format!(
+                        r#"Unable to convert header value '{value}' into Letter - {err}"#
+                    )),
+                }
+            }
+            std::result::Result::Err(e) => std::result::Result::Err(format!(
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
+            )),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
+#[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
 pub struct Mouse {
     #[serde(rename = "kind")]
     #[validate(nested)]
@@ -1240,6 +1539,93 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Mouse> {
             std::result::Result::Err(e) => std::result::Result::Err(format!(
                 r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[allow(non_camel_case_types, clippy::large_enum_variant)]
+pub enum Parcel {
+    Letter(models::Letter),
+    Carton(models::Carton),
+}
+
+impl validator::Validate for Parcel {
+    fn validate(&self) -> std::result::Result<(), validator::ValidationErrors> {
+        match self {
+            Self::Letter(v) => v.validate(),
+            Self::Carton(v) => v.validate(),
+        }
+    }
+}
+
+/// Converts Query Parameters representation (style=form, explode=false) to a Parcel value
+/// as specified in https://swagger.io/docs/specification/serialization/
+/// Should be implemented in a serde deserializer
+impl std::str::FromStr for Parcel {
+    type Err = serde_json::Error;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        serde_json::from_str(s)
+    }
+}
+
+impl From<models::Letter> for Parcel {
+    fn from(value: models::Letter) -> Self {
+        Self::Letter(value)
+    }
+}
+impl From<models::Carton> for Parcel {
+    fn from(value: models::Carton) -> Self {
+        Self::Carton(value)
+    }
+}
+
+/// Enumeration of values.
+/// The values are integers, `serde_repr` takes them from the discriminants.
+#[allow(non_camel_case_types, clippy::large_enum_variant)]
+#[repr(u8)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde_repr::Serialize_repr,
+    serde_repr::Deserialize_repr,
+)]
+#[cfg_attr(feature = "conversion", derive(frunk_enum_derive::LabelledGenericEnum))]
+pub enum ParcelSize {
+    Variant1 = 1,
+    Variant2 = 2,
+}
+
+impl validator::Validate for ParcelSize {
+    fn validate(&self) -> std::result::Result<(), validator::ValidationErrors> {
+        std::result::Result::Ok(())
+    }
+}
+
+impl std::fmt::Display for ParcelSize {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            ParcelSize::Variant1 => write!(f, "1"),
+            ParcelSize::Variant2 => write!(f, "2"),
+        }
+    }
+}
+
+impl std::str::FromStr for ParcelSize {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s {
+            "1" => std::result::Result::Ok(ParcelSize::Variant1),
+            "2" => std::result::Result::Ok(ParcelSize::Variant2),
+            _ => std::result::Result::Err(format!(r#"Value not valid: {s}"#)),
         }
     }
 }
