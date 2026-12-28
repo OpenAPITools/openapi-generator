@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info:
+  title: arrays as header parameters
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /goods:
+    get:
+      operationId: listGoods
+      parameters:
+        - name: X-Ids
+          in: header
+          required: true
+          schema:
+            type: array
+            items: {type: integer}
+        - name: X-Kinds
+          in: header
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [bulk, single-item]
+      responses:
+        '204':
+          description: no content
