@@ -615,6 +615,24 @@ public class TypeScriptAxiosClientCodegenTest {
                 "export type StrictAnyOf = number | string;");
     }
 
+    @Test(description = "every item of an exploded array is sent in url-encoded forms")
+    public void testExplodedArrayInUrlEncodedForm() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_form_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/form-urlencoded-array.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("api.ts");
+        TestUtils.assertFileContains(api, "new URLSearchParams()", "localVarFormParams.append('tags', element as any);");
+        TestUtils.assertFileNotContains(api, "localVarFormParams.set('tags'");
+    }
+
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {
         final File output = Files.createTempDirectory("typescript_axios_any_of_union_").toFile();
         output.deleteOnExit();
