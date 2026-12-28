@@ -33,8 +33,16 @@ import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * @param id
@@ -42,11 +50,9 @@ import kotlinx.serialization.json.JsonClassDiscriminator
  * @param stringSet
  * @param stringArray
  */
-@Serializable
+@Serializable(with = AnimalSerializer::class)
 
 
-@OptIn(ExperimentalSerializationApi::class)
-@JsonClassDiscriminator(discriminator = "\$type")
 sealed class Animal {
 
     @Contextual @SerialName(value = "id")
@@ -58,5 +64,34 @@ sealed class Animal {
     @SerialName(value = "stringArray")
     abstract val stringArray: kotlin.collections.List<kotlin.String>?
 
+}
+
+/**
+ * Selects the alternative by the discriminator.
+ * The alternatives keep the discriminator as a property, so that it is also written when they are not used as [Animal].
+ */
+internal object AnimalSerializer : KSerializer<Animal> {
+    private const val DISCRIMINATOR = "\$type"
+
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("org.openapitools.client.models.Animal")
+
+    override fun deserialize(decoder: Decoder): Animal {
+        val element = (decoder as JsonDecoder).decodeJsonElement().jsonObject
+        val serializer = when (val value = element[DISCRIMINATOR]?.jsonPrimitive?.contentOrNull) {
+            "BIRD" -> Bird.serializer()
+            else -> throw SerializationException("Unknown value of $DISCRIMINATOR in Animal: $value")
+        }
+        return decoder.json.decodeFromJsonElement(serializer, element)
+    }
+
+    override fun serialize(encoder: Encoder, value: Animal) {
+        val json = (encoder as JsonEncoder).json
+        val (discriminatorValue, element) = when (value) {
+            is Bird -> "BIRD" to json.encodeToJsonElement(Bird.serializer(), value)
+        }
+        val properties = element.jsonObject
+        val hasDiscriminator = properties[DISCRIMINATOR]?.jsonPrimitive?.contentOrNull != null
+        encoder.encodeJsonElement(if (hasDiscriminator) properties else JsonObject(properties + (DISCRIMINATOR to JsonPrimitive(discriminatorValue))))
+    }
 }
 
