@@ -1,0 +1,75 @@
+package {{packageName}}.infrastructure
+
+{{#moshi}}
+import com.squareup.moshi.JsonAdapter
+import com.squareup.moshi.JsonQualifier
+import com.squareup.moshi.JsonReader
+import com.squareup.moshi.JsonWriter
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import java.lang.reflect.Type
+
+/**
+ * Marks a required property that is written as `null` if it has no value. Moshi omits such properties by default.
+ */
+@JsonQualifier
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}annotation class SerializeNull
+
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}object SerializeNullAdapterFactory : JsonAdapter.Factory {
+    override fun create(type: Type, annotations: Set<Annotation>, moshi: Moshi): JsonAdapter<*>? {
+        val otherAnnotations = Types.nextAnnotations(annotations, SerializeNull::class.java) ?: return null
+        return SerializeNullAdapter(moshi.adapter<Any>(type, otherAnnotations))
+    }
+}
+
+private class SerializeNullAdapter(private val delegate: JsonAdapter<Any>) : JsonAdapter<Any>() {
+    override fun fromJson(reader: JsonReader): Any? = delegate.fromJson(reader)
+
+    override fun toJson(writer: JsonWriter, value: Any?) {
+        if (value != null) {
+            delegate.toJson(writer, value)
+            return
+        }
+        val serializeNulls = writer.serializeNulls
+        writer.serializeNulls = true
+        try {
+            writer.nullValue()
+        } finally {
+            writer.serializeNulls = serializeNulls
+        }
+    }
+}
+{{/moshi}}
+{{#gson}}
+import com.google.gson.Gson
+import com.google.gson.TypeAdapter
+import com.google.gson.TypeAdapterFactory
+import com.google.gson.reflect.TypeToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
+
+/**
+ * Writes a required property as `null` if it has no value. Gson omits such properties by default.
+ */
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}class SerializeNullAdapterFactory : TypeAdapterFactory {
+    override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T> = SerializeNullAdapter(gson.getAdapter(type))
+}
+
+private class SerializeNullAdapter<T>(private val delegate: TypeAdapter<T>) : TypeAdapter<T>() {
+    override fun read(reader: JsonReader): T? = delegate.read(reader)
+
+    override fun write(writer: JsonWriter, value: T?) {
+        if (value != null) {
+            delegate.write(writer, value)
+            return
+        }
+        val serializeNulls = writer.serializeNulls
+        writer.serializeNulls = true
+        try {
+            writer.nullValue()
+        } finally {
+            writer.serializeNulls = serializeNulls
+        }
+    }
+}
+{{/gson}}
