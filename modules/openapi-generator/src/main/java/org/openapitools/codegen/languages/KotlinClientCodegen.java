@@ -1310,14 +1310,21 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                                 || "application/octet-stream".equals(mediaType)
                                 || "text/plain".equals(mediaType);
                     };
-                    operation.consumes = operation.consumes == null ? null : operation.consumes.stream()
+                    List<Map<String, String>> declaredConsumes = operation.consumes;
+                    operation.consumes = declaredConsumes == null ? null : declaredConsumes.stream()
                             .filter(isSerializable)
                             .limit(1)
                             .collect(Collectors.toList());
+                    if (declaredConsumes != null && operation.consumes.isEmpty() && isSentUnchanged(operation.bodyParam)) {
+                        operation.consumes = declaredConsumes.stream()
+                                .filter(KotlinClientCodegen::isSpecificMediaType)
+                                .limit(1)
+                                .collect(Collectors.toList());
+                    }
                     operation.hasConsumes = operation.consumes != null && !operation.consumes.isEmpty();
 
                     operation.produces = operation.produces == null ? null : operation.produces.stream()
-                            .filter(isSerializable)
+                            .filter(isSerializable.or(mediaType -> isReadUnchanged(operation, mediaType)))
                             .collect(Collectors.toList());
                     operation.hasProduces = operation.produces != null && !operation.produces.isEmpty();
 
@@ -1401,6 +1408,31 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 removeEnumUnknownDefaultCase(operation);
             }
         }
+    }
+
+    /**
+     * Files, bytes and strings need no serializer, so the client can send them with any media type.
+     */
+    private static boolean isSentUnchanged(CodegenParameter body) {
+        return body != null && !body.isEnum && !body.isEnumRef
+                && (body.isFile || body.isBinary || body.isByteArray || body.isString);
+    }
+
+    /**
+     * A range such as image/* is no valid Content-Type header.
+     */
+    private static boolean isSpecificMediaType(Map<String, String> consumes) {
+        String mediaType = consumes.get("mediaType");
+        return mediaType != null && !mediaType.contains("*");
+    }
+
+    /**
+     * The client saves a response as a file whatever its media type is, and returns any text as a string.
+     */
+    private static boolean isReadUnchanged(CodegenOperation operation, Map<String, String> produces) {
+        String mediaType = produces.get("mediaType");
+        return mediaType != null && (operation.isResponseFile
+                || "kotlin.String".equals(operation.returnType) && mediaType.startsWith("text/"));
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {
