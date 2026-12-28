@@ -10,6 +10,7 @@ import java.util.UUID
 object Serializer {
     @JvmStatic
     val gsonBuilder: GsonBuilder = GsonBuilder()
+        .registerTypeAdapterFactory(RequiredPropertiesAdapterFactory())
         .registerTypeAdapter(OffsetDateTime::class.java, OffsetDateTimeAdapter())
         .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeAdapter())
         .registerTypeAdapter(LocalDate::class.java, LocalDateAdapter())
