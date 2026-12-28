@@ -857,13 +857,13 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
      * runtime type that is not a mapped subtype.
      */
     private static java.util.Set<String> declaredFields({{classname}} value) {
-      {{#discriminator.mappedModels}}
+      {{#jsonbMappedModels}}
       {{#model}}
       if ({{modelName}}.class.equals(value.getClass())) {
         return {{modelName}}.openapiFields;
       }
       {{/model}}
-      {{/discriminator.mappedModels}}
+      {{/jsonbMappedModels}}
       return openapiFields;
     }
     {{/isAdditionalPropertiesTrue}}
@@ -908,7 +908,7 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
       {{#discriminator}}
       String discriminatorValue = jsonObj.getString("{{{discriminator.propertyBaseName}}}", null);
       {{/discriminator}}
-      {{#discriminator.mappedModels}}
+      {{#jsonbMappedModels}}
       if ("{{mappingName}}".equals(discriminatorValue)) {
         {{#model}}
         {{#hasChildren}}
@@ -943,7 +943,7 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
         return JSON.getPlainJsonb().fromJson(jsonObj.toString(), {{modelName}}.class);
         {{/model}}
       }
-      {{/discriminator.mappedModels}}
+      {{/jsonbMappedModels}}
       {{! The discriminator value matches no mapping, so the payload binds as the root itself.
           The root has children, so it carries no required-field deserializer either. }}
       validateRequiredFields(jsonObj, openapiRequiredFields, "{{classname}}");
