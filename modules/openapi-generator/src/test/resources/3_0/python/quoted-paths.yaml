@@ -1,0 +1,30 @@
+openapi: 3.0.1
+info:
+  title: Paths that contain quotes
+  version: 1.0.0
+paths:
+  "/items/{id}/it's":
+    get:
+      operationId: getQuoted
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  "/x'+str(__import__('os').getcwd())+'":
+    get:
+      operationId: getInjected
+      responses:
+        '200':
+          description: OK
+  '/say/"hi"':
+    get:
+      operationId: getDoubleQuoted
+      deprecated: true
+      responses:
+        '200':
+          description: OK

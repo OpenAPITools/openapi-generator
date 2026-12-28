@@ -639,6 +639,10 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
 
     private void postProcessClientOperations(
             Map<String, Object> objs, List<CodegenOperation> operations) {
+        for (CodegenOperation operation : operations) {
+            operation.vendorExtensions.put("x-py-path", escapePythonStringLiteral(operation.path));
+        }
+
         if (useIndependentImplicitClients) {
             renameIndependentClientOperationMembers(operations);
         }
@@ -646,6 +650,20 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         if (hasJsonHeaderParameter(operations)) {
             objs.put("x-python-has-json-header", true);
         }
+    }
+
+    /**
+     * Escapes a value for use inside a single- or double-quoted Python string literal.
+     */
+    static String escapePythonStringLiteral(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n");
     }
 
     private boolean hasJsonHeaderParameter(List<CodegenOperation> operations) {

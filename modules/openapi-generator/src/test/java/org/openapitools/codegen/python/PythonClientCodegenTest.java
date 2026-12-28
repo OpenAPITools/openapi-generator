@@ -256,6 +256,18 @@ public class PythonClientCodegenTest {
         Assert.assertNull(codegen.additionalProperties().get(CodegenConstants.SOURCE_FOLDER));
     }
 
+    @Test(description = "operation paths are escaped in the generated string literals")
+    public void testPathIsEscapedInStringLiterals() throws IOException {
+        String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/quoted-paths.yaml");
+        Path api = Paths.get(output, "openapi_client", "api", "default_api.py");
+        assertFileContains(api,
+                "resource_path='/items/{id}/it\\'s',",
+                "resource_path='/x\\'+str(__import__(\\'os\\').getcwd())+\\'',",
+                "resource_path='/say/\\\"hi\\\"',",
+                "warnings.warn(\"GET /say/\\\"hi\\\" is deprecated.\", DeprecationWarning)");
+    }
+
     @Test
     public void testOneOfNotEnumValidation() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
