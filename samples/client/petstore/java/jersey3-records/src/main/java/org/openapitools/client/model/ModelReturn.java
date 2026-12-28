@@ -35,7 +35,7 @@ import org.openapitools.client.JSON;
  */
 
 @JsonTypeName("Return")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record ModelReturn(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("return")

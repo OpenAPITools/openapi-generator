@@ -34,7 +34,7 @@ import org.openapitools.client.JSON;
  * @param id Id as long
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record AllOfRefToLong(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("id")

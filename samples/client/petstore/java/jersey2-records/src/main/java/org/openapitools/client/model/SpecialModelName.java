@@ -36,7 +36,7 @@ import org.openapitools.client.JSON;
  */
 
 @JsonTypeName("_special_model.name_")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record SpecialModelName(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("$special[property.name]")

@@ -75,6 +75,23 @@ public class TypeScriptFetchClientCodegenTest {
     }
 
     @Test
+    public void testOperationIdStartingWithDigitGivesValidRequestInterfaceName() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-digit-operation-id").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/AnotherFakeApi.ts");
+        TestUtils.assertFileContains(api,
+                "export interface _123testSpecialTagsRequest {",
+                "async _123testSpecialTags(requestParameters: _123testSpecialTagsRequest,");
+        TestUtils.assertFileNotContains(api, "export interface 123");
+    }
+
+    @Test
     public void testJsonContentQueryParams() throws IOException {
         Path api = generate(Collections.emptyMap(), JSON_QUERY_PARAMS_SPEC).toPath().resolve("apis/DefaultApi.ts");
         TestUtils.assertFileContains(api,

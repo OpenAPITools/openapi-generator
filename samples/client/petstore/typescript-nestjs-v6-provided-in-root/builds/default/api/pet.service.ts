@@ -88,9 +88,9 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<Pet>(`${this.basePath}/pet`,
@@ -145,9 +145,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
@@ -204,9 +204,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
@@ -264,9 +264,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
@@ -317,9 +317,9 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
@@ -377,9 +377,9 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.put<Pet>(`${this.basePath}/pet`,
@@ -436,30 +436,29 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (name !== undefined) {
-            formParams!.append('name', <any>name);
+            formParams.append('name', <any>name);
         }
 
         if (status !== undefined) {
-            formParams!.append('status', <any>status);
+            formParams.append('status', <any>status);
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
-                    convertFormParamsToString ? formParams!.toString() : formParams!,
+                    formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...updatePetWithFormOpts?.config,
@@ -513,34 +512,29 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-
-        // use FormData to transmit files using content-type "multipart/form-data"
-        // see https://stackoverflow.com/questions/4007969/application-x-www-form-urlencoded-or-multipart-form-data
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (additionalMetadata !== undefined) {
-            formParams!.append('additionalMetadata', <any>additionalMetadata);
+            formParams.append('additionalMetadata', <any>additionalMetadata);
         }
 
         if (file !== undefined) {
-            formParams!.append('file', <any>file);
+            formParams.append('file', <any>file);
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,
-                    convertFormParamsToString ? formParams!.toString() : formParams!,
+                    formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...uploadFileOpts?.config,

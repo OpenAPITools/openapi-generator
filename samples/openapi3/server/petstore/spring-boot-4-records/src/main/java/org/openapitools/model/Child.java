@@ -28,7 +28,7 @@ import org.springframework.lang.Nullable;
  * @param additionalProperties the additional (undeclared) properties, by name
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Child(
     
     @Schema(name = "kind", requiredMode = Schema.RequiredMode.REQUIRED)

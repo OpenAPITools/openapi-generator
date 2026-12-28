@@ -34,7 +34,7 @@ import org.openapitools.client.JSON;
  * @param shapeType Get shapeType
  */
 
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record ShapeInterface(
     @JsonInclude(value = JsonInclude.Include.ALWAYS)
     @JsonProperty("shapeType")

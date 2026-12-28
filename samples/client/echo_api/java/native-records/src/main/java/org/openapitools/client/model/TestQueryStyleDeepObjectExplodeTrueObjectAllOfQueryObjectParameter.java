@@ -40,7 +40,7 @@ import org.openapitools.client.ApiClient;
  */
 
 @JsonTypeName("test_query_style_deepObject_explode_true_object_allOf_query_object_parameter")
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("size")

@@ -2,7 +2,7 @@
 
 Schema types
 - API version: 1.0.0
-    - Generator version: 7.29.0-SNAPSHOT
+    - Generator version: 7.30.0-SNAPSHOT
 
 Every type of schema in every place and style it can be
 

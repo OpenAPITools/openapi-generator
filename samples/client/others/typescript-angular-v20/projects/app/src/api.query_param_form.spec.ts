@@ -5,13 +5,13 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {DefaultService, Filter, provideApi} from '@swagger/typescript-angular-query-param-form'
 
 const ids: number[] = [4, 5];
-const filter: Filter = {name: 'John', age: 37, nicknames: ['Joe', 'Joey']};
-const filterWithSpecialCharacters: Filter = {name: 'Éléonore &,|+', age: 42, nicknames: ['Elé', 'Ellie']};
-const filterWithUndefined: Filter = {name: 'John', age: undefined, nicknames: ['Joe']};
-const filterAllUndefined: Filter = {name: undefined, age: undefined, nicknames: undefined};
-const filterWithNullItems = {name: 'John', nicknames: ['Joe', null, undefined]} as unknown as Filter;
-const filterWithOnlyNullItems = {name: 'John', nicknames: [null, undefined], age: 37} as unknown as Filter;
-const filterWithEmptyArray: Filter = {name: 'John', nicknames: [], age: 37};
+const filter: Filter = {name: 'John', age: 37, nicknames: ['Joe', 'Joey'], requiredNumber: 71, requiredString: 'required'};
+const filterWithSpecialCharacters: Filter = {name: 'Éléonore &,|+', age: 42, nicknames: ['Elé', 'Ellie'], requiredNumber: 71, requiredString: 'required'};
+const filterWithUndefined: Filter = {name: 'John', age: undefined, nicknames: ['Joe'], requiredNumber: 71, requiredString: 'required'};
+const filterAllUndefined = {name: undefined, age: undefined, nicknames: undefined, requiredNumber: undefined, requiredString: undefined} as unknown as Filter;
+const filterWithNullItems = {name: 'John', nicknames: ['Joe', null, undefined], requiredNumber: 71, requiredString: 'required'} as unknown as Filter;
+const filterWithOnlyNullItems = {name: 'John', nicknames: [null, undefined], age: 37, requiredNumber: 71, requiredString: 'required'} as unknown as Filter;
+const filterWithEmptyArray: Filter = {name: 'John', nicknames: [], age: 37, requiredNumber: 71, requiredString: 'required'};
 const country: string = "Belgium";
 const tags: Set<string> = new Set(['a', 'b']);
 
@@ -42,13 +42,13 @@ describe('Form Query Param testing', () => {
 
   it('should separate the query parameter with ampersands (all set)', async () => {
     service.searchExplode(ids, filter, country).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=John&age=37&nicknames=Joe&nicknames=Joey&country=Belgium');
+    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=John&age=37&nicknames=Joe&nicknames=Joey&requiredNumber=71&requiredString=required&country=Belgium');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with ampersands (all set) - special characters', async () => {
     service.searchExplode(ids, filterWithSpecialCharacters, country).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=%C3%89l%C3%A9onore%20%26%2C%7C%2B&age=42&nicknames=El%C3%A9&nicknames=Ellie&country=Belgium');
+    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=%C3%89l%C3%A9onore%20%26%2C%7C%2B&age=42&nicknames=El%C3%A9&nicknames=Ellie&requiredNumber=71&requiredString=required&country=Belgium');
     expect(req.request.method).toEqual('GET');
   });
 
@@ -76,14 +76,14 @@ describe('Form Query Param testing', () => {
   it('should separate the query parameter with ampersands (object only)', async () => {
     service.searchExplode(undefined, filter, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_explode?name=John&age=37&nicknames=Joe&nicknames=Joey');
+    const req = httpTesting.expectOne('http://localhost/search_explode?name=John&age=37&nicknames=Joe&nicknames=Joey&requiredNumber=71&requiredString=required');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with ampersands (object with undefined field)', async () => {
     service.searchExplode(undefined, filterWithUndefined, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_explode?name=John&nicknames=Joe');
+    const req = httpTesting.expectOne('http://localhost/search_explode?name=John&nicknames=Joe&requiredNumber=71&requiredString=required');
     expect(req.request.method).toEqual('GET');
   });
 
@@ -101,19 +101,19 @@ describe('Form Query Param testing', () => {
 
   it('should separate the query parameter with ampersands (all set including tags)', async () => {
     service.searchExplode(ids, filter, country, tags).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=John&age=37&nicknames=Joe&nicknames=Joey&country=Belgium&tags=a&tags=b');
+    const req = httpTesting.expectOne('http://localhost/search_explode?ids=4&ids=5&name=John&age=37&nicknames=Joe&nicknames=Joey&requiredNumber=71&requiredString=required&country=Belgium&tags=a&tags=b');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with comma (all set)', async () => {
     service.searchNotExplode(ids, filter, country).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,John,age,37,nicknames,Joe,Joey&country=Belgium');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,John,age,37,nicknames,Joe,Joey,requiredNumber,71,requiredString,required&country=Belgium');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with comma (all set) - special characters', async () => {
     service.searchNotExplode(ids, filterWithSpecialCharacters, country).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,%C3%89l%C3%A9onore%20%26%2C%7C%2B,age,42,nicknames,El%C3%A9,Ellie&country=Belgium');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,%C3%89l%C3%A9onore%20%26%2C%7C%2B,age,42,nicknames,El%C3%A9,Ellie,requiredNumber,71,requiredString,required&country=Belgium');
     expect(req.request.method).toEqual('GET');
   });
 
@@ -141,14 +141,14 @@ describe('Form Query Param testing', () => {
   it('should separate the query parameter with comma (object only)', async () => {
     service.searchNotExplode(undefined, filter, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37,nicknames,Joe,Joey');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37,nicknames,Joe,Joey,requiredNumber,71,requiredString,required');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with comma (object with undefined field)', async () => {
     service.searchNotExplode(undefined, filterWithUndefined, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,nicknames,Joe');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,nicknames,Joe,requiredNumber,71,requiredString,required');
     expect(req.request.method).toEqual('GET');
   });
 
@@ -162,21 +162,21 @@ describe('Form Query Param testing', () => {
   it('should separate the query parameter with comma (object with null array items)', async () => {
     service.searchNotExplode(undefined, filterWithNullItems, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,nicknames,Joe');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,nicknames,Joe,requiredNumber,71,requiredString,required');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with comma (object with only null array items)', async () => {
     service.searchNotExplode(undefined, filterWithOnlyNullItems, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37,requiredNumber,71,requiredString,required');
     expect(req.request.method).toEqual('GET');
   });
 
   it('should separate the query parameter with comma (object with empty array field)', async () => {
     service.searchNotExplode(undefined, filterWithEmptyArray, undefined).subscribe();
 
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?filter=name,John,age,37,requiredNumber,71,requiredString,required');
     expect(req.request.method).toEqual('GET');
   });
 
@@ -194,7 +194,7 @@ describe('Form Query Param testing', () => {
 
   it('should separate the query parameter with comma (all set including tags)', async () => {
     service.searchNotExplode(ids, filter, country, tags).subscribe();
-    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,John,age,37,nicknames,Joe,Joey&country=Belgium&tags=a,b');
+    const req = httpTesting.expectOne('http://localhost/search_not_explode?ids=4,5&filter=name,John,age,37,nicknames,Joe,Joey,requiredNumber,71,requiredString,required&country=Belgium&tags=a,b');
     expect(req.request.method).toEqual('GET');
   });
 

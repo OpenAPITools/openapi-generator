@@ -1,3 +1,8 @@
+{{#useNestHttpClient}}
+import type { HttpClient } from '@nestjs/http-client';
+import type { ModuleMetadata, Type } from '@nestjs/common';
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
 {{#useAxiosHttpModule}}
 import type { HttpService } from '@nestjs/axios';
 import type { ModuleMetadata, Type } from '@nestjs/common';
@@ -6,6 +11,7 @@ import type { ModuleMetadata, Type } from '@nestjs/common';
 import type { HttpService } from '@nestjs/common';
 import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';
 {{/useAxiosHttpModule}}
+{{/useNestHttpClient}}
 
 export interface ConfigurationParameters {
     apiKeys?: {[ key: string ]: string} | undefined;
@@ -13,8 +19,13 @@ export interface ConfigurationParameters {
     password?: string | undefined;
     accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
     basePath?: string | undefined;
+{{#useNestHttpClient}}
+    httpClient?: HttpClient | undefined;
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
     withCredentials?: boolean | undefined;
     httpClient?: HttpService | undefined;
+{{/useNestHttpClient}}
 }
 
 export class Configuration {
@@ -23,8 +34,13 @@ export class Configuration {
     password?: string | undefined;
     accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
     basePath?: string | undefined;
+{{#useNestHttpClient}}
+    httpClient?: HttpClient | undefined;
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
     withCredentials?: boolean | undefined;
     httpClient?: HttpService | undefined;
+{{/useNestHttpClient}}
 
     constructor(configurationParameters: ConfigurationParameters = {}) {
         this.apiKeys = configurationParameters.apiKeys;
@@ -32,7 +48,9 @@ export class Configuration {
         this.password = configurationParameters.password;
         this.accessToken = configurationParameters.accessToken;
         this.basePath = configurationParameters.basePath;
+{{^useNestHttpClient}}
         this.withCredentials = configurationParameters.withCredentials;
+{{/useNestHttpClient}}
         this.httpClient = configurationParameters.httpClient;
     }
 

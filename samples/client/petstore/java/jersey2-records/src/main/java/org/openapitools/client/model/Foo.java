@@ -34,7 +34,7 @@ import org.openapitools.client.JSON;
  * @param bar Get bar
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Foo(
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
     @JsonProperty("bar")

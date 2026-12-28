@@ -13,7 +13,7 @@ The generated client is compiled by the consuming project, with that project's c
 - `noUncheckedIndexedAccess`: the client must handle `undefined` when it reads from an array or an index signature.
 - `isolatedModules`: the client must not re-export a type without `export type`.
 
-The classes Nest injects (`HttpService`, `Configuration`) are imported as values on purpose, `emitDecoratorMetadata` needs them at runtime.
+The classes Nest injects (`HttpService`, `HttpClient`, `Configuration`) are imported as values on purpose, `emitDecoratorMetadata` needs them at runtime.
 
 From this directory, run:
 
@@ -22,4 +22,6 @@ npm ci
 npm test
 ```
 
-TypeScript and the Nest packages are pinned, so the result doesn't depend on the versions in the generated `package.json`. `moduleResolution` is `bundler` because the generated relative imports have no file extension.
+TypeScript and the Nest packages are pinned, so the result doesn't depend on the versions in the generated `package.json`. `moduleResolution` is `bundler` in `tsconfig.json` because the relative imports of these samples have no file extension.
+
+`npm test` runs a second check with `tsconfig.nodenext.json`. It compiles the samples in `builds/esm`, which are generated with `importFileExtension=.js`, as ES modules with `module: nodenext`. TypeScript treats them as ES modules because `builds/esm/package.json` sets `"type": "module"`. That file is written by hand. The `paths` of this check point to declaration files, because an ES module can't import a directory.

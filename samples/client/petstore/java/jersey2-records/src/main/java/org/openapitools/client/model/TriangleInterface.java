@@ -34,7 +34,7 @@ import org.openapitools.client.JSON;
  * @param triangleType Get triangleType
  */
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record TriangleInterface(
     @JsonInclude(value = JsonInclude.Include.ALWAYS)
     @JsonProperty("triangleType")
