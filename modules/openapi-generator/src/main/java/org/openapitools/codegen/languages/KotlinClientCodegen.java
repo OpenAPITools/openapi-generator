@@ -26,6 +26,7 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.Schema;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
@@ -1114,6 +1115,22 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         return IntStream.range(0, bytes.length)
                 .mapToObj(index -> String.valueOf(bytes[index]))
                 .collect(Collectors.joining(", ", "byteArrayOf(", ")"));
+    }
+
+    @Override
+    public void preprocessOpenAPI(OpenAPI openAPI) {
+        super.preprocessOpenAPI(openAPI);
+        ModelUtils.getSchemas(openAPI).values().forEach(KotlinClientCodegen::composeUnlessPolymorphic);
+    }
+
+    /**
+     * Only a schema with a discriminator becomes an interface. Any other schema becomes a data class, which cannot be
+     * extended, so its properties are copied to the schemas that refer to it with allOf.
+     */
+    private static void composeUnlessPolymorphic(Schema<?> schema) {
+        if (schema.getDiscriminator() == null && schema.getExtensions() != null) {
+            schema.getExtensions().remove("x-parent");
+        }
     }
 
     @Override
