@@ -22,7 +22,7 @@ export interface MixedExcluded {
     /**
      * 
      */
-    kind?: string;
+    kind?: string | undefined;
 }
 
 /**

@@ -35,7 +35,7 @@ import org.springframework.lang.Nullable;
  * @param doors Get doors
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Car(
     @JsonInclude(JsonInclude.Include.NON_NULL)
     

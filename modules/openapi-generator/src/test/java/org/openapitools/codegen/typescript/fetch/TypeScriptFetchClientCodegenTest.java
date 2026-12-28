@@ -28,8 +28,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.Function;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,7 +64,7 @@ public class TypeScriptFetchClientCodegenTest {
                 "headerParameters['X-Referenced-Json-Arg'] = jsonHeaderValue;",
                 "headerParameters['X-Plain-Arg'] = String(requestParameters['xPlainArg']);");
         TestUtils.assertFileContains(output.toPath().resolve("models/HeaderArg.ts"),
-                "filePath?: string;",
+                "filePath?: string | undefined;",
                 "'file_path': value['filePath'],",
                 "if (value == null) {",
                 "return value;");
@@ -70,6 +72,23 @@ public class TypeScriptFetchClientCodegenTest {
                 "headerParameters['X-Json-Arg'] = String(",
                 "headerParameters['X-Optional-Json-Arg'] = String(",
                 "headerParameters['X-Vendor-Arg'] = String(");
+    }
+
+    @Test
+    public void testOperationIdStartingWithDigitGivesValidRequestInterfaceName() throws IOException {
+        File output = Files.createTempDirectory("typescript-fetch-digit-operation-id").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/petstore-with-fake-endpoints-models-for-testing.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/AnotherFakeApi.ts");
+        TestUtils.assertFileContains(api,
+                "export interface _123testSpecialTagsRequest {",
+                "async _123testSpecialTags(requestParameters: _123testSpecialTagsRequest,");
+        TestUtils.assertFileNotContains(api, "export interface 123");
     }
 
     @Test
@@ -415,8 +434,8 @@ public class TypeScriptFetchClientCodegenTest {
         // content-type declared first is the default one, hence optional.
         TestUtils.assertFileContains(api,
                 "runtime.ExclusiveUnion<",
-                "| { contentType?: 'application/json'; report?: Report; }",
-                "| { contentType: 'application/xml'; reportXml?: ReportXml; }");
+                "| { contentType?: 'application/json'; report?: Report | undefined; }",
+                "| { contentType: 'application/xml'; reportXml?: ReportXml | undefined; }");
 
         // response axis: one overload per content-type, `accept` selecting the return type
         TestUtils.assertFileContains(api,
@@ -457,8 +476,8 @@ public class TypeScriptFetchClientCodegenTest {
         // optional body, as createDraft has.
         TestUtils.assertFileContains(api,
                 "export type CreateDraftRequest = runtime.ExclusiveUnion<",
-                "| { contentType?: 'application/json'; projectId: string; report?: Report; }",
-                "| { contentType: 'application/xml'; projectId: string; reportXml?: ReportXml; }");
+                "| { contentType?: 'application/json'; projectId: string; report?: Report | undefined; }",
+                "| { contentType: 'application/xml'; projectId: string; reportXml?: ReportXml | undefined; }");
 
         // A required body only exists on one member of the union, so it cannot be guarded before the switch:
         // indexing it there would not type-check, and would narrow the union for everything below.
@@ -493,7 +512,7 @@ public class TypeScriptFetchClientCodegenTest {
         // references every variant's parameters, not just the surviving one's.
         Path api = Paths.get(output + "/apis/OrderApi.ts");
         TestUtils.assertFileContains(api,
-                "| { orderBy?: GetOrdersOrderByEnum; }",
+                "| { orderBy?: GetOrdersOrderByEnum | undefined; }",
                 "export const GetOrdersOrderByEnum = {");
     }
 
@@ -572,7 +591,7 @@ public class TypeScriptFetchClientCodegenTest {
         // references its type, so the declaration has to be collected from the dropped variant
         Path api = Paths.get(output + "/apis/FilesApi.ts");
         TestUtils.assertFileContains(api,
-                "mode?: ConvertModeEnum;",
+                "mode?: ConvertModeEnum | undefined;",
                 "export const ConvertModeEnum = {");
 
         // and declared exactly once, even when several variants share the parameter
@@ -640,8 +659,8 @@ public class TypeScriptFetchClientCodegenTest {
         // and the body is assembled inside that content-type's branch.
         TestUtils.assertFileNotContains(api, "convertWithJson", "convertWithFormData");
         TestUtils.assertFileContains(api,
-                "| { contentType?: 'application/json'; receipt?: Receipt; }",
-                "| { contentType: 'multipart/form-data'; file?: Blob; }",
+                "| { contentType?: 'application/json'; receipt?: Receipt | undefined; }",
+                "| { contentType: 'multipart/form-data'; file?: Blob | undefined; }",
                 "            case 'multipart/form-data': {",
                 "                body = formParams;");
 
@@ -1041,7 +1060,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path exampleModelPath = Paths.get(outputPath + "/models/MyCustomSpeed.ts");
         //FromJSON
-        TestUtils.assertFileContains(exampleModelPath, "(typeof json !== 'object')");
+        TestUtils.assertFileContains(exampleModelPath, "(typeof json === 'object')");
         TestUtils.assertFileContains(exampleModelPath, "(instanceOfMyNumericValue(json))");
         TestUtils.assertFileContains(exampleModelPath, "(typeof json === 'number' && (json === 10 || json === 20 || json === 30))");
         TestUtils.assertFileContains(exampleModelPath, "(typeof json === 'string' && (json === 'fixed-value-a' || json === 'fixed-value-b' || json === 'fixed-value-c'))");
@@ -1049,13 +1068,29 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(exampleModelPath, "(json.every(item => typeof item === 'number'))");
         TestUtils.assertFileContains(exampleModelPath, "(json.every(item => typeof item === 'string' && (item === 'oneof-array-enum-a' || item === 'oneof-array-enum-b' || item === 'oneof-array-enum-c')))");
         //ToJSON
-        TestUtils.assertFileContains(exampleModelPath, "(typeof value !== 'object')");
+        TestUtils.assertFileContains(exampleModelPath, "(typeof value === 'object')");
         TestUtils.assertFileContains(exampleModelPath, "(instanceOfMyNumericValue(value))");
         TestUtils.assertFileContains(exampleModelPath, "(typeof value === 'number' && (value === 10 || value === 20 || value === 30))");
         TestUtils.assertFileContains(exampleModelPath, "(typeof value === 'string' && (value === 'fixed-value-a' || value === 'fixed-value-b' || value === 'fixed-value-c'))");
         TestUtils.assertFileContains(exampleModelPath, "(value instanceof Date)");
         TestUtils.assertFileContains(exampleModelPath, "(value.every(item => typeof item === 'number'))");
         TestUtils.assertFileContains(exampleModelPath, "(value.every(item => typeof item === 'string' && (item === 'oneof-array-enum-a' || item === 'oneof-array-enum-b' || item === 'oneof-array-enum-c')))");
+    }
+
+    @Test(description = "Issue #21878")
+    public void testOneOfWithFreeFormMemberKeepsUnmatchedValues() throws IOException {
+        File output = generate(Collections.emptyMap(), "src/test/resources/3_0/typescript-fetch/oneOf.yaml");
+
+        for (String model : List.of("TestFreeFormResponse", "TestMapResponse")) {
+            Path path = Paths.get(output + "/models/" + model + ".ts");
+            TestUtils.assertFileContains(path,
+                    "return TestAFromJSONTyped(json, true);\n        }\n    }\n    return json;",
+                    "return TestAToJSON(value as TestA);\n        }\n    }\n    return value;");
+            TestUtils.assertFileNotContains(path, "return {}");
+        }
+
+        // every member of this union can be checked, so the fallback is unchanged
+        TestUtils.assertFileContains(Paths.get(output + "/models/TestResponse.ts"), "return {} as any;", "return {};");
     }
 
     /**
@@ -1169,7 +1204,7 @@ public class TypeScriptFetchClientCodegenTest {
         Path api = Paths.get(output + "/apis/DefaultApi.ts");
         TestUtils.assertFileExists(api);
         TestUtils.assertFileContains(api, "files: Array<Blob>;");
-        TestUtils.assertFileContains(api, "metadata?: string;");
+        TestUtils.assertFileContains(api, "metadata?: string | undefined;");
         TestUtils.assertFileContains(api, "if (canConsumeForm) {");
         TestUtils.assertFileContains(api, "formParams = new FormData();");
         TestUtils.assertFileContains(api, "requestParameters['files'].forEach((element) => {");
@@ -1209,7 +1244,7 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(Paths.get(output + "/models/TaggedUnion.ts"),
                 "if (instanceOfOther(json)) {");
         TestUtils.assertFileContains(Paths.get(output + "/models/MultipleExcluded.ts"),
-                "kind?: string;",
+                "kind?: string | undefined;",
                 "if ((value as Record<string, unknown>)[\"kind\"] === \"known\" || (value as Record<string, unknown>)[\"kind\"] === \"a\\\"b\") return false;");
         TestUtils.assertFileNotContains(Paths.get(output + "/models/MultipleExcluded.ts"),
                 "if (!('kind' in value)");
@@ -1472,7 +1507,7 @@ public class TypeScriptFetchClientCodegenTest {
         String requestType = "Omit<FinancingOption, 'id'|'createdAt'|'updatedAt'|'foo'|'bar'>";
         TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
                 "export interface FinancingOptionCreateRequest {",
-                "financingOption?: " + requestType + ";",
+                "financingOption?: " + requestType + " | undefined;",
                 "FinancingOptionToJSON(requestParameters['financingOption'])");
         TestUtils.assertFileContains(output.toPath().resolve("models/FinancingOption.ts"),
                 "readonly createdAt: Date;",
@@ -1563,7 +1598,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: Date;");
-        TestUtils.assertFileContains(event, "createdAt?: Date;");
+        TestUtils.assertFileContains(event, "createdAt?: Date | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': (json['startsOn'] == null ? json['startsOn'] : parseDate(json['startsOn']))");
         TestUtils.assertFileContains(event, "'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt']))");
         TestUtils.assertFileContains(event, "'startsOn': value['startsOn'] == null ? value['startsOn'] : serializeDate(value['startsOn'])");
@@ -1585,7 +1620,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: Temporal.PlainDate;");
-        TestUtils.assertFileContains(event, "createdAt?: Temporal.Instant;");
+        TestUtils.assertFileContains(event, "createdAt?: Temporal.Instant | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': (json['startsOn'] == null ? json['startsOn'] : parseDate(json['startsOn']))");
         TestUtils.assertFileContains(event, "'createdAt': json['createdAt'] == null ? undefined : (parseDateTime(json['createdAt']))");
         TestUtils.assertFileContains(event, "'startsOn': value['startsOn'] == null ? value['startsOn'] : serializeDate(value['startsOn'])");
@@ -1608,7 +1643,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         Path event = Paths.get(output + "/models/Event.ts");
         TestUtils.assertFileContains(event, "startsOn: string;");
-        TestUtils.assertFileContains(event, "createdAt?: string;");
+        TestUtils.assertFileContains(event, "createdAt?: string | undefined;");
         TestUtils.assertFileContains(event, "'startsOn': json['startsOn'],");
         TestUtils.assertFileNotContains(event, "parseDate");
         TestUtils.assertFileNotContains(event, "serializeDate");
@@ -1619,6 +1654,36 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileNotContains(runtime, "export function parseDateTime(");
         TestUtils.assertFileNotContains(runtime, "export function serializeDate(");
         TestUtils.assertFileContains(runtime, "export function serializeDateTime(");
+    }
+
+    @Test(description = "Verify oneOf date and date-time branches use their mapped runtime type, for scalars and arrays")
+    public void testOneOfDateStrings() throws IOException {
+        for (String library : Arrays.asList("string", "date", "temporal")) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(TypeScriptFetchClientCodegen.DATE_LIBRARY, library);
+            File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneof-date-strings.yaml");
+
+            for (String model : Arrays.asList("DateChoice", "DateTimeChoice", "DateArrayChoice", "DateTimeArrayChoice")) {
+                Path path = output.toPath().resolve("models/" + model + ".ts");
+                boolean array = model.contains("Array");
+                boolean dateTime = model.startsWith("DateTime");
+                if ("string".equals(library)) {
+                    TestUtils.assertFileContains(path,
+                            array ? "json.every(item => typeof item === 'string')" : "typeof json === 'string'",
+                            array ? "value.every(item => typeof item === 'string')" : "typeof value === 'string'",
+                            "return json;", "return value;");
+                    TestUtils.assertFileNotContains(path, "parseDate", "serializeDate", "instanceof Date", "Temporal.");
+                } else {
+                    String runtimeType = "date".equals(library) ? "Date"
+                            : dateTime ? "Temporal.Instant" : "Temporal.PlainDate";
+                    TestUtils.assertFileContains(path,
+                            (array ? "item" : "value") + " instanceof " + runtimeType,
+                            dateTime ? "parseDateTime(" : "parseDate(",
+                            dateTime ? "serializeDateTime(" : "serializeDate(");
+                    TestUtils.assertFileNotContains(path, "typeof value === 'string'", "typeof item === 'string'");
+                }
+            }
+        }
     }
 
     @Test(description = "Verify withoutRuntimeChecks forces dateLibrary=string, since there is no model code left to convert with")
@@ -1675,6 +1740,164 @@ public class TypeScriptFetchClientCodegenTest {
         // without explode the object stays a single parameter
         TestUtils.assertFileContains(api, "queryParameters['flatFilter'] = requestParameters['flatFilter'];");
         TestUtils.assertFileNotContains(api, "Object.keys(requestParameters['flatFilter'])");
+    }
+
+    private static final String ANY_OF_SPEC = "src/test/resources/3_0/typescript-fetch/anyOf.yaml";
+
+    @Test(description = "Verify anyOf stays one interface merging all members' properties by default")
+    public void testAnyOfIsMergedInterfaceByDefault() throws IOException {
+        File output = generate(new HashMap<>(), ANY_OF_SPEC);
+
+        Path petData = Paths.get(output + "/models/PetData.ts");
+        TestUtils.assertFileContains(petData, "export interface PetData {");
+        TestUtils.assertFileContains(petData, "meowCount: number;");
+        TestUtils.assertFileContains(petData, "barkCount: number;");
+        TestUtils.assertFileNotContains(petData, "export type PetData =");
+    }
+
+    @DataProvider
+    public Object[][] anyOfUnionRuntimeCheckModes() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "anyOfUnionRuntimeCheckModes", description = "Verify generateAnyOfAsUnion generates anyOf schemas as union types")
+    public void testGenerateAnyOfAsUnion(boolean withoutRuntimeChecks) throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, withoutRuntimeChecks);
+        File output = generate(properties, ANY_OF_SPEC);
+
+        // without runtime checks all types are declared in models/index.ts
+        Function<String, Path> modelFile = name ->
+                withoutRuntimeChecks ? Paths.get(output + "/models/index.ts") : Paths.get(output + "/models/" + name + ".ts");
+
+        // top-level anyOf of refs, and the anyOf hoisted from an inline property
+        TestUtils.assertFileContains(modelFile.apply("PetData"), "export type PetData = Cat | Dog;");
+        TestUtils.assertFileContains(modelFile.apply("CreatePetData"), "export type CreatePetData = Cat | Dog;");
+        // inline anyOf of primitives on a property (#19155)
+        TestUtils.assertFileContains(modelFile.apply("CreatePetContent"), "export type CreatePetContent = number | string;");
+        // model, array and primitive members
+        TestUtils.assertFileContains(modelFile.apply("MixedPet"), "export type MixedPet = Array<Dog> | Cat | string;");
+        // null is valid when at least one branch is nullable (for oneOf: exactly one)
+        TestUtils.assertFileContains(modelFile.apply("NullableValue"), "export type NullableValue = null | number | string;");
+        TestUtils.assertFileContains(modelFile.apply("MultipleNullableValue"), "export type MultipleNullableValue = null | number | string;");
+        // open enum: TypeScript reduces `Color | string` to `string`, so editors lose the enum values.
+        // Pins the current output until the enum members are kept (e.g. `Color | (string & {})`).
+        TestUtils.assertFileContains(modelFile.apply("ColorOrString"), "export type ColorOrString = Color | string;");
+
+        if (!withoutRuntimeChecks) {
+            Path petData = Paths.get(output + "/models/PetData.ts");
+            TestUtils.assertFileNotContains(petData, "export interface PetData");
+            TestUtils.assertFileContains(petData, "import type { Cat } from './Cat';");
+            TestUtils.assertFileContains(petData, "if (instanceOfCat(json)) {");
+            // a value matching several members keeps the fields of all of them
+            TestUtils.assertFileContains(petData, "anyOfResult = { ...anyOfResult, ...CatFromJSONTyped(json, true) };");
+            TestUtils.assertFileContains(petData, "anyOfResult = { ...anyOfResult, ...DogFromJSONTyped(json, true) };");
+            TestUtils.assertFileContains(petData, "anyOfResult = { ...anyOfResult, ...CatToJSON(value as Cat) };");
+            TestUtils.assertFileContains(petData, "anyOfResult = { ...anyOfResult, ...DogToJSON(value as Dog) };");
+            TestUtils.assertFileNotContains(petData, "return CatToJSON(value as Cat);");
+            TestUtils.assertFileContains(Paths.get(output + "/models/CreatePetContent.ts"), "if (typeof json === 'number') {");
+        }
+    }
+
+    @DataProvider
+    public Object[][] anyOfAsUnionOptionValues() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "anyOfAsUnionOptionValues", description = "Verify oneOf still returns the first matching member, also when generateAnyOfAsUnion is on")
+    public void testOneOfKeepsFirstMatchWithAnyOfUnionOption(boolean anyOfAsUnion) throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, anyOfAsUnion);
+        File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneOf.yaml");
+
+        Path testResponse = Paths.get(output + "/models/TestResponse.ts");
+        TestUtils.assertFileContains(testResponse, "return TestAFromJSONTyped(json, true);");
+        TestUtils.assertFileNotContains(testResponse, "anyOfResult");
+
+        // the model checks only run for objects, so the declared primitive check is reachable
+        TestUtils.assertFileContains(testResponse, "if (typeof json === 'object') {");
+        TestUtils.assertFileContains(testResponse, "if (typeof json === 'string') {");
+        TestUtils.assertFileContains(testResponse, "if (typeof value === 'object') {");
+        TestUtils.assertFileContains(testResponse, "if (typeof value === 'string') {");
+
+        // null items must not reach the instanceOf checks of array members
+        Path testArrayResponse = Paths.get(output + "/models/TestArrayResponse.ts");
+        TestUtils.assertFileContains(testArrayResponse, "json.every(item => item !== null && typeof item === 'object')");
+        TestUtils.assertFileContains(testArrayResponse, "value.every(item => item !== null && typeof item === 'object')");
+        TestUtils.assertFileNotContains(testArrayResponse, "every(item => typeof item === 'object')");
+    }
+
+    @Test(dataProvider = "anyOfUnionRuntimeCheckModes", description = "Verify an anyOf declaring its own properties stays an interface with generateAnyOfAsUnion")
+    public void testAnyOfWithOwnPropertiesStaysInterface(boolean withoutRuntimeChecks) throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        properties.put(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, withoutRuntimeChecks);
+        File output = generate(properties, ANY_OF_SPEC);
+
+        Path model = withoutRuntimeChecks ? Paths.get(output + "/models/index.ts") : Paths.get(output + "/models/AnyOfWithProperties.ts");
+        TestUtils.assertFileContains(model, "export interface AnyOfWithProperties {");
+        TestUtils.assertFileContains(model, "label: string;");
+        TestUtils.assertFileNotContains(model, "export type AnyOfWithProperties =");
+
+        // the same holds for an anyOf combined with allOf or oneOf, or declaring required or additionalProperties
+        for (String name : List.of("AnyOfWithAllOf", "AnyOfWithOneOf", "AnyOfWithRequired", "AnyOfWithAdditionalProperties")) {
+            Path other = withoutRuntimeChecks ? Paths.get(output + "/models/index.ts") : Paths.get(output + "/models/" + name + ".ts");
+            TestUtils.assertFileContains(other, "export interface " + name + " {");
+            TestUtils.assertFileNotContains(other, "export type " + name + " =");
+        }
+    }
+
+    @Test(description = "Verify a oneOf of a model and a date-time reaches the date parsing, and an enum member is checked by value")
+    public void testOneOfModelWithDateTimeAndEnumMembers() throws IOException {
+        File output = generate(new HashMap<>(), ANY_OF_SPEC);
+
+        String dateTime = Files.readString(Paths.get(output + "/models/OneOfModelAndDateTime.ts"), StandardCharsets.UTF_8);
+        // the parse and serialize branches come after the object block, and no primitive is passed through before them
+        assertThat(dateTime.indexOf("if (typeof json === 'object') {")).isGreaterThan(-1)
+                .isLessThan(dateTime.indexOf("parseDateTime(json)"));
+        assertThat(dateTime.indexOf("if (typeof value === 'object') {")).isGreaterThan(-1)
+                .isLessThan(dateTime.indexOf("value instanceof Date"));
+        assertThat(dateTime).doesNotContain("typeof json !== 'object'").doesNotContain("typeof value !== 'object'");
+
+        // the instanceOf check of an enum takes the primitive value, so it must not be inside the object block
+        String enumUnion = Files.readString(Paths.get(output + "/models/OneOfModelAndEnum.ts"), StandardCharsets.UTF_8);
+        assertThat(enumUnion).contains("if (instanceOfColor(json)) {").contains("if (instanceOfColor(value)) {");
+        assertThat(enumUnion.indexOf("if (instanceOfColor(json)) {")).isGreaterThan(enumUnion.indexOf("if (instanceOfCat(json)) {"));
+        assertThat(enumUnion).doesNotContain("typeof json !== 'object'").doesNotContain("typeof value !== 'object'");
+    }
+
+    @Test(description = "Verify an anyOf with a discriminator keeps the discriminator switch and does not merge members")
+    public void testGenerateAnyOfAsUnionWithDiscriminator() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        File output = generate(properties, ANY_OF_SPEC);
+
+        Path model = Paths.get(output + "/models/DiscriminatedPet.ts");
+        TestUtils.assertFileContains(model, "export type DiscriminatedPet = { kind: 'cat' } & Cat | { kind: 'dog' } & Dog;");
+        TestUtils.assertFileContains(model, "switch (json['kind']) {");
+        TestUtils.assertFileNotContains(model, "anyOfResult");
+    }
+
+    @Test(description = "Verify an anyOf mixing a model, an array and a primitive merges only the object member")
+    public void testGenerateAnyOfAsUnionWithMixedMembers() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        File output = generate(properties, ANY_OF_SPEC);
+
+        Path model = Paths.get(output + "/models/MixedPet.ts");
+        TestUtils.assertFileContains(model, "export type MixedPet = Array<Dog> | Cat | string;");
+        TestUtils.assertFileContains(model, "anyOfResult = { ...anyOfResult, ...CatFromJSONTyped(json, true) };");
+        TestUtils.assertFileContains(model, "return json.map(value => DogFromJSONTyped(value, true));");
+        TestUtils.assertFileContains(model, "if (typeof json === 'string') {");
+        TestUtils.assertFileContains(model, "return value.map(value => DogToJSON(value as Dog));");
+        TestUtils.assertFileContains(model, "if (typeof value === 'string') {");
+        // the model checks only run for objects, so the primitive checks are reachable
+        TestUtils.assertFileContains(model, "if (typeof json === 'object') {");
+        TestUtils.assertFileContains(model, "if (typeof value === 'object') {");
+        // null items must not reach instanceOfDog
+        TestUtils.assertFileContains(model, "json.every(item => item !== null && typeof item === 'object')");
+        TestUtils.assertFileContains(model, "value.every(item => item !== null && typeof item === 'object')");
     }
 
     @Test(description = "Plain text numbers use the numeric reader, including split response variants")
@@ -1777,7 +2000,7 @@ public class TypeScriptFetchClientCodegenTest {
         File output = generate(new HashMap<>(), "src/test/resources/3_0/typescript-fetch/issue_22682.yaml");
         Path api = Paths.get(output + "/apis/DefaultApi.ts");
 
-        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum;");
+        TestUtils.assertFileContains(api, "combined: TestApiCombinedEnum;", "numbers?: TestApiNumbersEnum | undefined;");
         TestUtils.assertFileNotContains(api, "from '../models/");
     }
 

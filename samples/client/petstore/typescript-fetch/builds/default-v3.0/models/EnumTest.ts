@@ -51,7 +51,7 @@ export interface EnumTest {
     /**
      * 
      */
-    enumString?: EnumTestEnumStringEnum;
+    enumString?: EnumTestEnumStringEnum | undefined;
     /**
      * 
      */
@@ -59,27 +59,27 @@ export interface EnumTest {
     /**
      * 
      */
-    enumInteger?: EnumTestEnumIntegerEnum;
+    enumInteger?: EnumTestEnumIntegerEnum | undefined;
     /**
      * 
      */
-    enumNumber?: EnumTestEnumNumberEnum;
+    enumNumber?: EnumTestEnumNumberEnum | undefined;
     /**
      * 
      */
-    outerEnum?: OuterEnum | null;
+    outerEnum?: OuterEnum | null | undefined;
     /**
      * 
      */
-    outerEnumInteger?: OuterEnumInteger;
+    outerEnumInteger?: OuterEnumInteger | undefined;
     /**
      * 
      */
-    outerEnumDefaultValue?: OuterEnumDefaultValue;
+    outerEnumDefaultValue?: OuterEnumDefaultValue | undefined;
     /**
      * 
      */
-    outerEnumIntegerDefaultValue?: OuterEnumIntegerDefaultValue;
+    outerEnumIntegerDefaultValue?: OuterEnumIntegerDefaultValue | undefined;
 }
 
 

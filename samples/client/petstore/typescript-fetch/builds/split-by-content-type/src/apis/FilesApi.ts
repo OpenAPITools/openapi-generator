@@ -20,12 +20,12 @@ import {
 } from '../models/Receipt';
 
 export type ConvertRequest = runtime.ExclusiveUnion<
-    | { contentType?: 'application/json'; receipt?: Receipt; }
-    | { contentType: 'multipart/form-data'; file?: Blob; }
+    | { contentType?: 'application/json'; receipt?: Receipt | undefined; }
+    | { contentType: 'multipart/form-data'; file?: Blob | undefined; }
 >;
 
 export type UploadRequest = 
-    | { file?: Blob; name?: string; }
+    | { file?: Blob | undefined; name?: string | undefined; }
 ;
 
 /**

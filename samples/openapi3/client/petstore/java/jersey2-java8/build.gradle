@@ -30,7 +30,7 @@ ext {
     junit_version = "5.8.2"
     scribejava_apis_version = "8.3.1"
     tomitribe_http_signatures_version = "1.7"
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
 }
 
 if(hasProperty('target') && target == 'android') {

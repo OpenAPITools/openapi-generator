@@ -2,14 +2,14 @@ group 'org.openapitools'
 version '1.0.0'
 
 wrapper {
-    gradleVersion = '8.14.5'
+    gradleVersion = '8.14.9'
     distributionUrl = "https://services.gradle.org/distributions/gradle-$gradleVersion-all.zip"
 }
 
 buildscript {
-    ext.kotlin_version = '2.4.20'
-    ext.spring_boot_version = "4.1.0"
-    ext.jackson3_version = "3.1.6"
+    ext.kotlin_version = '2.4.21'
+    ext.spring_boot_version = "4.2.1"
+    ext.jackson3_version = "3.1.10"
     ext.spotless_version = "7.2.1"
 
     repositories {
@@ -65,7 +65,7 @@ dependencies {
     implementation "org.jetbrains.kotlin:kotlin-reflect:$kotlin_version"
     implementation "tools.jackson.module:jackson-module-kotlin:$jackson3_version"
     implementation "org.springframework.boot:spring-boot-starter-webflux:$spring_boot_version"
-    implementation "io.projectreactor:reactor-core:3.8.6"
+    implementation "io.projectreactor:reactor-core:3.9.1"
     testImplementation "io.kotlintest:kotlintest-runner-junit5:3.4.2"
     testImplementation "org.springframework.boot:spring-boot-test:$spring_boot_version"
 }

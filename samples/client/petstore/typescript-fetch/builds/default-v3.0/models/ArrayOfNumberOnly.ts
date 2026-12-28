@@ -22,7 +22,7 @@ export interface ArrayOfNumberOnly {
     /**
      * 
      */
-    arrayNumber?: Array<number>;
+    arrayNumber?: Array<number> | undefined;
 }
 
 /**

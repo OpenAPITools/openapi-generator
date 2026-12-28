@@ -1,0 +1,103 @@
+openapi: 3.0.0
+info:
+  description: Test the services of httpClient=http-client
+  version: 1.0.0
+  title: http-client
+paths:
+  /items:
+    put:
+      tags:
+        - items
+      summary: The schemas have the names of the client and of its request options
+      operationId: updateItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HttpRequestOptions'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpClient'
+    post:
+      tags:
+        - items
+      summary: The schemas have the names of the headers the client takes
+      operationId: createItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HttpHeadersInit'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Headers'
+    delete:
+      tags:
+        - items
+      summary: A body with DELETE, two schemes for the Authorization header
+      operationId: deleteItems
+      security:
+        - bearer: []
+        - basic: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HttpResponse'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+    basic:
+      type: http
+      scheme: basic
+  schemas:
+    HttpClient:
+      type: object
+      properties:
+        id:
+          type: string
+    HttpRequestOptions:
+      type: object
+      properties:
+        id:
+          type: string
+    HttpHeadersInit:
+      type: object
+      properties:
+        id:
+          type: string
+    Headers:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - request
+            - response
+    HttpResponse:
+      type: object
+      properties:
+        id:
+          type: string

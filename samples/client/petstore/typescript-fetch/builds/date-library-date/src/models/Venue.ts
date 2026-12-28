@@ -22,7 +22,7 @@ export interface Venue {
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

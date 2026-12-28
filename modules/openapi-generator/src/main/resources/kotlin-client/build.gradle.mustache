@@ -3,15 +3,15 @@ version '{{artifactVersion}}'
 {{^omitGradleWrapper}}
 
 wrapper {
-    gradleVersion = '8.14.5'
+    gradleVersion = '8.14.9'
     distributionUrl = "https://services.gradle.org/distributions/gradle-$gradleVersion-all.zip"
 }
 {{/omitGradleWrapper}}
 
 buildscript {
-    ext.kotlin_version = '2.4.20'
+    ext.kotlin_version = '2.4.21'
     {{#jvm-ktor}}
-    ext.ktor_version = '3.5.1'
+    ext.ktor_version = '3.6.3'
     {{/jvm-ktor}}
     {{#jvm-retrofit2}}
     ext.retrofitVersion = '3.0.0'
@@ -20,11 +20,11 @@ buildscript {
     ext.rxJava3Version = '3.1.12'
     {{/useRxJava3}}
     {{#jvm-vertx}}
-    ext.vertx_version = "5.1.5"
+    ext.vertx_version = "5.2.5"
     {{/jvm-vertx}}
     {{#jvm-spring}}
     {{#useSpringBoot4}}
-    ext.spring_boot_version = "4.1.0"
+    ext.spring_boot_version = "4.2.1"
     {{/useSpringBoot4}}
     {{^useSpringBoot4}}
     {{#useSpringBoot3}}
@@ -36,7 +36,7 @@ buildscript {
     {{/useSpringBoot4}}
     {{/jvm-spring}}
     {{#useJackson3}}
-    ext.jackson3_version = "3.1.6"
+    ext.jackson3_version = "3.1.10"
     {{/useJackson3}}
     ext.spotless_version = "7.2.1"
 
@@ -50,7 +50,7 @@ buildscript {
         {{/kotlinx_serialization}}
         classpath "com.diffplug.spotless:spotless-plugin-gradle:$spotless_version"
         {{#moshiCodeGen}}
-        classpath "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.10"
+        classpath "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.16"
         {{/moshiCodeGen}}
     }
 }
@@ -176,7 +176,7 @@ dependencies {
     {{/moshiCodeGen}}
     {{/moshi}}
     {{#gson}}
-    implementation "com.google.code.gson:gson:2.14.0"
+    implementation "com.google.code.gson:gson:2.15.0"
     {{/gson}}
     {{#jackson}}
     implementation "org.jetbrains.kotlin:kotlin-reflect:$kotlin_version"
@@ -184,12 +184,12 @@ dependencies {
     implementation "tools.jackson.module:jackson-module-kotlin:$jackson3_version"
     {{/useJackson3}}
     {{^useJackson3}}
-    implementation "com.fasterxml.jackson.module:jackson-module-kotlin:2.22.1"
-    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.1"
+    implementation "com.fasterxml.jackson.module:jackson-module-kotlin:2.23.1"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1"
     {{/useJackson3}}
     {{/jackson}}
     {{#kotlinx_serialization}}
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
     {{/kotlinx_serialization}}
     {{#jvm-ktor}}
     implementation "io.ktor:ktor-client-core:$ktor_version"
@@ -204,26 +204,26 @@ dependencies {
     {{/jackson}}
     {{/jvm-ktor}}
     {{#jvm-okhttp4}}
-    implementation "com.squareup.okhttp3:okhttp:5.4.0"
+    implementation "com.squareup.okhttp3:okhttp:5.5.1"
     {{/jvm-okhttp4}}
     {{#jvm-spring-webclient}}
     implementation "org.springframework.boot:spring-boot-starter-webflux:$spring_boot_version"
-    implementation "io.projectreactor:reactor-core:3.8.6"
+    implementation "io.projectreactor:reactor-core:3.9.1"
     {{/jvm-spring-webclient}}
     {{#jvm-spring-restclient}}
     implementation "org.springframework.boot:spring-boot-starter-web:$spring_boot_version"
     {{/jvm-spring-restclient}}
     {{#threetenbp}}
-    implementation "org.threeten:threetenbp:1.7.3"
+    implementation "org.threeten:threetenbp:1.7.5"
     {{/threetenbp}}
     {{#kotlinx-datetime}}
-    implementation "org.jetbrains.kotlinx:kotlinx-datetime:0.8.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-datetime:0.9.1"
     {{/kotlinx-datetime}}
     {{#jvm-retrofit2}}
     {{#hasOAuthMethods}}
     implementation "org.apache.oltu.oauth2:org.apache.oltu.oauth2.client:1.0.2"
     {{/hasOAuthMethods}}
-    implementation "com.squareup.okhttp3:logging-interceptor:5.4.0"
+    implementation "com.squareup.okhttp3:logging-interceptor:5.5.1"
     {{#useRxJava3}}
     implementation "io.reactivex.rxjava3:rxjava:$rxJava3Version"
     implementation "com.squareup.retrofit2:adapter-rxjava3:$retrofitVersion"
@@ -263,7 +263,7 @@ dependencies {
     compileOnly "javax.enterprise:cdi-api:2.0.SP1"
     {{/useJakartaEe}}
     {{#microprofileMutiny}}
-    api "io.smallrye.reactive:mutiny:2.9.4"
+    api "io.smallrye.reactive:mutiny:2.9.5"
     {{/microprofileMutiny}}
     {{/jvm-microprofile}}
     testImplementation "io.kotlintest:kotlintest-runner-junit5:3.4.2"

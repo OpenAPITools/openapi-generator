@@ -26,12 +26,15 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import io.swagger.v3.oas.models.media.Schema;
+import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -39,7 +42,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.openapitools.codegen.CliOption;
@@ -119,6 +125,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public static final String MAP_FILE_BINARY_TO_BYTE_ARRAY = "mapFileBinaryToByteArray";
 
     public static final String GENERATE_ONEOF_ANYOF_WRAPPERS = "generateOneOfAnyOfWrappers";
+    private static final Pattern ESCAPE_SEQUENCE_OR_DOLLAR = Pattern.compile("\\\\.|\\$");
 
     public static final String COMPANION_OBJECT = "companionObject";
 
@@ -850,6 +857,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         switch (getSerializationLibrary()) {
             case moshi:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 if (enumUnknownDefaultCase) {
                     supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializerHelper.kt.mustache", infrastructureFolder, "SerializerHelper.kt"));
                 }
@@ -865,6 +873,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
 
             case gson:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/ByteArrayAdapter.kt.mustache", infrastructureFolder, "ByteArrayAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateAdapter.kt.mustache", infrastructureFolder, "LocalDateAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateTimeAdapter.kt.mustache", infrastructureFolder, "LocalDateTimeAdapter.kt"));
@@ -918,6 +927,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         supportingFiles.add(new SupportingFile("infrastructure/HttpResponse.kt.mustache", infrastructureFolder, "HttpResponse.kt"));
         supportingFiles.add(new SupportingFile("infrastructure/RequestConfig.kt.mustache", infrastructureFolder, "RequestConfig.kt"));
         supportingFiles.add(new SupportingFile("infrastructure/RequestMethod.kt.mustache", infrastructureFolder, "RequestMethod.kt"));
+
+        if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+        }
 
         supportingFiles.add(new SupportingFile("auth/ApiKeyAuth.kt.mustache", authFolder, "ApiKeyAuth.kt"));
         supportingFiles.add(new SupportingFile("auth/Authentication.kt.mustache", authFolder, "Authentication.kt"));
@@ -1068,6 +1081,39 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             supportingFiles.add(new SupportingFile("gradle-wrapper.properties.mustache", "gradle.wrapper".replace(".", File.separator), "gradle-wrapper.properties"));
             supportingFiles.add(new SupportingFile("gradle-wrapper.jar", "gradle.wrapper".replace(".", File.separator), "gradle-wrapper.jar"));
         }
+    }
+
+    @Override
+    public String toDefaultValue(CodegenProperty property, Schema schema) {
+        Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, schema);
+        Object defaultValue = resolved.getDefault();
+        if (defaultValue == null || (resolved.getEnum() != null && !resolved.getEnum().isEmpty())) {
+            return super.toDefaultValue(property, schema);
+        }
+        if (ModelUtils.isByteArraySchema(resolved)) {
+            return toByteArrayDefaultValue(defaultValue);
+        }
+        String value = super.toDefaultValue(property, schema);
+        if (value == null || !ModelUtils.isStringSchema(resolved)) {
+            return value;
+        }
+        // an unescaped dollar sign starts a string template, also after an escaped backslash
+        String literal = ESCAPE_SEQUENCE_OR_DOLLAR.matcher(value)
+                .replaceAll(match -> Matcher.quoteReplacement("$".equals(match.group()) ? "\\$" : match.group()));
+        boolean isUuidClass = ModelUtils.isUUIDSchema(resolved) && "java.util.UUID".equals(importMapping.get("UUID"));
+        return isUuidClass ? "java.util.UUID.fromString(" + literal + ")" : literal;
+    }
+
+    private String toByteArrayDefaultValue(Object defaultValue) {
+        if (!"kotlin.ByteArray".equals(typeMapping.get("ByteArray"))) {
+            return null;
+        }
+        byte[] bytes = defaultValue instanceof byte[]
+                ? (byte[]) defaultValue
+                : Base64.getDecoder().decode(defaultValue.toString());
+        return IntStream.range(0, bytes.length)
+                .mapToObj(index -> String.valueOf(bytes[index]))
+                .collect(Collectors.joining(", ", "byteArrayOf(", ")"));
     }
 
     @Override
@@ -1398,13 +1444,19 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         param.vars = vars;
     }
 
+    @Override
+    protected boolean usesPlainInlineEnumParameters() {
+        return JVM_KTOR.equals(getLibrary()) || JVM_VOLLEY.equals(getLibrary());
+    }
+
     /**
      * Properly set the default value for enum (reference).
      *
      * @param param codegen parameter
      */
     private void adjustEnumRefDefault(CodegenParameter param) {
-        if (StringUtils.isEmpty(param.defaultValue) || param.isContainer || !(param.isEnum || param.isEnumRef)) {
+        if (StringUtils.isEmpty(param.defaultValue) || param.isContainer || !(param.isEnum || param.isEnumRef)
+                || (param.isEnum && !param.isEnumRef && usesPlainInlineEnumParameters())) {
             return;
         }
 

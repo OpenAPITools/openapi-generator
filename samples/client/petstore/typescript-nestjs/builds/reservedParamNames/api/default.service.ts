@@ -129,16 +129,16 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
                 return this.httpClient.post<any>(`${this.basePath}/test`,
                     null,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...testReservedParamNamesOpts?.config,
                         headers: {...headers, ...testReservedParamNamesOpts?.config?.headers},
                     }

@@ -41,7 +41,7 @@ export interface GetPetPartTypeResponse {
     /**
      * 
      */
-    data?: PetPartType;
+    data?: PetPartType | undefined;
 }
 
 

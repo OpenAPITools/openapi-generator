@@ -22,7 +22,7 @@ export interface Category {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */

@@ -37,11 +37,11 @@ export interface Pet {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    category?: Category;
+    category?: Category | undefined;
     /**
      * 
      */
@@ -53,11 +53,11 @@ export interface Pet {
     /**
      * 
      */
-    tags?: Array<Tag>;
+    tags?: Array<Tag> | undefined;
     /**
      * pet status in the store
      */
-    status?: PetStatusEnum;
+    status?: PetStatusEnum | undefined;
 }
 
 

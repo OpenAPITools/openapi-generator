@@ -30,7 +30,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
   HeaderArg.JSON_PROPERTY_PATH,
   HeaderArg.JSON_PROPERTY_OPTIONAL_VALUE
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class HeaderArg {
   public static final String JSON_PROPERTY_PATH = "path";
   @javax.annotation.Nullable

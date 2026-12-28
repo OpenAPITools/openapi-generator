@@ -40,8 +40,8 @@ jobs:
       - name: Run type checker
         run: ./bin/ts-typecheck-all.sh
 
-  verbatim-module-syntax:
-    name: Typecheck typescript-nestjs with verbatimModuleSyntax
+  typescript-nestjs-compile-check:
+    name: Compile check for typescript-nestjs samples
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -51,7 +51,7 @@ jobs:
           node-version: 20
 
       - name: Run type checker
-        working-directory: samples/client/petstore/typescript-nestjs/tests/verbatim-module-syntax
+        working-directory: samples/client/petstore/typescript-nestjs/tests/compile-check
         run: |
           npm ci
           npm test

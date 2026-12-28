@@ -41,7 +41,7 @@ export interface FindPetsByUserResponse {
     /**
      * 
      */
-    data?: Array<User>;
+    data?: Array<User> | undefined;
 }
 
 /**

@@ -22,28 +22,28 @@ export interface Capitalization {
     /**
      * 
      */
-    smallCamel?: string;
+    smallCamel?: string | undefined;
     /**
      * 
      */
-    capitalCamel?: string;
+    capitalCamel?: string | undefined;
     /**
      * 
      */
-    smallSnake?: string;
+    smallSnake?: string | undefined;
     /**
      * 
      */
-    capitalSnake?: string;
+    capitalSnake?: string | undefined;
     /**
      * 
      */
-    sCAETHFlowPoints?: string;
+    sCAETHFlowPoints?: string | undefined;
     /**
      * Name of the pet
      * 
      */
-    aTTNAME?: string;
+    aTTNAME?: string | undefined;
 }
 
 /**

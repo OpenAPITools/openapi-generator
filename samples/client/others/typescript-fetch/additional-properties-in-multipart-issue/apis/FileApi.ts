@@ -35,7 +35,7 @@ export interface CreateFileRequest {
     /**
      * 
      */
-    structured?: StructuredType;
+    structured?: StructuredType | undefined;
 }
 
 /**

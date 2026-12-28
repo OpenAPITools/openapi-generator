@@ -22,7 +22,7 @@ export interface MultipleExcluded {
     /**
      * 
      */
-    kind?: string;
+    kind?: string | undefined;
 }
 
 /**

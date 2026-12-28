@@ -30,15 +30,15 @@ export interface MixedPropertiesAndAdditionalPropertiesClass {
     /**
      * 
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
      */
-    dateTime?: Date;
+    dateTime?: Date | undefined;
     /**
      * 
      */
-    map?: { [key: string]: Animal; };
+    map?: { [key: string]: Animal; } | undefined;
 }
 
 /**

@@ -22,7 +22,7 @@ export interface Return {
     /**
      * 
      */
-    _return?: number;
+    _return?: number | undefined;
 }
 
 /**

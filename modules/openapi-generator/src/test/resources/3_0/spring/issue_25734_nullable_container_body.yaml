@@ -1,0 +1,46 @@
+openapi: 3.0.1
+info:
+  title: Issue 25734 nullable container request bodies
+  version: 1.0.0
+paths:
+  /required-nullable-list:
+    post:
+      operationId: requiredNullableList
+      tags:
+        - issue25734
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              nullable: true
+              items:
+                $ref: '#/components/schemas/User'
+      responses:
+        '200':
+          description: OK
+  /optional-nullable-list:
+    post:
+      operationId: optionalNullableList
+      tags:
+        - issue25734
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: array
+              nullable: true
+              items:
+                $ref: '#/components/schemas/User'
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        name:
+          type: string

@@ -683,8 +683,10 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 example = "3.4";
             }
         } else if ("BOOLEAN".equalsIgnoreCase(type) || "bool".equalsIgnoreCase(type)) {
-            if (example == null) {
+            if (example == null || "true".equalsIgnoreCase(example)) {
                 example = "True";
+            } else if ("false".equalsIgnoreCase(example)) {
+                example = "False";
             }
         } else if ("file".equalsIgnoreCase(type)) {
             if (example == null) {

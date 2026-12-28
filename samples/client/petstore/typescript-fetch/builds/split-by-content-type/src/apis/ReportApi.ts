@@ -30,8 +30,8 @@ import {
 } from '../models/ReportPatch';
 
 export type CreateReportRequest = runtime.ExclusiveUnion<
-    | { contentType?: 'application/json'; report?: Report; }
-    | { contentType: 'application/merge-patch+json'; reportPatch?: ReportPatch; }
+    | { contentType?: 'application/json'; report?: Report | undefined; }
+    | { contentType: 'application/merge-patch+json'; reportPatch?: ReportPatch | undefined; }
 >;
 
 export type GetReportRequest = 

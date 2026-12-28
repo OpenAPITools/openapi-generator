@@ -37,16 +37,16 @@ export function encodeBasicAuth(username: string, password: string): string {
 }
 
 export interface ConfigurationParameters {
-    basePath?: string; // override base path
-    fetchApi?: FetchAPI; // override for fetch implementation
-    middleware?: Middleware[]; // middleware to apply before/after fetch requests
-    queryParamsStringify?: (params: HTTPQuery) => string; // stringify function for query strings
-    username?: string; // parameter for basic security
-    password?: string; // parameter for basic security
-    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>); // parameter for apiKey security
-    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>); // parameter for oauth2 security
-    headers?: HTTPHeaders; //header params we want to use on every request
-    credentials?: FetchCredentials; //value for the credentials param we want to use on each request
+    basePath?: string | undefined; // override base path
+    fetchApi?: FetchAPI | undefined; // override for fetch implementation
+    middleware?: Middleware[] | undefined; // middleware to apply before/after fetch requests
+    queryParamsStringify?: ((params: HTTPQuery) => string) | undefined; // stringify function for query strings
+    username?: string | undefined; // parameter for basic security
+    password?: string | undefined; // parameter for basic security
+    apiKey?: string | Promise<string> | ((name: string) => string | Promise<string>) | undefined; // parameter for apiKey security
+    accessToken?: string | Promise<string> | ((name?: string, scopes?: string[]) => string | Promise<string>) | undefined; // parameter for oauth2 security
+    headers?: HTTPHeaders | undefined; //header params we want to use on every request
+    credentials?: FetchCredentials | undefined; //value for the credentials param we want to use on each request
 }
 
 export class Configuration {
@@ -126,12 +126,12 @@ export class BaseAPI {
     }
 
     withPreMiddleware<T extends BaseAPI>(this: T, ...preMiddlewares: Array<Middleware['pre']>): T {
-        const middlewares = preMiddlewares.map((pre) => ({ pre }));
+        const middlewares = preMiddlewares.map((pre) => (pre !== undefined ? { pre } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
     withPostMiddleware<T extends BaseAPI>(this: T, ...postMiddlewares: Array<Middleware['post']>): T {
-        const middlewares = postMiddlewares.map((post) => ({ post }));
+        const middlewares = postMiddlewares.map((post) => (post !== undefined ? { post } : {}));
         return this.withMiddleware<T>(...middlewares);
     }
 
@@ -182,7 +182,7 @@ export class BaseAPI {
             method: context.method,
             headers,
             body: context.body,
-            credentials: this.configuration.credentials,
+            ...(this.configuration.credentials !== undefined ? { credentials: this.configuration.credentials } : {}),
         };
 
         const overriddenInit: RequestInit = {
@@ -487,7 +487,7 @@ export interface ErrorContext {
     url: string;
     init: RequestInit;
     error: unknown;
-    response?: Response;
+    response?: Response | undefined;
 }
 
 export interface Middleware {

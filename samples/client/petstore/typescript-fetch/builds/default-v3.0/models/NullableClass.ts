@@ -23,51 +23,51 @@ export interface NullableClass {
     /**
      * 
      */
-    integerProp?: number | null;
+    integerProp?: number | null | undefined;
     /**
      * 
      */
-    numberProp?: number | null;
+    numberProp?: number | null | undefined;
     /**
      * 
      */
-    booleanProp?: boolean | null;
+    booleanProp?: boolean | null | undefined;
     /**
      * 
      */
-    stringProp?: string | null;
+    stringProp?: string | null | undefined;
     /**
      * 
      */
-    dateProp?: Date | null;
+    dateProp?: Date | null | undefined;
     /**
      * 
      */
-    datetimeProp?: Date | null;
+    datetimeProp?: Date | null | undefined;
     /**
      * 
      */
-    arrayNullableProp?: Array<object> | null;
+    arrayNullableProp?: Array<object> | null | undefined;
     /**
      * 
      */
-    arrayAndItemsNullableProp?: Array<object | null> | null;
+    arrayAndItemsNullableProp?: Array<object | null> | null | undefined;
     /**
      * 
      */
-    arrayItemsNullable?: Array<object | null>;
+    arrayItemsNullable?: Array<object | null> | undefined;
     /**
      * 
      */
-    objectNullableProp?: { [key: string]: object; } | null;
+    objectNullableProp?: { [key: string]: object; } | null | undefined;
     /**
      * 
      */
-    objectAndItemsNullableProp?: { [key: string]: object | null; } | null;
+    objectAndItemsNullableProp?: { [key: string]: object | null; } | null | undefined;
     /**
      * 
      */
-    objectItemsNullable?: { [key: string]: object | null; };
+    objectItemsNullable?: { [key: string]: object | null; } | undefined;
 }
 
 /**

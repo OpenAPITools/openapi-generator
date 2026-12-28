@@ -30,7 +30,7 @@ export interface Cat extends Animal {
     /**
      * 
      */
-    declawed?: boolean;
+    declawed?: boolean | undefined;
 }
 
 /**

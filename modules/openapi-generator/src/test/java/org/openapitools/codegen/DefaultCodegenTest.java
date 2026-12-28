@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Assertions;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.languages.SpringCodegen;
+import org.openapitools.codegen.languages.Swift6ClientCodegen;
 import org.openapitools.codegen.languages.TypeScriptClientCodegen;
 import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
@@ -3034,6 +3035,27 @@ public class DefaultCodegenTest {
         assertTrue(roundBNext.isCircularReference);
         assertTrue(roundCNext.isCircularReference);
         assertFalse(roundCOut.isCircularReference);
+    }
+
+    @Test
+    public void testOneOfImplementorWithMappedReservedName() {
+        Swift6ClientCodegen codegen = new Swift6ClientCodegen();
+        codegen.modelNameMapping().put("Error", "ApiError");
+        Schema<?> error = new ObjectSchema().addProperty("message", new StringSchema());
+        ComposedSchema result = new ComposedSchema();
+        result.addOneOfItem(new Schema<>().$ref("#/components/schemas/Error"));
+        result.addOneOfItem(new Schema<>().$ref("#/components/schemas/Success"));
+        codegen.setOpenAPI(new OpenAPI().schema("Error", error).schema("Success", new ObjectSchema()).schema("Result", result));
+
+        CodegenModel implementor = codegen.fromModel("Error", error);
+        Map<String, ModelsMap> models = new HashMap<>();
+        models.put("Error", TestUtils.createCodegenModelWrapper(implementor));
+        models.put("Result", TestUtils.createCodegenModelWrapper(codegen.fromModel("Result", result)));
+        models.get("Error").setImports(new ArrayList<>());
+        codegen.postProcessAllModels(models);
+
+        assertEquals("ApiError", implementor.classname);
+        assertEquals(Collections.singletonList("Result"), implementor.vendorExtensions.get("x-implements"));
     }
 
     @Test

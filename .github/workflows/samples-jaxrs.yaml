@@ -63,14 +63,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
+          cache-dependency-path: |
+            ${{ matrix.sample }}/pom.xml
+            .mvn/extensions.xml
+            .mvn/wrapper/maven-wrapper.properties
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: ${{ matrix.mvn || 'mvn' }} clean package --no-transfer-progress

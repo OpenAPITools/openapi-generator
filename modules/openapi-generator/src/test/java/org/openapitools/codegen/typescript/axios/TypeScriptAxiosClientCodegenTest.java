@@ -10,6 +10,7 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.TypeScriptAxiosClientCodegen;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.testng.annotations.Test;
+import org.testng.annotations.DataProvider;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -24,6 +25,85 @@ import static org.testng.Assert.assertEquals;
 public class TypeScriptAxiosClientCodegenTest {
 
     TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
+
+    @DataProvider
+    public Object[][] oneOfSiblingPropertiesOptions() {
+        return new Object[][] {{false, false}, {true, false}, {false, true}, {true, true}};
+    }
+
+    @Test(dataProvider = "oneOfSiblingPropertiesOptions")
+    public void testOneOfSiblingProperties(boolean separateModels, boolean stringEnums) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_oneof_properties_").toFile();
+        output.deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/oneof-sibling-properties.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty("withSeparateModelsAndApi", separateModels)
+                .addAdditionalProperty("apiPackage", "api")
+                .addAdditionalProperty("modelPackage", "model")
+                .addAdditionalProperty("stringEnums", stringEnums);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path receiptFile = output.toPath().resolve(separateModels ? "model/receipt.ts" : "api.ts");
+        String receipt = Files.readString(receiptFile);
+        assertThat(receipt).contains("export type Receipt = (LinkSubmission | TextSubmission) & {");
+        String receiptProperties = receipt.substring(receipt.indexOf("export type Receipt ="));
+        receiptProperties = receiptProperties.substring(0, receiptProperties.indexOf("\n};"));
+        assertThat(receiptProperties)
+                .contains("'id': string;", "'state': ReceiptStateEnum;", "'owner': Owner;",
+                        "'note'?: string | null;", "@deprecated")
+                .doesNotContain("'kind'", "'text'", "'url'");
+        assertThat(receipt).contains(stringEnums ? "export enum ReceiptStateEnum" : "export const ReceiptStateEnum");
+        if (separateModels) {
+            assertThat(receipt).containsOnlyOnce("import type { Owner } from './owner';")
+                    .containsOnlyOnce("import type { TextSubmission } from './text-submission';")
+                    .containsOnlyOnce("import type { LinkSubmission } from './link-submission';");
+        }
+
+        Path submissionFile = output.toPath().resolve(separateModels ? "model/submission.ts" : "api.ts");
+        TestUtils.assertFileContains(submissionFile, "export type Submission = LinkSubmission | TextSubmission;");
+        Path identifiedFile = output.toPath().resolve(separateModels ? "model/identified-submission.ts" : "api.ts");
+        TestUtils.assertFileContains(identifiedFile,
+                "export type IdentifiedSubmission = (LinkSubmission | TextSubmission) & {\n    'id': unknown;\n};");
+        Path taggedFile = output.toPath().resolve(separateModels ? "model/tagged-receipt.ts" : "api.ts");
+        TestUtils.assertFileContains(taggedFile,
+                "export type TaggedReceipt = ({ kind: 'link' } & LinkSubmission | { kind: 'text' } & TextSubmission) & {\n    'id': string;\n};");
+    }
+
+    @DataProvider
+    public Object[][] stringEnumsOptions() {
+        return new Object[][] {{false}, {true}};
+    }
+
+    @Test(dataProvider = "stringEnumsOptions")
+    public void testAllOfOwnPropertiesInSeparateModels(boolean stringEnums) throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_allof_properties_").toFile();
+        output.deleteOnExit();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/allof-own-properties.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addAdditionalProperty("withSeparateModelsAndApi", true)
+                .addAdditionalProperty("apiPackage", "api")
+                .addAdditionalProperty("modelPackage", "model")
+                .addAdditionalProperty("stringEnums", stringEnums);
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path models = output.toPath().resolve("model");
+        assertThat(models.resolve("plain.ts")).content().contains("export type Plain = Base & Owner;");
+        assertThat(models.resolve("item.ts")).content()
+                .containsOnlyOnce("import type { Owner } from './owner';")
+                .contains("export type Item = Base & {\n    'kind': ItemKindEnum;\n    'owner'?: Owner;\n"
+                        + "    'extra'?: string | null;\n    'note': {} | null;\n};")
+                .contains(stringEnums ? "export enum ItemKindEnum" : "export const ItemKindEnum");
+        // Narrowing an inherited string enum would turn the whole type into never.
+        assertThat(models.resolve("open-item.ts")).content().contains("export type OpenItem = Base & {\n    'state': "
+                + (stringEnums ? "{} | null" : "OpenItemStateEnum") + ";\n};");
+        // Pet adds { petType: 'cat' }, which is not compatible with a string enum either.
+        assertThat(models.resolve("cat.ts")).content().contains("export type Cat = Base & {\n    'petType': "
+                + (stringEnums ? "string" : "CatPetTypeEnum") + ";\n};");
+    }
 
     @Test
     public void testToEnumVarNameOriginalNamingType() {

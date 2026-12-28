@@ -37,7 +37,7 @@ export interface ExtendDto extends TestBaseDto {
     /**
      * 
      */
-    someItems?: Array<TestBaseDto>;
+    someItems?: Array<TestBaseDto> | undefined;
 }
 
 

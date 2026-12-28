@@ -22,7 +22,7 @@ export interface Client {
     /**
      * 
      */
-    client?: string;
+    client?: string | undefined;
 }
 
 /**

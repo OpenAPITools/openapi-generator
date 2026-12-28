@@ -20,7 +20,7 @@ import {
 } from '../models/Order';
 
 export type GetOrdersRequest = 
-    | { orderBy?: GetOrdersOrderByEnum; }
+    | { orderBy?: GetOrdersOrderByEnum | undefined; }
 ;
 
 /**

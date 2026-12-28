@@ -36,7 +36,7 @@ import org.springframework.lang.Nullable;
   @JsonSubTypes.Type(value = Car.class, name = "car")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.29.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public sealed interface Vehicle permits Bike, Car {
 
   /**

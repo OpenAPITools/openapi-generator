@@ -22,19 +22,19 @@ export interface MapTest {
     /**
      * 
      */
-    mapMapOfString?: { [key: string]: { [key: string]: string; }; };
+    mapMapOfString?: { [key: string]: { [key: string]: string; }; } | undefined;
     /**
      * 
      */
-    mapOfEnumString?: { [key: string]: MapTestMapOfEnumStringEnum; };
+    mapOfEnumString?: { [key: string]: MapTestMapOfEnumStringEnum; } | undefined;
     /**
      * 
      */
-    directMap?: { [key: string]: boolean; };
+    directMap?: { [key: string]: boolean; } | undefined;
     /**
      * 
      */
-    indirectMap?: { [key: string]: boolean; };
+    indirectMap?: { [key: string]: boolean; } | undefined;
 }
 
 

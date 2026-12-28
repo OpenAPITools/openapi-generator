@@ -2,14 +2,14 @@ group 'org.openapitools'
 version '1.0.0'
 
 wrapper {
-    gradleVersion = '8.14.5'
+    gradleVersion = '8.14.9'
     distributionUrl = "https://services.gradle.org/distributions/gradle-$gradleVersion-all.zip"
 }
 
 buildscript {
-    ext.kotlin_version = '2.4.20'
-    ext.spring_boot_version = "4.1.0"
-    ext.jackson3_version = "3.1.6"
+    ext.kotlin_version = '2.4.21'
+    ext.spring_boot_version = "4.2.1"
+    ext.jackson3_version = "3.1.10"
     ext.spotless_version = "7.2.1"
 
     repositories {

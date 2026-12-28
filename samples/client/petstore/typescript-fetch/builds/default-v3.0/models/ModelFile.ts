@@ -22,7 +22,7 @@ export interface ModelFile {
     /**
      * Test capitalization
      */
-    sourceURI?: string;
+    sourceURI?: string | undefined;
 }
 
 /**

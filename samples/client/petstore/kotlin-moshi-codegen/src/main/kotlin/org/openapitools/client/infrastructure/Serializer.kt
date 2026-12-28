@@ -11,6 +11,7 @@ object Serializer {
         .add(UUIDAdapter())
         .add(ByteArrayAdapter())
         .add(URIAdapter())
+        .add(SerializeNullAdapterFactory)
         .add(BigDecimalAdapter())
         .add(BigIntegerAdapter())
 

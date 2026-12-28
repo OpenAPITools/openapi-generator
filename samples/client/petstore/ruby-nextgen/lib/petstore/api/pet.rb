@@ -65,7 +65,7 @@ module Petstore
           '/pet/findByStatus',
           type: [Petstore::Models::Pet],
           auth: ['petstore_auth'],
-          query: { 'status' => status }
+          query: [Petstore::QueryParams.delimited('status', status, ',')].reduce({}, :merge)
         )
       end
 
@@ -77,7 +77,7 @@ module Petstore
           '/pet/findByTags',
           type: [Petstore::Models::Pet],
           auth: ['petstore_auth'],
-          query: { 'tags' => tags }
+          query: [Petstore::QueryParams.delimited('tags', tags, ',')].reduce({}, :merge)
         )
       end
 

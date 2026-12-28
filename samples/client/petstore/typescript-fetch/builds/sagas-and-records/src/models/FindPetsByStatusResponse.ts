@@ -41,7 +41,7 @@ export interface FindPetsByStatusResponse {
     /**
      * 
      */
-    data?: Array<Pet>;
+    data?: Array<Pet> | undefined;
 }
 
 /**

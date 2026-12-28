@@ -22,7 +22,7 @@ export interface Order {
     /**
      * 
      */
-    reference?: string;
+    reference?: string | undefined;
 }
 
 /**

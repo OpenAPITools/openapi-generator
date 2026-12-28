@@ -113,7 +113,9 @@ export class {{classname}} {
 {{#formParams}}
 {{#isFile}}
         reqHasFile = true;
-        formParams.append("{{baseName}}", {{paramName}});
+        if ({{paramName}} !== null && {{paramName}} !== undefined) {
+            formParams.append("{{baseName}}", {{paramName}});
+        }
 {{/isFile}}
 {{^isFile}}
         {{#isArray}}

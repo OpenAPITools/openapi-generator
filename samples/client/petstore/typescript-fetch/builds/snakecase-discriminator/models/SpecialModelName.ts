@@ -22,7 +22,7 @@ export interface SpecialModelName {
     /**
      * 
      */
-    $specialPropertyName?: number;
+    $specialPropertyName?: number | undefined;
 }
 
 /**

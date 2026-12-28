@@ -22,7 +22,7 @@ export interface NumberOnly {
     /**
      * 
      */
-    justNumber?: number;
+    justNumber?: number | undefined;
 }
 
 /**

@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": [
+      "ES2024",
+      "DOM"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "types": []
+  },
+  "include": [
+    "../../builds/**/*.ts",
+    "../../../../others/typescript-fetch/**/*.ts"
+  ],
+  "exclude": [
+    "../../builds/*/dist",
+    "../../builds/any-of-union",
+    "../../builds/default-v3.0",
+    "../../builds/kebab-case",
+    "../../builds/sagas-and-records"
+  ],
+  "files": [
+    "../../builds/any-of-union/src/runtime.ts",
+    "../../builds/default-v3.0/runtime.ts",
+    "../../builds/kebab-case/runtime.ts",
+    "../../builds/sagas-and-records/src/runtime.ts"
+  ]
+}

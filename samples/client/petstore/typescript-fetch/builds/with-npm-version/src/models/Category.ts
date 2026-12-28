@@ -22,11 +22,11 @@ export interface Category {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

@@ -32,15 +32,15 @@ export interface AbstractUserDto {
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    branch?: BranchDto;
+    branch?: BranchDto | undefined;
     /**
      * 
      */
-    type?: string;
+    type?: string | undefined;
 }
 
 /**

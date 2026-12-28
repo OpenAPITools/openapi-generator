@@ -22,11 +22,11 @@ export interface FileSchemaTestClass {
     /**
      * 
      */
-    file?: any;
+    file?: any | undefined;
     /**
      * 
      */
-    files?: Array<any>;
+    files?: Array<any> | undefined;
 }
 
 /**

@@ -22,7 +22,7 @@ export interface Receipt {
     /**
      * 
      */
-    number?: string;
+    number?: string | undefined;
 }
 
 /**

@@ -22,7 +22,7 @@ export interface StructuredType {
     /**
      * 
      */
-    someString?: string;
+    someString?: string | undefined;
 }
 
 /**

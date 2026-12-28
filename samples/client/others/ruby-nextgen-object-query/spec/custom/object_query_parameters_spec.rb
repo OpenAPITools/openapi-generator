@@ -6,15 +6,16 @@ require 'uri'
 # Hand-written (not generated): checks the query string that actually leaves the client
 # for object-typed query parameters, per their OpenAPI `style` and `explode`.
 RSpec.describe 'object query parameters' do
-  # Answers every request with 200 and records the URL it would have gone out with.
+  # Answers every request with 200 and records the URL and body it would have gone out with.
   let(:capture) do
     Class.new(Faraday::Middleware) do
       class << self
-        attr_accessor :url
+        attr_accessor :url, :body
       end
 
       def call(env)
         self.class.url = env.url
+        self.class.body = env.body
         env.status = 200
         env.body = ''
         env.response_headers = Faraday::Utils::Headers.new
@@ -143,6 +144,188 @@ RSpec.describe 'object query parameters' do
     it 'rejects a non-Hash value with style: form, explode: false' do
       expect { client.things.list(filter: {}, flat_filter: 'oops') }
         .to raise_error(ArgumentError, 'flatFilter must be a Hash or a model, got String')
+    end
+  end
+
+  describe 'an array' do
+    it 'repeats the name for each item with style: form, explode: true (the default)' do
+      client.things.list(filter: {}, exploded_tags: %w[a b])
+
+      expect(sent_query).to eq([%w[explodedTags a], %w[explodedTags b]])
+    end
+
+    it 'explodes a form array whose explode is left to its default' do
+      client.things.list(filter: {}, form_tags: %w[a b])
+
+      expect(sent_query).to eq([%w[formTags a], %w[formTags b]])
+    end
+
+    it 'sends one comma-separated value with style: form, explode: false' do
+      client.things.list(filter: {}, tags: %w[a b])
+
+      expect(sent_query).to contain_exactly(['tags', 'a,b'])
+    end
+
+    it 'sends one space-separated value with style: spaceDelimited' do
+      client.things.list(filter: {}, space_tags: %w[a b])
+
+      expect(sent_query).to contain_exactly(['spaceTags', 'a b'])
+    end
+
+    it 'sends one pipe-separated value with style: pipeDelimited' do
+      client.things.list(filter: {}, pipe_tags: [1, 2])
+
+      expect(sent_query).to contain_exactly(['pipeTags', '1|2'])
+    end
+
+    it 'does not explode a pipeDelimited array whose explode is left to its default' do
+      client.things.list(filter: {}, default_pipe_tags: %w[a b])
+
+      expect(sent_query).to contain_exactly(['defaultPipeTags', 'a|b'])
+    end
+
+    it 'sends an empty value for an empty array, exploded or not' do
+      client.things.list(filter: {}, exploded_tags: [], tags: [])
+
+      expect(sent_query).to contain_exactly(['explodedTags', ''], ['tags', ''])
+    end
+
+    it 'rejects a nested object or array with a delimited style' do
+      expect { client.things.list(filter: {}, tags: [{ 'a' => 1 }]) }
+        .to raise_error(ArgumentError, 'tags items must be scalars, got Hash')
+    end
+
+    it 'rejects a value that is not an Array with a delimited style' do
+      expect { client.things.list(filter: {}, tags: 'a,b') }
+        .to raise_error(ArgumentError, 'tags must be an Array, got String')
+    end
+
+    it 'still brackets the arrays nested in a deepObject parameter' do
+      client.things.list(filter: {}, deep_filter: { 'a' => %w[x y] })
+
+      expect(sent_query).to eq([['deepFilter[a][]', 'x'], ['deepFilter[a][]', 'y']])
+    end
+
+    context 'with query_array_encoding' do
+      def client_with(encoding)
+        middleware = capture
+        ObjectQuery::Client.new(base_url: 'http://localhost') do |config|
+          config.query_array_encoding = encoding
+          config.use(middleware)
+        end
+      end
+
+      it 'joins an exploded array with commas when set to :csv' do
+        client_with(:csv).things.list(filter: {}, exploded_tags: %w[a b])
+
+        expect(sent_query).to contain_exactly(['explodedTags', 'a,b'])
+      end
+
+      it 'brackets an exploded array when set to :brackets' do
+        client_with(:brackets).things.list(filter: {}, exploded_tags: %w[a b])
+
+        expect(sent_query).to eq([['explodedTags[]', 'a'], ['explodedTags[]', 'b']])
+      end
+
+      it 'leaves the delimited styles alone' do
+        client_with(:brackets).things.list(filter: {}, tags: %w[a b], pipe_tags: [1, 2])
+
+        expect(sent_query).to contain_exactly(['tags', 'a,b'], ['pipeTags', '1|2'])
+      end
+
+      it 'does not add a second pair of brackets to an array of objects' do
+        client_with(:brackets).things.list(filter: {}, exploded_tags: [{ 'k' => 1 }])
+
+        expect(sent_query).to eq([['explodedTags[][k]', '1']])
+      end
+    end
+  end
+
+  describe 'a parameter with content: application/json' do
+    it 'sends a map as one JSON-encoded value' do
+      client.things.list(filter: {}, content_filter: { 'a' => 'b', 'c' => 'd' })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"a":"b","c":"d"}'])
+    end
+
+    it 'sends an array as one JSON-encoded value' do
+      client.things.list(filter: {}, content_tags: %w[a b])
+
+      expect(sent_query).to contain_exactly(['contentTags', '["a","b"]'])
+    end
+
+    it 'sends a model by its JSON names' do
+      client.things.list(filter: {}, content_color: ObjectQuery::Models::Color.new(red: 1, line_width: 2))
+
+      expect(sent_query).to contain_exactly(['contentColor', '{"red":1,"lineWidth":2}'])
+    end
+
+    it 'serializes the models nested in the value' do
+      nested = ObjectQuery::Models::Color.new(line_width: 3)
+      client.things.list(filter: {}, content_filter: { 'primary' => nested })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"primary":{"lineWidth":3}}'])
+    end
+
+    it 'sends a string as a JSON string' do
+      client.things.list(filter: {}, content_name: 'x y')
+
+      expect(sent_query).to contain_exactly(['contentName', '"x y"'])
+    end
+
+    it 'JSON-encodes a vendor media type with a +json suffix' do
+      client.things.list(filter: {}, vendor_filter: { 'a' => 'b' })
+
+      expect(sent_query).to contain_exactly(['vendorFilter', '{"a":"b"}'])
+    end
+
+    it 'JSON-encodes a +json media type that carries parameters' do
+      client.things.list(filter: {}, patch_filter: { 'a' => 'b' })
+
+      expect(sent_query).to contain_exactly(['patchFilter', '{"a":"b"}'])
+    end
+
+    it 'keeps a nil entry as JSON null' do
+      client.things.list(filter: {}, content_filter: { 'a' => nil })
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{"a":null}'])
+    end
+
+    it 'sends an empty map as an empty JSON object' do
+      client.things.list(filter: {}, content_filter: {})
+
+      expect(sent_query).to contain_exactly(['contentFilter', '{}'])
+    end
+
+    it 'omits a nil value' do
+      client.things.list(filter: {}, content_filter: nil)
+
+      expect(sent_query).to be_empty
+    end
+  end
+
+  describe 'a form body (application/x-www-form-urlencoded)' do
+    # Sends `form` through the client's connection and returns the decoded body pairs.
+    def sent_form(form, encoding: :repeat)
+      middleware = capture
+      configuration = ObjectQuery::Configuration.new(base_url: 'http://localhost') do |config|
+        config.query_array_encoding = encoding
+        config.use(middleware)
+      end
+      ObjectQuery::Connection.new(configuration).call(:POST, '/things', form: form)
+      URI.decode_www_form(capture.body.to_s)
+    end
+
+    it 'repeats the name of an array field for each item' do
+      expect(sent_form({ 'tags' => %w[a b], 's' => 'v' })).to eq([%w[s v], %w[tags a], %w[tags b]])
+    end
+
+    it 'keeps brackets for an object field' do
+      expect(sent_form({ 'h' => { 'k' => 1 } })).to eq([['h[k]', '1']])
+    end
+
+    it 'brackets an array field when query_array_encoding is :brackets' do
+      expect(sent_form({ 'tags' => %w[a b] }, encoding: :brackets)).to eq([['tags[]', 'a'], ['tags[]', 'b']])
     end
   end
 

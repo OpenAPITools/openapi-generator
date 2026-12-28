@@ -27,7 +27,7 @@ export interface CreateEventRequest {
     /**
      * 
      */
-    createdAt?: Date;
+    createdAt?: Date | undefined;
 }
 
 export interface ListEventsRequest {
@@ -38,11 +38,11 @@ export interface ListEventsRequest {
     /**
      * 
      */
-    from?: Date;
+    from?: Date | undefined;
     /**
      * 
      */
-    updatedSince?: Date;
+    updatedSince?: Date | undefined;
 }
 
 /**

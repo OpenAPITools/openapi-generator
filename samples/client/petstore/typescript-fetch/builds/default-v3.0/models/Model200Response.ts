@@ -22,11 +22,11 @@ export interface Model200Response {
     /**
      * 
      */
-    name?: number;
+    name?: number | undefined;
     /**
      * 
      */
-    _class?: string;
+    _class?: string | undefined;
 }
 
 /**

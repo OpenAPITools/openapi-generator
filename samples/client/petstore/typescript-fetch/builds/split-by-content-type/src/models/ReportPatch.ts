@@ -22,7 +22,7 @@ export interface ReportPatch {
     /**
      * 
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**

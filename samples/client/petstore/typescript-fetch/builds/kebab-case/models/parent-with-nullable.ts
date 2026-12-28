@@ -23,11 +23,11 @@ export interface ParentWithNullable {
     /**
      * 
      */
-    type?: ParentWithNullableTypeEnum;
+    type?: ParentWithNullableTypeEnum | undefined;
     /**
      * 
      */
-    nullableProperty?: string | null;
+    nullableProperty?: string | null | undefined;
 }
 
 

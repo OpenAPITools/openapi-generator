@@ -33,6 +33,7 @@ task execute(type:JavaExec) {
 ext {
     swagger_annotations_version = "1.5.21"
     jackson_version = "2.21.8"
+    jackson_annotations_version = "2.21"
     jackson_databind_version = "2.21.8"
     vertx_version = "5.0.11"
     junit_version = "5.10.3"
@@ -46,7 +47,7 @@ dependencies {
     implementation "io.vertx:vertx-web-client:$vertx_version"
     implementation "io.vertx:vertx-rx-java3:$vertx_version"
     implementation "com.fasterxml.jackson.core:jackson-core:$jackson_version"
-    implementation "com.fasterxml.jackson.core:jackson-annotations:$jackson_version"
+    implementation "com.fasterxml.jackson.core:jackson-annotations:$jackson_annotations_version"
     implementation "com.fasterxml.jackson.core:jackson-databind:$jackson_databind_version"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jackson_version"
     implementation "org.openapitools:jackson-databind-nullable:$jackson_databind_nullable_version"

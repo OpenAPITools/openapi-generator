@@ -30,7 +30,7 @@ export interface Club {
     /**
      * 
      */
-    owner?: Owner | null;
+    owner?: Owner | null | undefined;
 }
 
 /**

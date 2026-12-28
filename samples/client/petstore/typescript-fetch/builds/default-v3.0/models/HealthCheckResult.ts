@@ -22,7 +22,7 @@ export interface HealthCheckResult {
     /**
      * 
      */
-    nullableMessage?: string | null;
+    nullableMessage?: string | null | undefined;
 }
 
 /**

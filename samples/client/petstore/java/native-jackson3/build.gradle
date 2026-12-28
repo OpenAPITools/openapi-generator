@@ -68,12 +68,12 @@ artifacts {
 
 
 ext {
-    jackson3_version = "3.1.6"
+    jackson3_version = "3.1.7"
     jackson_annotations_version = "2.21"
     jakarta_annotation_version = "1.3.5"
     beanvalidation_version = "2.0.2"
     junit_version = "5.10.2"
-    commons_lang3_version = "3.17.0"
+    commons_lang3_version = "3.18.0"
 }
 
 dependencies {

@@ -23,7 +23,7 @@ export interface TestInlineFreeformAdditionalPropertiesRequest {
     /**
      * 
      */
-    someProperty?: string;
+    someProperty?: string | undefined;
 }
 
 /**

@@ -148,6 +148,9 @@ public class PhpNextgenClientCodegenTest {
 
         Assert.assertListContains(modelContent, a -> a.equals("$color = self::COLOR_UNKNOWN_DEFAULT_OPEN_API;"), "");
         Assert.assertListNotContains(modelContent, a -> a.equals("\"Invalid value '%s' for 'color', must be one of '%s'\","), "");
+        Assert.assertListContains(modelContent, a -> a.equals("fn($value) => in_array($value, $allowedValues, true) ? $value : self::COLORS_UNKNOWN_DEFAULT_OPEN_API,"),
+                "Enum array setters must map unknown items to the unknown default case");
+        Assert.assertListNotContains(modelContent, a -> a.equals("\"Invalid value for 'colors', must be one of '%s'\","), "");
 
         List<String> objectSerializerContent = Files
                 .readAllLines(files.get("ObjectSerializer.php").toPath())
@@ -225,6 +228,8 @@ public class PhpNextgenClientCodegenTest {
 
         Assert.assertListNotContains(modelContent, a -> a.equals("$color = self::COLOR_UNKNOWN_DEFAULT_OPEN_API;"), "");
         Assert.assertListContains(modelContent, a -> a.equalsIgnoreCase("\"Invalid value '%s' for 'color', must be one of '%s'\","), "");
+        Assert.assertListNotContains(modelContent, a -> a.startsWith("fn($value) => in_array("), "");
+        Assert.assertListContains(modelContent, a -> a.equals("\"Invalid value for 'colors', must be one of '%s'\","), "");
 
         List<String> objectSerializerContent = Files
                 .readAllLines(files.get("ObjectSerializer.php").toPath())

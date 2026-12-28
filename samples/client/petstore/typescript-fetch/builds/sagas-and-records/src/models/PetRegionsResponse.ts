@@ -34,7 +34,7 @@ export interface PetRegionsResponse {
     /**
      * An array of all 15-minute time slots in 24 hours.
      */
-    data?: Array<Array<number | null>>;
+    data?: Array<Array<number | null>> | undefined;
 }
 
 /**
