@@ -14,6 +14,17 @@ class OperationSecurityTest : ShouldSpec({
         server.request.header("Authorization") shouldBe "Basic dXNlcjpzZWNyZXQ="
     }
 
+    should("send only the credentials of the security scheme that the operation requires") {
+        val server = FakeServer()
+
+        AuthApi(client = server.client).apply {
+            userCredentialsProvider = { "user" to "secret" }
+            accessTokenProvider = { "token" }
+        }.testAuthHttpBearer()
+
+        server.request.header("Authorization") shouldBe "Bearer token"
+    }
+
     should("not send credentials to an operation without a security requirement") {
         val server = FakeServer()
 

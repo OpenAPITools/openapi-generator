@@ -296,6 +296,9 @@ import {{packageName}}.infrastructure.Serializer
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = {{#hasAuthMethods}}true{{/hasAuthMethods}}{{^hasAuthMethods}}false{{/hasAuthMethods}},
+            {{#hasAuthMethods}}
+            authNames = setOf({{#authMethods}}"{{name}}"{{^-last}}, {{/-last}}{{/authMethods}}),
+            {{/hasAuthMethods}}
             body = localVariableBody
         )
     }

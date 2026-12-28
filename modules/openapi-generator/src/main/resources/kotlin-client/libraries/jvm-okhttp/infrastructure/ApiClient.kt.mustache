@@ -462,13 +462,18 @@ import com.squareup.moshi.adapter
     }
 
     {{#hasAuthMethods}}
+    /**
+     * Without names, the credentials of all configured security schemes are sent.
+     */
+    private fun RequestConfig<*>.usesScheme(name: String): Boolean = authNames?.contains(name) ?: true
+
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
         {{#authMethods}}
         {{#isApiKey}}
         {{#isKeyInCookie}}
         apiKey["{{keyParamName}}"]?.let { key ->
             val cookies = requestConfig.headers["Cookie"]?.split("; ").orEmpty()
-            if (cookies.none { it.startsWith("{{keyParamName}}=") }) {
+            if (requestConfig.usesScheme("{{name}}") && cookies.none { it.startsWith("{{keyParamName}}=") }) {
                 val value = apiKeyPrefix["{{keyParamName}}"]?.let { prefix -> "$prefix $key" } ?: key
                 requestConfig.headers["Cookie"] = (cookies + "{{keyParamName}}=$value").joinToString("; ")
             }
@@ -476,10 +481,10 @@ import com.squareup.moshi.adapter
         {{/isKeyInCookie}}
         {{^isKeyInCookie}}
         {{#isKeyInHeader}}
-        if (requestConfig.headers["{{keyParamName}}"].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("{{name}}") && requestConfig.headers["{{keyParamName}}"].isNullOrEmpty()) {
         {{/isKeyInHeader}}
         {{#isKeyInQuery}}
-        if (requestConfig.query["{{keyParamName}}"].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("{{name}}") && requestConfig.query["{{keyParamName}}"].isNullOrEmpty()) {
         {{/isKeyInQuery}}
             if (apiKey["{{keyParamName}}"] != null) {
                 if (apiKeyPrefix["{{keyParamName}}"] != null) {
@@ -508,7 +513,7 @@ import com.squareup.moshi.adapter
         {{/isApiKey}}
         {{#isBasic}}
         {{#isBasicBasic}}
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("{{name}}") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             val (user, passw) = userCredentialsProvider()
             user?.let { user ->
                 passw?.let { passw ->
@@ -518,7 +523,7 @@ import com.squareup.moshi.adapter
         }
         {{/isBasicBasic}}
         {{#isBasicBearer}}
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("{{name}}") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token"
             }
@@ -526,7 +531,7 @@ import com.squareup.moshi.adapter
         {{/isBasicBearer}}
         {{/isBasic}}
         {{#isOAuth}}
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("{{name}}") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
