@@ -3828,6 +3828,21 @@ public class JavaClientCodegenTest {
         TestUtils.assertFileNotExists(output.resolve("src/main/java/org/openapitools/client/invoker/BeanValidationException.java"));
     }
 
+    @Test(description = "class literals passed to getMethod have no nullability annotations, issue #21358")
+    public void testOkHttpGsonWithPerformBeanValidationHasPlainClassLiterals() {
+        final Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/petstore.yaml",
+                JavaClientCodegen.OKHTTP_GSON,
+                Map.of(JavaClientCodegen.PERFORM_BEANVALIDATION, true, JavaClientCodegen.USE_BEANVALIDATION, true)
+        );
+
+        assertThat(files.get("PetApi.java")).content()
+                .contains(
+                        "getMethod(\"deletePetWithHttpInfo\", Long.class, String.class);",
+                        "getMethod(\"findPetsByStatusWithHttpInfo\", java.util.List.class);")
+                .doesNotContainPattern("getMethod\\(.*@");
+    }
+
     @Test
     public void testLogicToAvoidStackOverflow() {
         final CodegenConfigurator configurator = new CodegenConfigurator()
