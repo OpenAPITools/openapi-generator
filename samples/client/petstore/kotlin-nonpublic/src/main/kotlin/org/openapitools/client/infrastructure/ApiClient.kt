@@ -264,7 +264,12 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
                     // content's type *must* be Map<String, PartConfig<*>>
                     @Suppress("UNCHECKED_CAST")
                     (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
-                        add(name, parameterToString(part.body))
+                        when (part.body) {
+                            // style form, explode true: the default for arrays in a form
+                            is Iterable<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            is Array<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            else -> add(name, parameterToString(part.body))
+                        }
                     }
                 }.build()
             }
@@ -473,8 +478,8 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
 
     protected fun parameterToString(value: Any?): String = when (value) {
         null -> ""
-        is Array<*> -> toMultiValue(value, "csv").toString()
-        is Iterable<*> -> toMultiValue(value, "csv").toString()
+        is Array<*> -> value.joinToString(",") { parameterToString(it) }
+        is Iterable<*> -> value.joinToString(",") { parameterToString(it) }
         is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)
         is OffsetTime -> parseDateToQueryString<OffsetTime>(value)
         is LocalDateTime -> parseDateToQueryString<LocalDateTime>(value)
