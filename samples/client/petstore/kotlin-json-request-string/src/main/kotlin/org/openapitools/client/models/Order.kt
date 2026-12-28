@@ -27,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -50,19 +51,24 @@ import kotlinx.parcelize.Parcelize
 
 data class Order (
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "petId")
     val petId: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "quantity")
     val quantity: kotlin.Int? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Contextual @SerialName(value = "shipDate")
     val shipDate: java.time.OffsetDateTime? = null,
 
     /* Order Status */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "status")
     val status: Order.Status? = null,
 
