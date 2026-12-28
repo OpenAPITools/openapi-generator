@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info: { title: Android string defaults, version: "1" }
+paths: {}
+components:
+  schemas:
+    StringDefaults:
+      type: object
+      properties:
+        label: { type: string, default: "ordinary" }
+        empty: { type: string, default: "" }
+        nullText: { type: string, default: "null" }
+        trueText: { type: string, default: "true" }
+        escaped: { type: string, default: "\"quoted\" \\path\n\t\u2603" }
+        missing: { type: string }
+        count: { type: integer, default: 42 }
+        enabled: { type: boolean, default: true }

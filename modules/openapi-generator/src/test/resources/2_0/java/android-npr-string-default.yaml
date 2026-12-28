@@ -1,0 +1,12 @@
+swagger: '2.0'
+info: { title: NPR Identity string default, version: '2' }
+paths: {}
+definitions:
+  # Reduced from NPR Identity v2. The version is a string even though it looks numeric.
+  CollectionDocument:
+    type: object
+    required: [version]
+    properties:
+      version:
+        type: string
+        default: "1.0"
