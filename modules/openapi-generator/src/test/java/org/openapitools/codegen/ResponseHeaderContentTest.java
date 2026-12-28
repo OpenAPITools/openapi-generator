@@ -109,4 +109,59 @@ public class ResponseHeaderContentTest {
         assertTrue(api.contains("r.getLongHeader(\"X-Count\")"));
     }
 
+    @DataProvider
+    public Object[][] rustServerGenerators() {
+        return new Object[][] {
+                {"rust-server", "src/lib.rs", "src/client/mod.rs"},
+                {"rust-server-deprecated", "src/lib.rs", "src/client/mod.rs"},
+                {"rust-axum", "src/apis/default.rs", null}
+        };
+    }
+
+    @Test(dataProvider = "rustServerGenerators")
+    public void testRustServerContentHeadersRemainRaw(String generator, String apiPath, String clientPath) throws IOException {
+        Path output = Files.createTempDirectory("response-header-rust-server");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(generator)
+                .setInputSpec("src/test/resources/3_1/response-headers/typed-response-headers.yaml")
+                .setOutputDir(output.toString());
+        ClientOptInput input = configurator.toClientOptInput();
+        new DefaultGenerator().opts(input).generate();
+        CodegenResponse metadata = ((DefaultCodegen) input.getConfig()).fromResponse("200",
+                input.getOpenAPI().getPaths().get("/download").getGet().getResponses().get("200"));
+        CodegenProperty declaredHeader = metadata.headers.stream()
+                .filter(header -> "X-Json-Result".equals(header.baseName)).findFirst().orElseThrow();
+        assertEquals(declaredHeader.dataType, "models::HeaderResult");
+        assertFalse(declaredHeader.isString);
+
+        String client = clientPath == null ? null : Files.readString(output.resolve(clientPath));
+        String api = Files.readString(output.resolve(apiPath));
+        for (String name : new String[]{"x-json-result", "x-vendor-json-result", "x-id", "x-ratio"}) {
+            if (client != null) {
+                String marker = "HeaderName::from_static(\"" + name + "\")";
+                int start = client.indexOf(marker);
+                assertTrue(start >= 0, "expected response header " + name);
+                do {
+                    String conversion = client.substring(start, client.indexOf("::try_into", start));
+                    assertTrue(conversion.contains("IntoHeaderValue<String>"),
+                            generator + ": " + name + " must not use a form-style model parser");
+                    start = client.indexOf(marker, start + marker.length());
+                } while (start >= 0);
+            }
+            Matcher fields = Pattern.compile(name.replace('-', '_') + "\\s*:\\s*Option<\\s*([^>]+)>")
+                    .matcher(api);
+            assertTrue(fields.find(), "expected response field " + name);
+            do {
+                assertEquals(fields.group(1).trim(), "String");
+            } while (fields.find());
+        }
+        assertTrue(Pattern.compile("x_count\\s*:\\s*Option<\\s*i64\\s*>").matcher(api).find());
+        if (client != null) {
+            int count = client.indexOf("HeaderName::from_static(\"x-count\")");
+            assertTrue(count >= 0);
+            assertTrue(client.substring(count, client.indexOf("::try_into", count))
+                    .contains("IntoHeaderValue<i64>"));
+        }
+    }
+
 }

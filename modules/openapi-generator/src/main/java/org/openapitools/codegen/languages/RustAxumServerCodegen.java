@@ -660,6 +660,11 @@ public class RustAxumServerCodegen extends AbstractRustCodegen implements Codege
             }
 
             for (CodegenProperty header : rsp.headers) {
+                // FromStr handles simple/form values, not media-type content. Keep content headers raw.
+                boolean hasContent = rsp.getResponseHeaders().stream().anyMatch(parameter ->
+                        header.baseName.equals(parameter.baseName) && parameter.getContent() != null
+                                && !parameter.getContent().isEmpty());
+                header.vendorExtensions.put("x-rust-response-header-type", hasContent ? "String" : header.dataType);
                 if (uuidType.equals(header.dataType)) {
                     additionalProperties.put("apiUsesUuid", true);
                 }
