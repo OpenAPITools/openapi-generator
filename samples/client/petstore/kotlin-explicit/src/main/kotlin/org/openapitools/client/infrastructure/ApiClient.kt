@@ -238,6 +238,16 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
         )
     }
 
+    /**
+     * Serializes a field of an urlencoded form, which is JSON for an object and text otherwise.
+     *
+     * @param value The value of the field, or one of its items
+     * @param field The configuration of the field
+     * @see requestBody
+     */
+    protected fun serializeFormField(value: Any?, field: PartConfig<*>): String =
+        if (value == null) "" else serializePartBody(value, field.headers["Content-Type"], field.serializer)
+
     protected inline fun <reified T> requestBody(content: T, mediaType: String?): RequestBody =
         when {
             content is ByteArray -> content.toRequestBody((mediaType ?: guessContentTypeFromByteArray(content)).toMediaTypeOrNull())
@@ -271,9 +281,9 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
                     (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
                         when (part.body) {
                             // style form, explode true: the default for arrays in a form
-                            is Iterable<*> -> part.body.forEach { add(name, parameterToString(it)) }
-                            is Array<*> -> part.body.forEach { add(name, parameterToString(it)) }
-                            else -> add(name, parameterToString(part.body))
+                            is Iterable<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
+                            is Array<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
+                            else -> add(name, serializeFormField(part.body, part))
                         }
                     }
                 }.build()
