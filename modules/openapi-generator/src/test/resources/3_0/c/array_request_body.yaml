@@ -1,0 +1,40 @@
+openapi: 3.0.0
+info:
+  title: Array request bodies
+  version: 1.0.0
+paths:
+  /users:
+    post:
+      tags: [user]
+      operationId: createUsers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/User'
+      responses:
+        '200':
+          description: ok
+  /tags:
+    post:
+      tags: [user]
+      operationId: createTags
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        username:
+          type: string

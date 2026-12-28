@@ -329,30 +329,42 @@ end:
     // Body Param
     {{#isArray}}
     //notstring
-    cJSON *localVar_{{paramName}} = NULL;
     cJSON *localVarItemJSON_{{paramName}} = NULL;
-    cJSON *localVarSingleItemJSON_{{paramName}} = NULL;
     if ({{paramName}} != NULL)
     {
-        localVarItemJSON_{{paramName}} = cJSON_CreateObject();
-        localVarSingleItemJSON_{{paramName}} = cJSON_AddArrayToObject(localVarItemJSON_{{paramName}}, "{{paramName}}");
-        if (localVarSingleItemJSON_{{paramName}} == NULL)
-        {
-            // nonprimitive container
-
-            goto end;
-        }
-    }
-
-    listEntry_t *{{paramName}}BodyListEntry;
-    list_ForEach({{paramName}}BodyListEntry, {{paramName}})
-    {
-        localVar_{{paramName}} = {{#items}}{{complexType}}{{/items}}_convertToJSON({{paramName}}BodyListEntry->data);
-        if(localVar_{{paramName}} == NULL)
+        localVarItemJSON_{{paramName}} = cJSON_CreateArray();
+        if (localVarItemJSON_{{paramName}} == NULL)
         {
             goto end;
         }
-        cJSON_AddItemToArray(localVarSingleItemJSON_{{paramName}}, localVar_{{paramName}});
+
+        listEntry_t *{{paramName}}BodyListEntry;
+        list_ForEach({{paramName}}BodyListEntry, {{paramName}})
+        {
+            {{#items}}
+            {{#isPrimitiveType}}
+            {{#isNumeric}}
+            cJSON *localVar_{{paramName}} = cJSON_CreateNumber(*(double *){{paramName}}BodyListEntry->data);
+            {{/isNumeric}}
+            {{#isBoolean}}
+            cJSON *localVar_{{paramName}} = cJSON_CreateBool(*(cJSON_bool *){{paramName}}BodyListEntry->data);
+            {{/isBoolean}}
+            {{^isNumeric}}
+            {{^isBoolean}}
+            cJSON *localVar_{{paramName}} = cJSON_CreateString({{paramName}}BodyListEntry->data);
+            {{/isBoolean}}
+            {{/isNumeric}}
+            {{/isPrimitiveType}}
+            {{^isPrimitiveType}}
+            cJSON *localVar_{{paramName}} = {{complexType}}_convertToJSON({{paramName}}BodyListEntry->data);
+            {{/isPrimitiveType}}
+            {{/items}}
+            if (localVar_{{paramName}} == NULL)
+            {
+                goto end;
+            }
+            cJSON_AddItemToArray(localVarItemJSON_{{paramName}}, localVar_{{paramName}});
+        }
         localVarBodyParameters = {{{cJSONPrint}}}(localVarItemJSON_{{paramName}});
         localVarBodyLength = strlen(localVarBodyParameters);
     }
@@ -525,14 +537,6 @@ end:
         cJSON_Delete(localVarItemJSON_{{paramName}});
         localVarItemJSON_{{paramName}} = NULL;
     }
-    if (localVarSingleItemJSON_{{paramName}}) {
-        cJSON_Delete(localVarSingleItemJSON_{{paramName}});
-        localVarSingleItemJSON_{{paramName}} = NULL;
-    }
-    if (localVar_{{paramName}}) {
-        cJSON_Delete(localVar_{{paramName}});
-        localVar_{{paramName}} = NULL;
-    }
     free(localVarBodyParameters);
     {{/isArray}}
     {{^isArray}}
@@ -668,14 +672,6 @@ end:
     if (localVarItemJSON_{{paramName}}) {
         cJSON_Delete(localVarItemJSON_{{paramName}});
         localVarItemJSON_{{paramName}} = NULL;
-    }
-    if (localVarSingleItemJSON_{{paramName}}) {
-        cJSON_Delete(localVarSingleItemJSON_{{paramName}});
-        localVarSingleItemJSON_{{paramName}} = NULL;
-    }
-    if (localVar_{{paramName}}) {
-        cJSON_Delete(localVar_{{paramName}});
-        localVar_{{paramName}} = NULL;
     }
     free(localVarBodyParameters);
     {{/isArray}}
