@@ -83,16 +83,7 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     super();
     {{/parcelableModel}}
     {{/parent}}
-    {{#discriminator}}
-    {{#discriminator.isEnum}}
-{{#readWriteVars}}{{#isDiscriminator}}{{#defaultValue}}
-    this.{{name}} = {{defaultValue}};
-{{/defaultValue}}{{/isDiscriminator}}{{/readWriteVars}}
-    {{/discriminator.isEnum}}
-    {{^discriminator.isEnum}}
-    this.{{{discriminatorName}}} = this.getClass().getSimpleName();
-    {{/discriminator.isEnum}}
-    {{/discriminator}}
+{{>discriminator_init}}
   }
   {{#vendorExtensions.x-has-readonly-properties}}
   {{^withXml}}
@@ -102,10 +93,10 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
      {{{datatypeWithEnum}}} {{name}}{{^-last}}, {{/-last}}
   {{/readOnlyVars}}
   ) {
-    this();
-  {{#readOnlyVars}}
-    this.{{name}} = {{name}};
-  {{/readOnlyVars}}
+{{>java/readonly_constructor_body}}
+  {{#vendorExtensions.x-java-init-discriminator}}
+{{>discriminator_init}}
+  {{/vendorExtensions.x-java-init-discriminator}}
   }
   {{/withXml}}
   {{/vendorExtensions.x-has-readonly-properties}}

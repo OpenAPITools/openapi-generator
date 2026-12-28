@@ -780,6 +780,49 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     /**
+     * Whether {@code model.mustache} renders this model through {@code pojo.mustache} rather than through
+     * {@code modelEnum.mustache}, {@code oneof_interface.mustache}, {@code oneof_model.mustache} or
+     * {@code anyof_model.mustache}. Mirrors the dispatch expression in model.mustache.
+     *
+     * @param model the model about to be rendered
+     * @return true when pojo.mustache is the partial that will render it
+     */
+    static boolean rendersAsPojo(CodegenModel model) {
+        return !model.isEnum
+                && !Boolean.TRUE.equals(model.vendorExtensions.get("x-is-one-of-interface"))
+                && (model.oneOf == null || model.oneOf.isEmpty())
+                && (model.anyOf == null || model.anyOf.isEmpty());
+    }
+
+    private static void configureReadOnlyConstructor(CodegenModel model) {
+        CodegenModel parent = model.getParentModel();
+        if (model.readOnlyVars.isEmpty() || parent.readOnlyVars.isEmpty()
+                || !rendersAsPojo(parent) || !rendersAsPojo(model)) {
+            return;
+        }
+
+        // The child's read-only parameters start with its own properties. Forward arguments in
+        // the immediate parent's constructor order, including properties from earlier ancestors.
+        Map<String, String> parameters = new HashMap<>();
+        for (CodegenProperty property : model.readOnlyVars) {
+            parameters.put(property.baseName, property.name);
+        }
+        StringJoiner arguments = new StringJoiner(", ");
+        for (CodegenProperty property : parent.readOnlyVars) {
+            // A property redeclared as writable has no parameter in the child constructor.
+            arguments.add(parameters.getOrDefault(property.baseName, "null"));
+        }
+        model.vendorExtensions.put("x-java-readonly-super-args", arguments.toString());
+
+        // super(...) bypasses the child's no-arg constructor. A local discriminator or an
+        // enum mapping can have a child-specific default, unless supplied as a parameter.
+        if (model.discriminator != null && !parameters.containsKey(model.discriminator.getPropertyBaseName())
+                && (model.discriminator.getIsEnum() || model.vars.stream().anyMatch(p -> p.isDiscriminator))) {
+            model.vendorExtensions.put("x-java-init-discriminator", true);
+        }
+    }
+
+    /**
      * Analyse and post process all Models.
      *
      * @param objs the models map.
@@ -886,6 +929,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 }
                 if (codegenModel.getParentModel() != null) {
                     codegenModel.parentRequiredVars = new ArrayList<>(codegenModel.getParentModel().requiredVars);
+                    if (getTag() == CodegenType.CLIENT) {
+                        configureReadOnlyConstructor(codegenModel);
+                    }
                 }
                 // There must be a better way ...
                 for (String imp : inheritedImports) {

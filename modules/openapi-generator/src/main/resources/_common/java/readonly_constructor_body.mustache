@@ -1,0 +1,14 @@
+  {{#vendorExtensions.x-java-readonly-super-args}}
+    super({{{.}}});
+  {{#vars}}
+  {{#isReadOnly}}
+{{>java/readonly_constructor_assignment}}
+  {{/isReadOnly}}
+  {{/vars}}
+  {{/vendorExtensions.x-java-readonly-super-args}}
+  {{^vendorExtensions.x-java-readonly-super-args}}
+    this();
+  {{#readOnlyVars}}
+{{>java/readonly_constructor_assignment}}
+  {{/readOnlyVars}}
+  {{/vendorExtensions.x-java-readonly-super-args}}
