@@ -394,8 +394,13 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
     }
 
+    /**
+     * Without names, the credentials of all configured security schemes are sent.
+     */
+    private fun RequestConfig<*>.usesScheme(name: String): Boolean = authNames?.contains(name) ?: true
+
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("http_auth") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             val (user, passw) = userCredentialsProvider()
             user?.let { user ->
                 passw?.let { passw ->
@@ -403,7 +408,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 }
             }
         }
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("http_bearer_auth") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token"
             }

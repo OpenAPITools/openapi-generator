@@ -120,6 +120,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("bearerAuth"),
             body = localVariableBody
         )
     }

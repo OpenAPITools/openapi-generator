@@ -121,6 +121,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -193,6 +194,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -265,6 +267,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -336,6 +339,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -559,6 +563,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -634,6 +639,7 @@ open class UserApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
