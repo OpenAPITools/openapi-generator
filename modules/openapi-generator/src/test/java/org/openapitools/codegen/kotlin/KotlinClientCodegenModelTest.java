@@ -313,7 +313,7 @@ public class KotlinClientCodegenModelTest {
 
         TestUtils.assertFileContains(boardModel,
             "val column: kotlin.collections.List<Note?>",
-            "val grid: kotlin.collections.List<@Contextual kotlin.collections.List<Note?>>"
+            "val grid: kotlin.collections.List<kotlin.collections.List<Note?>>"
         );
     }
 
