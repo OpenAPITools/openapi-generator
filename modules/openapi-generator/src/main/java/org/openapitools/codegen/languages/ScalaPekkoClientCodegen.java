@@ -17,7 +17,9 @@
 
 package org.openapitools.codegen.languages;
 
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
@@ -212,18 +214,28 @@ public class ScalaPekkoClientCodegen extends AbstractScalaCodegen implements Cod
     }
 
     @Override
-    public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
-        // ApiReturnWithHeaders only defines these getters; leave unsupported header types raw.
-        for (CodegenOperation operation : objs.getOperations().getOperation()) {
-            for (CodegenProperty header : operation.responseHeaders) {
-                String type = header.isContainer ? "String" : header.baseType;
-                if (!Arrays.asList("String", "Int", "Long", "Float", "Double", "Boolean",
-                        "DateTime", "OffsetDateTime").contains(type)) {
-                    type = "String";
-                }
-                header.vendorExtensions.put("x-scala-response-header-getter", "get" + type + "Header");
-            }
+    protected void addHeaders(ApiResponse response, List<CodegenProperty> headers) {
+        super.addHeaders(response, headers);
+        if (response.getHeaders() == null) {
+            return;
         }
+        // fromProperty caches properties shared by schema and content headers.
+        headers.replaceAll(CodegenProperty::clone);
+        for (CodegenProperty header : headers) {
+            Header definition = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+            // Scalar getters expect unencoded values, so media-type content must remain raw.
+            boolean hasContent = definition.getContent() != null && !definition.getContent().isEmpty();
+            String type = hasContent || header.isContainer ? "String" : header.baseType;
+            if (!Arrays.asList("String", "Int", "Long", "Float", "Double", "Boolean",
+                    "DateTime", "OffsetDateTime").contains(type)) {
+                type = "String";
+            }
+            header.vendorExtensions.put("x-scala-response-header-getter", "get" + type + "Header");
+        }
+    }
+
+    @Override
+    public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         if (registerNonStandardStatusCodes) {
             try {
                 OperationMap opsMap = objs.getOperations();

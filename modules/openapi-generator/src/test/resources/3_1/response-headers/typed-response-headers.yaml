@@ -28,6 +28,15 @@ paths:
                 application/json:
                   schema:
                     type: number
+            X-When:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderTime'
+            X-Plain-When:
+              schema:
+                type: string
+                format: date-time
             X-Count:
               schema:
                 type: integer
@@ -60,6 +69,9 @@ paths:
           headers:
             X-Json-Result:
               $ref: '#/components/headers/JsonResult'
+            X-When:
+              schema:
+                $ref: '#/components/schemas/HeaderTime'
 components:
   headers:
     JsonResult:
@@ -69,6 +81,9 @@ components:
           schema:
             $ref: '#/components/schemas/HeaderResult'
   schemas:
+    HeaderTime:
+      type: string
+      format: date-time
     HeaderResult:
       type: object
       required: [path, size]

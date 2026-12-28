@@ -107,6 +107,11 @@ public class ResponseHeaderContentTest {
                     generator + " emits an undefined header getter: " + calls.group(1));
         } while (calls.find());
         assertTrue(api.contains("r.getLongHeader(\"X-Count\")"));
+        assertTrue(api.contains("def xWhen(r: ApiReturnWithHeaders) = r.getStringHeader(\"X-When\")"));
+        assertTrue(api.contains("def xPlainWhen(r: ApiReturnWithHeaders) = r.getOffsetDateTimeHeader(\"X-Plain-When\")"));
+        assertTrue(Pattern.compile("object GetHeaderMetadataHeaders \\{[^}]*"
+                + "def xWhen\\(r: ApiReturnWithHeaders\\) = r.getOffsetDateTimeHeader\\(\"X-When\"\\)", Pattern.DOTALL)
+                .matcher(api).find());
     }
 
     @DataProvider
@@ -155,6 +160,12 @@ public class ResponseHeaderContentTest {
                 assertEquals(fields.group(1).trim(), "String");
             } while (fields.find());
         }
+
+        Matcher whenFields = Pattern.compile("x_when\\s*:\\s*Option<\\s*([^>]+)>").matcher(api);
+        assertTrue(whenFields.find());
+        assertEquals(whenFields.group(1).trim(), "String");
+        assertTrue(whenFields.find());
+        assertTrue(whenFields.group(1).trim().startsWith("chrono::DateTime"));
         assertTrue(Pattern.compile("x_count\\s*:\\s*Option<\\s*i64\\s*>").matcher(api).find());
         if (client != null) {
             int count = client.indexOf("HeaderName::from_static(\"x-count\")");
