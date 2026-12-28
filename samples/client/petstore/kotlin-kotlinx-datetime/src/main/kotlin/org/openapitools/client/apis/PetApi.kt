@@ -59,7 +59,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
      * 
      * @param pet Pet object that needs to be added to the store
      * @return Pet
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -71,7 +71,8 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
         val localVarResponse = addPetWithHttpInfo(pet = pet)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
+            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation addPet requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

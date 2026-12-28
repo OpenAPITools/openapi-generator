@@ -12,7 +12,6 @@
 """  # noqa: E501
 
 
-import io
 import json
 import re
 import socket
@@ -50,7 +49,7 @@ def _create_socket_factory(socket_options):
     return socket_factory
 
 
-class RESTResponse(io.IOBase):
+class RESTResponse:
 
     def __init__(self, resp) -> None:
         self.response = resp

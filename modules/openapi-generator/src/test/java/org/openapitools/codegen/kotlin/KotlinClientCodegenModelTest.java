@@ -406,7 +406,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 31);
+        Assert.assertEquals(files.size(), 32);
         TestUtils.assertFileContains(Paths.get(output + "/src/main/kotlin/xyz/abcdef/api/DefaultApi.kt"),
                 "fun getSomeValue(@Query(\"since\") since: kotlin.String? = null, @Query(\"sinceBuild\") sinceBuild: kotlin.String? = null, @Query(\"maxBuilds\") maxBuilds: kotlin.Int? = null, @Query(\"maxWaitSecs\") maxWaitSecs: kotlin.Int? = null)"
         );
@@ -649,7 +649,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 36);
+        Assert.assertEquals(files.size(), 37);
 
         final Path carFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Car.kt");
         final Path vehicleFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Vehicle.kt");
@@ -1424,7 +1424,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(apiPath, "MappingJackson2HttpMessageConverter");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"");
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"");
         TestUtils.assertFileContains(buildGradlePath, "tools.jackson.module:jackson-module-kotlin");
     }
 
@@ -1482,7 +1482,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(serializerPath, "tools.jackson");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"");
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"");
         TestUtils.assertFileContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin");
         TestUtils.assertFileNotContains(buildGradlePath, "tools.jackson.module:jackson-module-kotlin");
     }
@@ -1555,7 +1555,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(serializerPath, "com.fasterxml.jackson.databind");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"",
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"",
                 "tools.jackson.module:jackson-module-kotlin", "JavaLanguageVersion.of(17)");
         TestUtils.assertFileNotContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin");
     }
