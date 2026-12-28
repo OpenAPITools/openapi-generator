@@ -175,6 +175,22 @@ public class TypeScriptAxiosClientCodegenTest {
         assertEquals(codegen.toEnumVarName("b", "string"), "B");
     }
 
+    @Test(description = "enum values made of symbols get a name, issues #15375 and #20561")
+    public void testToEnumVarNameOfSymbols() {
+        TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
+        codegen.processOpts();
+        assertEquals(codegen.toEnumVarName("*", "string"), "Star");
+        assertEquals(codegen.toEnumVarName("*/*", "string"), "StarSlashStar");
+        assertEquals(codegen.toEnumVarName("text/*", "string"), "Text");
+        assertEquals(codegen.toEnumVarName(" ", "string"), "Space");
+        assertEquals(codegen.toEnumVarName(", ", "string"), "CommaSpace");
+        assertEquals(codegen.toEnumVarName("\uD83D\uDE00", "string"), "Symbol");
+
+        codegen.additionalProperties().put(CodegenConstants.ENUM_PROPERTY_NAMING, CodegenConstants.ENUM_PROPERTY_NAMING_TYPE.UPPERCASE.name());
+        codegen.processOpts();
+        assertEquals(codegen.toEnumVarName("*/*", "string"), "STAR_SLASH_STAR");
+    }
+
     @Test
     public void containsESMTSConfigFileInCaseOfES6AndNPM() {
         TypeScriptAxiosClientCodegen codegen = new TypeScriptAxiosClientCodegen();
@@ -633,6 +649,26 @@ public class TypeScriptAxiosClientCodegenTest {
         final Path api = output.toPath().resolve("api.ts");
         TestUtils.assertFileContains(api, "new URLSearchParams()", "localVarFormParams.append('tags', element as any);");
         TestUtils.assertFileNotContains(api, "localVarFormParams.set('tags'");
+    }
+
+    @Test(description = "enum values made of symbols do not generate an empty key, issues #15375 and #20561")
+    public void testEnumWithSymbolValues() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_enum_symbols_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/enum-symbol-values.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("api.ts");
+        TestUtils.assertFileContains(api,
+                "StarSlashStar: '*/*',", "Text: 'text/*',", "Star: '*',",
+                "Space: ' ',", "CommaSpace: ', ',", "Comma: ',',");
+        assertThat(Files.readString(api)).doesNotContainPattern("(?m)^\\s+: '");
     }
 
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {
