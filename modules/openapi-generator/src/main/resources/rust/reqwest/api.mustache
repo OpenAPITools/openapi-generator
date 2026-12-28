@@ -20,6 +20,9 @@ use tokio_util::codec::{BytesCodec, FramedRead};
 {{#-first}}
 /// struct for passing parameters to the method [`{{operationId}}`]
 #[derive(Clone, Debug)]
+{{#useBonBuilder}}
+#[cfg_attr(feature = "bon", derive(::bon::Builder))]
+{{/useBonBuilder}}
 pub struct {{{operationIdCamelCase}}}Params {
 {{/-first}}
     {{#description}}
