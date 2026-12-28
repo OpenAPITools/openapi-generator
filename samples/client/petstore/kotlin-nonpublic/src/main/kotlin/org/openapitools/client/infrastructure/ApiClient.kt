@@ -331,7 +331,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
         }
 
     @OptIn(ExperimentalStdlibApi::class)
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -347,7 +347,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -402,7 +402,7 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
         }
     }
 
-    protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+    protected inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
 
         // take authMethod from operation
