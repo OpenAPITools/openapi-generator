@@ -1324,7 +1324,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                     operation.hasConsumes = operation.consumes != null && !operation.consumes.isEmpty();
 
                     operation.produces = operation.produces == null ? null : operation.produces.stream()
-                            .filter(isSerializable.or(mediaType -> isReadUnchanged(operation, mediaType)))
+                            .filter(isSerializable)
                             .collect(Collectors.toList());
                     operation.hasProduces = operation.produces != null && !operation.produces.isEmpty();
 
@@ -1424,15 +1424,6 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     private static boolean isSpecificMediaType(Map<String, String> consumes) {
         String mediaType = consumes.get("mediaType");
         return mediaType != null && !mediaType.contains("*");
-    }
-
-    /**
-     * The client saves a response as a file whatever its media type is, and returns any text as a string.
-     */
-    private static boolean isReadUnchanged(CodegenOperation operation, Map<String, String> produces) {
-        String mediaType = produces.get("mediaType");
-        return mediaType != null && (operation.isResponseFile
-                || "kotlin.String".equals(operation.returnType) && mediaType.startsWith("text/"));
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {

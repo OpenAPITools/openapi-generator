@@ -20,9 +20,7 @@ public class KotlinOkHttpMediaTypesTest {
 
         assertFileContains(api,
                 "localVariableHeaders[\"Content-Type\"] = \"image/png\"",
-                "localVariableHeaders[\"Accept\"] = \"image/png\"",
-                "localVariableHeaders[\"Content-Type\"] = \"text/csv\"",
-                "localVariableHeaders[\"Accept\"] = \"text/csv\"");
+                "localVariableHeaders[\"Content-Type\"] = \"text/csv\"");
     }
 
     @Test

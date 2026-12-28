@@ -55,7 +55,7 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: image/gif
+ - **Accept**: Not defined
 
 <a id="testBodyApplicationOctetstreamBinary"></a>
 # **testBodyApplicationOctetstreamBinary**
