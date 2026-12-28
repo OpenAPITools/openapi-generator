@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -132,6 +133,8 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
     protected static final String VENDOR_EXTENSION_BASE_NAME_LITERAL = "x-base-name-literal";
     private static final String X_KOTLIN_UNION = "x-kotlin-union";
+    private static final String X_KOTLIN_DISCRIMINATOR_SERIALIZER = "x-kotlin-discriminator-serializer";
+    private static final String X_KOTLIN_DISCRIMINATOR_VALUES = "x-kotlin-discriminator-values";
 
 
     @Setter protected String dateLibrary = DateLibrary.JAVA8.value;
@@ -1195,6 +1198,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                         continue;
                     }
 
+                    boolean isPlainParent = cm.oneOf.isEmpty() && cm.anyOf.isEmpty();
+                    if (isPlainParent && !MULTIPLATFORM.equals(getLibrary())) {
+                        keepDiscriminatorInChildren(cm, getAllModels(objs));
+                    }
+
                     // Remove discriminator property from the base class, it is not needed in the generated code
                     getAllVarProperties(cm).forEach(list -> list.removeIf(var -> var.name.equals(discriminator.getPropertyName())));
 
@@ -1241,10 +1249,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             }
             // the template reads it inside the discriminator section, where vendorExtensions are those of the discriminator
             model.discriminator.getVendorExtensions().put(X_KOTLIN_UNION, true);
+            model.discriminator.getVendorExtensions().put(X_KOTLIN_DISCRIMINATOR_SERIALIZER, true);
             // Union alternatives do not share the properties merged by the normalizer.
             getAllVarProperties(model).forEach(List::clear);
             model.hasEnums = false;
-            addImplicitMappings(model, models);
+            addImplicitMappings(model.discriminator, Stream.concat(model.oneOf.stream(), model.anyOf.stream()), models);
             for (CodegenDiscriminator.MappedModel mapped : model.discriminator.getMappedModels()) {
                 CodegenModel child = models.get(mapped.getModelName());
                 if (child != null && !model.classname.equals(child.parent)) {
@@ -1263,19 +1272,58 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     /**
      * The name of a schema is its discriminator value if the spec has no mapping for it.
      */
-    private void addImplicitMappings(CodegenModel union, Map<String, CodegenModel> models) {
-        Set<String> mappedNames = union.discriminator.getMappedModels().stream()
+    private void addImplicitMappings(CodegenDiscriminator discriminator, Stream<String> modelNames, Map<String, CodegenModel> models) {
+        Set<String> mappedNames = discriminator.getMappedModels().stream()
                 .map(CodegenDiscriminator.MappedModel::getModelName)
                 .collect(Collectors.toSet());
-        Stream.concat(union.oneOf.stream(), union.anyOf.stream())
+        modelNames
                 .filter(name -> models.containsKey(name) && !mappedNames.contains(name))
                 .distinct()
                 .map(models::get)
                 .forEach(alternative -> {
                     CodegenDiscriminator.MappedModel mapped = new CodegenDiscriminator.MappedModel(alternative.name, alternative.classname, false);
                     mapped.setModel(alternative);
-                    union.discriminator.getMappedModels().add(mapped);
+                    discriminator.getMappedModels().add(mapped);
                 });
+    }
+
+    /**
+     * The serializer that kotlinx.serialization generates for a sealed class writes the discriminator only if the static
+     * type is the parent. So the children keep it in a private property, and the parent gets a serializer that accepts it.
+     */
+    private void keepDiscriminatorInChildren(CodegenModel parent, Map<String, CodegenModel> models) {
+        CodegenDiscriminator discriminator = parent.getDiscriminator();
+        discriminator.getMappedModels().removeIf(mapped -> !isDescendant(mapped.getModel(), parent, models));
+        addImplicitMappings(discriminator, models.values().stream().filter(model -> parent.classname.equals(model.parent)).map(model -> model.classname), models);
+        if (discriminator.getMappedModels().isEmpty()) {
+            return;
+        }
+        discriminator.getVendorExtensions().put(X_KOTLIN_DISCRIMINATOR_SERIALIZER, true);
+        discriminator.getMappedModels().stream()
+                .filter(mapped -> mapped.getModel().getDiscriminator() == null)
+                .forEach(mapped -> addDiscriminatorValue(mapped, discriminator));
+    }
+
+    private static boolean isDescendant(CodegenModel model, CodegenModel ancestor, Map<String, CodegenModel> models) {
+        Set<String> visited = new HashSet<>();
+        for (CodegenModel current = model; current != null && visited.add(current.classname); current = models.get(current.parent)) {
+            if (ancestor.classname.equals(current.parent)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void addDiscriminatorValue(CodegenDiscriminator.MappedModel mapped, CodegenDiscriminator discriminator) {
+        Map<String, Object> extensions = mapped.getModel().getVendorExtensions();
+        List<Map<String, String>> values = (List<Map<String, String>>) extensions.computeIfAbsent(X_KOTLIN_DISCRIMINATOR_VALUES, key -> new ArrayList<>());
+        values.removeIf(value -> value.get("propertyName").equals(discriminator.getPropertyName()));
+        values.add(Map.of(
+                "propertyName", discriminator.getPropertyName(),
+                "propertyBaseName", discriminator.getPropertyBaseName(),
+                "value", mapped.getMappingName()));
+        extensions.put("x-has-data-class-body", true);
     }
 
     private Stream<List<CodegenProperty>> getAllVarProperties(CodegenModel model) {
