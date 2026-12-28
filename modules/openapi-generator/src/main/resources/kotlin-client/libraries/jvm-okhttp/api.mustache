@@ -215,9 +215,21 @@ import {{packageName}}.infrastructure.Serializer
                 if ({{{paramName}}} != null) {
                     {{#isModel}}
                     {{#vars}}
+                    {{^required}}
                     if ({{{paramName}}}.{{name}} != null) {
-                        put("{{#isDeepObject}}{{#lambda.escapeDollar}}{{{vendorExtensions.x-kotlin-param-base-name}}}{{/lambda.escapeDollar}}[{{/isDeepObject}}{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}{{#isDeepObject}}]{{/isDeepObject}}", {{#isContainer}}toMultiValue({{{paramName}}}.{{name}}.toList(), "{{collectionFormat}}{{^collectionFormat}}multi{{/collectionFormat}}"){{/isContainer}}{{^isContainer}}listOf({{#isDateTime}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDateTime}}{{#isDate}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDate}}{{#isEnum}}{{#isString}}{{{paramName}}}.{{name}}.value{{/isString}}{{^isString}}{{{paramName}}}.{{name}}.toString(){{/isString}}{{/isEnum}}{{^isEnum}}{{^isDateTime}}{{^isDate}}{{{paramName}}}.{{name}}.toString(){{/isDate}}{{/isDateTime}}{{/isEnum}}){{/isContainer}})
+                        put({{>modelQueryParamEntry}})
                     }
+                    {{/required}}
+                    {{#required}}
+                    {{#isNullable}}
+                    if ({{{paramName}}}.{{name}} != null) {
+                        put({{>modelQueryParamEntry}})
+                    }
+                    {{/isNullable}}
+                    {{^isNullable}}
+                    put({{>modelQueryParamEntry}})
+                    {{/isNullable}}
+                    {{/required}}
                     {{/vars}}
                     {{/isModel}}
                     {{^isModel}}
@@ -230,9 +242,21 @@ import {{packageName}}.infrastructure.Serializer
                 if ({{{paramName}}} != null) {
                     {{#isModel}}
                     {{#vars}}
+                    {{^required}}
                     if ({{{paramName}}}.{{name}} != null) {
-                        put("{{#isDeepObject}}{{#lambda.escapeDollar}}{{{vendorExtensions.x-kotlin-param-base-name}}}{{/lambda.escapeDollar}}[{{/isDeepObject}}{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}{{#isDeepObject}}]{{/isDeepObject}}", {{#isContainer}}toMultiValue({{{paramName}}}.{{name}}.toList(), "{{collectionFormat}}{{^collectionFormat}}multi{{/collectionFormat}}"){{/isContainer}}{{^isContainer}}listOf({{#isDateTime}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDateTime}}{{#isDate}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDate}}{{#isEnum}}{{#isString}}{{{paramName}}}.{{name}}.value{{/isString}}{{^isString}}{{{paramName}}}.{{name}}.toString(){{/isString}}{{/isEnum}}{{^isEnum}}{{^isDateTime}}{{^isDate}}{{{paramName}}}.{{name}}.toString(){{/isDate}}{{/isDateTime}}{{/isEnum}}){{/isContainer}})
+                        put({{>modelQueryParamEntry}})
                     }
+                    {{/required}}
+                    {{#required}}
+                    {{#isNullable}}
+                    if ({{{paramName}}}.{{name}} != null) {
+                        put({{>modelQueryParamEntry}})
+                    }
+                    {{/isNullable}}
+                    {{^isNullable}}
+                    put({{>modelQueryParamEntry}})
+                    {{/isNullable}}
+                    {{/required}}
                     {{/vars}}
                     {{/isModel}}
                     {{^isModel}}
@@ -243,9 +267,21 @@ import {{packageName}}.infrastructure.Serializer
                 {{^isNullable}}
                 {{#isModel}}
                 {{#vars}}
+                {{^required}}
                 if ({{{paramName}}}.{{name}} != null) {
-                    put("{{#isDeepObject}}{{#lambda.escapeDollar}}{{{vendorExtensions.x-kotlin-param-base-name}}}{{/lambda.escapeDollar}}[{{/isDeepObject}}{{#lambda.escapeDollar}}{{baseName}}{{/lambda.escapeDollar}}{{#isDeepObject}}]{{/isDeepObject}}", {{#isContainer}}toMultiValue({{{paramName}}}.{{name}}.toList(), "{{collectionFormat}}{{^collectionFormat}}multi{{/collectionFormat}}"){{/isContainer}}{{^isContainer}}listOf({{#isDateTime}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDateTime}}{{#isDate}}parseDateToQueryString<{{{dataType}}}>({{{paramName}}}.{{name}}){{/isDate}}{{#isEnum}}{{#isString}}{{{paramName}}}.{{name}}.value{{/isString}}{{^isString}}{{{paramName}}}.{{name}}.toString(){{/isString}}{{/isEnum}}{{^isEnum}}{{^isDateTime}}{{^isDate}}{{{paramName}}}.{{name}}.toString(){{/isDate}}{{/isDateTime}}{{/isEnum}}){{/isContainer}})
+                    put({{>modelQueryParamEntry}})
                 }
+                {{/required}}
+                {{#required}}
+                {{#isNullable}}
+                if ({{{paramName}}}.{{name}} != null) {
+                    put({{>modelQueryParamEntry}})
+                }
+                {{/isNullable}}
+                {{^isNullable}}
+                put({{>modelQueryParamEntry}})
+                {{/isNullable}}
+                {{/required}}
                 {{/vars}}
                 {{/isModel}}
                 {{^isModel}}

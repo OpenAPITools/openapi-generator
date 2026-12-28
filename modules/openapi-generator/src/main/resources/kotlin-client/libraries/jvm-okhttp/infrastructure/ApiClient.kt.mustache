@@ -386,7 +386,7 @@ import com.squareup.moshi.adapter
     {{#moshi}}
     @OptIn(ExperimentalStdlibApi::class)
     {{/moshi}}
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -402,7 +402,7 @@ import com.squareup.moshi.adapter
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -474,37 +474,22 @@ import com.squareup.moshi.adapter
             }
         }
         {{/isKeyInCookie}}
-        {{^isKeyInCookie}}
         {{#isKeyInHeader}}
         if (requestConfig.headers["{{keyParamName}}"].isNullOrEmpty()) {
+            apiKey["{{keyParamName}}"]?.let { key ->
+                val prefixedKey = apiKeyPrefix["{{keyParamName}}"]?.let { prefix -> "$prefix $key" } ?: key
+                requestConfig.headers["{{keyParamName}}"] = prefixedKey
+            }
+        }
         {{/isKeyInHeader}}
         {{#isKeyInQuery}}
         if (requestConfig.query["{{keyParamName}}"].isNullOrEmpty()) {
-        {{/isKeyInQuery}}
-            if (apiKey["{{keyParamName}}"] != null) {
-                if (apiKeyPrefix["{{keyParamName}}"] != null) {
-                    {{#isKeyInHeader}}
-                    requestConfig.headers["{{keyParamName}}"] = apiKeyPrefix["{{keyParamName}}"]!! + " " + apiKey["{{keyParamName}}"]!!
-                    {{/isKeyInHeader}}
-                    {{#isKeyInQuery}}
-                    requestConfig.query["{{keyParamName}}"] = listOf(apiKeyPrefix["{{keyParamName}}"]!! + " " + apiKey["{{keyParamName}}"]!!)
-                    {{/isKeyInQuery}}
-                } else {
-                    {{#isKeyInHeader}}
-                    requestConfig.headers["{{keyParamName}}"] = apiKey["{{keyParamName}}"]!!
-                    {{/isKeyInHeader}}
-                    {{#isKeyInQuery}}
-                    requestConfig.query["{{keyParamName}}"] = listOf(apiKey["{{keyParamName}}"]!!)
-                    {{/isKeyInQuery}}
-                }
+            apiKey["{{keyParamName}}"]?.let { key ->
+                val prefixedKey = apiKeyPrefix["{{keyParamName}}"]?.let { prefix -> "$prefix $key" } ?: key
+                requestConfig.query["{{keyParamName}}"] = listOf(prefixedKey)
             }
-        {{#isKeyInQuery}}
         }
         {{/isKeyInQuery}}
-        {{#isKeyInHeader}}
-        }
-        {{/isKeyInHeader}}
-        {{/isKeyInCookie}}
         {{/isApiKey}}
         {{#isBasic}}
         {{#isBasicBasic}}
@@ -536,7 +521,7 @@ import com.squareup.moshi.adapter
     }
     {{/hasAuthMethods}}
 
-    protected {{#useCoroutines}}suspend {{/useCoroutines}}inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+    protected {{#useCoroutines}}suspend {{/useCoroutines}}inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
         {{#hasAuthMethods}}
 
