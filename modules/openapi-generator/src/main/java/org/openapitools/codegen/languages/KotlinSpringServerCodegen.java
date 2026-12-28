@@ -1173,11 +1173,7 @@ public class KotlinSpringServerCodegen extends AbstractKotlinCodegen
     @Override
     protected ImmutableMap.Builder<String, Lambda> addMustacheLambdas() {
         return super.addMustacheLambdas()
-                .put("escapeDoubleQuote", new EscapeLambda("\"", "\\\""))
-                // Makes a (possibly backtick-escaped) name usable as the start of a longer identifier,
-                // e.g. `in` => in, `123example` => _123example
-                .put("unescapeIdentifier", (fragment, writer) ->
-                        writer.write(fragment.execute().replace("`", "").replaceFirst("^(?=\\d)", "_")));
+                .put("escapeDoubleQuote", new EscapeLambda("\"", "\\\""));
     }
 
     @Override

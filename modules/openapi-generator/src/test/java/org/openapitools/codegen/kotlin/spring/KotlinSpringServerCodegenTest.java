@@ -988,8 +988,8 @@ public class KotlinSpringServerCodegenTest {
         assertThat(enumConverterFile).isNotNull();
         assertThat(enumConverterFile).content()
                 // name with a leading digit
-                .contains("EnumConverterConfiguration._123exampleConverter\"])")
-                .contains("fun _123exampleConverter(): Converter<kotlin.String, Model123Example> {")
+                .contains("EnumConverterConfiguration.model123ExampleConverter\"])")
+                .contains("fun model123ExampleConverter(): Converter<kotlin.String, Model123Example> {")
                 // reserved word
                 .contains("EnumConverterConfiguration.inConverter\"])")
                 .contains("fun inConverter(): Converter<kotlin.String, In> {")
