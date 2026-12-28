@@ -406,11 +406,15 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("query_object[id]", listOf(queryObject.id.toString()))
                     }
-                    put("query_object[name]", listOf(queryObject.name.toString()))
+                    if (queryObject.name != null) {
+                        put("query_object[name]", listOf(queryObject.name.toString()))
+                    }
                     if (queryObject.category != null) {
                         put("query_object[category]", listOf(queryObject.category.toString()))
                     }
-                    put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), "multi"))
+                    if (queryObject.photoUrls != null) {
+                        put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), "multi"))
+                    }
                     if (queryObject.tags != null) {
                         put("query_object[tags]", toMultiValue(queryObject.tags.toList(), "multi"))
                     }
@@ -579,11 +583,15 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("id", listOf(queryObject.id.toString()))
                     }
-                    put("name", listOf(queryObject.name.toString()))
+                    if (queryObject.name != null) {
+                        put("name", listOf(queryObject.name.toString()))
+                    }
                     if (queryObject.category != null) {
                         put("category", listOf(queryObject.category.toString()))
                     }
-                    put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), "multi"))
+                    if (queryObject.photoUrls != null) {
+                        put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), "multi"))
+                    }
                     if (queryObject.tags != null) {
                         put("tags", toMultiValue(queryObject.tags.toList(), "multi"))
                     }

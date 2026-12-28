@@ -10,13 +10,18 @@ import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import okhttp3.Headers
+import okhttp3.Headers.Builder
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MultipartBody
 import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Response
+import java.io.BufferedWriter
 import java.io.File
+import java.io.FileWriter
 import java.io.IOException
 import java.net.URLConnection
+import java.util.regex.Pattern
 import org.threeten.bp.LocalDate
 import org.threeten.bp.LocalDateTime
 import org.threeten.bp.LocalTime
@@ -290,6 +295,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 }
                 textualContent.toRequestBody(mediaType.toMediaTypeOrNull())
             }
+            // TODO: this should be extended with other serializers
             else -> throw UnsupportedOperationException("requestBody currently only supports JSON body, text body, byte body and File body.")
         }
 
@@ -325,7 +331,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
 
     @OptIn(ExperimentalStdlibApi::class)
-    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -341,7 +347,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String
+            var prefix: String?
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -395,14 +401,17 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             }
         }
         if (requestConfig.headers["api_key"].isNullOrEmpty()) {
-            apiKey["api_key"]?.let { key ->
-                val prefixedKey = apiKeyPrefix["api_key"]?.let { prefix -> "$prefix $key" } ?: key
-                requestConfig.headers["api_key"] = prefixedKey
+            if (apiKey["api_key"] != null) {
+                if (apiKeyPrefix["api_key"] != null) {
+                    requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!
+                } else {
+                    requestConfig.headers["api_key"] = apiKey["api_key"]!!
+                }
             }
         }
     }
 
-    protected inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+    protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
         // take authMethod from operation
@@ -427,6 +436,10 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
         val headers = requestConfig.headers
 
+        if (headers[ACCEPT].isNullOrEmpty()) {
+            throw kotlin.IllegalStateException("Missing ACCEPT header. This is required.")
+        }
+
         val contentType = headers[CONTENT_TYPE]?.substringBefore(";")?.lowercase()
 
         val request = when (requestConfig.method) {
@@ -449,6 +462,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
+        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
