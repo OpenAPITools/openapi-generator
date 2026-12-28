@@ -70,7 +70,7 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
-      - uses: ./.github/actions/cache-maven-wrapper
+          cache: maven
       - name: Download openapi-generator-cli.jar artifact
         uses: actions/download-artifact@v8
         with:

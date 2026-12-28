@@ -19,24 +19,16 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
-      - uses: ./.github/actions/cache-maven-wrapper
-      - name: Restore cache (read-only)
-        # only use restore keys, no save key because we need to clear the cache before running the examples
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.gradle
-            ~/.cache/coursier
-            !~/.gradle/caches/*/plugin-resolution/
-            !~/.m2/repository/org/openapitools/
-            !~/.cache/coursier/v1/https/repo1.maven.org/maven2/org/openapitools/
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
+          # The examples below clear the local repository before running Mill.
+          cache-read-only: true
 
       - name: Maven Clean Install
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
         run: |
+          # Only use OpenAPI Generator artifacts built from this checkout.
+          rm -rf ~/.m2/repository/org/openapitools
           ./mvnw clean install -DskipTests -Dmaven.javadoc.skip=true
 
       # This is needed because of differences in how Maven and Coursier download artifacts
