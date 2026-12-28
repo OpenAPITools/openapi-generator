@@ -1,0 +1,15 @@
+namespace openapi_server
+
+/// A User who is purchasing from the pet store
+@derive(std.Json, std.JsonSchema)
+struct User {
+    @std.Json(omit_empty: true) id: Option<i64> = .None,
+    @std.Json(omit_empty: true) username: Option<str> = .None,
+    @std.Json(omit_empty: true) firstName: Option<str> = .None,
+    @std.Json(omit_empty: true) lastName: Option<str> = .None,
+    @std.Json(omit_empty: true) email: Option<str> = .None,
+    @std.Json(omit_empty: true) password: Option<str> = .None,
+    @std.Json(omit_empty: true) phone: Option<str> = .None,
+    /// User Status
+    @std.Json(omit_empty: true) userStatus: Option<i32> = .None,
+}

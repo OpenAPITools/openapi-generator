@@ -1,0 +1,85 @@
+namespace openapi_server
+
+/// Dummy handlers. Replace each body with your own logic.
+layer Api.Handlers: Api {
+    fn add_pet(body: Pet) -> Pet fails { NotImplemented, MethodNotAllowedError } {
+        fail NotImplemented {}
+    }
+
+    fn create_user(body: User) fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+    fn create_users_with_array_input(body: Vec<User>) fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+    fn create_users_with_list_input(body: Vec<User>) fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+    fn delete_order(orderId: str) fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn delete_pet(petId: i64, api_key: Option<str>) fails { NotImplemented, BadRequestError } {
+        fail NotImplemented {}
+    }
+
+    fn delete_user(username: str) fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn find_pets_by_status(status: Vec<FindPetsByStatusStatus>) -> Vec<Pet> fails { NotImplemented, BadRequestError } {
+        fail NotImplemented {}
+    }
+
+    fn find_pets_by_tags(tags: Vec<str>) -> Vec<Pet> fails { NotImplemented, BadRequestError } {
+        fail NotImplemented {}
+    }
+
+    fn get_inventory() -> std.Map<str, i32> fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+    fn get_order_by_id(orderId: i64) -> Order fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn get_pet_by_id(petId: i64) -> Pet fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn get_user_by_name(username: str) -> User fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn login_user(username: str, password: str) -> str fails { NotImplemented, BadRequestError } {
+        fail NotImplemented {}
+    }
+
+    fn logout_user() fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+    fn place_order(body: Order) -> Order fails { NotImplemented, BadRequestError } {
+        fail NotImplemented {}
+    }
+
+    fn update_pet(body: Pet) -> Pet fails { NotImplemented, BadRequestError, NotFoundError, MethodNotAllowedError } {
+        fail NotImplemented {}
+    }
+
+    fn update_pet_with_form(petId: i64, body: UpdatePetWithFormForm) fails { NotImplemented, MethodNotAllowedError } {
+        fail NotImplemented {}
+    }
+
+    fn update_user(username: str, body: User) fails { NotImplemented, BadRequestError, NotFoundError } {
+        fail NotImplemented {}
+    }
+
+    fn upload_file(petId: i64, body: Vec<u8>) -> ApiResponse fails { NotImplemented } {
+        fail NotImplemented {}
+    }
+
+}

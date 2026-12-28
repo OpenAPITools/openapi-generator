@@ -1,0 +1,21 @@
+namespace {{packageName}}
+
+@derive(http.Api)
+service Api {
+{{#apiInfo}}
+{{#apis}}
+{{#operations}}
+{{#operation}}
+{{#vendorExtensions.x-blood-doc}}
+    {{{.}}}
+{{/vendorExtensions.x-blood-doc}}
+{{#vendorExtensions.x-blood-attributes}}
+    {{{.}}}
+{{/vendorExtensions.x-blood-attributes}}
+    fn {{{vendorExtensions.x-blood-signature}}}
+
+{{/operation}}
+{{/operations}}
+{{/apis}}
+{{/apiInfo}}
+}

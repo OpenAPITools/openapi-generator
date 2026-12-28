@@ -1,0 +1,16 @@
+namespace {{packageName}}
+
+/// The answer of a handler that is still a stub.
+struct NotImplemented {}
+
+impl http.Status for NotImplemented {
+    fn status(_e: Self) -> u16 { 501 }
+}
+{{#x-blood-errors}}
+
+struct {{name}} {}
+
+impl http.Status for {{name}} {
+    fn status(_e: Self) -> u16 { {{status}} }
+}
+{{/x-blood-errors}}

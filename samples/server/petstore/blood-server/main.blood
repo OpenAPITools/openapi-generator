@@ -1,0 +1,8 @@
+namespace openapi_server
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Api.Handlers, Api.Http.App } {
+        std.sys.Stdio.eprintln("http://localhost:8080")
+        http.serve(8080)?
+    }
+}

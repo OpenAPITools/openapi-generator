@@ -1,0 +1,107 @@
+namespace openapi_server
+
+@derive(http.Api)
+service Api {
+    /// Add a new pet to the store
+    @http.post(path: "/pet")
+    @http.body(body)
+    fn add_pet(body: Pet) -> Pet fails { NotImplemented, MethodNotAllowedError }
+
+    /// Create user
+    /// This can only be done by the logged in user.
+    @http.post(path: "/user", status: 200)
+    @http.body(body)
+    fn create_user(body: User) fails { NotImplemented }
+
+    /// Creates list of users with given input array
+    @http.post(path: "/user/createWithArray", status: 200)
+    @http.body(body)
+    fn create_users_with_array_input(body: Vec<User>) fails { NotImplemented }
+
+    /// Creates list of users with given input array
+    @http.post(path: "/user/createWithList", status: 200)
+    @http.body(body)
+    fn create_users_with_list_input(body: Vec<User>) fails { NotImplemented }
+
+    /// Delete purchase order by ID
+    /// For valid response try integer IDs with value < 1000. Anything above 1000 or nonintegers will generate API errors
+    @http.delete(path: "/store/order/{orderId}", status: 200)
+    fn delete_order(orderId: str) fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// Deletes a pet
+    @http.delete(path: "/pet/{petId}", status: 200)
+    @http.headers(api_key: "api_key")
+    fn delete_pet(petId: i64, api_key: Option<str>) fails { NotImplemented, BadRequestError }
+
+    /// Delete user
+    /// This can only be done by the logged in user.
+    @http.delete(path: "/user/{username}", status: 200)
+    fn delete_user(username: str) fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// Finds Pets by status
+    /// Multiple status values can be provided with comma separated strings
+    @http.get(path: "/pet/findByStatus")
+    @http.query_params(status: "status")
+    fn find_pets_by_status(status: Vec<FindPetsByStatusStatus>) -> Vec<Pet> fails { NotImplemented, BadRequestError }
+
+    /// Finds Pets by tags
+    /// Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
+    @http.get(path: "/pet/findByTags")
+    @http.query_params(tags: "tags")
+    fn find_pets_by_tags(tags: Vec<str>) -> Vec<Pet> fails { NotImplemented, BadRequestError }
+
+    /// Returns pet inventories by status
+    /// Returns a map of status codes to quantities
+    @http.get(path: "/store/inventory")
+    fn get_inventory() -> std.Map<str, i32> fails { NotImplemented }
+
+    /// Find purchase order by ID
+    /// For valid response try integer IDs with value <= 5 or > 10. Other values will generate exceptions
+    @http.get(path: "/store/order/{orderId}")
+    fn get_order_by_id(orderId: i64) -> Order fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// Find pet by ID
+    /// Returns a single pet
+    @http.get(path: "/pet/{petId}")
+    fn get_pet_by_id(petId: i64) -> Pet fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// Get user by user name
+    @http.get(path: "/user/{username}")
+    fn get_user_by_name(username: str) -> User fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// Logs user into the system
+    @http.get(path: "/user/login")
+    @http.query_params(username: "username", password: "password")
+    fn login_user(username: str, password: str) -> str fails { NotImplemented, BadRequestError }
+
+    /// Logs out current logged in user session
+    @http.get(path: "/user/logout", status: 200)
+    fn logout_user() fails { NotImplemented }
+
+    /// Place an order for a pet
+    @http.post(path: "/store/order")
+    @http.body(body)
+    fn place_order(body: Order) -> Order fails { NotImplemented, BadRequestError }
+
+    /// Update an existing pet
+    @http.put(path: "/pet")
+    @http.body(body)
+    fn update_pet(body: Pet) -> Pet fails { NotImplemented, BadRequestError, NotFoundError, MethodNotAllowedError }
+
+    /// Updates a pet in the store with form data
+    @http.post(path: "/pet/{petId}", status: 200)
+    @http.form(body)
+    fn update_pet_with_form(petId: i64, body: UpdatePetWithFormForm) fails { NotImplemented, MethodNotAllowedError }
+
+    /// Updated user
+    /// This can only be done by the logged in user.
+    @http.put(path: "/user/{username}", status: 200)
+    @http.body(body)
+    fn update_user(username: str, body: User) fails { NotImplemented, BadRequestError, NotFoundError }
+
+    /// uploads an image
+    @http.post(path: "/pet/{petId}/uploadImage")
+    @http.raw_body(body)
+    fn upload_file(petId: i64, body: Vec<u8>) -> ApiResponse fails { NotImplemented }
+
+}

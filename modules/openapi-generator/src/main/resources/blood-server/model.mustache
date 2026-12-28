@@ -1,0 +1,27 @@
+namespace {{packageName}}
+{{#models}}
+{{#model}}
+
+{{#vendorExtensions.x-blood-doc}}
+{{{.}}}
+{{/vendorExtensions.x-blood-doc}}
+{{#isEnum}}
+{{{vendorExtensions.x-blood-enum}}}
+{{/isEnum}}
+{{^isEnum}}
+@derive(std.Json, std.JsonSchema)
+struct {{classname}} {
+{{#vars}}
+{{#vendorExtensions.x-blood-doc}}
+    {{{.}}}
+{{/vendorExtensions.x-blood-doc}}
+    {{{vendorExtensions.x-blood-field}}}
+{{/vars}}
+}
+{{#vendorExtensions.x-blood-enums}}
+
+{{{.}}}
+{{/vendorExtensions.x-blood-enums}}
+{{/isEnum}}
+{{/model}}
+{{/models}}

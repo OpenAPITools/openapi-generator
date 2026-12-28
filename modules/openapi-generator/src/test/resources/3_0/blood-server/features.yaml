@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: Blood server features
+  description: Covers what the petstore document does not.
+  version: 1.0.0
+paths:
+  /widgets:
+    get:
+      operationId: listWidgets
+      parameters:
+        - name: color
+          in: query
+          schema:
+            type: string
+            enum: [red, dark-green]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Widget'
+  /widgets/{widget-id}:
+    get:
+      operationId: getWidget
+      summary: Find a widget.
+      parameters:
+        - $ref: '#/components/parameters/WidgetId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Widget'
+        '404':
+          description: No such widget
+    delete:
+      operationId: deleteWidget
+      parameters:
+        - $ref: '#/components/parameters/WidgetId'
+      responses:
+        '200':
+          description: Deleted
+  /login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user:
+                  type: string
+                remember-me:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '204':
+          description: Uploaded
+components:
+  parameters:
+    WidgetId:
+      name: widget-id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+  schemas:
+    Kind:
+      type: string
+      enum: [small, large]
+    Widget:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        kind:
+          $ref: '#/components/schemas/Kind'
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        state:
+          type: string
+          enum: [active, retired]
