@@ -25,8 +25,8 @@ class EnumConverterConfiguration {
 {{#models}}
 {{#model}}
 {{#isEnum}}
-    @Bean(name = ["{{configPackage}}.EnumConverterConfiguration.{{classVarName}}Converter"])
-    fun {{classVarName}}Converter(): Converter<{{{dataType}}}, {{classname}}> {
+    @Bean(name = ["{{configPackage}}.EnumConverterConfiguration.{{#lambda.unescapeIdentifier}}{{{classVarName}}}{{/lambda.unescapeIdentifier}}Converter"])
+    fun {{#lambda.unescapeIdentifier}}{{{classVarName}}}{{/lambda.unescapeIdentifier}}Converter(): Converter<{{{dataType}}}, {{classname}}> {
         return object: Converter<{{{dataType}}}, {{classname}}> {
             override fun convert(source: {{{dataType}}}): {{classname}} = {{classname}}.forValue(source)
         }

@@ -980,6 +980,24 @@ public class KotlinSpringServerCodegenTest {
         assertFileContains(enumConverterFile.toPath(), "override fun convert(source: kotlin.String): PonyType = PonyType.forValue(source)");
     }
 
+    @Test(description = "Issue #22362")
+    public void enumConverterNamesAreValidWhenSchemaNameIsEscaped() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/kotlin/issue22362-enum-converter-escaped-names.yaml");
+
+        File enumConverterFile = files.get("EnumConverterConfiguration.kt");
+        assertThat(enumConverterFile).isNotNull();
+        assertThat(enumConverterFile).content()
+                // name with a leading digit
+                .contains("EnumConverterConfiguration._123exampleConverter\"])")
+                .contains("fun _123exampleConverter(): Converter<kotlin.String, Model123Example> {")
+                // reserved word
+                .contains("EnumConverterConfiguration.inConverter\"])")
+                .contains("fun inConverter(): Converter<kotlin.String, In> {")
+                // regular name
+                .contains("EnumConverterConfiguration.colorConverter\"])")
+                .contains("fun colorConverter(): Converter<kotlin.String, Color> {");
+    }
+
     @Test
     public void givenMultipartFormArray_whenGenerateDelegateAndService_thenParameterIsCreatedAsListOfMultipartFile() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
