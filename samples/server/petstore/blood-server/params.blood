@@ -1,0 +1,14 @@
+namespace openapi_server
+
+@derive(Copy, Eq, Show, std.Json, std.JsonSchema, http.ParamValue)
+enum FindPetsByStatusStatus {
+    @std.Json(rename: "available") @http.ParamValue(name: "available") Available,
+    @std.Json(rename: "pending") @http.ParamValue(name: "pending") Pending,
+    @std.Json(rename: "sold") @http.ParamValue(name: "sold") Sold,
+}
+
+@derive(http.Query)
+struct UpdatePetWithFormForm {
+    name: Option<str>,
+    status: Option<str>,
+}

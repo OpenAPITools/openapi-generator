@@ -1,0 +1,20 @@
+namespace openapi_server
+
+/// An order for a pets from the pet store
+@derive(std.Json, std.JsonSchema)
+struct Order {
+    @std.Json(omit_empty: true) id: Option<i64> = .None,
+    @std.Json(omit_empty: true) petId: Option<i64> = .None,
+    @std.Json(omit_empty: true) quantity: Option<i32> = .None,
+    @std.Json(omit_empty: true) shipDate: Option<str> = .None,
+    /// Order Status
+    @std.Json(omit_empty: true) status: Option<OrderStatus> = .None,
+    @std.Json(omit_empty: true) complete: Option<bool> = .None,
+}
+
+@derive(Copy, Eq, Show, std.Json, std.JsonSchema, http.ParamValue)
+enum OrderStatus {
+    @std.Json(rename: "placed") @http.ParamValue(name: "placed") Placed,
+    @std.Json(rename: "approved") @http.ParamValue(name: "approved") Approved,
+    @std.Json(rename: "delivered") @http.ParamValue(name: "delivered") Delivered,
+}

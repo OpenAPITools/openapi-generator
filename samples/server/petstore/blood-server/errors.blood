@@ -1,0 +1,26 @@
+namespace openapi_server
+
+/// The answer of a handler that is still a stub.
+struct NotImplemented {}
+
+impl http.Status for NotImplemented {
+    fn status(_e: Self) -> u16 { 501 }
+}
+
+struct BadRequestError {}
+
+impl http.Status for BadRequestError {
+    fn status(_e: Self) -> u16 { 400 }
+}
+
+struct NotFoundError {}
+
+impl http.Status for NotFoundError {
+    fn status(_e: Self) -> u16 { 404 }
+}
+
+struct MethodNotAllowedError {}
+
+impl http.Status for MethodNotAllowedError {
+    fn status(_e: Self) -> u16 { 405 }
+}

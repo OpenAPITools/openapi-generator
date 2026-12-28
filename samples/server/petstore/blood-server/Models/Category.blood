@@ -1,0 +1,8 @@
+namespace openapi_server
+
+/// A category for a pet
+@derive(std.Json, std.JsonSchema)
+struct Category {
+    @std.Json(omit_empty: true) id: Option<i64> = .None,
+    @std.Json(omit_empty: true) name: Option<str> = .None,
+}

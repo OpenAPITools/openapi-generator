@@ -1,0 +1,13 @@
+Package {
+    name: "{{packageName}}"
+    version: "0.1.0"
+    entry: "{{packageName}}.main"
+    deps: [
+        Dep { name: "http", source: .Git { url: "https://github.com/anomalyco/blood.git", rev: "5ed76403cf37798e262427fe60cec554aa8a45b2", path: "pkg/http" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+    ]
+}

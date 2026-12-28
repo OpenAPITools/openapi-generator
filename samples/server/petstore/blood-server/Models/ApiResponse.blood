@@ -1,0 +1,9 @@
+namespace openapi_server
+
+/// Describes the result of uploading an image resource
+@derive(std.Json, std.JsonSchema)
+struct ApiResponse {
+    @std.Json(omit_empty: true) code: Option<i32> = .None,
+    @std.Json(rename: "type", omit_empty: true) type_: Option<str> = .None,
+    @std.Json(omit_empty: true) message: Option<str> = .None,
+}

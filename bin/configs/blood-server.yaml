@@ -1,0 +1,6 @@
+generatorName: blood-server
+outputDir: samples/server/petstore/blood-server
+inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore.yaml
+templateDir: modules/openapi-generator/src/main/resources/blood-server
+additionalProperties:
+  hideGenerationTimestamp: "true"

@@ -1,0 +1,17 @@
+namespace {{packageName}}
+
+/// Dummy handlers. Replace each body with your own logic.
+layer Api.Handlers: Api {
+{{#apiInfo}}
+{{#apis}}
+{{#operations}}
+{{#operation}}
+    fn {{{vendorExtensions.x-blood-signature}}} {
+        fail NotImplemented {}
+    }
+
+{{/operation}}
+{{/operations}}
+{{/apis}}
+{{/apiInfo}}
+}
