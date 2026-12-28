@@ -36,11 +36,21 @@ public class KotlinClientGsonNumericEnumsTest {
         assertFileNotContains(models.resolve("Lamp.kt"), ADAPTER + " enum class Text(");
     }
 
+    @Test
+    public void ktorSupportsGsonToo() throws IOException {
+        assertFileExists(generate("gson", "jvm-ktor").resolve("infrastructure/NumericEnumAdapterFactory.kt"));
+    }
+
     private static Path generate(String serializationLibrary) throws IOException {
+        return generate(serializationLibrary, "jvm-okhttp4");
+    }
+
+    private static Path generate(String serializationLibrary, String library) throws IOException {
         Path output = Files.createTempDirectory("kotlin-client");
         output.toFile().deleteOnExit();
         new DefaultGenerator(false).opts(new CodegenConfigurator()
                 .setGeneratorName("kotlin")
+                .setLibrary(library)
                 .setInputSpec("src/test/resources/3_0/kotlin/numeric-enums.yaml")
                 .setOutputDir(output.toString())
                 .setAdditionalProperties(Map.of("serializationLibrary", serializationLibrary))
