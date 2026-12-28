@@ -216,7 +216,7 @@ export class DefaultApi extends runtime.BaseAPI {
         const requestOptions = await this.listEventDatesRequestOpts();
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : jsonValue.map((v0: any) => v0 == null ? v0 : runtime.parseDate(v0)));
+        return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue)));
     }
 
     /**
@@ -306,7 +306,7 @@ export class DefaultApi extends runtime.BaseAPI {
         const requestOptions = await this.listUpdatesByVenueRequestOpts();
         const response = await this.request(requestOptions, initOverrides);
 
-        return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.mapValues(jsonValue, (v0: any) => v0 == null ? v0 : new Set(v0.map((v1: any) => v1 == null ? v1 : runtime.parseDateTime(v1)))));
+        return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.mapValues(jsonValue, (jsonValue: any) => jsonValue == null ? jsonValue : new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue)))));
     }
 
     /**

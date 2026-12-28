@@ -1446,7 +1446,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entry.isArray = variant.isArray;
                     entry.isMap = variant.isMap;
                     entry.returnTypeIsSet = isSetReturnType(variant.returnType);
-                    entry.returnDateConversion = dateResponseConversion(variant.returnProperty, "jsonValue", 0);
+                    entry.returnProperty = variant.returnProperty;
+                    entry.returnHasDates = hasDatesToConvert(variant.returnProperty);
                     entry.produces = variant.produces;
                 });
     }
@@ -1491,7 +1492,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
         // response axis
         public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
-        public String returnType, returnBaseType, returnDateConversion;
+        public String returnType, returnBaseType;
+        public CodegenProperty returnProperty;
+        public boolean returnHasDates;
 
         public boolean isNumberResponse() {
             return "number".equals(returnType);
@@ -2125,8 +2128,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<CodegenParameter> contentTypeMergedEnumParams;
         /** The method returns a {@code Set}: the response body has to be wrapped into one. */
         public boolean returnTypeIsSet;
-        /** Converts the dates of a JSON response body, null when the body holds none to convert. */
-        public String returnDateConversion;
+        /** A JSON response body holds dates to convert. */
+        public boolean returnHasDates;
 
         public boolean isNumberResponse() {
             return "number".equals(returnType);
@@ -2158,7 +2161,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.returnType = o.returnType;
             this.returnProperty = o.returnProperty;
             this.returnTypeIsSet = isSetReturnType(o.returnType);
-            this.returnDateConversion = dateResponseConversion(o.returnProperty, "jsonValue", 0);
+            this.returnHasDates = hasDatesToConvert(o.returnProperty);
             this.returnFormat = o.returnFormat;
             this.httpMethod = o.httpMethod;
             this.returnBaseType = o.returnBaseType;
@@ -2454,34 +2457,17 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     // The core flags dates, and containers of dates, as primitive, so the api template would return the JSON
-    // strings as they are. Spells out their conversion instead, or returns null when there is no date to convert.
-    private String dateResponseConversion(CodegenProperty p, String expr, int depth) {
+    // strings as they are. Says whether apisDateConversion.mustache has dates to convert, and marks the Sets it
+    // has to wrap, which it cannot read from the data type.
+    private boolean hasDatesToConvert(CodegenProperty p) {
         if (p == null || DATE_LIBRARY_STRING.equals(dateLibrary)) {
-            return null;
+            return false;
         }
-        String converted;
         if (p.isArray || p.isMap) {
-            String item = "v" + depth;
-            String convertedItem = dateResponseConversion(p.items, item, depth + 1);
-            if (convertedItem == null) {
-                return null;
-            }
-            String convertItem = "(" + item + ": any) => " + convertedItem;
-            converted = p.isMap
-                    ? "runtime.mapValues(" + expr + ", " + convertItem + ")"
-                    : expr + ".map(" + convertItem + ")";
-            if (isSetReturnType(p.dataType)) {
-                converted = "new Set(" + converted + ")";
-            }
-        } else if (p.isDate && isDateType(p.dataType)) {
-            converted = "runtime.parseDate(" + expr + ")";
-        } else if (p.isDateTime && isDateTimeType(p.dataType)) {
-            converted = "runtime.parseDateTime(" + expr + ")";
-        } else {
-            return null;
+            p.vendorExtensions.put("x-is-set-type", isSetReturnType(p.dataType));
+            return hasDatesToConvert(p.items);
         }
-        // new Date(null) is 1970-01-01, so a null has to be returned as it is
-        return expr + " == null ? " + expr + " : " + converted;
+        return p.isDate && isDateType(p.dataType) || p.isDateTime && isDateTimeType(p.dataType);
     }
 
     private static boolean isDateType(String dataType) {

@@ -1669,10 +1669,10 @@ public class TypeScriptFetchClientCodegenTest {
                     "new runtime.JSONApiResponse<" + date + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue));",
                     "new runtime.JSONApiResponse<" + dateTime + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue));",
                     "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
-                            + "jsonValue.map((v0: any) => v0 == null ? v0 : runtime.parseDate(v0)));",
+                            + "jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue)));",
                     "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
-                            + "runtime.mapValues(jsonValue, (v0: any) => v0 == null ? v0 : "
-                            + "new Set(v0.map((v1: any) => v1 == null ? v1 : runtime.parseDateTime(v1)))));");
+                            + "runtime.mapValues(jsonValue, (jsonValue: any) => jsonValue == null ? jsonValue : "
+                            + "new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue)))));");
         }
     }
 
@@ -1689,7 +1689,7 @@ public class TypeScriptFetchClientCodegenTest {
 
         TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
                 "return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
-                        + "jsonValue.map((v0: any) => v0 == null ? v0 : runtime.parseDate(v0))) as any;",
+                        + "jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue))) as any;",
                 "return new runtime.JSONApiResponse<string>(response) as any;");
     }
 
