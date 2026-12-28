@@ -926,6 +926,23 @@ public class DefaultGeneratorTest {
     }
 
     @Test
+    public void testHandlesRelativeUrlWithTrailingSlash() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/relative-url-trailing-slash.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        Map<String, Object> bundle = generator.buildSupportFileBundle(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        Assert.assertEquals(bundle.get("basePath"), "/api/v1");
+        Assert.assertEquals(bundle.get("basePathWithoutHost"), "/api/v1");
+    }
+
+    @Test
     public void testHandlesRelativeUrlsInServers() {
         OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/issue_10056.yaml");
         ClientOptInput opts = new ClientOptInput();
