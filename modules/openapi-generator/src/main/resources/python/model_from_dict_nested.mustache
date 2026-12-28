@@ -1,0 +1,4 @@
+{{!
+  Recursively converts the value `_v` of a container item, whatever its depth.
+  Comprehensions evaluate their first iterable in the enclosing scope, so `_v` can be reused at each level.
+}}{{#isArray}}[{{#items}}{{>model_from_dict_nested}}{{/items}} for _v in _v] if _v is not None else None{{/isArray}}{{#isMap}}{_k: {{#items}}{{>model_from_dict_nested}}{{/items}} for _k, _v in _v.items()} if _v is not None else None{{/isMap}}{{^isContainer}}{{#isPrimitiveType}}_v{{/isPrimitiveType}}{{^isPrimitiveType}}{{#isEnumOrRef}}_v{{/isEnumOrRef}}{{^isEnumOrRef}}{{{dataType}}}.from_dict(_v) if _v is not None else None{{/isEnumOrRef}}{{/isPrimitiveType}}{{/isContainer}}

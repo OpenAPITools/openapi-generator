@@ -1,0 +1,56 @@
+openapi: 3.0.0
+info:
+  title: Nested containers
+  version: 1.0.0
+paths:
+  /shape:
+    get:
+      operationId: getShape
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shape'
+components:
+  schemas:
+    Color:
+      type: string
+      enum: [red, blue]
+    Point:
+      type: object
+      properties:
+        x:
+          type: integer
+    Shape:
+      type: object
+      properties:
+        polygons:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Point'
+        layers:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties:
+                $ref: '#/components/schemas/Point'
+        color_grid:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Color'
+        color_groups:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Color'

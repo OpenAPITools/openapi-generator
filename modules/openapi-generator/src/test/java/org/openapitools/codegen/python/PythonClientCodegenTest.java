@@ -2112,4 +2112,18 @@ public class PythonClientCodegenTest {
         final Path pyproject = Paths.get(output, "pyproject.toml");
         assertFileContains(pyproject, "{ include = \"openapi_client\", from = \"src\" },", "include = [\"src/openapi_client/py.typed\"]", "\"src/openapi_client\",");
     }
+
+    @Test(description = "containers nested deeper than two levels and nested containers of enums (issue #21309)")
+    public void testNestedContainers() throws IOException {
+        final String output = generateFiles(new PythonClientCodegen(), "src/test/resources/3_0/python/nested-containers.yaml");
+
+        final Path shape = Paths.get(output, "openapi_client/models/shape.py");
+        assertFileContains(shape,
+                "[[Point.from_dict(_v) if _v is not None else None for _v in _v] if _v is not None else None for _v in _v] if _v is not None else None",
+                "{_k: _v.to_dict() if _v is not None else None for _k, _v in _item.items()} if _item is not None else None for _item in self.layers[_key_layers]",
+                "[[_v.to_dict() if _v is not None else None for _v in _inner_item] if _inner_item is not None else None for _inner_item in _item_polygons] if _item_polygons is not None else None",
+                "\"color_grid\": obj.get(\"color_grid\"),",
+                "\"color_groups\": obj.get(\"color_groups\")");
+        TestUtils.assertFileNotContains(shape, "].from_dict(", "Color.from_dict(", "_dict['color_grid']", "_dict['color_groups']");
+    }
 }
