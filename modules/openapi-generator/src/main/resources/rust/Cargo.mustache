@@ -93,11 +93,17 @@ async-trait = "^0.1"
 google-cloud-token = "^0.1"
 {{/supportTokenSource}}
 {{/supportAsync}}
+{{#useBonBuilder}}
+bon = { version = "2.3", optional = true }
+{{/useBonBuilder}}
 
 [features]
 default = [{{#reqwestDefaultFeatures}}"{{.}}"{{^-last}}, {{/-last}}{{/reqwestDefaultFeatures}}]
 native-tls = ["reqwest/native-tls"]
 rustls = ["reqwest/rustls"]
+{{#useBonBuilder}}
+bon = ["dep:bon"]
+{{/useBonBuilder}}
 {{/reqwest}}
 {{#reqwestTrait}}
 async-trait = "^0.1"

@@ -89,6 +89,7 @@ import java.util.concurrent.atomic.AtomicLong
         .add(UUIDAdapter())
         .add(ByteArrayAdapter())
         .add(URIAdapter())
+        .add(SerializeNullAdapterFactory)
         {{^moshiCodeGen}}
         .add(KotlinJsonAdapterFactory())
         {{/moshiCodeGen}}

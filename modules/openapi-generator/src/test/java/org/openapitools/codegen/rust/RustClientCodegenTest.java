@@ -599,6 +599,34 @@ public class RustClientCodegenTest {
     }
 
     @Test
+    public void testReqwestBonBuilderIsOptIn() throws IOException {
+        for (String option : List.of("default", "false", "true")) {
+            Path target = Files.createTempDirectory("test");
+            target.toFile().deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("rust")
+                    .setLibrary("reqwest")
+                    .setInputSpec("src/test/resources/3_0/rust/reqwest-trait-uuid-params.yaml")
+                    .addAdditionalProperty(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, true)
+                    .setOutputDir(target.toString());
+            if (!"default".equals(option)) {
+                configurator.addAdditionalProperty(RustClientCodegen.BON_BUILDER, option);
+            }
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+            Path api = target.resolve("src/apis/widget_api.rs");
+            Path manifest = target.resolve("Cargo.toml");
+            TestUtils.assertFileContains(api, "pub struct ListWidgetItemsParams");
+            if ("true".equals(option)) {
+                TestUtils.assertFileContains(api, "#[cfg_attr(feature = \"bon\", derive(::bon::Builder))]");
+                TestUtils.assertFileContains(manifest, "bon = { version =", "bon = [\"dep:bon\"]");
+            } else {
+                TestUtils.assertFileNotContains(api, "bon::Builder");
+                TestUtils.assertFileNotContains(manifest, "bon =");
+            }
+        }
+    }
+
+    @Test
     public void testReqwestTraitUuidParamsUseNamedLifetimes() throws IOException {
         Path target = Files.createTempDirectory("test");
         target.toFile().deleteOnExit();

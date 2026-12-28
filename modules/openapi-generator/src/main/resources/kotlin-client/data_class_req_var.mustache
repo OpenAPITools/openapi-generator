@@ -4,13 +4,22 @@
     {{^multiplatform}}
     {{#moshi}}
     @Json(name = "{{{vendorExtensions.x-base-name-literal}}}")
+    {{#isNullable}}
+    @{{packageName}}.infrastructure.SerializeNull
+    {{/isNullable}}
     {{/moshi}}
     {{#gson}}
     @SerializedName("{{{vendorExtensions.x-base-name-literal}}}")
+    {{#isNullable}}
+    @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.SerializeNullAdapterFactory::class, nullSafe = false)
+    {{/isNullable}}
     {{/gson}}
     {{#jackson}}
     @param:JsonProperty({{#jvm-microprofile}}value = {{/jvm-microprofile}}"{{{vendorExtensions.x-base-name-literal}}}"{{#jvm-microprofile}}, required = true{{/jvm-microprofile}})
     @get:JsonProperty("{{{vendorExtensions.x-base-name-literal}}}")
+    {{#isNullable}}
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
+    {{/isNullable}}
 {{#jvm-microprofile}}
 {{^isNullable}}
     @param:com.fasterxml.jackson.annotation.JsonSetter(nulls = com.fasterxml.jackson.annotation.Nulls.FAIL)
