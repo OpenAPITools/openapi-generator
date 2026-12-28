@@ -12,12 +12,12 @@ import { HttpModule, Module, Global } from '@nestjs/common';
 {{/useAxiosHttpModule}}
 {{/useNestHttpClient}}
 import type { DynamicModule, Provider } from '@nestjs/common';
-import { Configuration } from './configuration';
-import type { AsyncConfiguration, ConfigurationFactory } from './configuration';
+import { Configuration } from './configuration{{importFileExtension}}';
+import type { AsyncConfiguration, ConfigurationFactory } from './configuration{{importFileExtension}}';
 
 {{#apiInfo}}
 {{#apis}}
-import { {{classname}} } from './{{importPath}}';
+import { {{classname}} } from './{{importPath}}{{importFileExtension}}';
 {{/apis}}
 {{/apiInfo}}
 

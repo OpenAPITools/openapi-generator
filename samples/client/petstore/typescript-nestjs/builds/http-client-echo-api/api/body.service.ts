@@ -279,7 +279,9 @@ export class BodyService implements BodyServiceInterface {
         // FormData is sent as "multipart/form-data", URLSearchParams as "application/x-www-form-urlencoded"
         const formParams = consumes.includes('multipart/form-data') ? new FormData() : new URLSearchParams();
         if (files) {
-            formParams.append('files', files.join(COLLECTION_FORMATS['csv']));
+            files.forEach((element) => {
+                formParams.append('files', <any>element);
+            })
         }
 
         return this.httpClient.post<string>(`${this.basePath}/body/application/octetstream/array_of_binary`, {

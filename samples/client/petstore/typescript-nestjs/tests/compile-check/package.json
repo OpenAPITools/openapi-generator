@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "tsc -p tsconfig.json"
+    "test": "tsc -p tsconfig.json && tsc -p tsconfig.nodenext.json"
   },
   "devDependencies": {
     "@nestjs/axios": "12.0.2",

@@ -306,6 +306,49 @@ public class TypeScriptClientCodegenTest {
         assertEquals(1, TestUtils.countOccurrences(content, "@deprecated"));
     }
 
+    @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
+    public void testMultipartFileArrayUsesRepeatedFormFields() throws IOException {
+        TestUtils.assertFileContains(generateMultipartFileArray("node"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', new Blob([element.data]), element.name);");
+        TestUtils.assertFileContains(generateMultipartFileArray("browser"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', element, element.name);");
+    }
+
+    @Test(description = "undici sends only its own FormData as multipart, form-data package is stringified")
+    public void testNodeMultipartUsesUndiciFormData() throws IOException {
+        final Path api = generateMultipartFileArray("node");
+        TestUtils.assertFileContains(api,
+                "import { FormData } from 'undici';",
+                "localVarFormParams.append('file', new Blob([file.data]), file.name);");
+        final Path output = api.getParent().getParent();
+        TestUtils.assertFileContains(output.resolve("http/http.ts"), "import { type Dispatcher, type FormData } from 'undici';");
+        TestUtils.assertFileContains(output.resolve("http/isomorphic-fetch.ts"),
+                "binary: () => resp.arrayBuffer().then((data: ArrayBuffer) => Buffer.from(data)),");
+        for (String file : List.of("apis/MultipartApi.ts", "http/http.ts", "package.json")) {
+            TestUtils.assertFileNotContains(output.resolve(file), "\"form-data\"");
+        }
+    }
+
+    private static Path generateMultipartFileArray(String platform) throws IOException {
+        final File output = Files.createTempDirectory("typescript_file_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .addAdditionalProperty("platform", platform)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("apis/MultipartApi.ts");
+        TestUtils.assertFileNotContains(api, "files.join(");
+        return api;
+    }
+
     @Test
     public void testCircularOneOfGeneratesImports() throws Exception {
         final File output = Files.createTempDirectory("typescriptclient_").toFile();
