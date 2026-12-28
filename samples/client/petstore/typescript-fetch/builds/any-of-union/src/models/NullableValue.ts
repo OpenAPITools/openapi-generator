@@ -28,10 +28,10 @@ export function NullableValueFromJSONTyped(json: any, ignoreDiscriminator: boole
     if (json == null) {
         return json;
     }
-    if (typeof json === 'number') {
+    if (typeof json === 'string') {
         return json;
     }
-    if (typeof json === 'string') {
+    if (typeof json === 'number') {
         return json;
     }
     return {} as any;
@@ -45,10 +45,10 @@ export function NullableValueToJSONTyped(value?: NullableValue | null, ignoreDis
     if (value == null) {
         return value;
     }
-    if (typeof value === 'number') {
+    if (typeof value === 'string') {
         return value;
     }
-    if (typeof value === 'string') {
+    if (typeof value === 'number') {
         return value;
     }
     return {};
