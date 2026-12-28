@@ -19,4 +19,15 @@ import type {
  * @type SuperBaby
  * @export
  */
-export type SuperBaby = Human;
+export type SuperBaby = Human & {
+    /**
+     * @type {string}
+     * @memberof SuperBaby
+     */
+    gender?: string;
+    /**
+     * @type {number}
+     * @memberof SuperBaby
+     */
+    age?: number;
+};
