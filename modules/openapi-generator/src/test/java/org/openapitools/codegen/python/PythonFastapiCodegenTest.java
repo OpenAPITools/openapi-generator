@@ -9,6 +9,7 @@ import org.testng.annotations.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 
@@ -180,5 +181,33 @@ public class PythonFastapiCodegenTest {
 
         TestUtils.assertFileContains(Paths.get(baseApiFile), "-> bytes");
         TestUtils.assertFileNotContains(Paths.get(baseApiFile), "-> file");
+    }
+
+    @Test
+    public void testNestedContainers() throws Exception {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("python-fastapi")
+                .setPackageName("nested")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .setInputSpec("src/test/resources/3_0/python-fastapi/nested-containers.yaml");
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path model = Paths.get(output + "/src/nested/models/shape.py");
+        // Models are converted at every level
+        TestUtils.assertFileContains(model,
+                "[[Point.from_dict(_v) if _v is not None else None for _v in _v] if _v is not None else None for _v in _v]",
+                "[[_v.to_dict() if _v is not None else None for _v in _v] if _v is not None else None for _v in _v]",
+                "{_k: Point.from_dict(_v) if _v is not None else None for _k, _v in _v.items()}");
+        // Enums are passed on, also if the property is missing
+        TestUtils.assertFileContains(model,
+                "\"aa_enum\": obj.get(\"aa_enum\"),",
+                "\"m_enum\": obj.get(\"m_enum\"),");
+        TestUtils.assertFileNotContains(model, "Color.from_dict", "list.from_dict", "dict.from_dict", "List[Point].from_dict");
     }
 }

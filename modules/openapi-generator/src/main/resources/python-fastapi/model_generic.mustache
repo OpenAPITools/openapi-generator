@@ -183,20 +183,19 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
         {{#allVars}}
         {{#isContainer}}
         {{#isArray}}
-        {{#items.isArray}}
+        {{#items.isContainer}}
         {{^items.items.isPrimitiveType}}
-        # override the default output from pydantic by calling `to_dict()` of each item in {{{name}}} (list of list)
-        _items = []
+        {{^items.items.isEnumOrRef}}
+        # override the default output from pydantic by calling `to_dict()` of each model in {{{name}}} (nested list)
         if self.{{{name}}}:
-            for _item in self.{{{name}}}:
-                if _item:
-                    _items.append(
-                         [_inner_item.to_dict() for _inner_item in _item if _inner_item is not None]
-                    )
-            _dict['{{{baseName}}}'] = _items
+            _dict['{{{baseName}}}'] = [
+                {{#items}}{{>model_to_dict_nested}}{{/items}}
+                for _v in self.{{{name}}}
+            ]
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
-        {{/items.isArray}}
-        {{^items.isArray}}
+        {{/items.isContainer}}
+        {{^items.isContainer}}
         {{^items.isPrimitiveType}}
         {{^items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each item in {{{name}}} (list)
@@ -208,23 +207,22 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
             _dict['{{{baseName}}}'] = _items
         {{/items.isEnumOrRef}}
         {{/items.isPrimitiveType}}
-        {{/items.isArray}}
+        {{/items.isContainer}}
         {{/isArray}}
         {{#isMap}}
-        {{#items.isArray}}
+        {{#items.isContainer}}
         {{^items.items.isPrimitiveType}}
-        # override the default output from pydantic by calling `to_dict()` of each value in {{{name}}} (dict of array)
-        _field_dict_of_array = {}
+        {{^items.items.isEnumOrRef}}
+        # override the default output from pydantic by calling `to_dict()` of each model in {{{name}}} (nested dict)
         if self.{{{name}}}:
-            for _key in self.{{{name}}}:
-                if self.{{{name}}}[_key] is not None:
-                    _field_dict_of_array[_key] = [
-                        _item.to_dict() for _item in self.{{{name}}}[_key]
-                    ]
-            _dict['{{{baseName}}}'] = _field_dict_of_array
+            _dict['{{{baseName}}}'] = {
+                _k: {{#items}}{{>model_to_dict_nested}}{{/items}}
+                for _k, _v in self.{{{name}}}.items()
+            }
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
-        {{/items.isArray}}
-        {{^items.isArray}}
+        {{/items.isContainer}}
+        {{^items.isContainer}}
         {{^items.isPrimitiveType}}
         {{^items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each value in {{{name}}} (dict)
@@ -236,7 +234,7 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
             _dict['{{{baseName}}}'] = _field_dict
         {{/items.isEnumOrRef}}
         {{/items.isPrimitiveType}}
-        {{/items.isArray}}
+        {{/items.isContainer}}
         {{/isMap}}
         {{/isContainer}}
         {{^isContainer}}
@@ -303,18 +301,23 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
             {{#allVars}}
             {{#isContainer}}
             {{#isArray}}
-            {{#items.isArray}}
+            {{#items.isContainer}}
             {{#items.items.isPrimitiveType}}
             "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
             {{/items.items.isPrimitiveType}}
             {{^items.items.isPrimitiveType}}
+            {{#items.items.isEnumOrRef}}
+            "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isEnumOrRef}}
             "{{{baseName}}}": [
-                    [{{{items.items.dataType}}}.from_dict(_inner_item) for _inner_item in _item]
-                    for _item in obj.get("{{{baseName}}}")
+                    {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _v in obj["{{{baseName}}}"]
                 ] if obj.get("{{{baseName}}}") is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
             {{/items.items.isPrimitiveType}}
-            {{/items.isArray}}
-            {{^items.isArray}}
+            {{/items.isContainer}}
+            {{^items.isContainer}}
             {{^items.isPrimitiveType}}
             {{#items.isEnumOrRef}}
             "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
@@ -326,51 +329,43 @@ class {{classname}}({{#parent}}{{{.}}}{{/parent}}{{^parent}}BaseModel{{/parent}}
             {{#items.isPrimitiveType}}
             "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
             {{/items.isPrimitiveType}}
-            {{/items.isArray}}
+            {{/items.isContainer}}
             {{/isArray}}
             {{#isMap}}
-            {{^items.isPrimitiveType}}
-            {{^items.isEnumOrRef}}
             {{#items.isContainer}}
-            {{#items.isMap}}
-            "{{{baseName}}}": dict(
-                (_k, dict(
-                    (_ik, {{{items.items.dataType}}}.from_dict(_iv))
-                        for _ik, _iv in _v.items()
-                    )
-                    if _v is not None
-                    else None
-                )
-                for _k, _v in obj.get("{{{baseName}}}").items()
-            )
-            if obj.get("{{{baseName}}}") is not None
-            else None{{^-last}},{{/-last}}
-            {{/items.isMap}}
-            {{#items.isArray}}
+            {{#items.items.isPrimitiveType}}
+            "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
+            {{/items.items.isPrimitiveType}}
+            {{^items.items.isPrimitiveType}}
+            {{#items.items.isEnumOrRef}}
+            "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isEnumOrRef}}
             "{{{baseName}}}": {
-                _k: [{{{items.items.dataType}}}.from_dict(_item) for _item in _v] if _v is not None else None
-                for _k, _v in obj["{{{baseName}}}"].items()
-            }
-            if obj.get("{{{baseName}}}") is not None
-            else None{{^-last}},{{/-last}}
-            {{/items.isArray}}
+                    _k: {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _k, _v in obj["{{{baseName}}}"].items()
+                } if obj.get("{{{baseName}}}") is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{/items.items.isPrimitiveType}}
             {{/items.isContainer}}
             {{^items.isContainer}}
+            {{^items.isPrimitiveType}}
+            {{^items.isEnumOrRef}}
             "{{{baseName}}}": dict(
                 (_k, {{{items.dataType}}}.from_dict(_v))
                 for _k, _v in obj.get("{{{baseName}}}").items()
             )
             if obj.get("{{{baseName}}}") is not None
             else None{{^-last}},{{/-last}}
-            {{/items.isContainer}}
             {{/items.isEnumOrRef}}
             {{#items.isEnumOrRef}}
-            "{{{baseName}}}": dict((_k, _v) for _k, _v in obj.get("{{{baseName}}}").items()){{^-last}},{{/-last}}
+            "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
             {{/items.isEnumOrRef}}
             {{/items.isPrimitiveType}}
             {{#items.isPrimitiveType}}
             "{{{baseName}}}": obj.get("{{{baseName}}}"){{^-last}},{{/-last}}
             {{/items.isPrimitiveType}}
+            {{/items.isContainer}}
             {{/isMap}}
             {{/isContainer}}
             {{^isContainer}}

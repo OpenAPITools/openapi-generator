@@ -1,0 +1,36 @@
+openapi: 3.0.0
+info: {title: Nested containers, version: 1.0.0}
+paths:
+  /g:
+    get:
+      operationId: getShape
+      responses: {'200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Shape'}}}}}
+components:
+  schemas:
+    Color: {type: string, enum: [red, blue]}
+    Point: {type: object, properties: {x: {type: integer}, y: {type: integer}}}
+    Shape:
+      type: object
+      properties:
+        aa: {type: array, items: {type: array, items: {$ref: '#/components/schemas/Point'}}}
+        aaa: {type: array, items: {type: array, items: {type: array, items: {$ref: '#/components/schemas/Point'}}}}
+        aaaa: {type: array, items: {type: array, items: {type: array, items: {type: array, items: {$ref: '#/components/schemas/Point'}}}}}
+        aam: {type: array, items: {type: array, items: {type: object, additionalProperties: {$ref: '#/components/schemas/Point'}}}}
+        ama: {type: array, items: {type: object, additionalProperties: {type: array, items: {$ref: '#/components/schemas/Point'}}}}
+        maa: {type: object, additionalProperties: {type: array, items: {type: array, items: {$ref: '#/components/schemas/Point'}}}}
+        mma: {type: object, additionalProperties: {type: object, additionalProperties: {type: array, items: {$ref: '#/components/schemas/Point'}}}}
+        aa_enum: {type: array, items: {type: array, items: {$ref: '#/components/schemas/Color'}}}
+        am_enum: {type: array, items: {type: object, additionalProperties: {$ref: '#/components/schemas/Color'}}}
+        ma_enum: {type: object, additionalProperties: {type: array, items: {$ref: '#/components/schemas/Color'}}}
+        mm_enum: {type: object, additionalProperties: {type: object, additionalProperties: {$ref: '#/components/schemas/Color'}}}
+        aaa_num: {type: array, items: {type: array, items: {type: array, items: {type: number}}}}
+        m_enum: {type: object, additionalProperties: {$ref: '#/components/schemas/Color'}}
+        a: {type: array, items: {$ref: '#/components/schemas/Point'}}
+        m: {type: object, additionalProperties: {$ref: '#/components/schemas/Point'}}
+        a_enum: {type: array, items: {$ref: '#/components/schemas/Color'}}
+        a_str: {type: array, items: {type: string}}
+        m_str: {type: object, additionalProperties: {type: string}}
+        am_str: {type: array, items: {type: object, additionalProperties: {type: string}}}
+        ma_str: {type: object, additionalProperties: {type: array, items: {type: string}}}
+        aa_date: {type: array, items: {type: array, items: {type: string, format: date}}}
+        mma_int: {type: object, additionalProperties: {type: object, additionalProperties: {type: array, items: {type: integer}}}}
