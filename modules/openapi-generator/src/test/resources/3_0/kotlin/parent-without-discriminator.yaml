@@ -19,9 +19,21 @@ components:
           properties:
             name:
               type: string
+    Root:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+    Leaf:
+      allOf:
+        - $ref: '#/components/schemas/Root'
+        - type: object
+          properties:
+            name:
+              type: string
     Pet:
       type: object
-      x-parent: true
       required: [kind]
       properties:
         kind:

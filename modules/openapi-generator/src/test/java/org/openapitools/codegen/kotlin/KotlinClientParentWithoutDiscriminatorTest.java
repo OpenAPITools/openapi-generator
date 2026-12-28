@@ -15,29 +15,37 @@ import static org.openapitools.codegen.TestUtils.assertFileNotContains;
 public class KotlinClientParentWithoutDiscriminatorTest {
 
     @Test
-    public void dataClassesAreNotExtended() throws IOException {
-        Path child = generate("moshi").resolve("models/Child.kt");
+    public void dataClassesAreNotExtendedIfTheSpecHasTheExtension() throws IOException {
+        Path child = generate(Map.of()).resolve("models/Child.kt");
 
         assertFileContains(child, "val id: kotlin.Int,", "val name: kotlin.String? = null");
         assertFileNotContains(child, "override val id", ": Base");
     }
 
     @Test
+    public void dataClassesAreNotExtendedIfTheNormalizerAddsTheExtension() throws IOException {
+        Path leaf = generate(Map.of("REF_AS_PARENT_IN_ALLOF", "true")).resolve("models/Leaf.kt");
+
+        assertFileContains(leaf, "val id: kotlin.Int,", "val name: kotlin.String? = null");
+        assertFileNotContains(leaf, "override val id", ": Root");
+    }
+
+    @Test
     public void parentsWithDiscriminatorAreImplemented() throws IOException {
-        Path models = generate("moshi").resolve("models");
+        Path models = generate(Map.of("REF_AS_PARENT_IN_ALLOF", "true")).resolve("models");
 
         assertFileContains(models.resolve("Pet.kt"), "interface Pet {");
         assertFileContains(models.resolve("Dog.kt"), "override val kind: kotlin.String,", ") : Pet");
     }
 
-    private static Path generate(String serializationLibrary) throws IOException {
+    private static Path generate(Map<String, String> normalizerRules) throws IOException {
         Path output = Files.createTempDirectory("kotlin-client");
         output.toFile().deleteOnExit();
         new DefaultGenerator(false).opts(new CodegenConfigurator()
                 .setGeneratorName("kotlin")
                 .setInputSpec("src/test/resources/3_0/kotlin/parent-without-discriminator.yaml")
                 .setOutputDir(output.toString())
-                .setAdditionalProperties(Map.of("serializationLibrary", serializationLibrary))
+                .setOpenapiNormalizer(normalizerRules)
                 .toClientOptInput()).generate();
         return output.resolve("src/main/kotlin/org/openapitools/client");
     }

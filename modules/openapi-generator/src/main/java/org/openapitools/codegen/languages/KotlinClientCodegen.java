@@ -1126,10 +1126,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     /**
      * Only a schema with a discriminator becomes an interface. Any other schema becomes a data class, which cannot be
      * extended, so its properties are copied to the schemas that refer to it with allOf.
+     * The extension comes from the spec or from the normalizer rule REF_AS_PARENT_IN_ALLOF.
      */
     private static void composeUnlessPolymorphic(Schema<?> schema) {
         if (schema.getDiscriminator() == null && schema.getExtensions() != null) {
-            schema.getExtensions().remove("x-parent");
+            schema.getExtensions().remove(CodegenConstants.X_PARENT);
         }
     }
 
