@@ -19,20 +19,7 @@ jobs:
         with:
           java-version: 17
           distribution: 'temurin'
-      - name: Cache maven dependencies
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-maven-repository
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.gradle
-            !~/.gradle/caches/*/plugin-resolution/
-            !~/.m2/repository/org/openapitools/
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-test-maven-plugin-${{ env.cache-name }}-
-            ${{ runner.os }}-test-maven-plugin-
+          cache: maven
       - name: Run tests
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}

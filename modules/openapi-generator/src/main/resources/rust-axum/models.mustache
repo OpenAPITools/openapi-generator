@@ -546,17 +546,30 @@ pub fn check_xss_map<T>(v: &std::collections::HashMap<String, T>) -> std::result
 {{/description}}
 {{#isEnum}}
 /// Enumeration of values.
+{{#vendorExtensions.x-rust-repr}}
+/// The values are integers, `serde_repr` takes them from the discriminants.
+#[allow(non_camel_case_types, clippy::large_enum_variant)]
+#[repr({{{.}}})]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde_repr::Serialize_repr, serde_repr::Deserialize_repr)]
+{{/vendorExtensions.x-rust-repr}}
+{{^vendorExtensions.x-rust-repr}}
 /// Since this enum's variants do not hold data, we can easily define them as `#[repr(C)]`
 /// which helps with FFI.
 #[allow(non_camel_case_types, clippy::large_enum_variant)]
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, {{^isAnyType}}PartialOrd, Ord,{{/isAnyType}} serde::Serialize, serde::Deserialize)]
+{{/vendorExtensions.x-rust-repr}}
 #[cfg_attr(feature = "conversion", derive(frunk_enum_derive::LabelledGenericEnum))]
 pub enum {{{classname}}} {
 {{#allowableValues}}
   {{#enumVars}}
+    {{#vendorExtensions.x-rust-repr}}
+    {{{name}}} = {{{rawValue}}},
+    {{/vendorExtensions.x-rust-repr}}
+    {{^vendorExtensions.x-rust-repr}}
     #[serde(rename = {{{value}}})]
     {{{name}}},
+    {{/vendorExtensions.x-rust-repr}}
   {{/enumVars}}
 {{/allowableValues}}
 }
