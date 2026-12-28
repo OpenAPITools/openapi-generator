@@ -1,0 +1,36 @@
+openapi: 3.0.1
+info: { title: Inherited JSON-B discriminator mappings, version: "1" }
+paths: {}
+components:
+  schemas:
+    IssueFolder:
+      type: object
+      required: [$type]
+      discriminator:
+        propertyName: $type
+        mapping:
+          IssueFolder: '#/components/schemas/IssueFolder'
+          WatchFolder: '#/components/schemas/WatchFolder'
+          StarWatchFolder: '#/components/schemas/StarWatchFolder'
+          Project: '#/components/schemas/Project'
+      properties:
+        $type: { type: string, readOnly: true }
+        id: { type: string }
+    WatchFolder:
+      allOf:
+        - $ref: '#/components/schemas/IssueFolder'
+        - type: object
+          properties:
+            owner: { type: string }
+    StarWatchFolder:
+      allOf:
+        - $ref: '#/components/schemas/WatchFolder'
+        - type: object
+          properties:
+            color: { type: string }
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/IssueFolder'
+        - type: object
+          properties:
+            key: { type: string }
