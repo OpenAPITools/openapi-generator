@@ -1489,6 +1489,12 @@ public class SpringCodegen extends AbstractJavaCodegen
             model.imports.add("Arrays");
         }
 
+        // byte arrays wrapped in JsonNullable have to be compared by content, also when they are required
+        if (openApiNullable && property.isNullable && (!property.required || property.isByteArray)) {
+            property.getVendorExtensions().put("x-spring-nullable-equality", true);
+            model.getVendorExtensions().put("x-jackson-optional-nullable-helpers", true);
+        }
+
         if (model.getVendorExtensions().containsKey("x-jackson-optional-nullable-helpers")) {
             model.imports.add("Arrays");
         }

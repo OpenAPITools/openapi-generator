@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Nullable and required byte array
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Foo:
+      type: object
+      required:
+        - bar
+        - name
+      properties:
+        bar:
+          type: string
+          format: byte
+          nullable: true
+        name:
+          type: string
+          nullable: true
