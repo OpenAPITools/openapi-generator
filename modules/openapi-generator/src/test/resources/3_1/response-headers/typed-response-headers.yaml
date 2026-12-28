@@ -17,6 +17,17 @@ paths:
                 application/vnd.example+json:
                   schema:
                     $ref: '#/components/schemas/HeaderResult'
+            X-Id:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: uuid
+            X-Ratio:
+              content:
+                application/json:
+                  schema:
+                    type: number
             X-Count:
               schema:
                 type: integer

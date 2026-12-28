@@ -17,8 +17,17 @@
 package org.openapitools.codegen;
 
 import io.swagger.v3.oas.models.OpenAPI;
+import org.openapitools.codegen.config.CodegenConfigurator;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.testng.Assert.*;
 
@@ -68,4 +77,36 @@ public class ResponseHeaderContentTest {
         assertFalse(header.isString);
         assertEquals(header.dataType, expectedType);
     }
+
+    @DataProvider
+    public Object[][] scalaGenerators() {
+        return new Object[][] {{"scala-akka"}, {"scala-pekko"}};
+    }
+
+    @Test(dataProvider = "scalaGenerators")
+    public void testScalaHeaderAccessorsUseSupportedMethods(String generator) throws IOException {
+        Path output = Files.createTempDirectory("response-header-accessors");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(generator)
+                .setInputSpec("src/test/resources/3_1/response-headers/typed-response-headers.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path sources = output.resolve("src/main/scala/org/openapitools/client");
+        String api = Files.readString(sources.resolve("api/DefaultApi.scala"));
+        String support = Files.readString(sources.resolve("core/requests.scala"));
+        Set<String> supported = new HashSet<>();
+        Matcher definitions = Pattern.compile("\\bdef\\s+(get\\w+Header)\\(").matcher(support);
+        while (definitions.find()) {
+            supported.add(definitions.group(1));
+        }
+        Matcher calls = Pattern.compile("\\br\\.(get\\w+Header)\\(").matcher(api);
+        assertTrue(calls.find(), "expected generated response-header accessors");
+        do {
+            assertTrue(supported.contains(calls.group(1)),
+                    generator + " emits an undefined header getter: " + calls.group(1));
+        } while (calls.find());
+        assertTrue(api.contains("r.getLongHeader(\"X-Count\")"));
+    }
+
 }

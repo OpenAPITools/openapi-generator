@@ -213,6 +213,17 @@ public class ScalaAkkaClientCodegen extends AbstractScalaCodegen implements Code
 
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
+        // ApiReturnWithHeaders only defines these getters; leave unsupported header types raw.
+        for (CodegenOperation operation : objs.getOperations().getOperation()) {
+            for (CodegenProperty header : operation.responseHeaders) {
+                String type = header.isContainer ? "String" : header.baseType;
+                if (!Arrays.asList("String", "Int", "Long", "Float", "Double", "Boolean",
+                        "DateTime", "OffsetDateTime").contains(type)) {
+                    type = "String";
+                }
+                header.vendorExtensions.put("x-scala-response-header-getter", "get" + type + "Header");
+            }
+        }
         if (registerNonStandardStatusCodes) {
             try {
                 OperationMap opsMap = objs.getOperations();

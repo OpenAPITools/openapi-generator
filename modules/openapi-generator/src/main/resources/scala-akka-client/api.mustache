@@ -37,7 +37,7 @@ class {{classname}}(baseUrl: String) {
   {{^responseHeaders.isEmpty}}
   object {{#fnCapitalize}}{{operationId}}{{/fnCapitalize}}Headers {
   {{#responseHeaders}}
-    def {{{name}}}(r: ApiReturnWithHeaders) = r.get{{^isContainer}}{{baseType}}{{/isContainer}}{{#isContainer}}String{{/isContainer}}Header("{{baseName}}")
+    def {{{name}}}(r: ApiReturnWithHeaders) = r.{{vendorExtensions.x-scala-response-header-getter}}("{{baseName}}")
   {{/responseHeaders}}
   }
   {{/responseHeaders.isEmpty}}
