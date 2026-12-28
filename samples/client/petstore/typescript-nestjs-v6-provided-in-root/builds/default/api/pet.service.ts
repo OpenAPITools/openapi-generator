@@ -57,6 +57,8 @@ export class PetService {
             throw new Error('Required parameter pet was null or undefined when calling addPet.');
         }
 
+        const localVarPath = `/pet`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -93,7 +95,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<Pet>(`${this.basePath}/pet`,
+                return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`,
                     pet,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -118,6 +120,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling deletePet.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
         if (apiKey !== undefined && apiKey !== null) {
@@ -150,7 +155,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deletePetOpts?.config,
@@ -173,6 +178,8 @@ export class PetService {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling findPetsByStatus.');
         }
+
+        const localVarPath = `/pet/findByStatus`;
 
         let queryParameters = new URLSearchParams();
         if (status) {
@@ -209,7 +216,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -233,6 +240,8 @@ export class PetService {
         if (tags === null || tags === undefined) {
             throw new Error('Required parameter tags was null or undefined when calling findPetsByTags.');
         }
+
+        const localVarPath = `/pet/findByTags`;
 
         let queryParameters = new URLSearchParams();
         if (tags) {
@@ -269,7 +278,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -293,6 +302,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling getPetById.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -322,7 +334,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
+                return this.httpClient.get<Pet>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getPetByIdOpts?.config,
@@ -345,6 +357,8 @@ export class PetService {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling updatePet.');
         }
+
+        const localVarPath = `/pet`;
 
         let headers = {...this.defaultHeaders};
 
@@ -382,7 +396,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.put<Pet>(`${this.basePath}/pet`,
+                return this.httpClient.put<Pet>(`${this.basePath}${localVarPath}`,
                     pet,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -408,6 +422,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling updatePetWithForm.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -457,7 +474,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -483,6 +500,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling uploadFile.');
         }
+
+        const localVarPath = `/pet/{petId}/uploadImage`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -533,7 +553,7 @@ export class PetService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,
+                return this.httpClient.post<ApiResponse>(`${this.basePath}${localVarPath}`,
                     formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
