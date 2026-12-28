@@ -1,0 +1,11 @@
+swagger: '2.0'
+info: { title: NPR Identity error model, version: '2' }
+paths: {}
+definitions:
+  # NPR Identity v2 uses the name Error, which is also a java.lang class.
+  Error:
+    type: object
+    required: [code]
+    properties:
+      code: { type: integer, format: int32 }
+      text: { type: string }
