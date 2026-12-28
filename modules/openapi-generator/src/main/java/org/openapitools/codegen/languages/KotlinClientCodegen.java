@@ -40,6 +40,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -49,7 +50,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.openapitools.codegen.CliOption;
@@ -133,6 +137,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             "java.time.LocalDate", "java.time.LocalDateTime", "java.time.OffsetDateTime",
             "org.threeten.bp.LocalDate", "org.threeten.bp.LocalDateTime", "org.threeten.bp.OffsetDateTime",
             "kotlinx.datetime.LocalDate", "kotlin.time.Instant");
+    private static final Pattern ESCAPE_SEQUENCE_OR_DOLLAR = Pattern.compile("\\\\.|\\$");
 
     public static final String COMPANION_OBJECT = "companionObject";
 
@@ -1087,13 +1092,40 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     @Override
     public String toDefaultValue(CodegenProperty property, Schema schema) {
         Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, schema);
-        if (resolved.getDefault() != null && ModelUtils.isDateSchema(resolved)) {
-            return toTemporalDefaultValue("date", toIsoDate(resolved.getDefault()));
+        Object defaultValue = resolved.getDefault();
+        if (defaultValue == null || (resolved.getEnum() != null && !resolved.getEnum().isEmpty())) {
+            return super.toDefaultValue(property, schema);
         }
-        if (resolved.getDefault() != null && ModelUtils.isDateTimeSchema(resolved)) {
-            return toTemporalDefaultValue("date-time", toIsoDateTime(resolved.getDefault()));
+        if (ModelUtils.isByteArraySchema(resolved)) {
+            return toByteArrayDefaultValue(defaultValue);
         }
-        return super.toDefaultValue(property, schema);
+        if (ModelUtils.isDateSchema(resolved)) {
+            return toTemporalDefaultValue("date", toIsoDate(defaultValue));
+        }
+        if (ModelUtils.isDateTimeSchema(resolved)) {
+            return toTemporalDefaultValue("date-time", toIsoDateTime(defaultValue));
+        }
+        String value = super.toDefaultValue(property, schema);
+        if (value == null || !ModelUtils.isStringSchema(resolved)) {
+            return value;
+        }
+        // an unescaped dollar sign starts a string template, also after an escaped backslash
+        String literal = ESCAPE_SEQUENCE_OR_DOLLAR.matcher(value)
+                .replaceAll(match -> Matcher.quoteReplacement("$".equals(match.group()) ? "\\$" : match.group()));
+        boolean isUuidClass = ModelUtils.isUUIDSchema(resolved) && "java.util.UUID".equals(importMapping.get("UUID"));
+        return isUuidClass ? "java.util.UUID.fromString(" + literal + ")" : literal;
+    }
+
+    private String toByteArrayDefaultValue(Object defaultValue) {
+        if (!"kotlin.ByteArray".equals(typeMapping.get("ByteArray"))) {
+            return null;
+        }
+        byte[] bytes = defaultValue instanceof byte[]
+                ? (byte[]) defaultValue
+                : Base64.getDecoder().decode(defaultValue.toString());
+        return IntStream.range(0, bytes.length)
+                .mapToObj(index -> String.valueOf(bytes[index]))
+                .collect(Collectors.joining(", ", "byteArrayOf(", ")"));
     }
 
     /**

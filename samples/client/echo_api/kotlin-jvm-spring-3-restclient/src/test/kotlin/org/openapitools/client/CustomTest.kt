@@ -3,6 +3,7 @@ package org.openapitools.client
 import io.kotlintest.shouldBe
 import io.kotlintest.specs.ShouldSpec
 import org.openapitools.client.apis.BodyApi
+import org.openapitools.client.apis.FormApi
 import org.openapitools.client.apis.QueryApi
 import org.openapitools.client.models.Category
 import org.openapitools.client.models.Pet
@@ -13,6 +14,7 @@ class PetApiTest : ShouldSpec() {
         val petId:Long = 10006
         val queryApi = QueryApi("http://localhost:3000")
         val bodyApi = BodyApi("http://localhost:3000")
+        val formApi = FormApi("http://localhost:3000")
 
         should("return a pet") {
             val pet : Pet = Pet(
@@ -69,6 +71,17 @@ Found the blank line before the response body
             result.path shouldBe ("/query/style_form/explode_true/array_string")
             result.method shouldBe ("GET")
             result.body shouldBe ("")
+        }
+
+        should("send the values of a form") {
+            val response = EchoServerResponseParser(formApi.testFormIntegerBooleanString(1, true, "a b&c"))
+            response.path shouldBe ("/form/integer/boolean/string")
+            response.body shouldBe ("integer_form=1&boolean_form=true&string_form=a+b%26c")
+        }
+
+        should("omit form values that are null") {
+            val response = EchoServerResponseParser(formApi.testFormIntegerBooleanString(stringForm = "a"))
+            response.body shouldBe ("string_form=a")
         }
     }
 }
