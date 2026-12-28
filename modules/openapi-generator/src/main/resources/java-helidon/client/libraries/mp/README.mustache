@@ -1,0 +1,16 @@
+# {{appName}}
+
+{{#appDescriptionWithNewLines}}
+{{{.}}}
+
+{{/appDescriptionWithNewLines}}
+
+## Overview
+This project was generated using the Helidon OpenAPI Generator.
+{{#openApiNullable}}
+{{>nullableReadme}}
+
+Jersey's default Jackson provider discovers `JsonNullableModule` on the classpath.
+If you supply an `ObjectMapper` through a `ContextResolver`, register `new JsonNullableModule()`
+on that mapper along with your other modules before using the client.
+{{/openApiNullable}}

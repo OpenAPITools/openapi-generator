@@ -1,0 +1,5 @@
+{{#vendorExtensions.x-is-jackson-optional-nullable}}
+    if (this.{{name}}.orElse(null) == null) {
+      this.{{name}} = JsonNullable.of(new {{{vendorExtensions.x-java-container-instantiation-type}}}<>());
+    }
+{{/vendorExtensions.x-is-jackson-optional-nullable}}

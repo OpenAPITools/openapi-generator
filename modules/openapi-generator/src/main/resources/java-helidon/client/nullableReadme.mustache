@@ -1,0 +1,7 @@
+
+## Optional nullable properties
+
+Jackson omits an unset property and writes an explicit JSON null when you pass `null` to its setter.
+For example, `getNickname()` returns `null` in both cases. Use `getNickname_JsonNullable().isPresent()`
+to distinguish them and `setNickname_JsonNullable(JsonNullable.undefined())` to omit the property again.
+A schema default can supply an initial value.
