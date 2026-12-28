@@ -35,6 +35,7 @@ import io.ktor.http.ParametersBuilder
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -184,7 +185,7 @@ open class UserApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
-            "/user/{username}".replace("{" + "username" + "}", "$username"),
+            "/user/{username}".replace("{" + "username" + "}", "$username".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -217,7 +218,7 @@ open class UserApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
-            "/user/{username}".replace("{" + "username" + "}", "$username"),
+            "/user/{username}".replace("{" + "username" + "}", "$username".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -316,7 +317,7 @@ open class UserApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
-            "/user/{username}".replace("{" + "username" + "}", "$username"),
+            "/user/{username}".replace("{" + "username" + "}", "$username".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,

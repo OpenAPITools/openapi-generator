@@ -34,6 +34,7 @@ import io.ktor.http.ParametersBuilder
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -127,7 +128,7 @@ open class DefaultApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
-            "/test".replace("{" + "pi0" + "}", "$pi0").replace("{" + "pi1" + "}", "$pi1").replace("{" + "pn0" + "}", "$pn0").replace("{" + "pn1" + "}", "$pn1"),
+            "/test".replace("{" + "pi0" + "}", "$pi0".encodeURLPathPart()).replace("{" + "pi1" + "}", "$pi1".encodeURLPathPart()).replace("{" + "pn0" + "}", "$pn0".encodeURLPathPart()).replace("{" + "pn1" + "}", "$pn1".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,

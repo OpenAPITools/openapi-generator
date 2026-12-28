@@ -183,8 +183,39 @@ import {{packageName}}.auth.*
     }
 
     private fun URLBuilder.appendPath(components: kotlin.collections.List<String>): URLBuilder = apply {
-        encodedPath = encodedPath.trimEnd('/') + components.joinToString("/", prefix = "/") { it.encodeURLQueryComponent() }
+        encodedPath = encodedPath.trimEnd('/') + components.joinToString("/", prefix = "/") { it.encodePathSegment() }
     }
+
+    // Path parameter values are percent-encoded with encodeURLPathPart() when
+    // they are substituted into the path template (so '?' becomes %3F, '#'
+    // becomes %23 and '/' becomes %2F instead of starting a query/fragment or
+    // a new segment). Preserve existing %XX triplets here so those values are
+    // not encoded a second time, while still encoding the static segments.
+    private fun String.encodePathSegment(): String {
+        val result = StringBuilder()
+        var start = 0
+        var i = 0
+        while (i < length) {
+            if (this[i] == '%' && i + 2 < length && this[i + 1].isHexDigit() && this[i + 2].isHexDigit()) {
+                if (start < i) {
+                    result.append(substring(start, i).encodeURLPathPart())
+                }
+                result.append(substring(i, i + 3))
+                i += 3
+                start = i
+            } else {
+                i++
+            }
+        }
+        if (start < length) {
+            result.append(substring(start).encodeURLPathPart())
+        }
+        return result.toString()
+    }
+
+    private fun Char.isHexDigit(): Boolean =
+        this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
 
     private val RequestMethod.httpMethod: HttpMethod
         get() = when (this) {

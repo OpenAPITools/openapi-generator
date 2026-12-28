@@ -36,6 +36,7 @@ import io.ktor.http.ParametersBuilder
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -107,7 +108,7 @@ open class PetApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
-            "/pet/{petId}".replace("{" + "petId" + "}", "$petId"),
+            "/pet/{petId}".replace("{" + "petId" + "}", "$petId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -245,7 +246,7 @@ open class PetApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
-            "/pet/{petId}".replace("{" + "petId" + "}", "$petId"),
+            "/pet/{petId}".replace("{" + "petId" + "}", "$petId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -314,7 +315,7 @@ open class PetApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
-            "/pet/{petId}".replace("{" + "petId" + "}", "$petId"),
+            "/pet/{petId}".replace("{" + "petId" + "}", "$petId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -352,7 +353,7 @@ open class PetApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
-            "/pet/{petId}/uploadImage".replace("{" + "petId" + "}", "$petId"),
+            "/pet/{petId}/uploadImage".replace("{" + "petId" + "}", "$petId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
