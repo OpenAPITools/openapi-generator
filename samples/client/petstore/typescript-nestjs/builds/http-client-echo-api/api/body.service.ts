@@ -187,6 +187,8 @@ export class BodyService implements BodyServiceInterface {
      * @param {*} [testBinaryGifOpts.config] Override http request option.
      */
     public async testBinaryGif(testBinaryGifOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<ArrayBuffer>> {
+        const localVarPath = `/binary/gif`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -198,7 +200,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.post(`${this.basePath}/binary/gif`, {
+        return this.httpClient.post(`${this.basePath}${localVarPath}`, {
             ...testBinaryGifOpts?.config,
             responseType: 'arrayBuffer',
             headers: this.mergeHeaders(headers, testBinaryGifOpts?.config?.headers),
@@ -215,6 +217,8 @@ export class BodyService implements BodyServiceInterface {
         const {
             body,
         } = requestParameters;
+
+        const localVarPath = `/body/application/octetstream/binary`;
 
         const headers = {...this.defaultHeaders};
 
@@ -236,7 +240,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/body/application/octetstream/binary`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             // the client serializes a JSON body, any other body is sent as it is
             ...(httpContentTypeSelected !== undefined && !this.configuration.isJsonMime(httpContentTypeSelected)
                 ? { body: <any>body }
@@ -261,6 +265,8 @@ export class BodyService implements BodyServiceInterface {
             throw new Error('Required parameter files was null or undefined when calling testBodyMultipartFormdataArrayOfBinary.');
         }
 
+        const localVarPath = `/body/application/octetstream/array_of_binary`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -284,7 +290,7 @@ export class BodyService implements BodyServiceInterface {
             })
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/body/application/octetstream/array_of_binary`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...testBodyMultipartFormdataArrayOfBinaryOpts?.config,
             headers: this.mergeHeaders(headers, testBodyMultipartFormdataArrayOfBinaryOpts?.config?.headers),
@@ -301,6 +307,8 @@ export class BodyService implements BodyServiceInterface {
         const {
             'my-file': myFile,
         } = requestParameters;
+
+        const localVarPath = `/body/application/octetstream/single_binary`;
 
         const headers = {...this.defaultHeaders};
 
@@ -323,7 +331,7 @@ export class BodyService implements BodyServiceInterface {
             formParams.append('my-file', <any>myFile);
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/body/application/octetstream/single_binary`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...testBodyMultipartFormdataSingleBinaryOpts?.config,
             headers: this.mergeHeaders(headers, testBodyMultipartFormdataSingleBinaryOpts?.config?.headers),
@@ -341,6 +349,8 @@ export class BodyService implements BodyServiceInterface {
             'Pet': pet,
         } = requestParameters;
 
+        const localVarPath = `/echo/body/allOf/Pet`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -361,7 +371,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<Pet>(`${this.basePath}/echo/body/allOf/Pet`, {
+        return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`, {
             json: pet,
             ...testEchoBodyAllOfPetOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyAllOfPetOpts?.config?.headers),
@@ -379,6 +389,8 @@ export class BodyService implements BodyServiceInterface {
             body,
         } = requestParameters;
 
+        const localVarPath = `/echo/body/FreeFormObject/response_string`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -399,7 +411,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/echo/body/FreeFormObject/response_string`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             json: body,
             ...testEchoBodyFreeFormObjectResponseStringOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyFreeFormObjectResponseStringOpts?.config?.headers),
@@ -417,6 +429,8 @@ export class BodyService implements BodyServiceInterface {
             'Pet': pet,
         } = requestParameters;
 
+        const localVarPath = `/echo/body/Pet`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -437,7 +451,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<Pet>(`${this.basePath}/echo/body/Pet`, {
+        return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`, {
             json: pet,
             ...testEchoBodyPetOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyPetOpts?.config?.headers),
@@ -454,6 +468,8 @@ export class BodyService implements BodyServiceInterface {
         const {
             'Pet': pet,
         } = requestParameters;
+
+        const localVarPath = `/echo/body/Pet/response_string`;
 
         const headers = {...this.defaultHeaders};
 
@@ -475,7 +491,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/echo/body/Pet/response_string`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             json: pet,
             ...testEchoBodyPetResponseStringOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyPetResponseStringOpts?.config?.headers),
@@ -492,6 +508,8 @@ export class BodyService implements BodyServiceInterface {
         const {
             body,
         } = requestParameters;
+
+        const localVarPath = `/echo/body/string_enum`;
 
         const headers = {...this.defaultHeaders};
 
@@ -513,7 +531,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<StringEnumRef>(`${this.basePath}/echo/body/string_enum`, {
+        return this.httpClient.post<StringEnumRef>(`${this.basePath}${localVarPath}`, {
             // the client serializes a JSON body, any other body is sent as it is
             ...(httpContentTypeSelected !== undefined && !this.configuration.isJsonMime(httpContentTypeSelected)
                 ? { body: <any>body }
@@ -533,6 +551,8 @@ export class BodyService implements BodyServiceInterface {
         const {
             'Tag': tag,
         } = requestParameters;
+
+        const localVarPath = `/echo/body/Tag/response_string`;
 
         const headers = {...this.defaultHeaders};
 
@@ -554,7 +574,7 @@ export class BodyService implements BodyServiceInterface {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/echo/body/Tag/response_string`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             json: tag,
             ...testEchoBodyTagResponseStringOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyTagResponseStringOpts?.config?.headers),

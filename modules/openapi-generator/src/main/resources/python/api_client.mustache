@@ -930,11 +930,14 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
         content_disposition = response.headers.get("Content-Disposition")
         if content_disposition:
             m = re.search(
-                r'filename=[\'"]?([^\'"\s]+)[\'"]?',
-                content_disposition
+                r'filename=(?:"[ \t]*([^"\s][^"\r\n]*)"|\'[ \t]*([^\'\s][^\'\r\n]*)\'|[\'"]?([^\'"\s]*[^\'"\s;]))',
+                content_disposition,
+                re.IGNORECASE
             )
-            assert m is not None, "Unexpected 'content-disposition' header value"
-            filename = os.path.basename(m.group(1))  # Strip any directory traversal
+            filename = (m.group(1) or m.group(2) or m.group(3) or "") if m else ""
+            filename = os.path.basename(filename).strip()  # Strip any directory traversal
+            if os.name == "nt":  # Windows does not allow these characters in a file name
+                filename = re.sub(r'[<>:"|?*\x00-\x1f]', "_", filename)
             if filename in ("", ".", ".."):  # fall back to tmp filename
                 filename = os.path.basename(path)
             path = os.path.join(os.path.dirname(path), filename)
