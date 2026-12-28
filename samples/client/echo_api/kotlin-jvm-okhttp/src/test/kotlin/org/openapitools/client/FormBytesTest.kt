@@ -8,7 +8,7 @@ import org.openapitools.client.infrastructure.PartConfig
 import org.openapitools.client.infrastructure.RequestConfig
 import org.openapitools.client.infrastructure.RequestMethod
 
-private class FormClient(server: FakeServer) : ApiClient("http://localhost", server.client) {
+private class FormBytesClient(server: FakeServer) : ApiClient("http://localhost", server.client) {
     fun send(contentType: String, value: Any) {
         val form: Map<String, PartConfig<*>> = mapOf("data" to PartConfig(body = value))
         request<Map<String, PartConfig<*>>, Unit>(
@@ -21,7 +21,7 @@ class FormBytesTest : ShouldSpec() {
         should("send bytes as the content of a part") {
             val server = FakeServer()
 
-            FormClient(server).send("multipart/form-data", "hello".toByteArray())
+            FormBytesClient(server).send("multipart/form-data", "hello".toByteArray())
 
             server.requestBody().replace("\r\n", "\n") shouldContain "\n\nhello\n--"
         }
@@ -30,8 +30,8 @@ class FormBytesTest : ShouldSpec() {
             val multipart = FakeServer()
             val urlencoded = FakeServer()
 
-            FormClient(multipart).send("multipart/form-data", listOf("hello".toByteArray()))
-            FormClient(urlencoded).send("application/x-www-form-urlencoded", "hello".toByteArray())
+            FormBytesClient(multipart).send("multipart/form-data", listOf("hello".toByteArray()))
+            FormBytesClient(urlencoded).send("application/x-www-form-urlencoded", "hello".toByteArray())
 
             multipart.requestBody() shouldContain "aGVsbG8="
             urlencoded.requestBody() shouldBe "data=aGVsbG8%3D"
