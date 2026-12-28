@@ -51,7 +51,7 @@ class FormatTest(BaseModel):
         if value is None:
             return value
 
-        if not re.match(r"[a-z]", value ,re.IGNORECASE):
+        if not re.search(r"[a-z]", value ,re.IGNORECASE):
             raise ValueError(r"must validate the regular expression /[a-z]/i")
         return value
 
@@ -61,7 +61,7 @@ class FormatTest(BaseModel):
         if value is None:
             return value
 
-        if not re.match(r"this is \"something\"", value):
+        if not re.search(r"this is \"something\"", value):
             raise ValueError(r"must validate the regular expression /this is \"something\"/")
         return value
 
@@ -71,7 +71,7 @@ class FormatTest(BaseModel):
         if value is None:
             return value
 
-        if not re.match(r"^\d{10}$", value):
+        if not re.search(r"^\d{10}$", value):
             raise ValueError(r"must validate the regular expression /^\d{10}$/")
         return value
 
@@ -81,7 +81,7 @@ class FormatTest(BaseModel):
         if value is None:
             return value
 
-        if not re.match(r"^image_\d{1,3}$", value ,re.IGNORECASE):
+        if not re.search(r"^image_\d{1,3}$", value ,re.IGNORECASE):
             raise ValueError(r"must validate the regular expression /^image_\d{1,3}$/i")
         return value
 

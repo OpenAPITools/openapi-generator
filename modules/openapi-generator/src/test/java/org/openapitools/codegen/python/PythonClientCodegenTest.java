@@ -296,7 +296,7 @@ public class PythonClientCodegenTest {
         Path model = Paths.get(output, "openapi_client", "models", "pattern_model.py");
         String pattern = "[^\\/:?*<>\\\"|]*";
         assertFileContains(model,
-                "re.match(r\"" + pattern + "\", value)",
+                "re.search(r\"" + pattern + "\", value)",
                 "raise ValueError(r\"must validate the regular expression /" + pattern + "/\")");
 
         String modelContent = Files.readString(model);
@@ -312,7 +312,7 @@ public class PythonClientCodegenTest {
             Assert.assertTrue(start >= 0, field);
             int next = modelContent.indexOf("\n    @field_validator", start);
             String validator = modelContent.substring(start, next < 0 ? modelContent.length() : next);
-            Assert.assertTrue(validator.contains("re.match(r\"" + expectedPattern + "\", value)"), field);
+            Assert.assertTrue(validator.contains("re.search(r\"" + expectedPattern + "\", value)"), field);
         });
     }
 
