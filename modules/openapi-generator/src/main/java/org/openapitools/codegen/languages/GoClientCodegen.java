@@ -54,6 +54,9 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
  */
 public class GoClientCodegen extends AbstractGoCodegen {
 
+    // names that api.mustache uses for receivers, arguments and fields
+    private static final Set<String> CLASHING_PARAMETER_NAMES = new HashSet<>(Arrays.asList("a", "ctx", "r"));
+
     private final Logger LOGGER = LoggerFactory.getLogger(GoClientCodegen.class);
     @Setter protected String packageVersion = "1.0.0";
     protected String apiDocPath = "docs/";
@@ -852,6 +855,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
 
         List<CodegenOperation> operationList = operations.getOperation();
         for (CodegenOperation op : operationList) {
+            renameClashingParameters(op);
             for (CodegenParameter p : op.allParams) {
                 p.vendorExtensions.put("x-go-example", constructExampleCode(p, modelMaps, processedModelMaps));
             }
@@ -869,6 +873,25 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
 
         return objs;
+    }
+
+    /**
+     * Renames parameters that clash with a receiver, argument or field that api.mustache declares itself.
+     * The exported name (x-export-param-name) is already set at this point and stays the same.
+     */
+    private void renameClashingParameters(CodegenOperation operation) {
+        // the lists can share parameters, so rename each one only once
+        Set<CodegenParameter> parameters = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (List<CodegenParameter> list : Arrays.asList(operation.allParams, operation.pathParams, operation.queryParams,
+                operation.headerParams, operation.formParams, operation.bodyParams, operation.cookieParams,
+                operation.requiredParams, operation.optionalParams)) {
+            parameters.addAll(list);
+        }
+        for (CodegenParameter parameter : parameters) {
+            if (CLASHING_PARAMETER_NAMES.contains(parameter.paramName)) {
+                parameter.paramName = escapeReservedWord(parameter.paramName);
+            }
+        }
     }
 
     private String constructExampleCode(CodegenParameter codegenParameter, HashMap<String, CodegenModel> modelMaps, HashMap<String, ArrayList<Integer>> processedModelMap) {
