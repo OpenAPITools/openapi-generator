@@ -33,3 +33,30 @@ components:
         - type: array
           items:
             type: number
+    NumberFirstArrayChoice:
+      oneOf:
+        - type: array
+          items:
+            type: number
+        - type: array
+          items:
+            type: string
+            format: date
+    DateFirstAnyOfArray:
+      anyOf:
+        - type: array
+          items:
+            type: string
+            format: date
+        - type: array
+          items:
+            type: number
+    NumberFirstAnyOfArray:
+      anyOf:
+        - type: array
+          items:
+            type: number
+        - type: array
+          items:
+            type: string
+            format: date

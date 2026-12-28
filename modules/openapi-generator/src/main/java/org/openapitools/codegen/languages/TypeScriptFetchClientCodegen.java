@@ -1191,7 +1191,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // typed JSON methods.
         cm.oneOfPrimitives = oneOfsList.stream()
                 .filter(CodegenProperty::getIsPrimitiveType)
-                .collect(Collectors.toCollection(HashSet::new));
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
         cm.oneOfHasFreeFormMember = oneOfsList.stream().anyMatch(this::isFreeFormOneOfMember);
 
@@ -2250,7 +2250,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         @Getter @Setter
         public Set<String> oneOfArrays = new TreeSet<>();
         @Getter @Setter
-        public Set<CodegenProperty> oneOfPrimitives = new HashSet<>();
+        public Set<CodegenProperty> oneOfPrimitives = new LinkedHashSet<>();
         // true when a oneOf member cannot be checked at runtime, so unmatched values must be passed through
         @Getter @Setter
         public boolean oneOfHasFreeFormMember;
