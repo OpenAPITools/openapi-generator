@@ -97,7 +97,7 @@ public class FileContent {
     @JsonProperty(JSON_PROPERTY_SIZE) Integer size, 
     @JsonProperty(JSON_PROPERTY_VIRUS_SCAN) VirusScanEnum virusScan
   ) {
-  this();
+    this();
     this.name = name;
     this.size = size;
     this.virusScan = virusScan;

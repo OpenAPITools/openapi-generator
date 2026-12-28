@@ -55,7 +55,7 @@ public class ReadOnlyFirst {
   public ReadOnlyFirst(
     @JsonProperty(JSON_PROPERTY_BAR) String bar
   ) {
-  this();
+    this();
     this.bar = bar;
   }
 
