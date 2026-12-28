@@ -32,9 +32,11 @@ import org.testng.annotations.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
@@ -1344,6 +1346,17 @@ public class JsonCacheTest {
         assertTrue(cache.exists(ptr), "exists(ptr) returned incorrect value;");
         value = cache.get(ptr);
         assertEquals("string value", value, "stringProperty is null after being set;");
+    }
+
+    @Test
+    public void testSaveWithoutRootKeepsExistingFile() throws Exception {
+        File file = File.createTempFile("JsonCacheTest", ".json");
+        file.deleteOnExit();
+        Files.write(file.toPath(), "{\"existing\":true}".getBytes(StandardCharsets.UTF_8));
+        root.unload();
+
+        assertThrows(CacheException.class, () -> root.save(file));
+        assertEquals(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), "{\"existing\":true}");
     }
 
     // TODO: get/set POJO
