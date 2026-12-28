@@ -22,3 +22,15 @@ To use the generated API, your code performs the following steps.
 4. Invoke methods on the returned `Single<WebClientResponse>` to process the response and any output from it.
 
 Browse the methods and JavaDoc on the generated classes for more information.
+
+## Optional nullable properties
+
+Jackson omits an unset property and writes an explicit JSON null when you pass `null` to its setter.
+For example, `getNickname()` returns `null` in both cases. Use `getNickname_JsonNullable().isPresent()`
+to distinguish them and `setNickname_JsonNullable(JsonNullable.undefined())` to omit the property again.
+A schema default can supply an initial value.
+
+The default WebClient registers `JsonNullableModule` alongside Helidon's standard Jackson modules.
+If you call `ApiClient.builder().objectMapper(mapper)`, the client adds the module to a copy of your mapper.
+Configure your mapper before calling `webClientBuilder()` or `build()`. If you supply a WebClient builder
+yourself, configure its Jackson media support with a mapper that includes `JsonNullableModule`.

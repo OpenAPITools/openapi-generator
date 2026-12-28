@@ -26,55 +26,101 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.util.NoSuchElementException;
 
 
 
 
+@JsonFormat(shape = JsonFormat.Shape.OBJECT)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class NullableClass extends HashMap<String, Object> {
   
-  private Integer integerProp;
+  private JsonNullable<Integer> integerProp = JsonNullable.undefined();
 
-  private BigDecimal numberProp;
+  private JsonNullable<BigDecimal> numberProp = JsonNullable.undefined();
 
-  private Boolean booleanProp;
+  private JsonNullable<Boolean> booleanProp = JsonNullable.undefined();
 
-  private String stringProp;
+  private JsonNullable<String> stringProp = JsonNullable.undefined();
 
-  private LocalDate dateProp;
+  private JsonNullable<LocalDate> dateProp = JsonNullable.undefined();
 
-  private OffsetDateTime datetimeProp;
+  private JsonNullable<OffsetDateTime> datetimeProp = JsonNullable.undefined();
 
-  private List<Object> arrayNullableProp = null;
+  private JsonNullable<List<Object>> arrayNullableProp = JsonNullable.undefined();
 
-  private List<Object> arrayAndItemsNullableProp = null;
+  private JsonNullable<List<Object>> arrayAndItemsNullableProp = JsonNullable.undefined();
 
   private List<Object> arrayItemsNullable = null;
 
-  private Map<String, Object> objectNullableProp = null;
+  private JsonNullable<Map<String, Object>> objectNullableProp = JsonNullable.undefined();
 
-  private Map<String, Object> objectAndItemsNullableProp = null;
+  private JsonNullable<Map<String, Object>> objectAndItemsNullableProp = JsonNullable.undefined();
 
   private Map<String, Object> objectItemsNullable = null;
+
+  @Override
+  @JsonIgnore
+  public boolean isEmpty() {
+    return super.isEmpty();
+  }
+
+  @JsonAnyGetter
+  private Map<String, Object> additionalProperties() {
+    Map<String, Object> properties = new java.util.LinkedHashMap<>(this);
+    properties.remove("integer_prop");
+    properties.remove("number_prop");
+    properties.remove("boolean_prop");
+    properties.remove("string_prop");
+    properties.remove("date_prop");
+    properties.remove("datetime_prop");
+    properties.remove("array_nullable_prop");
+    properties.remove("array_and_items_nullable_prop");
+    properties.remove("array_items_nullable");
+    properties.remove("object_nullable_prop");
+    properties.remove("object_and_items_nullable_prop");
+    properties.remove("object_items_nullable");
+    return properties;
+  }
+
+  @JsonAnySetter
+  private void putAdditionalProperty(String key, Object value) {
+    put(key, value);
+  }
+
 
  /**
    * Get integerProp
    * @return integerProp
   **/
+  @JsonIgnore
   public Integer getIntegerProp() {
+    return integerProp.orElse(null);
+  }
+
+  @JsonProperty("integer_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<Integer> getIntegerProp_JsonNullable() {
     return integerProp;
+  }
+
+  @JsonProperty("integer_prop")
+  public void setIntegerProp_JsonNullable(JsonNullable<Integer> integerProp) {
+    this.integerProp = integerProp == null ? JsonNullable.undefined() : integerProp;
   }
 
   /**
     * Set integerProp
   **/
   public void setIntegerProp(Integer integerProp) {
-    this.integerProp = integerProp;
+    this.integerProp = JsonNullable.of(integerProp);
   }
 
   public NullableClass integerProp(Integer integerProp) {
-    this.integerProp = integerProp;
+    this.setIntegerProp(integerProp);
     return this;
   }
 
@@ -82,19 +128,31 @@ public class NullableClass extends HashMap<String, Object> {
    * Get numberProp
    * @return numberProp
   **/
+  @JsonIgnore
   public BigDecimal getNumberProp() {
+    return numberProp.orElse(null);
+  }
+
+  @JsonProperty("number_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<BigDecimal> getNumberProp_JsonNullable() {
     return numberProp;
+  }
+
+  @JsonProperty("number_prop")
+  public void setNumberProp_JsonNullable(JsonNullable<BigDecimal> numberProp) {
+    this.numberProp = numberProp == null ? JsonNullable.undefined() : numberProp;
   }
 
   /**
     * Set numberProp
   **/
   public void setNumberProp(BigDecimal numberProp) {
-    this.numberProp = numberProp;
+    this.numberProp = JsonNullable.of(numberProp);
   }
 
   public NullableClass numberProp(BigDecimal numberProp) {
-    this.numberProp = numberProp;
+    this.setNumberProp(numberProp);
     return this;
   }
 
@@ -102,19 +160,31 @@ public class NullableClass extends HashMap<String, Object> {
    * Get booleanProp
    * @return booleanProp
   **/
+  @JsonIgnore
   public Boolean getBooleanProp() {
+    return booleanProp.orElse(null);
+  }
+
+  @JsonProperty("boolean_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<Boolean> getBooleanProp_JsonNullable() {
     return booleanProp;
+  }
+
+  @JsonProperty("boolean_prop")
+  public void setBooleanProp_JsonNullable(JsonNullable<Boolean> booleanProp) {
+    this.booleanProp = booleanProp == null ? JsonNullable.undefined() : booleanProp;
   }
 
   /**
     * Set booleanProp
   **/
   public void setBooleanProp(Boolean booleanProp) {
-    this.booleanProp = booleanProp;
+    this.booleanProp = JsonNullable.of(booleanProp);
   }
 
   public NullableClass booleanProp(Boolean booleanProp) {
-    this.booleanProp = booleanProp;
+    this.setBooleanProp(booleanProp);
     return this;
   }
 
@@ -122,19 +192,31 @@ public class NullableClass extends HashMap<String, Object> {
    * Get stringProp
    * @return stringProp
   **/
+  @JsonIgnore
   public String getStringProp() {
+    return stringProp.orElse(null);
+  }
+
+  @JsonProperty("string_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<String> getStringProp_JsonNullable() {
     return stringProp;
+  }
+
+  @JsonProperty("string_prop")
+  public void setStringProp_JsonNullable(JsonNullable<String> stringProp) {
+    this.stringProp = stringProp == null ? JsonNullable.undefined() : stringProp;
   }
 
   /**
     * Set stringProp
   **/
   public void setStringProp(String stringProp) {
-    this.stringProp = stringProp;
+    this.stringProp = JsonNullable.of(stringProp);
   }
 
   public NullableClass stringProp(String stringProp) {
-    this.stringProp = stringProp;
+    this.setStringProp(stringProp);
     return this;
   }
 
@@ -142,19 +224,31 @@ public class NullableClass extends HashMap<String, Object> {
    * Get dateProp
    * @return dateProp
   **/
+  @JsonIgnore
   public LocalDate getDateProp() {
+    return dateProp.orElse(null);
+  }
+
+  @JsonProperty("date_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<LocalDate> getDateProp_JsonNullable() {
     return dateProp;
+  }
+
+  @JsonProperty("date_prop")
+  public void setDateProp_JsonNullable(JsonNullable<LocalDate> dateProp) {
+    this.dateProp = dateProp == null ? JsonNullable.undefined() : dateProp;
   }
 
   /**
     * Set dateProp
   **/
   public void setDateProp(LocalDate dateProp) {
-    this.dateProp = dateProp;
+    this.dateProp = JsonNullable.of(dateProp);
   }
 
   public NullableClass dateProp(LocalDate dateProp) {
-    this.dateProp = dateProp;
+    this.setDateProp(dateProp);
     return this;
   }
 
@@ -162,19 +256,31 @@ public class NullableClass extends HashMap<String, Object> {
    * Get datetimeProp
    * @return datetimeProp
   **/
+  @JsonIgnore
   public OffsetDateTime getDatetimeProp() {
+    return datetimeProp.orElse(null);
+  }
+
+  @JsonProperty("datetime_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<OffsetDateTime> getDatetimeProp_JsonNullable() {
     return datetimeProp;
+  }
+
+  @JsonProperty("datetime_prop")
+  public void setDatetimeProp_JsonNullable(JsonNullable<OffsetDateTime> datetimeProp) {
+    this.datetimeProp = datetimeProp == null ? JsonNullable.undefined() : datetimeProp;
   }
 
   /**
     * Set datetimeProp
   **/
   public void setDatetimeProp(OffsetDateTime datetimeProp) {
-    this.datetimeProp = datetimeProp;
+    this.datetimeProp = JsonNullable.of(datetimeProp);
   }
 
   public NullableClass datetimeProp(OffsetDateTime datetimeProp) {
-    this.datetimeProp = datetimeProp;
+    this.setDatetimeProp(datetimeProp);
     return this;
   }
 
@@ -182,24 +288,39 @@ public class NullableClass extends HashMap<String, Object> {
    * Get arrayNullableProp
    * @return arrayNullableProp
   **/
+  @JsonIgnore
   public List<Object> getArrayNullableProp() {
+    return arrayNullableProp.orElse(null);
+  }
+
+  @JsonProperty("array_nullable_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<List<Object>> getArrayNullableProp_JsonNullable() {
     return arrayNullableProp;
+  }
+
+  @JsonProperty("array_nullable_prop")
+  public void setArrayNullableProp_JsonNullable(JsonNullable<List<Object>> arrayNullableProp) {
+    this.arrayNullableProp = arrayNullableProp == null ? JsonNullable.undefined() : arrayNullableProp;
   }
 
   /**
     * Set arrayNullableProp
   **/
   public void setArrayNullableProp(List<Object> arrayNullableProp) {
-    this.arrayNullableProp = arrayNullableProp;
+    this.arrayNullableProp = JsonNullable.of(arrayNullableProp);
   }
 
   public NullableClass arrayNullableProp(List<Object> arrayNullableProp) {
-    this.arrayNullableProp = arrayNullableProp;
+    this.setArrayNullableProp(arrayNullableProp);
     return this;
   }
 
   public NullableClass addArrayNullablePropItem(Object arrayNullablePropItem) {
-    this.arrayNullableProp.add(arrayNullablePropItem);
+    if (this.arrayNullableProp.orElse(null) == null) {
+      this.arrayNullableProp = JsonNullable.of(new ArrayList<>());
+    }
+    this.arrayNullableProp.get().add(arrayNullablePropItem);
     return this;
   }
 
@@ -207,24 +328,39 @@ public class NullableClass extends HashMap<String, Object> {
    * Get arrayAndItemsNullableProp
    * @return arrayAndItemsNullableProp
   **/
+  @JsonIgnore
   public List<Object> getArrayAndItemsNullableProp() {
+    return arrayAndItemsNullableProp.orElse(null);
+  }
+
+  @JsonProperty("array_and_items_nullable_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<List<Object>> getArrayAndItemsNullableProp_JsonNullable() {
     return arrayAndItemsNullableProp;
+  }
+
+  @JsonProperty("array_and_items_nullable_prop")
+  public void setArrayAndItemsNullableProp_JsonNullable(JsonNullable<List<Object>> arrayAndItemsNullableProp) {
+    this.arrayAndItemsNullableProp = arrayAndItemsNullableProp == null ? JsonNullable.undefined() : arrayAndItemsNullableProp;
   }
 
   /**
     * Set arrayAndItemsNullableProp
   **/
   public void setArrayAndItemsNullableProp(List<Object> arrayAndItemsNullableProp) {
-    this.arrayAndItemsNullableProp = arrayAndItemsNullableProp;
+    this.arrayAndItemsNullableProp = JsonNullable.of(arrayAndItemsNullableProp);
   }
 
   public NullableClass arrayAndItemsNullableProp(List<Object> arrayAndItemsNullableProp) {
-    this.arrayAndItemsNullableProp = arrayAndItemsNullableProp;
+    this.setArrayAndItemsNullableProp(arrayAndItemsNullableProp);
     return this;
   }
 
   public NullableClass addArrayAndItemsNullablePropItem(Object arrayAndItemsNullablePropItem) {
-    this.arrayAndItemsNullableProp.add(arrayAndItemsNullablePropItem);
+    if (this.arrayAndItemsNullableProp.orElse(null) == null) {
+      this.arrayAndItemsNullableProp = JsonNullable.of(new ArrayList<>());
+    }
+    this.arrayAndItemsNullableProp.get().add(arrayAndItemsNullablePropItem);
     return this;
   }
 
@@ -232,6 +368,7 @@ public class NullableClass extends HashMap<String, Object> {
    * Get arrayItemsNullable
    * @return arrayItemsNullable
   **/
+  @JsonProperty("array_items_nullable")
   public List<Object> getArrayItemsNullable() {
     return arrayItemsNullable;
   }
@@ -257,24 +394,39 @@ public class NullableClass extends HashMap<String, Object> {
    * Get objectNullableProp
    * @return objectNullableProp
   **/
+  @JsonIgnore
   public Map<String, Object> getObjectNullableProp() {
+    return objectNullableProp.orElse(null);
+  }
+
+  @JsonProperty("object_nullable_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<Map<String, Object>> getObjectNullableProp_JsonNullable() {
     return objectNullableProp;
+  }
+
+  @JsonProperty("object_nullable_prop")
+  public void setObjectNullableProp_JsonNullable(JsonNullable<Map<String, Object>> objectNullableProp) {
+    this.objectNullableProp = objectNullableProp == null ? JsonNullable.undefined() : objectNullableProp;
   }
 
   /**
     * Set objectNullableProp
   **/
   public void setObjectNullableProp(Map<String, Object> objectNullableProp) {
-    this.objectNullableProp = objectNullableProp;
+    this.objectNullableProp = JsonNullable.of(objectNullableProp);
   }
 
   public NullableClass objectNullableProp(Map<String, Object> objectNullableProp) {
-    this.objectNullableProp = objectNullableProp;
+    this.setObjectNullableProp(objectNullableProp);
     return this;
   }
 
   public NullableClass putObjectNullablePropItem(String key, Object objectNullablePropItem) {
-    this.objectNullableProp.put(key, objectNullablePropItem);
+    if (this.objectNullableProp.orElse(null) == null) {
+      this.objectNullableProp = JsonNullable.of(new HashMap<>());
+    }
+    this.objectNullableProp.get().put(key, objectNullablePropItem);
     return this;
   }
 
@@ -282,24 +434,39 @@ public class NullableClass extends HashMap<String, Object> {
    * Get objectAndItemsNullableProp
    * @return objectAndItemsNullableProp
   **/
+  @JsonIgnore
   public Map<String, Object> getObjectAndItemsNullableProp() {
+    return objectAndItemsNullableProp.orElse(null);
+  }
+
+  @JsonProperty("object_and_items_nullable_prop")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<Map<String, Object>> getObjectAndItemsNullableProp_JsonNullable() {
     return objectAndItemsNullableProp;
+  }
+
+  @JsonProperty("object_and_items_nullable_prop")
+  public void setObjectAndItemsNullableProp_JsonNullable(JsonNullable<Map<String, Object>> objectAndItemsNullableProp) {
+    this.objectAndItemsNullableProp = objectAndItemsNullableProp == null ? JsonNullable.undefined() : objectAndItemsNullableProp;
   }
 
   /**
     * Set objectAndItemsNullableProp
   **/
   public void setObjectAndItemsNullableProp(Map<String, Object> objectAndItemsNullableProp) {
-    this.objectAndItemsNullableProp = objectAndItemsNullableProp;
+    this.objectAndItemsNullableProp = JsonNullable.of(objectAndItemsNullableProp);
   }
 
   public NullableClass objectAndItemsNullableProp(Map<String, Object> objectAndItemsNullableProp) {
-    this.objectAndItemsNullableProp = objectAndItemsNullableProp;
+    this.setObjectAndItemsNullableProp(objectAndItemsNullableProp);
     return this;
   }
 
   public NullableClass putObjectAndItemsNullablePropItem(String key, Object objectAndItemsNullablePropItem) {
-    this.objectAndItemsNullableProp.put(key, objectAndItemsNullablePropItem);
+    if (this.objectAndItemsNullableProp.orElse(null) == null) {
+      this.objectAndItemsNullableProp = JsonNullable.of(new HashMap<>());
+    }
+    this.objectAndItemsNullableProp.get().put(key, objectAndItemsNullablePropItem);
     return this;
   }
 
@@ -307,6 +474,7 @@ public class NullableClass extends HashMap<String, Object> {
    * Get objectItemsNullable
    * @return objectItemsNullable
   **/
+  @JsonProperty("object_items_nullable")
   public Map<String, Object> getObjectItemsNullable() {
     return objectItemsNullable;
   }
@@ -337,17 +505,17 @@ public class NullableClass extends HashMap<String, Object> {
     StringBuilder sb = new StringBuilder();
     sb.append("class NullableClass {\n");
     sb.append("    ").append(toIndentedString(super.toString())).append("\n");
-    sb.append("    integerProp: ").append(toIndentedString(integerProp)).append("\n");
-    sb.append("    numberProp: ").append(toIndentedString(numberProp)).append("\n");
-    sb.append("    booleanProp: ").append(toIndentedString(booleanProp)).append("\n");
-    sb.append("    stringProp: ").append(toIndentedString(stringProp)).append("\n");
-    sb.append("    dateProp: ").append(toIndentedString(dateProp)).append("\n");
-    sb.append("    datetimeProp: ").append(toIndentedString(datetimeProp)).append("\n");
-    sb.append("    arrayNullableProp: ").append(toIndentedString(arrayNullableProp)).append("\n");
-    sb.append("    arrayAndItemsNullableProp: ").append(toIndentedString(arrayAndItemsNullableProp)).append("\n");
+    sb.append("    integerProp: ").append(toIndentedString(integerProp.orElse(null))).append("\n");
+    sb.append("    numberProp: ").append(toIndentedString(numberProp.orElse(null))).append("\n");
+    sb.append("    booleanProp: ").append(toIndentedString(booleanProp.orElse(null))).append("\n");
+    sb.append("    stringProp: ").append(toIndentedString(stringProp.orElse(null))).append("\n");
+    sb.append("    dateProp: ").append(toIndentedString(dateProp.orElse(null))).append("\n");
+    sb.append("    datetimeProp: ").append(toIndentedString(datetimeProp.orElse(null))).append("\n");
+    sb.append("    arrayNullableProp: ").append(toIndentedString(arrayNullableProp.orElse(null))).append("\n");
+    sb.append("    arrayAndItemsNullableProp: ").append(toIndentedString(arrayAndItemsNullableProp.orElse(null))).append("\n");
     sb.append("    arrayItemsNullable: ").append(toIndentedString(arrayItemsNullable)).append("\n");
-    sb.append("    objectNullableProp: ").append(toIndentedString(objectNullableProp)).append("\n");
-    sb.append("    objectAndItemsNullableProp: ").append(toIndentedString(objectAndItemsNullableProp)).append("\n");
+    sb.append("    objectNullableProp: ").append(toIndentedString(objectNullableProp.orElse(null))).append("\n");
+    sb.append("    objectAndItemsNullableProp: ").append(toIndentedString(objectAndItemsNullableProp.orElse(null))).append("\n");
     sb.append("    objectItemsNullable: ").append(toIndentedString(objectItemsNullable)).append("\n");
     sb.append("}");
     return sb.toString();
