@@ -51,8 +51,27 @@ import kotlinx.serialization.encoding.Encoder
 {{/enumUnknownDefaultCase}}
 {{/hasEnums}}
 {{#discriminator}}
+{{^vendorExtensions.x-kotlin-union}}
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonClassDiscriminator
+{{/vendorExtensions.x-kotlin-union}}
+{{#vendorExtensions.x-kotlin-union}}
+{{^enumUnknownDefaultCase}}
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+{{/enumUnknownDefaultCase}}
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+{{/vendorExtensions.x-kotlin-union}}
 {{/discriminator}}
 {{/kotlinx_serialization}}
 {{#parcelizeModels}}
@@ -93,7 +112,7 @@ import {{packageName}}.infrastructure.ITransformForStorage
 {{#parcelizeModels}}
 @Parcelize
 {{/parcelizeModels}}
-{{#multiplatform}}@Serializable{{/multiplatform}}{{#kotlinx_serialization}}{{#serializableModel}}@KSerializable{{/serializableModel}}{{^serializableModel}}@Serializable{{/serializableModel}}{{/kotlinx_serialization}}{{#moshi}}{{#moshiCodeGen}}@JsonClass(generateAdapter = true){{/moshiCodeGen}}{{/moshi}}{{#jackson}}{{#discriminator}}{{>typeInfoAnnotation}}{{/discriminator}}{{/jackson}}
+{{#multiplatform}}@Serializable{{/multiplatform}}{{#kotlinx_serialization}}{{#serializableModel}}@KSerializable{{/serializableModel}}{{^serializableModel}}@Serializable{{/serializableModel}}{{#discriminator}}{{#vendorExtensions.x-kotlin-union}}(with = {{classname}}Serializer::class){{/vendorExtensions.x-kotlin-union}}{{/discriminator}}{{/kotlinx_serialization}}{{#moshi}}{{#moshiCodeGen}}@JsonClass(generateAdapter = true){{/moshiCodeGen}}{{/moshi}}{{#jackson}}{{#discriminator}}{{>typeInfoAnnotation}}{{/discriminator}}{{/jackson}}
 {{#isDeprecated}}
 @Deprecated(message = "This schema is deprecated.")
 {{/isDeprecated}}
@@ -103,8 +122,10 @@ import {{packageName}}.infrastructure.ITransformForStorage
 {{{vendorExtensions.x-class-extra-annotation}}}
 {{/vendorExtensions.x-class-extra-annotation}}
 {{#kotlinx_serialization}}{{#discriminator}}
+{{^vendorExtensions.x-kotlin-union}}
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator(discriminator = "{{#lambda.escapeDollar}}{{{discriminator.propertyBaseName}}}{{/lambda.escapeDollar}}")
+{{/vendorExtensions.x-kotlin-union}}
 {{/discriminator}}
 {{#additionalProperties.discriminatorValue}}
 @SerialName(value = {{#lambda.doublequote}}{{{additionalProperties.discriminatorValue}}}{{/lambda.doublequote}})
@@ -469,3 +490,10 @@ import {{packageName}}.infrastructure.ITransformForStorage
 {{#vendorExtensions.x-has-data-class-body}}
 }
 {{/vendorExtensions.x-has-data-class-body}}
+{{#kotlinx_serialization}}
+{{#discriminator}}
+{{#vendorExtensions.x-kotlin-union}}
+{{>union_serializer}}
+{{/vendorExtensions.x-kotlin-union}}
+{{/discriminator}}
+{{/kotlinx_serialization}}

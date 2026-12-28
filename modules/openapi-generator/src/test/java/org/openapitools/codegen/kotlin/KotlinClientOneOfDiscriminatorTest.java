@@ -31,13 +31,18 @@ public class KotlinClientOneOfDiscriminatorTest {
     }
 
     @Test
-    public void kotlinxSerializationUsesASealedInterface() throws IOException {
+    public void kotlinxSerializationKeepsTheDiscriminatorInTheAlternatives() throws IOException {
         Path models = generate(Map.of("serializationLibrary", "kotlinx_serialization")).resolve("models");
 
-        assertFileContains(models.resolve("Shape.kt"), "@JsonClassDiscriminator(discriminator = \"kind\")", "sealed interface Shape");
-        assertFileContains(models.resolve("Circle.kt"), "@SerialName(value = \"circle\")", ") : Shape {");
-        // kotlinx.serialization writes the discriminator itself and rejects a property with the same name
-        assertFileNotContains(models.resolve("Circle.kt"), "val kind");
+        assertFileContains(models.resolve("Shape.kt"),
+                "@Serializable(with = ShapeSerializer::class)",
+                "sealed interface Shape",
+                "private const val DISCRIMINATOR = \"kind\"",
+                "\"circle\" -> Circle.serializer()",
+                "is Square -> \"square\" to json.encodeToJsonElement(Square.serializer(), value)");
+        // the library rejects a property with the name of a class discriminator
+        assertFileNotContains(models.resolve("Shape.kt"), "@JsonClassDiscriminator");
+        assertFileContains(models.resolve("Circle.kt"), "val kind: kotlin.String", ") : Shape {");
     }
 
     @Test
@@ -51,8 +56,7 @@ public class KotlinClientOneOfDiscriminatorTest {
 
         Path kotlinx = generate(Map.of("serializationLibrary", "kotlinx_serialization")).resolve("models");
 
-        assertFileContains(kotlinx.resolve("Cat.kt"), "@SerialName(value = \"Cat\")", ") : Pet {");
-        assertFileContains(kotlinx.resolve("Dog.kt"), "@SerialName(value = \"pup\")", ") : Pet {");
+        assertFileContains(kotlinx.resolve("Pet.kt"), "\"Cat\" -> Cat.serializer()", "\"pup\" -> Dog.serializer()");
     }
 
     @Test

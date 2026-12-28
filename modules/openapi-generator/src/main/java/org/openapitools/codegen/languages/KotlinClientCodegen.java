@@ -131,6 +131,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public static final String COMPANION_OBJECT = "companionObject";
 
     protected static final String VENDOR_EXTENSION_BASE_NAME_LITERAL = "x-base-name-literal";
+    private static final String X_KOTLIN_UNION = "x-kotlin-union";
 
 
     @Setter protected String dateLibrary = DateLibrary.JAVA8.value;
@@ -1181,14 +1182,14 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 for (ModelMap mo : modelsMap.getValue().getModels()) {
                     CodegenModel cm = mo.getModel();
                     CodegenDiscriminator discriminator = cm.getDiscriminator();
-                    if (discriminator == null) {
+                    if (discriminator == null || discriminator.getVendorExtensions().containsKey(X_KOTLIN_UNION)) {
                         continue;
                     }
 
                     // When using generateOneOfAnyOfWrappers and encountering oneOf, we keep discriminator properties,
                     // because single entity can be referenced in multiple "parent" entities,
                     // so discriminator for one might not be discriminator for another.
-                    boolean shouldKeepDiscriminatorField = !usesInterfacesForDiscriminatedUnions() && generateOneOfAnyOfWrappers && cm.oneOf != null && !cm.oneOf.isEmpty();
+                    boolean shouldKeepDiscriminatorField = generateOneOfAnyOfWrappers && cm.oneOf != null && !cm.oneOf.isEmpty();
 
                     if (shouldKeepDiscriminatorField) {
                         continue;
@@ -1239,9 +1240,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 continue;
             }
             // the template reads it inside the discriminator section, where vendorExtensions are those of the discriminator
-            model.discriminator.getVendorExtensions().put("x-kotlin-union", true);
+            model.discriminator.getVendorExtensions().put(X_KOTLIN_UNION, true);
             // Union alternatives do not share the properties merged by the normalizer.
             getAllVarProperties(model).forEach(List::clear);
+            model.hasEnums = false;
             addImplicitMappings(model, models);
             for (CodegenDiscriminator.MappedModel mapped : model.discriminator.getMappedModels()) {
                 CodegenModel child = models.get(mapped.getModelName());

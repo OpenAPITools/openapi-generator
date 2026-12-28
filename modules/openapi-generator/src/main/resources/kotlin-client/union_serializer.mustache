@@ -1,0 +1,33 @@
+
+/**
+ * Selects the alternative by the discriminator.
+ * The alternatives keep the discriminator as a property, so that it is also written when they are not used as [{{classname}}].
+ */
+internal object {{classname}}Serializer : KSerializer<{{classname}}> {
+    private const val DISCRIMINATOR = "{{#lambda.escapeDollar}}{{{discriminator.propertyBaseName}}}{{/lambda.escapeDollar}}"
+
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("{{modelPackage}}.{{classname}}")
+
+    override fun deserialize(decoder: Decoder): {{classname}} {
+        val element = (decoder as JsonDecoder).decodeJsonElement().jsonObject
+        val serializer = when (val value = element[DISCRIMINATOR]?.jsonPrimitive?.contentOrNull) {
+{{#discriminator.mappedModels}}
+            "{{#lambda.escapeDollar}}{{{mappingName}}}{{/lambda.escapeDollar}}" -> {{modelName}}.serializer()
+{{/discriminator.mappedModels}}
+            else -> throw SerializationException("Unknown value of $DISCRIMINATOR in {{classname}}: $value")
+        }
+        return decoder.json.decodeFromJsonElement(serializer, element)
+    }
+
+    override fun serialize(encoder: Encoder, value: {{classname}}) {
+        val json = (encoder as JsonEncoder).json
+        val (discriminatorValue, element) = when (value) {
+{{#discriminator.mappedModels}}
+            is {{modelName}} -> "{{#lambda.escapeDollar}}{{{mappingName}}}{{/lambda.escapeDollar}}" to json.encodeToJsonElement({{modelName}}.serializer(), value)
+{{/discriminator.mappedModels}}
+        }
+        val properties = element.jsonObject
+        val hasDiscriminator = properties[DISCRIMINATOR]?.jsonPrimitive?.contentOrNull != null
+        encoder.encodeJsonElement(if (hasDiscriminator) properties else JsonObject(properties + (DISCRIMINATOR to JsonPrimitive(discriminatorValue))))
+    }
+}
