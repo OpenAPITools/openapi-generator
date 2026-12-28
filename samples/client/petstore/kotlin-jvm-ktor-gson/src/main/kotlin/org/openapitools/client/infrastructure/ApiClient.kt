@@ -57,6 +57,7 @@ open class ApiClient(
           val JSON_DEFAULT : GsonBuilder.() -> Unit = {
             setDateFormat(DateFormat.LONG)
             setPrettyPrinting()
+            registerTypeAdapterFactory(RequiredPropertiesAdapterFactory())
           }
           protected val UNSAFE_HEADERS: List<String> = listOf(HttpHeaders.ContentType)
     }
