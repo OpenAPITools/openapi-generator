@@ -27,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable as KSerializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import java.io.Serializable
 
 /**
@@ -39,9 +40,11 @@ import java.io.Serializable
 
 data class Category (
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "name")
     val name: kotlin.String? = null
 

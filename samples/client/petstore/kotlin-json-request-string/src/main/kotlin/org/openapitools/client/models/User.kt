@@ -27,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -52,28 +53,36 @@ import kotlinx.parcelize.Parcelize
 
 data class User (
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "username")
     val username: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "firstName")
     val firstName: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "lastName")
     val lastName: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "email")
     val email: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "password")
     val password: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "phone")
     val phone: kotlin.String? = null,
 
     /* User Status */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "userStatus")
     val userStatus: kotlin.Int? = null
 

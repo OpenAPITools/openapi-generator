@@ -1686,6 +1686,27 @@ public class TypeScriptFetchClientCodegenTest {
         }
     }
 
+    @Test(description = "Primitive oneOf and anyOf checks retain their schema order")
+    public void testPrimitiveUnionCheckOrder() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.DATE_LIBRARY, TypeScriptFetchClientCodegen.DATE_LIBRARY_DATE);
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneof-date-strings.yaml");
+
+        for (String model : Arrays.asList("DateArrayChoice", "NumberFirstArrayChoice",
+                "DateFirstAnyOfArray", "NumberFirstAnyOfArray")) {
+            String content = Files.readString(output.toPath().resolve("models/" + model + ".ts"));
+            boolean dateFirst = model.startsWith("Date");
+            String dateCheck = "json.every(item => !(isNaN(parseDate(item).getTime())))";
+            String numberCheck = "json.every(item => typeof item === 'number')";
+            String dateToJsonCheck = "value.every(item => item instanceof Date)";
+            String numberToJsonCheck = "value.every(item => typeof item === 'number')";
+            assertThat(content).contains(dateCheck, numberCheck, dateToJsonCheck, numberToJsonCheck);
+            assertThat(content.indexOf(dateCheck) < content.indexOf(numberCheck)).isEqualTo(dateFirst);
+            assertThat(content.indexOf(dateToJsonCheck) < content.indexOf(numberToJsonCheck)).isEqualTo(dateFirst);
+        }
+    }
+
     @Test(description = "Verify withoutRuntimeChecks forces dateLibrary=string, since there is no model code left to convert with")
     public void testDateLibraryDateFallsBackToStringWithoutRuntimeChecks() throws IOException {
         Map<String, Object> properties = new HashMap<>();
