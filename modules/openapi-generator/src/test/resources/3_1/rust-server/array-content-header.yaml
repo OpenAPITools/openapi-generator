@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info:
+  title: JSON array response header
+  version: 1.0.0
+paths:
+  /headers:
+    get:
+      operationId: getHeaders
+      responses:
+        '204':
+          description: Headers
+          headers:
+            X-Array:
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: string

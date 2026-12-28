@@ -1,9 +1,15 @@
 package org.openapitools.codegen.rust;
 
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.JsonSchema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import org.openapitools.codegen.CodegenConfig;
+import org.openapitools.codegen.CodegenConfigLoader;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -11,12 +17,48 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * Tests for RustServerCodegen.
  */
 public class RustServerCodegenTest {
+
+    @DataProvider
+    public Object[][] rustServerGenerators() {
+        return new Object[][] {{"rust-server"}, {"rust-server-deprecated"}};
+    }
+
+    @Test(dataProvider = "rustServerGenerators")
+    public void testJsonSchemaArrays(String generator) {
+        CodegenConfig codegen = CodegenConfigLoader.forName(generator);
+        Assert.assertEquals(codegen.getTypeDeclaration(new ArraySchema().items(new StringSchema())), "Vec<String>");
+
+        JsonSchema item = new JsonSchema();
+        item.setTypes(Set.of("string"));
+        JsonSchema array = new JsonSchema();
+        array.setTypes(Set.of("array"));
+        array.setItems(item);
+        Assert.assertEquals(codegen.getTypeDeclaration(array), "Vec<String>");
+
+        JsonSchema nested = new JsonSchema();
+        nested.setTypes(Set.of("array"));
+        nested.setItems(array);
+        Assert.assertEquals(codegen.getTypeDeclaration(nested), "Vec<Vec<String>>");
+    }
+
+    @Test(dataProvider = "rustServerGenerators")
+    public void testOpenApi31ArrayContentHeaderGenerates(String generator) throws IOException {
+        Path target = Files.createTempDirectory("rust-array-content-header");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(generator)
+                .setInputSpec("src/test/resources/3_1/rust-server/array-content-header.yaml")
+                .setOutputDir(target.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        TestUtils.assertFileContains(target.resolve("src/client/mod.rs"),
+                "HeaderName::from_static(\"x-array\")", "IntoHeaderValue<String>");
+    }
 
     /**
      * Test that integer parameters with minimum/maximum constraints are assigned appropriate Rust types.
