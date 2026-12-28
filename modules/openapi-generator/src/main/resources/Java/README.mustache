@@ -22,12 +22,12 @@
 
 Building the API client library requires:
 
-1. Java {{#jersey2}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}{{/jersey2}}{{#jersey3}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}{{/jersey3}}{{^jersey2}}{{^jersey3}}1.8{{/jersey3}}{{/jersey2}}+
+1. Java {{#jersey2}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}{{/jersey2}}{{#jersey3}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}{{/jersey3}}{{#resteasy}}{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}{{/resteasy}}{{^jersey2}}{{^jersey3}}{{^resteasy}}1.8{{/resteasy}}{{/jersey3}}{{/jersey2}}+
 {{#jersey2}}
 2. Maven (3.8.3+)/Gradle ({{#useRecords}}7.3{{/useRecords}}{{^useRecords}}7.2{{/useRecords}}+)
 {{/jersey2}}
 {{^jersey2}}
-2. Maven/Gradle
+2. Maven/Gradle{{#resteasy}}{{#useRecords}} 7.3+{{/useRecords}}{{/resteasy}}
 {{/jersey2}}
 
 ## Installation

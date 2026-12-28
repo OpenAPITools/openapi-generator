@@ -6152,7 +6152,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider(name = "recordsLibraries")
     public static Object[] recordsLibraries() {
-        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3, APACHE, JERSEY2};
+        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3, APACHE, JERSEY2, RESTEASY};
     }
 
     @Test(description = "test oneOf (OAS3)")
@@ -7754,14 +7754,18 @@ public class JavaClientCodegenTest {
                         List.of("JsonNullable.<String>of(\"abc\")", "nick == null || !nick.isPresent()"), List.of()},
                 new Object[]{"required nullable property stays a plain type", "Person.java",
                         List.of("String middleName"), List.of("JsonNullable<String> middleName", "undefined()")},
-                new Object[]{"additionalProperties is a component fed by JsonAnySetter", "Counters.java",
-                        List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
+                RESTEASY.equals(library)
+                        // resteasy models with additionalProperties extend HashMap, so they stay classes
+                        ? new Object[]{"model with additionalProperties extends HashMap and stays a class", "Counters.java",
+                                List.of("public class Counters extends HashMap<String, Integer>"), List.of("public record Counters")}
+                        : new Object[]{"additionalProperties is a component fed by JsonAnySetter", "Counters.java",
+                                List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
                 new Object[]{"password is masked in toString", "Account.java",
                         List.of("public record Account(", "password=\" + \"*\""), List.of("password=\" + password")},
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         ));
-        if (JERSEY3.equals(library) || JERSEY2.equals(library)) {
+        if (JERSEY3.equals(library) || JERSEY2.equals(library) || RESTEASY.equals(library)) {
             rows.add(new Object[]{library + " passes the entire query object to the API client", "DefaultApi.java",
                     List.of("parameterToPairs(\"\", \"queryObject\", queryObject)"), List.of("getId()")});
             rows.add(new Object[]{library + " README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
@@ -7769,23 +7773,23 @@ public class JavaClientCodegenTest {
                     List.of("class FilterTest"), List.of("new Filter()", "model.set")});
             rows.add(new Object[]{library + " record model test does not construct an empty Pet or call its setter", "PetTest.java",
                     List.of("class PetTest"), List.of("new Pet()", "model.set")});
-            // the jersey2 class initializes a container with undefined() whatever its default, so the record does the same
+            // jersey2 and resteasy initialize nullable containers with undefined() regardless of the schema default
             rows.add(new Object[]{library + " record keeps the optional nullable array default as the class does", "Pet.java",
-                    List.of("labels == null || !labels.isPresent()", JERSEY2.equals(library)
-                            ? "labels = JsonNullable.<List<String>>undefined()"
-                            : "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"),
-                    List.of(JERSEY2.equals(library) ? "Arrays.asList(\"adoptable\")"
-                            : "labels = JsonNullable.<List<String>>undefined()")});
+                    List.of("labels == null || !labels.isPresent()", JERSEY3.equals(library)
+                            ? "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"
+                            : "labels = JsonNullable.<List<String>>undefined()"),
+                    List.of(JERSEY3.equals(library) ? "labels = JsonNullable.<List<String>>undefined()"
+                            : "Arrays.asList(\"adoptable\")")});
         } else {
             rows.add(new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
                     List.of("queryObject.id()"), List.of("queryObject.getId()")});
         }
-        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library) || APACHE.equals(library) || JERSEY2.equals(library)) {
+        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library) || APACHE.equals(library) || JERSEY2.equals(library) || RESTEASY.equals(library)) {
             rows.add(new Object[]{library + " project is generated with the Java 17 setting", "pom.xml",
                     List.of("<source>17</source>", "<target>17</target>"), List.of()});
         }
-        if (JERSEY2.equals(library)) {
-            rows.add(new Object[]{"jersey2 Gradle project uses Java 17, on Android too", "build.gradle",
+        if (JERSEY2.equals(library) || RESTEASY.equals(library)) {
+            rows.add(new Object[]{library + " Gradle project uses Java 17, on Android too", "build.gradle",
                     List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
         }
         if (APACHE.equals(library)) {

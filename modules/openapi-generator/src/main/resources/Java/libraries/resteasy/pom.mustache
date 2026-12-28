@@ -141,8 +141,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>2.5.1</version>
                 <configuration>
-                   <source>1.8</source>
-                   <target>1.8</target>
+                   <source>{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}</source>
+                   <target>{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}</target>
                 </configuration>
             </plugin>
             <plugin>
@@ -151,7 +151,7 @@
                 <version>3.3.2</version>
                 <configuration>
                     <doclint>none</doclint>
-                    <source>1.8</source>
+                    <source>{{#useRecords}}17{{/useRecords}}{{^useRecords}}1.8{{/useRecords}}</source>
                 </configuration>
                 <executions>
                     <execution>
