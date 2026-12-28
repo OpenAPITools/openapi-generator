@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Request and response bodies with media types other than JSON
+  title: Request bodies with media types other than JSON
   version: 1.0.0
 paths:
   /image:
@@ -15,16 +15,6 @@ paths:
       responses:
         '204':
           description: ok
-    get:
-      operationId: readImage
-      responses:
-        '200':
-          description: ok
-          content:
-            image/png:
-              schema:
-                type: string
-                format: binary
   /any-image:
     post:
       operationId: sendAnyImage
@@ -46,12 +36,8 @@ paths:
             schema:
               type: string
       responses:
-        '200':
+        '204':
           description: ok
-          content:
-            text/csv:
-              schema:
-                type: string
   /pet:
     post:
       operationId: sendPet
