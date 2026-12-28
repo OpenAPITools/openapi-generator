@@ -21,7 +21,17 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
-          cache: maven
+      # The "Linux tests" workflow saves this cache. Do not use "cache: maven" of setup-java here:
+      # all workflows share its key, so that it contains only what the fastest sample job needs.
+      - name: Restore Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-${{ hashFiles('pom.xml', 'modules/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
       - name: Run maven
         run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet install -DskipTests -Dorg.slf4j.simpleLogger.defaultLogLevel=error
         env:
@@ -46,7 +56,17 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
-          cache: maven
+      # The "Linux tests" workflow saves this cache. Do not use "cache: maven" of setup-java here:
+      # all workflows share its key, so that it contains only what the fastest sample job needs.
+      - name: Restore Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-${{ hashFiles('pom.xml', 'modules/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
       - name: Run unit tests
         run: ./mvnw clean --no-snapshot-updates --batch-mode --quiet --fail-at-end test -Dorg.slf4j.simpleLogger.defaultLogLevel=error
         env:
@@ -70,6 +90,17 @@ jobs:
         with:
           java-version: 11
           distribution: 'temurin'
+      # The "Linux tests" workflow saves this cache. Do not use "cache: maven" of setup-java here:
+      # all workflows share its key, so that it contains only what the fastest sample job needs.
+      - name: Restore Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-${{ hashFiles('pom.xml', 'modules/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
       - name: Download openapi-generator-cli.jar artifact
         uses: actions/download-artifact@v8
         with:
