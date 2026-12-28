@@ -44,6 +44,7 @@ data class Cat (
 
     @param:JsonProperty(value = "nickname", required = true)
     @get:JsonProperty("nickname")
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
     override val nickname: kotlin.String?,
 
     @param:JsonProperty(value = "lives", required = true)
