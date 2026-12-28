@@ -8,6 +8,10 @@ on:
     paths:
       - samples/client/petstore/kotlin-jvm-microprofile-mutiny/**
 
+env:
+  # Maven Central often answers with "429 Too Many Requests". By default, Gradle gives up after 3 seconds; wait up to 2 minutes instead.
+  GRADLE_OPTS: -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
+
 jobs:
   build:
     name: Build
