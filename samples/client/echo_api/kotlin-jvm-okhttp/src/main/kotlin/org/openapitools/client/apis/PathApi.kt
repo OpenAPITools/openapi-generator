@@ -80,7 +80,7 @@ open class PathApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      * @param enumNonrefStringPath 
      * @param enumRefStringPath 
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -92,7 +92,8 @@ open class PathApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
         val localVarResponse = testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPathWithHttpInfo(pathString = pathString, pathInteger = pathInteger, enumNonrefStringPath = enumNonrefStringPath, enumRefStringPath = enumRefStringPath)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testsPathStringPathStringIntegerPathIntegerEnumNonrefStringPathEnumRefStringPath requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

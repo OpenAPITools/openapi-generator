@@ -7,6 +7,7 @@ import org.springframework.http.MediaType
 import org.springframework.web.client.RestClient
 import org.springframework.http.ResponseEntity
 import org.springframework.util.LinkedMultiValueMap
+import java.time.temporal.TemporalAccessor
 
 {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}open class ApiClient(protected val client: RestClient) {
 
@@ -58,10 +59,35 @@ import org.springframework.util.LinkedMultiValueMap
                 return apply { body(parts) }
             }
 
+            requestConfig.headers[HttpHeaders.CONTENT_TYPE] == MediaType.APPLICATION_FORM_URLENCODED_VALUE -> {
+                return apply { body(formValues(requestConfig.body)) }
+            }
+
             else -> {
                 return apply { if (requestConfig.body != null) body(requestConfig.body) }
             }
         }
+    }
+
+    private fun formValues(body: Any?): LinkedMultiValueMap<String, String> {
+        val form = LinkedMultiValueMap<String, String>()
+        @Suppress("UNCHECKED_CAST")
+        (body as Map<String, PartConfig<*>>).forEach { (name, part) ->
+            when (val value = part.body) {
+                null -> Unit
+                // style form, explode true: the default for arrays in a form
+                is Iterable<*> -> value.forEach { form.add(name, formValue(it)) }
+                is Array<*> -> value.forEach { form.add(name, formValue(it)) }
+                else -> form.add(name, formValue(value))
+            }
+        }
+        return form
+    }
+
+    private fun formValue(value: Any?): String = when (value) {
+        null -> ""
+        is TemporalAccessor -> parseDateToQueryString(value)
+        else -> value.toString()
     }
 }
 

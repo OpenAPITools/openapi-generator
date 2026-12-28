@@ -58,7 +58,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * Finds stuff
      * Finds stuff
      * @return FindStuff200Response
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -70,7 +70,8 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = findStuffWithHttpInfo()
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as FindStuff200Response
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FindStuff200Response?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation findStuff requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

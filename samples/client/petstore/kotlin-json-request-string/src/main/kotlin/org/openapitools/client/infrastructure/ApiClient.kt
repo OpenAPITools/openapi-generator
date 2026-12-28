@@ -161,12 +161,21 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      */
     protected fun buildPartHeaders(name: String, headers: Map<String, String>, filename: String? = null): Headers {
         val disposition = if (filename != null) {
-            "form-data; name=\"$name\"; filename=\"$filename\""
+            "form-data; name=\"${escapeQuotedValue(name)}\"; filename=\"${escapeQuotedValue(filename)}\""
         } else {
-            "form-data; name=\"$name\""
+            "form-data; name=\"${escapeQuotedValue(name)}\""
         }
-        return (headers.filterKeys { it != "Content-Type" } + ("Content-Disposition" to disposition)).toHeaders()
+        return headers.filterKeys { it != "Content-Type" && it != "Content-Disposition" }.toHeaders().newBuilder()
+            // field and file names are sent as UTF-8, as browsers do
+            .addUnsafeNonAscii("Content-Disposition", disposition)
+            .build()
     }
+
+    /**
+     * Escapes a field or file name for a quoted Content-Disposition parameter, as defined for forms by the HTML standard.
+     */
+    private fun escapeQuotedValue(value: String): String =
+        value.replace("\n", "%0A").replace("\r", "%0D").replace("\"", "%22")
 
     /**
      * Adds a File to a MultipartBody.Builder
@@ -264,7 +273,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     // content's type *must* be Map<String, PartConfig<*>>
                     @Suppress("UNCHECKED_CAST")
                     (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
-                        add(name, parameterToString(part.body))
+                        when (part.body) {
+                            // style form, explode true: the default for arrays in a form
+                            is Iterable<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            is Array<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            else -> add(name, parameterToString(part.body))
+                        }
                     }
                 }.build()
             }
@@ -276,7 +290,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
             mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
-            mediaType == TEXT_MEDIA_TYPE -> {
+            mediaType.startsWith("text/") -> {
                 val textualContent = when (content) {
                     is Char, is CharSequence -> content.toString()
                     is Number -> content.toString()
@@ -287,6 +301,37 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             }
             // TODO: this should be extended with other serializers
             else -> throw UnsupportedOperationException("requestBody currently only supports JSON body, text body, byte body and File body.")
+        }
+
+    /**
+     * Reads the file name from a Content-Disposition header, without any directories.
+     * The extended parameter `filename*` (RFC 6266) takes precedence over `filename`.
+     *
+     * @param contentDisposition The value of the header
+     * @return The file name or null if the header has none
+     */
+    protected fun fileNameFromContentDisposition(contentDisposition: String): String? {
+        val extended = Regex("filename\\*\\s*=\\s*([\\w-]+)'[^']*'([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.destructured
+            ?.let { (charset, encoded) -> decodeFileName(encoded, charset) }
+        val quoted = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.groupValues?.get(1)
+            ?.replace(Regex("\\\\([\"\\\\])"), "$1")
+        val unquoted = Regex("filename\\s*=\\s*'?([^\"';\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.groupValues?.get(1)
+        return (extended ?: quoted ?: unquoted)
+            ?.replace(Regex(".*[/\\\\]"), "")
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    private fun decodeFileName(encoded: String, charset: String): String? =
+        try {
+            // URLDecoder would turn a literal plus sign into a space
+            java.net.URLDecoder.decode(encoded.replace("+", "%2B"), charset)
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: java.io.UnsupportedEncodingException) {
+            null
         }
 
     protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
@@ -303,11 +348,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             val contentDisposition = response.header("Content-Disposition")
 
             // Get filename from the Content-Disposition header.
-            val fileName = contentDisposition
-                ?.let { Regex("filename=['\"]?([^'\"\\s]+)['\"]?").find(it) }
-                ?.groupValues?.get(1)
-                ?.replace(Regex(".*[/\\\\]"), "")
-                ?.replace(";", "")
+            val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
             var prefix: String?
             val suffix: String?
@@ -353,6 +394,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             }
             mediaType == OCTET_MEDIA_TYPE -> body.bytes() as? T
             mediaType == TEXT_MEDIA_TYPE -> body.string() as? T
+            // other text types, such as text/csv, are only readable as plain text
+            mediaType.startsWith("text/") && T::class.java == String::class.java -> body.string() as T
             else ->  throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
         }
     }
@@ -466,8 +509,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
     protected fun parameterToString(value: Any?): String = when (value) {
         null -> ""
-        is Array<*> -> toMultiValue(value, "csv").toString()
-        is Iterable<*> -> toMultiValue(value, "csv").toString()
+        is Array<*> -> value.joinToString(",") { parameterToString(it) }
+        is Iterable<*> -> value.joinToString(",") { parameterToString(it) }
         is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)
         is OffsetTime -> parseDateToQueryString<OffsetTime>(value)
         is LocalDateTime -> parseDateToQueryString<LocalDateTime>(value)

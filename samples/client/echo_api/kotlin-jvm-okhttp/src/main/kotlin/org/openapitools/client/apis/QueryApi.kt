@@ -80,7 +80,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param enumNonrefStringQuery  (optional)
      * @param enumRefStringQuery  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -92,7 +92,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testEnumRefStringWithHttpInfo(enumNonrefStringQuery = enumNonrefStringQuery, enumRefStringQuery = enumRefStringQuery)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEnumRefString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -165,7 +166,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param dateQuery  (optional)
      * @param stringQuery  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -177,7 +178,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testQueryDatetimeDateStringWithHttpInfo(datetimeQuery = datetimeQuery, dateQuery = dateQuery, stringQuery = stringQuery)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryDatetimeDateString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -255,7 +257,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * @param booleanQuery  (optional)
      * @param stringQuery  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -267,7 +269,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testQueryIntegerBooleanStringWithHttpInfo(integerQuery = integerQuery, booleanQuery = booleanQuery, stringQuery = stringQuery)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryIntegerBooleanString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -343,7 +346,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * Test query parameter(s)
      * @param queryObject  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -355,7 +358,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testQueryStyleDeepObjectExplodeTrueObjectWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleDeepObjectExplodeTrueObject requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -409,10 +413,10 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                         put("query_object[category]", listOf(queryObject.category.toString()))
                     }
                     if (queryObject.photoUrls != null) {
-                        put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), ""))
+                        put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), "multi"))
                     }
                     if (queryObject.tags != null) {
-                        put("query_object[tags]", toMultiValue(queryObject.tags.toList(), ""))
+                        put("query_object[tags]", toMultiValue(queryObject.tags.toList(), "multi"))
                     }
                     if (queryObject.status != null) {
                         put("query_object[status]", listOf(queryObject.status.value))
@@ -438,7 +442,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * Test query parameter(s)
      * @param queryObject  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -450,7 +454,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testQueryStyleFormExplodeTrueArrayStringWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueArrayString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -495,7 +500,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
             .apply {
                 if (queryObject != null) {
                     if (queryObject.propertyValues != null) {
-                        put("values", toMultiValue(queryObject.propertyValues.toList(), ""))
+                        put("values", toMultiValue(queryObject.propertyValues.toList(), "multi"))
                     }
                 }
             }
@@ -518,7 +523,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * Test query parameter(s)
      * @param queryObject  (optional)
      * @return kotlin.String
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -530,7 +535,8 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
         val localVarResponse = testQueryStyleFormExplodeTrueObjectWithHttpInfo(queryObject = queryObject)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String
+            ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueObject requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -584,10 +590,10 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                         put("category", listOf(queryObject.category.toString()))
                     }
                     if (queryObject.photoUrls != null) {
-                        put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), ""))
+                        put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), "multi"))
                     }
                     if (queryObject.tags != null) {
-                        put("tags", toMultiValue(queryObject.tags.toList(), ""))
+                        put("tags", toMultiValue(queryObject.tags.toList(), "multi"))
                     }
                     if (queryObject.status != null) {
                         put("status", listOf(queryObject.status.value))
