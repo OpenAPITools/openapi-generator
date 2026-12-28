@@ -441,7 +441,6 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
         }
 
         val contentType = if (headers[CONTENT_TYPE] != null) {
-            // TODO: support multiple contentType options here.
             (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
         } else {
             null
@@ -467,7 +466,6 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
-        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
