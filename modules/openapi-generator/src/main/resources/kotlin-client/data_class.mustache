@@ -99,6 +99,13 @@ import {{packageName}}.infrastructure.ITransformForStorage
 @Deprecated(message = "This schema is deprecated.")
 {{/isDeprecated}}
 {{>additionalModelTypeAnnotations}}
+{{#vendorExtensions.x-kotlin-jackson-map-value-type}}
+@com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.{{#useJackson3}}POJO{{/useJackson3}}{{^useJackson3}}OBJECT{{/useJackson3}})
+@com.fasterxml.jackson.annotation.JsonAutoDetect(
+    getterVisibility = com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.NONE,
+    isGetterVisibility = com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.NONE
+)
+{{/vendorExtensions.x-kotlin-jackson-map-value-type}}
 
 {{#vendorExtensions.x-class-extra-annotation}}
 {{{vendorExtensions.x-class-extra-annotation}}}
@@ -127,6 +134,16 @@ import {{packageName}}.infrastructure.ITransformForStorage
 {{/allVars}}
 ){{/discriminator}}{{#parent}}{{^serializableModel}}{{^parcelizeModels}} : {{{parent}}}{{#isMap}}(){{/isMap}}{{#kotlinx_serialization}}(){{/kotlinx_serialization}}{{#multiplatform}}(){{/multiplatform}}{{#isArray}}(){{/isArray}}{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{#parent}}{{#serializableModel}}{{^parcelizeModels}} : {{{parent}}}{{#isMap}}(){{/isMap}}{{#isArray}}(){{/isArray}}, Serializable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{#parent}}{{^serializableModel}}{{#parcelizeModels}} : {{{parent}}}{{#isMap}}(){{/isMap}}{{#isArray}}(){{/isArray}}, Parcelable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{#parent}}{{#serializableModel}}{{#parcelizeModels}} : {{{parent}}}{{#isMap}}(){{/isMap}}{{#isArray}}(){{/isArray}}, Serializable, Parcelable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{^parent}}{{#serializableModel}}{{^parcelizeModels}} : Serializable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{^parent}}{{^serializableModel}}{{#parcelizeModels}} : Parcelable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{^parent}}{{#serializableModel}}{{#parcelizeModels}} : Serializable, Parcelable{{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{#vendorExtensions.x-kotlin-microprofile-union-interfaces}}{{#parent}}, {{/parent}}{{^parent}}{{#serializableModel}}, {{/serializableModel}}{{^serializableModel}}{{#parcelizeModels}}, {{/parcelizeModels}}{{^parcelizeModels}} : {{/parcelizeModels}}{{/serializableModel}}{{/parent}}{{{.}}}{{/vendorExtensions.x-kotlin-microprofile-union-interfaces}}{{#generateRoomModels}}{{#parent}}, {{/parent}}{{^discriminator}}{{^parent}}:{{/parent}} ITransformForStorage<{{classname}}RoomModel>{{/discriminator}}{{/generateRoomModels}}{{#vendorExtensions.x-has-data-class-body}} {
 {{/vendorExtensions.x-has-data-class-body}}
+{{#vendorExtensions.x-kotlin-jackson-map-value-type}}
+    @com.fasterxml.jackson.annotation.JsonAnyGetter
+    private fun writeAdditionalProperties(): {{{parent}}} = this
+
+    @com.fasterxml.jackson.annotation.JsonAnySetter
+    private fun readAdditionalProperty(name: kotlin.String, value: {{{.}}}?) {
+        @Suppress("UNCHECKED_CAST")
+        (this as MutableMap<kotlin.String, {{{.}}}?>)[name] = value
+    }
+{{/vendorExtensions.x-kotlin-jackson-map-value-type}}
 {{#generateRoomModels}}
     companion object { }
     {{^discriminator}}override fun toRoomModel(): {{classname}}RoomModel =

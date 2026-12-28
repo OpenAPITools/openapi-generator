@@ -874,6 +874,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
 
             case gson:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AdditionalPropertiesAdapterFactory.kt.mustache", infrastructureFolder, "AdditionalPropertiesAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/ByteArrayAdapter.kt.mustache", infrastructureFolder, "ByteArrayAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateAdapter.kt.mustache", infrastructureFolder, "LocalDateAdapter.kt"));
@@ -1124,6 +1125,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         for (ModelMap mo : objects.getModels()) {
             CodegenModel cm = mo.getModel();
             if (getGenerateRoomModels() || getGenerateOneOfAnyOfWrappers() || getCompanionObject()) {
+                cm.vendorExtensions.put("x-has-data-class-body", true);
+            }
+            // Jackson writes a map without its declared properties unless told to treat it as an object
+            if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.jackson && cm.isMap && cm.hasVars) {
+                cm.vendorExtensions.put("x-kotlin-jackson-map-value-type", cm.getAdditionalProperties().dataType);
                 cm.vendorExtensions.put("x-has-data-class-body", true);
             }
 
