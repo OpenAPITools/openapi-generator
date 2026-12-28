@@ -2565,7 +2565,7 @@ public class DefaultCodegen implements CodegenConfig {
      * <p>
      * This method should be overridden in the generator to meet its requirement.
      * Return null if you do NOT want a default value.
-     * Any non-null value will cause {{#defaultValue} check to pass.
+     * Any non-null value will cause {{#defaultValue}} check to pass.
      *
      * @param schema Property schema
      * @return string presentation of the default value of the property
@@ -2583,7 +2583,7 @@ public class DefaultCodegen implements CodegenConfig {
      * Return the default value of the parameter
      * <p>
      * Return null if you do NOT want a default value.
-     * Any non-null value will cause {{#defaultValue} check to pass.
+     * Any non-null value will cause {{#defaultValue}} check to pass.
      *
      * @param schema Parameter schema
      * @return string presentation of the default value of the parameter
@@ -2597,7 +2597,7 @@ public class DefaultCodegen implements CodegenConfig {
      * Return the default value of the parameter
      * <p>
      * Return null if you do NOT want a default value.
-     * Any non-null value will cause {{#defaultValue} check to pass.
+     * Any non-null value will cause {{#defaultValue}} check to pass.
      *
      * @param codegenProperty Codegen Property
      * @param schema          Parameter schema
@@ -2625,7 +2625,7 @@ public class DefaultCodegen implements CodegenConfig {
      * Return the default value of the property
      * <p>
      * Return null if you do NOT want a default value.
-     * Any non-null value will cause {{#defaultValue} check to pass.
+     * Any non-null value will cause {{#defaultValue}} check to pass.
      *
      * @param schema          Property schema
      * @param codegenProperty Codegen property
@@ -4511,6 +4511,7 @@ public class DefaultCodegen implements CodegenConfig {
 
         // set the default value
         property.defaultValue = toDefaultValue(property, p);
+        property.rawDefaultValue = getRawDefaultValue(p);
         property.defaultValueWithParam = toDefaultValueWithParam(name, p);
 
         LOGGER.debug("debugging from property return: {}", property);
@@ -5990,6 +5991,7 @@ public class DefaultCodegen implements CodegenConfig {
 
         // set default value
         codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, parameterSchema);
+        codegenParameter.rawDefaultValue = codegenProperty.rawDefaultValue;
 
         finishUpdatingParameter(codegenParameter, parameter);
         return codegenParameter;
@@ -8031,6 +8033,7 @@ public class DefaultCodegen implements CodegenConfig {
 
         // set default value
         codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, propertySchema);
+        codegenParameter.rawDefaultValue = codegenProperty.rawDefaultValue;
 
         if (ModelUtils.isFileSchema(ps) && !ModelUtils.isStringSchema(ps)) {
             // swagger v2 only, type file
@@ -9430,5 +9433,22 @@ public class DefaultCodegen implements CodegenConfig {
         return mappedModels.stream()
                 .peek(mappedModel -> mappedModel.setModelName(toModelName(mappedModel.getSchemaName())))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the local default, or the default from the immediately referenced schema.
+     * Resolution is intentionally limited to one reference, consistent with Kotlin's
+     * default value formatting; interpreting reference chains or composed schemas would
+     * require additional precedence rules.
+     *
+     * @param schema schema to inspect
+     * @return the default as a string, or null if none is found
+     */
+    private String getRawDefaultValue(Schema<?> schema) {
+        Schema<?> schemaWithDefault = ModelUtils.getReferencedSchema(openAPI, schema);
+        Object rawDefaultValue = schema.getDefault() != null
+                ? schema.getDefault()
+                : schemaWithDefault == null ? null : schemaWithDefault.getDefault();
+        return rawDefaultValue == null ? null : String.valueOf(rawDefaultValue);
     }
 }

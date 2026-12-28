@@ -61,6 +61,11 @@ public class CodegenProperty implements Cloneable, IJsonSchemaValidationProperti
     public String max; // TODO: is this really used?
     @Getter @Setter
     public String defaultValue;
+    /**
+     * The schema default before language-specific formatting.
+     */
+    @Getter @Setter
+    public String rawDefaultValue;
     @Getter @Setter
     public String defaultValueWithParam;
     @Setter public String baseType;
@@ -986,6 +991,7 @@ public class CodegenProperty implements Cloneable, IJsonSchemaValidationProperti
         sb.append(", min='").append(min).append('\'');
         sb.append(", max='").append(max).append('\'');
         sb.append(", defaultValue='").append(defaultValue).append('\'');
+        sb.append(", rawDefaultValue='").append(rawDefaultValue).append('\'');
         sb.append(", defaultValueWithParam='").append(defaultValueWithParam).append('\'');
         sb.append(", baseType='").append(baseType).append('\'');
         sb.append(", containerType='").append(containerType).append('\'');
@@ -1173,6 +1179,7 @@ public class CodegenProperty implements Cloneable, IJsonSchemaValidationProperti
                 Objects.equals(min, that.min) &&
                 Objects.equals(max, that.max) &&
                 Objects.equals(defaultValue, that.defaultValue) &&
+                Objects.equals(rawDefaultValue, that.rawDefaultValue) &&
                 Objects.equals(defaultValueWithParam, that.defaultValueWithParam) &&
                 Objects.equals(baseType, that.baseType) &&
                 Objects.equals(containerType, that.containerType) &&
@@ -1212,7 +1219,7 @@ public class CodegenProperty implements Cloneable, IJsonSchemaValidationProperti
 
         return Objects.hash(openApiType, baseName, complexType, getter, setter, description,
                 dataType, datatypeWithEnum, dataFormat, name, min, max, defaultValue,
-                defaultValueWithParam, baseType, containerType, containerTypeMapped, title, unescapedDescription,
+                rawDefaultValue, defaultValueWithParam, baseType, containerType, containerTypeMapped, title, unescapedDescription,
                 maxLength, minLength, pattern, example, jsonSchema, minimum, maximum,
                 exclusiveMinimum, exclusiveMaximum, required, deprecated,
                 isPrimitiveType, isModel, isContainer, isString, isNumeric,
