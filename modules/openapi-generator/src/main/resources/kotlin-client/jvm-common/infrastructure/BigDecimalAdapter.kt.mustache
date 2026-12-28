@@ -7,9 +7,13 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonUnquotedLiteral
 {{/kotlinx_serialization}}
 {{#moshi}}
 import com.squareup.moshi.FromJson
+import com.squareup.moshi.JsonWriter
 import com.squareup.moshi.ToJson
 {{/moshi}}
 import java.math.BigDecimal
@@ -18,14 +22,23 @@ import java.math.BigDecimal
 {{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}object BigDecimalAdapter : KSerializer<BigDecimal> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BigDecimal", PrimitiveKind.STRING)
     override fun deserialize(decoder: Decoder): BigDecimal = BigDecimal(decoder.decodeString())
-    override fun serialize(encoder: Encoder, value: BigDecimal){{#explicitApi}}: Unit{{/explicitApi}} = encoder.encodeString(value.toPlainString())
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: BigDecimal) {
+        if (encoder is JsonEncoder) {
+            // the only way to write a number of any size without losing precision
+            encoder.encodeJsonElement(JsonUnquotedLiteral(value.toString()))
+        } else {
+            encoder.encodeString(value.toString())
+        }
+    }
 }
 {{/kotlinx_serialization}}
 {{#moshi}}
 {{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}class BigDecimalAdapter {
     @ToJson
-    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun toJson(value: BigDecimal): String {
-        return value.toPlainString()
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun toJson(writer: JsonWriter, value: BigDecimal?) {
+        writer.value(value)
     }
 
     @FromJson

@@ -50,6 +50,7 @@ data class Pet (
 
     @param:JsonProperty(value = "nickname", required = true)
     @get:JsonProperty("nickname")
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
     val nickname: kotlin.String?,
 
     @param:JsonProperty(value = "labels", required = true)
