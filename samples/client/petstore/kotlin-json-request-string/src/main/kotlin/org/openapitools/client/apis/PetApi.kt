@@ -45,6 +45,7 @@ import org.openapitools.client.infrastructure.RequestConfig
 import org.openapitools.client.infrastructure.RequestMethod
 import org.openapitools.client.infrastructure.ResponseType
 import org.openapitools.client.infrastructure.Success
+import org.openapitools.client.infrastructure.collectionDelimiter
 import org.openapitools.client.infrastructure.toMultiValue
 import org.openapitools.client.infrastructure.Serializer
 
