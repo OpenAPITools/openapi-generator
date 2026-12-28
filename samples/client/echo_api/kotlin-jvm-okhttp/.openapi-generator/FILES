@@ -26,6 +26,7 @@ src/main/kotlin/org/openapitools/client/apis/FormApi.kt
 src/main/kotlin/org/openapitools/client/apis/HeaderApi.kt
 src/main/kotlin/org/openapitools/client/apis/PathApi.kt
 src/main/kotlin/org/openapitools/client/apis/QueryApi.kt
+src/main/kotlin/org/openapitools/client/infrastructure/AdditionalPropertiesAdapterFactory.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiAbstractions.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiResponse.kt

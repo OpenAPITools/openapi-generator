@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: Declared and additional properties
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths: {}
+components:
+  schemas:
+    Settings:
+      type: object
+      properties:
+        known: {type: string}
+        other-name: {type: string}
+      additionalProperties: {type: integer}
+    Plain:
+      type: object
+      properties:
+        known: {type: string}
