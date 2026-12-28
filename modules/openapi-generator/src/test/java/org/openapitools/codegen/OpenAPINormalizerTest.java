@@ -168,6 +168,24 @@ public class OpenAPINormalizerTest {
     }
 
     @Test
+    public void testRequiredOnlyAllOfMember_issue13158() {
+        for (String version : List.of("3.0.4", "3.1.0")) {
+            OpenAPI api = TestUtils.parseContent("openapi: " + version + "\ninfo: {title: Test, version: '1'}\npaths: {}\n"
+                    + "components:\n  schemas:\n    Parent:\n      type: object\n      properties:\n        param: {type: string}\n"
+                    + "    Child:\n      allOf:\n        - $ref: '#/components/schemas/Parent'\n"
+                    + "        - required: [param]\n        - description: Documentation\n");
+            new OpenAPINormalizer(api, Map.of(REF_AS_PARENT_IN_ALLOF, "true")).normalize();
+            Schema<?> child = api.getComponents().getSchemas().get("Child");
+            assertEquals(child.getAllOf().size(), 2, version);
+            assertEquals(child.getAllOf().get(1).getRequired(), List.of("param"));
+            assertEquals(child.getDescription(), "Documentation");
+            Schema<?> parent = api.getComponents().getSchemas().get("Parent");
+            assertEquals(parent.getExtensions().get(X_PARENT), true);
+            assertNull(parent.getRequired());
+        }
+    }
+
+    @Test
     public void testOpenAPINormalizerRefactorAllofWithMetadataOnlySchemas() {
         // to test the rule REF_AS_PARENT_IN_ALLOF
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/allof_with_metadata_only_schemas.yaml");
