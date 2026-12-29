@@ -17,6 +17,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -69,6 +70,42 @@ public class KotlinClientCodegenApiTest {
                 {true, "Response<Pet>", ": Response<Unit>"},
                 {false, "Pet", ""},
                 {"false", "Pet", ""}};
+    }
+
+    @Test
+    void okhttpSendsObjectsInMultipartBodiesAsJson() throws IOException {
+        String api = Files.readString(generateMultipartObjectsApi("moshi"));
+
+        String json = "headers = mutableMapOf(\"Content-Type\" to \"application/json\"), serializer = null)";
+        for (String part : List.of("metadata", "previous", "encoded", "counts", "anything")) {
+            Assert.assertTrue(api.contains("\"" + part + "\" to PartConfig(body = " + part + ", " + json), part);
+        }
+        for (String part : List.of("title", "labels")) {
+            Assert.assertTrue(api.contains("\"" + part + "\" to PartConfig(body = " + part + ", headers = mutableMapOf())"), part);
+        }
+    }
+
+    @Test
+    void okhttpSerializesTheItemsOfListsInMultipartBodiesWithKotlinxSerialization() throws IOException {
+        Path api = generateMultipartObjectsApi("kotlinx_serialization");
+
+        String json = "headers = mutableMapOf(\"Content-Type\" to \"application/json\"), serializer = { obj -> Serializer.kotlinxSerializationJson.encodeToString";
+        assertFileContains(api,
+                "PartConfig(body = metadata, " + json + "<FileMetadata>(obj as FileMetadata) })",
+                "PartConfig(body = previous, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
+                "PartConfig(body = encoded, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
+                "PartConfig(body = counts, " + json + "<kotlin.collections.Map<kotlin.String, kotlin.Int>?>(obj as kotlin.collections.Map<kotlin.String, kotlin.Int>?) })",
+                "PartConfig(body = anything, " + json + "<kotlin.Any?>(obj as kotlin.Any?) })");
+    }
+
+    private Path generateMultipartObjectsApi(String serializationLibrary) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/multipart-objects.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        codegen.setSerializationLibrary(serializationLibrary);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+        generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        return Paths.get(codegen.getOutputDir() + "/src/main/kotlin/org/openapitools/client/apis/DefaultApi.kt");
     }
 
     @DataProvider(name = "librariesWithDateQueryHelper")
