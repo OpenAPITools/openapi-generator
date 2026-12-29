@@ -1,19 +1,26 @@
 package org.openapitools.codegen.online.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.parser.util.RemoteUrl;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.MockedStatic;
 import org.openapitools.codegen.online.model.Generated;
 import org.openapitools.codegen.online.model.ResponseCode;
 import org.openapitools.codegen.online.service.GenApiService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.util.Assert;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +32,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.text.MatchesPattern.matchesPattern;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mockStatic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -33,12 +41,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(GenApiController.class)
 public class GenApiControllerTest {
 
-    private static final String OPENAPI_URL = "https://raw.githubusercontent.com/OpenAPITools/openapi-generator/v4.3.1/modules/openapi-generator/src/test/resources/petstore.json";
+    private static final String OPENAPI_URL = "https://192.0.2.1/petstore.json";
     private static final String UUID_REGEX = "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}";
 
     @Autowired
     private MockMvc mockMvc;
 
+    private MockedStatic<RemoteUrl> remoteUrl;
+
+    /**
+     * Answers all downloads with a local spec, so that the tests do not depend on the network.
+     * A local HTTP server is no option, because the generator refuses to load specs from local addresses.
+     */
+    @BeforeEach
+    void stubDownloadOfSpec() throws IOException {
+        String spec = new String(new ClassPathResource("petstore.json").getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        remoteUrl = mockStatic(RemoteUrl.class, invocation -> spec);
+    }
+
+    @AfterEach
+    void restoreDownloads() {
+        remoteUrl.close();
+    }
 
     @Test
     public void clientLanguages() throws Exception {
@@ -147,8 +171,8 @@ public class GenApiControllerTest {
 
     @Test
     public void generateWithOpenAPINormalizer() throws Exception {
-        String withOpenAPINormalizer = "{\"openAPIUrl\":\"https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/modules/openapi-generator/src/test/resources/2_0/petstore.yaml\",\"openapiNormalizer\":[\"FILTER=operationId:updatePet\"],\"options\":{},\"spec\":{}}";
-        String withoutOpenAPINormalizer = "{\"openAPIUrl\":\"https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/modules/openapi-generator/src/test/resources/2_0/petstore.yaml\",\"options\":{},\"spec\":{}}";
+        String withOpenAPINormalizer = "{\"openAPIUrl\":\"" + OPENAPI_URL + "\",\"openapiNormalizer\":[\"FILTER=operationId:updatePet\"],\"options\":{},\"spec\":{}}";
+        String withoutOpenAPINormalizer = "{\"openAPIUrl\":\"" + OPENAPI_URL + "\",\"options\":{},\"spec\":{}}";
 
         String responseOfNormalized = mockMvc.perform(post("http://test.com:1234/api/gen/clients/java")
                         .contentType(MediaType.APPLICATION_JSON)

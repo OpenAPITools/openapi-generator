@@ -148,9 +148,20 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
+        Map<String, CodegenModel> allModels = getAllModels(result);
         for (ModelsMap entry : result.values()) {
             for (ModelMap model : entry.getModels()) {
                 CodegenModel codegenModel = model.getModel();
+                if (!codegenModel.allOf.isEmpty()) {
+                    // the enums of this generator are always TypeScript enums
+                    Collection<CodegenProperty> properties = getAllOfOwnProperties(codegenModel, allModels, true).values();
+                    if (!properties.isEmpty()) {
+                        codegenModel.vendorExtensions.put("x-all-of-own-properties", Map.of(
+                                "vars", properties,
+                                "hasVars", true,
+                                "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                    }
+                }
                 model.put("hasImports", codegenModel.imports.size() > 0);
             }
         }
