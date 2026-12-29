@@ -286,6 +286,7 @@ samples/server/petstore/erlang-server/rebar.lock
 samples/client/petstore/javascript-es6/package-lock.json
 samples/client/petstore/javascript-promise-es6/package-lock.json
 samples/client/petstore/javascript-apollo/package-lock.json
+samples/client/**/typescript-angular*/**/package-lock.json
 
 # elm
 samples/client/petstore/elm/index.html
