@@ -42,10 +42,9 @@ abstract class TestBase {
         val spec = checkNotNull(javaClass.classLoader.getResource("specs/$fileName")).readBytes()
         val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         server.createContext("/$fileName") { exchange ->
-            exchange.use {
-                it.sendResponseHeaders(200, spec.size.toLong())
-                it.responseBody.write(spec)
-            }
+            exchange.sendResponseHeaders(200, spec.size.toLong())
+            exchange.responseBody.write(spec)
+            exchange.close()
         }
         server.start()
         specServers += server
