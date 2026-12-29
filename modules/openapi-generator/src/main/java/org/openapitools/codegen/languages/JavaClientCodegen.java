@@ -874,8 +874,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 supportsAdditionalPropertiesWithComposedSchema = true;
             }
         } else if (libApache) {
+            writePropertyBack(SUPPORT_ASYNC, supportAsync);
             additionalProperties.put("apacheAsync", supportAsync);
             if (supportAsync) {
+                supportingFiles.add(new SupportingFile("MultipartEntityProducer.mustache", invokerFolder, "MultipartEntityProducer.java"));
                 supportingFiles.add(new SupportingFile("ApiResponse.mustache", invokerFolder, "ApiResponse.java"));
             }
             forceSerializationLibrary(SERIALIZATION_LIBRARY_JACKSON);

@@ -38,6 +38,7 @@ import org.apache.hc.client5.http.cookie.Cookie;
 import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 {{#supportAsync}}
+import org.apache.hc.client5.http.async.methods.AbstractBinResponseConsumer;
 import org.apache.hc.client5.http.async.methods.SimpleHttpResponse;
 import org.apache.hc.client5.http.async.methods.SimpleResponseConsumer;
 import org.apache.hc.client5.http.impl.async.CloseableHttpAsyncClient;
@@ -45,10 +46,8 @@ import org.apache.hc.client5.http.impl.async.HttpAsyncClients;
 import org.apache.hc.core5.concurrent.FutureCallback;
 import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
 import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
+import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.reactor.IOReactorStatus;
-import java.io.ByteArrayOutputStream;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
 {{/supportAsync}}
 {{^supportAsync}}
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -63,7 +62,9 @@ import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpResponse;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.NameValuePair;
+{{^supportAsync}}
 import org.apache.hc.core5.http.ParseException;
+{{/supportAsync}}
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 {{^supportAsync}}
 import org.apache.hc.core5.http.io.entity.EntityUtils;
@@ -76,6 +77,15 @@ import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.apache.hc.core5.util.Timeout;
 
+{{#supportAsync}}
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.WritableByteChannel;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+{{/supportAsync}}
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -94,14 +104,21 @@ import java.util.regex.Pattern;
 import java.net.URLEncoder;
 
 import java.io.File;
+{{^supportAsync}}
 import java.io.InputStream;
+{{/supportAsync}}
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.nio.file.Files;
+{{#supportAsync}}
+import java.nio.file.StandardOpenOption;
+{{/supportAsync}}
+{{^supportAsync}}
 import java.nio.file.StandardCopyOption;
+{{/supportAsync}}
 import java.nio.file.Paths;
 import java.lang.reflect.Type;
 import java.net.URI;
@@ -184,6 +201,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
 {{#supportAsync}}
   /** The caller starts and closes an injected client. */
   public ApiClient(CloseableHttpAsyncClient httpClient) {
+    Objects.requireNonNull(httpClient, "httpClient");
 {{/supportAsync}}
 {{^supportAsync}}
   public ApiClient(CloseableHttpClient httpClient) {
@@ -294,13 +312,19 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
   }
 
   /** Replace the transport with a running client owned by the caller. */
-  public synchronized ApiClient setHttpClient(CloseableHttpAsyncClient client) {
-    if (client != httpClient) {
-      if (ownsHttpClient) {
-        httpClient.initiateShutdown();
+  public ApiClient setHttpClient(CloseableHttpAsyncClient client) {
+    Objects.requireNonNull(client, "client");
+    CloseableHttpAsyncClient previous;
+    synchronized (this) {
+      if (client == httpClient) {
+        return this;
       }
+      previous = ownsHttpClient ? httpClient : null;
       httpClient = client;
       ownsHttpClient = false;
+    }
+    if (previous != null) {
+      previous.close(CloseMode.IMMEDIATE);
     }
     return this;
   }
@@ -942,8 +966,13 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
   }
 
   /**
+{{#supportAsync}}
+   * Serialize the body or form fields using the request content type.
+{{/supportAsync}}
+{{^supportAsync}}
    * Serialize the given Java object into string according the given
    * Content-Type (only JSON is supported for now).
+{{/supportAsync}}
    * @param obj Object
    * @param contentType Content type
    * @param formParams Form parameters
@@ -963,7 +992,12 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
       for (Entry<String, Object> paramEntry : formParams.entrySet()) {
         Object value = paramEntry.getValue();
         if (value instanceof File) {
+{{#supportAsync}}
+          multiPartBuilder.addPart(paramEntry.getKey(), MultipartEntityProducer.fileBody((File) value));
+{{/supportAsync}}
+{{^supportAsync}}
           multiPartBuilder.addBinaryBody(paramEntry.getKey(), (File) value);
+{{/supportAsync}}
         } else if (value instanceof byte[]) {
           multiPartBuilder.addBinaryBody(paramEntry.getKey(), (byte[]) value);
         } else {
@@ -1342,10 +1376,21 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
       if (!isBodyAllowed(method)) {
         throw new ApiException("method " + method + " does not support a request body");
       }
-      HttpEntity entity = serialize(body, formParams, getContentType(contentType));
-      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-      entity.writeTo(buffer);
-      builder.setEntity(AsyncEntityProducers.create(buffer.toByteArray(), getContentType(entity.getContentType())));
+      ContentType type = getContentType(contentType);
+      if (body instanceof File && !isJsonMime(type.getMimeType())) {
+        builder.setEntity(AsyncEntityProducers.create((File) body, type));
+      } else if (body instanceof byte[] && !isJsonMime(type.getMimeType())) {
+        builder.setEntity(AsyncEntityProducers.create((byte[]) body, type));
+      } else {
+        HttpEntity entity = serialize(body, formParams, type);
+        if (ContentType.MULTIPART_FORM_DATA.getMimeType().equals(type.getMimeType())) {
+          builder.setEntity(new MultipartEntityProducer(entity));
+        } else {
+          ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+          entity.writeTo(buffer);
+          builder.setEntity(AsyncEntityProducers.create(buffer.toByteArray(), getContentType(entity.getContentType())));
+        }
+      }
     }
     return sendAsync(httpClient, builder, context, returnType);
 {{/supportAsync}}
