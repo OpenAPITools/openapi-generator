@@ -19,7 +19,7 @@ public class KotlinOkHttpFormBytesTest {
         assertFileContains(generate("moshi").resolve("apis/DefaultApi.kt"),
                 "PartConfig(body = `data`.let { parameterToString(it) }, headers = mutableMapOf())",
                 "PartConfig(body = optionalData?.let { parameterToString(it) }, headers = mutableMapOf(\"Content-Type\" to \"text/plain\"))",
-                "PartConfig(body = anything, headers = mutableMapOf())");
+                "PartConfig(body = anything, headers = mutableMapOf(\"Content-Type\" to \"application/json\"), serializer = null)");
     }
 
     @Test
