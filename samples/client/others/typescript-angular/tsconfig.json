@@ -16,9 +16,7 @@
     "experimentalDecorators": true,
     "noEmit": true,
     "target": "es2022",
-    "typeRoots": [
-      "node_modules/@types"
-    ],
+    "types": [],
     "lib": [
       "es2022",
       "dom"
