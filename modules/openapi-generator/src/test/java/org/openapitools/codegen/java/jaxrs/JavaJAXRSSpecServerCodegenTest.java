@@ -1,5 +1,6 @@
 package org.openapitools.codegen.java.jaxrs;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -3057,5 +3058,74 @@ public class JavaJAXRSSpecServerCodegenTest extends JavaJaxrsBaseTest {
         assertFileContains(modelDir.resolve("Cat.java"), "@JsonTypeName(\"cat\")");
         assertFileNotContains(modelDir.resolve("Cat.java"), "@JsonTypeName(\"Cat\")");
         assertFileContains(modelDir.resolve("Dog.java"), "@JsonTypeName(\"dog\")");
+    }
+
+    /**
+     * Regression test for issue #23573: when {@code disallowAdditionalPropertiesIfNotPresent=false},
+     * a regular POJO without explicit {@code additionalProperties} does not extend {@code HashMap},
+     * so it must not emit {@code putAdditionalProperty}/{@code getAdditionalProperties} delegating to
+     * {@code this.put}/{@code this.get}/{@code return this} (which fail to compile), and builders must
+     * remain available. Models that explicitly declare {@code additionalProperties} still extend
+     * {@code HashMap} and keep those helper methods.
+     */
+    @Test
+    public void testDisallowAdditionalPropertiesIfNotPresentFalseCompilesNonMapPojos() throws Exception {
+        Path specDir = newTempFolder();
+        Path spec = specDir.resolve("spec.yaml");
+        Files.writeString(spec,
+                "openapi: 3.0.3\n"
+                        + "info:\n"
+                        + "  title: test\n"
+                        + "  version: 1.0.0\n"
+                        + "paths: {}\n"
+                        + "components:\n"
+                        + "  schemas:\n"
+                        + "    RegularModel:\n"
+                        + "      type: object\n"
+                        + "      properties:\n"
+                        + "        name:\n"
+                        + "          type: string\n"
+                        + "    MapBackedModel:\n"
+                        + "      type: object\n"
+                        + "      properties:\n"
+                        + "        name:\n"
+                        + "          type: string\n"
+                        + "      additionalProperties:\n"
+                        + "        type: string\n");
+
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(CodegenConstants.DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, "false");
+        properties.put("generateBuilders", "true");
+        properties.put("openApiNullable", "false");
+        properties.put("useSwaggerAnnotations", "false");
+        properties.put("useBeanValidation", "false");
+
+        Path output = JavaJAXRSSpecCompileSupport.generate(spec.toString(), properties);
+        Path modelDir = JavaJAXRSSpecCompileSupport.modelDir(output);
+
+        Path regularModel = modelDir.resolve("RegularModel.java");
+        assertFileNotContains(regularModel,
+                "extends HashMap",
+                "putAdditionalProperty",
+                "getAdditionalProperties",
+                "getAdditionalProperty",
+                "@JsonAnySetter",
+                "@JsonAnyGetter",
+                "@JsonFormat(shape=JsonFormat.Shape.OBJECT)");
+        assertFileContains(regularModel, "public static RegularModelBuilder<?, ?> builder()");
+
+        Path mapBackedModel = modelDir.resolve("MapBackedModel.java");
+        assertFileContains(mapBackedModel,
+                "extends HashMap<String, String>",
+                "@JsonFormat(shape=JsonFormat.Shape.OBJECT)",
+                "@JsonAnySetter",
+                "public MapBackedModel putAdditionalProperty(String key, String value)",
+                "@JsonAnyGetter",
+                "public Map<String, String> getAdditionalProperties()",
+                "public String getAdditionalProperty(String key)");
+        assertFileNotContains(mapBackedModel, "MapBackedModelBuilder");
+
+        JavaJAXRSSpecCompileSupport.requireJdk(17);
+        JavaJAXRSSpecCompileSupport.compileModels(output, JavaJAXRSSpecCompileSupport.classpath(JsonProperty.class));
     }
 }
