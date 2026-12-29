@@ -2206,6 +2206,17 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testWebClientUrlEncodedFormArrays() {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_14866.yaml", WEBCLIENT);
+        assertFileContains(files.get("DefaultApi.java").toPath(),
+                "formParams.addAll(\"requiredStrings\", requiredStrings);",
+                "formParams.addAll(\"listOfStrings\", listOfStrings);");
+        assertThat(files.get("ApiClient.java").toPath()).content()
+                .contains("BodyInserters.fromFormData(")
+                .doesNotContain(".toSingleValueMap()");
+    }
+
+    @Test
     public void shouldGenerateBlockingAndNoBlockingOperationsForWebClient() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
