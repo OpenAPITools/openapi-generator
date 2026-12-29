@@ -1390,6 +1390,60 @@ public class InlineModelResolverTest {
 
     }
 
+    private static Parameter regionParameter() {
+        return new Parameter().name("regionId").in("path").required(true)
+                .schema(new StringSchema()._enum(List.of("region01", "region02")));
+    }
+
+    @Test
+    public void sharedParameterEnumNameIsIndependentOfPathOrder() {
+        // #20627: a shared parameter can be a $ref or the object already resolved by the parser.
+        String listPath = "/regions/{regionId}/list";
+        String deletePath = "/regions/{regionId}";
+        for (List<String> order : List.of(List.of(listPath, deletePath), List.of(deletePath, listPath))) {
+            OpenAPI openAPI = TestUtils.createOpenAPI();
+            Parameter region = regionParameter();
+            openAPI.getComponents().addParameters("region", region);
+
+            Operation get = new Operation().operationId("getProjectRequest")
+                    .addParametersItem(new Parameter().$ref("#/components/parameters/region"));
+            Operation delete = new Operation().operationId("deleteProjectRequest").addParametersItem(region);
+            Map<String, PathItem> paths = Map.of(listPath, new PathItem().get(get), deletePath, new PathItem().delete(delete));
+            order.forEach(path -> openAPI.path(path, paths.get(path)));
+
+            InlineModelResolver resolver = new InlineModelResolver();
+            resolver.setInlineSchemaOptions(Map.of("RESOLVE_INLINE_ENUMS", "true"));
+            resolver.flatten(openAPI);
+
+            Map<String, Schema> schemas = openAPI.getComponents().getSchemas();
+            assertEquals(1, schemas.size());
+            for (Operation operation : List.of(get, delete)) {
+                Parameter parameter = ModelUtils.getReferencedParameter(openAPI, operation.getParameters().get(0));
+                assertEquals("#/components/schemas/region_parameter", parameter.getSchema().get$ref());
+            }
+            assertEquals(List.of("region01", "region02"), schemas.get("region_parameter").getEnum());
+        }
+    }
+
+    @Test
+    public void equalInlineParameterDoesNotCountAsAComponentReference() {
+        OpenAPI openAPI = TestUtils.createOpenAPI();
+        Parameter component = regionParameter();
+        Parameter inline = regionParameter();
+        openAPI.getComponents().addParameters("region", component);
+        openAPI.path("/regions/{regionId}/list", new PathItem().get(new Operation().operationId("list")
+                .addParametersItem(new Parameter().$ref("#/components/parameters/region"))));
+        openAPI.path("/regions/{regionId}", new PathItem().delete(new Operation().operationId("delete")
+                .addParametersItem(inline)));
+
+        InlineModelResolver resolver = new InlineModelResolver();
+        resolver.setInlineSchemaOptions(Map.of("RESOLVE_INLINE_ENUMS", "true", "SKIP_SCHEMA_REUSE", "true"));
+        resolver.flatten(openAPI);
+
+        assertEquals("#/components/schemas/list_regionId_parameter", component.getSchema().get$ref());
+        assertEquals("#/components/schemas/delete_regionId_parameter", inline.getSchema().get$ref());
+    }
+
     @Test
     public void resolveOperationInlineEnumFormParameters() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/inline_model_resolver.yaml");
