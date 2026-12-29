@@ -1092,6 +1092,30 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void temporalContainerConstraintsFollowJavaType_issue20037() {
+        JavaClientCodegen client = new JavaClientCodegen();
+        client.setUseBeanValidation(true);
+        client.processOpts();
+        Schema<?> timestamp = new DateTimeSchema().pattern("Z$").maxLength(24);
+        Schema<?> list = new ArraySchema().items(timestamp);
+        Schema<?> map = new MapSchema().additionalProperties(timestamp);
+
+        assertThat(client.getTypeDeclaration(list)).isEqualTo("List<OffsetDateTime>");
+        assertThat(client.getTypeDeclaration(map)).isEqualTo("Map<String, OffsetDateTime>");
+        client.typeMapping().put("DateTime", "java.time.Instant");
+        assertThat(client.getTypeDeclaration(list)).isEqualTo("List<java.time.Instant>");
+
+        String constraints = "@Pattern(regexp = \"Z$\")@Size(max = 24)";
+        client.typeMapping().put("DateTime", "java.lang.String");
+        assertThat(client.getTypeDeclaration(map)).isEqualTo("Map<String, java.lang." + constraints + "String>");
+        client.typeMapping().put("DateTime", "BusinessDate");
+        assertThat(client.getTypeDeclaration(list)).isEqualTo("List<" + constraints + "BusinessDate>");
+        client.typeMapping().put("DateTime", "LocalDate");
+        client.importMapping().put("LocalDate", "com.acme.LocalDate");
+        assertThat(client.getTypeDeclaration(list)).isEqualTo("List<" + constraints + "LocalDate>");
+    }
+
+    @Test
     public void AnnotationsContainerTest() {
         codegen.setUseBeanValidation(true);
 

@@ -89,6 +89,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractJavaCodegen.class);
     private static final String ARTIFACT_VERSION_DEFAULT_VALUE = "1.0.0";
     private static final ZoneId UTC = ZoneId.of("UTC");
+    private static final Set<String> TEMPORAL_TYPES = Set.of(
+            "java.time.LocalDate", "java.time.LocalDateTime", "java.time.LocalTime",
+            "java.time.OffsetDateTime", "java.time.OffsetTime", "java.time.ZonedDateTime", "java.time.Instant",
+            "java.time.Year", "java.time.YearMonth", "java.time.MonthDay",
+            "java.util.Date", "java.util.Calendar", "java.sql.Date", "java.sql.Time", "java.sql.Timestamp",
+            "org.joda.time.DateTime", "org.joda.time.LocalDate", "org.joda.time.LocalDateTime", "org.joda.time.LocalTime");
 
     // set on properties/models whose integer schema is widened to BigInteger (see getWidenedIntegerType)
     private static final String X_IS_BIG_INTEGER = "x-is-big-integer";
@@ -1898,11 +1904,29 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      */
     protected String getTypeDeclarationWithBeanValidation(Schema<?> items) {
         String typeDeclaration = getTypeDeclaration(items);
+        if (isJavaTemporalType(typeDeclaration) && ModelUtils.isStringSchema(ModelUtils.getReferencedSchema(openAPI, items))) {
+            return typeDeclaration;
+        }
         String beanValidation = getBeanValidation(items);
         if (StringUtils.isEmpty(beanValidation)) {
             return typeDeclaration;
         }
         return applyBeanValidation(typeDeclaration, beanValidation);
+    }
+
+    /**
+     * String length and pattern constraints apply to the wire representation of a date or time.
+     * Check the mapped Java type because the same schema can also generate a String or a custom class.
+     */
+    protected boolean isJavaTemporalType(String dataType) {
+        if (dataType == null) {
+            return false;
+        }
+        String type = importMapping.getOrDefault(dataType, dataType);
+        if (type.endsWith(".*")) {
+            type = type.substring(0, type.length() - 1) + dataType;
+        }
+        return TEMPORAL_TYPES.contains(type);
     }
 
     protected String applyBeanValidation(String typeDeclaration, String beanValidation) {

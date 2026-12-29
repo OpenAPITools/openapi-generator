@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Date and time constraints
+  version: 1.0.0
+paths:
+  /schedules:
+    get:
+      operationId: findSchedule
+      parameters:
+        - in: query
+          name: day
+          required: true
+          schema:
+            $ref: '#/components/schemas/Day'
+      responses:
+        '200':
+          description: A schedule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+components:
+  schemas:
+    Day:
+      type: string
+      format: date
+      minLength: 10
+      maxLength: 10
+      pattern: '^[0-9-]+$'
+    Schedule:
+      type: object
+      required: [day]
+      properties:
+        day:
+          $ref: '#/components/schemas/Day'
+        timestamp:
+          type: string
+          format: date-time
+          pattern: 'Z$'
+          maxLength: 24
+          x-field-extra-annotation: '@PastOrPresent'
+        localTimestamp:
+          type: string
+          format: date-time-local
+          minLength: 19
+        startTime:
+          type: string
+          format: time-local
+          maxLength: 8
+        days:
+          type: array
+          minItems: 2
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/Day'
+        times:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: time-local
+            maxLength: 8
+        daysById:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Day'
+        title:
+          type: string
+          maxLength: 20
