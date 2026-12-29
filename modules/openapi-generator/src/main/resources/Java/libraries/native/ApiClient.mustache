@@ -399,12 +399,17 @@ public class ApiClient {
   }
 
   /**
-   * Set a custom response interceptor.
+   * Set the response interceptor for synchronous calls before constructing the API instance.
    *
-   * <p>This is useful for logging, monitoring or extraction of header variables</p>
-   *{{#useUnaryInterceptor}} <p>If you are using the UnaryInterceptor you can even manipulate the response to a certain degree</p>{{/useUnaryInterceptor}}
-   * @param interceptor A function invoked before creating each request. A value
-   *                    of null resets the interceptor to a no-op.
+   * <p>The interceptor runs before the client checks the status code or reads the body.
+   {{#useUnaryInterceptor}}
+   * Return the original response or a replacement with a readable body.</p>
+   {{/useUnaryInterceptor}}
+   {{^useUnaryInterceptor}}
+   * Inspect the status and headers without consuming or closing the body stream.</p>
+   {{/useUnaryInterceptor}}
+   *
+   * @param interceptor The response interceptor, or {@code null} to disable it.
    * @return This object.
    */
   public ApiClient setResponseInterceptor({{#useUnaryInterceptor}}UnaryOperator{{/useUnaryInterceptor}}{{^useUnaryInterceptor}}Consumer{{/useUnaryInterceptor}}<HttpResponse<InputStream>> interceptor) {
@@ -422,12 +427,18 @@ public class ApiClient {
   }
 
   /**
-   * Set a custom async response interceptor. Use this interceptor when asyncNative is set to 'true'.
+   * Set the response interceptor for asynchronous calls ({@code asyncNative=true})
+   * before constructing the API instance.
    *
-   * <p>This is useful for logging, monitoring or extraction of header variables</p>
-   *{{#useUnaryInterceptor}} <p>If you are using the UnaryInterceptor you can even manipulate the response to a certain degree</p>{{/useUnaryInterceptor}}
-   * @param interceptor A function invoked before creating each request. A value
-   *                    of null resets the interceptor to a no-op.
+   * <p>The interceptor runs before the client checks the status code or reads the body.
+   {{#useUnaryInterceptor}}
+   * Return the original response or a replacement with a readable body.</p>
+   {{/useUnaryInterceptor}}
+   {{^useUnaryInterceptor}}
+   * Inspect the status and headers without consuming or closing the body stream.</p>
+   {{/useUnaryInterceptor}}
+   *
+   * @param interceptor The response interceptor, or {@code null} to disable it.
    * @return This object.
    */
   public ApiClient setAsyncResponseInterceptor({{#useUnaryInterceptor}}UnaryOperator{{/useUnaryInterceptor}}{{^useUnaryInterceptor}}Consumer{{/useUnaryInterceptor}}<HttpResponse<InputStream>> interceptor) {

@@ -150,6 +150,128 @@ public class {{{classname}}}Example {
 {{/-first}}{{/operation}}{{/operations}}{{/-first}}{{/apis}}{{/apiInfo}}
 ```
 
+## Response interception and logging
+
+In [Getting Started](#getting-started), register the interceptor on `defaultClient` **before** constructing the API instance.
+The interceptor runs for both successful and error responses before the client checks the status code or reads the body.
+To see the log records, set `example.client.responses.level=FINE` in your `java.util.logging` configuration and make sure your handler accepts `FINE` records.
+{{^useUnaryInterceptor}}
+
+This client accepts a `Consumer`. You can log the status code or inspect headers without reading the body.
+
+```java
+java.util.logging.Logger log = java.util.logging.Logger.getLogger("example.client.responses");
+defaultClient.set{{#asyncNative}}Async{{/asyncNative}}ResponseInterceptor(response ->
+    log.fine(() -> "HTTP " + response.statusCode()));
+```
+
+The body is a single-use `InputStream`. Reading or closing it here can leave the client with an empty result or an incomplete error message.
+A method reference that returns a replacement response can compile as a `Consumer`, but Java discards the return value.
+To log the body as the client reads it, regenerate with `useUnaryInterceptor=true` and return a response that wraps the stream.
+{{/useUnaryInterceptor}}
+{{#useUnaryInterceptor}}
+
+This client was generated with `useUnaryInterceptor=true`. The interceptor is a `UnaryOperator` and must return the response the client should process.
+Reading the original body in the interceptor consumes its single-use `InputStream`.
+To log the body, return a response whose `TeeInputStream` copies bytes to the logger as the client reads them.
+This requires no `mark()`, `reset()` or additional copy of the entire body.
+
+```java
+defaultClient.set{{#asyncNative}}Async{{/asyncNative}}ResponseInterceptor(LoggingResponse::intercept);
+```
+
+For this example, add Apache Commons IO (`commons-io:commons-io:2.22.0`) and the following class to your application.
+Only enable this for responses that are safe to log. The example logs the full JSON body without redaction.
+
+<details>
+<summary>LoggingResponse.java</summary>
+
+```java
+import java.io.InputStream;
+import java.io.Writer;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.net.ssl.SSLSession;
+
+import org.apache.commons.io.input.TeeInputStream;
+import org.apache.commons.io.output.WriterOutputStream;
+
+public final class LoggingResponse implements HttpResponse<InputStream> {
+    private static final Logger LOG = Logger.getLogger("example.client.responses");
+    private static final AtomicLong IDS = new AtomicLong();
+    private final HttpResponse<InputStream> original;
+    private final InputStream body;
+
+    public static HttpResponse<InputStream> intercept(HttpResponse<InputStream> response) {
+        if (!LOG.isLoggable(Level.FINE) || !isPlainJson(response.headers())) {
+            return response;
+        }
+        InputStream source = response.body();
+        return source == null ? response : new LoggingResponse(response, source);
+    }
+
+    private static boolean isPlainJson(HttpHeaders headers) {
+        if (headers.allValues("Content-Encoding").stream()
+                .anyMatch(value -> !value.trim().equalsIgnoreCase("identity"))) {
+            return false;
+        }
+        String type = headers.firstValue("Content-Type").orElse("")
+                .split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        return type.equals("application/json") || type.endsWith("+json");
+    }
+
+    private LoggingResponse(HttpResponse<InputStream> original, InputStream source) {
+        this.original = original;
+        String prefix = "Response #" + IDS.incrementAndGet() + " HTTP " + original.statusCode();
+        Writer writer = new Writer() {
+            private int part;
+
+            @Override public void write(char[] chars, int offset, int length) {
+                String text = new String(chars, offset, length)
+                        .replace("\r", "\\r").replace("\n", "\\n");
+                LOG.fine(prefix + " part " + (++part) + " | " + text);
+            }
+            @Override public void flush() {}
+            @Override public void close() {}
+        };
+        WriterOutputStream output = WriterOutputStream.builder()
+                .setWriter(writer)
+                .setCharset(StandardCharsets.UTF_8)
+                .setBufferSize(4096)
+                .getUnchecked();
+        // Close the decoder with the body so it emits the final partial chunk.
+        this.body = new TeeInputStream(source, output, true);
+    }
+
+    @Override public InputStream body() { return body; }
+    @Override public int statusCode() { return original.statusCode(); }
+    @Override public HttpRequest request() { return original.request(); }
+    @Override public HttpHeaders headers() { return original.headers(); }
+    @Override public URI uri() { return original.uri(); }
+    @Override public HttpClient.Version version() { return original.version(); }
+    @Override public Optional<SSLSession> sslSession() { return original.sslSession(); }
+    @Override public Optional<HttpResponse<InputStream>> previousResponse() {
+        return original.previousResponse();
+    }
+}
+```
+
+</details>
+
+The example skips wrapping when `FINE` is disabled. It logs uncompressed UTF-8 JSON in chunks of up to 4,096 characters.
+Each response has its own decoder so a UTF-8 character can span multiple reads.
+The interceptor sees the body before decompression, so the example skips gzip and other content encodings.
+{{/useUnaryInterceptor}}
+
 ## Documentation for API Endpoints
 
 All URIs are relative to *{{basePath}}*
