@@ -5899,6 +5899,9 @@ public class DefaultCodegen implements CodegenConfig {
             codegenParameter.dataType = parameterModelName;
             if (ModelUtils.isObjectSchema(parameterSchema) || ModelUtils.isComposedSchema(parameterSchema)) {
                 codegenProperty.complexType = codegenParameter.dataType;
+            } else if (codegenParameter.isMap && ModelUtils.hasProperties(parameterSchema)) {
+                // Import the model as well as the map value type held in complexType.
+                imports.add(parameterModelName);
             }
         } else {
             codegenParameter.dataType = codegenProperty.dataType;
