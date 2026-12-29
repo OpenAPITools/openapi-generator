@@ -29,6 +29,58 @@ In your Gradle build script, please add the following (example):
 config.templateDir = 'src/openapi-generator-templates/Java/libraries/feign
 ```
 
+### How can I upload a file without writing it to disk?
+
+Set `useAbstractionForFiles=true` when generating a Java client with `webclient`, `restclient` or `resttemplate`.
+For example, this command generates a client that uses Spring WebClient.
+
+```sh
+openapi-generator-cli generate -g java --library webclient -i openapi.yaml -o client \
+  --additional-properties=useAbstractionForFiles=true
+```
+
+For a `multipart/form-data` file part (`type: string`, `format: binary`), pass a Spring `Resource` as the file argument
+to the generated method. Both examples use classes from `org.springframework.core.io` and override `getFilename()`
+so Spring includes `filename="data.bin"` in the part's `Content-Disposition` header. Some servers treat parts
+without a filename as ordinary form fields.
+
+**From an `InputStream` of unknown length**
+
+```java
+InputStreamResource file = new InputStreamResource(inputStream) {
+    @Override
+    public String getFilename() {
+        return "data.bin";
+    }
+
+    @Override
+    public long contentLength() {
+        return -1L;
+    }
+};
+```
+
+**Why override `contentLength()`?** Spring skips the length check for the exact
+[`InputStreamResource`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/io/InputStreamResource.html)
+class. Overriding `getFilename()` creates a subclass, so Spring may call the inherited `contentLength()` method.
+That method consumes the stream, and the upload then fails with `IllegalStateException: InputStream has already been read`.
+Return the byte count if you know it, or `-1L` for an unknown length.
+
+An `InputStreamResource` can be read only once. Create a new resource with a fresh stream for each retry.
+
+**From a `byte[]`**
+
+```java
+ByteArrayResource file = new ByteArrayResource(bytes) {
+    @Override
+    public String getFilename() {
+        return "data.bin";
+    }
+};
+```
+
+`ByteArrayResource` already knows the array length and can be read repeatedly.
+
 ## Android
 
 ### How can I generate an Android SDK?
