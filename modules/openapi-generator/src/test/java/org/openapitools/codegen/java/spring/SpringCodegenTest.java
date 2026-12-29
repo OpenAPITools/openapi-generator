@@ -1212,6 +1212,54 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void nestedParameterConstraintsMatchTheDelegate() throws IOException {
+        Map<String, File> files = generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(DELEGATE_PATTERN, "true", USE_OPTIONAL, "true"));
+        String api = sourceOf(files.get("BatchesApi.java"));
+        String delegate = sourceOf(files.get("BatchesApiDelegate.java"));
+        for (String source : List.of(api, delegate)) {
+            assertThat(source).contains(
+                    "List<@Size(min = 2, message = \"short code\") String> codes",
+                    "Optional<Set<@Pattern(regexp = \"^[A-Z]+$\") String>> labels",
+                    "Optional<List<String>> flags",
+                    "Optional<@Min(value = 0) Integer> offset",
+                    "List<@Size(max = 5, message = \"at most five codes\") Set<@Pattern(regexp = \"^[0-9]{10,15}$\", message = \"invalid \\\"code\\\"\") String>> requestBody",
+                    "Map<String, @Size(min = 2) List<@Valid Entry>> requestBody",
+                    "Optional<List<@Size(max = 7, message = \"long label\") String>> labels")
+                    .doesNotContain("FlagsEnum", "@Valid @Valid");
+        }
+        assertThat(api).contains("@NotNull @RequestBody List<", "@NotNull @RequestBody Map<",
+                "@RequestHeader(value = \"labels\", required = false)", "@RequestParam(value = \"labels\", required = false)");
+    }
+
+    @Test
+    public void nestedParameterTypesRespectMappingsAndDisabledValidation() throws IOException {
+        String mapped = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                c -> c.addSchemaMapping("Entry", "com.example.Entry")
+                        .addTypeMapping("array", "java.util.List")).get("BatchesApi.java"));
+        assertThat(mapped).contains("@NotNull @RequestBody java.util.List<@Size(max = 5,",
+                "Map<String, java.util.@Size(min = 2) List<com.example.@Valid Entry>> requestBody")
+                .doesNotContain("@Validated");
+
+        String plain = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_BEANVALIDATION, "false")).get("BatchesApi.java"));
+        assertThat(plain).contains("List<Set<String>> requestBody", "Map<String, List<Entry>> requestBody",
+                "List<String> codes", "Set<String> labels").doesNotContain("@Valid", "@Size", "@Pattern", "@Min");
+    }
+
+    @Test
+    public void reactiveBodiesKeepOnePublisherAndTheCompleteNestedElement() throws IOException {
+        Map<String, File> files = generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(DELEGATE_PATTERN, "true", REACTIVE, "true"));
+        for (String file : List.of("BatchesApi.java", "BatchesApiDelegate.java")) {
+            assertThat(sourceOf(files.get(file))).contains("Flux<Set<@Pattern(",
+                    "Mono<Map<String, @Size(min = 2) List<@Valid Entry>>> requestBody")
+                    .doesNotContain("Flux<@Valid", "Flux<Set>", "Flux<List<Set", "Mono<Mono<");
+        }
+    }
+
+    @Test
     public void beanValidationOnContainerTypeArgument_issue23614() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setUseBeanValidation(true);
