@@ -36,6 +36,7 @@ object Serializer {
             contextual(URI::class, URIAdapter)
             contextual(URL::class, URLAdapter)
             contextual(StringBuilder::class, StringBuilderAdapter)
+            contextual(Any::class, AnyAdapter)
 
             apply(kotlinxSerializationAdaptersConfiguration)
         }

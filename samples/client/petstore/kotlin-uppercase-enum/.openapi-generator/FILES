@@ -9,6 +9,7 @@ gradlew.bat
 proguard-rules.pro
 settings.gradle
 src/main/kotlin/org/openapitools/client/apis/EnumApi.kt
+src/main/kotlin/org/openapitools/client/infrastructure/AnyAdapter.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiAbstractions.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiResponse.kt

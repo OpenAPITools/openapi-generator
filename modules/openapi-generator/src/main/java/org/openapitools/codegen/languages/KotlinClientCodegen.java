@@ -898,6 +898,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/UUIDAdapter.kt.mustache", infrastructureFolder, "UUIDAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/StringBuilderAdapter.kt.mustache", infrastructureFolder, "StringBuilderAdapter.kt"));
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AnyAdapter.kt.mustache", infrastructureFolder, "AnyAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/proguard-rules.pro.mustache", "", "proguard-rules.pro"));
                 break;
         }
@@ -1338,6 +1339,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                     }
                 }
 
+                if (JVM_OKHTTP.equals(getLibrary()) || JVM_OKHTTP4.equals(getLibrary())) {
+                    operation.formParams.stream().filter(part -> !part.isFile)
+                            .forEach(part -> defineSerializationOfPart(part, operation.isMultipart));
+                }
+
                 // import okhttp3.MultipartBody if any parameter is a file
                 for (CodegenParameter param : operation.allParams) {
                     if (Boolean.TRUE.equals(param.isFile)) {
@@ -1402,6 +1408,26 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 removeEnumUnknownDefaultCase(operation);
             }
         }
+    }
+
+    /**
+     * According to the OpenAPI specification, the default content type of a multipart part is application/json for an
+     * object, and that of its items for an array.
+     */
+    private void defineSerializationOfPart(CodegenParameter part, boolean isMultipart) {
+        // the ApiClient sends every item of a list as its own part
+        boolean isSentItemByItem = part.isArray && part.items != null && part.dataType.startsWith("kotlin.collections.List<");
+        IJsonSchemaValidationProperties content = isSentItemByItem ? part.items : part;
+        String contentDataType = isSentItemByItem ? part.items.dataType : part.dataType;
+
+        if (isMultipart && part.contentType == null && isObject(content)) {
+            part.contentType = "application/json";
+        }
+        part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+    }
+
+    private static boolean isObject(IJsonSchemaValidationProperties schema) {
+        return schema.getIsModel() || schema.getIsMap() || schema.getIsFreeFormObject();
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {
