@@ -321,6 +321,41 @@ public class KotlinClientCodegenApiTest {
         return fileContent.substring(start, end);
     }
 
+    @DataProvider
+    public Object[][] retrofit2FileUploads() {
+        return new Object[][]{
+                {false, "java.io.File", ""},
+                {true, "kotlin.ByteArray", "@org.openapitools.client.infrastructure.BinaryBody "}
+        };
+    }
+
+    @Test(dataProvider = "retrofit2FileUploads")
+    public void testRetrofit2BinaryRequestBody(boolean useBytes, String type, String marker) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/retrofit2-binary-body.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_RETROFIT2);
+        codegen.setSerializationLibrary("moshi");
+        codegen.additionalProperties().put(KotlinClientCodegen.MAP_FILE_BINARY_TO_BYTE_ARRAY, useBytes);
+        new DefaultGenerator().opts(createClientOptInput(openAPI, codegen)).generate();
+
+        Path client = Path.of(codegen.getOutputDir(), "src/main/kotlin/org/openapitools/client");
+        Path api = client.resolve("apis/DefaultApi.kt");
+        assertFileContains(api,
+                "@Headers(\"Content-Type:application/octet-stream\") @PUT(\"file\") "
+                        + "fun uploadFile(@Body " + marker + "body: " + type + ")",
+                "@Headers(\"Content-Type:image/png\") @POST(\"image\") "
+                        + "fun uploadImage(@Body " + marker + "body: " + type + "? = null)",
+                "@Headers(\"Content-Type:application/octet-stream; profile=\\\"v\\$test\\\"\")",
+                "fun sendJson(@Body body: kotlin.ByteArray)",
+                "fun attach(@Part file: MultipartBody.Part)");
+        assertFileNotContains(api, "Content-Type:application/json", "Content-Type:multipart/form-data");
+        Path apiClient = client.resolve("infrastructure/ApiClient.kt");
+        assertFileContains(apiClient, "BinaryRequestBodyConverterFactory,",
+                "Converter<File, RequestBody> { it.asRequestBody() }");
+        if (useBytes) {
+            assertFileContains(apiClient, "Converter<ByteArray, RequestBody> { it.toRequestBody() }");
+        }
+    }
+
     @Test
     public void testRetrofit2DeleteWithBodyUsesHttpAnnotation_25454() throws IOException {
         OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/issue25454-delete-with-body.yaml");

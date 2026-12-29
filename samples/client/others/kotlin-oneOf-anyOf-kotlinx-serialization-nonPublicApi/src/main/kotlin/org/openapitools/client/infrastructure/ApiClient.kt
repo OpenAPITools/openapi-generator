@@ -4,15 +4,36 @@ package org.openapitools.client.infrastructure
 import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.Retrofit
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Converter
 import retrofit2.CallAdapter
 import retrofit2.converter.scalars.ScalarsConverterFactory
+import retrofit2.http.Body
+import java.io.File
+import java.lang.reflect.Type
 
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import org.openapitools.client.infrastructure.Serializer.kotlinxSerializationJson
 import okhttp3.MediaType.Companion.toMediaType
+
+private object BinaryRequestBodyConverterFactory : Converter.Factory() {
+    override fun requestBodyConverter(
+        type: Type,
+        parameterAnnotations: Array<out Annotation>,
+        methodAnnotations: Array<out Annotation>,
+        retrofit: Retrofit
+    ): Converter<*, RequestBody>? {
+        if (parameterAnnotations.none { it is Body }) return null
+        // Retrofit applies the operation's Content-Type from @Headers.
+        return when {
+            type == File::class.java -> Converter<File, RequestBody> { it.asRequestBody() }
+            else -> null
+        }
+    }
+}
 
 internal class ApiClient(
     private var baseUrl: String = defaultBasePath,
@@ -22,6 +43,7 @@ internal class ApiClient(
     ),
     private val converterFactories: List<Converter.Factory> = listOf(
         ScalarsConverterFactory.create(),
+        BinaryRequestBodyConverterFactory,
         kotlinxSerializationJson.asConverterFactory("application/json".toMediaType()),
     )
 ) {
@@ -48,11 +70,14 @@ internal class ApiClient(
     }
 
     private val defaultClientBuilder: OkHttpClient.Builder by lazy {
+        val logging = HttpLoggingInterceptor { message -> logger?.invoke(message) }
+            .apply { level = HttpLoggingInterceptor.Level.BODY }
         OkHttpClient()
             .newBuilder()
-            .addInterceptor(HttpLoggingInterceptor { message -> logger?.invoke(message) }
-                .apply { level = HttpLoggingInterceptor.Level.BODY }
-            )
+            .addInterceptor { chain ->
+                // BODY logging buffers the entire upload even if the logger discards it.
+                if (logger == null) chain.proceed(chain.request()) else logging.intercept(chain)
+            }
     }
 
     init {

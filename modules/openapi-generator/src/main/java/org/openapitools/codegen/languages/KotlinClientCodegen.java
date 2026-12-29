@@ -1337,6 +1337,12 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 if (operation.hasConsumes == Boolean.TRUE) {
                     if (isMultipartType(operation.consumes)) {
                         operation.isMultipart = Boolean.TRUE;
+                    } else if (usesRetrofit2Library() && isRetrofitBinaryBody(operation.bodyParam)) {
+                        // Use the media type of the first schema, as selected for the request body.
+                        Map<String, String> content = operation.consumes.get(0);
+                        String mediaType = content.getOrDefault("rawMediaType", content.get("mediaType"));
+                        operation.prioritizedContentTypes = List.of(
+                                Map.of("mediaType", escapeText(mediaType).replace("$", "\\$")));
                     }
                 }
 
@@ -1393,6 +1399,12 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         objs.put("isResponseFile", isResponseFile);
         removeEnumUnknownDefaultCaseFromOperationParameters(objs);
         return objs;
+    }
+
+    private boolean isRetrofitBinaryBody(CodegenParameter body) {
+        // A custom mapping such as okhttp3.RequestBody supplies its own media type.
+        String binaryType = mapFileBinaryToByteArray ? "kotlin.ByteArray" : "java.io.File";
+        return body != null && body.isFile && binaryType.equals(body.dataType);
     }
 
     /**
