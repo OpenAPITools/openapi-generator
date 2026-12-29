@@ -1382,7 +1382,7 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             }
 
             StringBuilder defaultContent = new StringBuilder();
-            Schema<?> itemsSchema = ModelUtils.getSchemaItems(schema);
+            Schema<?> itemsSchema = ModelUtils.cloneSchema(ModelUtils.getSchemaItems(schema), specVersionGreaterThanOrEqualTo310(openAPI));
             _default.elements().forEachRemaining((element) -> {
                 String defaultValue = element.asText();
                 if (defaultValue != null) {

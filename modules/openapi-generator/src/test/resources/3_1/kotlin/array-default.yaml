@@ -1,0 +1,25 @@
+openapi: 3.1.0
+info:
+  title: A default of an array next to strings without a default
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Author:
+      type: object
+      properties:
+        name:
+          type: string
+    Book:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+          default: [new, used]
+    Customer:
+      type: object
+      properties:
+        email:
+          type: string
