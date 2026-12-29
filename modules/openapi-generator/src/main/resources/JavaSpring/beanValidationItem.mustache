@@ -1,1 +1,5 @@
-{{>beanValidationConstraints}}
+{{#isContainer}}{{>beanValidationConstraints}}{{/isContainer}}{{!
+}}{{^isContainer}}{{^isEnumOrRef}}{{!
+  }}{{#isModel}}{{^model.vendorExtensions.x-is-record-interface}}@Valid {{/model.vendorExtensions.x-is-record-interface}}{{/isModel}}{{!
+  }}{{^isModel}}{{^isUri}}{{^isByteArray}}{{^isBinary}}{{^isDate}}{{^isDateTime}}{{>beanValidationConstraints}}{{/isDateTime}}{{/isDate}}{{/isBinary}}{{/isByteArray}}{{/isUri}}{{/isModel}}{{!
+}}{{/isEnumOrRef}}{{/isContainer}}

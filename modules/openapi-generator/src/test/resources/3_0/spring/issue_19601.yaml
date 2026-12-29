@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Nested container constraints
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Batch:
+      type: object
+      properties:
+        codes:
+          type: array
+          maxItems: 10
+          items:
+            type: array
+            uniqueItems: true
+            maxItems: 5
+            x-size-message: at most five codes
+            items:
+              type: string
+              pattern: '^[0-9]{10,15}$'
+              x-pattern-message: 'invalid "code"'
+        readings:
+          type: object
+          additionalProperties:
+            type: array
+            minItems: 2
+            maxItems: 3
+            x-size-message: two or three readings
+            items:
+              type: integer
+              minimum: 7
+              x-minimum-message: at least seven
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              $ref: '#/components/schemas/Entry'
+        flags:
+          type: array
+          items:
+            type: string
+            enum: [a, b]
+        label:
+          type: string
+          pattern: '^[A-Z]+$'
+    Entry:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 2

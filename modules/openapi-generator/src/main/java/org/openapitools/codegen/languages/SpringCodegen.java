@@ -962,6 +962,17 @@ public class SpringCodegen extends AbstractJavaCodegen
         additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
                 writer.write(applyBeanValidation(fragment.execute(), "@Valid ")));
 
+        additionalProperties.put("lambdaItemType", (Mustache.Lambda) (fragment, writer) -> {
+            CodegenProperty container = (CodegenProperty) fragment.context();
+            CodegenProperty item = container.items;
+            // Only qualify the current type. The partial renders its type arguments recursively.
+            String type = item.isContainer && item.items != null ? item.baseType : item.datatypeWithEnum;
+            String extra = container.isArray ? getExtraListAnnotation(item.isNullable, item.vendorExtensions) : "";
+            String constraints = fragment.execute(Collections.singletonMap("isTypeArgument", true)).trim();
+            String annotations = StringUtils.joinWith(" ", extra, constraints).trim();
+            writer.write(annotations.isEmpty() ? type : applyBeanValidation(type, annotations + " "));
+        });
+
         // apiController: hide implementation behind undocumented flag to temporarily preserve code
         additionalProperties.put("_api_controller_impl_", false);
         // HEADS-UP: Do not add more template file after this block

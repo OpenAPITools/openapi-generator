@@ -1,0 +1,12 @@
+{{#minimum}}@Min({{!
+  }}{{^isTypeArgument}}value = {{/isTypeArgument}}{{!
+  }}{{#isTypeArgument}}{{#vendorExtensions.x-minimum-message}}value = {{/vendorExtensions.x-minimum-message}}{{/isTypeArgument}}{{!
+  }}{{.}}{{#isLong}}L{{/isLong}}{{!
+  }}{{#vendorExtensions.x-minimum-message}}, message = {{#lambda.javaStringLiteral}}{{{.}}}{{/lambda.javaStringLiteral}}{{/vendorExtensions.x-minimum-message}}{{!
+  }}) {{/minimum}}{{!
+  }}{{#maximum}}@Max({{!
+  }}{{^isTypeArgument}}value = {{/isTypeArgument}}{{!
+  }}{{#isTypeArgument}}{{#vendorExtensions.x-maximum-message}}value = {{/vendorExtensions.x-maximum-message}}{{/isTypeArgument}}{{!
+  }}{{.}}{{#isLong}}L{{/isLong}}{{!
+  }}{{#vendorExtensions.x-maximum-message}}, message = {{#lambda.javaStringLiteral}}{{{.}}}{{/lambda.javaStringLiteral}}{{/vendorExtensions.x-maximum-message}}{{!
+  }}) {{/maximum}}

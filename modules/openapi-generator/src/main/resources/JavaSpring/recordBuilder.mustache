@@ -5,7 +5,7 @@
   public static class Builder {
 {{#vars}}
 
-    private {{#openApiNullable}}{{#isNullable}}JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}>{{/isNullable}}{{^isNullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/isNullable}}{{/openApiNullable}}{{^openApiNullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/openApiNullable}} {{name}};
+    private {{#openApiNullable}}{{#isNullable}}JsonNullable<{{/isNullable}}{{/openApiNullable}}{{>unvalidatedType}}{{#openApiNullable}}{{#isNullable}}>{{/isNullable}}{{/openApiNullable}} {{name}};
 {{/vars}}
 {{#additionalPropertiesType}}
 
@@ -36,7 +36,7 @@
     {{#openApiNullable}}
     {{#isNullable}}
 
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>unvalidatedType}}> {{name}}) {
       this.{{name}} = {{name}};
       return this;
     }
