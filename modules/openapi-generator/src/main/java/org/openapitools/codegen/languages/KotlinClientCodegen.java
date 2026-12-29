@@ -897,6 +897,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/UUIDAdapter.kt.mustache", infrastructureFolder, "UUIDAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/StringBuilderAdapter.kt.mustache", infrastructureFolder, "StringBuilderAdapter.kt"));
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AnyAdapter.kt.mustache", infrastructureFolder, "AnyAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/proguard-rules.pro.mustache", "", "proguard-rules.pro"));
                 break;
         }
@@ -1418,7 +1419,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         IJsonSchemaValidationProperties content = isSentItemByItem ? part.items : part;
         String contentDataType = isSentItemByItem ? part.items.dataType : part.dataType;
 
-        if (isMultipart && part.contentType == null && isObject(content) && canBeSerialized(contentDataType)) {
+        if (isMultipart && part.contentType == null && isObject(content)) {
             part.contentType = "application/json";
         }
         // only objects and JSON need a serializer; text such as text/plain is sent as it is
@@ -1429,13 +1430,6 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
     private static boolean isObject(IJsonSchemaValidationProperties schema) {
         return schema.getIsModel() || schema.getIsMap() || schema.getIsFreeFormObject();
-    }
-
-    /**
-     * kotlinx.serialization has no serializer for kotlin.Any.
-     */
-    private boolean canBeSerialized(String dataType) {
-        return getSerializationLibrary() != SERIALIZATION_LIBRARY_TYPE.kotlinx_serialization || !dataType.contains("kotlin.Any");
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {
