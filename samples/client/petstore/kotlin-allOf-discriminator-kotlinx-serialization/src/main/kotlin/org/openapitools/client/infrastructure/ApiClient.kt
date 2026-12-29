@@ -301,7 +301,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     }
                 }.build()
             }
-            mediaType == null || mediaType.startsWith("application/") && mediaType.endsWith("json") ->
+            mediaType == null || (mediaType.startsWith("application/") && mediaType.endsWith("json")) ->
                 if (content == null) {
                     EMPTY_REQUEST
                 } else {
@@ -330,16 +330,16 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The file name or null if the header has none
      */
     protected fun fileNameFromContentDisposition(contentDisposition: String): String? {
-        val extended = Regex("filename\\*\\s*=\\s*([\\w-]+)'[^']*'([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val extended = Regex("""filename\*\s*=\s*([\w-]+)'[^']*'([^;\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.destructured
             ?.let { (charset, encoded) -> decodeFileName(encoded, charset) }
-        val quoted = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val quoted = Regex("""filename\s*=\s*"((?:\\.|[^"\\])*)"""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
-            ?.replace(Regex("\\\\([\"\\\\])"), "$1")
-        val unquoted = Regex("filename\\s*=\\s*'?([^\"';\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.replace(Regex("""\\(["\\])"""), "$1")
+        val unquoted = Regex("""filename\s*=\s*'?([^"';\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
         return (extended ?: quoted ?: unquoted)
-            ?.replace(Regex(".*[/\\\\]"), "")
+            ?.replace(Regex(""".*[/\\]"""), "")
             ?.takeIf { it.isNotBlank() }
     }
 

@@ -27,7 +27,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 {{/kotlinx-datetime}}
-import java.util.UUID
 {{/gson}}
 {{#jackson}}
 {{^useJackson3}}
@@ -138,7 +137,7 @@ import java.util.concurrent.atomic.AtomicLong
     @JvmStatic
     val jacksonObjectMapper: ObjectMapper = jacksonObjectMapper()
         .findAndRegisterModules()
-        .setSerializationInclusion(JsonInclude.Include.NON_ABSENT)
+        .setDefaultPropertyInclusion(JsonInclude.Include.NON_ABSENT)
         {{#enumUnknownDefaultCase}}
         .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE, true)
         {{/enumUnknownDefaultCase}}
