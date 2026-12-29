@@ -7,6 +7,7 @@ All URIs are relative to *http://localhost*
 | [**createEvent**](DefaultApi.md#createevent) | **POST** /events |  |
 | [**getLastUpdate**](DefaultApi.md#getlastupdate) | **GET** /events/lastUpdate |  |
 | [**getNextEventDate**](DefaultApi.md#getnexteventdate) | **GET** /events/nextDate |  |
+| [**listBlackoutDates**](DefaultApi.md#listblackoutdates) | **GET** /events/blackoutDates |  |
 | [**listEventDates**](DefaultApi.md#listeventdates) | **GET** /events/dates |  |
 | [**listEvents**](DefaultApi.md#listevents) | **GET** /events/{onDate} |  |
 | [**listUpdatesByVenue**](DefaultApi.md#listupdatesbyvenue) | **GET** /events/updatesByVenue |  |
@@ -191,6 +192,63 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | a bare date |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## listBlackoutDates
+
+> Set&lt;string&gt; listBlackoutDates()
+
+
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '@openapitools/typescript-fetch-petstore';
+import type { ListBlackoutDatesRequest } from '@openapitools/typescript-fetch-petstore';
+
+async function example() {
+  console.log("🚀 Testing @openapitools/typescript-fetch-petstore SDK...");
+  const api = new DefaultApi();
+
+  try {
+    const data = await api.listBlackoutDates();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+**Set<string>**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | a set of dates |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 

@@ -55,6 +55,7 @@ All URIs are relative to *http://localhost*
 *DefaultApi* | [**createEvent**](docs/DefaultApi.md#createevent) | **POST** /events | 
 *DefaultApi* | [**getLastUpdate**](docs/DefaultApi.md#getlastupdate) | **GET** /events/lastUpdate | 
 *DefaultApi* | [**getNextEventDate**](docs/DefaultApi.md#getnexteventdate) | **GET** /events/nextDate | 
+*DefaultApi* | [**listBlackoutDates**](docs/DefaultApi.md#listblackoutdates) | **GET** /events/blackoutDates | 
 *DefaultApi* | [**listEventDates**](docs/DefaultApi.md#listeventdates) | **GET** /events/dates | 
 *DefaultApi* | [**listEvents**](docs/DefaultApi.md#listevents) | **GET** /events/{onDate} | 
 *DefaultApi* | [**listUpdatesByVenue**](docs/DefaultApi.md#listupdatesbyvenue) | **GET** /events/updatesByVenue | 

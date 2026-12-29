@@ -1670,6 +1670,8 @@ public class TypeScriptFetchClientCodegenTest {
                     "new runtime.JSONApiResponse<" + dateTime + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue));",
                     "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
                             + "jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue)));",
+                    "new runtime.JSONApiResponse(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue))));",
                     "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
                             + "runtime.mapValues(jsonValue, (jsonValue: any) => jsonValue == null ? jsonValue : "
                             + "new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue)))));");

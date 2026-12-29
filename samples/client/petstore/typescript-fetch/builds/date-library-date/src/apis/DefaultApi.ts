@@ -192,6 +192,41 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for listBlackoutDates without sending the request
+     */
+    async listBlackoutDatesRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/blackoutDates`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async listBlackoutDatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Date>>> {
+        const requestOptions = await this.listBlackoutDatesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue == null ? jsonValue : new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue))));
+    }
+
+    /**
+     */
+    async listBlackoutDates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Set<Date>> {
+        const response = await this.listBlackoutDatesRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for listEventDates without sending the request
      */
     async listEventDatesRequestOpts(): Promise<runtime.RequestOpts> {

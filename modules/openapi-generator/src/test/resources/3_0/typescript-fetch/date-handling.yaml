@@ -116,6 +116,20 @@ paths:
                   items:
                     type: string
                     format: date-time
+  /events/blackoutDates:
+    get:
+      operationId: listBlackoutDates
+      responses:
+        '200':
+          description: a set of dates
+          content:
+            application/json:
+              schema:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  format: date
 components:
   schemas:
     Event:
