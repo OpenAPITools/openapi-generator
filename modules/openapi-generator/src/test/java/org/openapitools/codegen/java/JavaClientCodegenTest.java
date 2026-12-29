@@ -4225,6 +4225,32 @@ public class JavaClientCodegenTest {
         assertFileContains(output.resolve("src/main/java/xyz/abcdef/api/DepartmentApi.java"), "if (filter != null) {");
     }
 
+    @Test(description = "Regression test for issue #26383: restclient model names colliding with framework types")
+    public void testRestclientModelNameCollisions() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setInputSpec("src/test/resources/3_0/java/restclient-model-name-collisions.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        Path defaultApi = output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java");
+        // a generated model named Schema must not resolve to the Swagger annotation
+        // when no annotation library is in use
+        assertFileContains(defaultApi, "import org.openapitools.client.model.Schema;");
+        assertFileNotContains(defaultApi, "io.swagger.v3.oas.annotations.media.Schema");
+        // generated Locale/MediaType models must not collide with the framework
+        // types the api template itself uses
+        assertFileContains(defaultApi, "import org.openapitools.client.model.Locale;");
+        assertFileContains(defaultApi, "import org.openapitools.client.model.MediaType;");
+        assertFileNotContains(defaultApi, "import java.util.Locale;");
+        assertFileNotContains(defaultApi, "import org.springframework.http.MediaType;");
+        assertFileContains(defaultApi, "List<org.springframework.http.MediaType> localVarAccept");
+    }
+
     @Test
     public void generateAllArgsConstructor() {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/java/all_args_constructor.yaml", JavaClientCodegen.RESTTEMPLATE,
