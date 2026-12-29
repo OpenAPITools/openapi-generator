@@ -879,6 +879,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateTimeAdapter.kt.mustache", infrastructureFolder, "LocalDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 addKotlinxDateTimeAdapters(infrastructureFolder);
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
                 break;
 
             case jackson:
@@ -931,6 +932,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
         }
 
         supportingFiles.add(new SupportingFile("auth/ApiKeyAuth.kt.mustache", authFolder, "ApiKeyAuth.kt"));
@@ -1422,7 +1424,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         if (isMultipart && part.contentType == null && isObject(content)) {
             part.contentType = "application/json";
         }
-        part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+        // only objects and JSON need a serializer; text such as text/plain is sent as it is
+        if (part.contentType != null && (isObject(content) || part.contentType.contains("json"))) {
+            part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+        }
     }
 
     private static boolean isObject(IJsonSchemaValidationProperties schema) {
