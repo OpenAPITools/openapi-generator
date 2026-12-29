@@ -15,5 +15,6 @@ package {{packageName}}.infrastructure
     val params: MutableMap<String, Any> = mutableMapOf(),
     val query: MutableMap<String, List<String>> = mutableMapOf(),
     val requiresAuthentication: Boolean,
-    val body: T? = null
+    val body: T? = null{{#jvm-okhttp4}},
+    val authNames: Set<String>? = null{{/jvm-okhttp4}}
 )

@@ -1,0 +1,62 @@
+openapi: 3.0.1
+info:
+  title: Params named like the variables of the generated code
+  version: 1.0.0
+paths:
+  /config:
+    post:
+      operationId: updateConfig
+      parameters:
+        - name: configuration
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: baseOptions
+          in: query
+          schema:
+            type: string
+        - name: basePath
+          in: query
+          schema:
+            type: string
+        - name: axios
+          in: query
+          schema:
+            type: string
+        - name: globalAxios
+          in: query
+          schema:
+            type: string
+        - name: headersFromBaseOptions
+          in: query
+          schema:
+            type: string
+        - name: operationServerMap
+          in: query
+          schema:
+            type: string
+        - name: key
+          in: query
+          schema:
+            $ref: '#/components/schemas/Filter'
+        - name: value
+          in: query
+          schema:
+            $ref: '#/components/schemas/Filter'
+        - name: mapped
+          in: header
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    Filter:
+      type: object
+      properties:
+        name:
+          type: string

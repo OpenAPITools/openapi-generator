@@ -33,6 +33,7 @@ import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -1383,6 +1384,69 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
     private String typeWithoutGeneric(String type) {
         int genericIndex = type.indexOf("<");
         return genericIndex == -1 ? type : type.substring(0, genericIndex);
+    }
+
+    /**
+     * Lists what an allOf schema adds to the models it references: the properties it declares itself or in
+     * inline members, and the inherited optional properties that it makes required.
+     *
+     * @param model       model of the allOf schema
+     * @param allModels   all models by name
+     * @param stringEnums whether enums are rendered as TypeScript enums instead of literal unions
+     * @return the properties by their name in the spec
+     */
+    protected Map<String, CodegenProperty> getAllOfOwnProperties(
+            CodegenModel model, Map<String, CodegenModel> allModels, boolean stringEnums) {
+        Set<String> declared = new HashSet<>();
+        Set<String> required = new HashSet<>();
+        collectOwnNames(getModelNameToSchemaCache().get(model.classname), declared, required);
+        Map<String, CodegenProperty> properties = new LinkedHashMap<>();
+        model.vars.stream()
+                .filter(property -> declared.contains(property.baseName))
+                .forEach(property -> properties.put(property.baseName, property));
+        for (String name : model.allOf) {
+            CodegenModel referenced = allModels.get(name);
+            if (referenced == null) {
+                continue;
+            }
+            for (CodegenProperty inherited : referenced.allVars) {
+                CodegenProperty own = properties.get(inherited.baseName);
+                if (own != null && ("any".equals(own.dataType)
+                        || stringEnums && isEnumOrContainsEnum(own) && isEnumOrContainsEnum(inherited))) {
+                    // any would hide the inherited type, and two different string enums intersect to never.
+                    properties.remove(inherited.baseName);
+                }
+                if (!inherited.required && required.contains(inherited.baseName)) {
+                    // This type only removes undefined from the inherited one.
+                    CodegenProperty property = new CodegenProperty();
+                    property.baseName = inherited.baseName;
+                    property.name = inherited.name;
+                    property.required = true;
+                    property.dataType = "{} | null";
+                    properties.putIfAbsent(property.baseName, property);
+                }
+            }
+        }
+        return properties;
+    }
+
+    private static boolean isEnumOrContainsEnum(CodegenProperty property) {
+        return property.getIsEnumOrRef() || property.mostInnerItems != null && property.mostInnerItems.getIsEnumOrRef();
+    }
+
+    private static void collectOwnNames(Schema<?> schema, Set<String> declared, Set<String> required) {
+        if (schema == null || schema.get$ref() != null) {
+            return;
+        }
+        if (schema.getProperties() != null) {
+            declared.addAll(schema.getProperties().keySet());
+        }
+        if (schema.getRequired() != null) {
+            required.addAll(schema.getRequired());
+        }
+        if (schema.getAllOf() != null) {
+            schema.getAllOf().forEach(member -> collectOwnNames(member, declared, required));
+        }
     }
 
     @Override

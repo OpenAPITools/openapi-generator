@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Jackson oneOf scalar coercion
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Mammal:
+      oneOf:
+        - $ref: '#/components/schemas/Pig'
+        - $ref: '#/components/schemas/Whale'
+    Pig:
+      type: object
+      properties:
+        snoutLength:
+          type: integer
+    Whale:
+      type: object
+      properties:
+        hasBaleen:
+          type: boolean
+    MixedValue:
+      oneOf:
+        - type: integer
+          format: int32
+        - type: integer
+          format: int64
+        - type: number
+          format: float
+        - type: number
+          format: double
+        - type: boolean
+        - type: string
+          nullable: true
+        - type: string
+          format: uuid
+        - type: array
+          items:
+            type: string
+        - type: object
+          additionalProperties:
+            type: integer
