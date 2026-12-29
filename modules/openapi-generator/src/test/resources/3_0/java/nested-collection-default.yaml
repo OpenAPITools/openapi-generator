@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info: {title: Nested default, version: "1"}
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderRequest'}
+      responses:
+        '204': {description: OK}
+components:
+  schemas:
+    OrderRequest:
+      type: object
+      properties:
+        cart: {$ref: '#/components/schemas/Cart'}
+    Cart:
+      type: object
+      default: {items: [first, second]}
+      properties:
+        items:
+          type: array
+          items: {type: string}
