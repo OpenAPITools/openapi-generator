@@ -879,6 +879,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateTimeAdapter.kt.mustache", infrastructureFolder, "LocalDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 addKotlinxDateTimeAdapters(infrastructureFolder);
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
                 break;
 
             case jackson:
@@ -931,6 +932,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
         }
 
         supportingFiles.add(new SupportingFile("auth/ApiKeyAuth.kt.mustache", authFolder, "ApiKeyAuth.kt"));

@@ -1,0 +1,38 @@
+openapi: 3.0.0
+info:
+  title: Helidon binary responses
+  version: 1.0.0
+paths:
+  /bugs/filedownload:
+    get:
+      operationId: filedownload
+      responses:
+        '200':
+          $ref: '#/components/responses/Download'
+  /reports/check:
+    get:
+      operationId: check
+      responses:
+        '204':
+          description: No errors
+        '422':
+          $ref: '#/components/responses/Download'
+  /info/version:
+    get:
+      operationId: version
+      responses:
+        '200':
+          description: Version
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  responses:
+    Download:
+      description: A file
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary

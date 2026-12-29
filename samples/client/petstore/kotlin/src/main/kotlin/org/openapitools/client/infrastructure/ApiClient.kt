@@ -128,12 +128,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The guessed Content-Type
      */
     protected fun guessContentTypeFromByteArray(byteArray: ByteArray): String {
-        val contentType = try {
+        val contentType: String? = try {
             URLConnection.guessContentTypeFromStream(byteArray.inputStream())
         } catch (_: IOException) {
-            "application/octet-stream"
+            null
         }
-        return contentType
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -144,7 +144,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      */
     protected fun guessContentTypeFromFile(file: File): String {
         val contentType = URLConnection.guessContentTypeFromName(file.name)
-        return contentType ?: "application/octet-stream"
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -239,6 +239,23 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
     }
 
     /**
+     * Tells whether a multipart body has at least one part, given the Map<String, PartConfig<*>> it is built from.
+     */
+    protected fun hasParts(content: Any?): Boolean =
+        (content as Map<*, *>).values.any { part ->
+            val body = (part as PartConfig<*>).body
+            body != null && (body as? List<*>)?.isEmpty() != true
+        }
+
+    /**
+     * Builds a multipart body without parts, as browsers do for an empty form. [MultipartBody] requires at least one part.
+     */
+    protected fun emptyMultipartBody(): RequestBody {
+        val boundary = java.util.UUID.randomUUID().toString()
+        return "--$boundary--\r\n".toRequestBody("$FORM_DATA_MEDIA_TYPE; boundary=$boundary".toMediaTypeOrNull())
+    }
+
+    /**
      * Serializes a field of an urlencoded form, which is JSON for an object and text otherwise.
      *
      * @param value The value of the field, or one of its items
@@ -252,6 +269,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         when {
             content is ByteArray -> content.toRequestBody((mediaType ?: guessContentTypeFromByteArray(content)).toMediaTypeOrNull())
             content is File -> content.asRequestBody((mediaType ?: guessContentTypeFromFile(content)).toMediaTypeOrNull())
+            mediaType == FORM_DATA_MEDIA_TYPE && !hasParts(content) -> emptyMultipartBody()
             mediaType == FORM_DATA_MEDIA_TYPE ->
                 MultipartBody.Builder()
                     .setType(MultipartBody.FORM)
@@ -260,6 +278,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                         @Suppress("UNCHECKED_CAST")
                         (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
                             when (part.body) {
+                                null -> Unit // the caller did not pass this field
                                 is File -> addPartToMultiPart(name, part.headers, part.body)
                                 is List<*> -> {
                                     part.body.forEach {
@@ -280,6 +299,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     @Suppress("UNCHECKED_CAST")
                     (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
                         when (part.body) {
+                            null -> Unit // the caller did not pass this field
                             // style form, explode true: the default for arrays in a form
                             is Iterable<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
                             is Array<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
@@ -400,17 +420,22 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             mediaType == TEXT_MEDIA_TYPE -> body.string() as? T
             // other text types, such as text/csv, are only readable as plain text
             mediaType.startsWith("text/") && T::class.java == String::class.java -> body.string() as T
-            else ->  throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
+            else -> throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
         }
     }
 
+    /**
+     * Without names, the credentials of all configured security schemes are sent.
+     */
+    private fun RequestConfig<*>.usesScheme(name: String): Boolean = authNames?.contains(name) ?: true
+
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("petstore_auth") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
         }
-        if (requestConfig.headers["api_key"].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("api_key") && requestConfig.headers["api_key"].isNullOrEmpty()) {
             if (apiKey["api_key"] != null) {
                 if (apiKeyPrefix["api_key"] != null) {
                     requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!
@@ -422,10 +447,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
     }
 
     protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
-        val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
+        val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
-        // take authMethod from operation
-        updateAuthParams(requestConfig)
+        // operations without a security requirement must not receive any credentials
+        if (requestConfig.requiresAuthentication) {
+            updateAuthParams(requestConfig)
+        }
 
         val url = httpUrl.newBuilder()
             // OkHttp keeps square brackets, although they are not allowed in a path
@@ -451,12 +478,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             throw kotlin.IllegalStateException("Missing ACCEPT header. This is required.")
         }
 
-        val contentType = if (headers[CONTENT_TYPE] != null) {
-            // TODO: support multiple contentType options here.
-            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
-        } else {
-            null
-        }
+        val contentType = headers[CONTENT_TYPE]?.substringBefore(";")?.lowercase()
 
         val request = when (requestConfig.method) {
             RequestMethod.DELETE -> Request.Builder().url(url).delete(requestBody(requestConfig.body, contentType))

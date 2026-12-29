@@ -164,7 +164,7 @@ export class DefaultApi extends BaseAPI {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getSettings(options?: RawAxiosRequestConfig) {
+    public getSettings(options?: RawAxiosRequestConfig): AxiosPromise<GetSettings200Response> {
         return DefaultApiFp(this.configuration).getSettings(options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -173,7 +173,7 @@ export class DefaultApi extends BaseAPI {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public listItems(options?: RawAxiosRequestConfig) {
+    public listItems(options?: RawAxiosRequestConfig): AxiosPromise<ListItems200Response> {
         return DefaultApiFp(this.configuration).listItems(options).then((request) => request(this.axios, this.basePath));
     }
 }

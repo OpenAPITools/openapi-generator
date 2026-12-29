@@ -8,7 +8,7 @@
 {{/-first}}
 
         private void deserializeBatch{{index}}(JsonParser jp, DeserializationContext ctxt, JsonNode tree,
-                boolean typeCoercion, JsonToken token, DeserializationResult result) {
+                {{#vendorExtensions.x-jackson-oneof-coercion}}boolean typeCoercion, {{/vendorExtensions.x-jackson-oneof-coercion}}{{#vendorExtensions.x-jackson-oneof-token}}JsonToken token, {{/vendorExtensions.x-jackson-oneof-token}}DeserializationResult result) {
             Object deserialized = result.value;
             int match = result.match;
 {{#variants}}

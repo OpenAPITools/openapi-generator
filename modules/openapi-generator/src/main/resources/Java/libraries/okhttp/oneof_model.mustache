@@ -16,16 +16,18 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 {{/isAdditionalPropertiesTrue}}
 import {{jacksonPackage}}.core.JsonGenerator;
 import {{jacksonPackage}}.core.JsonParser;
+{{#vendorExtensions.x-jackson-oneof-token}}
 import {{jacksonPackage}}.core.JsonToken;
+{{/vendorExtensions.x-jackson-oneof-token}}
 import {{jacksonPackage}}.core.type.TypeReference;
 import {{jacksonPackage}}.databind.DeserializationContext;
 {{^useJackson3}}
 import {{jacksonPackage}}.databind.JsonMappingException;
 {{/useJackson3}}
 import {{jacksonPackage}}.databind.JsonNode;
-{{^useJackson3}}
+{{#vendorExtensions.x-jackson-oneof-coercion}}
 import {{jacksonPackage}}.databind.MapperFeature;
-{{/useJackson3}}
+{{/vendorExtensions.x-jackson-oneof-coercion}}
 {{^useJackson3}}
 import {{jacksonPackage}}.databind.SerializerProvider;
 {{/useJackson3}}
@@ -714,34 +716,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
 
             {{/discriminator}}
             {{/useOneOfDiscriminatorLookup}}
-            {{^useJackson3}}
-            boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
-            {{/useJackson3}}
-            {{#useJackson3}}
-            boolean typeCoercion = false;
-            {{/useJackson3}}
-            int match = 0;
-            {{^useJackson3}}
-            JsonToken token = tree.traverse(jp.getCodec()).nextToken();
-            {{/useJackson3}}
-            {{#useJackson3}}
-            JsonToken token = tree.asToken();
-            {{/useJackson3}}
-            {{#vendorExtensions.x-jackson-oneof-batches}}
-            {{#-first}}
-            DeserializationResult result = new DeserializationResult();
-            {{/-first}}
-            deserializeBatch{{index}}(jp, ctxt, tree, typeCoercion, token, result);
-            {{#-last}}
-            deserialized = result.value;
-            match = result.match;
-            {{/-last}}
-            {{/vendorExtensions.x-jackson-oneof-batches}}
-{{^vendorExtensions.x-jackson-oneof-batches}}
-            {{#composedSchemas.oneOf}}
-{{>oneof_model_deserialize}}
-            {{/composedSchemas.oneOf}}
-{{/vendorExtensions.x-jackson-oneof-batches}}
+{{>oneof_model_deserialization}}
             if (match == 1) {
                 {{classname}} ret = new {{classname}}();
                 ret.setActualInstance(deserialized);
