@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -48,6 +52,7 @@ import org.openapitools.client.JSON;
  * @param outerEnumInteger Get outerEnumInteger
  * @param outerEnumDefaultValue Get outerEnumDefaultValue
  * @param outerEnumIntegerDefaultValue Get outerEnumIntegerDefaultValue
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @JsonTypeName("Enum_Test")
@@ -110,7 +115,11 @@ public record EnumTest(
       @Valid
 
     @jakarta.annotation.Nullable
-    OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue
+    OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
 
   /**
@@ -311,6 +320,18 @@ public record EnumTest(
     if (outerEnumIntegerDefaultValue == null) {
       outerEnumIntegerDefaultValue = OuterEnumIntegerDefaultValue.NUMBER_0;
     }
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
   }
 }
 

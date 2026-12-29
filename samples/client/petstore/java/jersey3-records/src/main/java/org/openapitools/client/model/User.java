@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -47,6 +51,7 @@ import org.openapitools.client.JSON;
  * @param objectWithNoDeclaredPropsNullable test code generation for nullable objects. Value must be a map of strings to values or the 'null' value.
  * @param anyTypeProp test code generation for any type Here the 'type' attribute is not specified, which means the value can be anything, including the null value, string, number, boolean, array or object. See https://github.com/OAI/OpenAPI-Specification/issues/1389
  * @param anyTypePropNullable test code generation for any type Here the 'type' attribute is not specified, which means the value can be anything, including the null value, string, number, boolean, array or object. The 'nullable' attribute does not change the allowed values.
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -121,7 +126,11 @@ public record User(
     @JsonProperty("anyTypePropNullable")
     
     @jakarta.annotation.Nullable
-    JsonNullable<Object> anyTypePropNullable
+    JsonNullable<Object> anyTypePropNullable,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_ID = "id";
   public static final String JSON_PROPERTY_USERNAME = "username";
@@ -146,6 +155,18 @@ public record User(
     if (anyTypePropNullable == null || !anyTypePropNullable.isPresent()) {
       anyTypePropNullable = JsonNullable.<Object>of(null);
     }
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
   }
 }
 

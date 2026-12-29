@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -32,6 +36,7 @@ import org.openapitools.client.JSON;
  * Object with allOf ref to float
  *
  * @param weight Weight as float
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -40,7 +45,11 @@ public record AllOfRefToFloat(
     @JsonProperty("weight")
     
     @javax.annotation.Nullable
-    Float weight
+    Float weight,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_WEIGHT = "weight";
 
@@ -48,6 +57,18 @@ public record AllOfRefToFloat(
     if (weight == null) {
       weight = 7.89f;
     }
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
   }
 }
 

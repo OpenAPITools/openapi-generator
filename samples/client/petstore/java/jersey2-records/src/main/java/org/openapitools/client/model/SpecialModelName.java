@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -33,6 +37,7 @@ import org.openapitools.client.JSON;
  *
  * @param $specialPropertyName Get $specialPropertyName
  * @param specialModelName Get specialModelName
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @JsonTypeName("_special_model.name_")
@@ -48,9 +53,28 @@ public record SpecialModelName(
     @JsonProperty("_special_model.name_")
     
     @javax.annotation.Nullable
-    String specialModelName
+    String specialModelName,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_$_SPECIAL_PROPERTY_NAME = "$special[property.name]";
   public static final String JSON_PROPERTY_SPECIAL_MODEL_NAME = "_special_model.name_";
+
+  public SpecialModelName {
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 }
 

@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -35,6 +39,7 @@ import org.openapitools.client.JSON;
  * @param snakeCase Get snakeCase
  * @param property Get property
  * @param _123number Get _123number
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -62,11 +67,30 @@ public record Name(
     @JsonProperty("123Number")
     
     @javax.annotation.Nullable
-    Integer _123number
+    Integer _123number,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_NAME = "name";
   public static final String JSON_PROPERTY_SNAKE_CASE = "snake_case";
   public static final String JSON_PROPERTY_PROPERTY = "property";
   public static final String JSON_PROPERTY_123NUMBER = "123Number";
+
+  public Name {
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 }
 

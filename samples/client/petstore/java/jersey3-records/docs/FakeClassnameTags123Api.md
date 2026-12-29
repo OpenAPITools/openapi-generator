@@ -39,7 +39,7 @@ public class Example {
         //api_key_query.setApiKeyPrefix("Token");
 
         FakeClassnameTags123Api apiInstance = new FakeClassnameTags123Api(defaultClient);
-        Client client = new Client(null); // Client | client model
+        Client client = new Client(null, null); // Client | client model
         try {
             Client result = apiInstance.testClassname(client);
             System.out.println(result);

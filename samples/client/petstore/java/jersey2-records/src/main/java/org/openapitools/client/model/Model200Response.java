@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -33,6 +37,7 @@ import org.openapitools.client.JSON;
  *
  * @param name Get name
  * @param propertyClass Get propertyClass
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @JsonTypeName("200_response")
@@ -48,9 +53,28 @@ public record Model200Response(
     @JsonProperty("class")
     
     @javax.annotation.Nullable
-    String propertyClass
+    String propertyClass,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_NAME = "name";
   public static final String JSON_PROPERTY_PROPERTY_CLASS = "class";
+
+  public Model200Response {
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 }
 

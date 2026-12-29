@@ -39,7 +39,7 @@ public class Example {
         defaultClient.setBasePath("http://petstore.swagger.io:80/v2");
 
         UserApi apiInstance = new UserApi(defaultClient);
-        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null); // User | Created user object
+        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null, null); // User | Created user object
         try {
             apiInstance.createUser(user);
         } catch (ApiException e) {
@@ -492,7 +492,7 @@ public class Example {
 
         UserApi apiInstance = new UserApi(defaultClient);
         String username = "username_example"; // String | name that need to be deleted
-        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null); // User | Updated user object
+        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null, null); // User | Updated user object
         try {
             apiInstance.updateUser(username, user);
         } catch (ApiException e) {

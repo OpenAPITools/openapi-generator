@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -37,6 +41,7 @@ import org.openapitools.client.JSON;
  * @param capitalSnake Get capitalSnake
  * @param scAETHFlowPoints Get scAETHFlowPoints
  * @param ATT_NAME Name of the pet 
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -75,7 +80,11 @@ public record Capitalization(
     @JsonProperty("ATT_NAME")
     
     @javax.annotation.Nullable
-    String ATT_NAME
+    String ATT_NAME,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_SMALL_CAMEL = "smallCamel";
   public static final String JSON_PROPERTY_CAPITAL_CAMEL = "CapitalCamel";
@@ -83,5 +92,20 @@ public record Capitalization(
   public static final String JSON_PROPERTY_CAPITAL_SNAKE = "Capital_Snake";
   public static final String JSON_PROPERTY_SC_A_E_T_H_FLOW_POINTS = "SCA_ETH_Flow_Points";
   public static final String JSON_PROPERTY_A_T_T_N_A_M_E = "ATT_NAME";
+
+  public Capitalization {
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 }
 
