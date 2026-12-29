@@ -495,7 +495,8 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
-                it.isRedirect -> Redirection(
+                // OkHttp's own isRedirect is false for some 3xx codes, such as 304 Not Modified
+                it.code in 300..399 -> Redirection(
                     it.code,
                     it.headers.toMultimap()
                 )
