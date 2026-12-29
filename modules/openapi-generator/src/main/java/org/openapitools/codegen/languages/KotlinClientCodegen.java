@@ -1120,12 +1120,18 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     @Override
     public void preprocessOpenAPI(OpenAPI openAPI) {
         super.preprocessOpenAPI(openAPI);
-        ModelUtils.getSchemas(openAPI).values().forEach(KotlinClientCodegen::composeUnlessPolymorphic);
+        ModelUtils.getSchemas(openAPI).forEach((name, schema) -> {
+            boolean isGenerated = !schemaMapping.containsKey(name);
+            if (isGenerated) {
+                composeUnlessPolymorphic(schema);
+            }
+        });
     }
 
     /**
      * Only a schema with a discriminator becomes an interface. Any other schema becomes a data class, which cannot be
      * extended, so its properties are copied to the schemas that refer to it with allOf.
+     * A schema that is mapped to a class of the user is not generated, and that class can be an interface.
      * The extension comes from the spec or from the normalizer rule REF_AS_PARENT_IN_ALLOF.
      */
     private static void composeUnlessPolymorphic(Schema<?> schema) {
