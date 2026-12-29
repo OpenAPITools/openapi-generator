@@ -30,6 +30,7 @@ import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.stmt.IfStmt;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.Gson;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -357,12 +358,50 @@ public class JavaClientCodegenTest {
         Assertions.assertTrue(model.imports.contains("BigInteger"));
     }
 
-    @DataProvider(name = "unsignedIntegerLibraries")
-    public Object[][] unsignedIntegerLibraries() {
-        return new Object[][]{{JavaClientCodegen.NATIVE}, {JavaClientCodegen.OKHTTP_GSON}};
+    @DataProvider
+    public Object[][] integerLibraries() {
+        return new Object[][]{{NATIVE}, {OKHTTP_GSON}, {OKHTTP}, {RETROFIT_2}};
     }
 
-    @Test(dataProvider = "unsignedIntegerLibraries")
+    @Test(dataProvider = "integerLibraries")
+    public void testBigintFormat(String library) throws Exception {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/java/bigint.yaml", library);
+        JavaFileAssert.assertThat(files.get("Counter.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("private BigInteger count = new BigInteger(\"9223372036854775808\");",
+                        "List<BigInteger> history", "NUMBER_1(new BigInteger(\"1\"))");
+        JavaFileAssert.assertThat(files.get("DefaultApi.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains(RETROFIT_2.equals(library) ? "Call<BigInteger> getCounter(" : "public BigInteger getCounter(",
+                        "BigInteger id");
+        assertThat(files.get("DefaultApi.md").toPath()).content().contains("BigInteger id = BigInteger.ONE;");
+        JavaFileAssert.assertThat(files.get("CounterLimit.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("new BigInteger(\"-9223372036854775809\")");
+
+        if (!NATIVE.equals(library)) {
+            JavaFileAssert.assertThat(files.get("Counter.java")).fileContains("new BigInteger(jsonReader.nextString())");
+            verifyBigintEnumRoundTrip(files.get("CounterLimit.java").toPath());
+        }
+    }
+
+    private static void verifyBigintEnumRoundTrip(Path source) throws Exception {
+        Path classes = newTempFolder();
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        Path gsonJar = Path.of(Gson.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
+                "-classpath", gsonJar.toString(), "-d", classes.toString(), source.toString());
+        Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{classes.toUri().toURL()}, JavaClientCodegenTest.class.getClassLoader())) {
+            Class<?> type = loader.loadClass("org.openapitools.client.model.CounterLimit");
+            Gson gson = new Gson();
+            for (String json : List.of("-9223372036854775809", "9223372036854775808")) {
+                assertThat(gson.toJson(gson.fromJson(json, type))).isEqualTo(json);
+            }
+        }
+    }
+
+    @Test(dataProvider = "integerLibraries")
     public void testUnsignedIntegerFormatsGenerateCompilableCode(String library) {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/unsigned-integer-formats.yaml", library);
 
@@ -383,7 +422,7 @@ public class JavaClientCodegenTest {
         JavaFileAssert.assertThat(files.get("DefaultApi.java"))
                 .fileContains("import java.math.BigInteger;", "BigInteger id", "Long limit");
 
-        if (JavaClientCodegen.OKHTTP_GSON.equals(library)) {
+        if (!NATIVE.equals(library)) {
             // Gson's JsonReader has no nextBigInteger(), read the raw number as string instead
             JavaFileAssert.assertThat(files.get("BigEnum.java"))
                     .fileContains("new BigInteger(jsonReader.nextString())")

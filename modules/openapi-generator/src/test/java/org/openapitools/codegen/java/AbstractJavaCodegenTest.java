@@ -90,6 +90,39 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void testBigintFormatAcrossJavaGenerators() {
+        ServiceLoader.load(CodegenConfig.class).stream()
+                .filter(provider -> AbstractJavaCodegen.class.isAssignableFrom(provider.type()))
+                .map(ServiceLoader.Provider::get)
+                .forEach(generator -> {
+                    String type = generator.getTypeDeclaration(new IntegerSchema().format("bigint"));
+                    assertThat(type).as(generator.getName()).isEqualTo("BigInteger");
+                    assertThat(generator.importMapping()).as(generator.getName()).containsEntry(type, "java.math.BigInteger");
+                });
+    }
+
+    @Test
+    public void testBigintFormatMappingPrecedence() {
+        assertThat(codegen.getSchemaType(new IntegerSchema().format(null))).isEqualTo("Integer");
+        assertThat(codegen.getSchemaType(new IntegerSchema().format("unknown"))).isEqualTo("Integer");
+        assertThat(codegen.getSchemaType(new IntegerSchema().format("BIGINT"))).isEqualTo("Integer");
+        assertThat(codegen.getSchemaType(new StringSchema().format("bigint"))).isEqualTo("String");
+
+        codegen.typeMapping().put("integer+bigint", "CustomInteger");
+        assertThat(codegen.getSchemaType(new IntegerSchema().format("bigint"))).isEqualTo("CustomInteger");
+        codegen.typeMapping().put("integer+bigint", "Long");
+        CodegenProperty asLong = codegen.fromProperty("id", new IntegerSchema().format("bigint"));
+        assertThat(asLong.dataType).isEqualTo("Long");
+        assertThat(asLong.isLong).isTrue();
+        codegen.typeMapping().put("integer+bigint", "BigInteger");
+        CodegenProperty property = codegen.fromProperty("count", new IntegerSchema().format("bigint"));
+        assertThat(property.dataType).isEqualTo("BigInteger");
+        assertThat(property.isNumeric).isTrue();
+        assertThat(property.isInteger).isFalse();
+        assertThat(property.isLong).isFalse();
+    }
+
+    @Test
     public void toEnumVarNameShouldNotShortenUnderScore() {
         codegen.setEnumPropertyNaming("MACRO_CASE");
         Assert.assertEquals(codegen.toEnumVarName("_", "String"), "UNDERSCORE");

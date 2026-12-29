@@ -1,0 +1,47 @@
+openapi: 3.1.0
+info:
+  title: Big integer formats
+  version: 1.0.0
+paths:
+  /counters/{id}:
+    get:
+      operationId: getCounter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: bigint
+      responses:
+        '200':
+          description: The current count
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: bigint
+components:
+  schemas:
+    Counter:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: bigint
+          default: 9223372036854775808
+        history:
+          type: array
+          items:
+            type: integer
+            format: bigint
+            minimum: -9223372036854775809
+            maximum: 9223372036854775808
+        step:
+          type: integer
+          format: bigint
+          enum: [-1, 1]
+    CounterLimit:
+      type: integer
+      format: bigint
+      enum: [-9223372036854775809, 9223372036854775808]
