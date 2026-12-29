@@ -58,7 +58,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      * Finds stuff
      * Finds stuff
      * @return FindStuff200Response
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -66,11 +66,12 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun findStuff() : FindStuff200Response {
+    fun findStuff(): FindStuff200Response {
         val localVarResponse = findStuffWithHttpInfo()
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as FindStuff200Response
+            ResponseType.Success -> (localVarResponse as Success<*>).data as FindStuff200Response?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation findStuff requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -94,7 +95,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun findStuffWithHttpInfo() : ApiResponse<FindStuff200Response?> {
+    fun findStuffWithHttpInfo(): ApiResponse<FindStuff200Response?> {
         val localVariableConfig = findStuffRequestConfig()
 
         return request<Unit, FindStuff200Response>(
@@ -107,7 +108,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      *
      * @return RequestConfig
      */
-    fun findStuffRequestConfig() : RequestConfig<Unit> {
+    fun findStuffRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -119,11 +120,16 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("bearerAuth"),
             body = localVariableBody
         )
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

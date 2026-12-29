@@ -35,6 +35,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 import {{#serializableModel}}kotlinx.serialization.Serializable as KSerializable{{/serializableModel}}{{^serializableModel}}kotlinx.serialization.Serializable{{/serializableModel}}
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 {{#enumUnknownDefaultCase}}
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
@@ -160,6 +161,16 @@ import {{packageName}}.infrastructure.ITransformForStorage
     {{#moshi}}
     @JsonClass(generateAdapter = false)
     {{/moshi}}
+    {{#gson}}
+    {{#mostInnerItems.isNumeric}}
+    @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.NumericEnumAdapterFactory::class)
+    {{/mostInnerItems.isNumeric}}
+    {{^isContainer}}
+    {{#isNumeric}}
+    @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.NumericEnumAdapterFactory::class)
+    {{/isNumeric}}
+    {{/isContainer}}
+    {{/gson}}
     {{/multiplatform}}
     {{#multiplatform}}
     @Serializable{{#enumUnknownDefaultCase}}(with = {{{nameInPascalCase}}}Serializer::class){{/enumUnknownDefaultCase}}

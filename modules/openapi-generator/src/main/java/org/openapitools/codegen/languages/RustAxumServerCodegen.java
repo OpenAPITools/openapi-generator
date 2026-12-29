@@ -35,6 +35,7 @@ import org.openapitools.codegen.meta.features.GlobalFeature;
 import org.openapitools.codegen.meta.features.SchemaSupportFeature;
 import org.openapitools.codegen.meta.features.SecurityFeature;
 import org.openapitools.codegen.meta.features.WireFormatFeature;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -50,6 +51,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.utils.EnumUtils.getEnumVars;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
@@ -892,7 +894,7 @@ public class RustAxumServerCodegen extends AbstractRustCodegen implements Codege
             reason = "it is nullable";
         } else if (var.isString) {
             return true;
-        } else if (!var.isEnumRef) {
+        } else if (!var.isEnumRef || isIntegerEnum(enumModels.get(var.complexType))) {
             reason = "it is neither a string nor a string enum";
         } else {
             final Optional<String> invalid = values.stream()
@@ -1462,7 +1464,34 @@ public class RustAxumServerCodegen extends AbstractRustCodegen implements Codege
 
             cm.vendorExtensions.put("x-is-string", stringType.equals(cm.dataType));
         }
-        return super.postProcessModelsEnum(modelsMap);
+
+        modelsMap = super.postProcessModelsEnum(modelsMap);
+        modelsMap.getModels().forEach(mo -> processIntegerEnum(mo.getModel()));
+        return modelsMap;
+    }
+
+    private static boolean isIntegerEnum(final CodegenModel cm) {
+        return cm != null && cm.isEnum && (cm.isInteger || cm.isLong);
+    }
+
+    /**
+     * serde only knows string names for the variants of an enum. serde_repr reads and writes integers,
+     * it takes them from the discriminants of the enum.
+     */
+    private void processIntegerEnum(final CodegenModel cm) {
+        final List<EnumVarMap> enumVars = isIntegerEnum(cm) ? getEnumVars(cm.allowableValues) : null;
+        if (enumVars == null || enumVars.isEmpty()
+                || !enumVars.stream().allMatch(v -> String.valueOf(v.getEnumRawValue()).matches("-?\\d+"))) {
+            return;
+        }
+
+        final List<BigInteger> values = enumVars.stream()
+                .map(v -> new BigInteger(v.getEnumRawValue().toString()))
+                .collect(Collectors.toList());
+        cm.vendorExtensions.put("x-rust-repr",
+                bestFittingIntegerType(Collections.min(values), false, Collections.max(values), false, true));
+        // Adds serde_repr to Cargo.toml
+        additionalProperties.put("usesIntegerEnums", true);
     }
 
     @Override

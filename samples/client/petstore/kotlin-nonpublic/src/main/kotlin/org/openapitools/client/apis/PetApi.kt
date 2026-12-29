@@ -59,7 +59,7 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * 
      * @param pet Pet object that needs to be added to the store
      * @return Pet
-     * @throws IllegalStateException If the request is not correctly configured
+     * @throws IllegalStateException If the request is not correctly configured or a successful response has no content
      * @throws IOException Rethrows the OkHttp execute method exception
      * @throws UnsupportedOperationException If the API returns an informational or redirection response
      * @throws ClientException If the API returns a client error response
@@ -67,11 +67,12 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun addPet(pet: Pet) : Pet {
+    fun addPet(pet: Pet): Pet {
         val localVarResponse = addPetWithHttpInfo(pet = pet)
 
         return when (localVarResponse.responseType) {
-            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet
+            ResponseType.Success -> (localVarResponse as Success<*>).data as Pet?
+                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation addPet requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -96,7 +97,7 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun addPetWithHttpInfo(pet: Pet) : ApiResponse<Pet?> {
+    fun addPetWithHttpInfo(pet: Pet): ApiResponse<Pet?> {
         val localVariableConfig = addPetRequestConfig(pet = pet)
 
         return request<Pet, Pet>(
@@ -110,7 +111,7 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @param pet Pet object that needs to be added to the store
      * @return RequestConfig
      */
-    fun addPetRequestConfig(pet: Pet) : RequestConfig<Pet> {
+    fun addPetRequestConfig(pet: Pet): RequestConfig<Pet> {
         val localVariableBody = pet
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -123,11 +124,16 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

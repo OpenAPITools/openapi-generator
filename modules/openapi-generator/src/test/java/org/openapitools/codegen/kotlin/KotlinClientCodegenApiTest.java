@@ -17,6 +17,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -71,6 +72,42 @@ public class KotlinClientCodegenApiTest {
                 {"false", "Pet", ""}};
     }
 
+    @Test
+    void okhttpSendsObjectsInMultipartBodiesAsJson() throws IOException {
+        String api = Files.readString(generateMultipartObjectsApi("moshi"));
+
+        String json = "headers = mutableMapOf(\"Content-Type\" to \"application/json\"), serializer = null)";
+        for (String part : List.of("metadata", "previous", "encoded", "counts", "anything")) {
+            Assert.assertTrue(api.contains("\"" + part + "\" to PartConfig(body = " + part + ", " + json), part);
+        }
+        for (String part : List.of("title", "labels")) {
+            Assert.assertTrue(api.contains("\"" + part + "\" to PartConfig(body = " + part + ", headers = mutableMapOf())"), part);
+        }
+    }
+
+    @Test
+    void okhttpSerializesTheItemsOfListsInMultipartBodiesWithKotlinxSerialization() throws IOException {
+        Path api = generateMultipartObjectsApi("kotlinx_serialization");
+
+        String json = "headers = mutableMapOf(\"Content-Type\" to \"application/json\"), serializer = { obj -> Serializer.kotlinxSerializationJson.encodeToString";
+        assertFileContains(api,
+                "PartConfig(body = metadata, " + json + "<FileMetadata>(obj as FileMetadata) })",
+                "PartConfig(body = previous, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
+                "PartConfig(body = encoded, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
+                "PartConfig(body = counts, " + json + "<kotlin.collections.Map<kotlin.String, kotlin.Int>?>(obj as kotlin.collections.Map<kotlin.String, kotlin.Int>?) })",
+                "PartConfig(body = anything, " + json + "<kotlin.Any?>(obj as kotlin.Any?) })");
+    }
+
+    private Path generateMultipartObjectsApi(String serializationLibrary) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/multipart-objects.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        codegen.setSerializationLibrary(serializationLibrary);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+        generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        return Paths.get(codegen.getOutputDir() + "/src/main/kotlin/org/openapitools/client/apis/DefaultApi.kt");
+    }
+
     @DataProvider(name = "librariesWithDateQueryHelper")
     public static Object[][] librariesWithDateQueryHelper() {
         return new Object[][]{
@@ -79,6 +116,95 @@ public class KotlinClientCodegenApiTest {
                 {ClientLibrary.JVM_SPRING_RESTCLIENT},
                 {ClientLibrary.JVM_VERTX}
         };
+    }
+
+    @Test
+    public void testVolleyParameterDefaults() throws IOException {
+        File api = generateParameterDefaultsApi(ClientLibrary.JVM_VOLLEY);
+        assertFileContains(api.toPath(),
+                "pi0: kotlin.Int = 10,",
+                "pi1: kotlin.Int,",
+                "pn0: java.math.BigDecimal = java.math.BigDecimal(\"10.0\"),",
+                "pn1: java.math.BigDecimal,",
+                "qi0: kotlin.Int? = 10,",
+                "qi1: kotlin.Int = 71,",
+                "qi2: kotlin.Int? = null,",
+                "qi3: kotlin.Int,",
+                "qn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "qn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "qn2: java.math.BigDecimal? = null,",
+                "qn3: java.math.BigDecimal,",
+                "hi0: kotlin.Int? = 10,",
+                "hi1: kotlin.Int = 71,",
+                "hi2: kotlin.Int? = null,",
+                "hi3: kotlin.Int,",
+                "hn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "hn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "hn2: java.math.BigDecimal? = null,",
+                "hn3: java.math.BigDecimal,",
+                "fi0: kotlin.Int? = 10,",
+                "fi1: kotlin.Int = 71,",
+                "fi2: kotlin.Int? = null,",
+                "fi3: kotlin.Int,",
+                "fn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "fn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "fn2: java.math.BigDecimal? = null)",
+                "fn3: java.math.BigDecimal,",
+                "fn4: kotlin.collections.List<kotlin.String>,");
+    }
+
+    @Test
+    public void testRetrofitParameterDefaults() throws IOException {
+        File api = generateParameterDefaultsApi(ClientLibrary.JVM_RETROFIT2);
+        assertFileContains(api.toPath(),
+                "@Path(\"pi0\") pi0: kotlin.Int = 10,",
+                "@Path(\"pi1\") pi1: kotlin.Int,",
+                "@Path(\"pn0\") pn0: java.math.BigDecimal = java.math.BigDecimal(\"10.0\"),",
+                "@Path(\"pn1\") pn1: java.math.BigDecimal,",
+                "@Query(\"qi0\") qi0: kotlin.Int? = 10,",
+                "@Query(\"qi1\") qi1: kotlin.Int = 71,",
+                "@Query(\"qi2\") qi2: kotlin.Int? = null,",
+                "@Query(\"qi3\") qi3: kotlin.Int,",
+                "@Query(\"qn0\") qn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "@Query(\"qn1\") qn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "@Query(\"qn2\") qn2: java.math.BigDecimal? = null,",
+                "@Query(\"qn3\") qn3: java.math.BigDecimal,",
+                "@Header(\"hi0\") hi0: kotlin.Int? = 10,",
+                "@Header(\"hi1\") hi1: kotlin.Int = 71,",
+                "@Header(\"hi2\") hi2: kotlin.Int? = null,",
+                "@Header(\"hi3\") hi3: kotlin.Int,",
+                "@Header(\"hn0\") hn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "@Header(\"hn1\") hn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "@Header(\"hn2\") hn2: java.math.BigDecimal? = null,",
+                "@Header(\"hn3\") hn3: java.math.BigDecimal,",
+                "@Part(\"fi0\") fi0: kotlin.Int? = 10,",
+                "@Part(\"fi1\") fi1: kotlin.Int = 71,",
+                "@Part(\"fi2\") fi2: kotlin.Int? = null,",
+                "@Part(\"fi3\") fi3: kotlin.Int,",
+                "@Part(\"fn0\") fn0: java.math.BigDecimal? = java.math.BigDecimal(\"10.0\"),",
+                "@Part(\"fn1\") fn1: java.math.BigDecimal = java.math.BigDecimal(\"71.0\"),",
+                "@Part(\"fn2\") fn2: java.math.BigDecimal? = null)",
+                "@Part(\"fn3\") fn3: java.math.BigDecimal,",
+                "@Part(\"fn4\") fn4: kotlin.collections.List<kotlin.String>,");
+    }
+
+    @Test
+    public void testRetrofitExplodedQueryParameterDefaults() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/query-param-form.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_RETROFIT2);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File api = files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
+
+        assertFileContains(api.toPath(),
+                "@Query(\"optionalNumber\") optionalNumber: java.math.BigDecimal? = java.math.BigDecimal(\"10\"),",
+                "@Query(\"requiredNumber\") requiredNumber: java.math.BigDecimal = java.math.BigDecimal(\"71\"),",
+                "@Query(\"optionalString\") optionalString: kotlin.String? = \"sample\",",
+                "@Query(\"requiredString\") requiredString: kotlin.String,",
+                "@Query(\"optionalInteger\") optionalInteger: kotlin.Int? = null");
+        Assert.assertTrue(Files.readString(api.toPath()).contains("optionalString: kotlin.String? = \"sample\","));
     }
 
     @Test(dataProvider = "useResponseAsReturnType")
@@ -599,6 +725,20 @@ public class KotlinClientCodegenApiTest {
         Assert.assertListContains(lines, s -> s.equals(line), line);
     }
 
+    @Test
+    public void okhttpPassesTheSecuritySchemesOfTheOperation() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/echo_api.yaml");
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, createCodegen(ClientLibrary.JVM_OKHTTP4))).generate();
+
+        File authApi = files.stream().filter(file -> file.getName().equals("AuthApi.kt")).findAny().orElseThrow();
+        assertFileContains(authApi.toPath(), "authNames = setOf(\"http_auth\"),", "authNames = setOf(\"http_bearer_auth\"),");
+        File queryApi = files.stream().filter(file -> file.getName().equals("QueryApi.kt")).findAny().orElseThrow();
+        assertFileNotContains(queryApi.toPath(), "authNames");
+    }
+
     private static void enableOnlyApiGeneration(DefaultGenerator generator) {
         generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
         generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
@@ -633,5 +773,15 @@ public class KotlinClientCodegenApiTest {
         codegen.additionalProperties().put(KotlinClientCodegen.USE_SPRING_BOOT3, "true");
         codegen.additionalProperties().put(KotlinClientCodegen.DATE_LIBRARY, "kotlinx-datetime");
         return codegen;
+    }
+
+    private File generateParameterDefaultsApi(ClientLibrary library) throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/issue_10865_default_values.yaml");
+        KotlinClientCodegen codegen = createCodegen(library);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        return files.stream().filter(file -> file.getName().equals("DefaultApi.kt")).findAny().orElseThrow();
     }
 }
