@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: objects in multipart bodies
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /documents:
+    post:
+      operationId: addDocument
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, metadata]
+              properties:
+                title: {type: string}
+                metadata: {$ref: '#/components/schemas/FileMetadata'}
+                previous:
+                  type: array
+                  items: {$ref: '#/components/schemas/FileMetadata'}
+                encoded:
+                  type: array
+                  items: {$ref: '#/components/schemas/FileMetadata'}
+                counts:
+                  type: object
+                  additionalProperties: {type: integer}
+                anything: {type: object}
+                labels:
+                  type: array
+                  items: {type: string}
+            encoding:
+              encoded:
+                contentType: application/json
+      responses:
+        '204':
+          description: no content
+  /forms:
+    post:
+      operationId: addForm
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                metadata: {$ref: '#/components/schemas/FileMetadata'}
+                encoded: {$ref: '#/components/schemas/FileMetadata'}
+            encoding:
+              encoded:
+                contentType: application/json
+      responses:
+        '204':
+          description: no content
+components:
+  schemas:
+    FileMetadata:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer}
+        name: {type: string}
