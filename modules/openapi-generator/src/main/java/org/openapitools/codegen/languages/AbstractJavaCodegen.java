@@ -127,6 +127,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * or {@code HashMap} unless overridden.
      */
     public static final String X_JAVA_CONTAINER_INSTANTIATION_TYPE = "x-java-container-instantiation-type";
+    private static final String X_JAVA_DEFAULT_VALUE_IMPORTS = "x-java-default-value-imports";
     public static final String DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES = "disableDiscriminatorJsonIgnoreProperties";
 
     public static final String CAMEL_CASE_DOLLAR_SIGN = "camelCaseDollarSign";
@@ -2211,12 +2212,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     /**
-     * Import the class the {@code add<Name>Item}/{@code put<Name>Item} helpers instantiate. A fully qualified name
+     * Import a type used by a container helper or a default expression. A fully qualified name
      * needs no import; a simple name is imported through {@code importMapping}, which gets a {@code java.util} entry
      * when the name is a {@code java.util} collection or map that isn't mapped yet.
      */
-    private void addContainerInstantiationTypeImport(CodegenModel model, CodegenProperty property) {
-        Object type = property.vendorExtensions.get(X_JAVA_CONTAINER_INSTANTIATION_TYPE);
+    private void addContainerInstantiationTypeImport(CodegenModel model, Object type) {
         if (!(type instanceof String) || ((String) type).contains(".")) {
             return;
         }
@@ -2415,6 +2415,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private String renderComplexDefaultValue(CodegenProperty property, Schema schema, Schema resolvedSchema) {
+        // All recursive collection constructors appear in the enclosing property's initializer.
+        Set<String> imports = new LinkedHashSet<>();
         JavaDefaultValueRenderer.Context context = new JavaDefaultValueRenderer.Context(
                 openAPI,
                 dateLibrary,
@@ -2423,9 +2425,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 this::toVarName,
                 this::toEnumVarName,
                 this::fromProperty,
-                this::getDefaultCollectionType,
+                (collection, values) -> getDefaultCollectionType(collection, values, imports),
                 this::getComposedSchemaProperties);
-        return new JavaDefaultValueRenderer(context).render(property, schema, resolvedSchema);
+        String expression = new JavaDefaultValueRenderer(context).render(property, schema, resolvedSchema);
+        if (expression != null && property != null && !imports.isEmpty()) {
+            property.vendorExtensions.put(X_JAVA_DEFAULT_VALUE_IMPORTS, imports);
+        }
+        return expression;
     }
 
     private boolean hasOptionalNullableExplicitNullDefault(CodegenProperty property, Schema originalSchema,
@@ -2488,36 +2494,23 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private String getDefaultCollectionType(Schema schema, String defaultValues) {
-        String arrayFormat = "new %s<>(Arrays.asList(%s))";
-
-        if (defaultToEmptyContainer) {
-            // respect the default value in the spec
-            if (defaultValues == null) { // default value not provided
-                return null;
-            } else if (defaultValues.isEmpty()) { // e.g. [] to indicates empty container
-                arrayFormat = "new %s<>()";
-                return getDefaultCollectionType(arrayFormat, defaultValues, ModelUtils.isSet(schema));
-            } else { // default value not empty
-                return getDefaultCollectionType(arrayFormat, defaultValues, ModelUtils.isSet(schema));
-            }
-        }
-
-        if (defaultValues == null || defaultValues.isEmpty()) {
-            // default to empty container even though default value is null
-            // to respect default values provided in the spec, set the option `defaultToEmptyContainer` properly
-            defaultValues = "";
-            arrayFormat = "new %s<>()";
-        }
-
-        return getDefaultCollectionType(arrayFormat, defaultValues, ModelUtils.isSet(schema));
+        return getDefaultCollectionType(schema, defaultValues, null);
     }
 
-    private String getDefaultCollectionType(String arrayFormat, String defaultValues, boolean isSet) {
-        if (isSet) {
-            return String.format(Locale.ROOT, arrayFormat,
-                    instantiationTypes().getOrDefault("set", "LinkedHashSet"), defaultValues);
+    private String getDefaultCollectionType(Schema schema, String defaultValues, Set<String> imports) {
+        if (defaultToEmptyContainer && defaultValues == null) {
+            return null;
         }
-        return String.format(Locale.ROOT, arrayFormat, instantiationTypes().getOrDefault("array", "ArrayList"), defaultValues);
+
+        String type = containerInstantiationType(ModelUtils.isSet(schema) ? "set" : "array");
+        boolean empty = StringUtils.isEmpty(defaultValues);
+        if (imports != null) {
+            imports.add(type);
+            if (!empty) {
+                imports.add("Arrays");
+            }
+        }
+        return empty ? "new " + type + "<>()" : "new " + type + "<>(Arrays.asList(" + defaultValues + "))";
     }
 
     @Override
@@ -3000,7 +2993,13 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if ("map".equals(property.containerType)) {
             model.imports.add("HashMap");
         }
-        addContainerInstantiationTypeImport(model, property);
+        addContainerInstantiationTypeImport(model, property.vendorExtensions.get(X_JAVA_CONTAINER_INSTANTIATION_TYPE));
+        Object defaultImports = property.vendorExtensions.get(X_JAVA_DEFAULT_VALUE_IMPORTS);
+        if (defaultImports instanceof Set<?>) {
+            for (Object type : (Set<?>) defaultImports) {
+                addContainerInstantiationTypeImport(model, type);
+            }
+        }
 
         if (!BooleanUtils.toBoolean(model.isEnum)) {
             // needed by all pojos, but not enums
