@@ -68,6 +68,9 @@ public interface PathHandlerInterface {
     @{{javaxPackage}}.annotation.Nonnull
 {{#isDeprecated}}    @Deprecated
 {{/isDeprecated}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     HttpHandler {{{operationId}}}();
       {{/operation}}
     {{/operations}}

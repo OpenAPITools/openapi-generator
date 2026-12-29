@@ -56,6 +56,9 @@ public interface {{classname}} {
     {{#implicitHeadersParams}}{{>implicitHeader}}{{/implicitHeadersParams}}
     })
     {{/implicitHeadersParams.0}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     @RequestMapping(
         method = RequestMethod.{{httpMethod}},
         value = "{{{path}}}"{{#singleContentTypes}},

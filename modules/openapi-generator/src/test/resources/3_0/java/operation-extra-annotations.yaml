@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: Operation annotations
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      tags: [pets]
+      x-operation-extra-annotation: '@jakarta.annotation.security.RolesAllowed({"reader", "a&b"})'
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+    post:
+      operationId: createPet
+      tags: [pets]
+      x-operation-extra-annotation:
+        - '@SuppressWarnings("unchecked")'
+        - '@Deprecated'
+      responses:
+        '204':
+          description: Created
+    delete:
+      operationId: deletePets
+      tags: [pets]
+      responses:
+        '204':
+          description: Deleted

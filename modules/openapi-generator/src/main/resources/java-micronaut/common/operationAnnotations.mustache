@@ -22,6 +22,9 @@
      * @see <a href="{{url}}">{{summary}} Documentation</a>
     {{/externalDocs}}
      */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     {{!openapi annotations for info}}
     {{#generateSwagger1Annotations}}
     @ApiOperation(

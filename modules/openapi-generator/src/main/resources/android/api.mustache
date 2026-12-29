@@ -48,6 +48,9 @@ public class {{classname}} {
 {{#allParams}}   * @param {{paramName}} {{description}}
 {{/allParams}}   * @return {{{returnType}}}{{^returnType}}void{{/returnType}}
    */
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   public {{#returnType}}{{{.}}} {{/returnType}}{{^returnType}}void {{/returnType}} {{nickname}} ({{#allParams}}{{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws ApiException {
     Object localVarPostBody = {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}null{{/bodyParam}};
     {{#allParams}}

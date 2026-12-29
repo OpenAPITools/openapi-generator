@@ -44,6 +44,9 @@ public class {{classname}} {
     {{/allParams}}
     * @param resultHandler Asynchronous result handler
     */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     public void {{operationId}}({{#allParams}}{{{dataType}}} {{paramName}}, {{/allParams}}Handler<AsyncResult<{{{returnType}}}{{^returnType}}Void{{/returnType}}>> resultHandler) {
         delegate.{{operationId}}({{#allParams}}{{paramName}}, {{/allParams}}resultHandler);
     }
@@ -57,6 +60,9 @@ public class {{classname}} {
     * @param authInfo call specific auth overrides
     * @param resultHandler Asynchronous result handler
     */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     public void {{operationId}}({{#allParams}}{{{dataType}}} {{paramName}}, {{/allParams}}ApiClient.AuthInfo authInfo, Handler<AsyncResult<{{{returnType}}}{{^returnType}}Void{{/returnType}}>> resultHandler) {
         delegate.{{operationId}}({{#allParams}}{{paramName}}, {{/allParams}}authInfo, resultHandler);
     }
@@ -69,6 +75,9 @@ public class {{classname}} {
     {{/allParams}}
     * @return Asynchronous result handler (RxJava Single)
     */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     public Single<{{{returnType}}}{{^returnType}}Void{{/returnType}}> rx{{operationIdCamelCase}}({{#allParams}}{{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) {
     {{#useRxJava2}}
         return SingleHelper.toSingle(fut ->
@@ -93,6 +102,9 @@ public class {{classname}} {
     * @param authInfo call specific auth overrides
     * @return Asynchronous result handler (RxJava Single)
     */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     public Single<{{{returnType}}}{{^returnType}}Void{{/returnType}}> rx{{operationIdCamelCase}}({{#allParams}}{{{dataType}}} {{paramName}}, {{/allParams}}ApiClient.AuthInfo authInfo) {
     {{#useRxJava2}}
             return SingleHelper.toSingle(fut ->

@@ -55,6 +55,9 @@ public class {{classname}} {
 {{#allParams}}   * @param {{paramName}} {{description}}
 {{/allParams}}   * @return {{{returnType}}}{{^returnType}}void{{/returnType}}
   */
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   public {{{returnType}}}{{^returnType}}void{{/returnType}} {{nickname}} ({{#allParams}}{{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws TimeoutException, ExecutionException, InterruptedException, ApiException {
     Object postBody = {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}null{{/bodyParam}};
     {{#allParams}}
@@ -146,6 +149,9 @@ public class {{classname}} {
    * {{notes}}
 {{#allParams}}   * @param {{paramName}} {{description}}{{/allParams}}
   */
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   public void {{nickname}} ({{#allParams}}{{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{#-last}}, {{/-last}}{{/allParams}}final Response.Listener<{{{returnType}}}{{^returnType}}String{{/returnType}}> responseListener, final Response.ErrorListener errorListener) {
     Object postBody = {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}null{{/bodyParam}};
 

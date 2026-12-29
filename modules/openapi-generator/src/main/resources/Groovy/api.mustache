@@ -11,6 +11,9 @@ class {{classname}} {
     ApiUtils apiUtils = new ApiUtils();
 
     {{#operation}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     def {{operationId}} ({{#allParams}} {{{dataType}}} {{paramName}},{{/allParams}} Closure onSuccess, Closure onFailure)  {
         String resourcePath = "{{{path}}}"
 

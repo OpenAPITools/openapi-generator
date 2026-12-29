@@ -105,6 +105,9 @@ public class {{classname}} {
     {{#isDeprecated}}
     @Deprecated
     {{/isDeprecated}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     public {{operationIdCamelCase}}Oper {{operationId}}() {
         return new {{operationIdCamelCase}}Oper(createReqSpec());
     }

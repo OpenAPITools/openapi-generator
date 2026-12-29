@@ -3566,6 +3566,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public CodegenOperation fromOperation(String path, String httpMethod, Operation operation, List<Server> servers) {
         CodegenOperation op = super.fromOperation(path, httpMethod, operation, servers);
         op.path = sanitizePath(op.path);
+        // Some Java generators override postProcessOperationsWithModels without calling super.
+        String extraAnnotations = VendorExtension.X_OPERATION_EXTRA_ANNOTATION.getName();
+        if (op.vendorExtensions.containsKey(extraAnnotations)) {
+            normalizeVendorExtensionWithStringList(op.vendorExtensions, extraAnnotations);
+        }
         return op;
     }
 
@@ -3829,6 +3834,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         extensions.add(VendorExtension.X_CONTENT_TYPE);
         extensions.add(VendorExtension.X_CLASS_EXTRA_ANNOTATION);
         extensions.add(VendorExtension.X_FIELD_EXTRA_ANNOTATION);
+        extensions.add(VendorExtension.X_OPERATION_EXTRA_ANNOTATION);
         return extensions;
     }
 

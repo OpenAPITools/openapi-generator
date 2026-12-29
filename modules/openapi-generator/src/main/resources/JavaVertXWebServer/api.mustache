@@ -14,6 +14,9 @@ import java.util.Map;
 public interface {{classname}}  {
 {{#operations}}
 {{#operation}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     Future<ApiResponse<{{{returnType}}}>> {{operationId}}({{#allParams}}{{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}});
 {{/operation}}
 {{/operations}}

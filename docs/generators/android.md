@@ -40,6 +40,13 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |sourceFolder|source folder for generated code| |null|
 |useAndroidMavenGradlePlugin|A flag to toggle android-maven gradle plugin.| |true|
 
+## SUPPORTED VENDOR EXTENSIONS
+
+| Extension name | Description | Applicable for | Default value |
+| -------------- | ----------- | -------------- | ------------- |
+|x-operation-extra-annotation|Custom annotation(s) to be added to operation; accepts a string or list of strings|OPERATION|null
+
+
 ## IMPORT MAPPING
 
 | Type/Alias | Imports |

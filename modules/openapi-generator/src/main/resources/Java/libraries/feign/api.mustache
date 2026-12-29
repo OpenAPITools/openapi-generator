@@ -46,6 +46,9 @@ public interface {{classname}} extends ApiClient.Api {
 {{#isDeprecated}}
   @Deprecated
 {{/isDeprecated}}
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   @RequestLine("{{httpMethod}} {{{path}}}{{#hasQueryParams}}?{{/hasQueryParams}}{{#queryParams}}{{baseName}}={{=<% %>=}}{<%paramName%>}<%={{ }}=%>{{^-last}}&{{/-last}}{{/queryParams}}")
   @Headers({
 {{#vendorExtensions.x-content-type}}    "Content-Type: {{{vendorExtensions.x-content-type}}}",
@@ -76,6 +79,9 @@ public interface {{classname}} extends ApiClient.Api {
 {{#isDeprecated}}
   @Deprecated
 {{/isDeprecated}}
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   @RequestLine("{{httpMethod}} {{{path}}}{{#hasQueryParams}}?{{/hasQueryParams}}{{#queryParams}}{{baseName}}={{=<% %>=}}{<%paramName%>}<%={{ }}=%>{{^-last}}&{{/-last}}{{/queryParams}}")
   @Headers({
 {{#vendorExtensions.x-content-type}}    "Content-Type: {{{vendorExtensions.x-content-type}}}",
@@ -121,6 +127,9 @@ public interface {{classname}} extends ApiClient.Api {
   {{#isDeprecated}}
   @Deprecated
   {{/isDeprecated}}
+  {{#vendorExtensions.x-operation-extra-annotation}}
+  {{{.}}}
+  {{/vendorExtensions.x-operation-extra-annotation}}
   @RequestLine("{{httpMethod}} {{{path}}}?{{#queryParams}}{{baseName}}={{=<% %>=}}{<%paramName%>}<%={{ }}=%>{{^-last}}&{{/-last}}{{/queryParams}}")
   @Headers({
 {{#vendorExtensions.x-content-type}}  "Content-Type: {{{vendorExtensions.x-content-type}}}",
@@ -161,6 +170,9 @@ public interface {{classname}} extends ApiClient.Api {
   {{#isDeprecated}}
           @Deprecated
   {{/isDeprecated}}
+      {{#vendorExtensions.x-operation-extra-annotation}}
+      {{{.}}}
+      {{/vendorExtensions.x-operation-extra-annotation}}
       @RequestLine("{{httpMethod}} {{{path}}}?{{#queryParams}}{{baseName}}={{=<% %>=}}{<%paramName%>}<%={{ }}=%>{{^-last}}&{{/-last}}{{/queryParams}}")
       @Headers({
   {{#vendorExtensions.x-content-type}}  "Content-Type: {{{vendorExtensions.x-content-type}}}",
