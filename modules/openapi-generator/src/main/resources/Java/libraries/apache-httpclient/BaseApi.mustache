@@ -31,6 +31,26 @@ public abstract class BaseApi {
     this.apiClient = apiClient;
   }
 
+{{#supportAsync}}
+  /** Forward failures and cancellation in both directions when exposing only the body. */
+  protected static <T> CompletableFuture<T> responseBody(CompletableFuture<ApiResponse<T>> response) {
+    CompletableFuture<T> body = new CompletableFuture<>();
+    response.whenComplete((result, error) -> {
+      if (error == null) {
+        body.complete(result.getData());
+      } else {
+        body.completeExceptionally(error);
+      }
+    });
+    body.whenComplete((result, error) -> {
+      if (body.isCancelled()) {
+        response.cancel(true);
+      }
+    });
+    return body;
+  }
+
+{{/supportAsync}}
   /**
    * Directly invoke the API for the given URL. Useful if the API returns direct links/URLs for subsequent requests.
    * @param url The URL for the request, either full URL or only the path.

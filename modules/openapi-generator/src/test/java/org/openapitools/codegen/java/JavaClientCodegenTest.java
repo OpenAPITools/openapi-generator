@@ -8015,7 +8015,9 @@ public class JavaClientCodegenTest {
         assertThat(readGenerated(files, "QueryApi.java"))
                 .contains("import java.util.concurrent.CompletableFuture;")
                 .contains("CompletableFuture<T> invokeAPI")
-                .contains("CompletableFuture<String> testQueryStyleFormExplodeTrueObjectAllOf(");
+                .contains("CompletableFuture<String> testQueryStyleFormExplodeTrueObjectAllOf(")
+                .contains("CompletableFuture<ApiResponse<String>> testQueryStyleFormExplodeTrueObjectAllOfWithHttpInfo(");
+        assertThat(readGenerated(files, "ApiResponse.java")).contains("getStatusCode()", "getHeaders()", "getData()");
         assertThat(readGenerated(files, "BaseApi.java")).contains("CompletableFuture<Void> invokeAPI");
         assertThat(readGenerated(files, "ApiClient.java"))
                 .contains("CloseableHttpAsyncClient", "HttpAsyncClients.custom()")
@@ -8031,6 +8033,7 @@ public class JavaClientCodegenTest {
             assertThat(readGenerated(sync, file)).as(file)
                     .isEqualTo(readGenerated(defaults, file)).doesNotContain("CompletableFuture");
         }
+        assertThat(sync).doesNotContainKey("ApiResponse.java");
         assertThat(readGenerated(sync, "PetApi.java")).contains("public Pet addPet(");
         assertThat(readGenerated(sync, "ApiClient.java")).contains("CloseableHttpClient");
     }

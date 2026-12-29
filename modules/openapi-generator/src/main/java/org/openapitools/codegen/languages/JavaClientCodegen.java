@@ -875,6 +875,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         } else if (libApache) {
             additionalProperties.put("apacheAsync", supportAsync);
+            if (supportAsync) {
+                supportingFiles.add(new SupportingFile("ApiResponse.mustache", invokerFolder, "ApiResponse.java"));
+            }
             forceSerializationLibrary(SERIALIZATION_LIBRARY_JACKSON);
         } else {
             LOGGER.error("Unknown library option (-l/--library): {}", getLibrary());

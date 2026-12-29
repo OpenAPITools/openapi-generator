@@ -81,6 +81,9 @@ This client uses Apache HttpClient 5's asynchronous transport. Each operation re
 `CompletableFuture`. Validation, request preparation and HTTP failures complete the
 future exceptionally with an `ApiException`. Cancelling the returned future cancels the request.
 
+Use the corresponding `WithHttpInfo` method to receive an `ApiResponse<T>` containing
+the HTTP status, response headers and body for that call.
+
 The default transport starts on first use. Close the `ApiClient` after outstanding
 requests finish. If you supply a `CloseableHttpAsyncClient`, start it before use
 and close it yourself. The example waits for completion before exiting.

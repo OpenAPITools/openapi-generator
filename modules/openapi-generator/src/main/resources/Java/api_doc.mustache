@@ -98,6 +98,7 @@ public class Example {
 ### Return type
 {{#apacheAsync}}
 The operation returns a `CompletableFuture` for the following response body.
+Use `{{operationId}}WithHttpInfo` to include the status and headers in a `CompletableFuture<ApiResponse<{{#returnType}}{{{.}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>>`.
 {{/apacheAsync}}
 
 {{#returnType}}{{#returnTypeIsPrimitive}}**{{returnType}}**{{/returnTypeIsPrimitive}}{{^returnTypeIsPrimitive}}[**{{returnType}}**]({{returnBaseType}}.md){{/returnTypeIsPrimitive}}{{/returnType}}{{^returnType}}null (empty response body){{/returnType}}

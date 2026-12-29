@@ -4,6 +4,9 @@ package {{package}};
 import {{jacksonPackage}}.core.type.TypeReference;
 
 import {{invokerPackage}}.ApiException;
+{{#supportAsync}}
+import {{invokerPackage}}.ApiResponse;
+{{/supportAsync}}
 import {{invokerPackage}}.ApiClient;
 import {{invokerPackage}}.BaseApi;
 import {{invokerPackage}}.Configuration;
@@ -190,10 +193,10 @@ public class {{classname}} extends BaseApi {
 
     {{#returnType}}
     TypeReference<{{{returnType}}}> localVarReturnType = new TypeReference<{{{returnType}}}>() {};
-    return apiClient.invokeAPI(
+    return apiClient.invokeAPI{{#supportAsync}}WithHttpInfo{{/supportAsync}}(
     {{/returnType}}
     {{^returnType}}
-    {{#supportAsync}}return {{/supportAsync}}apiClient.invokeAPI(
+    {{#supportAsync}}return {{/supportAsync}}apiClient.invokeAPI{{#supportAsync}}WithHttpInfo{{/supportAsync}}(
     {{/returnType}}
         localVarPath,
         "{{httpMethod}}",

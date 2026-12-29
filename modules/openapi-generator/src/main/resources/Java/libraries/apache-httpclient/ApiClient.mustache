@@ -1260,6 +1260,15 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
        String[] authNames,
        TypeReference<T> returnType) throws ApiException {
 {{#supportAsync}}
+    return BaseApi.responseBody(invokeAPIWithHttpInfo(path, method, queryParams, collectionQueryParams,
+        urlQueryDeepObject, body, headerParams, cookieParams, formParams, accept, contentType, authNames, returnType));
+  }
+
+  /** Invoke the API and retain the HTTP status and headers alongside its body. */
+  public <T> CompletableFuture<ApiResponse<T>> invokeAPIWithHttpInfo(String path, String method, List<Pair> queryParams,
+      List<Pair> collectionQueryParams, String urlQueryDeepObject, Object body, Map<String, String> headerParams,
+      Map<String, String> cookieParams, Map<String, Object> formParams, String accept, String contentType,
+      String[] authNames, TypeReference<T> returnType) throws ApiException {
     try {
       return execute(path, method, queryParams, collectionQueryParams, urlQueryDeepObject, body, headerParams,
           cookieParams, formParams, accept, contentType, authNames, returnType);
@@ -1268,7 +1277,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#support
     }
   }
 
-  private <T> CompletableFuture<T> execute(String path, String method, List<Pair> queryParams,
+  private <T> CompletableFuture<ApiResponse<T>> execute(String path, String method, List<Pair> queryParams,
       List<Pair> collectionQueryParams, String urlQueryDeepObject, Object body, Map<String, String> headerParams,
       Map<String, String> cookieParams, Map<String, Object> formParams, String accept, String contentType,
       String[] authNames, TypeReference<T> returnType) throws ApiException, IOException {

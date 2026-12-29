@@ -5,21 +5,22 @@
     return future;
   }
 
-  private <T> CompletableFuture<T> sendAsync(CloseableHttpAsyncClient client, AsyncRequestBuilder builder,
+  private <T> CompletableFuture<ApiResponse<T>> sendAsync(CloseableHttpAsyncClient client, AsyncRequestBuilder builder,
       HttpClientContext context, TypeReference<T> returnType) {
-    CompletableFuture<T> future = new CompletableFuture<>();
+    CompletableFuture<ApiResponse<T>> future = new CompletableFuture<>();
     Future<?> request = client.execute(builder.build(), SimpleResponseConsumer.create(), context,
         new FutureCallback<SimpleHttpResponse>() {
           @Override
           public void completed(SimpleHttpResponse response) {
             try {
               int status = response.getCode();
+              Map<String, List<String>> headers = transformResponseHeaders(response.getHeaders());
               if (!isSuccessfulStatus(status)) {
-                String message = response.getBodyText();
-                throw new ApiException(message, status, transformResponseHeaders(response.getHeaders()), message);
+                String message = response.getBody() == null ? null : response.getBodyText();
+                throw new ApiException(message, status, headers, message);
               }
               T data = status == HttpStatus.SC_NO_CONTENT ? null : deserialize(response, returnType);
-              future.complete(data);
+              future.complete(new ApiResponse<>(status, headers, data));
             } catch (Exception e) {
               failed(e);
             }
