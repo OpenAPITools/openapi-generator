@@ -120,6 +120,9 @@ public class JavaJerseyServerCodegen extends AbstractJavaJAXRSServerCodegen {
             this.applyJakartaPackage();
             // --- Set Swagger2 annotations ---------------   
             annotationLibrary = AnnotationLibrary.SWAGGER2;
+            // jersey3 templates always emit @Schema; super.processOpts() only registers
+            // the import mapping when swagger2 was already selected (#26383)
+            importMapping.put("Schema", "io.swagger.v3.oas.annotations.media.Schema");
 
         }
 

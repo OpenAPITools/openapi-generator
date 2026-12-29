@@ -1401,6 +1401,28 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testGradleJacksonAnnotationsVersion() throws IOException {
+        SoftAssertions softly = new SoftAssertions();
+        for (String library : List.of(REST_ASSURED, RESTEASY, VERTX)) {
+            Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", library,
+                    Map.of(SERIALIZATION_LIBRARY, "jackson", USE_JACKSON_3, false),
+                    configurator -> configurator.addGlobalProperty(SUPPORTING_FILES, "build.gradle"));
+            List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).collect(Collectors.toList());
+
+            softly.assertThat(lines.stream().filter(line -> line.matches("jackson_annotations_version\\s*=.*")).collect(Collectors.toList()))
+                    .as("%s build.gradle jackson-annotations version declaration", library)
+                    .containsExactly("jackson_annotations_version = \"2.21\"");
+            softly.assertThat(lines.stream().filter(line -> line.contains("jackson-annotations:")).collect(Collectors.toList()))
+                    .as("%s build.gradle jackson-annotations dependency", library)
+                    .isNotEmpty()
+                    .allSatisfy(line -> assertThat(line)
+                            .contains("jackson-annotations:$jackson_annotations_version\"")
+                            .doesNotContain("$jackson_version"));
+        }
+        softly.assertAll();
+    }
+
+    @Test
     public void testMicroprofileWithJackson3() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
@@ -1437,7 +1459,7 @@ public class JavaClientCodegenTest {
                 .contains("import com.fasterxml.jackson.annotation.JsonProperty;");
         assertThat(output.resolve("pom.xml")).content()
                 .contains("<groupId>tools.jackson.core</groupId>")
-                .contains("<jackson.version>3.1.6</jackson.version>")
+                .contains("<jackson.version>3.1.7</jackson.version>")
                 .contains("<version>${jackson-annotations.version}</version>")
                 .contains("<java.version>17</java.version>")
                 .doesNotContain("jackson-datatype-jsr310");
@@ -4203,6 +4225,32 @@ public class JavaClientCodegenTest {
         assertFileContains(output.resolve("src/main/java/xyz/abcdef/api/DepartmentApi.java"), "if (filter != null) {");
     }
 
+    @Test(description = "Regression test for issue #26383: restclient model names colliding with framework types")
+    public void testRestclientModelNameCollisions() {
+        final Path output = newTempFolder();
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(JavaClientCodegen.RESTCLIENT)
+                .setInputSpec("src/test/resources/3_0/java/restclient-model-name-collisions.yaml")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        validateJavaSourceFiles(files);
+        Path defaultApi = output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java");
+        // a generated model named Schema must not resolve to the Swagger annotation
+        // when no annotation library is in use
+        assertFileContains(defaultApi, "import org.openapitools.client.model.Schema;");
+        assertFileNotContains(defaultApi, "io.swagger.v3.oas.annotations.media.Schema");
+        // generated Locale/MediaType models must not collide with the framework
+        // types the api template itself uses
+        assertFileContains(defaultApi, "import org.openapitools.client.model.Locale;");
+        assertFileContains(defaultApi, "import org.openapitools.client.model.MediaType;");
+        assertFileNotContains(defaultApi, "import java.util.Locale;");
+        assertFileNotContains(defaultApi, "import org.springframework.http.MediaType;");
+        assertFileContains(defaultApi, "List<org.springframework.http.MediaType> localVarAccept");
+    }
+
     @Test
     public void generateAllArgsConstructor() {
         Map<String, File> files = generateFromContract("src/test/resources/3_0/java/all_args_constructor.yaml", JavaClientCodegen.RESTTEMPLATE,
@@ -6130,7 +6178,7 @@ public class JavaClientCodegenTest {
 
     @DataProvider(name = "recordsLibraries")
     public static Object[] recordsLibraries() {
-        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE};
+        return new Object[]{RESTCLIENT, WEBCLIENT, RESTTEMPLATE, NATIVE, JERSEY3, APACHE, JERSEY2};
     }
 
     @Test(description = "test oneOf (OAS3)")
@@ -7736,17 +7784,43 @@ public class JavaClientCodegenTest {
                         List.of("@JsonAnySetter", "Map<String, Integer> additionalProperties"), List.of("public class Counters")},
                 new Object[]{"password is masked in toString", "Account.java",
                         List.of("public record Account(", "password=\" + \"*\""), List.of("password=\" + password")},
-                new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
-                        List.of("queryObject.id()"), List.of("queryObject.getId()")},
                 new Object[]{"model with a byte[] property stays a class", "Blob.java",
                         List.of("public class Blob"), List.of("public record Blob")}
         ));
-        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library)) {
+        if (JERSEY3.equals(library) || JERSEY2.equals(library)) {
+            rows.add(new Object[]{library + " passes the entire query object to the API client", "DefaultApi.java",
+                    List.of("parameterToPairs(\"\", \"queryObject\", queryObject)"), List.of("getId()")});
+            rows.add(new Object[]{library + " README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
+            rows.add(new Object[]{library + " record model test does not construct an empty Filter or call its setter", "FilterTest.java",
+                    List.of("class FilterTest"), List.of("new Filter()", "model.set")});
+            rows.add(new Object[]{library + " record model test does not construct an empty Pet or call its setter", "PetTest.java",
+                    List.of("class PetTest"), List.of("new Pet()", "model.set")});
+            // the jersey2 class initializes a container with undefined() whatever its default, so the record does the same
+            rows.add(new Object[]{library + " record keeps the optional nullable array default as the class does", "Pet.java",
+                    List.of("labels == null || !labels.isPresent()", JERSEY2.equals(library)
+                            ? "labels = JsonNullable.<List<String>>undefined()"
+                            : "labels = JsonNullable.<List<String>>of(new ArrayList<>(Arrays.asList(\"adoptable\")))"),
+                    List.of(JERSEY2.equals(library) ? "Arrays.asList(\"adoptable\")"
+                            : "labels = JsonNullable.<List<String>>undefined()")});
+        } else {
+            rows.add(new Object[]{"exploded object query parameter calls the record accessor", "DefaultApi.java",
+                    List.of("queryObject.id()"), List.of("queryObject.getId()")});
+        }
+        if (JavaClientCodegen.WEBCLIENT.equals(library) || JavaClientCodegen.RESTTEMPLATE.equals(library) || APACHE.equals(library) || JERSEY2.equals(library)) {
             rows.add(new Object[]{library + " project is generated with the Java 17 setting", "pom.xml",
                     List.of("<source>17</source>", "<target>17</target>"), List.of()});
         }
-        if (NATIVE.equals(library)) {
-            rows.add(new Object[]{"native model with a oneOf component stays a class", "Drawing.java",
+        if (JERSEY2.equals(library)) {
+            rows.add(new Object[]{"jersey2 Gradle project uses Java 17, on Android too", "build.gradle",
+                    List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
+        }
+        if (APACHE.equals(library)) {
+            rows.add(new Object[]{"apache-httpclient README requires Java 17", "README.md", List.of("Java 17+"), List.of()});
+            rows.add(new Object[]{"apache-httpclient Gradle project uses Java 17, on Android too", "build.gradle",
+                    List.of("sourceCompatibility = JavaVersion.VERSION_17"), List.of("VERSION_1_8")});
+        }
+        if (NATIVE.equals(library) || "jersey3".equals(library) || JERSEY2.equals(library)) {
+            rows.add(new Object[]{library + " model with a oneOf component stays a class", "Drawing.java",
                     List.of("public class Drawing"), List.of("public record Drawing")});
         } else {
             rows.add(new Object[]{library + " model with a oneOf component is a record", "Drawing.java",
@@ -7754,8 +7828,8 @@ public class JavaClientCodegenTest {
         }
         rows.add(new Object[]{library + " model with a nullable oneOf component is a record", "NullableDrawing.java",
                 List.of("public record NullableDrawing("), List.of("public class NullableDrawing")});
-        if (NATIVE.equals(library)) {
-            rows.add(new Object[]{"native nullable oneOf wrapper returns null for a JSON null", "NullableShape.java",
+        if (NATIVE.equals(library) || "jersey3".equals(library) || JERSEY2.equals(library)) {
+            rows.add(new Object[]{library + " nullable oneOf wrapper returns null for a JSON null", "NullableShape.java",
                     List.of("getNullValue(", "return null;"), List.of()});
         }
         if (NATIVE.equals(library)) {
@@ -7765,12 +7839,14 @@ public class JavaClientCodegenTest {
             rows.add(new Object[]{"native Gradle project uses Java 17", "build.gradle",
                     List.of("sourceCompatibility = JavaVersion.VERSION_17",
                             "targetCompatibility = JavaVersion.VERSION_17"), List.of()});
-            rows.add(new Object[]{"native record query serialization has both overloads", "Pet.java",
+        }
+        if (NATIVE.equals(library) || APACHE.equals(library)) {
+            rows.add(new Object[]{library + " record query serialization has both overloads", "Pet.java",
                     List.of("public record Pet(", "public String toUrlQueryString()",
                             "public String toUrlQueryString(String prefix)"), List.of()});
-            rows.add(new Object[]{"native record query serialization unwraps JsonNullable", "Pet.java",
+            rows.add(new Object[]{library + " record query serialization unwraps JsonNullable", "Pet.java",
                     List.of("nickname().orElse(null)"), List.of()});
-            rows.add(new Object[]{"native record query serialization calls the nested model through its record accessor", "Pet.java",
+            rows.add(new Object[]{library + " record query serialization calls the nested model through its record accessor", "Pet.java",
                     List.of("owner().toUrlQueryString("), List.of("getOwner().toUrlQueryString(")});
         }
         SoftAssertions softly = new SoftAssertions();
@@ -7783,14 +7859,14 @@ public class JavaClientCodegenTest {
                 softly.assertThat(source).as(row[0] + ": " + row[1]).doesNotContain(unexpected);
             }
         }
-        if (NATIVE.equals(library)) {
+        if (NATIVE.equals(library) || APACHE.equals(library)) {
             properties.put(USE_JACKSON_3, true);
             Map<String, File> jackson3Files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, properties);
-            softly.assertThat(readGenerated(jackson3Files, "ApiClient.java")).as("native Jackson 3 client enables JsonNullable")
+            softly.assertThat(readGenerated(jackson3Files, "ApiClient.java")).as(library + " Jackson 3 client enables JsonNullable")
                     .contains("JsonNullableJackson3Module");
-            softly.assertThat(readGenerated(jackson3Files, "Pet.java")).as("native Jackson 3 generates a record with JsonNullable")
+            softly.assertThat(readGenerated(jackson3Files, "Pet.java")).as(library + " Jackson 3 generates a record with JsonNullable")
                     .contains("public record Pet(", "JsonNullable<String> nickname,");
-            softly.assertThat(readGenerated(jackson3Files, "Counters.java")).as("native Jackson 3 generates a record with additional properties")
+            softly.assertThat(readGenerated(jackson3Files, "Counters.java")).as(library + " Jackson 3 generates a record with additional properties")
                     .contains("public record Counters(", "@JsonAnySetter", "Map<String, Integer> additionalProperties");
         }
         softly.assertAll();
@@ -7815,7 +7891,7 @@ public class JavaClientCodegenTest {
     public void apiDocUsesCanonicalConstructorForRecordBody(String library) throws IOException {
         Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
 
-        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null, null);");
+        assertThat(readGenerated(files, "DefaultApi.md")).contains("Pet pet = new Pet(null, null, null, null, null, null);");
     }
 
     @Test(dataProvider = "recordsLibraries")
@@ -7830,7 +7906,7 @@ public class JavaClientCodegenTest {
         SoftAssertions softly = new SoftAssertions();
         for (String option : List.of("withXml", "useReflectionEqualsHashCode", "supportUrlQuery",
                 "parcelableModel", "generateBuilders")) {
-            if (NATIVE.equals(library) && "supportUrlQuery".equals(option)) {
+            if ((NATIVE.equals(library) || APACHE.equals(library)) && "supportUrlQuery".equals(option)) {
                 continue;
             }
             Map<String, Object> properties = new HashMap<>();
@@ -7841,10 +7917,18 @@ public class JavaClientCodegenTest {
                     .isInstanceOfSatisfying(IllegalArgumentException.class,
                             error -> assertThat(error).hasMessageContaining(option));
         }
-        if (NATIVE.equals(library)) {
+        if (NATIVE.equals(library) || APACHE.equals(library)) {
             Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, Map.of("useRecords", true));
-            softly.assertThat(readGenerated(files, "Pet.java")).as("native accepts supportUrlQuery enabled by default")
+            softly.assertThat(readGenerated(files, "Pet.java")).as(library + " accepts supportUrlQuery enabled by default")
                     .contains("public record Pet(", "public String toUrlQueryString(String prefix)");
+        } else if (JERSEY2.equals(library)) {
+            List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
+                Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, FEIGN, Map.of("useRecords", true));
+                softly.assertThat(files.get("Pet.java")).as("feign ignores useRecords").content()
+                        .contains("public class Pet").doesNotContain("public record Pet");
+            });
+            softly.assertThat(messages).as("feign warns when useRecords is requested")
+                    .anySatisfy(message -> assertThat(message).contains("library 'feign'", "Ignoring useRecords"));
         }
         softly.assertAll();
     }

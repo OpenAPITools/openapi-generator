@@ -690,7 +690,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // imports for pojos
         importMapping.put("ApiModelProperty", "io.swagger.annotations.ApiModelProperty");
         importMapping.put("ApiModel", "io.swagger.annotations.ApiModel");
-        importMapping.put("Schema", "io.swagger.v3.oas.annotations.media.Schema");
+        if (AnnotationLibrary.SWAGGER2.equals(getAnnotationLibrary())) {
+            // Only map Schema to the Swagger annotation when that annotation library is
+            // actually in use. Registering it unconditionally makes a generated model
+            // named Schema resolve to the annotation type instead of the model (#26383).
+            importMapping.put("Schema", "io.swagger.v3.oas.annotations.media.Schema");
+        }
         importMapping.put("BigDecimal", "java.math.BigDecimal");
         importMapping.put("JsonDeserialize", "com.fasterxml.jackson.databind.annotation.JsonDeserialize");
         importMapping.put("JsonProperty", "com.fasterxml.jackson.annotation.JsonProperty");
@@ -948,6 +953,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     /** Returns an extra reason to keep the model a class, or null. */
     protected String reasonForRecordModel(CodegenModel cm) {
         return null;
+    }
+
+    protected String reasonForRecordParent(CodegenModel cm) {
+        return cm.parent != null ? "it has a parent (" + cm.parent + ")" : null;
     }
 
     /** A family reason may name the affected member. */
@@ -1416,8 +1425,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     private String reasonForClass(CodegenModel cm, Map<String, String> constructedByDefault) {
-        if (cm.parent != null) {
-            return "it has a parent (" + cm.parent + ")";
+        String parentReason = reasonForRecordParent(cm);
+        if (parentReason != null) {
+            return parentReason;
         }
         if (cm.hasChildren || (cm.children != null && !cm.children.isEmpty())) {
             return "it has child models";

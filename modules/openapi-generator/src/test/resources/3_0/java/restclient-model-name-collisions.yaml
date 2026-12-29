@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info:
+  title: Model name collisions
+  version: 1.0.0
+paths:
+  /schemas:
+    post:
+      operationId: createSchema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schema'
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schema'
+  /locales:
+    get:
+      operationId: getLocale
+      parameters:
+        - name: mediaType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/MediaType'
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Locale'
+components:
+  schemas:
+    Schema:
+      type: object
+      properties:
+        name:
+          type: string
+    Locale:
+      type: object
+      properties:
+        code:
+          type: string
+    MediaType:
+      type: string
+      enum:
+        - application/json
+        - text/plain
