@@ -81,6 +81,11 @@ components:
           $ref: "#/components/schemas/DataDirection"
         dataChannel:
           $ref: "#/components/schemas/DataChannel"
+        tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
       required:
       - dataChannel
       - dataDirection

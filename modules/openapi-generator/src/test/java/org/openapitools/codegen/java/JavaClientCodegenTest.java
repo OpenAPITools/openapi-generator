@@ -4287,6 +4287,23 @@ public class JavaClientCodegenTest {
                 .assertConstructor("Integer", "String", "LocalDate", "String", "String");
     }
 
+    @Test(dataProvider = "springBasedClients")
+    public void testSpringFormArrayParameters(String library) {
+        final File api = generateFromContract("src/test/resources/3_0/form-array-parameters.yaml", library)
+                .get("DefaultApi.java");
+        JavaFileAssert.assertThat(api)
+                .assertMethod("upload", "Set<String>", "List<String>", "Set<File>").toFileAssert()
+                .assertMethod("submit", "Set<String>");
+        assertThat(api.toPath()).content().containsOnlyOnce("import java.util.Set;");
+
+        final String form = RESTTEMPLATE.equals(library) ? "localVarFormParams" : "formParams";
+        assertFileContains(api.toPath(),
+                "if (tags != null) { " + form + ".addAll(\"tags\", new java.util.ArrayList<>(tags)); }",
+                form + ".addAll(\"codes\", new java.util.ArrayList<>(codes));",
+                form + ".addAll(\"labels\", labels);",
+                form + ".addAll(\"attachments\", attachments.stream().map(FileSystemResource::new).collect(Collectors.toList()));");
+    }
+
     @Test
     public void testRestClientFormMultipart() {
         final Path output = newTempFolder();
