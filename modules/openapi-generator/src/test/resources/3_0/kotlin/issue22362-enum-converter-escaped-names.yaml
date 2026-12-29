@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: Enum schemas whose names have to be escaped in Kotlin
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    123Example:
+      type: string
+      enum: [TESTING, TESTING_2]
+    in:
+      type: string
+      enum: [HEADER, QUERY]
+    Color:
+      type: string
+      enum: [RED, GREEN]
