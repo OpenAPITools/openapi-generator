@@ -257,7 +257,7 @@ public class DefaultGenerator implements Generator {
 
         config.processOpts();
         if (opts != null && opts.getGeneratorSettings() != null) {
-            config.typeMapping().putAll(opts.getGeneratorSettings().getTypeMappings());
+            config.addTypeMappings(opts.getGeneratorSettings().getTypeMappings());
             config.importMapping().putAll(opts.getGeneratorSettings().getImportMappings());
         }
 
@@ -566,12 +566,10 @@ public class DefaultGenerator implements Generator {
                 // external type (e.g. --type-mappings Address=CustomAddress
                 // --import-mappings CustomAddress=package:custom/address.dart).
                 // The model metadata is still kept in allModels for use by supporting file templates.
-                if (config.typeMapping().containsKey(modelName)) {
-                    String mappedTypeName = config.typeMapping().get(modelName);
-                    if (config.importMapping().containsKey(mappedTypeName)) {
-                        LOGGER.info("Model {} (type-mapped to {}) not generated due to import mapping", modelName, mappedTypeName);
-                        continue;
-                    }
+                String mappedTypeName = config.getModelTypeMapping(modelName);
+                if (mappedTypeName != null && config.importMapping().containsKey(mappedTypeName)) {
+                    LOGGER.info("Model {} (type-mapped to {}) not generated due to import mapping", modelName, mappedTypeName);
+                    continue;
                 }
 
                 // to generate model files

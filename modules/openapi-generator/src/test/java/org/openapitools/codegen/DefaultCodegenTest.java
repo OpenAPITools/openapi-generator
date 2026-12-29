@@ -887,6 +887,14 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void primitiveAliasDoesNotRedefineTheMatchingBuiltInType() {
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(new OpenAPI().components(new Components().addSchemas("ByteArray", new IntegerSchema())));
+        assertThat(codegen.getTypeDeclaration(new Schema<>().$ref("#/components/schemas/ByteArray"))).isEqualTo("Integer");
+        assertThat(codegen.getTypeDeclaration(new ByteArraySchema())).isEqualTo("byte[]");
+    }
+
+    @Test
     public void testGetSchemaTypeWithComposedSchemaWithOneOf() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed-oneof.yaml");
         final DefaultCodegen codegen = new DefaultCodegen();

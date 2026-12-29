@@ -34,6 +34,7 @@ import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.languages.AbstractJavaCodegen;
 import org.openapitools.codegen.languages.JavaClientCodegen;
+import org.openapitools.codegen.languages.JavaDubboServerCodegen;
 import org.openapitools.codegen.languages.SpringCodegen;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.openapitools.codegen.utils.ModelUtils;
@@ -129,6 +130,38 @@ public class AbstractJavaCodegenTest {
         Assert.assertEquals(codegen.toVarName("class"), "propertyClass");
         Assert.assertEquals(codegen.toVarName("_class"), "propertyClass");
         Assert.assertEquals(codegen.toVarName("__class"), "propertyClass");
+    }
+
+    @Test
+    public void builtInTypeMappingsDoNotReplaceNamedModels() {
+        for (AbstractJavaCodegen generator : List.of(new SpringCodegen(), new JavaClientCodegen(), new JavaDubboServerCodegen())) {
+            generator.processOpts();
+            Components components = new Components();
+            generator.typeMapping().keySet().forEach(name ->
+                    components.addSchemas(name, new ObjectSchema().addProperty("value", new StringSchema())));
+            generator.setOpenAPI(new OpenAPI().components(components));
+
+            for (String name : components.getSchemas().keySet()) {
+                Schema<?> ref = new Schema<>().$ref("#/components/schemas/" + name);
+                String modelName = generator.toModelName(name);
+                assertThat(generator.getSchemaType(ref)).as("%s: %s", generator.getName(), name).isEqualTo(modelName);
+                assertThat(generator.getTypeDeclaration(ref)).as("%s: %s", generator.getName(), name).isEqualTo(modelName);
+            }
+        }
+    }
+
+    @Test
+    public void modelReferencesAreNotRemappedAfterCamelizing() {
+        codegen.setOpenAPI(new OpenAPI().components(new Components()
+                .addSchemas("byte_array", new ObjectSchema().addProperty("value", new StringSchema()))
+                .addSchemas("AnyType", new StringSchema()._enum(List.of("a", "b")))));
+
+        Schema<?> bytes = new Schema<>().$ref("#/components/schemas/byte_array");
+        assertThat(codegen.getSchemaType(bytes)).isEqualTo("ByteArray");
+        assertThat(codegen.getTypeDeclaration(bytes)).isEqualTo("ByteArray");
+        assertThat(codegen.getTypeDeclaration(new ComposedSchema().addAllOfItem(bytes))).isEqualTo("ByteArray");
+        assertThat(codegen.getTypeDeclaration(new MapSchema().additionalProperties(bytes))).isEqualTo("Map<String, ByteArray>");
+        assertThat(codegen.getTypeDeclaration(new Schema<>().$ref("#/components/schemas/AnyType"))).isEqualTo("AnyType");
     }
 
     @Test
