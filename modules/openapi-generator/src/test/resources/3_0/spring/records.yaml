@@ -266,6 +266,19 @@ components:
       properties:
         id:
           type: string
+        groups:
+          type: array
+          example: [['1234567890']]
+          maxItems: 10
+          items:
+            type: array
+            uniqueItems: true
+            maxItems: 5
+            x-size-message: at most five codes
+            items:
+              type: string
+              pattern: '^[0-9]{10,15}$'
+              x-pattern-message: invalid code
       additionalProperties:
         type: integer
     Shape:
