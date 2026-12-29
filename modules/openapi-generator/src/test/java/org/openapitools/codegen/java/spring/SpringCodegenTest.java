@@ -1260,6 +1260,48 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void nestedReturnConstraintsRespectResponseWrappers() throws IOException {
+        String readings = "Map<String, @Size(min = 2) List<@Min(value = 7, message = \"at least seven\") Integer>>";
+        String entries = "List<Map<String, @Valid Entry>>";
+        String raw = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_RESPONSE_ENTITY, "false")).get("BatchesApi.java"));
+        assertThat(raw).contains(readings + " submitBatches(", entries + " findBatches(", "void replaceBatches(")
+                .doesNotContain("@Valid List<", "@Valid Map<", "@Valid void");
+
+        String wrapped = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT).get("BatchesApi.java"));
+        assertThat(wrapped).contains("ResponseEntity<Map<String, List<Integer>>> submitBatches(",
+                "ResponseEntity<List<Map<String, Entry>>> findBatches(");
+        String async = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, "true", ASYNC, "true")).get("BatchesApi.java"));
+        assertThat(async).contains("CompletableFuture<@NotNull ResponseEntity<" + readings + ">> submitBatches(",
+                "CompletableFuture<@NotNull ResponseEntity<" + entries + ">> findBatches(");
+
+        String reactive = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(REACTIVE, "true")).get("BatchesApi.java"));
+        assertThat(reactive).contains("Mono<ResponseEntity<Flux<Map<String, Entry>>>> findBatches(",
+                "Mono<ResponseEntity<Map<String, List<Integer>>>> submitBatches(");
+        String generic = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(GENERATE_GENERIC_RESPONSE_ENTITY, "true")).get("BatchesApi.java"));
+        assertThat(generic).contains("ResponseEntity<?> findBatches(");
+    }
+
+    @Test
+    public void nestedReturnTypesUseMappedNamesAndItemOverrides() throws IOException {
+        Path templates = Files.createTempDirectory("spring-api-validation");
+        Files.writeString(templates.resolve("beanValidationItem.mustache"),
+                "{{#isContainer}}@CheckGroup {{/isContainer}}{{#isModel}}@Valid {{/isModel}}");
+        String api = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_RESPONSE_ENTITY, "false"),
+                c -> c.setTemplateDir(templates.toString()).addSchemaMapping("Entry", "com.example.Entry")
+                        .addTypeMapping("array", "java.util.List")).get("BatchesApi.java"));
+        assertThat(api).contains("Map<String, java.util.@CheckGroup List<Integer>> submitBatches(",
+                "List<@CheckGroup Map<String, com.example.@Valid Entry>> findBatches(",
+                "Map<String, java.util.@CheckGroup List<com.example.@Valid Entry>> requestBody",
+                "java.util.List<@CheckGroup Set<String>> requestBody", "@Min(value = 0)")
+                .doesNotContain("@Size(", "@Pattern(");
+    }
+
+    @Test
     public void beanValidationOnContainerTypeArgument_issue23614() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setUseBeanValidation(true);

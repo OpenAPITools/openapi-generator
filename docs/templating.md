@@ -988,7 +988,7 @@ definitions:
 Here are a few tips we've found useful for new template authors.
 For more details on Mustache see [mustache.5](https://mustache.github.io/mustache.5.html). See also [samskivert/jmustache](https://github.com/samskivert/jmustache) for implementation-specific details.
 
-### Spring model validation for container elements
+### Spring validation for container elements
 
 With `useBeanValidation` enabled, the `spring` generator renders the elements of lists and sets and the values of maps recursively. For example, `List<@Size(max = 5) Set<@Pattern(regexp = "[0-9]+") String>>` has a size constraint on each set and a pattern on each string.
 
@@ -1001,6 +1001,10 @@ Override `beanValidationItem.mustache` to customize annotations on type argument
 ```
 
 Existing `beanValidationCore.mustache` overrides keep their original scope. Both default partials use `beanValidationConstraints.mustache` for standard constraints and messages. Custom templates can still print the complete Java type with `{{{datatypeWithEnum}}}` or use `{{>modelType}}` for recursive rendering.
+
+The same item override applies to Spring API parameters, request bodies and validated response elements. Use `{{>parameterType}}` for the parameter type before wrapping it in `Optional` or a reactive publisher. Inline enums use their wire type in API signatures. The original `{{{dataType}}}` is still available.
+
+Non-reactive APIs validate elements of plain collection returns when `useBeanValidation` is enabled. For `ResponseEntity`, enable `validateResponseEntity` as well. Reactive responses keep their existing publisher and payload types without return-value constraints.
 
 ### First/Last
 
