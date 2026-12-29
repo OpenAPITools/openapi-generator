@@ -35,6 +35,7 @@ jobs:
           - samples/openapi3/client/petstore/spring-cloud-async
           - samples/openapi3/client/petstore/spring-cloud-date-time
           - samples/openapi3/client/petstore/spring-cloud-http-basic
+          - samples/openapi3/client/petstore/spring-cloud-oas3-fakeapi
           - samples/openapi3/client/petstore/spring-cloud-spring-pageable
           - samples/openapi3/client/petstore/spring-stubs
           - samples/openapi3/client/petstore/spring-stubs-skip-default-interface
@@ -43,13 +44,16 @@ jobs:
           - samples/openapi3/server/petstore/springboot-implicitHeaders
           - samples/openapi3/server/petstore/springboot-delegate
           - samples/openapi3/server/petstore/spring-boot-oneof
+          - samples/openapi3/server/petstore/spring-boot-springdoc
           - samples/server/petstore/spring-boot-nullable-set
           - samples/server/petstore/spring-boot-defaultInterface-unhandledExcp
           - samples/server/petstore/springboot
           - samples/server/petstore/springboot-include-http-request-context
           - samples/server/petstore/springboot-beanvalidation
+          - samples/server/petstore/springboot-beanvalidation-no-nullable
           - samples/server/petstore/springboot-builtin-validation
           - samples/server/petstore/springboot-delegate
+          - samples/server/petstore/springboot-delegate-j8
           - samples/server/petstore/springboot-delegate-no-response-entity
           - samples/server/petstore/springboot-implicitHeaders
           - samples/server/petstore/springboot-implicitHeaders-annotationLibrary
