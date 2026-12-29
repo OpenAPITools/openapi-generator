@@ -1,0 +1,4 @@
+{{! Converts the dates of a JSON response body. Context: the return property, or the items of one. It calls itself
+    for each level of arrays and maps: every level names its value jsonValue, so the same template fits them all.
+    A null is returned as it is, because new Date(null) is 1970-01-01. }}
+jsonValue == null ? jsonValue : {{#vendorExtensions.x-is-set-type}}new Set({{/vendorExtensions.x-is-set-type}}{{#isArray}}jsonValue.map((jsonValue: any) => {{#items}}{{>apisDateConversion}}{{/items}}){{/isArray}}{{#isMap}}runtime.mapValues(jsonValue, (jsonValue: any) => {{#items}}{{>apisDateConversion}}{{/items}}){{/isMap}}{{#vendorExtensions.x-is-set-type}}){{/vendorExtensions.x-is-set-type}}{{^isContainer}}{{#isDate}}runtime.parseDate(jsonValue){{/isDate}}{{#isDateTime}}runtime.parseDateTime(jsonValue){{/isDateTime}}{{/isContainer}}
