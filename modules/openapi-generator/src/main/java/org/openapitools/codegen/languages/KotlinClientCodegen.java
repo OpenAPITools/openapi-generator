@@ -1424,7 +1424,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         if (isMultipart && part.contentType == null && isObject(content)) {
             part.contentType = "application/json";
         }
-        part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+        // only objects and JSON need a serializer; text such as text/plain is sent as it is
+        if (part.contentType != null && (isObject(content) || part.contentType.contains("json"))) {
+            part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+        }
     }
 
     private static boolean isObject(IJsonSchemaValidationProperties schema) {
