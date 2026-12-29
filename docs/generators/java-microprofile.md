@@ -143,7 +143,6 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |BigDecimal|java.math.BigDecimal|
 |BigInteger|java.math.BigInteger|
 |Date|java.util.Date|
-|DateTime|org.joda.time.*|
 |File|java.io.File|
 |HashMap|java.util.HashMap|
 |LinkedHashSet|java.util.LinkedHashSet|
