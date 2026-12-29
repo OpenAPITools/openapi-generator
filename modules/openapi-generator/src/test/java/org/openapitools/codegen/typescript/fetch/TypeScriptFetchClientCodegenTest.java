@@ -2226,6 +2226,158 @@ public class TypeScriptFetchClientCodegenTest {
         return content.substring(start, content.indexOf("\n    }", start));
     }
 
+    @Test
+    public void testMapRequestBodySerializesModelValues() throws IOException {
+        Path spec = Files.createTempFile("ts-fetch-map-request-body", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec,
+                "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Map Request Body\n" +
+                "  version: 1.0.0\n" +
+                "paths:\n" +
+                "  /pets/required:\n" +
+                "    post:\n" +
+                "      operationId: upsertPetsRequired\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                $ref: '#/components/schemas/Pet'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /pets/optional:\n" +
+                "    post:\n" +
+                "      operationId: upsertPetsOptional\n" +
+                "      requestBody:\n" +
+                "        required: false\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                $ref: '#/components/schemas/Pet'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /pets/required-nullable:\n" +
+                "    post:\n" +
+                "      operationId: upsertPetsRequiredNullable\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              nullable: true\n" +
+                "              additionalProperties:\n" +
+                "                $ref: '#/components/schemas/Pet'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /pets/optional-nullable:\n" +
+                "    post:\n" +
+                "      operationId: upsertPetsOptionalNullable\n" +
+                "      requestBody:\n" +
+                "        required: false\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              nullable: true\n" +
+                "              additionalProperties:\n" +
+                "                $ref: '#/components/schemas/Pet'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /statuses:\n" +
+                "    post:\n" +
+                "      operationId: upsertStatuses\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                $ref: '#/components/schemas/Status'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /primitives:\n" +
+                "    post:\n" +
+                "      operationId: upsertPrimitives\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                type: string\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /freeform:\n" +
+                "    post:\n" +
+                "      operationId: upsertFreeform\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                type: object\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "  /nested:\n" +
+                "    post:\n" +
+                "      operationId: upsertNested\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              type: object\n" +
+                "              additionalProperties:\n" +
+                "                type: array\n" +
+                "                items:\n" +
+                "                  $ref: '#/components/schemas/Pet'\n" +
+                "      responses:\n" +
+                "        '200': { description: ok }\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    Pet:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        pet_name:\n" +
+                "          type: string\n" +
+                "    Status:\n" +
+                "      type: string\n" +
+                "      enum: [active, inactive]\n",
+                StandardCharsets.UTF_8);
+
+        File output = generate(Collections.emptyMap(), spec.toAbsolutePath().toString());
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+
+        assertThat(api)
+                .contains("PetToJSON,")
+                .contains("StatusToJSON,")
+                .contains("body: runtime.mapValues(requestParameters['requestBody'], PetToJSON),")
+                .contains("body: requestParameters['requestBody'] === undefined ? undefined : runtime.mapValues(requestParameters['requestBody'], PetToJSON),")
+                .contains("body: requestParameters['requestBody'] === null ? null : runtime.mapValues(requestParameters['requestBody'], PetToJSON),")
+                .contains("body: requestParameters['requestBody'] === undefined || requestParameters['requestBody'] === null ? requestParameters['requestBody'] : runtime.mapValues(requestParameters['requestBody'], PetToJSON),")
+                .contains("body: runtime.mapValues(requestParameters['requestBody'], StatusToJSON),")
+                .doesNotContain("objectToJSON")
+                .doesNotContain("Array<Pet>ToJSON");
+
+        File withoutChecks = generate(Map.of(TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS, true),
+                spec.toAbsolutePath().toString());
+        String apiWithoutChecks = Files.readString(withoutChecks.toPath().resolve("apis/DefaultApi.ts"));
+        assertThat(apiWithoutChecks)
+                .doesNotContain("runtime.mapValues(")
+                .doesNotContain("PetToJSON");
+    }
+
     private static File generate(
         Map<String, Object> properties,
         String inputSpec

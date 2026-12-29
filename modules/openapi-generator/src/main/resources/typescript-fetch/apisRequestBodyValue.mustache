@@ -5,8 +5,22 @@
 }}{{#required}}{{#isNullable}}requestParameters['{{paramName}}'] === null ? null : {{/isNullable}}{{/required
 }}{{^required}}{{^isNullable}}requestParameters['{{paramName}}'] === undefined ? undefined : {{/isNullable}}{{/required
 }}{{^required}}{{#isNullable}}requestParameters['{{paramName}}'] === undefined || requestParameters['{{paramName}}'] === null ? requestParameters['{{paramName}}'] : {{/isNullable}}{{/required
-}}{{#uniqueItems}}Array.from({{/uniqueItems}}{{/isArray}}requestParameters['{{paramName}}']{{#isArray}}{{#uniqueItems}}){{/uniqueItems}}{{/isArray
-}}{{^withoutRuntimeChecks}}{{#isArray}}{{#items}}{{^isPrimitiveType}}!.map({{datatype}}ToJSON){{/isPrimitiveType}}{{/items}}{{/isArray}}{{/withoutRuntimeChecks
+}}{{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems
+}}{{^withoutRuntimeChecks}}{{#items}}{{^isPrimitiveType}}!.map({{datatype}}ToJSON){{/isPrimitiveType}}{{/items}}{{/withoutRuntimeChecks
+}}{{/isArray
+}}{{#isMap
+}}{{^withoutRuntimeChecks}}{{#items.dataType}}{{^items.isPrimitiveType}}{{^items.isContainer}}{{^items.isFreeFormObject
+}}{{#required}}{{#isNullable}}requestParameters['{{paramName}}'] === null ? null : {{/isNullable}}{{/required
+}}{{^required}}{{^isNullable}}requestParameters['{{paramName}}'] === undefined ? undefined : {{/isNullable}}{{/required
+}}{{^required}}{{#isNullable}}requestParameters['{{paramName}}'] === undefined || requestParameters['{{paramName}}'] === null ? requestParameters['{{paramName}}'] : {{/isNullable}}{{/required
+}}runtime.mapValues(requestParameters['{{paramName}}'], {{items.dataType}}ToJSON){{/items.isFreeFormObject
+}}{{#items.isFreeFormObject}}requestParameters['{{paramName}}']{{/items.isFreeFormObject
+}}{{/items.isContainer}}{{#items.isContainer}}requestParameters['{{paramName}}']{{/items.isContainer
+}}{{/items.isPrimitiveType}}{{#items.isPrimitiveType}}requestParameters['{{paramName}}']{{/items.isPrimitiveType
+}}{{/items.dataType}}{{^items.dataType}}requestParameters['{{paramName}}']{{/items.dataType}}{{/withoutRuntimeChecks
+}}{{#withoutRuntimeChecks}}requestParameters['{{paramName}}']{{/withoutRuntimeChecks
+}}{{/isMap
+}}{{^isArray}}{{^isMap}}requestParameters['{{paramName}}']{{/isMap}}{{/isArray
 }}{{/isContainer
 }}{{^isContainer
 }}{{#isPrimitiveType
