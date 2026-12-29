@@ -12,6 +12,7 @@ gradlew.bat
 proguard-rules.pro
 settings.gradle
 src/main/kotlin/org/openapitools/client/apis/BirdApi.kt
+src/main/kotlin/org/openapitools/client/infrastructure/AnyAdapter.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt
 src/main/kotlin/org/openapitools/client/infrastructure/AtomicBooleanAdapter.kt
 src/main/kotlin/org/openapitools/client/infrastructure/AtomicIntegerAdapter.kt

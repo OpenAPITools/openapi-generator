@@ -95,8 +95,7 @@ public class KotlinClientCodegenApiTest {
                 "PartConfig(body = previous, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
                 "PartConfig(body = encoded, " + json + "<FileMetadata?>(obj as FileMetadata?) })",
                 "PartConfig(body = counts, " + json + "<kotlin.collections.Map<kotlin.String, kotlin.Int>?>(obj as kotlin.collections.Map<kotlin.String, kotlin.Int>?) })",
-                // there is no serializer for kotlin.Any
-                "PartConfig(body = anything, headers = mutableMapOf())");
+                "PartConfig(body = anything, " + json + "<kotlin.Any?>(obj as kotlin.Any?) })");
     }
 
     private Path generateMultipartObjectsApi(String serializationLibrary) throws IOException {
