@@ -1,3 +1,6 @@
+{{#x-rust-has-json-header}}
+{{>json_header}}
+{{/x-rust-has-json-header}}
 use std::error;
 use std::fmt;
 {{#withAWSV4Signature}}
@@ -18,6 +21,9 @@ pub enum Error<T> {
     ReqwestMiddleware(reqwest_middleware::Error),
     {{/supportMiddleware}}
     Serde(serde_json::Error),
+    {{#useSerdePathToError}}
+    SerdePathToError(serde_path_to_error::Error<serde_json::Error>),
+    {{/useSerdePathToError}}
     Io(std::io::Error),
     ResponseError(ResponseContent<T>),
     {{#withAWSV4Signature}}
@@ -38,6 +44,9 @@ impl <T> fmt::Display for Error<T> {
             Error::ReqwestMiddleware(e) => ("reqwest-middleware", e.to_string()),
             {{/supportMiddleware}}
             Error::Serde(e) => ("serde", e.to_string()),
+            {{#useSerdePathToError}}
+            Error::SerdePathToError(e) => ("serde", format!("{}: {}", e.path().to_string(), e.inner().to_string())),
+            {{/useSerdePathToError}}
             Error::Io(e) => ("IO", e.to_string()),
             Error::ResponseError(e) => ("response", format!("status code {}", e.status)),
             {{#withAWSV4Signature}}
@@ -61,6 +70,9 @@ impl <T: fmt::Debug> error::Error for Error<T> {
             Error::ReqwestMiddleware(e) => e,
             {{/supportMiddleware}}
             Error::Serde(e) => e,
+            {{#useSerdePathToError}}
+            Error::SerdePathToError(e) => e,
+            {{/useSerdePathToError}}
             Error::Io(e) => e,
             Error::ResponseError(_) => return None,
             {{#withAWSV4Signature}}
@@ -95,14 +107,27 @@ impl <T> From<serde_json::Error> for Error<T> {
     }
 }
 
+{{#useSerdePathToError}}
+impl<T> From<serde_path_to_error::Error<serde_json::Error>> for Error<T> {
+    fn from(e: serde_path_to_error::Error<serde_json::Error>) -> Self {
+        Error::SerdePathToError(e)
+    }
+}
+
+{{/useSerdePathToError}}
 impl <T> From<std::io::Error> for Error<T> {
     fn from(e: std::io::Error) -> Self {
         Error::Io(e)
     }
 }
 
+/// Encode everything in path param, except unreserved characters.
+/// RFC3986 refers (src: https://www.rfc-editor.org/info/rfc3986/#section-2.3).
+const PATH_ENCODING_SET: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+    .remove(b'-').remove(b'.').remove(b'_').remove(b'~');
+
 pub fn urlencode<T: AsRef<str>>(s: T) -> String {
-    ::url::form_urlencoded::byte_serialize(s.as_ref().as_bytes()).collect()
+    percent_encoding::utf8_percent_encode(s.as_ref(), PATH_ENCODING_SET).to_string()
 }
 
 pub fn parse_deep_object(prefix: &str, value: &serde_json::Value) -> Vec<(String, String)> {

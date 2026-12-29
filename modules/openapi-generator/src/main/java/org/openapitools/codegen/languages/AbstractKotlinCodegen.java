@@ -20,6 +20,7 @@ package org.openapitools.codegen.languages;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
+import com.samskivert.mustache.Template;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import lombok.Getter;
@@ -29,12 +30,16 @@ import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
+import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.templating.mustache.EscapeChar;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.StringWriter;
+import java.io.Writer;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -49,9 +54,19 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     public static final String MODEL_MUTABLE = "modelMutable";
     public static final String MODEL_MUTABLE_DESC = "Create mutable models";
     public static final String ADDITIONAL_MODEL_TYPE_ANNOTATIONS = "additionalModelTypeAnnotations";
+    public static final String ADDITIONAL_ENUM_TYPE_ANNOTATIONS = "additionalEnumTypeAnnotations";
 
     public static final String JAVAX_PACKAGE = "javaxPackage";
     public static final String USE_JAKARTA_EE = "useJakartaEe";
+    public static final String USE_JACKSON_3 = "useJackson3";
+    public static final String JACKSON2_PACKAGE = "com.fasterxml.jackson";
+    public static final String JACKSON3_PACKAGE = "tools.jackson";
+    public static final String JACKSON_PACKAGE = "jacksonPackage";
+    public static final String SCHEMA_IMPLEMENTS = "schemaImplements";
+    public static final String SCHEMA_IMPLEMENTS_FIELDS = "schemaImplementsFields";
+    public static final String X_KOTLIN_IMPLEMENTS_SKIP = "xKotlinImplementsSkip";
+    public static final String X_KOTLIN_IMPLEMENTS_FIELDS_SKIP = "xKotlinImplementsFieldsSkip";
+    public static final String IMPLICIT_HEADERS = "implicitHeaders";
 
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractKotlinCodegen.class);
 
@@ -59,7 +74,6 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     @Setter protected String artifactVersion = "1.0.0";
     @Setter protected String groupId = "org.openapitools";
     @Setter protected String packageName = "org.openapitools";
-    @Setter protected String apiSuffix = "Api";
 
     @Setter protected String sourceFolder = "src/main/kotlin";
     @Setter protected String testFolder = "src/test/kotlin";
@@ -67,15 +81,44 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
     protected String apiDocPath = "docs/";
     protected String modelDocPath = "docs/";
+    @Setter
     protected boolean parcelizeModels = false;
     @Getter @Setter
     protected boolean serializableModel = false;
 
     @Setter protected boolean useJakartaEe = false;
+    @Getter @Setter protected boolean useJackson3 = false;
 
     @Setter protected boolean nonPublicApi = false;
 
-    @Getter protected CodegenConstants.ENUM_PROPERTY_NAMING_TYPE enumPropertyNaming = CodegenConstants.ENUM_PROPERTY_NAMING_TYPE.original;
+    /**
+     * Naming convention options for Kotlin enum properties. Extends the shared
+     * {@link org.openapitools.codegen.CodegenConstants.ENUM_PROPERTY_NAMING_TYPE} with
+     * Kotlin-specific options so that Kotlin generators are not forced to add language-specific
+     * values to the shared enum (which cannot be extended in Java).
+     */
+    public enum KotlinEnumNamingType {
+        camelCase, PascalCase, snake_case, original, UPPERCASE,
+        /**
+         * Like {@code original}, but uses Kotlin's backtick-escaped identifier syntax to preserve
+         * more values without falling back to sanitization. Where {@code original} would silently
+         * replace characters (e.g. {@code in-progress} → {@code inMinusProgress}), this option
+         * wraps the value in backticks instead (e.g. {@code `in-progress`}).
+         * <p>
+         * Particularly useful for sort/order enums whose values contain commas or other punctuation,
+         * e.g. {@code name,asc}, {@code name,desc}, {@code id,asc}, {@code id,desc} — these are
+         * preserved as `name,asc` etc. rather than being mangled into {@code nameCommaAsc}.
+         * </p>
+         * <ul>
+         *   <li>Already a valid plain Kotlin identifier and not reserved → used as-is</li>
+         *   <li>Contains no backtick / newline / CR / NUL → wrapped in backticks</li>
+         *   <li>Otherwise → falls back to the standard sanitization (same as {@code original})</li>
+         * </ul>
+         */
+        bestEffortBacktick
+    }
+
+    @Getter protected KotlinEnumNamingType enumPropertyNaming = KotlinEnumNamingType.original;
 
     // model classes cannot use the same property names defined in HashMap
     // ref: https://kotlinlang.org/api/latest/jvm/stdlib/kotlin.collections/-hash-map/
@@ -84,6 +127,22 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
     @Getter @Setter
     protected List<String> additionalModelTypeAnnotations = new LinkedList<>();
+    @Getter @Setter
+    protected List<String> additionalEnumTypeAnnotations = new LinkedList<>();
+    @Getter
+    @Setter
+    protected Map<String, List<String>> schemaImplements = new HashMap<>();
+    @Getter
+    @Setter
+    protected Map<String, List<String>> schemaImplementsFields = new HashMap<>();
+    @Getter
+    @Setter
+    protected List<String> xKotlinImplementsSkip = new ArrayList<>();
+    @Getter
+    @Setter
+    protected Map<String, List<String>> xKotlinImplementsFieldsSkip = new HashMap<>();
+    @Setter
+    protected boolean implicitHeaders = false;
 
     public AbstractKotlinCodegen() {
         super();
@@ -252,12 +311,15 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         cliOptions.clear();
         addOption(CodegenConstants.SOURCE_FOLDER, CodegenConstants.SOURCE_FOLDER_DESC, sourceFolder);
         addOption(CodegenConstants.PACKAGE_NAME, "Generated artifact package name.", packageName);
-        addOption(CodegenConstants.API_SUFFIX, CodegenConstants.API_SUFFIX_DESC, apiSuffix);
         addOption(CodegenConstants.GROUP_ID, "Generated artifact package's organization (i.e. maven groupId).", groupId);
         addOption(CodegenConstants.ARTIFACT_ID, "Generated artifact id (name of jar).", artifactId);
         addOption(CodegenConstants.ARTIFACT_VERSION, "Generated artifact's package version.", artifactVersion);
 
-        CliOption enumPropertyNamingOpt = new CliOption(CodegenConstants.ENUM_PROPERTY_NAMING, CodegenConstants.ENUM_PROPERTY_NAMING_DESC);
+        CliOption enumPropertyNamingOpt = new CliOption(CodegenConstants.ENUM_PROPERTY_NAMING,
+                "Naming convention for enum properties: 'camelCase', 'PascalCase', 'snake_case'," +
+                " 'UPPERCASE', 'original', and 'bestEffortBacktick' (like 'original'" +
+                " but tries to wrap values in backticks before falling back to sanitizing, e.g. `name,asc` stays" +
+                " `name,asc` rather than becoming nameCommaAsc; useful for sort/order enums)");
         cliOptions.add(enumPropertyNamingOpt.defaultValue(enumPropertyNaming.name()));
 
         cliOptions.add(new CliOption(CodegenConstants.PARCELIZE_MODELS, CodegenConstants.PARCELIZE_MODELS_DESC));
@@ -267,6 +329,8 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
         cliOptions.add(CliOption.newBoolean(MODEL_MUTABLE, MODEL_MUTABLE_DESC, false));
         cliOptions.add(CliOption.newString(ADDITIONAL_MODEL_TYPE_ANNOTATIONS, "Additional annotations for model type(class level annotations). List separated by semicolon(;) or new line (Linux or Windows)"));
+        cliOptions.add(CliOption.newString(ADDITIONAL_ENUM_TYPE_ANNOTATIONS, "Additional annotations for enum type(class level annotations). List separated by semicolon(;) or new line (Linux or Windows)"));
+        cliOptions.add(CliOption.newBoolean(IMPLICIT_HEADERS, "Skip header parameters in the generated API methods.", implicitHeaders));
     }
 
     @Override
@@ -310,18 +374,26 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     /**
      * Sets the naming convention for Kotlin enum properties
      *
-     * @param enumPropertyNamingType The string representation of the naming convention, as defined by {@link org.openapitools.codegen.CodegenConstants.ENUM_PROPERTY_NAMING_TYPE}
+     * @param enumPropertyNamingType The string representation of the naming convention, as defined by {@link KotlinEnumNamingType}
      */
     public void setEnumPropertyNaming(final String enumPropertyNamingType) {
         try {
-            this.enumPropertyNaming = CodegenConstants.ENUM_PROPERTY_NAMING_TYPE.valueOf(enumPropertyNamingType);
+            this.enumPropertyNaming = KotlinEnumNamingType.valueOf(enumPropertyNamingType);
         } catch (IllegalArgumentException ex) {
             StringBuilder sb = new StringBuilder(enumPropertyNamingType + " is an invalid enum property naming option. Please choose from:");
-            for (CodegenConstants.ENUM_PROPERTY_NAMING_TYPE t : CodegenConstants.ENUM_PROPERTY_NAMING_TYPE.values()) {
+            for (KotlinEnumNamingType t : KotlinEnumNamingType.values()) {
                 sb.append("\n  ").append(t.name());
             }
             throw new RuntimeException(sb.toString());
         }
+    }
+
+    @Override
+    public String toExampleValue(Schema schema) {
+        if (schema.getExample() != null) {
+            return super.toExampleValue(schema);
+        }
+        return null;
     }
 
     /**
@@ -348,8 +420,69 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
     private String getItemsTypeDeclaration(Schema items) {
         String itemsTypeDeclaration = getTypeDeclaration(items);
-        String nullable = items.getNullable() != null && items.getNullable() && !itemsTypeDeclaration.endsWith("?") ? "?" : "";
-        return itemsTypeDeclaration + nullable;
+        Schema<?> referencedSchema = ModelUtils.getReferencedSchema(openAPI, items);
+        boolean nullable = ModelUtils.isNullable(items) || ModelUtils.isNullable(referencedSchema);
+        return itemsTypeDeclaration + (nullable && !itemsTypeDeclaration.endsWith("?") ? "?" : "");
+    }
+
+    /**
+     * Renders the element type of an array/set including its type-use annotations, e.g.
+     * {@code @Valid Pet?} or {@code @Size(max=3) kotlin.String}. Extra annotations come first,
+     * then bean validation, then the (possibly nullable) type.
+     *
+     * @param items the array/set items schema
+     * @return the annotated element type declaration
+     */
+    protected String getAnnotatedItemsTypeDeclaration(Schema<?> items) {
+        String typeDeclaration = getItemsTypeDeclaration(items);
+        String prefix = joinAnnotations(getExtraListAnnotation(items), getItemsBeanValidation(items));
+        return prefix.isEmpty() ? typeDeclaration : prefix + " " + typeDeclaration;
+    }
+
+    /**
+     * Joins annotation fragments with a single space, skipping blank fragments.
+     *
+     * @param annotations annotation fragments (may be null or blank)
+     * @return the joined annotations, or an empty string if none
+     */
+    protected static String joinAnnotations(String... annotations) {
+        return Arrays.stream(annotations)
+                .filter(StringUtils::isNotBlank)
+                .map(String::trim)
+                .collect(Collectors.joining(" "));
+    }
+
+    /**
+     * Bean validation annotations for the element type of an array/set (type argument), e.g.
+     * {@code @Valid} or {@code @Size(max=3)}. Generators supporting bean validation override this;
+     * the default emits nothing so that generated code is unchanged.
+     *
+     * @param items the array/set items schema
+     * @return the annotations, or an empty string if none
+     */
+    protected String getItemsBeanValidation(Schema<?> items) {
+        return "";
+    }
+
+    /**
+     * Extra (custom) annotations for the element type of an array/set, e.g. from
+     * {@code x-field-extra-annotation} on the items schema. The default emits nothing.
+     *
+     * @param items the array/set items schema
+     * @return the annotations, or an empty string if none
+     */
+    protected String getExtraListAnnotation(Schema<?> items) {
+        return "";
+    }
+
+    /**
+     * Whether map value types receive element annotations (like array/set items do).
+     * Not supported yet; reserved for generators that opt in.
+     *
+     * @return {@code false} by default
+     */
+    protected boolean useBeanValidationOnMapValueType() {
+        return false;
     }
 
     /**
@@ -364,7 +497,7 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         Schema<?> target = ModelUtils.isGenerateAliasAsModel() ? p : schema;
         if (ModelUtils.isArraySchema(target)) {
             Schema<?> items = ModelUtils.getSchemaItems(schema);
-            return getSchemaType(target) + "<" + getItemsTypeDeclaration(items) + ">";
+            return getSchemaType(target) + "<" + getAnnotatedItemsTypeDeclaration(items) + ">";
         } else if (ModelUtils.isMapSchema(target)) {
             // Note: ModelUtils.isMapSchema(p) returns true when p is a composed schema that also defines
             // additionalproperties: true
@@ -374,7 +507,10 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
                 inner = new StringSchema().description("TODO default missing map inner type to string");
                 p.setAdditionalProperties(inner);
             }
-            return getSchemaType(target) + "<kotlin.String, " + getTypeDeclaration(inner) + ">";
+            String valueDeclaration = useBeanValidationOnMapValueType()
+                    ? getAnnotatedItemsTypeDeclaration(inner)
+                    : getItemsTypeDeclaration(inner);
+            return getSchemaType(target) + "<kotlin.String, " + valueDeclaration + ">";
         }
         return super.getTypeDeclaration(target);
     }
@@ -390,9 +526,27 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
         objs = super.updateAllModels(objs);
+
+        // Bridge x-implements (set by oneOf pipeline) into x-kotlin-implements (read by Kotlin templates)
+        for (ModelsMap modelsAttrs : objs.values()) {
+            for (ModelMap mo : modelsAttrs.getModels()) {
+                CodegenModel cm = mo.getModel();
+                List<String> xImplements = (List<String>) cm.getVendorExtensions().get(CodegenConstants.X_IMPLEMENTS);
+                if (xImplements != null && !xImplements.isEmpty()) {
+                    List<String> kotlinImplements = (List<String>) cm.getVendorExtensions()
+                            .computeIfAbsent(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), k -> new ArrayList<>());
+                    for (String iface : xImplements) {
+                        if (!kotlinImplements.contains(iface)) {
+                            kotlinImplements.add(iface);
+                        }
+                    }
+                }
+            }
+        }
 
         if (!additionalModelTypeAnnotations.isEmpty()) {
             for (String modelName : objs.keySet()) {
@@ -401,7 +555,24 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             }
         }
 
+        if (!additionalEnumTypeAnnotations.isEmpty()) {
+            for (String modelName : objs.keySet()) {
+                Map<String, Object> models = (Map<String, Object>) objs.get(modelName);
+                models.put(ADDITIONAL_ENUM_TYPE_ANNOTATIONS, additionalEnumTypeAnnotations);
+            }
+        }
+
         return objs;
+    }
+
+    /**
+     * Kotlin has its own implementation in postProcessAllModels
+     *
+     * @return
+     */
+    @Override
+    protected String getCommonSchemaType(List<Schema> schemas) {
+        return typeMapping.get("string");
     }
 
     @Override
@@ -422,6 +593,43 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             }
         }
         return postProcessModelsEnum(objs);
+    }
+
+    @Override
+    public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
+        handleImplicitHeaders(objs);
+        return objs;
+    }
+
+    protected void handleImplicitHeaders(OperationsMap objs) {
+        if (!implicitHeaders) {
+            return;
+        }
+
+        objs.getOperations().getOperation().forEach(this::handleImplicitHeaders);
+    }
+
+    /**
+     * This method removes all implicit header parameters from the list of parameters
+     *
+     * @param operation - operation to be processed
+     */
+    private void handleImplicitHeaders(CodegenOperation operation) {
+        if (operation.allParams.isEmpty()) {
+            return;
+        }
+        final ArrayList<CodegenParameter> copy = new ArrayList<>(operation.allParams);
+        operation.allParams.clear();
+
+        for (CodegenParameter p : copy) {
+            if (p.isHeaderParam) {
+                operation.implicitHeadersParams.add(p);
+                operation.headerParams.removeIf(header -> header.baseName.equals(p.baseName));
+                LOGGER.debug("Update operation [{}]. Remove header [{}] because it's marked to be implicit", operation.operationId, p.baseName);
+            } else {
+                operation.allParams.add(p);
+            }
+        }
     }
 
     @Override
@@ -457,10 +665,6 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
                 this.setApiPackage(packageName + ".apis");
         } else {
             additionalProperties.put(CodegenConstants.PACKAGE_NAME, packageName);
-        }
-
-        if (additionalProperties.containsKey(CodegenConstants.API_SUFFIX)) {
-            this.setApiSuffix((String) additionalProperties.get(CodegenConstants.API_SUFFIX));
         }
 
         if (additionalProperties.containsKey(CodegenConstants.ARTIFACT_ID)) {
@@ -509,7 +713,23 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
         if (additionalProperties.containsKey(ADDITIONAL_MODEL_TYPE_ANNOTATIONS)) {
             String additionalAnnotationsList = additionalProperties.get(ADDITIONAL_MODEL_TYPE_ANNOTATIONS).toString();
-            this.setAdditionalModelTypeAnnotations(Arrays.asList(additionalAnnotationsList.trim().split("\\s*(;|\\r?\\n)\\s*")));
+            this.setAdditionalModelTypeAnnotations(Arrays.asList(SPLIT_ON_SEMICOLON_OR_NEWLINE_REGEX.split(additionalAnnotationsList.trim())));
+        }
+        if (additionalProperties.containsKey(ADDITIONAL_ENUM_TYPE_ANNOTATIONS)) {
+            String additionalAnnotationsList = additionalProperties.get(ADDITIONAL_ENUM_TYPE_ANNOTATIONS).toString();
+            this.setAdditionalEnumTypeAnnotations(Arrays.asList(SPLIT_ON_SEMICOLON_OR_NEWLINE_REGEX.split(additionalAnnotationsList.trim())));
+        }
+        if (additionalProperties.containsKey(SCHEMA_IMPLEMENTS)) {
+            this.setSchemaImplements(getPropertyAsStringListMap(SCHEMA_IMPLEMENTS));
+        }
+        if (additionalProperties.containsKey(SCHEMA_IMPLEMENTS_FIELDS)) {
+            this.setSchemaImplementsFields(getPropertyAsStringListMap(SCHEMA_IMPLEMENTS_FIELDS));
+        }
+        if (additionalProperties.containsKey(X_KOTLIN_IMPLEMENTS_SKIP)) {
+            this.setXKotlinImplementsSkip(getPropertyAsStringList(X_KOTLIN_IMPLEMENTS_SKIP));
+        }
+        if (additionalProperties.containsKey(X_KOTLIN_IMPLEMENTS_FIELDS_SKIP)) {
+            this.setXKotlinImplementsFieldsSkip(getPropertyAsStringListMap(X_KOTLIN_IMPLEMENTS_FIELDS_SKIP));
         }
 
         additionalProperties.put(CodegenConstants.SORT_PARAMS_BY_REQUIRED_FLAG, getSortParamsByRequiredFlag());
@@ -537,18 +757,23 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         } else {
             applyJavaxPackage();
         }
+
+        if (additionalProperties.containsKey(USE_JACKSON_3)) {
+            setUseJackson3(Boolean.parseBoolean(additionalProperties.get(USE_JACKSON_3).toString()));
+        }
+        additionalProperties.put(USE_JACKSON_3, useJackson3);
+
+        if (useJackson3) {
+            applyJackson3Package();
+        } else {
+            applyJackson2Package();
+        }
+
+        convertPropertyToBooleanAndWriteBack(IMPLICIT_HEADERS, this::setImplicitHeaders);
     }
 
     protected boolean isModelMutable() {
         return Boolean.TRUE.equals(additionalProperties.get(MODEL_MUTABLE));
-    }
-
-    public Boolean getParcelizeModels() {
-        return parcelizeModels;
-    }
-
-    public void setParcelizeModels(Boolean parcelizeModels) {
-        this.parcelizeModels = parcelizeModels;
     }
 
     public boolean nonPublicApi() {
@@ -597,6 +822,17 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             case UPPERCASE:
                 modified = underscore(modified).toUpperCase(Locale.ROOT);
                 break;
+            case bestEffortBacktick:
+                // Use the original value as a plain identifier if already valid and not reserved.
+                if (!reservedWords.contains(value) && value.matches("[a-zA-Z_$][a-zA-Z0-9_$]*")) {
+                    return value;
+                }
+                // Wrap in backticks when the value contains no character that is illegal inside them.
+                if (!value.contains("`") && !value.contains("\n") && !value.contains("\r") && !value.contains("\0")) {
+                    return "`" + value + "`";
+                }
+                // Fall back: use the already-sanitized modified (pre-switch value).
+                break;
         }
 
         if (reservedWords.contains(modified)) {
@@ -616,7 +852,7 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         if (name.length() == 0) {
             return "DefaultApi";
         }
-        return (this.apiSuffix.isEmpty() ? camelize(name) : camelize(name) + this.apiSuffix);
+        return this.apiNamePrefix + camelize(name) + this.apiNameSuffix;
     }
 
     /**
@@ -812,6 +1048,14 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         writePropertyBack(JAVAX_PACKAGE, "jakarta");
     }
 
+    protected void applyJackson2Package() {
+        writePropertyBack(JACKSON_PACKAGE, JACKSON2_PACKAGE);
+    }
+
+    protected void applyJackson3Package() {
+        writePropertyBack(JACKSON_PACKAGE, JACKSON3_PACKAGE);
+    }
+
     @Override
     protected boolean isReservedWord(String word) {
         // We want case-sensitive escaping, to avoid unnecessary backtick-escaping.
@@ -835,6 +1079,52 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     @Override
     public CodegenModel fromModel(String name, Schema schema) {
         CodegenModel m = super.fromModel(name, schema);
+        m.getVendorExtensions().putIfAbsent(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), List.of());
+        List<String> schemaImplementedInterfacesClasses = this.getSchemaImplements().getOrDefault(m.getSchemaName(), List.of());
+        List<String> schemaImplementedInterfacesFields = this.getSchemaImplementsFields().getOrDefault(m.getSchemaName(), List.of());
+        List<String> vendorExtensionImplementedInterfacesClasses = (List<String>) m.getVendorExtensions().get(VendorExtension.X_KOTLIN_IMPLEMENTS.getName());
+        List<String> interfacesToSkip = this.getXKotlinImplementsSkip().stream()
+                .filter(vendorExtensionImplementedInterfacesClasses::contains)
+                .collect(Collectors.toList());
+        if (!interfacesToSkip.isEmpty()) {
+            LOGGER.info("Interface(s) {} in model {} are skipped from being marked as implemented via config option '{}'.",
+                    interfacesToSkip, name, X_KOTLIN_IMPLEMENTS_SKIP);
+        }
+        List<String> vendorExtensionImplementedInterfacesClassesFiltered = vendorExtensionImplementedInterfacesClasses.stream()
+                .filter(interfaceName -> !interfacesToSkip.contains(interfaceName))
+                .collect(Collectors.toList());
+        List<String> vendorExtensionImplementedInterfacesFields = Optional.ofNullable((List<String>) m.getVendorExtensions().get(VendorExtension.X_KOTLIN_IMPLEMENTS_FIELDS.getName()))
+                .map(xKotlinImplementsFields -> {
+                    if (vendorExtensionImplementedInterfacesClassesFiltered.isEmpty() && !xKotlinImplementsFields.isEmpty()) {
+                        LOGGER.warn("Annotating {} with {} without {} is not supported. {} will be ignored.",
+                                name, VendorExtension.X_KOTLIN_IMPLEMENTS_FIELDS.getName(), VendorExtension.X_KOTLIN_IMPLEMENTS.getName(),
+                                VendorExtension.X_KOTLIN_IMPLEMENTS_FIELDS.getName());
+                    }
+                    return xKotlinImplementsFields;
+                }).orElse(List.of());
+        List<String> fieldsToSkip = this.getXKotlinImplementsFieldsSkip().getOrDefault(m.getSchemaName(), List.of())
+                .stream()
+                .filter(vendorExtensionImplementedInterfacesFields::contains)
+                .collect(Collectors.toList());
+        if (!fieldsToSkip.isEmpty()) {
+            LOGGER.info("Field(s) {} in model {} are skipped from being marked as inherited via config option '{}'.",
+                    fieldsToSkip, name, X_KOTLIN_IMPLEMENTS_FIELDS_SKIP);
+        }
+        List<String> vendorExtensionImplementedInterfacesFieldsFiltered = vendorExtensionImplementedInterfacesFields.stream()
+                .filter(interfaceName -> !fieldsToSkip.contains(interfaceName))
+                .collect(Collectors.toList());
+        List<String> combinedImplementedInterfacesClasses = Stream.concat(vendorExtensionImplementedInterfacesClassesFiltered.stream(), schemaImplementedInterfacesClasses.stream())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        List<String> combinedImplementedInterfacesFields = Stream.concat(vendorExtensionImplementedInterfacesFieldsFiltered.stream(), schemaImplementedInterfacesFields.stream())
+                .distinct()
+                .collect(Collectors.toList());
+        if (serializableModel && !combinedImplementedInterfacesClasses.contains("java.io.Serializable")) {
+            combinedImplementedInterfacesClasses.add("java.io.Serializable");
+        }
+        m.getVendorExtensions().replace(VendorExtension.X_KOTLIN_IMPLEMENTS.getName(), combinedImplementedInterfacesClasses);
+        LOGGER.info("Model {} implements interface(s): {}", name, combinedImplementedInterfacesClasses);
         m.optionalVars = m.optionalVars.stream().distinct().collect(Collectors.toList());
         // Update allVars/requiredVars/optionalVars with isInherited
         // Each of these lists contains elements that are similar, but they are all cloned
@@ -845,19 +1135,44 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
                 .collect(Collectors.toMap(CodegenProperty::getBaseName, Function.identity()));
         allVarsMap.keySet()
                 .removeAll(m.vars.stream().map(CodegenProperty::getBaseName).collect(Collectors.toSet()));
+
+        // if there is a parent, find the redefined vars
+        if (m.parent != null && m.parentSchema != null) {
+
+            // get the parent schema
+            Schema<?> parentSchema = ModelUtils.getSchemas(this.openAPI).get(m.parentSchema);
+
+            // if parent schema has properties, find the intersection
+            if (parentSchema != null && parentSchema.getProperties() != null) {
+                Set<String> varNames = parentSchema.getProperties().keySet();
+
+                // compute intersection of m.allVars and parent properties, this will give us the overridden properties
+                Map<String, CodegenProperty> overriddenProperties = m.allVars.stream()
+                        .filter(p -> varNames.contains(p.getBaseName()))
+                        .collect(Collectors.toMap(CodegenProperty::getBaseName, Function.identity()));
+
+                // overridden properties contain the properties that are redefined in the child model.
+                // add them to allVarsMap so that they are marked as inherited.
+                allVarsMap.putAll(overriddenProperties);
+            }
+        }
+
         // Update the allVars
         allVarsMap.values().forEach(p -> p.isInherited = true);
         // Update any other vars (requiredVars, optionalVars)
         Stream.of(m.requiredVars, m.optionalVars)
                 .flatMap(List::stream)
-                .filter(p -> allVarsMap.containsKey(p.baseName))
+                .filter(p -> allVarsMap.containsKey(p.baseName)
+                             || combinedImplementedInterfacesFields.contains(p.baseName)
+                )
                 .forEach(p -> p.isInherited = true);
         return m;
     }
 
     @Override
     public String toEnumValue(String value, String datatype) {
-        if ("kotlin.Int".equals(datatype) || "kotlin.Long".equals(datatype)) {
+        if ("kotlin.Int".equals(datatype) || "kotlin.Long".equals(datatype)
+                || "kotlin.Boolean".equals(datatype)) {
             return value;
         } else if ("kotlin.Double".equals(datatype)) {
             if (value.contains(".")) {
@@ -997,6 +1312,10 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
     @Override
     public String toDefaultValue(CodegenProperty cp, Schema schema) {
+        return toDefaultValue(cp, schema, false);
+    }
+
+    private String toDefaultValue(CodegenProperty cp, Schema schema, boolean useEnumLiteral) {
         schema = ModelUtils.getReferencedSchema(this.openAPI, schema);
         if (ModelUtils.isBooleanSchema(schema)) {
             if (schema.getDefault() != null) {
@@ -1025,8 +1344,12 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
         } else if (ModelUtils.isStringSchema(schema)) {
             if (schema.getDefault() != null) {
                 String _default = String.valueOf(schema.getDefault());
-                if (schema.getEnum() == null) {
-                    return "\"" + escapeText(_default) + "\"";
+                if (useEnumLiteral || schema.getEnum() == null) {
+                    String escaped = escapeText(_default);
+                    if (useEnumLiteral) {
+                        escaped = escaped.replace("$", "\\$");
+                    }
+                    return "\"" + escaped + "\"";
                 } else {
                     // convert to enum var name later in postProcessModels
                     return _default;
@@ -1043,6 +1366,10 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     }
 
     private String toArrayDefaultValue(CodegenProperty cp, Schema schema) {
+        return toArrayDefaultValue(cp, schema, false);
+    }
+
+    private String toArrayDefaultValue(CodegenProperty cp, Schema schema, boolean inlineEnumItemsAsLiterals) {
         if (schema.getDefault() != null) {
             String arrInstantiationType = ModelUtils.isSet(schema) ? "set" : "arrayList";
 
@@ -1059,7 +1386,10 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             _default.elements().forEachRemaining((element) -> {
                 String defaultValue = element.asText();
                 if (defaultValue != null) {
-                    if (cp.items.getIsEnumOrRef()) {
+                    boolean itemIsLiteral = inlineEnumItemsAsLiterals && cp.items.isEnum;
+                    if (itemIsLiteral && ModelUtils.isStringSchema(itemsSchema)) {
+                        defaultContent.append("\"").append(escapeText(defaultValue)).append("\"").append(",");
+                    } else if (cp.items.getIsEnumOrRef() && !itemIsLiteral) {
                         String className = cp.items.datatypeWithEnum;
                         String enumVarName = toEnumVarName(defaultValue, cp.items.dataType);
                         defaultContent.append(className).append(".").append(enumVarName).append(",");
@@ -1078,7 +1408,20 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
 
     @Override
     public String toDefaultParameterValue(CodegenProperty cp, Schema schema) {
+        Schema<?> referencedSchema = ModelUtils.getReferencedSchema(this.openAPI, schema);
+        if (ModelUtils.isArraySchema(referencedSchema) && cp.items != null && cp.items.isEnum) {
+            // inline enum items of a parameter have no enum class of their own,
+            // so the default must use the plain item values (e.g. setOf("a", "b"))
+            return toArrayDefaultValue(cp, referencedSchema, true);
+        }
+        if (cp != null && cp.isEnum && !cp.isEnumRef && usesPlainInlineEnumParameters()) {
+            return toDefaultValue(cp, schema, true);
+        }
         return toDefaultValue(cp, schema);
+    }
+
+    protected boolean usesPlainInlineEnumParameters() {
+        return false;
     }
 
     @Override
@@ -1119,6 +1462,8 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     }
 
     protected interface DataTypeAssigner {
+        void setIsVoid(Boolean isVoid);
+
         void setReturnType(String returnType);
 
         void setReturnContainer(String returnContainer);
@@ -1131,6 +1476,7 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
     protected void doDataTypeAssignment(final String returnType, DataTypeAssigner dataTypeAssigner) {
         if (returnType == null) {
             dataTypeAssigner.setReturnType("Unit");
+            dataTypeAssigner.setIsVoid(true);
         } else if (returnType.startsWith("kotlin.collections.List")) {
             int end = returnType.lastIndexOf(">");
             if (end > 0) {
@@ -1142,6 +1488,18 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
             if (end > 0) {
                 dataTypeAssigner.setReturnType(returnType.substring("kotlin.collections.MutableList<".length(), end).trim());
                 dataTypeAssigner.setReturnContainer("List");
+            }
+        } else if (returnType.startsWith("kotlin.collections.MutableSet")) {
+            int end = returnType.lastIndexOf(">");
+            if (end > 0) {
+                dataTypeAssigner.setReturnType(returnType.substring("kotlin.collections.MutableSet<".length(), end).trim());
+                dataTypeAssigner.setReturnContainer("Set");
+            }
+        } else if (returnType.startsWith("kotlin.collections.Set")) {
+            int end = returnType.lastIndexOf(">");
+            if (end > 0) {
+                dataTypeAssigner.setReturnType(returnType.substring("kotlin.collections.Set<".length(), end).trim());
+                dataTypeAssigner.setReturnContainer("Set");
             }
         } else if (returnType.startsWith("kotlin.collections.Map")) {
             int end = returnType.lastIndexOf(">");
@@ -1156,5 +1514,16 @@ public abstract class AbstractKotlinCodegen extends DefaultCodegen implements Co
                 dataTypeAssigner.setReturnContainer("Map");
             }
         }
+    }
+
+    protected static abstract class CustomLambda implements Mustache.Lambda {
+        @Override
+        public void execute(Template.Fragment frag, Writer out) throws IOException {
+            final StringWriter tempWriter = new StringWriter();
+            frag.execute(tempWriter);
+            out.write(formatFragment(tempWriter.toString()));
+        }
+
+        public abstract String formatFragment(String fragment);
     }
 }

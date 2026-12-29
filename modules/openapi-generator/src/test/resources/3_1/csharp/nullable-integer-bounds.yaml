@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: Nullable integer bounds
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    IntegerBounds:
+      type: object
+      properties:
+        nullableMaximum:
+          type: [integer, 'null']
+          format: uint32
+          minimum: 0
+          maximum: 4294967295
+        nullableMinimum:
+          type: [integer, 'null']
+          minimum: -2147483649
+        nullableInt:
+          type: [integer, 'null']
+          minimum: -2147483648
+          maximum: 2147483647
+        plainMaximum:
+          type: integer
+          maximum: 4294967295
+        plainMinimum:
+          type: integer
+          minimum: -2147483649
+        exclusiveMaximum:
+          type: [integer, 'null']
+          exclusiveMaximum: 2147483647
+        exclusiveMinimum:
+          type: [integer, 'null']
+          exclusiveMinimum: -2147483648
+        outsideMaximum:
+          type: [integer, 'null']
+          exclusiveMaximum: -2147483648
+        outsideMinimum:
+          type: [integer, 'null']
+          exclusiveMinimum: 2147483647

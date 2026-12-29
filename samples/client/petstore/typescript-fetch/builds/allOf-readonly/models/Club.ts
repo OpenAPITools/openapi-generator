@@ -29,10 +29,8 @@ import {
 export interface Club {
     /**
      * 
-     * @type {Owner}
-     * @memberof Club
      */
-    readonly owner?: Owner;
+    readonly owner?: Owner | undefined;
 }
 
 /**
@@ -56,8 +54,8 @@ export function ClubFromJSONTyped(json: any, ignoreDiscriminator: boolean): Club
     };
 }
 
-export function ClubToJSON(json: any): Club {
-    return ClubToJSONTyped(json, false);
+export function ClubToJSON(value?: Omit<Club, 'owner'> | null): any {
+    return ClubToJSONTyped(value, false);
 }
 
 export function ClubToJSONTyped(value?: Omit<Club, 'owner'> | null, ignoreDiscriminator: boolean = false): any {

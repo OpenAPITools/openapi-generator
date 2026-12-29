@@ -21,14 +21,10 @@ import { mapValues } from '../runtime';
 export interface Part {
     /**
      * Unique identifier from the database
-     * @type {number}
-     * @memberof Part
      */
     id: number;
     /**
      * Name of the part
-     * @type {string}
-     * @memberof Part
      */
     name: string;
 }
@@ -57,8 +53,8 @@ export function PartFromJSONTyped(json: any, ignoreDiscriminator: boolean): Part
     };
 }
 
-export function PartToJSON(json: any): Part {
-    return PartToJSONTyped(json, false);
+export function PartToJSON(value?: Part | null): any {
+    return PartToJSONTyped(value, false);
 }
 
 export function PartToJSONTyped(value?: Part | null, ignoreDiscriminator: boolean = false): any {

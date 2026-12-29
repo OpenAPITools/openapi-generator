@@ -21,22 +21,16 @@ import { mapValues } from '../runtime';
 export interface ModelApiResponse {
     /**
      * 
-     * @type {number}
-     * @memberof ModelApiResponse
      */
-    code?: number;
+    code?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof ModelApiResponse
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof ModelApiResponse
      */
-    message?: string;
+    message?: string | undefined;
 }
 
 /**
@@ -62,8 +56,8 @@ export function ModelApiResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-export function ModelApiResponseToJSON(json: any): ModelApiResponse {
-    return ModelApiResponseToJSONTyped(json, false);
+export function ModelApiResponseToJSON(value?: ModelApiResponse | null): any {
+    return ModelApiResponseToJSONTyped(value, false);
 }
 
 export function ModelApiResponseToJSONTyped(value?: ModelApiResponse | null, ignoreDiscriminator: boolean = false): any {

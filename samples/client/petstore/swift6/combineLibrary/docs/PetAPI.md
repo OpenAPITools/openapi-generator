@@ -17,7 +17,7 @@ Method | HTTP request | Description
 
 # **addPet**
 ```swift
-    open class func addPet(body: Pet, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func addPet(body: Pet, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error>
 ```
 
 Add a new pet to the store
@@ -26,20 +26,18 @@ Add a new pet to the store
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
 // Add a new pet to the store
-PetAPI.addPet(body: body) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
-        dump(response)
-    }
-}
+let cancellable = PetAPI.addPet(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 ```
 
 ### Parameters
@@ -65,7 +63,7 @@ Void (empty response body)
 
 # **deletePet**
 ```swift
-    open class func deletePet(petId: Int64, apiKey: String? = nil, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func deletePet(petId: Int64, apiKey: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error>
 ```
 
 Deletes a pet
@@ -74,21 +72,19 @@ Deletes a pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let petId = 987 // Int64 | Pet id to delete
 let apiKey = "apiKey_example" // String |  (optional)
 
 // Deletes a pet
-PetAPI.deletePet(petId: petId, apiKey: apiKey) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
-        dump(response)
-    }
-}
+let cancellable = PetAPI.deletePet(petId: petId, apiKey: apiKey)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 ```
 
 ### Parameters
@@ -115,7 +111,7 @@ Void (empty response body)
 
 # **findPetsByStatus**
 ```swift
-    open class func findPetsByStatus(status: [Status_findPetsByStatus], completion: @escaping (_ data: [Pet]?, _ error: Error?) -> Void)
+    open class func findPetsByStatus(status: [Status_findPetsByStatus], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<[Pet], Error>
 ```
 
 Finds Pets by status
@@ -126,20 +122,19 @@ Multiple status values can be provided with comma separated strings
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let status = ["status_example"] // [String] | Status values that need to be considered for filter
 
 // Finds Pets by status
-PetAPI.findPetsByStatus(status: status) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = PetAPI.findPetsByStatus(status: status)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters
@@ -165,7 +160,7 @@ Name | Type | Description  | Notes
 
 # **findPetsByTags**
 ```swift
-    open class func findPetsByTags(tags: [String], completion: @escaping (_ data: [Pet]?, _ error: Error?) -> Void)
+    open class func findPetsByTags(tags: [String], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<[Pet], Error>
 ```
 
 Finds Pets by tags
@@ -176,20 +171,19 @@ Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let tags = ["inner_example"] // [String] | Tags to filter by
 
 // Finds Pets by tags
-PetAPI.findPetsByTags(tags: tags) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = PetAPI.findPetsByTags(tags: tags)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters
@@ -215,7 +209,7 @@ Name | Type | Description  | Notes
 
 # **getPetById**
 ```swift
-    open class func getPetById(petId: Int64, completion: @escaping (_ data: Pet?, _ error: Error?) -> Void)
+    open class func getPetById(petId: Int64, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Pet, Error>
 ```
 
 Find pet by ID
@@ -226,20 +220,19 @@ Returns a single pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let petId = 987 // Int64 | ID of pet to return
 
 // Find pet by ID
-PetAPI.getPetById(petId: petId) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = PetAPI.getPetById(petId: petId)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters
@@ -265,7 +258,7 @@ Name | Type | Description  | Notes
 
 # **updatePet**
 ```swift
-    open class func updatePet(body: Pet, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func updatePet(body: Pet, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error>
 ```
 
 Update an existing pet
@@ -274,20 +267,18 @@ Update an existing pet
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let body = Pet(id: 123, category: Category(id: 123, name: "name_example"), name: "name_example", photoUrls: ["photoUrls_example"], tags: [Tag(id: 123, name: "name_example")], status: "status_example") // Pet | Pet object that needs to be added to the store
 
 // Update an existing pet
-PetAPI.updatePet(body: body) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
-        dump(response)
-    }
-}
+let cancellable = PetAPI.updatePet(body: body)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 ```
 
 ### Parameters
@@ -313,7 +304,7 @@ Void (empty response body)
 
 # **updatePetWithForm**
 ```swift
-    open class func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil, completion: @escaping (_ data: Void?, _ error: Error?) -> Void)
+    open class func updatePetWithForm(petId: Int64, name: String? = nil, status: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<Void, Error>
 ```
 
 Updates a pet in the store with form data
@@ -322,22 +313,20 @@ Updates a pet in the store with form data
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let petId = 987 // Int64 | ID of pet that needs to be updated
 let name = "name_example" // String | Updated name of the pet (optional)
 let status = "status_example" // String | Updated status of the pet (optional)
 
 // Updates a pet in the store with form data
-PetAPI.updatePetWithForm(petId: petId, name: name, status: status) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
-        dump(response)
-    }
-}
+let cancellable = PetAPI.updatePetWithForm(petId: petId, name: name, status: status)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { _ in
+    })
 ```
 
 ### Parameters
@@ -365,7 +354,7 @@ Void (empty response body)
 
 # **uploadFile**
 ```swift
-    open class func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: URL? = nil, completion: @escaping (_ data: ApiResponse?, _ error: Error?) -> Void)
+    open class func uploadFile(petId: Int64, additionalMetadata: String? = nil, file: URL? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<ApiResponse, Error>
 ```
 
 uploads an image
@@ -374,22 +363,21 @@ uploads an image
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let petId = 987 // Int64 | ID of pet to update
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 let file = URL(string: "https://example.com")! // URL | file to upload (optional)
 
 // uploads an image
-PetAPI.uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = PetAPI.uploadFile(petId: petId, additionalMetadata: additionalMetadata, file: file)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters
@@ -417,7 +405,7 @@ Name | Type | Description  | Notes
 
 # **uploadFileWithRequiredFile**
 ```swift
-    open class func uploadFileWithRequiredFile(petId: Int64, requiredFile: URL, additionalMetadata: String? = nil, completion: @escaping (_ data: ApiResponse?, _ error: Error?) -> Void)
+    open class func uploadFileWithRequiredFile(petId: Int64, requiredFile: URL, additionalMetadata: String? = nil, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> AnyPublisher<ApiResponse, Error>
 ```
 
 uploads an image (required)
@@ -426,22 +414,21 @@ uploads an image (required)
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import Combine
 
 let petId = 987 // Int64 | ID of pet to update
 let requiredFile = URL(string: "https://example.com")! // URL | file to upload
 let additionalMetadata = "additionalMetadata_example" // String | Additional data to pass to server (optional)
 
 // uploads an image (required)
-PetAPI.uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata) { (response, error) in
-    guard error == nil else {
-        print(error)
-        return
-    }
-
-    if (response) {
+let cancellable = PetAPI.uploadFileWithRequiredFile(petId: petId, requiredFile: requiredFile, additionalMetadata: additionalMetadata)
+    .sink(receiveCompletion: { completion in
+        if case .failure(let error) = completion {
+            print(error)
+        }
+    }, receiveValue: { response in
         dump(response)
-    }
-}
+    })
 ```
 
 ### Parameters

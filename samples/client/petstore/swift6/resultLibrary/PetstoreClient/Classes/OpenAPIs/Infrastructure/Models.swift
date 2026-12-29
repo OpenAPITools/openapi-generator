@@ -35,6 +35,17 @@ extension CaseIterableDefaultsLast {
     }
 }
 
+/// Protocol for types used as oneOf variants, allowing the oneOf decoder to reject
+/// a variant that only decoded successfully because CaseIterableDefaultsLast
+/// silently accepted an unknown enum value.
+protocol UnknownCaseCheckable {
+    var containsUnknownDefaultOpenApiCase: Bool { get }
+}
+
+extension UnknownCaseCheckable {
+    internal var containsUnknownDefaultOpenApiCase: Bool { false }
+}
+
 /// A flexible type that can be encoded (`.encodeNull` or `.encodeValue`)
 /// or not encoded (`.encodeNothing`). Intended for request payloads.
 internal enum NullEncodable<Wrapped> {
@@ -69,19 +80,28 @@ extension NullEncodable: Codable where Wrapped: Codable {
     }
 }
 
-internal enum ErrorResponse: Error {
+internal enum ErrorResponse: Error, Sendable {
     case error(Int, Data?, URLResponse?, Error)
 }
 
-internal enum DownloadException: Error {
+internal enum DownloadException: Error, Sendable {
     case responseDataMissing
     case responseFailed
     case requestMissing
     case requestMissingPath
     case requestMissingURL
+    case invalidFilePath
 }
 
-internal enum DecodableRequestBuilderError: Error {
+internal enum RequestBuilderError: Error, Sendable {
+    case bodyEncodingFailed(any Error)
+    case unsupportedHTTPMethod(String)
+    case unsupportedMediaType(String)
+    case unsupportedParameterValue(key: String)
+    case unsupportedResponseType(String)
+}
+
+internal enum DecodableRequestBuilderError: Error, Sendable {
     case emptyDataResponse
     case nilHTTPResponse
     case unsuccessfulHTTPStatusCode
@@ -116,25 +136,37 @@ internal struct Response<T> {
 extension Response : Sendable where T : Sendable {}
 
 internal final class RequestTask: @unchecked Sendable {
-    private let lock = NSRecursiveLock()
-    private var task: URLSessionDataTaskProtocol?
+    private struct State {
+        var task: URLSessionDataTaskProtocol?
+        var isCancelled = false
+    }
+
+    private let _state = OpenAPIMutex(State())
 
     internal func set(task: URLSessionDataTaskProtocol) {
-        lock.withLock {
-            self.task = task
-        }
+        _state.withValue { $0.task = task }
     }
 
     internal func get() -> URLSessionDataTaskProtocol? {
-        lock.withLock {
-            task
-        }
+        _state.value.task
     }
 
+    internal var isCancelled: Bool {
+        _state.value.isCancelled
+    }
+
+    /// A cancel only applies to the execution it interrupted, so a new execution starts clean.
+    internal func reset() {
+        _state.withValue { $0.isCancelled = false }
+    }
+
+    /// Cancels the current execution, including one whose data task is not created yet
+    /// (e.g. an interceptor that completes asynchronously).
     internal func cancel() {
-        lock.withLock {
-            task?.cancel()
-            task = nil
+        _state.withValue {
+            $0.task?.cancel()
+            $0.task = nil
+            $0.isCancelled = true
         }
     }
 }

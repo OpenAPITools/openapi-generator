@@ -29,31 +29,23 @@ import {
 export interface ObjectWithDeprecatedFields {
     /**
      * 
-     * @type {string}
-     * @memberof ObjectWithDeprecatedFields
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
-     * @type {number}
-     * @memberof ObjectWithDeprecatedFields
      * @deprecated
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {DeprecatedObject}
-     * @memberof ObjectWithDeprecatedFields
      * @deprecated
      */
-    deprecatedRef?: DeprecatedObject;
+    deprecatedRef?: DeprecatedObject | undefined;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof ObjectWithDeprecatedFields
      * @deprecated
      */
-    bars?: Array<string>;
+    bars?: Array<string> | undefined;
 }
 
 /**
@@ -80,8 +72,8 @@ export function ObjectWithDeprecatedFieldsFromJSONTyped(json: any, ignoreDiscrim
     };
 }
 
-export function ObjectWithDeprecatedFieldsToJSON(json: any): ObjectWithDeprecatedFields {
-    return ObjectWithDeprecatedFieldsToJSONTyped(json, false);
+export function ObjectWithDeprecatedFieldsToJSON(value?: ObjectWithDeprecatedFields | null): any {
+    return ObjectWithDeprecatedFieldsToJSONTyped(value, false);
 }
 
 export function ObjectWithDeprecatedFieldsToJSONTyped(value?: ObjectWithDeprecatedFields | null, ignoreDiscriminator: boolean = false): any {

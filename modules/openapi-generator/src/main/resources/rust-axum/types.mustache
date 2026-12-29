@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[allow(dead_code)]
-pub struct Object(serde_json::Value);
+pub struct Object(pub serde_json::Value);
 
 impl validator::Validate for Object {
     fn validate(&self) -> Result<(), validator::ValidationErrors> {
@@ -661,7 +661,7 @@ impl<T> validator::ValidateEmail for Nullable<T>
 where
     T: validator::ValidateEmail,
 {
-    fn as_email_string(&self) -> Option<std::borrow::Cow<str>> {
+    fn as_email_string(&'_ self) -> Option<std::borrow::Cow<'_, str>> {
         match self {
             Self::Present(x) => x.as_email_string(),
             Self::Null => None,
@@ -673,7 +673,7 @@ impl<T> validator::ValidateUrl for Nullable<T>
 where
     T: validator::ValidateUrl,
 {
-    fn as_url_string(&self) -> Option<std::borrow::Cow<str>> {
+    fn as_url_string(&'_ self) -> Option<std::borrow::Cow<'_, str>> {
         match self {
             Self::Present(x) => x.as_url_string(),
             Self::Null => None,
@@ -788,3 +788,38 @@ impl<'de> Deserialize<'de> for ByteArray {
         }
     }
 }
+{{#usesTaggedDeserialize}}
+
+/// Implements `Deserialize` for an internally tagged union, like `#[serde(tag = "...")]`,
+/// except that the tag is kept in the content the variant is deserialized from.
+///
+/// ```ignore
+/// impl_deserialize_tagged!(Fruit, "fruitType", {
+///     "green_apple" | "red_apple" => Apple,
+///     "banana" => Banana,
+/// });
+/// ```
+#[macro_export]
+macro_rules! impl_deserialize_tagged {
+    ($union:ident, $tag:literal, { $($($tag_value:literal)|+ => $variant:ident),+ $(,)? }) => {
+        impl<'de> serde::Deserialize<'de> for $union {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                let value = <serde_json::Value as serde::Deserialize>::deserialize(deserializer)?;
+                match value.get($tag).and_then(serde_json::Value::as_str) {
+                    $(Some($($tag_value)|+) => serde_json::from_value(value)
+                        .map(Self::$variant)
+                        .map_err(serde::de::Error::custom),)+
+                    Some(tag) => std::result::Result::Err(serde::de::Error::unknown_variant(
+                        tag,
+                        &[$($($tag_value),+),+],
+                    )),
+                    None => std::result::Result::Err(serde::de::Error::missing_field($tag)),
+                }
+            }
+        }
+    };
+}
+{{/usesTaggedDeserialize}}

@@ -2,7 +2,7 @@
 import {BaseAPIRequestFactory, RequiredError, COLLECTION_FORMATS} from './baseapi';
 import {Configuration} from '../configuration';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http';
-import  FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 import {ObjectSerializer} from '../models/ObjectSerializer';
 import {ApiException} from './exception';
@@ -84,7 +84,7 @@ export class PetApiRequestFactory extends BaseAPIRequestFactory {
 
         // Path Params
         const localVarPath = '/pet/{petId}'
-            .replace('{' + 'petId' + '}', encodeURIComponent(String(petId)));
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.DELETE);
@@ -199,7 +199,7 @@ export class PetApiRequestFactory extends BaseAPIRequestFactory {
 
         // Path Params
         const localVarPath = '/pet/{petId}'
-            .replace('{' + 'petId' + '}', encodeURIComponent(String(petId)));
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.GET);
@@ -283,7 +283,7 @@ export class PetApiRequestFactory extends BaseAPIRequestFactory {
 
         // Path Params
         const localVarPath = '/pet/{petId}'
-            .replace('{' + 'petId' + '}', encodeURIComponent(String(petId)));
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.POST);
@@ -350,7 +350,7 @@ export class PetApiRequestFactory extends BaseAPIRequestFactory {
 
         // Path Params
         const localVarPath = '/pet/{petId}/uploadImage'
-            .replace('{' + 'petId' + '}', encodeURIComponent(String(petId)));
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.POST);
@@ -375,7 +375,7 @@ export class PetApiRequestFactory extends BaseAPIRequestFactory {
         if (file !== undefined) {
              // TODO: replace .append with .set
              if (localVarFormParams instanceof FormData) {
-                 localVarFormParams.append('file', file.data, file.name);
+                 localVarFormParams.append('file', new Blob([file.data]), file.name);
              }
         }
 

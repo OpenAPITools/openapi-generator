@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.models
@@ -21,6 +29,7 @@ import org.openapitools.client.models.Tag
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -32,11 +41,11 @@ import kotlinx.parcelize.Parcelize
 /**
  * A pet for sale in the pet store
  *
- * @param name 
- * @param photoUrls 
- * @param id 
- * @param category 
- * @param tags 
+ * @param name
+ * @param photoUrls
+ * @param id
+ * @param category
+ * @param tags
  * @param status pet status in the store
  */
 @Parcelize
@@ -50,16 +59,20 @@ data class Pet (
     @SerialName(value = "photoUrls")
     val photoUrls: kotlin.collections.List<kotlin.String>,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "category")
     val category: Category? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "tags")
     val tags: kotlin.collections.List<Tag>? = null,
 
     /* pet status in the store */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "status")
     val status: Pet.Status? = null
 
@@ -83,7 +96,7 @@ data class Pet (
 
         override fun deserialize(decoder: Decoder): Status {
             val value = decoder.decodeSerializableValue(kotlin.String.serializer())
-            return Status.values().firstOrNull { it.value == value }
+            return Status.entries.firstOrNull { it.value == value }
                 ?: Status.unknown_default_open_api
         }
 

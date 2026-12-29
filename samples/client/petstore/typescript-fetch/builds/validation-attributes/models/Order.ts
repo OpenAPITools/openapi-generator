@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 /**
  * An order for a pets from the pet store
  * @export
@@ -22,40 +22,28 @@ export interface Order {
     [key: string]: string | any;
     /**
      * 
-     * @type {number}
-     * @memberof Order
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {number}
-     * @memberof Order
      */
-    petId?: number;
+    petId?: number | undefined;
     /**
      * 
-     * @type {number}
-     * @memberof Order
      */
-    quantity?: number;
+    quantity?: number | undefined;
     /**
      * 
-     * @type {Date}
-     * @memberof Order
      */
-    shipDate?: Date;
+    shipDate?: Date | undefined;
     /**
      * Order Status
-     * @type {string}
-     * @memberof Order
      */
-    status?: OrderStatusEnum;
+    status?: OrderStatusEnum | undefined;
     /**
      * 
-     * @type {boolean}
-     * @memberof Order
      */
-    complete?: boolean;
+    complete?: boolean | undefined;
 }
 
 
@@ -65,9 +53,33 @@ export interface Order {
 export const OrderStatusEnum = {
     Placed: 'placed',
     Approved: 'approved',
-    Delivered: 'delivered'
+    Delivered: 'delivered',
 } as const;
 export type OrderStatusEnum = typeof OrderStatusEnum[keyof typeof OrderStatusEnum];
+
+export const OrderPropertyValidationAttributesMap: {
+    [property: string]: {
+        dataType?: string,
+        required?: boolean,
+        maxLength?: number,
+        minLength?: number,
+        pattern?: string,
+        maximum?: number,
+        exclusiveMaximum?: boolean,
+        minimum?: number,
+        exclusiveMinimum?: boolean,
+        multipleOf?: number,
+        maxItems?: number,
+        minItems?: number,
+        uniqueItems?: boolean
+    }
+} = {
+}
+
+export const OrderAdditionalPropertiesValidationAttributes: { maxProperties?: number, minProperties?: number } = {
+    maxProperties: 10,
+    minProperties: 2,
+}
 
 
 /**
@@ -91,14 +103,14 @@ export function OrderFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ord
         'id': json['id'] == null ? undefined : json['id'],
         'petId': json['petId'] == null ? undefined : json['petId'],
         'quantity': json['quantity'] == null ? undefined : json['quantity'],
-        'shipDate': json['shipDate'] == null ? undefined : (new Date(json['shipDate'])),
+        'shipDate': json['shipDate'] == null ? undefined : (parseDateTime(json['shipDate'])),
         'status': json['status'] == null ? undefined : json['status'],
         'complete': json['complete'] == null ? undefined : json['complete'],
     };
 }
 
-export function OrderToJSON(json: any): Order {
-    return OrderToJSONTyped(json, false);
+export function OrderToJSON(value?: Order | null): any {
+    return OrderToJSONTyped(value, false);
 }
 
 export function OrderToJSONTyped(value?: Order | null, ignoreDiscriminator: boolean = false): any {
@@ -112,31 +124,9 @@ export function OrderToJSONTyped(value?: Order | null, ignoreDiscriminator: bool
         'id': value['id'],
         'petId': value['petId'],
         'quantity': value['quantity'],
-        'shipDate': value['shipDate'] == null ? undefined : ((value['shipDate']).toISOString()),
+        'shipDate': value['shipDate'] == null ? value['shipDate'] : serializeDateTime(value['shipDate']),
         'status': value['status'],
         'complete': value['complete'],
     };
-}
-
-export const OrderPropertyValidationAttributesMap: {
-    [property: string]: {
-        maxLength?: number,
-        minLength?: number,
-        pattern?: string,
-        maximum?: number,
-        exclusiveMaximum?: boolean,
-        minimum?: number,
-        exclusiveMinimum?: boolean,
-        multipleOf?: number,
-        maxItems?: number,
-        minItems?: number,
-        uniqueItems?: boolean
-    }
-} = {
-}
-
-export const OrderAdditionalPropertiesValidationAttributes: { maxProperties?: number, minProperties?: number } = {
-    maxProperties: 10,
-    minProperties: 2,
 }
 

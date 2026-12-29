@@ -21,16 +21,12 @@ import { mapValues } from '../runtime';
 export interface AdditionalPropertiesClass {
     /**
      * 
-     * @type {{ [key: string]: string; }}
-     * @memberof AdditionalPropertiesClass
      */
-    mapProperty?: { [key: string]: string; };
+    mapProperty?: { [key: string]: string; } | undefined;
     /**
      * 
-     * @type {{ [key: string]: { [key: string]: string; }; }}
-     * @memberof AdditionalPropertiesClass
      */
-    mapOfMapProperty?: { [key: string]: { [key: string]: string; }; };
+    mapOfMapProperty?: { [key: string]: { [key: string]: string; }; } | undefined;
 }
 
 /**
@@ -55,8 +51,8 @@ export function AdditionalPropertiesClassFromJSONTyped(json: any, ignoreDiscrimi
     };
 }
 
-export function AdditionalPropertiesClassToJSON(json: any): AdditionalPropertiesClass {
-    return AdditionalPropertiesClassToJSONTyped(json, false);
+export function AdditionalPropertiesClassToJSON(value?: AdditionalPropertiesClass | null): any {
+    return AdditionalPropertiesClassToJSONTyped(value, false);
 }
 
 export function AdditionalPropertiesClassToJSONTyped(value?: AdditionalPropertiesClass | null, ignoreDiscriminator: boolean = false): any {

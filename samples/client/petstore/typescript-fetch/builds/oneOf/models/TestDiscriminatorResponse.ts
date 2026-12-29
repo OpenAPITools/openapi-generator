@@ -12,6 +12,7 @@
  * Do not edit the class manually.
  */
 
+import { parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { OptionOne } from './OptionOne';
 import {
     instanceOfOptionOne,
@@ -52,8 +53,8 @@ export function TestDiscriminatorResponseFromJSONTyped(json: any, ignoreDiscrimi
     }
 }
 
-export function TestDiscriminatorResponseToJSON(json: any): any {
-    return TestDiscriminatorResponseToJSONTyped(json, false);
+export function TestDiscriminatorResponseToJSON(value?: TestDiscriminatorResponse | null): any {
+    return TestDiscriminatorResponseToJSONTyped(value, false);
 }
 
 export function TestDiscriminatorResponseToJSONTyped(value?: TestDiscriminatorResponse | null, ignoreDiscriminator: boolean = false): any {
@@ -62,11 +63,11 @@ export function TestDiscriminatorResponseToJSONTyped(value?: TestDiscriminatorRe
     }
     switch (value['discriminatorField']) {
         case 'optionOne':
-            return Object.assign({}, OptionOneToJSON(value), { discriminatorField: 'optionOne' } as const);
+            return Object.assign({}, OptionOneToJSON(value), { 'discriminatorField': 'optionOne' } as const);
         case 'optionTwo':
-            return Object.assign({}, OptionTwoToJSON(value), { discriminatorField: 'optionTwo' } as const);
+            return Object.assign({}, OptionTwoToJSON(value), { 'discriminatorField': 'optionTwo' } as const);
         default:
-            return json;
+            return value;
     }
 }
 

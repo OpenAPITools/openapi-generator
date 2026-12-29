@@ -3,10 +3,13 @@
 
 import { Inject, Injectable, Optional }                      from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams,
-         HttpResponse, HttpEvent, HttpParameterCodec{{#httpContextInOptions}}, HttpContext {{/httpContextInOptions}}
+         HttpResponse, HttpEvent{{#httpContextInOptions}}, HttpContext {{/httpContextInOptions}}
         }       from '@angular/common/http';
-import { CustomHttpParameterCodec }                          from '../encoder';
+{{#hasSomeHttpResource}}
+import { HttpResourceRef, HttpResourceRequest, httpResource } from '@angular/common/http';
+{{/hasSomeHttpResource}}
 import { Observable }                                        from 'rxjs';
+import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 {{#imports}}
 // @ts-ignore
@@ -17,19 +20,21 @@ import { {{ classname }} } from '{{ filename }}';
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { {{configurationClassName}} }                                     from '../configuration';
 import { BaseService } from '../api.base.service';
+{{#hasSomeHttpResource}}
+import { ApiHttpResourceOptions } from '../http.resource.options';
+{{/hasSomeHttpResource}}
 {{#withInterfaces}}
 import {
-    {{classname}}Interface{{#useSingleRequestParameter}}{{#operations}}{{#operation}}{{#allParams.0}},
-    {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterInterfaces}}{{operationIdCamelCase}}RequestParams{{/allParams.0}}{{/operation}}{{/operations}}{{/useSingleRequestParameter}}
+    {{classname}}Interface{{#operations}}{{#operation}}{{#vendorExtensions.x-angular-request-params-interface}},
+    {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterInterfaces}}{{operationIdCamelCase}}RequestParams{{/vendorExtensions.x-angular-request-params-interface}}{{/operation}}{{/operations}}
 } from './{{classFilename}}Interface';
 {{/withInterfaces}}
 
 {{#operations}}
 
 {{^withInterfaces}}
-{{#useSingleRequestParameter}}
 {{#operation}}
-{{#allParams.0}}
+{{#vendorExtensions.x-angular-request-params-interface}}
 export interface {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterInterfaces}}{{operationIdCamelCase}}RequestParams {
 {{#allParams}}
     {{#description}}/** {{.}} */
@@ -37,9 +42,8 @@ export interface {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterIn
 {{/allParams}}
 }
 
-{{/allParams.0}}
+{{/vendorExtensions.x-angular-request-params-interface}}
 {{/operation}}
-{{/useSingleRequestParameter}}
 {{/withInterfaces}}
 
 {{#description}}
@@ -74,6 +78,7 @@ export class {{classname}} extends BaseService {
 {{#notes}}
      * {{.}}
 {{/notes}}
+     * @endpoint {{httpMethod}} {{{vendorExtensions.x-path-from-spec}}}
      {{^useSingleRequestParameter}}
      {{#allParams}}
      * @param {{paramName}} {{description}}
@@ -86,6 +91,7 @@ export class {{classname}} extends BaseService {
      {{/useSingleRequestParameter}}
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param options additional options
      {{#isDeprecated}}
      * @deprecated
      {{/isDeprecated}}
@@ -105,73 +111,7 @@ export class {{classname}} extends BaseService {
 {{/required}}
 {{/allParams}}
 
-{{#hasQueryParamsOrAuth}}
-        let localVarQueryParameters = new HttpParams({encoder: this.encoder});
-{{#queryParams}}
-        {{#isArray}}
-        if ({{paramName}}) {
-        {{#isQueryParamObjectFormatJson}}
-        localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
-            <any>{{paramName}}, '{{baseName}}');
-        {{/isQueryParamObjectFormatJson}}
-        {{^isQueryParamObjectFormatJson}}
-        {{#isCollectionFormatMulti}}
-            {{paramName}}.forEach((element) => {
-                localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
-                  <any>element, '{{baseName}}');
-            })
-        {{/isCollectionFormatMulti}}
-        {{^isCollectionFormatMulti}}
-            localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
-                [...{{paramName}}].join(COLLECTION_FORMATS['{{collectionFormat}}']), '{{baseName}}');
-        {{/isCollectionFormatMulti}}
-        {{/isQueryParamObjectFormatJson}}
-        }
-        {{/isArray}}
-        {{^isArray}}
-        localVarQueryParameters = this.addToHttpParams(localVarQueryParameters,
-          <any>{{paramName}}, '{{baseName}}'{{#isDeepObject}}, true{{/isDeepObject}});
-        {{/isArray}}
-{{/queryParams}}
-
-{{/hasQueryParamsOrAuth}}
-        let localVarHeaders = this.defaultHeaders;
-{{#headerParams}}
-        {{#isArray}}
-        if ({{paramName}}) {
-            localVarHeaders = localVarHeaders.set('{{baseName}}', [...{{paramName}}].join(COLLECTION_FORMATS['{{collectionFormat}}']));
-        }
-        {{/isArray}}
-        {{^isArray}}
-        if ({{paramName}} !== undefined && {{paramName}} !== null) {
-            localVarHeaders = localVarHeaders.set('{{baseName}}', String({{paramName}}));
-        }
-        {{/isArray}}
-{{/headerParams}}
-
-{{#authMethods}}
-        // authentication ({{name}}) required
-{{#isApiKey}}
-    {{#isKeyInHeader}}
-        localVarHeaders = this.configuration.addCredentialToHeaders('{{name}}', '{{keyParamName}}', localVarHeaders);
-    {{/isKeyInHeader}}
-    {{#isKeyInQuery}}
-        localVarQueryParameters = this.configuration.addCredentialToQuery('{{name}}', '{{keyParamName}}', localVarQueryParameters);
-    {{/isKeyInQuery}}
-{{/isApiKey}}
-{{#isBasic}}
-    {{#isBasicBasic}}
-        localVarHeaders = this.configuration.addCredentialToHeaders('{{name}}', 'Authorization', localVarHeaders, 'Basic ');
-    {{/isBasicBasic}}
-    {{#isBasicBearer}}
-        localVarHeaders = this.configuration.addCredentialToHeaders('{{name}}', 'Authorization', localVarHeaders, 'Bearer ');
-    {{/isBasicBearer}}
-{{/isBasic}}
-{{#isOAuth}}
-        localVarHeaders = this.configuration.addCredentialToHeaders('{{name}}', 'Authorization', localVarHeaders, 'Bearer ');
-{{/isOAuth}}
-
-{{/authMethods}}
+{{>apiRequestQueryAndHeaders}}
         const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
     {{#produces}}
             '{{{mediaType}}}'{{^-last}},{{/-last}}
@@ -268,6 +208,10 @@ export class {{classname}} extends BaseService {
                 responseType_ = 'text';
             } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
                 responseType_ = 'json';
+{{#vendorExtensions.x-angular-wildcard-response-type}}
+            } else if (localVarHttpHeaderAcceptSelected === '*/*') {
+                responseType_ = '{{.}}';
+{{/vendorExtensions.x-angular-wildcard-response-type}}
             } else {
                 responseType_ = 'blob';
             }
@@ -290,7 +234,7 @@ export class {{classname}} extends BaseService {
     {{/hasFormParams}}
     {{/bodyParam}}
     {{#hasQueryParamsOrAuth}}
-                params: localVarQueryParameters,
+                params: localVarQueryParameters.toHttpParams(),
     {{/hasQueryParamsOrAuth}}
     {{#isResponseFile}}
                 responseType: "blob",
@@ -302,12 +246,15 @@ export class {{classname}} extends BaseService {
                 headers: localVarHeaders,
                 observe: observe,
     {{#httpTransferCacheInOptions}}
-                transferCache: localVarTransferCache,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
     {{/httpTransferCacheInOptions}}
                 reportProgress: reportProgress
             }
         );
     }
 
+{{#vendorExtensions.x-angular-http-resource}}
+{{>apiHttpResource}}
+{{/vendorExtensions.x-angular-http-resource}}
 {{/operation}}}
 {{/operations}}

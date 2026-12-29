@@ -20,7 +20,7 @@
 export const NumberEnum = {
     NUMBER_1: 1,
     NUMBER_2: 2,
-    NUMBER_3: 3
+    NUMBER_3: 3,
 } as const;
 export type NumberEnum = typeof NumberEnum[keyof typeof NumberEnum];
 
@@ -45,10 +45,10 @@ export function NumberEnumFromJSONTyped(json: any, ignoreDiscriminator: boolean)
 }
 
 export function NumberEnumToJSON(value?: NumberEnum | null): any {
-    return value as any;
+    return NumberEnumToJSONTyped(value, false);
 }
 
-export function NumberEnumToJSONTyped(value: any, ignoreDiscriminator: boolean): NumberEnum {
-    return value as NumberEnum;
+export function NumberEnumToJSONTyped(value?: NumberEnum | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

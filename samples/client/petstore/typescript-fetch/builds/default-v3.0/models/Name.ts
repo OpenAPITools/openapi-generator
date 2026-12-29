@@ -21,28 +21,20 @@ import { mapValues } from '../runtime';
 export interface Name {
     /**
      * 
-     * @type {number}
-     * @memberof Name
      */
     name: number;
     /**
      * 
-     * @type {number}
-     * @memberof Name
      */
-    readonly snakeCase?: number;
+    readonly snakeCase?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof Name
      */
-    property?: string;
+    property?: string | undefined;
     /**
      * 
-     * @type {number}
-     * @memberof Name
      */
-    readonly _123number?: number;
+    readonly _123number?: number | undefined;
 }
 
 /**
@@ -70,11 +62,11 @@ export function NameFromJSONTyped(json: any, ignoreDiscriminator: boolean): Name
     };
 }
 
-export function NameToJSON(json: any): Name {
-    return NameToJSONTyped(json, false);
+export function NameToJSON(value?: Omit<Name, 'snakeCase'|'_123number'> | null): any {
+    return NameToJSONTyped(value, false);
 }
 
-export function NameToJSONTyped(value?: Omit<Name, 'snake_case'|'123Number'> | null, ignoreDiscriminator: boolean = false): any {
+export function NameToJSONTyped(value?: Omit<Name, 'snakeCase'|'_123number'> | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

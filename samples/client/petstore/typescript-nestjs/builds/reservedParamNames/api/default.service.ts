@@ -96,6 +96,8 @@ export class DefaultService {
             throw new Error('Required parameter _headers was null or undefined when calling testReservedParamNames.');
         }
 
+        const localVarPath = `/test`;
+
         let queryParameters = new URLSearchParams();
         if (notReserved !== undefined && notReserved !== null) {
             queryParameters.append('notReserved', <any>notReserved);
@@ -129,16 +131,16 @@ export class DefaultService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/test`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     null,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...testReservedParamNamesOpts?.config,
                         headers: {...headers, ...testReservedParamNamesOpts?.config?.headers},
                     }

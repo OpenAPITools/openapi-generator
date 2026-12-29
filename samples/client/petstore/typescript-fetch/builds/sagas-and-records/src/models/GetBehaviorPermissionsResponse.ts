@@ -29,16 +29,12 @@ import {
 export interface GetBehaviorPermissionsResponse {
     /**
      * 
-     * @type {ResponseMeta}
-     * @memberof GetBehaviorPermissionsResponse
      */
     meta: ResponseMeta;
     /**
      * 
-     * @type {{ [key: string]: boolean; }}
-     * @memberof GetBehaviorPermissionsResponse
      */
-    data?: { [key: string]: boolean; };
+    data?: { [key: string]: boolean; } | undefined;
 }
 
 /**
@@ -64,8 +60,8 @@ export function GetBehaviorPermissionsResponseFromJSONTyped(json: any, ignoreDis
     };
 }
 
-export function GetBehaviorPermissionsResponseToJSON(json: any): GetBehaviorPermissionsResponse {
-    return GetBehaviorPermissionsResponseToJSONTyped(json, false);
+export function GetBehaviorPermissionsResponseToJSON(value?: GetBehaviorPermissionsResponse | null): any {
+    return GetBehaviorPermissionsResponseToJSONTyped(value, false);
 }
 
 export function GetBehaviorPermissionsResponseToJSONTyped(value?: GetBehaviorPermissionsResponse | null, ignoreDiscriminator: boolean = false): any {

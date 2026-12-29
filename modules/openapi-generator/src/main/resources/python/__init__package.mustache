@@ -4,6 +4,7 @@
 
 {{>partial_header}}
 
+
 __version__ = "{{packageVersion}}"
 
 # Define package exports
@@ -18,34 +19,60 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "BadRequestException",
+    "NotFoundException",
+    "UnauthorizedException",
+    "ForbiddenException",
+    "ServiceException",
+    "ConflictException",
+    "UnprocessableEntityException",
     {{#hasHttpSignatureMethods}}"HttpSigningConfiguration",
     {{/hasHttpSignatureMethods}}{{#models}}{{#model}}"{{classname}}"{{^-last}},
     {{/-last}}{{#-last}},{{/-last}}{{/model}}{{/models}}
 ]
 
-# import apis into sdk package
-{{#apiInfo}}{{#apis}}from {{apiPackage}}.{{classFilename}} import {{classname}} as {{classname}}
-{{/apis}}{{/apiInfo}}
-# import ApiClient
-from {{packageName}}.api_response import ApiResponse as ApiResponse
-from {{packageName}}.api_client import ApiClient as ApiClient
-from {{packageName}}.configuration import Configuration as Configuration
-from {{packageName}}.exceptions import OpenApiException as OpenApiException
-from {{packageName}}.exceptions import ApiTypeError as ApiTypeError
-from {{packageName}}.exceptions import ApiValueError as ApiValueError
-from {{packageName}}.exceptions import ApiKeyError as ApiKeyError
-from {{packageName}}.exceptions import ApiAttributeError as ApiAttributeError
-from {{packageName}}.exceptions import ApiException as ApiException
-{{#hasHttpSignatureMethods}}
-from {{packageName}}.signing import HttpSigningConfiguration as HttpSigningConfiguration
-{{/hasHttpSignatureMethods}}
+{{^lazyImports}}
+{{>exports_package}}
+{{/lazyImports}}
+{{#lazyImports}}import typing as _typing
 
-# import models into sdk package
-{{#models}}
-{{#model}}
-from {{modelPackage}}.{{classFilename}} import {{classname}} as {{classname}}
-{{/model}}
-{{/models}}
+if _typing.TYPE_CHECKING:
+    {{>exports_package}}
+else:
+    from importlib import import_module
+
+    _exports = {
+{{#apiInfo}}{{#apis}}        "{{classname}}": ".api.{{classFilename}}",
+{{/apis}}{{/apiInfo}}        "ApiResponse": ".api_response",
+        "ApiClient": ".api_client",
+        "Configuration": ".configuration",
+        "OpenApiException": ".exceptions",
+        "ApiTypeError": ".exceptions",
+        "ApiValueError": ".exceptions",
+        "ApiKeyError": ".exceptions",
+        "ApiAttributeError": ".exceptions",
+        "ApiException": ".exceptions",
+        "BadRequestException": ".exceptions",
+        "NotFoundException": ".exceptions",
+        "UnauthorizedException": ".exceptions",
+        "ForbiddenException": ".exceptions",
+        "ServiceException": ".exceptions",
+        "ConflictException": ".exceptions",
+        "UnprocessableEntityException": ".exceptions",
+{{#hasHttpSignatureMethods}}        "HttpSigningConfiguration": ".signing",
+{{/hasHttpSignatureMethods}}{{#models}}{{#model}}        "{{classname}}": ".models.{{classFilename}}",
+{{/model}}{{/models}}    }
+
+    def __getattr__(name: str) -> object:
+        if (module_name := _exports.get(name)) is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(import_module(module_name, __name__), name)
+        globals()[name] = value
+        return value
+
+    def __dir__() -> list[str]:
+        return sorted(globals().keys() | _exports.keys())
+{{/lazyImports}}
 {{#recursionLimit}}
 
 __import__('sys').setrecursionlimit({{{.}}})

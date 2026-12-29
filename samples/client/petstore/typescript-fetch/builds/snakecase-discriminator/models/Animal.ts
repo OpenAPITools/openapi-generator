@@ -23,23 +23,19 @@ import { type Dog, DogFromJSONTyped, DogToJSON, DogToJSONTyped } from './Dog';
 export interface Animal {
     /**
      * 
-     * @type {string}
-     * @memberof Animal
      */
     className: string;
     /**
      * 
-     * @type {string}
-     * @memberof Animal
      */
-    color?: string;
+    color?: string | undefined;
 }
 
 /**
  * Check if a given object implements the Animal interface.
  */
 export function instanceOfAnimal(value: object): value is Animal {
-    if (!('className' in value) || value['className'] === undefined) return false;
+    if ((!('className' in (value as Record<string, any>)) && !('class_name' in (value as Record<string, any>))) || ((value as Record<string, any>)['className'] === undefined && (value as Record<string, any>)['class_name'] === undefined)) return false;
     return true;
 }
 
@@ -58,6 +54,7 @@ export function AnimalFromJSONTyped(json: any, ignoreDiscriminator: boolean): An
         if (json['class_name'] === 'DOG') {
             return DogFromJSONTyped(json, ignoreDiscriminator);
         }
+
     }
     return {
         
@@ -66,8 +63,8 @@ export function AnimalFromJSONTyped(json: any, ignoreDiscriminator: boolean): An
     };
 }
 
-export function AnimalToJSON(json: any): Animal {
-    return AnimalToJSONTyped(json, false);
+export function AnimalToJSON(value?: Animal | null): any {
+    return AnimalToJSONTyped(value, false);
 }
 
 export function AnimalToJSONTyped(value?: Animal | null, ignoreDiscriminator: boolean = false): any {

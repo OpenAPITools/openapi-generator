@@ -28,11 +28,11 @@ import org.hibernate.validator.constraints.*;
 /**
  * Animal
  */
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.15.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Animal {
   public static final String SERIALIZED_NAME_CLASS_NAME = "className";
   @SerializedName(SERIALIZED_NAME_CLASS_NAME)
-  @javax.annotation.Nonnull
+  // The discriminator does not have Nullability-annotation since it is added during serialization by the @JsonTypeName annotation
   protected String className;
 
   public static final String SERIALIZED_NAME_COLOR = "color";
@@ -54,7 +54,6 @@ public class Animal {
    * @return className
    */
   @javax.annotation.Nonnull
-  @NotNull
 
 
   public String getClassName() {
@@ -87,6 +86,7 @@ public class Animal {
   public void setColor(@javax.annotation.Nullable String color) {
     this.color = color;
   }
+
 
   @Override
   public boolean equals(Object o) {
@@ -121,10 +121,7 @@ public class Animal {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 }

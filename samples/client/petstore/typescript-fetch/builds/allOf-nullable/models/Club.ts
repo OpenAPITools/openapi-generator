@@ -29,10 +29,8 @@ import {
 export interface Club {
     /**
      * 
-     * @type {Owner}
-     * @memberof Club
      */
-    owner?: Owner | null;
+    owner?: Owner | null | undefined;
 }
 
 /**
@@ -52,12 +50,12 @@ export function ClubFromJSONTyped(json: any, ignoreDiscriminator: boolean): Club
     }
     return {
         
-        'owner': json['owner'] == null ? undefined : OwnerFromJSON(json['owner']),
+        'owner': json['owner'] === undefined ? undefined : json['owner'] === null ? null : OwnerFromJSON(json['owner']),
     };
 }
 
-export function ClubToJSON(json: any): Club {
-    return ClubToJSONTyped(json, false);
+export function ClubToJSON(value?: Club | null): any {
+    return ClubToJSONTyped(value, false);
 }
 
 export function ClubToJSONTyped(value?: Club | null, ignoreDiscriminator: boolean = false): any {

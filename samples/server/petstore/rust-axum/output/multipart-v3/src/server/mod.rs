@@ -1,16 +1,24 @@
 use std::collections::HashMap;
 
 use axum::{body::Body, extract::*, response::Response, routing::*};
-use axum_extra::extract::{CookieJar, Host, Query as QueryExtra};
+use axum_extra::{
+    TypedHeader,
+    extract::{CookieJar, Query as QueryExtra},
+};
 use bytes::Bytes;
-use http::{header::CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use headers::Host;
+use http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header::CONTENT_TYPE};
 use tracing::error;
 use validator::{Validate, ValidationErrors};
 
-use crate::{header, types::*};
-
 #[allow(unused_imports)]
 use crate::{apis, models};
+use crate::{header, types::*};
+#[allow(unused_imports)]
+use crate::{
+    models::check_xss_map, models::check_xss_map_nested, models::check_xss_map_string,
+    models::check_xss_string, models::check_xss_vec_string,
+};
 
 /// Setup API Server.
 pub fn new<I, A, E>(api_impl: I) -> Router
@@ -44,7 +52,7 @@ fn multipart_related_request_post_validation() -> std::result::Result<(), Valida
 #[tracing::instrument(skip_all)]
 async fn multipart_related_request_post<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     body: axum::body::Body,
@@ -72,11 +80,10 @@ where
         .multipart_related_request_post(&method, &host, &cookies, body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::default::MultipartRelatedRequestPostResponse::Status201_OK => {
+                let mut response = Response::builder();
                 let mut response = response.status(201);
                 response.body(Body::empty())
             }
@@ -105,7 +112,7 @@ fn multipart_request_post_validation() -> std::result::Result<(), ValidationErro
 #[tracing::instrument(skip_all)]
 async fn multipart_request_post<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     body: Multipart,
@@ -132,11 +139,10 @@ where
         .multipart_request_post(&method, &host, &cookies, body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::default::MultipartRequestPostResponse::Status201_OK => {
+                let mut response = Response::builder();
                 let mut response = response.status(201);
                 response.body(Body::empty())
             }
@@ -165,7 +171,7 @@ fn multiple_identical_mime_types_post_validation() -> std::result::Result<(), Va
 #[tracing::instrument(skip_all)]
 async fn multiple_identical_mime_types_post<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     body: axum::body::Body,
@@ -193,11 +199,10 @@ where
         .multiple_identical_mime_types_post(&method, &host, &cookies, body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::default::MultipleIdenticalMimeTypesPostResponse::Status200_OK => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -216,4 +221,13 @@ where
         error!(error = ?e);
         StatusCode::INTERNAL_SERVER_ERROR
     })
+}
+
+#[allow(dead_code)]
+#[inline]
+fn response_with_status_code_only(code: StatusCode) -> Result<Response, StatusCode> {
+    Response::builder()
+        .status(code)
+        .body(Body::empty())
+        .map_err(|_| code)
 }

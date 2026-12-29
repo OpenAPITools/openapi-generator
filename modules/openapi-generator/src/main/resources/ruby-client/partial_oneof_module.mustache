@@ -51,12 +51,13 @@
         klass = openapi_discriminator_mapping[discriminator_value.to_s.to_sym]
         return nil unless klass
 
-        {{moduleName}}.const_get(klass).build_from_hash(data)
+        const = {{moduleName}}.const_get(klass)
       {{/-first}}
       {{/mappedModels}}
       {{^mappedModels}}
-        {{moduleName}}.const_get(discriminator_value).build_from_hash(data)
+        const = {{moduleName}}.const_get(discriminator_value)
       {{/mappedModels}}
+        const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) ? const.build(data) : const.build_from_hash(data)
       {{/discriminator}}
       {{^discriminator}}
         # Go through the list of oneOf items and attempt to identify the appropriate one.
@@ -69,8 +70,7 @@
         openapi_one_of.each do |klass|
           begin
             next if klass == :AnyType # "nullable: true"
-            typed_data = find_and_cast_into_type(klass, data)
-            return typed_data if typed_data
+            return find_and_cast_into_type(klass, data)
           rescue # rescue all errors so we keep iterating even if the current item lookup raises
           end
         end
@@ -116,7 +116,7 @@
         else # model
           const = {{moduleName}}.const_get(klass)
           if const
-            if const.respond_to?(:openapi_one_of) # nested oneOf model
+            if const.respond_to?(:openapi_one_of) || const.respond_to?(:openapi_any_of) # nested oneOf/anyOf model
               model = const.build(data)
               return model if model
             else

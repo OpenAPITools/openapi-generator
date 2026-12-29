@@ -1,7 +1,10 @@
 package org.openapitools.client;
 
 import org.openapitools.client.model.*;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.lang.Exception;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -447,5 +450,32 @@ public class JSONComposedSchemaTest {
             });
             assertTrue(exception.getMessage().contains("GmFruit cannot be null"));
         }  
+    }
+
+    /**
+     * Frameworks such as JAX-RS providers read the payload from a stream. Unlike readValue(String), which wraps
+     * any IOException into a JsonMappingException, readValue(InputStream) shows the exception the deserializer
+     * actually throws.
+     */
+    @Test
+    public void testOneOfMismatchFromStream() throws Exception {
+        Exception exception = assertThrows(JsonMappingException.class, () -> {
+            json.getContext(null).readValue(stream("{ }"), FruitReq.class);
+        });
+        assertTrue(exception.getMessage().contains("Failed deserialization for FruitReq: 2 classes match result"));
+    }
+
+    /**
+     * With useOneOfDiscriminatorLookup, a payload without the discriminator property falls back to the schema
+     * matching.
+     */
+    @Test
+    public void testOneOfDiscriminatorLookupWithoutDiscriminatorFromStream() throws Exception {
+        Mammal o = json.getContext(null).readValue(stream("{ \"type\": \"plains\" }"), Mammal.class);
+        assertTrue(o.getActualInstance() instanceof Zebra);
+    }
+
+    private static InputStream stream(String payload) {
+        return new ByteArrayInputStream(payload.getBytes(StandardCharsets.UTF_8));
     }
 }

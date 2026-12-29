@@ -16,6 +16,7 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
 import io.swagger.v3.oas.models.Operation;
@@ -39,18 +40,29 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.lang3.StringUtils.isEmpty;
+import static org.openapitools.codegen.CodegenConstants.X_CSHARP_VALUE_TYPE;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
+import static org.openapitools.codegen.utils.ModelUtils.hasAnyOf;
+import static org.openapitools.codegen.utils.ModelUtils.hasOneOf;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in
+ * {@code src/main/resources/csharp/} (root templates shared across all libraries) and
+ * {@code src/main/resources/csharp/libraries/} (library-specific overrides).
+ * A library-specific template shadows a root-level template of the same name.
+ */
 @SuppressWarnings("Duplicates")
 public class CSharpClientCodegen extends AbstractCSharpCodegen {
     protected String apiName = "Api";
 
     // Defines the sdk option for targeted frameworks, which differs from targetFramework and targetFrameworkNuget
     protected static final String MCS_NET_VERSION_KEY = "x-mcs-sdk";
+    protected static final String X_IS_UNION = "x-is-union";
     protected static final String SUPPORTS_UWP = "supportsUWP";
     protected static final String SUPPORTS_RETRY = "supportsRetry";
+    private static final String X_JSON_SERIALIZABLE_TYPES = "x-json-serializable-types";
 
     protected static final String NET_STANDARD = "netStandard";
 
@@ -76,6 +88,7 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     protected static final String NET_70_OR_LATER = "net70OrLater";
     protected static final String NET_80_OR_LATER = "net80OrLater";
     protected static final String NET_90_OR_LATER = "net90OrLater";
+    protected static final String NET_10_OR_LATER = "net10OrLater";
 
     @SuppressWarnings("hiding")
     private final Logger LOGGER = LoggerFactory.getLogger(CSharpClientCodegen.class);
@@ -89,7 +102,8 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
             FrameworkStrategy.NETFRAMEWORK_4_7,
             FrameworkStrategy.NETFRAMEWORK_4_8,
             FrameworkStrategy.NET_8_0,
-            FrameworkStrategy.NET_9_0
+            FrameworkStrategy.NET_9_0,
+            FrameworkStrategy.NET_10
     );
     private static FrameworkStrategy latestFramework = frameworkStrategies.get(frameworkStrategies.size() - 1);
     protected final Map<String, String> frameworks;
@@ -113,6 +127,8 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     protected boolean supportsFileParameters = Boolean.TRUE;
     protected boolean supportsDateOnly = Boolean.FALSE;
     protected boolean useIntForTimeout = Boolean.FALSE;
+    protected boolean throwOnAnyError = Boolean.FALSE;
+    @Setter protected boolean useClientFactory = Boolean.FALSE;
 
     @Setter protected boolean validatable = Boolean.TRUE;
     @Setter protected boolean equatable = Boolean.FALSE;
@@ -123,6 +139,8 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     private static final String OPERATION_PARAMETER_SORTING_KEY = "operationParameterSorting";
     private static final String MODEL_PROPERTY_SORTING_KEY = "modelPropertySorting";
     private static final String USE_INT_FOR_TIMEOUT = "useIntForTimeout";
+    private static final String THROW_ON_ANY_ERROR = "throwOnAnyError";
+    private static final String USE_CLIENT_FACTORY = "useClientFactory";
 
     enum SortingMethod {
         DEFAULT,
@@ -216,14 +234,6 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
                 CodegenConstants.PACKAGE_TAGS_DESC,
                 this.packageTags);
 
-        addOption(DATE_FORMAT,
-                "The default Date format (only `generichost` library supports this option).",
-                this.dateFormat);
-
-        addOption(DATETIME_FORMAT,
-                "The default DateTime format (only `generichost` library supports this option).",
-                this.dateTimeFormat);
-
         addOption("zeroBasedEnums",
                 "Enumerations with string values will start from 0 when true, 1 when false. If not set, enumerations with string values will start from 0 if the first value is 'unknown', case insensitive.",
                 null);
@@ -239,6 +249,14 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         addOption(CSharpClientCodegen.USE_INT_FOR_TIMEOUT,
                 "Use int for Timeout (fall back to v7.9.0 templates). This option (for restsharp only) will be deprecated so please migrated to TimeSpan instead.",
                 String.valueOf(this.useIntForTimeout));
+
+        addSwitch(CSharpClientCodegen.THROW_ON_ANY_ERROR,
+                "Throw ApiException on deserialization and transport errors instead of swallowing them into RestResponse.ErrorException (which the default ToApiResponse<T> discards as null Data). HTTP error statuses keep going through ExceptionFactory. Recommended for production use to surface bugs that would otherwise be invisible. (restsharp only)",
+                this.throwOnAnyError);
+
+        addSwitch(USE_CLIENT_FACTORY,
+                "Reuse one HttpClient per base URL across requests. Proxy, client certificates, default credentials and the certificate validation callback are fixed by the first request to that URL. (restsharp only)",
+                this.useClientFactory);
 
         CliOption framework = new CliOption(
                 CodegenConstants.DOTNET_FRAMEWORK,
@@ -349,7 +367,7 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
                 this.equatable);
 
         addSwitch("useSourceGeneration",
-                "Use source generation where available (only `generichost` library supports this option).",
+                "Use a shared source-generated JSON serialization context (only `generichost` library supports this option).",
                 this.getUseSourceGeneration());
 
         addSwitch(CodegenConstants.USE_VIRTUAL_FOR_HOOKS,
@@ -409,7 +427,7 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
 
         super.updateCodegenParameterEnumLegacy(parameter, model);
 
-        if (!parameter.required && parameter.vendorExtensions.get("x-csharp-value-type") != null) { //optional
+        if (!parameter.required && parameter.vendorExtensions.get(X_CSHARP_VALUE_TYPE) != null) { //optional
             parameter.dataType = parameter.dataType + "?";
         }
     }
@@ -436,9 +454,9 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         if (allDefinitions != null && codegenModel != null && codegenModel.parent != null) {
             final Schema<?> parentModel = allDefinitions.get(toModelName(codegenModel.parent));
             if (parentModel != null) {
-                final CodegenModel parentCodegenModel = super.fromModel(codegenModel.parent, parentModel);
+                final CodegenModel parentCodegenModel = getCodegenModel(codegenModel.parent, parentModel);
                 if (codegenModel.hasEnums) {
-                    codegenModel = this.reconcileInlineEnums(codegenModel, parentCodegenModel);
+                    codegenModel = reconcileInlineEnums(codegenModel, parentCodegenModel);
                 }
 
                 Map<String, CodegenProperty> propertyHash = new HashMap<>(codegenModel.vars.size());
@@ -667,8 +685,47 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         postProcessPattern(property.pattern, property.vendorExtensions);
         postProcessEmitDefaultValue(property.vendorExtensions);
+        postProcessNotEnum(model, property);
 
         super.postProcessModelProperty(model, property);
+    }
+
+    /**
+     * Builds a C# boolean expression that is true when a property holds a value forbidden by a
+     * {@code not: { enum: [...] }} schema, and stores it as the {@code x-csharp-not-enum-comparison}
+     * vendor extension. Templates use it to reject the excluded values both at deserialization time
+     * (so oneOf/anyOf matching narrows correctly) and in {@code Validate()}.
+     */
+    private void postProcessNotEnum(CodegenModel model, CodegenProperty property) {
+        // Skip when the property itself is an enum: it is generated as a C# enum type, so the
+        // emitted `this.Name == "value"` string comparison would not compile.
+        if (property.isEnum || property.isEnumRef) {
+            return;
+        }
+        CodegenProperty not = property.getComposedSchemas() == null ? null : property.getComposedSchemas().getNot();
+        if (not == null || !not.isString || !(not.isEnum || not.isEnumRef)
+                || not.allowableValues == null || !(not.allowableValues.get("values") instanceof List)) {
+            return;
+        }
+
+        StringJoiner comparisons = new StringJoiner(" || ");
+        for (Object excluded : (List<?>) not.allowableValues.get("values")) {
+            String literal;
+            if (excluded == null) {
+                literal = "null";
+            } else if (excluded instanceof String) {
+                // A JSON string literal is also a valid C# string literal for these escapes.
+                literal = TextNode.valueOf((String) excluded).toString();
+            } else {
+                continue;
+            }
+            comparisons.add("this." + property.name + " == " + literal);
+        }
+
+        if (comparisons.length() > 0) {
+            property.vendorExtensions.put("x-csharp-not-enum-comparison", comparisons.toString());
+            model.vendorExtensions.put("x-csharp-has-not-enum", true);
+        }
     }
 
     @Override
@@ -862,6 +919,8 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         syncBooleanProperty(additionalProperties, "useSourceGeneration", this::setUseSourceGeneration, this.useSourceGeneration);
         syncBooleanProperty(additionalProperties, "supportsDateOnly", this::setSupportsDateOnly, this.supportsDateOnly);
         syncBooleanProperty(additionalProperties, "useIntForTimeout", this::setUseIntForTimeout, this.useIntForTimeout);
+        syncBooleanProperty(additionalProperties, "throwOnAnyError", this::setThrowOnAnyError, this.throwOnAnyError);
+        syncBooleanProperty(additionalProperties, USE_CLIENT_FACTORY, this::setUseClientFactory, this.useClientFactory);
 
         final String testPackageName = testPackageName();
         String packageFolder = sourceFolder + File.separator + packageName;
@@ -1111,25 +1170,31 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         supportingFiles.add(new SupportingFile("ApiResponse`1.mustache", clientPackageDir, "ApiResponse`1.cs"));
         supportingFiles.add(new SupportingFile("ClientUtils.mustache", clientPackageDir, "ClientUtils.cs"));
         supportingFiles.add(new SupportingFile("HostConfiguration.mustache", clientPackageDir, "HostConfiguration.cs"));
-        supportingFiles.add(new SupportingFile("ApiFactory.mustache", clientPackageDir, "ApiFactory.cs"));
-        supportingFiles.add(new SupportingFile("DateTimeJsonConverter.mustache", clientPackageDir, "DateTimeJsonConverter.cs"));
-        supportingFiles.add(new SupportingFile("DateTimeNullableJsonConverter.mustache", clientPackageDir, "DateTimeNullableJsonConverter.cs"));
-        if (useDateOnly()) {
-            supportingFiles.add(new SupportingFile("DateOnlyJsonConverter.mustache", clientPackageDir, "DateOnlyJsonConverter.cs"));
-            supportingFiles.add(new SupportingFile("DateOnlyNullableJsonConverter.mustache", clientPackageDir, "DateOnlyNullableJsonConverter.cs"));
+        if (useSourceGeneration) {
+            supportingFiles.add(new SupportingFile("SourceGenerationContext.mustache", clientPackageDir, "OpenApiSerializationContext.cs"));
         }
+        supportingFiles.add(new SupportingFile("ApiFactory.mustache", clientPackageDir, "ApiFactory.cs"));
+        supportingFiles.add(new SupportingFile("DateTimeFormatHelper.mustache", clientPackageDir, "DateTimeFormatHelper.cs"));
         supportingFiles.add(new SupportingFile("ApiResponseEventArgs`1.mustache", clientPackageDir, "ApiResponseEventArgs.cs"));
         supportingFiles.add(new SupportingFile("ExceptionEventArgs.mustache", clientPackageDir, "ExceptionEventArgs.cs"));
         supportingFiles.add(new SupportingFile("JsonSerializerOptionsProvider.mustache", clientPackageDir, "JsonSerializerOptionsProvider.cs"));
         supportingFiles.add(new SupportingFile("CookieContainer.mustache", clientPackageDir, "CookieContainer.cs"));
         supportingFiles.add(new SupportingFile("Option.mustache", clientPackageDir, "Option.cs"));
+        supportingFiles.add(new SupportingFile("FileParameter.mustache", clientPackageDir, "FileParameter.cs"));
 
         supportingFiles.add(new SupportingFile("IApi.mustache", sourceFolder + File.separator + packageName + File.separator + apiPackage(), getInterfacePrefix() + "Api.cs"));
+
+        String loggingFolder = sourceFolder + File.separator + packageName + File.separator + "Logging";
+        supportingFiles.add(new SupportingFile("libraries" + File.separator + GENERICHOST + File.separator + "RestLogEvents.mustache", loggingFolder, "RestLogEvents.cs"));
 
         // extensions
         String extensionsFolder = sourceFolder + File.separator + packageName + File.separator + "Extensions";
         supportingFiles.add(new SupportingFile("IHttpClientBuilderExtensions.mustache", extensionsFolder, "IHttpClientBuilderExtensions.cs"));
         supportingFiles.add(new SupportingFile("IHostBuilderExtensions.mustache", extensionsFolder, "IHostBuilderExtensions.cs"));
+        // IHostApplicationBuilder is only available on .NET 8 or later
+        if (additionalProperties.containsKey(NET_80_OR_LATER)) {
+            supportingFiles.add(new SupportingFile("IHostApplicationBuilderExtensions.mustache", extensionsFolder, "IHostApplicationBuilderExtensions.cs"));
+        }
         supportingFiles.add(new SupportingFile("IServiceCollectionExtensions.mustache", extensionsFolder, "IServiceCollectionExtensions.cs"));
 
         String apiTestFolder = testFolder + File.separator + testPackageName() + File.separator + apiPackage();
@@ -1232,6 +1297,10 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
 
     public void setUseIntForTimeout(Boolean useIntForTimeout) {
         this.useIntForTimeout = useIntForTimeout;
+    }
+
+    public void setThrowOnAnyError(Boolean throwOnAnyError) {
+        this.throwOnAnyError = throwOnAnyError;
     }
 
     public void setSupportsRetry(Boolean supportsRetry) {
@@ -1365,48 +1434,6 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         return name;
     }
 
-    private CodegenModel reconcileInlineEnums(CodegenModel codegenModel, CodegenModel parentCodegenModel) {
-        // This generator uses inline classes to define enums, which breaks when
-        // dealing with models that have subTypes. To clean this up, we will analyze
-        // the parent and child models, look for enums that match, and remove
-        // them from the child models and leave them in the parent.
-        // Because the child models extend the parents, the enums will be available via the parent.
-
-        // Only bother with reconciliation if the parent model has enums.
-        if (parentCodegenModel.hasEnums) {
-
-            // Get the properties for the parent and child models
-            final List<CodegenProperty> parentModelCodegenProperties = parentCodegenModel.vars;
-            List<CodegenProperty> codegenProperties = codegenModel.vars;
-
-            // Iterate over all of the parent model properties
-            boolean removedChildEnum = false;
-            for (CodegenProperty parentModelCodegenProperty : parentModelCodegenProperties) {
-                // Look for enums
-                if (parentModelCodegenProperty.isEnum) {
-                    // Now that we have found an enum in the parent class,
-                    // and search the child class for the same enum.
-                    Iterator<CodegenProperty> iterator = codegenProperties.iterator();
-                    while (iterator.hasNext()) {
-                        CodegenProperty codegenProperty = iterator.next();
-                        if (codegenProperty.isEnum && codegenProperty.equals(parentModelCodegenProperty)) {
-                            // We found an enum in the child class that is
-                            // a duplicate of the one in the parent, so remove it.
-                            iterator.remove();
-                            removedChildEnum = true;
-                        }
-                    }
-                }
-            }
-
-            if (removedChildEnum) {
-                codegenModel.vars = codegenProperties;
-            }
-        }
-
-        return codegenModel;
-    }
-
     private void syncBooleanProperty(final Map<String, Object> additionalProperties, final String key, final Consumer<Boolean> setter, final Boolean defaultValue) {
         if (additionalProperties.containsKey(key)) {
             setter.accept(convertPropertyToBooleanAndWriteBack(key));
@@ -1447,8 +1474,11 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         };
         static FrameworkStrategy NET_8_0 = new FrameworkStrategy("net8.0", ".NET 8.0 (End of Support 10 November 2026)", "net8.0", Boolean.FALSE) {
         };
-        static FrameworkStrategy NET_9_0 = new FrameworkStrategy("net9.0", ".NET 9.0 (End of Support 12 May 2026)", "net9.0", Boolean.FALSE) {
+        static FrameworkStrategy NET_9_0 = new FrameworkStrategy("net9.0", ".NET 9.0 (End of Support 10 November 2026)", "net9.0", Boolean.FALSE) {
         };
+        static FrameworkStrategy NET_10 = new FrameworkStrategy("net10.0", ".NET 10.0 (End of Support 14 November 2028)", "net10.0", Boolean.FALSE) {
+        };
+
         protected String name;
         protected String description;
         protected String testTargetFramework;
@@ -1579,6 +1609,19 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
                 properties.put(NET_70_OR_LATER, true);
                 properties.put(NET_80_OR_LATER, true);
                 properties.put(NET_90_OR_LATER, true);
+            } else if (strategies.stream().anyMatch(p -> "net10.0".equals(p.name))) {
+                properties.put(NET_STANDARD_14_OR_LATER, true);
+                properties.put(NET_STANDARD_15_OR_LATER, true);
+                properties.put(NET_STANDARD_16_OR_LATER, true);
+                properties.put(NET_STANDARD_20_OR_LATER, true);
+                properties.put(NET_STANDARD_21_OR_LATER, true);
+                properties.put(NET_47_OR_LATER, true);
+                properties.put(NET_48_OR_LATER, true);
+                properties.put(NET_60_OR_LATER, true);
+                properties.put(NET_70_OR_LATER, true);
+                properties.put(NET_80_OR_LATER, true);
+                properties.put(NET_90_OR_LATER, true);
+                properties.put(NET_10_OR_LATER, true);
             } else {
                 throw new RuntimeException("Unhandled case");
             }
@@ -1626,7 +1669,7 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
 
         if (!GENERICHOST.equals(getLibrary())) {
             if (!property.isContainer && (this.getNullableTypes().contains(property.dataType) || property.isEnum)) {
-                property.vendorExtensions.put("x-csharp-value-type", true);
+                property.vendorExtensions.put(X_CSHARP_VALUE_TYPE, true);
             }
         }
     }
@@ -1641,6 +1684,132 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     }
 
     @Override
+    public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
+        Map<String, ModelsMap> processed = super.postProcessAllModels(objs);
+
+        List<CodegenModel> codegenModels = processed.values().stream()
+                .flatMap(modelsMap -> modelsMap.getModels().stream())
+                .map(ModelMap::getModel)
+                .collect(Collectors.toList());
+
+        Set<String> unionClassnames = codegenModels.stream()
+                .filter(this::isUnion)
+                .map(cm -> cm.classname)
+                .collect(Collectors.toSet());
+
+        // a union member that is itself a union is written and read by its own converter, which may produce any JSON value
+        for (CodegenModel cm : codegenModels) {
+            if (!isUnion(cm)) {
+                continue;
+            }
+            List<CodegenProperty> members = new ArrayList<>();
+            Optional.ofNullable(cm.getComposedSchemas().getOneOf()).ifPresent(members::addAll);
+            Optional.ofNullable(cm.getComposedSchemas().getAnyOf()).ifPresent(members::addAll);
+            for (CodegenProperty member : members) {
+                if (member.complexType != null && unionClassnames.contains(member.complexType)) {
+                    member.vendorExtensions.put(X_IS_UNION, true);
+                }
+            }
+        }
+
+        if (!GENERICHOST.equals(getLibrary()) || !useSourceGeneration) {
+            return processed;
+        }
+
+        List<CodegenModel> models = processed.values().stream()
+                .flatMap(modelsMap -> modelsMap.getModels().stream())
+                .map(ModelMap::getModel)
+                .sorted(Comparator.comparing(model -> model.classname))
+                .collect(Collectors.toList());
+        Set<String> typeInfoPropertyNames = models.stream()
+                .map(model -> model.classname.replace("@", ""))
+                .collect(Collectors.toCollection(HashSet::new));
+        Set<String> serializableTypeNames = new HashSet<>();
+
+        for (CodegenModel model : models) {
+            List<Map<String, String>> serializableTypes = new ArrayList<>();
+
+            for (CodegenProperty property : model.vars) {
+                if (property.isEnum && !property.isContainer && property.complexType == null) {
+                    addSerializableEnumTypes(model, property, property, serializableTypes,
+                            serializableTypeNames, typeInfoPropertyNames);
+                }
+                if (property.items != null && property.items.isEnum
+                        && !property.items.isContainer && property.items.complexType == null) {
+                    addSerializableEnumTypes(model, property, property.items, serializableTypes,
+                            serializableTypeNames, typeInfoPropertyNames);
+                }
+            }
+
+            model.vendorExtensions.put(X_JSON_SERIALIZABLE_TYPES, serializableTypes);
+        }
+
+        return processed;
+    }
+
+    private void addSerializableEnumTypes(CodegenModel model,
+                                          CodegenProperty declaringProperty,
+                                          CodegenProperty enumProperty,
+                                          List<Map<String, String>> serializableTypes,
+                                          Set<String> serializableTypeNames,
+                                          Set<String> typeInfoPropertyNames) {
+        if (isEmpty(enumProperty.datatypeWithEnum)) {
+            return;
+        }
+
+        String enumName = model.classname.replace("@", "") + enumProperty.datatypeWithEnum.replace("@", "");
+        String enumType = "global::" + packageName + "." + modelPackage() + "."
+                + model.classname + "." + enumProperty.datatypeWithEnum;
+        addSerializableType(enumType, enumName, serializableTypes, serializableTypeNames, typeInfoPropertyNames);
+
+        String nullableEnumType = "global::System.Nullable<" + enumType + ">";
+        addSerializableType(nullableEnumType, "Nullable" + enumName,
+                serializableTypes, serializableTypeNames, typeInfoPropertyNames);
+
+        if (!declaringProperty.required) {
+            String optionalEnumType = "global::" + packageName + "." + clientPackage
+                    + ".Option<" + nullableEnumType + ">";
+            addSerializableType(optionalEnumType, "OptionNullable" + enumName,
+                    serializableTypes, serializableTypeNames, typeInfoPropertyNames);
+        }
+
+        if (declaringProperty.isContainer) {
+            String containerName = model.classname.replace("@", "")
+                    + declaringProperty.name.replace("@", "") + "Collection";
+            addSerializableType(declaringProperty.datatypeWithEnum, containerName,
+                    serializableTypes, serializableTypeNames, typeInfoPropertyNames);
+
+            if (!declaringProperty.required) {
+                String optionalContainerType = "global::" + packageName + "." + clientPackage
+                        + ".Option<" + declaringProperty.datatypeWithEnum + ">";
+                addSerializableType(optionalContainerType, "Option" + containerName,
+                        serializableTypes, serializableTypeNames, typeInfoPropertyNames);
+            }
+        }
+    }
+
+    private void addSerializableType(String dataType,
+                                     String basePropertyName,
+                                     List<Map<String, String>> serializableTypes,
+                                     Set<String> serializableTypeNames,
+                                     Set<String> typeInfoPropertyNames) {
+        if (!serializableTypeNames.add(dataType)) {
+            return;
+        }
+
+        String propertyName = basePropertyName;
+        int suffix = 2;
+        while (!typeInfoPropertyNames.add(propertyName)) {
+            propertyName = basePropertyName + suffix++;
+        }
+
+        Map<String, String> serializableType = new LinkedHashMap<>();
+        serializableType.put("dataType", dataType);
+        serializableType.put("typeInfoPropertyName", propertyName);
+        serializableTypes.add(serializableType);
+    }
+
+    @Override
     public ModelsMap postProcessModels(ModelsMap objs) {
         objs = super.postProcessModels(objs);
 
@@ -1648,12 +1817,12 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         for (ModelMap mo : objs.getModels()) {
             CodegenModel cm = mo.getModel();
 
-            if (cm.oneOf != null && !cm.oneOf.isEmpty() && cm.oneOf.remove("Null")) {
+            if (hasOneOf(cm) && cm.oneOf.remove("Null")) {
                 // if oneOf contains "null" type
                 cm.isNullable = true;
             }
 
-            if (cm.anyOf != null && !cm.anyOf.isEmpty() && cm.anyOf.remove("Null")) {
+            if (hasAnyOf(cm) && cm.anyOf.remove("Null")) {
                 // if anyOf contains "null" type
                 cm.isNullable = true;
             }
@@ -1681,6 +1850,12 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
         }
 
         return objs;
+    }
+
+    private boolean isUnion(CodegenModel cm) {
+        return cm.getComposedSchemas() != null
+                && ((cm.getComposedSchemas().getOneOf() != null && !cm.getComposedSchemas().getOneOf().isEmpty())
+                || (cm.getComposedSchemas().getAnyOf() != null && !cm.getComposedSchemas().getAnyOf().isEmpty()));
     }
 
 
@@ -1735,20 +1910,30 @@ public class CSharpClientCodegen extends AbstractCSharpCodegen {
     }
 
     @Override
+    public List<VendorExtension> getSupportedVendorExtensions() {
+        List<VendorExtension> extensions = super.getSupportedVendorExtensions();
+        extensions.add(VendorExtension.X_CSHARP_DATE_FORMAT);
+        extensions.add(VendorExtension.X_CSHARP_DATETIME_FORMAT);
+        return extensions;
+    }
+
+    @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator's contributed by Jim Schubert (https://github.com/jimschubert)#");
-        System.out.println("# Please support his work directly via https://patreon.com/jimschubert \uD83D\uDE4F      #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donating to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator's contributed by Jim Schubert (https://github.com/jimschubert)#");
+            System.out.println("# Please support his work directly via https://patreon.com/jimschubert \uD83D\uDE4F      #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override
     protected void updateModelForObject(CodegenModel m, Schema schema) {
-        /**
+        /*
          * we have a custom version of this function so we only set isMap to true if
          * ModelUtils.isMapSchema
          * In other generators, isMap is true for all type object schemas

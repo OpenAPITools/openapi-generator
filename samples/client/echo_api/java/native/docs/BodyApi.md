@@ -42,7 +42,11 @@ Test binary (gif) response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -90,7 +94,7 @@ No authorization required
 
 ## testBinaryGifWithHttpInfo
 
-> ApiResponse<File> testBinaryGif testBinaryGifWithHttpInfo()
+> ApiResponse<File> testBinaryGifWithHttpInfo()
 
 Test binary (gif) response body
 
@@ -104,7 +108,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -168,7 +176,11 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -220,7 +232,7 @@ No authorization required
 
 ## testBodyApplicationOctetstreamBinaryWithHttpInfo
 
-> ApiResponse<String> testBodyApplicationOctetstreamBinary testBodyApplicationOctetstreamBinaryWithHttpInfo(body)
+> ApiResponse<String> testBodyApplicationOctetstreamBinaryWithHttpInfo(body)
 
 Test body parameter(s)
 
@@ -234,7 +246,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -302,7 +318,11 @@ Test array of binary in multipart mime
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -354,7 +374,7 @@ No authorization required
 
 ## testBodyMultipartFormdataArrayOfBinaryWithHttpInfo
 
-> ApiResponse<String> testBodyMultipartFormdataArrayOfBinary testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files)
+> ApiResponse<String> testBodyMultipartFormdataArrayOfBinaryWithHttpInfo(files)
 
 Test array of binary in multipart mime
 
@@ -368,7 +388,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -436,7 +460,11 @@ Test single binary in multipart mime
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -488,7 +516,7 @@ No authorization required
 
 ## testBodyMultipartFormdataSingleBinaryWithHttpInfo
 
-> ApiResponse<String> testBodyMultipartFormdataSingleBinary testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile)
+> ApiResponse<String> testBodyMultipartFormdataSingleBinaryWithHttpInfo(myFile)
 
 Test single binary in multipart mime
 
@@ -502,7 +530,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -570,7 +602,11 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -622,7 +658,7 @@ No authorization required
 
 ## testEchoBodyAllOfPetWithHttpInfo
 
-> ApiResponse<Pet> testEchoBodyAllOfPet testEchoBodyAllOfPetWithHttpInfo(pet)
+> ApiResponse<Pet> testEchoBodyAllOfPetWithHttpInfo(pet)
 
 Test body parameter(s)
 
@@ -636,7 +672,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -704,7 +744,11 @@ Test free form object
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -756,7 +800,7 @@ No authorization required
 
 ## testEchoBodyFreeFormObjectResponseStringWithHttpInfo
 
-> ApiResponse<String> testEchoBodyFreeFormObjectResponseString testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body)
+> ApiResponse<String> testEchoBodyFreeFormObjectResponseStringWithHttpInfo(body)
 
 Test free form object
 
@@ -770,7 +814,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -838,7 +886,11 @@ Test body parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -890,7 +942,7 @@ No authorization required
 
 ## testEchoBodyPetWithHttpInfo
 
-> ApiResponse<Pet> testEchoBodyPet testEchoBodyPetWithHttpInfo(pet)
+> ApiResponse<Pet> testEchoBodyPetWithHttpInfo(pet)
 
 Test body parameter(s)
 
@@ -904,7 +956,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -972,7 +1028,11 @@ Test empty response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -1024,7 +1084,7 @@ No authorization required
 
 ## testEchoBodyPetResponseStringWithHttpInfo
 
-> ApiResponse<String> testEchoBodyPetResponseString testEchoBodyPetResponseStringWithHttpInfo(pet)
+> ApiResponse<String> testEchoBodyPetResponseStringWithHttpInfo(pet)
 
 Test empty response body
 
@@ -1038,7 +1098,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -1106,7 +1170,11 @@ Test string enum response body
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -1158,7 +1226,7 @@ No authorization required
 
 ## testEchoBodyStringEnumWithHttpInfo
 
-> ApiResponse<StringEnumRef> testEchoBodyStringEnum testEchoBodyStringEnumWithHttpInfo(body)
+> ApiResponse<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(body)
 
 Test string enum response body
 
@@ -1172,7 +1240,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -1240,7 +1312,11 @@ Test empty json (request body)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {
@@ -1292,7 +1368,7 @@ No authorization required
 
 ## testEchoBodyTagResponseStringWithHttpInfo
 
-> ApiResponse<String> testEchoBodyTagResponseString testEchoBodyTagResponseStringWithHttpInfo(tag)
+> ApiResponse<String> testEchoBodyTagResponseStringWithHttpInfo(tag)
 
 Test empty json (request body)
 
@@ -1306,7 +1382,11 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.Pet;
+import org.openapitools.client.model.StringEnumRef;
+import org.openapitools.client.model.Tag;
+import java.util.*;
 import org.openapitools.client.api.BodyApi;
 
 public class Example {

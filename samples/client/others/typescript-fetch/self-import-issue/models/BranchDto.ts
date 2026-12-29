@@ -21,10 +21,8 @@ import { mapValues } from '../runtime';
 export interface BranchDto {
     /**
      * 
-     * @type {string}
-     * @memberof BranchDto
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**
@@ -48,8 +46,8 @@ export function BranchDtoFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     };
 }
 
-export function BranchDtoToJSON(json: any): BranchDto {
-    return BranchDtoToJSONTyped(json, false);
+export function BranchDtoToJSON(value?: BranchDto | null): any {
+    return BranchDtoToJSONTyped(value, false);
 }
 
 export function BranchDtoToJSONTyped(value?: BranchDto | null, ignoreDiscriminator: boolean = false): any {

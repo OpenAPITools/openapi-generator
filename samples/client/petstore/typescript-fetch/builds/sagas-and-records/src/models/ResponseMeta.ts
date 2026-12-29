@@ -29,40 +29,28 @@ import {
 export interface ResponseMeta {
     /**
      * Code returned by the function
-     * @type {string}
-     * @memberof ResponseMeta
      */
     code: ResponseMetaCodeEnum;
     /**
      * Explanation of what went wrong
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    detail?: string;
+    detail?: string | undefined;
     /**
      * Message of the exception that will help developer to debug this problem if needed
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    exception?: string;
+    exception?: string | undefined;
     /**
      * Type of error
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
-     * @type {ErrorCode}
-     * @memberof ResponseMeta
      */
-    errorCode?: ErrorCode;
+    errorCode?: ErrorCode | undefined;
     /**
      * An array of all the specific error encountered during the request
-     * @type {Array<Error>}
-     * @memberof ResponseMeta
      */
-    errors?: Array<Error>;
+    errors?: Array<Error> | undefined;
 }
 
 
@@ -92,7 +80,7 @@ export const ResponseMetaCodeEnum = {
     UserAlreadyHasMultipleGalaxieApiProductsException: 'User_Already_Has_Multiple_Galaxie_Api_Products_Exception',
     RecurlyApiException: 'Recurly_Api_Exception',
     RecurlyTransactionErrorException: 'Recurly_Transaction_Error_Exception',
-    GalaxieApiException: 'Galaxie_Api_Exception'
+    GalaxieApiException: 'Galaxie_Api_Exception',
 } as const;
 export type ResponseMetaCodeEnum = typeof ResponseMetaCodeEnum[keyof typeof ResponseMetaCodeEnum];
 
@@ -124,8 +112,8 @@ export function ResponseMetaFromJSONTyped(json: any, ignoreDiscriminator: boolea
     };
 }
 
-export function ResponseMetaToJSON(json: any): ResponseMeta {
-    return ResponseMetaToJSONTyped(json, false);
+export function ResponseMetaToJSON(value?: ResponseMeta | null): any {
+    return ResponseMetaToJSONTyped(value, false);
 }
 
 export function ResponseMetaToJSONTyped(value?: ResponseMeta | null, ignoreDiscriminator: boolean = false): any {

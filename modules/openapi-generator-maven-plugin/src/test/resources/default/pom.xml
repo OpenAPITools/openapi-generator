@@ -55,6 +55,12 @@
                 </dependency>
             </dependencies>
         </profile>
+        <profile>
+            <id>remote</id>
+            <properties>
+                <inputSpec>${remoteSpecUrl}?meaningless=params&amp;so=it&amp;results=in&amp;illegal=filenames&amp;on=windows</inputSpec>
+            </properties>
+        </profile>
     </profiles>
     <build>
         <finalName>common-maven</finalName>
@@ -74,6 +80,7 @@
                     <apiPackage>remote.org.openapitools.client.api</apiPackage>
                     <modelPackage>remote.org.openapitools.client.model</modelPackage>
                     <invokerPackage>remote.org.openapitools.client</invokerPackage>
+                    <quiet>true</quiet>
                     <collapsedSpec>petstore-full-spec</collapsedSpec>
                     <includeCollapsedSpecInArtifacts>true</includeCollapsedSpecInArtifacts>
                 </configuration>

@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: Explicit SSE response
+  version: 1.0.0
+paths:
+  /events:
+    get:
+      operationId: getEvents
+      x-sse: 'true'
+      responses:
+        '200':
+          description: Pet events
+          content:
+            text/event-stream:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pet'
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

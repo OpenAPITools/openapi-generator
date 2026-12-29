@@ -1,0 +1,14 @@
+generatorName: java
+outputDir: samples/client/echo_api/java/webclient-records
+library: webclient
+inputSpec: modules/openapi-generator/src/test/resources/3_0/echo_api.yaml
+templateDir: modules/openapi-generator/src/main/resources/Java
+additionalProperties:
+  useRecords: true
+  artifactId: echo-api-webclient
+  hideGenerationTimestamp: "true"
+
+typeMappings:
+  OffsetDateTime: "Instant"
+importMappings:
+  OffsetDateTime: "java.time.Instant"

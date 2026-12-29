@@ -1,16 +1,24 @@
 use std::collections::HashMap;
 
 use axum::{body::Body, extract::*, response::Response, routing::*};
-use axum_extra::extract::{CookieJar, Host, Query as QueryExtra};
+use axum_extra::{
+    TypedHeader,
+    extract::{CookieJar, Query as QueryExtra},
+};
 use bytes::Bytes;
-use http::{header::CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use headers::Host;
+use http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header::CONTENT_TYPE};
 use tracing::error;
 use validator::{Validate, ValidationErrors};
 
-use crate::{header, types::*};
-
 #[allow(unused_imports)]
 use crate::{apis, models};
+use crate::{header, types::*};
+#[allow(unused_imports)]
+use crate::{
+    models::check_xss_map, models::check_xss_map_nested, models::check_xss_map_string,
+    models::check_xss_string, models::check_xss_vec_string,
+};
 
 /// Setup API Server.
 pub fn new<I, A, E, C>(api_impl: I) -> Router
@@ -148,7 +156,7 @@ fn test_special_tags_validation(
 #[tracing::instrument(skip_all)]
 async fn test_special_tags<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Client>,
@@ -175,21 +183,15 @@ where
         .test_special_tags(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::another_fake::TestSpecialTagsResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("application/json").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers
+                        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -227,7 +229,7 @@ fn call123example_validation() -> std::result::Result<(), ValidationErrors> {
 #[tracing::instrument(skip_all)]
 async fn call123example<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
 ) -> Result<Response, StatusCode>
@@ -253,11 +255,10 @@ where
         .call123example(&method, &host, &cookies)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::Call123exampleResponse::Status200_Success => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -300,7 +301,7 @@ fn fake_outer_boolean_serialize_validation(
 #[tracing::instrument(skip_all)]
 async fn fake_outer_boolean_serialize<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Option<models::OuterBoolean>>,
@@ -328,21 +329,14 @@ where
         .fake_outer_boolean_serialize(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::FakeOuterBooleanSerializeResponse::Status200_OutputBoolean(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("*/*").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("*/*"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -394,7 +388,7 @@ fn fake_outer_composite_serialize_validation(
 #[tracing::instrument(skip_all)]
 async fn fake_outer_composite_serialize<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Option<models::OuterComposite>>,
@@ -422,21 +416,14 @@ where
         .fake_outer_composite_serialize(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::FakeOuterCompositeSerializeResponse::Status200_OutputComposite(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("*/*").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("*/*"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -488,7 +475,7 @@ fn fake_outer_number_serialize_validation(
 #[tracing::instrument(skip_all)]
 async fn fake_outer_number_serialize<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Option<models::OuterNumber>>,
@@ -516,21 +503,14 @@ where
         .fake_outer_number_serialize(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::FakeOuterNumberSerializeResponse::Status200_OutputNumber(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("*/*").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("*/*"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -582,7 +562,7 @@ fn fake_outer_string_serialize_validation(
 #[tracing::instrument(skip_all)]
 async fn fake_outer_string_serialize<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Option<models::OuterString>>,
@@ -610,21 +590,14 @@ where
         .fake_outer_string_serialize(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::FakeOuterStringSerializeResponse::Status200_OutputString(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("*/*").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("*/*"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -663,7 +636,7 @@ fn fake_response_with_numerical_description_validation() -> std::result::Result<
 #[tracing::instrument(skip_all)]
 async fn fake_response_with_numerical_description<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
 ) -> Result<Response, StatusCode>
@@ -690,11 +663,10 @@ where
         .fake_response_with_numerical_description(&method, &host, &cookies)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::FakeResponseWithNumericalDescriptionResponse::Status200 => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -727,7 +699,7 @@ fn hyphen_param_validation(
 #[tracing::instrument(skip_all)]
 async fn hyphen_param<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::HyphenParamPathParams>,
     State(api_impl): State<I>,
@@ -754,11 +726,10 @@ where
         .hyphen_param(&method, &host, &cookies, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::HyphenParamResponse::Status200_Success => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -802,7 +773,7 @@ fn test_body_with_query_params_validation(
 #[tracing::instrument(skip_all)]
 async fn test_body_with_query_params<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     QueryExtra(query_params): QueryExtra<models::TestBodyWithQueryParamsQueryParams>,
     State(api_impl): State<I>,
@@ -832,11 +803,10 @@ where
         .test_body_with_query_params(&method, &host, &cookies, &query_params, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestBodyWithQueryParamsResponse::Status200_Success => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -877,7 +847,7 @@ fn test_client_model_validation(
 #[tracing::instrument(skip_all)]
 async fn test_client_model<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Client>,
@@ -904,21 +874,15 @@ where
         .test_client_model(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestClientModelResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("application/json").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers
+                        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -968,7 +932,7 @@ fn test_endpoint_parameters_validation(
 #[tracing::instrument(skip_all)]
 async fn test_endpoint_parameters<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     headers: HeaderMap,
     State(api_impl): State<I>,
@@ -986,10 +950,7 @@ where
         .await;
     let claims = None.or(claims_in_auth_header);
     let Some(claims) = claims else {
-        return Response::builder()
-            .status(StatusCode::UNAUTHORIZED)
-            .body(Body::empty())
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR);
+        return response_with_status_code_only(StatusCode::UNAUTHORIZED);
     };
 
     #[allow(clippy::redundant_closure)]
@@ -1009,15 +970,15 @@ where
         .test_endpoint_parameters(&method, &host, &cookies, &claims, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestEndpointParametersResponse::Status400_InvalidUsernameSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::fake::TestEndpointParametersResponse::Status404_UserNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -1071,7 +1032,7 @@ fn test_enum_parameters_validation(
 #[tracing::instrument(skip_all)]
 async fn test_enum_parameters<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     headers: HeaderMap,
     QueryExtra(query_params): QueryExtra<models::TestEnumParametersQueryParams>,
@@ -1095,8 +1056,7 @@ where
                     return Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Body::from(format!(
-                            "Invalid header enum_header_string_array - {}",
-                            err
+                            "Invalid header enum_header_string_array - {err}"
                         )))
                         .map_err(|e| {
                             error!(error = ?e);
@@ -1115,8 +1075,7 @@ where
                     return Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Body::from(format!(
-                            "Invalid header enum_header_string - {}",
-                            err
+                            "Invalid header enum_header_string - {err}"
                         )))
                         .map_err(|e| {
                             error!(error = ?e);
@@ -1159,15 +1118,15 @@ where
         )
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestEnumParametersResponse::Status400_InvalidRequest => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::fake::TestEnumParametersResponse::Status404_NotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -1191,6 +1150,7 @@ where
 #[derive(validator::Validate)]
 #[allow(dead_code)]
 struct TestInlineAdditionalPropertiesBodyValidator<'a> {
+    #[validate(custom(function = "check_xss_map_string"))]
     body: &'a std::collections::HashMap<String, String>,
 }
 
@@ -1207,7 +1167,7 @@ fn test_inline_additional_properties_validation(
 #[tracing::instrument(skip_all)]
 async fn test_inline_additional_properties<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<std::collections::HashMap<String, String>>,
@@ -1235,11 +1195,10 @@ where
         .test_inline_additional_properties(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestInlineAdditionalPropertiesResponse::Status200_SuccessfulOperation => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -1280,7 +1239,7 @@ fn test_json_form_data_validation(
 #[tracing::instrument(skip_all)]
 async fn test_json_form_data<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Form(body): Form<models::TestJsonFormDataRequest>,
@@ -1307,11 +1266,10 @@ where
         .test_json_form_data(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake::TestJsonFormDataResponse::Status200_SuccessfulOperation => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 response.body(Body::empty())
             }
@@ -1352,7 +1310,7 @@ fn test_classname_validation(
 #[tracing::instrument(skip_all)]
 async fn test_classname<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Client>,
@@ -1379,23 +1337,17 @@ where
         .test_classname(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::fake_classname_tags123::TestClassnameResponse::Status200_SuccessfulOperation(
                 body,
             ) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("application/json").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers
+                        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -1443,7 +1395,7 @@ fn add_pet_validation(body: models::Pet) -> std::result::Result<(models::Pet,), 
 #[tracing::instrument(skip_all)]
 async fn add_pet<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Pet>,
@@ -1470,11 +1422,10 @@ where
         .add_pet(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::AddPetResponse::Status405_InvalidInput => {
+                let mut response = Response::builder();
                 let mut response = response.status(405);
                 response.body(Body::empty())
             }
@@ -1512,7 +1463,7 @@ fn delete_pet_validation(
 #[tracing::instrument(skip_all)]
 async fn delete_pet<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     headers: HeaderMap,
     Path(path_params): Path<models::DeletePetPathParams>,
@@ -1533,7 +1484,7 @@ where
                 Err(err) => {
                     return Response::builder()
                         .status(StatusCode::BAD_REQUEST)
-                        .body(Body::from(format!("Invalid header api_key - {}", err)))
+                        .body(Body::from(format!("Invalid header api_key - {err}")))
                         .map_err(|e| {
                             error!(error = ?e);
                             StatusCode::INTERNAL_SERVER_ERROR
@@ -1566,11 +1517,10 @@ where
         .delete_pet(&method, &host, &cookies, &header_params, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::DeletePetResponse::Status400_InvalidPetValue => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
@@ -1603,7 +1553,7 @@ fn find_pets_by_status_validation(
 #[tracing::instrument(skip_all)]
 async fn find_pets_by_status<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     QueryExtra(query_params): QueryExtra<models::FindPetsByStatusQueryParams>,
     State(api_impl): State<I>,
@@ -1631,27 +1581,21 @@ where
         .find_pets_by_status(&method, &host, &cookies, &query_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::FindPetsByStatusResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::pet::FindPetsByStatusResponse::Status400_InvalidStatusValue => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
@@ -1684,7 +1628,7 @@ fn find_pets_by_tags_validation(
 #[tracing::instrument(skip_all)]
 async fn find_pets_by_tags<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     QueryExtra(query_params): QueryExtra<models::FindPetsByTagsQueryParams>,
     State(api_impl): State<I>,
@@ -1712,27 +1656,21 @@ where
         .find_pets_by_tags(&method, &host, &cookies, &query_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::FindPetsByTagsResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::pet::FindPetsByTagsResponse::Status400_InvalidTagValue => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
@@ -1765,7 +1703,7 @@ fn get_pet_by_id_validation(
 #[tracing::instrument(skip_all)]
 async fn get_pet_by_id<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     headers: HeaderMap,
     Path(path_params): Path<models::GetPetByIdPathParams>,
@@ -1783,10 +1721,7 @@ where
         .await;
     let claims = None.or(claims_in_header);
     let Some(claims) = claims else {
-        return Response::builder()
-            .status(StatusCode::UNAUTHORIZED)
-            .body(Body::empty())
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR);
+        return response_with_status_code_only(StatusCode::UNAUTHORIZED);
     };
 
     #[allow(clippy::redundant_closure)]
@@ -1806,31 +1741,26 @@ where
         .get_pet_by_id(&method, &host, &cookies, &claims, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::GetPetByIdResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::pet::GetPetByIdResponse::Status400_InvalidIDSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::pet::GetPetByIdResponse::Status404_PetNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -1871,7 +1801,7 @@ fn update_pet_validation(
 #[tracing::instrument(skip_all)]
 async fn update_pet<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Pet>,
@@ -1898,19 +1828,20 @@ where
         .update_pet(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::UpdatePetResponse::Status400_InvalidIDSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::pet::UpdatePetResponse::Status404_PetNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
             apis::pet::UpdatePetResponse::Status405_ValidationException => {
+                let mut response = Response::builder();
                 let mut response = response.status(405);
                 response.body(Body::empty())
             }
@@ -1961,7 +1892,7 @@ fn update_pet_with_form_validation(
 #[tracing::instrument(skip_all)]
 async fn update_pet_with_form<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::UpdatePetWithFormPathParams>,
     State(api_impl): State<I>,
@@ -1990,11 +1921,10 @@ where
         .update_pet_with_form(&method, &host, &cookies, &path_params, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::UpdatePetWithFormResponse::Status405_InvalidInput => {
+                let mut response = Response::builder();
                 let mut response = response.status(405);
                 response.body(Body::empty())
             }
@@ -2027,7 +1957,7 @@ fn upload_file_validation(
 #[tracing::instrument(skip_all)]
 async fn upload_file<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::UploadFilePathParams>,
     State(api_impl): State<I>,
@@ -2055,21 +1985,15 @@ where
         .upload_file(&method, &host, &cookies, &path_params, body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::pet::UploadFileResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("application/json").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers
+                        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -2111,7 +2035,7 @@ fn delete_order_validation(
 #[tracing::instrument(skip_all)]
 async fn delete_order<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::DeleteOrderPathParams>,
     State(api_impl): State<I>,
@@ -2138,15 +2062,15 @@ where
         .delete_order(&method, &host, &cookies, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::store::DeleteOrderResponse::Status400_InvalidIDSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::store::DeleteOrderResponse::Status404_OrderNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -2175,7 +2099,7 @@ fn get_inventory_validation() -> std::result::Result<(), ValidationErrors> {
 #[tracing::instrument(skip_all)]
 async fn get_inventory<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     headers: HeaderMap,
     State(api_impl): State<I>,
@@ -2192,10 +2116,7 @@ where
         .await;
     let claims = None.or(claims_in_header);
     let Some(claims) = claims else {
-        return Response::builder()
-            .status(StatusCode::UNAUTHORIZED)
-            .body(Body::empty())
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR);
+        return response_with_status_code_only(StatusCode::UNAUTHORIZED);
     };
 
     #[allow(clippy::redundant_closure)]
@@ -2215,21 +2136,15 @@ where
         .get_inventory(&method, &host, &cookies, &claims)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::store::GetInventoryResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("application/json").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers
+                        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
                 }
 
                 let body_content = tokio::task::spawn_blocking(move || {
@@ -2271,7 +2186,7 @@ fn get_order_by_id_validation(
 #[tracing::instrument(skip_all)]
 async fn get_order_by_id<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::GetOrderByIdPathParams>,
     State(api_impl): State<I>,
@@ -2298,31 +2213,26 @@ where
         .get_order_by_id(&method, &host, &cookies, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::store::GetOrderByIdResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::store::GetOrderByIdResponse::Status400_InvalidIDSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::store::GetOrderByIdResponse::Status404_OrderNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -2363,7 +2273,7 @@ fn place_order_validation(
 #[tracing::instrument(skip_all)]
 async fn place_order<I, A, E, C>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::Order>,
@@ -2390,27 +2300,21 @@ where
         .place_order(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::store::PlaceOrderResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::store::PlaceOrderResponse::Status400_InvalidOrder => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
@@ -2451,7 +2355,7 @@ fn create_user_validation(
 #[tracing::instrument(skip_all)]
 async fn create_user<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<models::User>,
@@ -2478,12 +2382,15 @@ where
         .create_user(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
-            apis::user::CreateUserResponse::Status0_SuccessfulOperation => {
-                let mut response = response.status(0);
+            apis::user::CreateUserResponse::Status0_SuccessfulOperation(status) => {
+                let mut response = Response::builder();
+                let status = StatusCode::from_u16(status).map_err(|e| {
+                    error!(status, error = ?e);
+                    StatusCode::INTERNAL_SERVER_ERROR
+                })?;
+                let mut response = response.status(status);
                 response.body(Body::empty())
             }
         },
@@ -2523,7 +2430,7 @@ fn create_users_with_array_input_validation(
 #[tracing::instrument(skip_all)]
 async fn create_users_with_array_input<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Vec<models::User>>,
@@ -2551,12 +2458,15 @@ where
         .create_users_with_array_input(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
-            apis::user::CreateUsersWithArrayInputResponse::Status0_SuccessfulOperation => {
-                let mut response = response.status(0);
+            apis::user::CreateUsersWithArrayInputResponse::Status0_SuccessfulOperation(status) => {
+                let mut response = Response::builder();
+                let status = StatusCode::from_u16(status).map_err(|e| {
+                    error!(status, error = ?e);
+                    StatusCode::INTERNAL_SERVER_ERROR
+                })?;
+                let mut response = response.status(status);
                 response.body(Body::empty())
             }
         },
@@ -2596,7 +2506,7 @@ fn create_users_with_list_input_validation(
 #[tracing::instrument(skip_all)]
 async fn create_users_with_list_input<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
     Json(body): Json<Vec<models::User>>,
@@ -2624,12 +2534,15 @@ where
         .create_users_with_list_input(&method, &host, &cookies, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
-            apis::user::CreateUsersWithListInputResponse::Status0_SuccessfulOperation => {
-                let mut response = response.status(0);
+            apis::user::CreateUsersWithListInputResponse::Status0_SuccessfulOperation(status) => {
+                let mut response = Response::builder();
+                let status = StatusCode::from_u16(status).map_err(|e| {
+                    error!(status, error = ?e);
+                    StatusCode::INTERNAL_SERVER_ERROR
+                })?;
+                let mut response = response.status(status);
                 response.body(Body::empty())
             }
         },
@@ -2661,7 +2574,7 @@ fn delete_user_validation(
 #[tracing::instrument(skip_all)]
 async fn delete_user<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::DeleteUserPathParams>,
     State(api_impl): State<I>,
@@ -2688,15 +2601,15 @@ where
         .delete_user(&method, &host, &cookies, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::user::DeleteUserResponse::Status400_InvalidUsernameSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::user::DeleteUserResponse::Status404_UserNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -2729,7 +2642,7 @@ fn get_user_by_name_validation(
 #[tracing::instrument(skip_all)]
 async fn get_user_by_name<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::GetUserByNamePathParams>,
     State(api_impl): State<I>,
@@ -2756,31 +2669,26 @@ where
         .get_user_by_name(&method, &host, &cookies, &path_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::user::GetUserByNameResponse::Status200_SuccessfulOperation(body) => {
+                let mut response = Response::builder();
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::user::GetUserByNameResponse::Status400_InvalidUsernameSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::user::GetUserByNameResponse::Status404_UserNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -2813,7 +2721,7 @@ fn login_user_validation(
 #[tracing::instrument(skip_all)]
 async fn login_user<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     QueryExtra(query_params): QueryExtra<models::LoginUserQueryParams>,
     State(api_impl): State<I>,
@@ -2840,8 +2748,6 @@ where
         .login_user(&method, &host, &cookies, &query_params)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::user::LoginUserResponse::Status200_SuccessfulOperation {
@@ -2849,21 +2755,19 @@ where
                 x_rate_limit,
                 x_expires_after,
             } => {
+                let mut response = Response::builder();
                 if let Some(x_rate_limit) = x_rate_limit {
                     let x_rate_limit = match header::IntoHeaderValue(x_rate_limit).try_into() {
                         Ok(val) => val,
                         Err(e) => {
                             return Response::builder()
-                                                                    .status(StatusCode::INTERNAL_SERVER_ERROR)
-                                                                    .body(Body::from(format!("An internal server error occurred handling x_rate_limit header - {}", e))).map_err(|e| { error!(error = ?e); StatusCode::INTERNAL_SERVER_ERROR });
+                                        .status(StatusCode::INTERNAL_SERVER_ERROR)
+                                        .body(Body::from(format!("An internal server error occurred handling x_rate_limit header - {e}"))).map_err(|e| { error!(error = ?e); StatusCode::INTERNAL_SERVER_ERROR });
                         }
                     };
 
-                    {
-                        let mut response_headers = response.headers_mut().unwrap();
-                        response_headers
-                            .insert(HeaderName::from_static("x-rate-limit"), x_rate_limit);
-                    }
+                    let mut response_headers = response.headers_mut().unwrap();
+                    response_headers.insert(HeaderName::from_static("x-rate-limit"), x_rate_limit);
                 }
                 if let Some(x_expires_after) = x_expires_after {
                     let x_expires_after = match header::IntoHeaderValue(x_expires_after).try_into()
@@ -2871,33 +2775,26 @@ where
                         Ok(val) => val,
                         Err(e) => {
                             return Response::builder()
-                                                                    .status(StatusCode::INTERNAL_SERVER_ERROR)
-                                                                    .body(Body::from(format!("An internal server error occurred handling x_expires_after header - {}", e))).map_err(|e| { error!(error = ?e); StatusCode::INTERNAL_SERVER_ERROR });
+                                        .status(StatusCode::INTERNAL_SERVER_ERROR)
+                                        .body(Body::from(format!("An internal server error occurred handling x_expires_after header - {e}"))).map_err(|e| { error!(error = ?e); StatusCode::INTERNAL_SERVER_ERROR });
                         }
                     };
 
-                    {
-                        let mut response_headers = response.headers_mut().unwrap();
-                        response_headers
-                            .insert(HeaderName::from_static("x-expires-after"), x_expires_after);
-                    }
+                    let mut response_headers = response.headers_mut().unwrap();
+                    response_headers
+                        .insert(HeaderName::from_static("x-expires-after"), x_expires_after);
                 }
                 let mut response = response.status(200);
                 {
                     let mut response_headers = response.headers_mut().unwrap();
-                    response_headers.insert(
-                        CONTENT_TYPE,
-                        HeaderValue::from_str("text/plain").map_err(|e| {
-                            error!(error = ?e);
-                            StatusCode::INTERNAL_SERVER_ERROR
-                        })?,
-                    );
+                    response_headers.insert(CONTENT_TYPE, HeaderValue::from_static("text/plain"));
                 }
 
                 let body_content = body;
                 response.body(Body::from(body_content))
             }
             apis::user::LoginUserResponse::Status400_InvalidUsername => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
@@ -2926,7 +2823,7 @@ fn logout_user_validation() -> std::result::Result<(), ValidationErrors> {
 #[tracing::instrument(skip_all)]
 async fn logout_user<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     State(api_impl): State<I>,
 ) -> Result<Response, StatusCode>
@@ -2952,12 +2849,15 @@ where
         .logout_user(&method, &host, &cookies)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
-            apis::user::LogoutUserResponse::Status0_SuccessfulOperation => {
-                let mut response = response.status(0);
+            apis::user::LogoutUserResponse::Status0_SuccessfulOperation(status) => {
+                let mut response = Response::builder();
+                let status = StatusCode::from_u16(status).map_err(|e| {
+                    error!(status, error = ?e);
+                    StatusCode::INTERNAL_SERVER_ERROR
+                })?;
+                let mut response = response.status(status);
                 response.body(Body::empty())
             }
         },
@@ -2999,7 +2899,7 @@ fn update_user_validation(
 #[tracing::instrument(skip_all)]
 async fn update_user<I, A, E>(
     method: Method,
-    host: Host,
+    TypedHeader(host): TypedHeader<Host>,
     cookies: CookieJar,
     Path(path_params): Path<models::UpdateUserPathParams>,
     State(api_impl): State<I>,
@@ -3027,15 +2927,15 @@ where
         .update_user(&method, &host, &cookies, &path_params, &body)
         .await;
 
-    let mut response = Response::builder();
-
     let resp = match result {
         Ok(rsp) => match rsp {
             apis::user::UpdateUserResponse::Status400_InvalidUserSupplied => {
+                let mut response = Response::builder();
                 let mut response = response.status(400);
                 response.body(Body::empty())
             }
             apis::user::UpdateUserResponse::Status404_UserNotFound => {
+                let mut response = Response::builder();
                 let mut response = response.status(404);
                 response.body(Body::empty())
             }
@@ -3054,4 +2954,13 @@ where
         error!(error = ?e);
         StatusCode::INTERNAL_SERVER_ERROR
     })
+}
+
+#[allow(dead_code)]
+#[inline]
+fn response_with_status_code_only(code: StatusCode) -> Result<Response, StatusCode> {
+    Response::builder()
+        .status(code)
+        .body(Body::empty())
+        .map_err(|_| code)
 }

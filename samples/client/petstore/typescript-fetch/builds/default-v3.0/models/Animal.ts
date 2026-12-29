@@ -23,16 +23,12 @@ import { type Dog, DogFromJSONTyped, DogToJSON, DogToJSONTyped } from './Dog';
 export interface Animal {
     /**
      * 
-     * @type {string}
-     * @memberof Animal
      */
     className: string;
     /**
      * 
-     * @type {string}
-     * @memberof Animal
      */
-    color?: string;
+    color?: string | undefined;
 }
 
 /**
@@ -58,6 +54,7 @@ export function AnimalFromJSONTyped(json: any, ignoreDiscriminator: boolean): An
         if (json['className'] === 'DOG') {
             return DogFromJSONTyped(json, ignoreDiscriminator);
         }
+
     }
     return {
         
@@ -66,8 +63,8 @@ export function AnimalFromJSONTyped(json: any, ignoreDiscriminator: boolean): An
     };
 }
 
-export function AnimalToJSON(json: any): Animal {
-    return AnimalToJSONTyped(json, false);
+export function AnimalToJSON(value?: Animal | null): any {
+    return AnimalToJSONTyped(value, false);
 }
 
 export function AnimalToJSONTyped(value?: Animal | null, ignoreDiscriminator: boolean = false): any {

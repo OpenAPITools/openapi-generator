@@ -14,6 +14,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -146,6 +147,19 @@ public class TypeScriptClientCodegenTest {
     }
 
     @Test
+    public void testNameMappingsUseTheOriginalName() {
+        final TypeScriptClientCodegen codegen = new TypeScriptClientCodegen();
+        codegen.nameMapping().put("$id", "schemaId");
+        codegen.parameterNameMapping().put("$filter", "filterExpression");
+
+        // sanitizing turns "$id" into "id", so the mapping has to be looked up first
+        Assert.assertEquals(codegen.toVarName("$id"), "schemaId");
+        Assert.assertEquals(codegen.toVarName("id"), "id");
+        Assert.assertEquals(codegen.toParamName("$filter"), "filterExpression");
+        Assert.assertEquals(codegen.toParamName("filter"), "filter");
+    }
+
+    @Test
     public void testCompilePattern() {
         final DefaultCodegen codegen = new TypeScriptClientCodegen();
         final StringSchema prop = new StringSchema();
@@ -238,7 +252,6 @@ public class TypeScriptClientCodegenTest {
 
         String content = Files.readString(file);
         assertEquals(1, TestUtils.countOccurrences(content, "@deprecated"));
-
     }
 
     @Test
@@ -265,6 +278,166 @@ public class TypeScriptClientCodegenTest {
 
         String content = Files.readString(file);
         assertEquals(1, TestUtils.countOccurrences(content, "@deprecated"));
+    }
 
+    @Test
+    public void testDeprecatedAttribute() throws Exception {
+        final File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/typescript/deprecated-attribute.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final ClientOptInput clientOptInput = configurator.toClientOptInput();
+        final DefaultGenerator generator = new DefaultGenerator();
+        final List<File> files = generator.opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        // verify operation is deprecated
+        Path file = Paths.get(output + "/models/PetUpdateRequest.ts");
+        TestUtils.assertFileContains(
+                file,
+                "* @deprecated"
+        );
+
+        String content = Files.readString(file);
+        assertEquals(1, TestUtils.countOccurrences(content, "@deprecated"));
+    }
+
+    @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
+    public void testMultipartFileArrayUsesRepeatedFormFields() throws IOException {
+        TestUtils.assertFileContains(generateMultipartFileArray("node"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', new Blob([element.data]), element.name);");
+        TestUtils.assertFileContains(generateMultipartFileArray("browser"),
+                "files.forEach((element) => {",
+                "localVarFormParams.append('files', element, element.name);");
+    }
+
+    @Test(description = "undici sends only its own FormData as multipart, form-data package is stringified")
+    public void testNodeMultipartUsesUndiciFormData() throws IOException {
+        final Path api = generateMultipartFileArray("node");
+        TestUtils.assertFileContains(api,
+                "import { FormData } from 'undici';",
+                "localVarFormParams.append('file', new Blob([file.data]), file.name);");
+        final Path output = api.getParent().getParent();
+        TestUtils.assertFileContains(output.resolve("http/http.ts"), "import { type Dispatcher, type FormData } from 'undici';");
+        TestUtils.assertFileContains(output.resolve("http/isomorphic-fetch.ts"),
+                "binary: () => resp.arrayBuffer().then((data: ArrayBuffer) => Buffer.from(data)),");
+        for (String file : List.of("apis/MultipartApi.ts", "http/http.ts", "package.json")) {
+            TestUtils.assertFileNotContains(output.resolve(file), "\"form-data\"");
+        }
+    }
+
+    private static Path generateMultipartFileArray(String platform) throws IOException {
+        final File output = Files.createTempDirectory("typescript_file_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .addAdditionalProperty("platform", platform)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("apis/MultipartApi.ts");
+        TestUtils.assertFileNotContains(api, "files.join(");
+        return api;
+    }
+
+    @Test
+    public void testCircularOneOfGeneratesImports() throws Exception {
+        final File output = Files.createTempDirectory("typescriptclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/bugs/issue_23286.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final ClientOptInput clientOptInput = configurator.toClientOptInput();
+        final DefaultGenerator generator = new DefaultGenerator();
+        final List<File> files = generator.opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        // model with a circular oneOf branch (Array<Repro>) must import Repro
+        TestUtils.assertFileContains(
+                Paths.get(output + "/models/ReproContent.ts"),
+                "import { Repro } from '../models/Repro';",
+                "export type ReproContent = Array<Repro> | string;"
+        );
+
+        configurator.setGeneratorName("typescript-redux-query");
+        generator.opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        TestUtils.assertFileContains(Paths.get(output + "/src/models/ReproContent.ts"),
+                "Repro,", "export type ReproContent = Array<Repro> | string;");
+    }
+
+    @Test(description = "Verify useErasableSyntax config parameter generates erasable code")
+    public void testUseErasableSyntaxConfig() throws IOException {
+        boolean[] options = {true, false};
+        for (boolean useErasableSyntax : options) {
+            final File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+            output.deleteOnExit();
+
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/composed-schemas.yaml")
+                .addAdditionalProperty("useErasableSyntax", useErasableSyntax)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+            final ClientOptInput clientOptInput = configurator.toClientOptInput();
+            final DefaultGenerator generator = new DefaultGenerator();
+            final List<File> files = generator.opts(clientOptInput).generate();
+            files.forEach(File::deleteOnExit);
+
+            Path serverConfigurationPath = Paths.get(output + "/apis/baseapi.ts");
+            TestUtils.assertFileExists(serverConfigurationPath);
+            if (useErasableSyntax) {
+                TestUtils.assertFileContains(serverConfigurationPath, "this.configuration = config;"); // Check for erasable syntax
+            } else {
+                TestUtils.assertFileNotContains(serverConfigurationPath, "this.configuration = config;"); // Check for non-erasable syntax
+            }
+        }
+    }
+
+    @Test(description = "Issue #9816 - a binary request body must be sent as is")
+    public void testBinaryRequestBodyIsNotSerialized() throws IOException {
+        final Path node = generateBinaryRequestBody("node");
+        TestUtils.assertFileContains(node.resolve("http/http.ts"),
+                "export type RequestBody = undefined | string | FormData | URLSearchParams | Buffer;");
+        TestUtils.assertFileContains(node.resolve("apis/DefaultApi.ts"),
+                "requestContext.setHeaderParam(\"Content-Type\", \"application/octet-stream\");",
+                "requestContext.setBody(body.data);",
+                "requestContext.setHeaderParam(\"Content-Type\", \"image/png\");",
+                "requestContext.setBody(body?.data);");
+        TestUtils.assertFileNotContains(node.resolve("apis/DefaultApi.ts"), "ObjectSerializer.stringify(");
+
+        final Path browser = generateBinaryRequestBody("browser");
+        TestUtils.assertFileContains(browser.resolve("http/http.ts"),
+                "export type RequestBody = undefined | string | FormData | URLSearchParams | Blob;");
+        TestUtils.assertFileContains(browser.resolve("apis/DefaultApi.ts"),
+                "requestContext.setHeaderParam(\"Content-Type\", \"application/octet-stream\");\n        requestContext.setBody(body);",
+                "requestContext.setHeaderParam(\"Content-Type\", \"image/png\");\n        requestContext.setBody(body);");
+        TestUtils.assertFileNotContains(browser.resolve("apis/DefaultApi.ts"), "ObjectSerializer.stringify(");
+    }
+
+    private static Path generateBinaryRequestBody(String platform) throws IOException {
+        final File output = Files.createTempDirectory("typescript_binary_body_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript")
+                .setInputSpec("src/test/resources/3_0/typescript/binary-request-body.yaml")
+                .addAdditionalProperty("platform", platform)
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+        return output.toPath();
     }
 }

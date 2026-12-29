@@ -35,7 +35,7 @@ import org.hibernate.validator.constraints.*;
 /**
  * Pet
  */
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.15.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pet {
   public static final String SERIALIZED_NAME_ID = "id";
   @SerializedName(SERIALIZED_NAME_ID)
@@ -237,7 +237,6 @@ public class Pet {
    * @return tags
    */
   @javax.annotation.Nullable
-  @Valid
 
 
   public List<@Valid Tag> getTags() {
@@ -270,6 +269,7 @@ public class Pet {
   public void setStatus(@javax.annotation.Nullable StatusEnum status) {
     this.status = status;
   }
+
 
   @Override
   public boolean equals(Object o) {
@@ -312,10 +312,7 @@ public class Pet {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 }

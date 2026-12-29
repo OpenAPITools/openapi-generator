@@ -21,17 +21,32 @@ import { mapValues } from '../runtime';
 export interface Tag {
     /**
      * 
-     * @type {number}
-     * @memberof Tag
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof Tag
      */
-    name?: string;
+    name?: string | undefined;
 }
+export const TagPropertyValidationAttributesMap: {
+    [property: string]: {
+        dataType?: string,
+        required?: boolean,
+        maxLength?: number,
+        minLength?: number,
+        pattern?: string,
+        maximum?: number,
+        exclusiveMaximum?: boolean,
+        minimum?: number,
+        exclusiveMinimum?: boolean,
+        multipleOf?: number,
+        maxItems?: number,
+        minItems?: number,
+        uniqueItems?: boolean
+    }
+} = {
+}
+
 
 /**
  * Check if a given object implements the Tag interface.
@@ -55,8 +70,8 @@ export function TagFromJSONTyped(json: any, ignoreDiscriminator: boolean): Tag {
     };
 }
 
-export function TagToJSON(json: any): Tag {
-    return TagToJSONTyped(json, false);
+export function TagToJSON(value?: Tag | null): any {
+    return TagToJSONTyped(value, false);
 }
 
 export function TagToJSONTyped(value?: Tag | null, ignoreDiscriminator: boolean = false): any {
@@ -69,22 +84,5 @@ export function TagToJSONTyped(value?: Tag | null, ignoreDiscriminator: boolean 
         'id': value['id'],
         'name': value['name'],
     };
-}
-
-export const TagPropertyValidationAttributesMap: {
-    [property: string]: {
-        maxLength?: number,
-        minLength?: number,
-        pattern?: string,
-        maximum?: number,
-        exclusiveMaximum?: boolean,
-        minimum?: number,
-        exclusiveMinimum?: boolean,
-        multipleOf?: number,
-        maxItems?: number,
-        minItems?: number,
-        uniqueItems?: boolean
-    }
-} = {
 }
 

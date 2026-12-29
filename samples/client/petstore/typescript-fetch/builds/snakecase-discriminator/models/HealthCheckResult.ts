@@ -21,10 +21,8 @@ import { mapValues } from '../runtime';
 export interface HealthCheckResult {
     /**
      * 
-     * @type {string}
-     * @memberof HealthCheckResult
      */
-    nullableMessage?: string | null;
+    nullableMessage?: string | null | undefined;
 }
 
 /**
@@ -44,12 +42,12 @@ export function HealthCheckResultFromJSONTyped(json: any, ignoreDiscriminator: b
     }
     return {
         
-        'nullableMessage': json['NullableMessage'] == null ? undefined : json['NullableMessage'],
+        'nullableMessage': json['NullableMessage'] === undefined ? undefined : json['NullableMessage'] === null ? null : json['NullableMessage'],
     };
 }
 
-export function HealthCheckResultToJSON(json: any): HealthCheckResult {
-    return HealthCheckResultToJSONTyped(json, false);
+export function HealthCheckResultToJSON(value?: HealthCheckResult | null): any {
+    return HealthCheckResultToJSONTyped(value, false);
 }
 
 export function HealthCheckResultToJSONTyped(value?: HealthCheckResult | null, ignoreDiscriminator: boolean = false): any {

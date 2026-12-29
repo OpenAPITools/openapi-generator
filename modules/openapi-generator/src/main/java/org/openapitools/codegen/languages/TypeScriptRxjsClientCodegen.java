@@ -33,6 +33,9 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.*;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-rxjs/}.
+ */
 public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractTypeScriptClientCodegen.class);
 
@@ -145,9 +148,20 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
+        Map<String, CodegenModel> allModels = getAllModels(result);
         for (ModelsMap entry : result.values()) {
             for (ModelMap model : entry.getModels()) {
                 CodegenModel codegenModel = model.getModel();
+                if (!codegenModel.allOf.isEmpty()) {
+                    // the enums of this generator are always TypeScript enums
+                    Collection<CodegenProperty> properties = getAllOfOwnProperties(codegenModel, allModels, true).values();
+                    if (!properties.isEmpty()) {
+                        codegenModel.vendorExtensions.put("x-all-of-own-properties", Map.of(
+                                "vars", properties,
+                                "hasVars", true,
+                                "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                    }
+                }
                 model.put("hasImports", codegenModel.imports.size() > 0);
             }
         }
@@ -158,6 +172,10 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isFile = true;
+            parameter.isCollectionFormatMulti = true;
+        }
     }
 
     @Override
@@ -189,6 +207,8 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
         // Files for building our lib
         supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
         supportingFiles.add(new SupportingFile("package.mustache", "", "package.json"));
+        // without it npm falls back to .gitignore, which excludes dist
+        supportingFiles.add(new SupportingFile("npmignore", "", ".npmignore"));
     }
 
     @Override

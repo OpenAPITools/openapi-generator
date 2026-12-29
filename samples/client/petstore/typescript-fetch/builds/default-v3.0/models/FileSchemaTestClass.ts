@@ -21,16 +21,12 @@ import { mapValues } from '../runtime';
 export interface FileSchemaTestClass {
     /**
      * 
-     * @type {any}
-     * @memberof FileSchemaTestClass
      */
-    file?: any;
+    file?: any | undefined;
     /**
      * 
-     * @type {Array<any>}
-     * @memberof FileSchemaTestClass
      */
-    files?: Array<any>;
+    files?: Array<any> | undefined;
 }
 
 /**
@@ -55,8 +51,8 @@ export function FileSchemaTestClassFromJSONTyped(json: any, ignoreDiscriminator:
     };
 }
 
-export function FileSchemaTestClassToJSON(json: any): FileSchemaTestClass {
-    return FileSchemaTestClassToJSONTyped(json, false);
+export function FileSchemaTestClassToJSON(value?: FileSchemaTestClass | null): any {
+    return FileSchemaTestClassToJSONTyped(value, false);
 }
 
 export function FileSchemaTestClassToJSONTyped(value?: FileSchemaTestClass | null, ignoreDiscriminator: boolean = false): any {

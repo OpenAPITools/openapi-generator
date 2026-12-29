@@ -1,5 +1,6 @@
 =begin
 {{> api_info}}
+
 =end
 
 module {{moduleName}}
@@ -93,7 +94,7 @@ module {{moduleName}}
     attr_accessor :temp_folder_path
 
     # The time limit for HTTP request in seconds.
-    # Default to 0 (never times out).
+    # Default to 60 seconds.
     attr_accessor :timeout
 
     # Set this to false to skip client side validation in the operation.
@@ -103,12 +104,15 @@ module {{moduleName}}
 
 {{#isTyphoeus}}
 {{> configuration_typhoeus_partial}}
+
 {{/isTyphoeus}}
 {{#isFaraday}}
 {{> configuration_faraday_partial}}
+
 {{/isFaraday}}
 {{#isHttpx}}
 {{> configuration_httpx_partial}}
+
 {{/isHttpx}}
 
     attr_accessor :inject_format
@@ -144,7 +148,7 @@ module {{moduleName}}
       @verify_ssl_host = true
       @cert_file = nil
       @key_file = nil
-      @timeout = 0
+      @timeout = 60
       @params_encoding = nil
       {{/isTyphoeus}}
       {{#isHttpx}}

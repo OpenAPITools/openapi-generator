@@ -29,28 +29,20 @@ import {
 export interface ModelError {
     /**
      * Usually contains the simple name of the exception
-     * @type {string}
-     * @memberof ModelError
      */
     type: string;
     /**
      * 
-     * @type {ItemId}
-     * @memberof ModelError
      */
-    itemInfo?: ItemId;
+    itemInfo?: ItemId | undefined;
     /**
      * Simple explanation of the error
-     * @type {string}
-     * @memberof ModelError
      */
-    details?: string;
+    details?: string | undefined;
     /**
      * Message of the exception that will help developer to debug this problem if needed
-     * @type {string}
-     * @memberof ModelError
      */
-    exception?: string;
+    exception?: string | undefined;
 }
 
 /**
@@ -78,8 +70,8 @@ export function ModelErrorFromJSONTyped(json: any, ignoreDiscriminator: boolean)
     };
 }
 
-export function ModelErrorToJSON(json: any): ModelError {
-    return ModelErrorToJSONTyped(json, false);
+export function ModelErrorToJSON(value?: ModelError | null): any {
+    return ModelErrorToJSONTyped(value, false);
 }
 
 export function ModelErrorToJSONTyped(value?: ModelError | null, ignoreDiscriminator: boolean = false): any {

@@ -1,0 +1,10 @@
+generatorName: java
+outputDir: samples/client/petstore/java/feign-jackson-json-header
+library: feign
+inputSpec: modules/openapi-generator/src/test/resources/3_1/java/feign-jackson-json-header.yaml
+templateDir: modules/openapi-generator/src/main/resources/Java
+additionalProperties:
+  booleanGetterPrefix: is
+  artifactId: feign-jackson-json-header
+  hideGenerationTimestamp: "true"
+  serializationLibrary: jackson

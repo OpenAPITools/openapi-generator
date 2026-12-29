@@ -21,8 +21,6 @@ import { mapValues } from '../runtime';
 export interface OptionOne {
     /**
      * 
-     * @type {string}
-     * @memberof OptionOne
      */
     discriminatorField: OptionOneDiscriminatorFieldEnum;
 }
@@ -32,7 +30,7 @@ export interface OptionOne {
  * @export
  */
 export const OptionOneDiscriminatorFieldEnum = {
-    OptionOne: 'optionOne'
+    OptionOne: 'optionOne',
 } as const;
 export type OptionOneDiscriminatorFieldEnum = typeof OptionOneDiscriminatorFieldEnum[keyof typeof OptionOneDiscriminatorFieldEnum];
 
@@ -42,6 +40,8 @@ export type OptionOneDiscriminatorFieldEnum = typeof OptionOneDiscriminatorField
  */
 export function instanceOfOptionOne(value: object): value is OptionOne {
     if (!('discriminatorField' in value) || value['discriminatorField'] === undefined) return false;
+    if (value['discriminatorField'] !== 'optionOne') return false;
+    
     return true;
 }
 
@@ -59,8 +59,8 @@ export function OptionOneFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     };
 }
 
-export function OptionOneToJSON(json: any): OptionOne {
-    return OptionOneToJSONTyped(json, false);
+export function OptionOneToJSON(value?: OptionOne | null): any {
+    return OptionOneToJSONTyped(value, false);
 }
 
 export function OptionOneToJSONTyped(value?: OptionOne | null, ignoreDiscriminator: boolean = false): any {

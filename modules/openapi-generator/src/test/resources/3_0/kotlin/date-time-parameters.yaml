@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: Date and date-time parameters
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /days/{day}/{moment}:
+    get:
+      operationId: getDay
+      parameters:
+        - {name: day, in: path, required: true, schema: {type: string, format: date}}
+        - {name: moment, in: path, required: true, schema: {type: string, format: date-time}}
+        - {name: X-Moment, in: header, schema: {type: string, format: date-time}}
+        - {name: X-Moments, in: header, schema: {type: array, items: {type: string, format: date-time}}}
+        - {name: X-Text, in: header, schema: {type: string}}
+        - {name: moments, in: query, schema: {type: array, items: {type: string, format: date-time}}}
+        - {name: days, in: query, required: true, schema: {type: array, items: {type: string, format: date}}}
+        - {name: names, in: query, schema: {type: array, items: {type: string}}}
+      responses:
+        '204':
+          description: ok

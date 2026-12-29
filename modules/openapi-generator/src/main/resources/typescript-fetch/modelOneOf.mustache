@@ -1,25 +1,20 @@
+{{^isDateLibraryString}}
+import { parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime{{importFileExtension}}';
+{{/isDateLibraryString}}
 {{#hasImports}}
-{{#oneOfArrays}}
-import type { {{{.}}} } from './{{.}}{{importFileExtension}}';
+{{#oneOfImports}}
+import type { {{{classname}}} } from './{{filename}}{{importFileExtension}}';
 import {
-    instanceOf{{{.}}},
-    {{{.}}}FromJSON,
-    {{{.}}}FromJSONTyped,
-    {{{.}}}ToJSON,
-} from './{{.}}{{importFileExtension}}';
-{{/oneOfArrays}}
-{{#oneOfModels}}
-import type { {{{.}}} } from './{{.}}{{importFileExtension}}';
-import {
-    instanceOf{{{.}}},
-    {{{.}}}FromJSON,
-    {{{.}}}FromJSONTyped,
-    {{{.}}}ToJSON,
-} from './{{.}}{{importFileExtension}}';
-{{/oneOfModels}}
+    instanceOf{{{classname}}},
+    {{{classname}}}FromJSON,
+    {{{classname}}}FromJSONTyped,
+    {{{classname}}}ToJSON,
+} from './{{filename}}{{importFileExtension}}';
+{{/oneOfImports}}
 
 {{/hasImports}}
 {{>modelOneOfInterfaces}}
+
 
 export function {{classname}}FromJSON(json: any): {{classname}} {
     return {{classname}}FromJSONTyped(json, false);
@@ -40,37 +35,166 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
     }
 {{/discriminator}}
 {{^discriminator}}
-    {{#oneOfModels}}
+    {{#oneOfObjectModels}}
     {{#-first}}
-    if (typeof json !== 'object') {
-        return json;
-    }
+    if (typeof json === 'object') {
+    {{#isAnyOfUnion}}
+        // anyOf: a value may match several members, so combine all of them instead of keeping the first match
+        let anyOfResult: any = {};
+        let anyOfMatched = false;
+    {{/isAnyOfUnion}}
     {{/-first}}
+    {{#isAnyOfUnion}}
+        if (instanceOf{{{.}}}(json)) {
+            anyOfResult = { ...anyOfResult, ...{{{.}}}FromJSONTyped(json, true) };
+            anyOfMatched = true;
+        }
+    {{/isAnyOfUnion}}
+    {{^isAnyOfUnion}}
+        if (instanceOf{{{.}}}(json)) {
+            return {{{.}}}FromJSONTyped(json, true);
+        }
+    {{/isAnyOfUnion}}
+    {{#-last}}
+    {{#isAnyOfUnion}}
+        if (anyOfMatched) {
+            return anyOfResult;
+        }
+    {{/isAnyOfUnion}}
+    }
+    {{/-last}}
+    {{/oneOfObjectModels}}
+    {{#oneOfEnumModels}}
     if (instanceOf{{{.}}}(json)) {
         return {{{.}}}FromJSONTyped(json, true);
     }
-    {{/oneOfModels}}
+    {{/oneOfEnumModels}}
     {{#oneOfArrays}}
     {{#-first}}
     if (Array.isArray(json)) {
-        if (json.every(item => typeof item === 'object')) {
+        if (json.every(item => item !== null && typeof item === 'object')) {
     {{/-first}}
             if (json.every(item => instanceOf{{{.}}}(item))) {
                 return json.map(value => {{{.}}}FromJSONTyped(value, true));
             }
     {{#-last}}
         }
+    }
+    {{/-last}}
+    {{/oneOfArrays}}
+    {{#oneOfPrimitives}}
+    {{#isArray}}
+    {{#items}}
+    {{#isDateType}}
+    if (Array.isArray(json)) {
+    {{#isDateLibraryTemporal}}
+        try {
+            return json.map(value => parseDate(value));
+        } catch {}
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+        if (json.every(item => !(isNaN(parseDate(item).getTime())))) {
+            return json.map(value => parseDate(value));
+        }
+    {{/isDateLibraryTemporal}}
+    }
+    {{/isDateType}}
+    {{#isDateTimeType}}
+    if (Array.isArray(json)) {
+    {{#isDateLibraryTemporal}}
+        try {
+            return json.map(value => parseDateTime(value));
+        } catch {}
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+        if (json.every(item => !(isNaN(parseDateTime(item).getTime())))) {
+            return json.map(value => parseDateTime(value));
+        }
+    {{/isDateLibraryTemporal}}
+    }
+    {{/isDateTimeType}}
+    {{#isNumeric}}
+    if (Array.isArray(json)) {
+        if (json.every(item => typeof item === 'number'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return json;
+        }
+    }
+    {{/isNumeric}}
+    {{#isBoolean}}
+    if (Array.isArray(json)) {
+        if (json.every(item => typeof item === 'boolean'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return json;
+        }
+    }
+    {{/isBoolean}}
+    {{#isStringType}}
+    if (Array.isArray(json)) {
+        if (json.every(item => typeof item === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return json;
+        }
+    }
+    {{/isStringType}}
+    {{/items}}
+    {{/isArray}}
+    {{/oneOfPrimitives}}
+    {{#oneOfArrays}}
+    {{#-last}}
+    if (Array.isArray(json)) {
         return json;
     }
     {{/-last}}
     {{/oneOfArrays}}
-
-    return {} as any;
+    {{#oneOfPrimitives}}
+    {{^isArray}}
+    {{#isDateType}}
+    {{#isDateLibraryTemporal}}
+    try {
+        return {{^required}}json == null ? undefined : {{/required}}({{#required}}{{#isNullable}}json == null ? null : {{/isNullable}}{{/required}}parseDate(json));
+    } catch {}
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+    if (!(isNaN(parseDate(json).getTime()))) {
+        return {{^required}}json == null ? undefined : {{/required}}({{#required}}{{#isNullable}}json == null ? null : {{/isNullable}}{{/required}}parseDate(json));
+    }
+    {{/isDateLibraryTemporal}}
+    {{/isDateType}}
+    {{^isDateType}}
+    {{#isDateTimeType}}
+    {{#isDateLibraryTemporal}}
+    try {
+        return {{^required}}json == null ? undefined : {{/required}}({{#required}}{{#isNullable}}json == null ? null : {{/isNullable}}{{/required}}parseDateTime(json));
+    } catch {}
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+    if (!(isNaN(parseDateTime(json).getTime()))) {
+        return {{^required}}json == null ? undefined : {{/required}}({{#required}}{{#isNullable}}json == null ? null : {{/isNullable}}{{/required}}parseDateTime(json));
+    }
+    {{/isDateLibraryTemporal}}
+    {{/isDateTimeType}}
+    {{/isDateType}}
+    {{#isNumeric}}
+    if (typeof json === 'number'{{#isEnum}} && ({{#allowableValues}}{{#values}}json === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return json;
+    }
+    {{/isNumeric}}
+    {{#isBoolean}}
+    if (typeof json === 'boolean'{{#isEnum}} && ({{#allowableValues}}{{#values}}json === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return json;
+    }
+    {{/isBoolean}}
+    {{#isStringType}}
+    if (typeof json === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}json === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return json;
+    }
+    {{/isStringType}}
+    {{/isArray}}
+    {{/oneOfPrimitives}}
+    return {{#oneOfHasFreeFormMember}}json{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{} as any{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }
 
-export function {{classname}}ToJSON(json: any): any {
-    return {{classname}}ToJSONTyped(json, false);
+export function {{classname}}ToJSON(value?: {{classname}} | null): any {
+    return {{classname}}ToJSONTyped(value, false);
 }
 
 export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDiscriminator: boolean = false): any {
@@ -81,38 +205,165 @@ export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDis
     switch (value['{{discriminator.propertyName}}']) {
 {{#discriminator.mappedModels}}
         case '{{mappingName}}':
-            return Object.assign({}, {{modelName}}ToJSON(value), { {{discriminator.propertyName}}: '{{mappingName}}' } as const);
+            return Object.assign({}, {{modelName}}ToJSON(value), { '{{discriminator.propertyBaseName}}': '{{mappingName}}' } as const);
 {{/discriminator.mappedModels}}
         default:
-            return json;
+            return value;
     }
 {{/discriminator}}
 {{^discriminator}}
-    {{#oneOfModels}}
+    {{#oneOfObjectModels}}
     {{#-first}}
-    if (typeof value !== 'object') {
-        return value;
-    }
+    if (typeof value === 'object') {
+    {{#isAnyOfUnion}}
+        // anyOf: a value may match several members, so combine all of them instead of keeping the first match
+        let anyOfResult: any = {};
+        let anyOfMatched = false;
+    {{/isAnyOfUnion}}
     {{/-first}}
+    {{#isAnyOfUnion}}
+        if (instanceOf{{{.}}}(value)) {
+            anyOfResult = { ...anyOfResult, ...{{{.}}}ToJSON(value as {{{.}}}) };
+            anyOfMatched = true;
+        }
+    {{/isAnyOfUnion}}
+    {{^isAnyOfUnion}}
+        if (instanceOf{{{.}}}(value)) {
+            return {{{.}}}ToJSON(value as {{{.}}});
+        }
+    {{/isAnyOfUnion}}
+    {{#-last}}
+    {{#isAnyOfUnion}}
+        if (anyOfMatched) {
+            return anyOfResult;
+        }
+    {{/isAnyOfUnion}}
+    }
+    {{/-last}}
+    {{/oneOfObjectModels}}
+    {{#oneOfEnumModels}}
     if (instanceOf{{{.}}}(value)) {
         return {{{.}}}ToJSON(value as {{{.}}});
     }
-    {{/oneOfModels}}
+    {{/oneOfEnumModels}}
     {{#oneOfArrays}}
     {{#-first}}
     if (Array.isArray(value)) {
-        if (value.every(item => typeof item === 'object')) {
+        if (value.every(item => item !== null && typeof item === 'object')) {
     {{/-first}}
             if (value.every(item => instanceOf{{{.}}}(item))) {
                 return value.map(value => {{{.}}}ToJSON(value as {{{.}}}));
             }
     {{#-last}}
         }
+    }
+    {{/-last}}
+    {{/oneOfArrays}}
+    {{#oneOfPrimitives}}
+    {{#isArray}}
+    {{#items}}
+    {{#isDateType}}
+    if (Array.isArray(value)) {
+    {{#isDateLibraryTemporal}}
+        if (value.every(item => item instanceof Temporal.PlainDate)) {
+            return value.map(value => serializeDate(value));
+        }
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+        if (value.every(item => item instanceof Date)) {
+            return value.map(value => serializeDate(value));
+        }
+    {{/isDateLibraryTemporal}}
+    }
+    {{/isDateType}}
+    {{#isDateTimeType}}
+    if (Array.isArray(value)) {
+    {{#isDateLibraryTemporal}}
+        if (value.every(item => item instanceof Temporal.Instant)) {
+            return value.map(item => serializeDateTime(item));
+        }
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+        if (value.every(item => item instanceof Date)) {
+            return value.map(item => serializeDateTime(item));
+        }
+    {{/isDateLibraryTemporal}}
+    }
+    {{/isDateTimeType}}
+    {{#isNumeric}}
+    if (Array.isArray(value)) {
+        if (value.every(item => typeof item === 'number'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return value;
+        }
+    }
+    {{/isNumeric}}
+    {{#isBoolean}}
+    if (Array.isArray(value)) {
+        if (value.every(item => typeof item === 'boolean'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return value;
+        }
+    }
+    {{/isBoolean}}
+    {{#isStringType}}
+    if (Array.isArray(value)) {
+        if (value.every(item => typeof item === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
+            return value;
+        }
+    }
+    {{/isStringType}}
+    {{/items}}
+    {{/isArray}}
+    {{/oneOfPrimitives}}
+    {{#oneOfArrays}}
+    {{#-last}}
+    if (Array.isArray(value)) {
         return value;
     }
     {{/-last}}
     {{/oneOfArrays}}
-
-    return {};
+    {{#oneOfPrimitives}}
+    {{^isArray}}
+    {{#isDateType}}
+    {{#isDateLibraryTemporal}}
+    if (value instanceof Temporal.PlainDate) {
+        return (serializeDate(value{{#isNullable}} as any{{/isNullable}}));
+    }
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+    if (value instanceof Date) {
+        return (serializeDate(value{{#isNullable}} as any{{/isNullable}}));
+    }
+    {{/isDateLibraryTemporal}}
+    {{/isDateType}}
+    {{#isDateTimeType}}
+    {{#isDateLibraryTemporal}}
+    if (value instanceof Temporal.Instant) {
+        return {{^required}}{{#isNullable}}value === null ? null : {{/isNullable}}{{^isNullable}}value == null ? undefined : {{/isNullable}}{{/required}}(serializeDateTime(value{{#isNullable}} as any{{/isNullable}}));
+    }
+    {{/isDateLibraryTemporal}}
+    {{^isDateLibraryTemporal}}
+    if (value instanceof Date) {
+        return {{^required}}{{#isNullable}}value === null ? null : {{/isNullable}}{{^isNullable}}value == null ? undefined : {{/isNullable}}{{/required}}(serializeDateTime(value{{#isNullable}} as any{{/isNullable}}));
+    }
+    {{/isDateLibraryTemporal}}
+    {{/isDateTimeType}}
+    {{#isNumeric}}
+    if (typeof value === 'number'{{#isEnum}} && ({{#allowableValues}}{{#values}}value === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return value;
+    }
+    {{/isNumeric}}
+    {{#isBoolean}}
+    if (typeof value === 'boolean'{{#isEnum}} && ({{#allowableValues}}{{#values}}value === {{.}}{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return value;
+    }
+    {{/isBoolean}}
+    {{#isStringType}}
+    if (typeof value === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}value === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
+        return value;
+    }
+    {{/isStringType}}
+    {{/isArray}}
+    {{/oneOfPrimitives}}
+    return {{#oneOfHasFreeFormMember}}value{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{}{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }

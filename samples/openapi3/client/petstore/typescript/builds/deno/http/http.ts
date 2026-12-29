@@ -30,7 +30,7 @@ export class HttpException extends Error {
 /**
  * Represents the body of an outgoing HTTP request.
  */
-export type RequestBody = undefined | string | FormData | URLSearchParams;
+export type RequestBody = undefined | string | FormData | URLSearchParams | Blob;
 
 type Headers = Record<string, string>;
 
@@ -79,7 +79,7 @@ export class RequestContext {
     }
 
     /**
-     * Sets the body of the http request either as a string or FormData
+     * Sets the body of the http request either as a string, FormData, URLSearchParams or binary data
      *
      * Note that setting a body on a HTTP GET, HEAD, DELETE, CONNECT or TRACE
      * request is discouraged.
@@ -123,6 +123,13 @@ export class RequestContext {
     }
 
     public setHeaderParam(key: string, value: string): void  {
+        // Delete any existing headers with case-insensitive matching keys
+        const lowerKey = key.toLowerCase();
+        for (const existingKey in this.headers) {
+            if (existingKey.toLowerCase() === lowerKey) {
+                delete this.headers[existingKey];
+            }
+        }
         this.headers[key] = value;
     }
 
@@ -155,6 +162,7 @@ export class SelfDecodingBody implements ResponseBody {
         const data: Blob = await this.dataSource;
         return data.text();
     }
+
 }
 
 export class ResponseContext {

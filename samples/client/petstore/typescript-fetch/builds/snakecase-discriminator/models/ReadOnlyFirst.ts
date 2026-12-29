@@ -21,16 +21,12 @@ import { mapValues } from '../runtime';
 export interface ReadOnlyFirst {
     /**
      * 
-     * @type {string}
-     * @memberof ReadOnlyFirst
      */
-    readonly bar?: string;
+    readonly bar?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof ReadOnlyFirst
      */
-    baz?: string;
+    baz?: string | undefined;
 }
 
 /**
@@ -55,8 +51,8 @@ export function ReadOnlyFirstFromJSONTyped(json: any, ignoreDiscriminator: boole
     };
 }
 
-export function ReadOnlyFirstToJSON(json: any): ReadOnlyFirst {
-    return ReadOnlyFirstToJSONTyped(json, false);
+export function ReadOnlyFirstToJSON(value?: Omit<ReadOnlyFirst, 'bar'> | null): any {
+    return ReadOnlyFirstToJSONTyped(value, false);
 }
 
 export function ReadOnlyFirstToJSONTyped(value?: Omit<ReadOnlyFirst, 'bar'> | null, ignoreDiscriminator: boolean = false): any {

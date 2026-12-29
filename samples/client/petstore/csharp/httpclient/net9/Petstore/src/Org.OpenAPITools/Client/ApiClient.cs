@@ -83,7 +83,7 @@ namespace Org.OpenAPITools.Client
 
         public async Task<T> Deserialize<T>(HttpResponseMessage response)
         {
-            var result = (T) await Deserialize(response, typeof(T)).ConfigureAwait(false);
+            var result = (T)await Deserialize(response, typeof(T)).ConfigureAwait(false);
             return result;
         }
 
@@ -99,13 +99,13 @@ namespace Org.OpenAPITools.Client
             // process response headers, e.g. Access-Control-Allow-Methods
             foreach (var responseHeader in response.Headers)
             {
-                headers.Add(responseHeader.Key + "=" +  ClientUtils.ParameterToString(responseHeader.Value));
+                headers.Add(responseHeader.Key + "=" + ClientUtils.ParameterToString(responseHeader.Value));
             }
 
             // process response content headers, e.g. Content-Type
             foreach (var responseHeader in response.Content.Headers)
             {
-                headers.Add(responseHeader.Key + "=" +  ClientUtils.ParameterToString(responseHeader.Value));
+                headers.Add(responseHeader.Key + "=" + ClientUtils.ParameterToString(responseHeader.Value));
             }
 
             // RFC 2183 & RFC 2616
@@ -116,7 +116,8 @@ namespace Org.OpenAPITools.Client
             }
             else if (type == typeof(FileParameter))
             {
-                if (headers != null) {
+                if (headers != null)
+                {
                     foreach (var header in headers)
                     {
                         var match = fileNameRegex.Match(header.ToString());
@@ -195,11 +196,20 @@ namespace Org.OpenAPITools.Client
     /// </remarks>
     public partial class ApiClient : IDisposable, ISynchronousClient, IAsynchronousClient
     {
+        private static readonly HttpRequestOptionsKey<List<Cookie>> _httpOptionsCookieContainerKey = new("CookieContainer");
         private readonly string _baseUrl;
 
         private readonly HttpClientHandler _httpClientHandler;
         private readonly HttpClient _httpClient;
         private readonly bool _disposeClient;
+#if !NET47
+        private static readonly HttpRequestOptionsKey<System.Net.Security.RemoteCertificateValidationCallback> _httpOptionsRemoteCertificateValidationKey = new("RemoteCertificateValidationCallback");
+        // Serializes the one-time installation of the validation delegate on an HttpClientHandler. It is static so that
+        // several ApiClient instances sharing one HttpClientHandler cannot install it concurrently.
+        private static readonly object _remoteCertificateValidationInstallLock = new object();
+        // Set once the validation delegate is known to be present on this client's HttpClientHandler.
+        private volatile bool _remoteCertificateValidationInstalled;
+#endif
 
         /// <summary>
         /// Specifies the settings on a <see cref="JsonSerializer" /> object.
@@ -253,7 +263,9 @@ namespace Org.OpenAPITools.Client
         /// <exception cref="ArgumentNullException"></exception>
         /// <remarks>
         /// Some configuration settings will not be applied without passing an HttpClientHandler.
-        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings.
+        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings, Remote Certificate Validation Callback.
+        /// Handler-level settings (Proxy, Client Certificates, Remote Certificate Validation Callback) must be configured before the first request is sent,
+        /// because HttpClientHandler properties cannot be changed once it has started sending requests.
         /// </remarks>
         public ApiClient(HttpClient client, HttpClientHandler handler = null) :
                  this(client, Org.OpenAPITools.Client.GlobalConfiguration.Instance.BasePath, handler)
@@ -270,7 +282,9 @@ namespace Org.OpenAPITools.Client
         /// <exception cref="ArgumentException"></exception>
         /// <remarks>
         /// Some configuration settings will not be applied without passing an HttpClientHandler.
-        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings.
+        /// The features affected are: Setting and Retrieving Cookies, Client Certificates, Proxy settings, Remote Certificate Validation Callback.
+        /// Handler-level settings (Proxy, Client Certificates, Remote Certificate Validation Callback) must be configured before the first request is sent,
+        /// because HttpClientHandler properties cannot be changed once it has started sending requests.
         /// </remarks>
         public ApiClient(HttpClient client, string basePath, HttpClientHandler handler = null)
         {
@@ -287,7 +301,8 @@ namespace Org.OpenAPITools.Client
         /// </summary>
         public void Dispose()
         {
-            if(_disposeClient) {
+            if(_disposeClient)
+            {
                 _httpClient.Dispose();
             }
         }
@@ -415,7 +430,7 @@ namespace Org.OpenAPITools.Client
             // TODO provide an alternative that allows cookies per request instead of per API client
             if (options.Cookies != null && options.Cookies.Count > 0)
             {
-                request.Properties["CookieContainer"] = options.Cookies;
+                request.Options.Set(_httpOptionsCookieContainerKey, options.Cookies);
             }
 
             return request;
@@ -426,7 +441,7 @@ namespace Org.OpenAPITools.Client
 
         private async Task<ApiResponse<T>> ToApiResponse<T>(HttpResponseMessage response, object responseData, Uri uri)
         {
-            T result = (T) responseData;
+            T result = (T)responseData;
             string rawContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             var transformed = new ApiResponse<T>(response.StatusCode, new Multimap<string, string>(), result, rawContent)
@@ -461,7 +476,7 @@ namespace Org.OpenAPITools.Client
                         transformed.Cookies.Add(cookie);
                     }
                 }
-                catch (PlatformNotSupportedException) {}
+                catch (PlatformNotSupportedException) { }
             }
 
             return transformed;
@@ -471,6 +486,36 @@ namespace Org.OpenAPITools.Client
         {
             return ExecAsync<T>(req, configuration).GetAwaiter().GetResult();
         }
+
+#if !NET47
+        /// <summary>
+        /// Certificate validation delegate installed on the <see cref="HttpClientHandler"/>.
+        /// It is stateless: the callback to apply is read from the <see cref="HttpRequestMessage"/> that is being sent
+        /// (set from <c>Configuration.RemoteCertificateValidationCallback</c>), so concurrent requests and several clients
+        /// sharing one handler never see each other's callback. Requests without a callback use the default validation.
+        /// </summary>
+        /// <remarks>
+        /// .NET validates the server certificate once per connection, using the request that opened it. Requests that reuse
+        /// a pooled connection are not validated again. Do not share one HttpClientHandler between clients that need
+        /// different certificate validation policies.
+        /// </remarks>
+        private static bool ValidateServerCertificate(HttpRequestMessage request,
+            System.Security.Cryptography.X509Certificates.X509Certificate2 certificate,
+            System.Security.Cryptography.X509Certificates.X509Chain chain,
+            System.Net.Security.SslPolicyErrors sslPolicyErrors)
+        {
+            System.Net.Security.RemoteCertificateValidationCallback callback = null;
+            if (request != null)
+            {
+                request.Options.TryGetValue(_httpOptionsRemoteCertificateValidationKey, out callback);
+            }
+
+            // No callback for this request: use the default validation.
+            return callback != null
+                ? callback(request, certificate, chain, sslPolicyErrors)
+                : sslPolicyErrors == System.Net.Security.SslPolicyErrors.None;
+        }
+#endif
 
         private async Task<ApiResponse<T>> ExecAsync<T>(HttpRequestMessage req,
             IReadableConfiguration configuration,
@@ -498,15 +543,50 @@ namespace Org.OpenAPITools.Client
 
                 if (configuration.ClientCertificates != null)
                 {
-                    if(_httpClientHandler == null) throw new InvalidOperationException("Configuration `ClientCertificates` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
+                    if (_httpClientHandler == null) throw new InvalidOperationException("Configuration `ClientCertificates` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
                     _httpClientHandler.ClientCertificates.AddRange(configuration.ClientCertificates);
                 }
 
-                var cookieContainer = req.Properties.ContainsKey("CookieContainer") ? req.Properties["CookieContainer"] as List<Cookie> : null;
-
-                if (cookieContainer != null)
+                if (configuration.RemoteCertificateValidationCallback != null)
                 {
-                    if(_httpClientHandler == null) throw new InvalidOperationException("Request property `CookieContainer` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
+                    if (_httpClientHandler == null) throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
+#if NET47
+                    // HttpClientHandler.ServerCertificateCustomValidationCallback is only available from .NET Framework 4.7.1.
+                    throw new NotSupportedException("Configuration `RemoteCertificateValidationCallback` is not supported when targeting .NET Framework 4.7, because HttpClientHandler.ServerCertificateCustomValidationCallback requires .NET Framework 4.7.1 or later.");
+#else
+                    // Attach the callback to this request. The delegate installed on the handler reads it from the
+                    // request it is validating, so there is no shared mutable state between concurrent requests
+                    // or between clients that share an HttpClientHandler.
+                    req.Options.Set(_httpOptionsRemoteCertificateValidationKey, configuration.RemoteCertificateValidationCallback);
+                    // Install the (stateless) handler delegate once. HttpClientHandler properties are frozen after the
+                    // first request, so this must happen before the handler sends its first request (same limitation
+                    // as `Proxy` and `ClientCertificates`). The lock makes every request wait until the delegate is in
+                    // place, and a callback the consumer already set on their own handler is never overwritten.
+                    if (!_remoteCertificateValidationInstalled)
+                    {
+                        lock (_remoteCertificateValidationInstallLock)
+                        {
+                            if (_httpClientHandler.ServerCertificateCustomValidationCallback == null)
+                            {
+                                try
+                                {
+                                    _httpClientHandler.ServerCertificateCustomValidationCallback = ValidateServerCertificate;
+                                }
+                                catch (InvalidOperationException ex)
+                                {
+                                    throw new InvalidOperationException("Configuration `RemoteCertificateValidationCallback` must be set before the first request is sent: the HttpClientHandler has already started sending requests and its properties can no longer be changed.", ex);
+                                }
+                            }
+                            _remoteCertificateValidationInstalled = true;
+                        }
+                    }
+#endif
+                }
+
+
+                if (req.Options.TryGetValue(_httpOptionsCookieContainerKey, out var cookieContainer))
+                {
+                    if (_httpClientHandler == null) throw new InvalidOperationException("Request property `CookieContainer` not supported when the client is explicitly created without an HttpClientHandler, use the proper constructor.");
                     foreach (var cookie in cookieContainer)
                     {
                         _httpClientHandler.CookieContainer.Add(cookie);
@@ -544,11 +624,12 @@ namespace Org.OpenAPITools.Client
                 // if the response type is oneOf/anyOf, call FromJSON to deserialize the data
                 if (typeof(Org.OpenAPITools.Model.AbstractOpenAPISchema).IsAssignableFrom(typeof(T)))
                 {
-                    responseData = (T) typeof(T).GetMethod("FromJson").Invoke(null, new object[] { response.Content });
+                    string jsonString = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    responseData = (T)typeof(T).GetMethod("FromJson").Invoke(null, new object[] { jsonString });
                 }
                 else if (typeof(T).Name == "Stream") // for binary response
                 {
-                    responseData = (T) (object) await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+                    responseData = (T)(object) await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 }
 
                 InterceptResponse(req, response);

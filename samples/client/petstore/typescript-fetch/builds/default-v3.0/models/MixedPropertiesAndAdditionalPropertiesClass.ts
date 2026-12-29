@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { mapValues } from '../runtime';
+import { mapValues, parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime';
 import type { Animal } from './Animal';
 import {
     AnimalFromJSON,
@@ -29,22 +29,16 @@ import {
 export interface MixedPropertiesAndAdditionalPropertiesClass {
     /**
      * 
-     * @type {string}
-     * @memberof MixedPropertiesAndAdditionalPropertiesClass
      */
-    uuid?: string;
+    uuid?: string | undefined;
     /**
      * 
-     * @type {Date}
-     * @memberof MixedPropertiesAndAdditionalPropertiesClass
      */
-    dateTime?: Date;
+    dateTime?: Date | undefined;
     /**
      * 
-     * @type {{ [key: string]: Animal; }}
-     * @memberof MixedPropertiesAndAdditionalPropertiesClass
      */
-    map?: { [key: string]: Animal; };
+    map?: { [key: string]: Animal; } | undefined;
 }
 
 /**
@@ -65,13 +59,13 @@ export function MixedPropertiesAndAdditionalPropertiesClassFromJSONTyped(json: a
     return {
         
         'uuid': json['uuid'] == null ? undefined : json['uuid'],
-        'dateTime': json['dateTime'] == null ? undefined : (new Date(json['dateTime'])),
+        'dateTime': json['dateTime'] == null ? undefined : (parseDateTime(json['dateTime'])),
         'map': json['map'] == null ? undefined : (mapValues(json['map'], AnimalFromJSON)),
     };
 }
 
-export function MixedPropertiesAndAdditionalPropertiesClassToJSON(json: any): MixedPropertiesAndAdditionalPropertiesClass {
-    return MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(json, false);
+export function MixedPropertiesAndAdditionalPropertiesClassToJSON(value?: MixedPropertiesAndAdditionalPropertiesClass | null): any {
+    return MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(value, false);
 }
 
 export function MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(value?: MixedPropertiesAndAdditionalPropertiesClass | null, ignoreDiscriminator: boolean = false): any {
@@ -82,7 +76,7 @@ export function MixedPropertiesAndAdditionalPropertiesClassToJSONTyped(value?: M
     return {
         
         'uuid': value['uuid'],
-        'dateTime': value['dateTime'] == null ? undefined : ((value['dateTime']).toISOString()),
+        'dateTime': value['dateTime'] == null ? value['dateTime'] : serializeDateTime(value['dateTime']),
         'map': value['map'] == null ? undefined : (mapValues(value['map'], AnimalToJSON)),
     };
 }

@@ -29,16 +29,12 @@ import {
 export interface PetRegionsResponse {
     /**
      * 
-     * @type {ResponseMeta}
-     * @memberof PetRegionsResponse
      */
     meta: ResponseMeta;
     /**
      * An array of all 15-minute time slots in 24 hours.
-     * @type {Array<Array<number | null>>}
-     * @memberof PetRegionsResponse
      */
-    data?: Array<Array<number | null>>;
+    data?: Array<Array<number | null>> | undefined;
 }
 
 /**
@@ -64,8 +60,8 @@ export function PetRegionsResponseFromJSONTyped(json: any, ignoreDiscriminator: 
     };
 }
 
-export function PetRegionsResponseToJSON(json: any): PetRegionsResponse {
-    return PetRegionsResponseToJSONTyped(json, false);
+export function PetRegionsResponseToJSON(value?: PetRegionsResponse | null): any {
+    return PetRegionsResponseToJSONTyped(value, false);
 }
 
 export function PetRegionsResponseToJSONTyped(value?: PetRegionsResponse | null, ignoreDiscriminator: boolean = false): any {

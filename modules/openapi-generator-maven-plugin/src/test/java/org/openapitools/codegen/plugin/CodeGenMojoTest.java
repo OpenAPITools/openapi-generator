@@ -16,6 +16,10 @@
 
 package org.openapitools.codegen.plugin;
 
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
@@ -38,8 +42,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -47,6 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class CodeGenMojoTest extends BaseTestCase {
+    private final Properties userProperties = new Properties();
+
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -68,6 +76,29 @@ public class CodeGenMojoTest extends BaseTestCase {
         testCommonConfiguration("jar");
     }
 
+    public void testCommonConfigurationWithRemoteInputSpec() throws Exception {
+        try (MockWebServer server = serveSpec(Path.of("src/test/resources/petstore-on-classpath.yaml"))) {
+            userProperties.setProperty("remoteSpecUrl", server.url("/petstore.yaml").toString());
+            testCommonConfiguration("remote");
+        }
+    }
+
+    /**
+     * Serves the spec from the local machine, so that the test does not fail when GitHub is slow or limits the requests.
+     */
+    private static MockWebServer serveSpec(Path specFile) throws IOException {
+        String spec = Files.readString(specFile);
+        MockWebServer server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setBody(spec);
+            }
+        });
+        server.start();
+        return server;
+    }
+
     @SuppressWarnings("unchecked")
     private void testCommonConfiguration(String profile) throws Exception {
         CodeGenMojo mojo = loadMojo(newTempFolder(), "src/test/resources/default", profile);
@@ -78,10 +109,22 @@ public class CodeGenMojoTest extends BaseTestCase {
         assertEquals("remote.org.openapitools.client.api", getVariableValueFromObject(mojo, "apiPackage"));
         assertEquals("remote.org.openapitools.client.model", getVariableValueFromObject(mojo, "modelPackage"));
         assertEquals("remote.org.openapitools.client", getVariableValueFromObject(mojo, "invokerPackage"));
+        assertEquals(Boolean.TRUE, getVariableValueFromObject(mojo, "quiet"));
 
         Map<String, Object> configOptions = (Map<String, Object>) getVariableValueFromObject(mojo, "configOptions");
         assertNotNull(configOptions);
         assertEquals("joda", configOptions.get("dateLibrary"));
+    }
+
+    public void testMinimalUpdateConfiguration() throws Exception {
+        // GIVEN
+        CodeGenMojo mojo = loadMojo(newTempFolder(), "src/test/resources/minimal-update", null);
+
+        // WHEN
+        mojo.execute();
+
+        // THEN
+        assertEquals(Boolean.TRUE, getVariableValueFromObject(mojo, "minimalUpdate"));
     }
 
     public void testHashGenerationFileContainsExecutionId() throws Exception {
@@ -130,6 +173,50 @@ public class CodeGenMojoTest extends BaseTestCase {
         // THEN
         /* Verify that the source directory has not been repopulated. If it has then we generated code again */
         assertFalse("src directory should not have been regenerated", Files.exists(generatedDir.resolve("src")));
+    }
+
+    public void testMinimalUpdate() throws Exception {
+        //GIVEN
+        /* Set up the mojo */
+        final Path tempDir = newTempFolder();
+        final CodeGenMojo mojo = loadMojo(tempDir, "src/test/resources/minimal-update", null, "executionId");
+
+        /* Perform an initial generation */
+        mojo.execute();
+
+        /* Collect last modified times of generated files */
+        final Path generatedDir = tempDir.resolve("target/generated-sources/minimal-update");
+        assertTrue("Generated directory should exist", Files.exists(generatedDir));
+
+        Map<Path, Long> lastModifiedTimes = new HashMap<>();
+        try (Stream<Path> files = Files.walk(generatedDir)) {
+            files
+                .filter(Files::isRegularFile)
+                .filter(path -> !path.getFileName().toString().endsWith(".sha256"))
+                .filter(path -> !path.getFileName().toString().equals("FILES"))
+                .forEach(file -> {
+                    try {
+                        lastModifiedTimes.put(file, Files.getLastModifiedTime(file).toMillis());
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+        }
+        assertTrue("Should have recorded last modified times for more than 3 files", lastModifiedTimes.size() > 3);
+
+        // WHEN
+        /* Execute the mojo again */
+        mojo.execute();
+
+        // THEN
+        /* Verify that file modification times haven't changed (files weren't touched) */
+        for (Map.Entry<Path, Long> entry : lastModifiedTimes.entrySet()) {
+            Path file = entry.getKey();
+            Long originalTime = entry.getValue();
+            Long currentTime = Files.getLastModifiedTime(file).toMillis();
+            assertEquals("File " + file + " should not have been modified (minimal update should skip unchanged files)",
+                originalTime, currentTime);
+        }
     }
 
     /**
@@ -185,6 +272,25 @@ public class CodeGenMojoTest extends BaseTestCase {
         ));
     }
 
+    public void testInjectModelVendorExtensions() throws Exception {
+        // GIVEN
+        final Path tempDir = newTempFolder();
+        CodeGenMojo mojo = loadMojo(tempDir, "src/test/resources/default", "file", "executionId");
+        setVariableValueToObject(mojo, "injectModelVendorExtensions", List.of(
+                "Pet.x-class-extra-annotation=@SuppressWarnings(\"serial\")",
+                "Pet.name.x-field-extra-annotation=@SuppressWarnings(\"unused\")"));
+
+        // WHEN
+        mojo.execute();
+
+        // THEN
+        final Path pet = tempDir.resolve(
+                "target/generated-sources/common-maven/remote-openapi/src/main/java/remote/org/openapitools/client/model/Pet.java");
+        final String content = new String(Files.readAllBytes(pet), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("class-level extension should be injected", content.contains("@SuppressWarnings(\"serial\")"));
+        assertTrue("property-level extension should be injected", content.contains("@SuppressWarnings(\"unused\")"));
+    }
+
     public void testCollapsedSpecAddedToArtifacts() throws Exception {
         // GIVEN
         CodeGenMojo mojo = loadMojo(newTempFolder(), "src/test/resources/default", "file", "executionId");
@@ -209,7 +315,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         MojoExecutionException e = assertThrows(MojoExecutionException.class, mojo::execute);
 
         // THEN
-        assertEquals("inputSpec or inputSpecRootDirectory must be specified", e.getMessage());
+        assertEquals("inputSpec, inputSpecRootDirectory, or inputSpecFiles must be specified", e.getMessage());
     }
 
     public void testInputSpecRootDirectoryDoesNotRequireInputSpec() throws Exception {
@@ -217,7 +323,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         final Path tempDir = newTempFolder();
         CodeGenMojo mojo = loadMojo(tempDir, "src/test/resources/default", "file", "executionId");
         mojo.inputSpec = null;
-        mojo.inputSpecRootDirectory = "src/test/resources/default";
+        mojo.inputSpecRootDirectory = new File("src/test/resources/default").getAbsolutePath();
 
         // WHEN
         mojo.execute();
@@ -238,7 +344,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         final Path generatedDir = tempDir.resolve("target/generated-sources/issue-16489");
         final Path hashFile = generatedDir.resolve(".openapi-generator/petstore.yaml-default.sha256");
         final CodeGenMojo mojo = loadMojo(tempDir, "src/test/resources/issue-16489", null);
-        mojo.execute(); // Perform an initial generation 
+        mojo.execute(); // Perform an initial generation
         var currentHash = Files.readString(hashFile);   // read hash
         FileUtils.deleteDirectory(generatedDir.resolve("src").toFile());    // Remove the generated source
         Files.writeString(  // change schema definition in external file
@@ -284,6 +390,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         if (profile != null) {
             request.addActiveProfile(profile);
         }
+        request.setUserProperties(userProperties);
         ProjectBuildingRequest configuration = request.getProjectBuildingRequest()
                 .setRepositorySession(session)
                 .setResolveDependencies(true);

@@ -153,3 +153,68 @@
   image: "img/companies/savetwt.jpg"
   infoLink: "https://savetwt.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
   bronze: true
+-
+  caption: "SerpApi"
+  image: "img/companies/serpapi.png"
+  infoLink: "https://serpapi.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SocialWick"
+  image: "img/companies/socialwick.png"
+  infoLink: "https://socialwick.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "FBPostLikes"
+  image: "img/companies/fbpostlikes.png"
+  infoLink: "https://fbpostlikes.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Buy.Fans"
+  image: "img/companies/buyfans.png"
+  infoLink: "https://buy.fans/buy-tiktok-likes/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SocialBoom"
+  image: "img/companies/socialboom.png"
+  infoLink: "https://socialboom.io/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "MediaMister"
+  image: "img/companies/mediamister.jpg"
+  infoLink: "https://www.mediamister.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Instant Famous"
+  image: "img/companies/instantfamous.png"
+  infoLink: "https://www.instant-famous.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "BetterFollowers"
+  image: "img/companies/betterfollowers.png"
+  infoLink: "https://betterfollowers.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Bulkoid"
+  image: "img/companies/bulkoid.png"
+  infoLink: "https://bulkoid.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Fameoria"
+  image: "img/companies/fameoria.png"
+  infoLink: "https://fameoria.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "CarGurus"
+  image: "img/companies/cargurus.jpg"
+  infoLink: "https://www.cargurus.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Hypenza"
+  image: "img/companies/hypenza.jpg"
+  infoLink: "https://www.hypenza.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Bluelight"
+  image: "img/companies/bluelight.jpg"
+  infoLink: "https://bluelight.co/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true

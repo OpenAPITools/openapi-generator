@@ -17,6 +17,8 @@
 
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.*;
@@ -34,9 +36,11 @@ import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -45,6 +49,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.openapitools.codegen.TestUtils.validateJavaSourceFiles;
 
 public class JavaCXFClientCodegenTest {
@@ -52,12 +57,17 @@ public class JavaCXFClientCodegenTest {
     @Test
     public void responseWithoutContent() throws Exception {
         final Schema listOfPets = new ArraySchema().items(new Schema<>().$ref("#/components/schemas/Pet"));
+        final Schema mapOfPets = new Schema<>().additionalProperties(new Schema<>().$ref("#/components/schemas/Pet"));
         Operation operation = new Operation()
                 .responses(new ApiResponses()
                         .addApiResponse("200",
                                 new ApiResponse().description("Return a list of pets")
                                         .content(new Content().addMediaType("application/json",
                                                 new MediaType().schema(listOfPets))))
+                        .addApiResponse("201",
+                                new ApiResponse().description("Return a map  of pets")
+                                        .content(new Content().addMediaType("application/json",
+                                                new MediaType().schema(mapOfPets))))
                         .addApiResponse("400", new ApiResponse().description("Error")));
         OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Pet", new ObjectSchema());
         final JavaCXFClientCodegen codegen = new JavaCXFClientCodegen();
@@ -71,18 +81,30 @@ public class JavaCXFClientCodegenTest {
         objs.setImports(Collections.emptyList());
         codegen.postProcessOperationsWithModels(objs, Collections.emptyList());
 
-        Assert.assertEquals(co.responses.size(), 2);
+        Assert.assertEquals(co.responses.size(), 3);
         CodegenResponse cr1 = co.responses.get(0);
         Assert.assertEquals(cr1.code, "200");
         Assert.assertEquals(cr1.baseType, "Pet");
         Assert.assertEquals(cr1.dataType, "List<Pet>");
+        Assert.assertTrue(cr1.isArray);
+        Assert.assertFalse(cr1.isModel);
+        Assert.assertFalse(cr1.isMap);
         Assert.assertFalse(cr1.vendorExtensions.containsKey("x-java-is-response-void"));
 
         CodegenResponse cr2 = co.responses.get(1);
-        Assert.assertEquals(cr2.code, "400");
-        Assert.assertEquals(cr2.baseType, "Void");
-        Assert.assertEquals(cr2.dataType, "void");
-        Assert.assertEquals(cr2.vendorExtensions.get("x-java-is-response-void"), Boolean.TRUE);
+        Assert.assertEquals(cr2.code, "201");
+        Assert.assertEquals(cr2.baseType, "Pet");
+        Assert.assertEquals(cr2.dataType, "Map<String, Pet>");
+        Assert.assertTrue(cr2.isMap);
+        Assert.assertFalse(cr2.isArray);
+        Assert.assertFalse(cr2.isModel);
+        Assert.assertFalse(cr2.vendorExtensions.containsKey("x-java-is-response-void"));
+
+        CodegenResponse cr3 = co.responses.get(2);
+        Assert.assertEquals(cr3.code, "400");
+        Assert.assertEquals(cr3.baseType, "Void");
+        Assert.assertEquals(cr3.dataType, "void");
+        Assert.assertEquals(cr3.vendorExtensions.get("x-java-is-response-void"), Boolean.TRUE);
     }
 
     @Test
@@ -137,6 +159,44 @@ public class JavaCXFClientCodegenTest {
         codegen.processOpts();
         Assert.assertEquals(codegen.additionalProperties().get(BeanValidationFeatures.USE_BEANVALIDATION), Boolean.TRUE);
         Assert.assertTrue(codegen.isUseBeanValidation());
+    }
+
+    @DataProvider
+    public Object[][] pomDependencies() {
+        return new Object[][]{
+                {Map.of("useBeanValidation", true), "3.", "2.", "com.fasterxml.jackson.jaxrs"},
+                {Map.of("useJakartaEe", true), "4.", null, "com.fasterxml.jackson.jakarta.rs"},
+                {Map.of("useJakartaEe", true, "useBeanValidation", true), "4.", "3.", "com.fasterxml.jackson.jakarta.rs"},
+                {Map.of("useJakartaEe", true, "useJackson3", true, "useBeanValidation", true), "4.", "3.", "tools.jackson.jakarta.rs"}
+        };
+    }
+
+    @Test(dataProvider = "pomDependencies")
+    public void testPomDependencies(Map<String, Object> options, String cxfVersion,
+                                    String validationVersion, String jacksonGroup) throws IOException {
+        Path output = TestUtils.newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("jaxrs-cxf-client")
+                .setInputSpec("src/test/resources/3_0/ping.yaml")
+                .setOutputDir(output.toString())
+                .setAdditionalProperties(options)
+                .addGlobalProperty(CodegenConstants.SUPPORTING_FILES, "pom.xml");
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.setGenerateMetadata(false);
+        generator.opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        JsonNode pom = new XmlMapper().readTree(Files.readString(output.resolve("pom.xml")));
+        JsonNode properties = pom.path("properties");
+        JsonNode dependencies = pom.path("dependencies");
+        assertThat(properties.path("cxf-version").asText()).startsWith(cxfVersion);
+        assertThat(dependencies.findValuesAsText("groupId")).contains(jacksonGroup);
+        if (validationVersion == null) {
+            assertThat(properties.has("beanvalidation-version")).isFalse();
+            assertThat(dependencies.findValuesAsText("artifactId")).doesNotContain("jakarta.validation-api");
+        } else {
+            assertThat(properties.path("beanvalidation-version").asText()).startsWith(validationVersion);
+            assertThat(dependencies.findValuesAsText("artifactId")).contains("jakarta.validation-api");
+        }
     }
 
     @Test

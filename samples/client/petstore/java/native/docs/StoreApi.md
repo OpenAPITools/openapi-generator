@@ -30,7 +30,8 @@ For valid response try integer IDs with value &lt; 1000. Anything above 1000 or 
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -82,7 +83,7 @@ No authorization required
 
 ## deleteOrderWithHttpInfo
 
-> ApiResponse<Void> deleteOrder deleteOrderWithHttpInfo(orderId)
+> ApiResponse<Void> deleteOrderWithHttpInfo(orderId)
 
 Delete purchase order by ID
 
@@ -96,7 +97,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -165,7 +167,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -219,7 +222,7 @@ This endpoint does not need any parameter.
 
 ## getInventoryWithHttpInfo
 
-> ApiResponse<Map<String, Integer>> getInventory getInventoryWithHttpInfo()
+> ApiResponse<Map<String, Integer>> getInventoryWithHttpInfo()
 
 Returns pet inventories by status
 
@@ -234,7 +237,8 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -304,7 +308,8 @@ For valid response try integer IDs with value &lt;&#x3D; 5 or &gt; 10. Other val
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -358,7 +363,7 @@ No authorization required
 
 ## getOrderByIdWithHttpInfo
 
-> ApiResponse<Order> getOrderById getOrderByIdWithHttpInfo(orderId)
+> ApiResponse<Order> getOrderByIdWithHttpInfo(orderId)
 
 Find purchase order by ID
 
@@ -372,7 +377,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -442,7 +448,8 @@ Place an order for a pet
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {
@@ -495,7 +502,7 @@ No authorization required
 
 ## placeOrderWithHttpInfo
 
-> ApiResponse<Order> placeOrder placeOrderWithHttpInfo(order)
+> ApiResponse<Order> placeOrderWithHttpInfo(order)
 
 Place an order for a pet
 
@@ -509,7 +516,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Order;
+import java.util.*;
 import org.openapitools.client.api.StoreApi;
 
 public class Example {

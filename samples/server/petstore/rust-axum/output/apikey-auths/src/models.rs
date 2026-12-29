@@ -1,11 +1,96 @@
 #![allow(unused_qualifications)]
 
+#[cfg(feature = "server")]
 use http::HeaderValue;
 use validator::Validate;
 
 #[cfg(feature = "server")]
 use crate::header;
 use crate::{models, types::*};
+
+#[cfg(feature = "server")]
+#[allow(dead_code)]
+pub type SSE = std::pin::Pin<
+    std::boxed::Box<
+        dyn futures_util::Stream<
+                Item = std::result::Result<axum::response::sse::Event, std::convert::Infallible>,
+            > + std::marker::Send
+            + std::marker::Sync,
+    >,
+>;
+
+#[allow(dead_code)]
+fn from_validation_error(e: validator::ValidationError) -> validator::ValidationErrors {
+    let mut errs = validator::ValidationErrors::new();
+    errs.add("na", e);
+    errs
+}
+
+/// XSS detection relies on `ammonia`, which is only pulled in by the `server` feature.
+/// Without it (e.g. models-only WASM builds), values are never flagged as HTML.
+#[cfg(feature = "server")]
+fn contains_html(v: &str) -> bool {
+    ammonia::is_html(v)
+}
+
+#[cfg(not(feature = "server"))]
+fn contains_html(_v: &str) -> bool {
+    false
+}
+
+#[allow(dead_code)]
+pub fn check_xss_string(v: &str) -> std::result::Result<(), validator::ValidationError> {
+    if contains_html(v) {
+        std::result::Result::Err(validator::ValidationError::new("xss detected"))
+    } else {
+        std::result::Result::Ok(())
+    }
+}
+
+#[allow(dead_code)]
+pub fn check_xss_vec_string(v: &[String]) -> std::result::Result<(), validator::ValidationError> {
+    if v.iter().any(|i| contains_html(i)) {
+        std::result::Result::Err(validator::ValidationError::new("xss detected"))
+    } else {
+        std::result::Result::Ok(())
+    }
+}
+
+#[allow(dead_code)]
+pub fn check_xss_map_string(
+    v: &std::collections::HashMap<String, String>,
+) -> std::result::Result<(), validator::ValidationError> {
+    if v.keys().any(|k| contains_html(k)) || v.values().any(|v| contains_html(v)) {
+        std::result::Result::Err(validator::ValidationError::new("xss detected"))
+    } else {
+        std::result::Result::Ok(())
+    }
+}
+
+#[allow(dead_code)]
+pub fn check_xss_map_nested<T>(
+    v: &std::collections::HashMap<String, T>,
+) -> std::result::Result<(), validator::ValidationError>
+where
+    T: validator::Validate,
+{
+    if v.keys().any(|k| contains_html(k)) || v.values().any(|v| v.validate().is_err()) {
+        std::result::Result::Err(validator::ValidationError::new("xss detected"))
+    } else {
+        std::result::Result::Ok(())
+    }
+}
+
+#[allow(dead_code)]
+pub fn check_xss_map<T>(
+    v: &std::collections::HashMap<String, T>,
+) -> std::result::Result<(), validator::ValidationError> {
+    if v.keys().any(|k| contains_html(k)) {
+        std::result::Result::Err(validator::ValidationError::new("xss detected"))
+    } else {
+        std::result::Result::Ok(())
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
 #[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
@@ -19,7 +104,7 @@ pub struct GetPaymentMethodByIdPathParams {
 pub struct Amount {
     /// The three-character [ISO currency code](https://docs.adyen.com/development-resources/currency-codes).
     #[serde(rename = "currency")]
-    #[validate(length(min = 3, max = 3))]
+    #[validate(length(min = 3, max = 3), custom(function = "check_xss_string"))]
     pub currency: String,
 
     /// The amount of the transaction, in [minor units](https://docs.adyen.com/development-resources/currency-codes).
@@ -81,25 +166,23 @@ impl std::str::FromStr for Amount {
                 None => {
                     return std::result::Result::Err(
                         "Missing value while parsing Amount".to_string(),
-                    )
+                    );
                 }
             };
 
             if let Some(key) = key_result {
                 #[allow(clippy::match_single_binding)]
                 match key {
-                    #[allow(clippy::redundant_clone)]
-                    "currency" => intermediate_rep.currency.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
+                    "currency" => intermediate_rep.currency.push(val.to_string()),
                     #[allow(clippy::redundant_clone)]
                     "value" => intermediate_rep.value.push(
-                        <i64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <i64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing Amount".to_string(),
-                        )
+                        );
                     }
                 }
             }
@@ -137,8 +220,7 @@ impl std::convert::TryFrom<header::IntoHeaderValue<Amount>> for HeaderValue {
         match HeaderValue::from_str(&hdr_value) {
             std::result::Result::Ok(value) => std::result::Result::Ok(value),
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Invalid header value for Amount - value: {} is invalid {}",
-                hdr_value, e
+                r#"Invalid header value for Amount - value: {hdr_value} is invalid {e}"#
             )),
         }
     }
@@ -156,14 +238,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Amount> {
                         std::result::Result::Ok(header::IntoHeaderValue(value))
                     }
                     std::result::Result::Err(err) => std::result::Result::Err(format!(
-                        "Unable to convert header value '{}' into Amount - {}",
-                        value, err
+                        r#"Unable to convert header value '{value}' into Amount - {err}"#
                     )),
                 }
             }
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Unable to convert header: {:?} to string: {}",
-                hdr_value, e
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
         }
     }
@@ -174,10 +254,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Amount> {
 pub struct CheckoutError {
     /// Error code
     #[serde(rename = "code")]
+    #[validate(custom(function = "check_xss_string"))]
     pub code: String,
 
     /// User-friendly message
     #[serde(rename = "message")]
+    #[validate(custom(function = "check_xss_string"))]
     pub message: String,
 }
 
@@ -235,25 +317,19 @@ impl std::str::FromStr for CheckoutError {
                 None => {
                     return std::result::Result::Err(
                         "Missing value while parsing CheckoutError".to_string(),
-                    )
+                    );
                 }
             };
 
             if let Some(key) = key_result {
                 #[allow(clippy::match_single_binding)]
                 match key {
-                    #[allow(clippy::redundant_clone)]
-                    "code" => intermediate_rep.code.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
-                    #[allow(clippy::redundant_clone)]
-                    "message" => intermediate_rep.message.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
+                    "code" => intermediate_rep.code.push(val.to_string()),
+                    "message" => intermediate_rep.message.push(val.to_string()),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing CheckoutError".to_string(),
-                        )
+                        );
                     }
                 }
             }
@@ -291,8 +367,7 @@ impl std::convert::TryFrom<header::IntoHeaderValue<CheckoutError>> for HeaderVal
         match HeaderValue::from_str(&hdr_value) {
             std::result::Result::Ok(value) => std::result::Result::Ok(value),
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Invalid header value for CheckoutError - value: {} is invalid {}",
-                hdr_value, e
+                r#"Invalid header value for CheckoutError - value: {hdr_value} is invalid {e}"#
             )),
         }
     }
@@ -310,14 +385,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<CheckoutErro
                         std::result::Result::Ok(header::IntoHeaderValue(value))
                     }
                     std::result::Result::Err(err) => std::result::Result::Err(format!(
-                        "Unable to convert header value '{}' into CheckoutError - {}",
-                        value, err
+                        r#"Unable to convert header value '{value}' into CheckoutError - {err}"#
                     )),
                 }
             }
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Unable to convert header: {:?} to string: {}",
-                hdr_value, e
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
         }
     }
@@ -327,20 +400,25 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<CheckoutErro
 #[cfg_attr(feature = "conversion", derive(frunk::LabelledGeneric))]
 pub struct Payment {
     #[serde(rename = "paymentMethod")]
+    #[validate(nested)]
     pub payment_method: models::PaymentMethod,
 
     #[serde(rename = "amount")]
+    #[validate(nested)]
     pub amount: models::Amount,
 
     #[serde(rename = "merchantAccount")]
+    #[validate(custom(function = "check_xss_string"))]
     pub merchant_account: String,
 
     #[serde(rename = "reference")]
+    #[validate(custom(function = "check_xss_string"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reference: Option<String>,
 
     /// Note: inline enums are not fully supported by openapi-generator
     #[serde(rename = "channel")]
+    #[validate(custom(function = "check_xss_string"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub channel: Option<String>,
 }
@@ -419,7 +497,7 @@ impl std::str::FromStr for Payment {
                 None => {
                     return std::result::Result::Err(
                         "Missing value while parsing Payment".to_string(),
-                    )
+                    );
                 }
             };
 
@@ -429,29 +507,20 @@ impl std::str::FromStr for Payment {
                     #[allow(clippy::redundant_clone)]
                     "paymentMethod" => intermediate_rep.payment_method.push(
                         <models::PaymentMethod as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "amount" => intermediate_rep.amount.push(
                         <models::Amount as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
-                    #[allow(clippy::redundant_clone)]
-                    "merchantAccount" => intermediate_rep.merchant_account.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
-                    #[allow(clippy::redundant_clone)]
-                    "reference" => intermediate_rep.reference.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
-                    #[allow(clippy::redundant_clone)]
-                    "channel" => intermediate_rep.channel.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
+                    "merchantAccount" => intermediate_rep.merchant_account.push(val.to_string()),
+                    "reference" => intermediate_rep.reference.push(val.to_string()),
+                    "channel" => intermediate_rep.channel.push(val.to_string()),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing Payment".to_string(),
-                        )
+                        );
                     }
                 }
             }
@@ -496,8 +565,7 @@ impl std::convert::TryFrom<header::IntoHeaderValue<Payment>> for HeaderValue {
         match HeaderValue::from_str(&hdr_value) {
             std::result::Result::Ok(value) => std::result::Result::Ok(value),
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Invalid header value for Payment - value: {} is invalid {}",
-                hdr_value, e
+                r#"Invalid header value for Payment - value: {hdr_value} is invalid {e}"#
             )),
         }
     }
@@ -515,14 +583,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<Payment> {
                         std::result::Result::Ok(header::IntoHeaderValue(value))
                     }
                     std::result::Result::Err(err) => std::result::Result::Err(format!(
-                        "Unable to convert header value '{}' into Payment - {}",
-                        value, err
+                        r#"Unable to convert header value '{value}' into Payment - {err}"#
                     )),
                 }
             }
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Unable to convert header: {:?} to string: {}",
-                hdr_value, e
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
         }
     }
@@ -534,13 +600,15 @@ pub struct PaymentMethod {
     /// Name of the payment method
     /// Note: inline enums are not fully supported by openapi-generator
     #[serde(rename = "name")]
+    #[validate(custom(function = "check_xss_string"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 
     /// Type of the payment method
     #[serde(rename = "type")]
+    #[validate(custom(function = "check_xss_string"))]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub r#type: Option<String>,
+    pub r_type: Option<String>,
 }
 
 impl PaymentMethod {
@@ -548,7 +616,7 @@ impl PaymentMethod {
     pub fn new() -> PaymentMethod {
         PaymentMethod {
             name: None,
-            r#type: None,
+            r_type: None,
         }
     }
 }
@@ -562,9 +630,9 @@ impl std::fmt::Display for PaymentMethod {
             self.name
                 .as_ref()
                 .map(|name| ["name".to_string(), name.to_string()].join(",")),
-            self.r#type
+            self.r_type
                 .as_ref()
-                .map(|r#type| ["type".to_string(), r#type.to_string()].join(",")),
+                .map(|r_type| ["type".to_string(), r_type.to_string()].join(",")),
         ];
 
         write!(
@@ -587,7 +655,7 @@ impl std::str::FromStr for PaymentMethod {
         #[allow(dead_code)]
         struct IntermediateRep {
             pub name: Vec<String>,
-            pub r#type: Vec<String>,
+            pub r_type: Vec<String>,
         }
 
         let mut intermediate_rep = IntermediateRep::default();
@@ -602,25 +670,19 @@ impl std::str::FromStr for PaymentMethod {
                 None => {
                     return std::result::Result::Err(
                         "Missing value while parsing PaymentMethod".to_string(),
-                    )
+                    );
                 }
             };
 
             if let Some(key) = key_result {
                 #[allow(clippy::match_single_binding)]
                 match key {
-                    #[allow(clippy::redundant_clone)]
-                    "name" => intermediate_rep.name.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
-                    #[allow(clippy::redundant_clone)]
-                    "type" => intermediate_rep.r#type.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
+                    "name" => intermediate_rep.name.push(val.to_string()),
+                    "type" => intermediate_rep.r_type.push(val.to_string()),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing PaymentMethod".to_string(),
-                        )
+                        );
                     }
                 }
             }
@@ -632,7 +694,7 @@ impl std::str::FromStr for PaymentMethod {
         // Use the intermediate representation to return the struct
         std::result::Result::Ok(PaymentMethod {
             name: intermediate_rep.name.into_iter().next(),
-            r#type: intermediate_rep.r#type.into_iter().next(),
+            r_type: intermediate_rep.r_type.into_iter().next(),
         })
     }
 }
@@ -650,8 +712,7 @@ impl std::convert::TryFrom<header::IntoHeaderValue<PaymentMethod>> for HeaderVal
         match HeaderValue::from_str(&hdr_value) {
             std::result::Result::Ok(value) => std::result::Result::Ok(value),
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Invalid header value for PaymentMethod - value: {} is invalid {}",
-                hdr_value, e
+                r#"Invalid header value for PaymentMethod - value: {hdr_value} is invalid {e}"#
             )),
         }
     }
@@ -669,14 +730,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<PaymentMetho
                         std::result::Result::Ok(header::IntoHeaderValue(value))
                     }
                     std::result::Result::Err(err) => std::result::Result::Err(format!(
-                        "Unable to convert header value '{}' into PaymentMethod - {}",
-                        value, err
+                        r#"Unable to convert header value '{value}' into PaymentMethod - {err}"#
                     )),
                 }
             }
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Unable to convert header: {:?} to string: {}",
-                hdr_value, e
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
         }
     }
@@ -687,11 +746,13 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<PaymentMetho
 pub struct PaymentResult {
     /// PSP ref
     #[serde(rename = "pspReference")]
+    #[validate(custom(function = "check_xss_string"))]
     pub psp_reference: String,
 
     /// Result code
     /// Note: inline enums are not fully supported by openapi-generator
     #[serde(rename = "resultCode")]
+    #[validate(custom(function = "check_xss_string"))]
     pub result_code: String,
 }
 
@@ -752,25 +813,19 @@ impl std::str::FromStr for PaymentResult {
                 None => {
                     return std::result::Result::Err(
                         "Missing value while parsing PaymentResult".to_string(),
-                    )
+                    );
                 }
             };
 
             if let Some(key) = key_result {
                 #[allow(clippy::match_single_binding)]
                 match key {
-                    #[allow(clippy::redundant_clone)]
-                    "pspReference" => intermediate_rep.psp_reference.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
-                    #[allow(clippy::redundant_clone)]
-                    "resultCode" => intermediate_rep.result_code.push(
-                        <String as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
-                    ),
+                    "pspReference" => intermediate_rep.psp_reference.push(val.to_string()),
+                    "resultCode" => intermediate_rep.result_code.push(val.to_string()),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing PaymentResult".to_string(),
-                        )
+                        );
                     }
                 }
             }
@@ -808,8 +863,7 @@ impl std::convert::TryFrom<header::IntoHeaderValue<PaymentResult>> for HeaderVal
         match HeaderValue::from_str(&hdr_value) {
             std::result::Result::Ok(value) => std::result::Result::Ok(value),
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Invalid header value for PaymentResult - value: {} is invalid {}",
-                hdr_value, e
+                r#"Invalid header value for PaymentResult - value: {hdr_value} is invalid {e}"#
             )),
         }
     }
@@ -827,14 +881,12 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<PaymentResul
                         std::result::Result::Ok(header::IntoHeaderValue(value))
                     }
                     std::result::Result::Err(err) => std::result::Result::Err(format!(
-                        "Unable to convert header value '{}' into PaymentResult - {}",
-                        value, err
+                        r#"Unable to convert header value '{value}' into PaymentResult - {err}"#
                     )),
                 }
             }
             std::result::Result::Err(e) => std::result::Result::Err(format!(
-                "Unable to convert header: {:?} to string: {}",
-                hdr_value, e
+                r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
         }
     }

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.apis
@@ -25,6 +33,10 @@ import io.ktor.client.request.forms.formData
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.serialization.json.Json
 import io.ktor.http.ParametersBuilder
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.ContentType
+import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
@@ -123,8 +135,9 @@ open class PetApi : ApiClient {
         pending("pending"),
         
         @SerialName(value = "sold")
-        sold("sold")
+        sold("sold");
         
+        override fun toString(): kotlin.String = value.toString()
     }
 
     /**
@@ -157,7 +170,7 @@ open class PetApi : ApiClient {
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
-        ).wrap<FindPetsByStatusResponse>().map { value }
+        ).wrap<FindPetsByStatusResponse>().map { this.value }
     }
 
     @Serializable(FindPetsByStatusResponse.Companion::class)
@@ -200,7 +213,7 @@ open class PetApi : ApiClient {
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
-        ).wrap<FindPetsByTagsResponse>().map { value }
+        ).wrap<FindPetsByTagsResponse>().map { this.value }
     }
 
     @Serializable(FindPetsByTagsResponse.Companion::class)
@@ -291,9 +304,9 @@ open class PetApi : ApiClient {
         val localVariableAuthNames = listOf<String>("petstore_auth")
 
         val localVariableBody = 
-            ParametersBuilder().also {
-                name?.apply { it.append("name", name.toString()) }
-                status?.apply { it.append("status", status.toString()) }
+            ParametersBuilder().also { localVariableBuilder ->
+                name?.apply { localVariableBuilder.append("name", name.toString()) }
+                status?.apply { localVariableBuilder.append("status", status.toString()) }
             }.build()
 
         val localVariableQuery = mutableMapOf<String, List<String>>()

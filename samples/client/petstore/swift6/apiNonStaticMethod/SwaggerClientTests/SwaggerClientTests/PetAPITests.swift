@@ -60,7 +60,8 @@ class PetAPITests: XCTestCase {
         }
 
         do {
-            let _ = try await PetAPI().uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageData)
+            let response = try await PetAPI().uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageData)
+            XCTAssertNotNil(response.message)
         } catch {
             XCTFail("error uploading file")
         }

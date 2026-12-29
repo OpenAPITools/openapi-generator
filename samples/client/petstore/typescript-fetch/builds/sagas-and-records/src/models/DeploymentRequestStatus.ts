@@ -29,7 +29,7 @@ export const DeploymentRequestStatus = {
     Ready: 'Ready',
     Packaged: 'Packaged',
     Pairing: 'Pairing',
-    Paired: 'Paired'
+    Paired: 'Paired',
 } as const;
 export type DeploymentRequestStatus = typeof DeploymentRequestStatus[keyof typeof DeploymentRequestStatus];
 
@@ -54,10 +54,10 @@ export function DeploymentRequestStatusFromJSONTyped(json: any, ignoreDiscrimina
 }
 
 export function DeploymentRequestStatusToJSON(value?: DeploymentRequestStatus | null): any {
-    return value as any;
+    return DeploymentRequestStatusToJSONTyped(value, false);
 }
 
-export function DeploymentRequestStatusToJSONTyped(value: any, ignoreDiscriminator: boolean): DeploymentRequestStatus {
-    return value as DeploymentRequestStatus;
+export function DeploymentRequestStatusToJSONTyped(value?: DeploymentRequestStatus | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

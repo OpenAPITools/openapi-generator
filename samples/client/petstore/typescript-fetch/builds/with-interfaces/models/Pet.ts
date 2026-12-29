@@ -36,40 +36,28 @@ import {
 export interface Pet {
     /**
      * 
-     * @type {number}
-     * @memberof Pet
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {Category}
-     * @memberof Pet
      */
-    category?: Category;
+    category?: Category | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof Pet
      */
     name: string;
     /**
      * 
-     * @type {Array<string>}
-     * @memberof Pet
      */
     photoUrls: Array<string>;
     /**
      * 
-     * @type {Array<Tag>}
-     * @memberof Pet
      */
-    tags?: Array<Tag>;
+    tags?: Array<Tag> | undefined;
     /**
      * pet status in the store
-     * @type {string}
-     * @memberof Pet
      */
-    status?: PetStatusEnum;
+    status?: PetStatusEnum | undefined;
 }
 
 
@@ -79,7 +67,7 @@ export interface Pet {
 export const PetStatusEnum = {
     Available: 'available',
     Pending: 'pending',
-    Sold: 'sold'
+    Sold: 'sold',
 } as const;
 export type PetStatusEnum = typeof PetStatusEnum[keyof typeof PetStatusEnum];
 
@@ -112,8 +100,8 @@ export function PetFromJSONTyped(json: any, ignoreDiscriminator: boolean): Pet {
     };
 }
 
-export function PetToJSON(json: any): Pet {
-    return PetToJSONTyped(json, false);
+export function PetToJSON(value?: Pet | null): any {
+    return PetToJSONTyped(value, false);
 }
 
 export function PetToJSONTyped(value?: Pet | null, ignoreDiscriminator: boolean = false): any {

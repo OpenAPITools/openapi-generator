@@ -25,12 +25,12 @@ import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.*;
 import io.swagger.v3.oas.models.PathItem.HttpMethod;
 import io.swagger.v3.oas.models.callbacks.Callback;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.*;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
@@ -42,6 +42,29 @@ public class InlineModelResolver {
     private OpenAPI openAPI;
     private Map<String, Schema> addedModels = new HashMap<>();
     private Map<String, String> generatedSignature = new HashMap<>();
+    // Structural signature: same as generatedSignature but serialised without 'description' or
+    // 'type' fields at any level of the schema graph.  Used as a fallback when the Swagger Parser
+    // produces two Schema objects from the same source file that differ only in volatile fields —
+    // this happens in several ways:
+    //
+    //   1. OpenAPI 3.1 $ref + sibling description (valid per JSON Schema 2020-12): the property-
+    //      level description overrides the one in the referenced schema, so the resolved Schema
+    //      object gets a different description from its canonical definition.
+    //
+    //   2. The Swagger Parser shares a single resolved Schema object (e.g. uuid.json) across ALL
+    //      usages of that external type.  Each property that references it with a sibling
+    //      description overwrites that object's description field in-place, so two Schema objects
+    //      for the same source file end up with different property-level descriptions depending on
+    //      which other usages of the shared type were processed between the two resolutions.
+    //
+    //   3. The Swagger Parser additionally strips 'type' annotations (e.g. type:"string") from
+    //      shared Schema object properties between processing passes, so identical schemas can
+    //      appear with and without explicit type fields depending on processing order.
+    //
+    // By stripping description and type recursively via a Jackson MixIn (see structuralMapper),
+    // we get a hash stable across all such variations while still distinguishing schemas with
+    // genuinely different formats, patterns, property structures, enum values, etc.
+    private Map<String, String> generatedStructuralSignature = new HashMap<>();
     private Map<String, String> inlineSchemaNameMapping = new HashMap<>();
     private Map<String, String> inlineSchemaOptions = new HashMap<>();
     private Set<String> inlineSchemaNameMappingValues = new HashSet<>();
@@ -52,14 +75,73 @@ public class InlineModelResolver {
     // structure mapper sorts properties alphabetically on write to ensure models are
     // serialized consistently for lookup of existing models
     private static ObjectMapper structureMapper;
+    // structural mapper is like structureMapper but ignores 'description' and 'type' fields at
+    // every level of the schema graph (via a MixIn applied to Schema.class and all its subclasses)
+    private static ObjectMapper structuralMapper;
 
     // a set to keep track of names generated for inline schemas
     private Set<String> uniqueNames = new HashSet<>();
+
+    // MixIn that suppresses volatile fields when any Schema instance is serialised for structural
+    // comparison.  Registered on Schema.class so it applies recursively to all nested Schema
+    // objects (properties, allOf/anyOf/oneOf items, array items, additionalProperties, etc.).
+    // Suppressed fields and why:
+    // - 'description': the Swagger Parser overwrites shared Schema object descriptions in-place
+    //   when resolving $ref + sibling descriptions, and also strips them between passes.
+    // - 'type': the Swagger Parser strips 'type' annotations (e.g. type:"string") from shared
+    //   Schema object properties between processing passes.
+    // - 'example': OAS 3.1 allows 'example' as a sibling to '$ref'; different usages of the same
+    //   external schema may carry different (or no) sibling examples, making otherwise identical
+    //   schemas appear structurally different.
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"description", "type", "example"})
+    private abstract static class IgnoreVolatileFieldsMixIn {}
 
     static {
         structureMapper = Json.mapper().copy();
         structureMapper.configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
         structureMapper.writer(new DefaultPrettyPrinter());
+
+        structuralMapper = Json.mapper().copy();
+        structuralMapper.configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
+        structuralMapper.addMixIn(Schema.class, IgnoreVolatileFieldsMixIn.class);
+    }
+
+    /**
+     * Compute a structural signature for a schema, normalising away parser-induced volatile
+     * differences so that two schema objects that are semantically equal compare as equal.
+     *
+     * Beyond what the {@link #structuralMapper} already strips via {@link IgnoreVolatileFieldsMixIn}
+     * (description, type, example), this method additionally normalises:
+     * <ul>
+     *   <li><b>default: null vs absent default</b> — the Swagger Parser represents an explicit
+     *       {@code default: null} in YAML as a Jackson {@code NullNode} (a non-null Java object
+     *       that the NON_NULL mapper serialises as {@code "default":null}), while a schema
+     *       property with no {@code default} keyword at all results in a Java null (omitted by
+     *       NON_NULL serialisation). Both are semantically "no default"; this method removes any
+     *       {@code "default":null} entry from the JSON tree before returning the signature string.
+     *       Real non-null defaults (e.g. {@code "default":"available"}) are preserved as-is.</li>
+     * </ul>
+     */
+    private String computeStructuralSignature(Schema<?> model) throws JsonProcessingException {
+        String raw = structuralMapper.writeValueAsString(model);
+        com.fasterxml.jackson.databind.JsonNode tree = structuralMapper.readTree(raw);
+        removeNullDefaultNodes(tree);
+        return structuralMapper.writeValueAsString(tree);
+    }
+
+    /** Recursively remove any {@code "default":null} (NullNode) entries from a JsonNode tree. */
+    private static void removeNullDefaultNodes(com.fasterxml.jackson.databind.JsonNode node) {
+        if (node.isObject()) {
+            com.fasterxml.jackson.databind.node.ObjectNode obj =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) node;
+            com.fasterxml.jackson.databind.JsonNode dflt = obj.get("default");
+            if (dflt != null && dflt.isNull()) {
+                obj.remove("default");
+            }
+            node.forEach(InlineModelResolver::removeNullDefaultNodes);
+        } else if (node.isArray()) {
+            node.forEach(InlineModelResolver::removeNullDefaultNodes);
+        }
     }
 
     final Logger LOGGER = LoggerFactory.getLogger(InlineModelResolver.class);
@@ -106,10 +188,26 @@ public class InlineModelResolver {
             this.openAPI.getComponents().setSchemas(new HashMap<String, Schema>());
         }
 
+        // Pre-populate generatedSignature with existing components/schemas entries so that
+        // matchGenerated() can find them and avoid creating numbered duplicates (e.g. Foo_1)
+        // when an inline schema with identical content is encountered during flattening.
+        // Only titled schemas are pre-populated: a schema identified only by its YAML key in
+        // components/schemas has no inherent identity — two anonymous schemas with the same
+        // structure may be intentionally distinct (e.g. separate request/response bodies that
+        // happen to share the same properties). A titled schema (e.g. title: "Container Mapping")
+        // represents a named type defined in its own file and should be reused wherever referenced.
+        for (Map.Entry<String, Schema> entry : this.openAPI.getComponents().getSchemas().entrySet()) {
+            if (entry.getValue().getTitle() != null) {
+                addGenerated(entry.getKey(), entry.getValue());
+            }
+        }
+
         flattenPaths();
         flattenWebhooks();
         flattenComponents();
         flattenComponentResponses();
+        flattenComponentHeaders();
+        deduplicateComponents();
     }
 
     /**
@@ -233,12 +331,12 @@ public class InlineModelResolver {
             visitedSchemas.add(schema);
         }
 
-        if (resolveInlineEnums && schema.getEnum() != null && schema.getEnum().size() > 0) {
+        if (resolveInlineEnums && isEnumSchema(schema)) {
             return true;
         }
-        if (schema.getType() == null || "object".equals(schema.getType())) {
+        if (schema.getType() == null || ModelUtils.isObjectTypeOAS30(schema)) {
             // object or undeclared type with properties
-            if (schema.getProperties() != null && schema.getProperties().size() > 0) {
+            if (ModelUtils.hasProperties(schema)) {
                 return true;
             }
         }
@@ -264,7 +362,7 @@ public class InlineModelResolver {
                 return isModelNeeded((Schema) schema.getAllOf().get(0), visitedSchemas);
             }
 
-            if (schema.getAllOf() != null && !schema.getAllOf().isEmpty()) {
+            if (ModelUtils.hasAllOf(schema)) {
                 // check to ensure at least one of the allOf item is model
                 for (Object inner : schema.getAllOf()) {
                     if (isModelNeeded(ModelUtils.getReferencedSchema(openAPI, (Schema) inner), visitedSchemas)) {
@@ -275,10 +373,10 @@ public class InlineModelResolver {
                 return false;
             }
 
-            if (schema.getAnyOf() != null && !schema.getAnyOf().isEmpty()) {
+            if (ModelUtils.hasAnyOf(schema)) {
                 return true;
             }
-            if (schema.getOneOf() != null && !schema.getOneOf().isEmpty()) {
+            if (ModelUtils.hasOneOf(schema)) {
                 return true;
             }
         }
@@ -297,9 +395,9 @@ public class InlineModelResolver {
         if (schema.get$ref() != null) {
             // if ref already, no inline schemas should be present but check for
             // any to catch OpenAPI violations
-            if (isModelNeeded(schema) || "object".equals(schema.getType()) ||
+            if (isModelNeeded(schema) || ModelUtils.isObjectTypeOAS30(schema) ||
                     schema.getProperties() != null || schema.getAdditionalProperties() != null ||
-                    ModelUtils.isComposedSchema(schema)) {
+                ModelUtils.isComposedSchema(schema)) {
                 LOGGER.error("Illegal schema found with $ref combined with other properties," +
                         " no properties should be defined alongside a $ref:\n " + schema.toString());
             }
@@ -308,7 +406,7 @@ public class InlineModelResolver {
         // Check object models / any type models / composed models for properties,
         // if the schema has a type defined that is not "object" it should not define
         // any properties
-        if (schema.getType() == null || "object".equals(schema.getType())) {
+        if (schema.getType() == null || ModelUtils.isObjectTypeOAS30(schema)) {
             // Check properties and recurse, each property could be its own inline model
             Map<String, Schema> props = schema.getProperties();
             if (props != null) {
@@ -319,12 +417,8 @@ public class InlineModelResolver {
                         continue;
                     }
 
-                    String schemaName = resolveModelName(prop.getTitle(), modelPrefix + "_" + propName);
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels(prop, schemaName);
-                    if (isModelNeeded(prop)) {
-                        // If this schema should be split into its own model, do so
-                        Schema refSchema = this.makeSchemaInComponents(schemaName, prop);
+                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName);
+                    if (refSchema != null) {
                         props.put(propName, refSchema);
                     } else if (ModelUtils.isComposedSchema(prop)) {
                         if (prop.getAllOf() != null && prop.getAllOf().size() == 1 &&
@@ -332,7 +426,11 @@ public class InlineModelResolver {
                                         "object".equals(((Schema) prop.getAllOf().get(0)).getType()))) {
                             // allOf with only 1 type (non-model)
                             LOGGER.info("allOf schema used by the property `{}` replaced by its only item (a type)", propName);
-                            props.put(propName, (Schema) prop.getAllOf().get(0));
+                            Schema item = (Schema) prop.getAllOf().get(0);
+                            if (prop.getNullable() != null && item.getNullable() == null) {
+                                item.setNullable(prop.getNullable());
+                            }
+                            props.put(propName, item);
                         }
                     }
                 }
@@ -342,12 +440,8 @@ public class InlineModelResolver {
                 if (schema.getAdditionalProperties() instanceof Schema) {
                     Schema inner = (Schema) schema.getAdditionalProperties();
                     if (inner != null) {
-                        String schemaName = resolveModelName(inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
-                        // Recurse to create $refs for inner models
-                        gatherInlineModels(inner, schemaName);
-                        if (isModelNeeded(inner)) {
-                            // If this schema should be split into its own model, do so
-                            Schema refSchema = this.makeSchemaInComponents(schemaName, inner);
+                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
+                        if (refSchema != null) {
                             schema.setAdditionalProperties(refSchema);
                         }
                     }
@@ -356,7 +450,9 @@ public class InlineModelResolver {
         } else if (schema.getProperties() != null) {
             // If non-object type is specified but also properties
             LOGGER.error("Illegal schema found with non-object type combined with properties," +
-                    " no properties should be defined:\n " + schema.toString());
+                    " no properties should be defined:" +
+                    " consider using --openapi-normalizer REMOVE_PROPERTIES_FROM_TYPE_OTHER_THAN_OBJECT=true\n " +
+                    schema.toString());
             return;
         } else if (schema.getAdditionalProperties() != null) {
             // If non-object type is specified but also additionalProperties
@@ -377,14 +473,9 @@ public class InlineModelResolver {
                 LOGGER.debug("prefixItems in array schema is not supported at the moment: {}", schema.toString());
                 return;
             }
-            String schemaName = resolveModelName(items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
-
-            // Recurse to create $refs for inner models
-            gatherInlineModels(items, schemaName);
-
-            if (isModelNeeded(items)) {
-                // If this schema should be split into its own model, do so
-                schema.setItems(this.makeSchemaInComponents(schemaName, items));
+            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
+            if (refSchema != null) {
+                schema.setItems(refSchema);
             }
         }
         // Check allOf, anyOf, oneOf for inline models
@@ -430,14 +521,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    String schemaName = resolveModelName(((Schema) inner).getTitle(), modelPrefix + "_anyOf");
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels((Schema) inner, schemaName);
-                    if (isModelNeeded((Schema) inner)) {
-                        newAnyOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
-                    } else {
-                        newAnyOf.add((Schema) inner);
-                    }
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_anyOf");
+                    newAnyOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setAnyOf(newAnyOf);
             }
@@ -447,14 +532,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    String schemaName = resolveModelName(((Schema) inner).getTitle(), modelPrefix + "_oneOf");
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels((Schema) inner, schemaName);
-                    if (isModelNeeded((Schema) inner)) {
-                        newOneOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
-                    } else {
-                        newOneOf.add((Schema) inner);
-                    }
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_oneOf");
+                    newOneOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setOneOf(newOneOf);
             }
@@ -463,15 +542,29 @@ public class InlineModelResolver {
         if (schema.getNot() != null) {
             Schema not = schema.getNot();
             if (not != null) {
-                String schemaName = resolveModelName(schema.getTitle(), modelPrefix + "_not");
-                // Recurse to create $refs for inner models
-                gatherInlineModels(not, schemaName);
-                if (isModelNeeded(not)) {
-                    Schema refSchema = this.makeSchemaInComponents(schemaName, not);
+                Schema refSchema = extractInlineModel(not, schema.getTitle(), modelPrefix + "_not");
+                if (refSchema != null) {
                     schema.setNot(refSchema);
                 }
             }
         }
+    }
+
+    /**
+     * Names an inline schema, flattens the inline models inside it, and moves it to the
+     * components when it needs a model of its own.
+     *
+     * @param schema       the inline schema
+     * @param title        the title to name the model after
+     * @param fallbackName the name {@link #resolveModelName(String, String)} falls back to
+     *                     when the title is unusable
+     * @return the $ref schema that replaces {@code schema}, or null when it stays inline
+     */
+    private Schema extractInlineModel(Schema schema, String title, String fallbackName) {
+        String schemaName = resolveModelName(title, fallbackName);
+        // Recurse to create $refs for inner models
+        gatherInlineModels(schema, schemaName);
+        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
     }
 
     /**
@@ -494,13 +587,9 @@ public class InlineModelResolver {
             if (schema == null) {
                 continue;
             }
-            String schemaName = resolveModelName(schema.getTitle(), name); // name example: testPost_request
-            // Recursively gather/make inline models within this schema if any
-            gatherInlineModels(schema, schemaName);
-            if (isModelNeeded(schema)) {
-                // If this schema should be split into its own model, do so
-                //Schema refSchema = this.makeSchema(schemaName, schema);
-                mediaType.setSchema(this.makeSchemaInComponents(schemaName, schema));
+            Schema refSchema = extractInlineModel(schema, schema.getTitle(), name); // name example: testPost_request
+            if (refSchema != null) {
+                mediaType.setSchema(refSchema);
             }
         }
     }
@@ -558,13 +647,36 @@ public class InlineModelResolver {
             if (parameterSchema == null) {
                 continue;
             }
-            String schemaName = resolveModelName(parameterSchema.getTitle(),
+            Schema refSchema = extractInlineModel(parameterSchema, parameterSchema.getTitle(),
                     (operationId == null ? modelName : operationId) + "_" + parameter.getName() + "_parameter");
-            // Recursively gather/make inline models within this schema if any
-            gatherInlineModels(parameterSchema, schemaName);
-            if (isModelNeeded(parameterSchema)) {
-                // If this schema should be split into its own model, do so
-                parameter.setSchema(this.makeSchemaInComponents(schemaName, parameterSchema));
+            if (refSchema != null) {
+                parameter.setSchema(refSchema);
+            }
+        }
+    }
+
+    /**
+     * Flatten inline models in headers (e.g. response headers)
+     *
+     * @param headers    target headers
+     * @param namePrefix model name prefix
+     */
+    private void flattenHeaders(Map<String, Header> headers, String namePrefix) {
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            // $ref headers point to components/headers, which are flattened separately.
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    namePrefix + "_" + entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
             }
         }
     }
@@ -584,9 +696,10 @@ public class InlineModelResolver {
         for (Map.Entry<String, ApiResponse> responsesEntry : responses.entrySet()) {
             String key = responsesEntry.getKey();
             ApiResponse response = responsesEntry.getValue();
+            String name = (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response";
 
-            flattenContent(response.getContent(),
-                    (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response");
+            flattenContent(response.getContent(), name);
+            flattenHeaders(response.getHeaders(), name);
         }
     }
 
@@ -601,6 +714,30 @@ public class InlineModelResolver {
 
         for (Map.Entry<String, ApiResponse> entry : apiResponses.entrySet()) {
             flattenContent(entry.getValue().getContent(), null);
+            flattenHeaders(entry.getValue().getHeaders(), entry.getKey() + "_response");
+        }
+    }
+
+    /**
+     * Flatten inline models in the headers section in the components.
+     */
+    private void flattenComponentHeaders() {
+        Map<String, Header> headers = openAPI.getComponents().getHeaders();
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
+            }
         }
     }
 
@@ -638,10 +775,8 @@ public class InlineModelResolver {
         ListIterator<Schema> listIterator = children.listIterator();
         while (listIterator.hasNext()) {
             Schema component = listIterator.next();
-            if ((component != null) &&
-                    (component.get$ref() == null) &&
-                    ((component.getProperties() != null && !component.getProperties().isEmpty()) ||
-                            (component.getEnum() != null && !component.getEnum().isEmpty()))) {
+            boolean componentDoesNotHaveRef = component != null && component.get$ref() == null;
+            if (componentDoesNotHaveRef && (ModelUtils.hasProperties(component) || isEnumSchema(component))) {
                 // If a `title` attribute is defined in the inline schema, codegen uses it to name the
                 // inline schema. Otherwise, we'll use the default naming such as InlineObject1, etc.
                 // We know that this is not the best way to name the model.
@@ -695,6 +830,10 @@ public class InlineModelResolver {
             } else if (ModelUtils.isOneOf(model)) { // contains oneOf only
                 gatherInlineModels(model, modelName);
             } else if (ModelUtils.isComposedSchema(model)) {
+                // composed Schema can have properties!
+                if (ModelUtils.hasProperties(model)) {
+                    gatherInlineModels(model, modelName);
+                }
                 // inline child schemas
                 flattenComposedChildren(modelName + "_allOf", model.getAllOf(), !Boolean.TRUE.equals(this.refactorAllOfInlineSchemas));
                 flattenComposedChildren(modelName + "_anyOf", model.getAnyOf(), false);
@@ -703,29 +842,6 @@ public class InlineModelResolver {
                 gatherInlineModels(model, modelName);
             }
         }
-    }
-
-    /**
-     * This function fix models that are string (mostly enum). Before this fix, the
-     * example would look something like that in the doc: "\"example from def\""
-     *
-     * @param m Schema implementation
-     */
-    private void fixStringModel(Schema m) {
-        if (schemaIsOfType(m, "string") && schemaContainsExample(m)) {
-            String example = m.getExample().toString();
-            if (example.startsWith("\"") && example.endsWith("\"")) {
-                m.setExample(example.substring(1, example.length() - 1));
-            }
-        }
-    }
-
-    private boolean schemaIsOfType(Schema m, String type) {
-        return m.getType() != null && m.getType().equals(type);
-    }
-
-    private boolean schemaContainsExample(Schema m) {
-        return m.getExample() != null && m.getExample() != "";
     }
 
     /**
@@ -749,15 +865,44 @@ public class InlineModelResolver {
         }
     }
 
+    private static boolean isEnumSchema(Schema model) {
+        return model != null && ModelUtils.isEnumSchema(model);
+    }
+
     private String matchGenerated(Schema model) {
         if (skipSchemaReuse) { // skip reusing schema
             return null;
         }
 
         try {
+            // Exact content match.
             String json = structureMapper.writeValueAsString(model);
             if (generatedSignature.containsKey(json)) {
                 return generatedSignature.get(json);
+            }
+            // Structural match: compare with volatile fields stripped at every level.
+            // See generatedStructuralSignature field for a full explanation of why this is needed.
+            //
+            // Only applied to *titled*, non-enum schemas. A title denotes a named type that should
+            // be reused wherever it appears, so parser-induced volatile differences (description,
+            // type, example) must not split it into numbered duplicates. Anonymous/untitled inline
+            // schemas, however, may be intentionally distinct even when structurally identical once
+            // those volatile fields are stripped (e.g. two response properties that differ only by
+            // description) — unifying them silently changes the generated type of one property and
+            // breaks user code. This mirrors the titled-only guards in flatten() pre-population and
+            // deduplicateComponents().
+            //
+            // Enum schemas are excluded even when titled: the structural matcher strips
+            // 'description', but for an enum the description is the only thing distinguishing two
+            // schemas that share the same values yet represent different things (e.g. two properties
+            // whose enums happen to list the same values but mean different things). Stripping it
+            // would wrongly unify them and make the second usage silently reuse the first enum's type
+            // (#23978). Enum schemas therefore dedup on exact content only.
+            if (model.getTitle() != null && !isEnumSchema(model)) {
+                String structural = computeStructuralSignature(model);
+                if (generatedStructuralSignature.containsKey(structural)) {
+                    return generatedStructuralSignature.get(structural);
+                }
             }
         } catch (JsonProcessingException e) {
             e.printStackTrace();
@@ -768,8 +913,13 @@ public class InlineModelResolver {
 
     private void addGenerated(String name, Schema model) {
         try {
-            String json = structureMapper.writeValueAsString(model);
-            generatedSignature.put(json, name);
+            generatedSignature.put(structureMapper.writeValueAsString(model), name);
+            // Only register the volatile-stripped structural signature for titled, non-enum schemas;
+            // untitled inline schemas and enums must not participate in the structural-match fallback
+            // (see matchGenerated).
+            if (model.getTitle() != null && !isEnumSchema(model)) {
+                generatedStructuralSignature.putIfAbsent(computeStructuralSignature(model), name);
+            }
         } catch (JsonProcessingException e) {
             e.printStackTrace();
         }
@@ -837,7 +987,7 @@ public class InlineModelResolver {
                 Schema inner = ModelUtils.getSchemaItems(property);
                 if (ModelUtils.isObjectSchema(inner)) {
                     Schema op = inner;
-                    if (op.getProperties() != null && op.getProperties().size() > 0) {
+                    if (ModelUtils.hasProperties(op)) {
                         flattenProperties(openAPI, op.getProperties(), path);
                         String modelName = resolveModelName(op.getTitle(), path + "_" + key);
                         Schema innerModel = modelFromProperty(openAPI, op, modelName);
@@ -867,7 +1017,7 @@ public class InlineModelResolver {
                 Schema inner = ModelUtils.getAdditionalProperties(property);
                 if (ModelUtils.isObjectSchema(inner)) {
                     Schema op = inner;
-                    if (op.getProperties() != null && op.getProperties().size() > 0) {
+                    if (ModelUtils.hasProperties(op)) {
                         flattenProperties(openAPI, op.getProperties(), path);
                         String modelName = resolveModelName(op.getTitle(), path + "_" + key);
                         Schema innerModel = modelFromProperty(openAPI, op, modelName);
@@ -997,7 +1147,7 @@ public class InlineModelResolver {
         if (existing != null) {
             refSchema = new Schema().$ref(existing);
         } else {
-            if (resolveInlineEnums && schema.getEnum() != null && schema.getEnum().size() > 0) {
+            if (resolveInlineEnums && isEnumSchema(schema)) {
                 LOGGER.warn("Model " + name + " promoted to its own schema due to resolveInlineEnums=true");
             }
             name = addSchemas(name, schema);
@@ -1006,19 +1156,6 @@ public class InlineModelResolver {
         this.copyVendorExtensions(schema, refSchema);
 
         return refSchema;
-    }
-
-    /**
-     * Make a Schema
-     *
-     * @param ref      new property name
-     * @param property Schema
-     * @return {@link Schema} A constructed OpenAPI property
-     */
-    private Schema makeSchema(String ref, Schema property) {
-        Schema newProperty = new Schema().$ref(ref);
-        this.copyVendorExtensions(property, newProperty);
-        return newProperty;
     }
 
     /**
@@ -1050,6 +1187,13 @@ public class InlineModelResolver {
             name = inlineSchemaNameMapping.get(name);
         }
 
+        // Recursive flattening can add a nested schema after its parent's name
+        // was chosen. Re-check here so the parent cannot overwrite that child.
+        if (openAPI.getComponents().getSchemas().containsKey(name)
+                || uniqueNames.contains(name)) {
+            name = uniqueName(name);
+        }
+
         addGenerated(name, schema);
         openAPI.getComponents().addSchemas(name, schema);
         if (!name.equals(schema.getTitle()) && !inlineSchemaNameMappingValues.contains(name)) {
@@ -1059,5 +1203,319 @@ public class InlineModelResolver {
         uniqueNames.add(name);
 
         return name;
+    }
+
+    /**
+     * Post-flatten deduplication pass: removes titled component schemas that are structural
+     * duplicates of each other (same title + same structural signature under structuralMapper)
+     * and rewrites all $refs throughout the spec to point to the canonical (non-numbered) name.
+     *
+     * This handles the case where the Swagger Parser shares mutable Schema objects across
+     * usages of the same external file and mutates their fields (e.g. stripping type or
+     * description) between processing passes, causing matchGenerated() to miss during flattening
+     * and producing numbered duplicates like FlowSegment_1 alongside FlowSegment.
+     */
+    private void deduplicateComponents() {
+        Map<String, Schema> schemas = openAPI.getComponents().getSchemas();
+        if (schemas == null || schemas.isEmpty()) {
+            return;
+        }
+
+        // Sort: non-numbered names first so we always pick them as canonical over numbered ones.
+        List<String> sortedKeys = new ArrayList<>(schemas.keySet());
+        sortedKeys.sort((a, b) -> {
+            boolean aNumbered = a.matches(".*_\\d+$");
+            boolean bNumbered = b.matches(".*_\\d+$");
+            if (aNumbered != bNumbered) return aNumbered ? 1 : -1;
+            return a.compareTo(b);
+        });
+
+        // Map: (title + "||" + structural_sig) → first-seen (canonical) name
+        Map<String, String> canonicalBySig = new LinkedHashMap<>();
+        // Map: duplicate component name → canonical component name
+        Map<String, String> duplicateToCanonical = new LinkedHashMap<>();
+
+        for (String name : sortedKeys) {
+            Schema schema = schemas.get(name);
+            if (schema.getTitle() == null) {
+                continue; // only deduplicate titled schemas — anonymous schemas may be intentionally distinct
+            }
+            try {
+                String structural = computeStructuralSignature(schema);
+                String sigKey = schema.getTitle() + "||" + structural;
+                String canonical = canonicalBySig.get(sigKey);
+                if (canonical != null) {
+                    duplicateToCanonical.put(name, canonical);
+                } else {
+                    canonicalBySig.put(sigKey, name);
+                }
+            } catch (JsonProcessingException e) {
+                e.printStackTrace();
+            }
+        }
+
+        if (duplicateToCanonical.isEmpty()) {
+            return;
+        }
+
+        // Build full-path ref replacement map for rewriting
+        Map<String, String> refReplacements = new HashMap<>();
+        for (Map.Entry<String, String> entry : duplicateToCanonical.entrySet()) {
+            refReplacements.put(
+                    "#/components/schemas/" + entry.getKey(),
+                    "#/components/schemas/" + entry.getValue());
+        }
+
+        // Remove duplicate schemas from components
+        for (String duplicate : duplicateToCanonical.keySet()) {
+            schemas.remove(duplicate);
+            LOGGER.info("Removed duplicate component schema '{}' (structural duplicate of '{}')",
+                    duplicate, duplicateToCanonical.get(duplicate));
+        }
+
+        // Rewrite all $refs in remaining component schemas
+        for (Schema schema : schemas.values()) {
+            rewriteSchemaRefs(schema, refReplacements);
+        }
+
+        // Rewrite all $refs in the other component containers that can hold a schema. Only
+        // components/schemas used to be visited, so a reusable response, parameter, request body,
+        // header, callback or path item kept naming the schema that was just removed.
+        Components components = openAPI.getComponents();
+        if (components.getResponses() != null) {
+            for (ApiResponse response : components.getResponses().values()) {
+                rewriteApiResponseRefs(response, refReplacements);
+            }
+        }
+        if (components.getParameters() != null) {
+            for (Parameter parameter : components.getParameters().values()) {
+                rewriteParameterRefs(parameter, refReplacements);
+            }
+        }
+        if (components.getRequestBodies() != null) {
+            for (RequestBody requestBody : components.getRequestBodies().values()) {
+                rewriteContentRefs(requestBody.getContent(), refReplacements);
+            }
+        }
+        rewriteHeaderRefs(components.getHeaders(), refReplacements);
+        if (components.getCallbacks() != null) {
+            for (Callback callback : components.getCallbacks().values()) {
+                for (PathItem callbackPathItem : callback.values()) {
+                    rewritePathItemRefs(callbackPathItem, refReplacements);
+                }
+            }
+        }
+        if (components.getPathItems() != null) {
+            for (PathItem componentPathItem : components.getPathItems().values()) {
+                rewritePathItemRefs(componentPathItem, refReplacements);
+            }
+        }
+
+        // Rewrite all $refs in paths
+        if (openAPI.getPaths() != null) {
+            for (PathItem pathItem : openAPI.getPaths().values()) {
+                rewritePathItemRefs(pathItem, refReplacements);
+            }
+        }
+
+        // Rewrite all $refs in webhooks
+        if (openAPI.getWebhooks() != null) {
+            for (PathItem pathItem : openAPI.getWebhooks().values()) {
+                rewritePathItemRefs(pathItem, refReplacements);
+            }
+        }
+    }
+
+    /**
+     * Recursively rewrites $ref values in a Schema (and all nested schemas) according to
+     * the refReplacements map (full-path refs: "#/components/schemas/Old" → "#/components/schemas/New").
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void rewriteSchemaRefs(Schema schema, Map<String, String> refReplacements) {
+        if (schema == null) {
+            return;
+        }
+        if (schema.get$ref() != null) {
+            String replacement = refReplacements.get(schema.get$ref());
+            if (replacement != null) {
+                schema.set$ref(replacement);
+            }
+        }
+        rewriteDiscriminatorMapping(schema, refReplacements);
+        if (schema.getProperties() != null) {
+            for (Object prop : schema.getProperties().values()) {
+                rewriteSchemaRefs((Schema) prop, refReplacements);
+            }
+        }
+        if (schema.getItems() != null) {
+            rewriteSchemaRefs(schema.getItems(), refReplacements);
+        }
+        if (schema.getAllOf() != null) {
+            for (Object s : schema.getAllOf()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        if (schema.getAnyOf() != null) {
+            for (Object s : schema.getAnyOf()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        if (schema.getOneOf() != null) {
+            for (Object s : schema.getOneOf()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        if (schema.getNot() != null) {
+            rewriteSchemaRefs(schema.getNot(), refReplacements);
+        }
+        if (schema.getAdditionalProperties() instanceof Schema) {
+            rewriteSchemaRefs((Schema) schema.getAdditionalProperties(), refReplacements);
+        }
+        // Remaining JSON Schema 2020-12 sub-schema containers. A $ref held in any of these is a
+        // reference like any other and must follow the same rewrite.
+        if (schema.getPatternProperties() != null) {
+            for (Object s : schema.getPatternProperties().values()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        if (schema.getDependentSchemas() != null) {
+            for (Object s : schema.getDependentSchemas().values()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        if (schema.getPrefixItems() != null) {
+            for (Object s : schema.getPrefixItems()) {
+                rewriteSchemaRefs((Schema) s, refReplacements);
+            }
+        }
+        rewriteSchemaRefs(schema.getIf(), refReplacements);
+        rewriteSchemaRefs(schema.getThen(), refReplacements);
+        rewriteSchemaRefs(schema.getElse(), refReplacements);
+        rewriteSchemaRefs(schema.getContains(), refReplacements);
+        rewriteSchemaRefs(schema.getPropertyNames(), refReplacements);
+        rewriteSchemaRefs(schema.getUnevaluatedItems(), refReplacements);
+        rewriteSchemaRefs(schema.getUnevaluatedProperties(), refReplacements);
+        rewriteSchemaRefs(schema.getAdditionalItems(), refReplacements);
+        rewriteSchemaRefs(schema.getContentSchema(), refReplacements);
+    }
+
+    /** Rewrites $refs in every media type of a Content, including the headers of its encodings. */
+    private void rewriteContentRefs(Content content, Map<String, String> refReplacements) {
+        if (content == null) {
+            return;
+        }
+        for (MediaType mediaType : content.values()) {
+            rewriteSchemaRefs(mediaType.getSchema(), refReplacements);
+            if (mediaType.getEncoding() != null) {
+                for (Encoding encoding : mediaType.getEncoding().values()) {
+                    rewriteHeaderRefs(encoding.getHeaders(), refReplacements);
+                }
+            }
+        }
+    }
+
+    /** Rewrites $refs carried by a map of Headers (schema and content forms). */
+    private void rewriteHeaderRefs(Map<String, Header> headers, Map<String, String> refReplacements) {
+        if (headers == null) {
+            return;
+        }
+        for (Header header : headers.values()) {
+            rewriteSchemaRefs(header.getSchema(), refReplacements);
+            rewriteContentRefs(header.getContent(), refReplacements);
+        }
+    }
+
+    /** Rewrites $refs carried by a Parameter (schema and content forms). */
+    private void rewriteParameterRefs(Parameter parameter, Map<String, String> refReplacements) {
+        if (parameter == null) {
+            return;
+        }
+        rewriteSchemaRefs(parameter.getSchema(), refReplacements);
+        rewriteContentRefs(parameter.getContent(), refReplacements);
+    }
+
+    /** Rewrites $refs carried by an ApiResponse (its content and its headers). */
+    private void rewriteApiResponseRefs(ApiResponse response, Map<String, String> refReplacements) {
+        if (response == null) {
+            return;
+        }
+        rewriteContentRefs(response.getContent(), refReplacements);
+        rewriteHeaderRefs(response.getHeaders(), refReplacements);
+    }
+
+    /**
+     * Rewrites the values of a schema's {@code discriminator.mapping} according to the same
+     * replacement map used for {@code $ref}s. A mapping value is a reference to a schema, but it
+     * is not stored in a {@code $ref} field, so it is missed by plain {@code $ref} rewriting; a
+     * mapping left pointing at a deduplicated-away schema names a model that is never generated.
+     * <p>
+     * Per the OpenAPI specification a mapping value is either a full schema reference
+     * ("#/components/schemas/Foo") or a bare schema name ("Foo"). Both forms are rewritten, and
+     * each keeps the form it was written in.
+     */
+    private void rewriteDiscriminatorMapping(Schema schema, Map<String, String> refReplacements) {
+        if (schema.getDiscriminator() == null || schema.getDiscriminator().getMapping() == null) {
+            return;
+        }
+        Map<String, String> mapping = schema.getDiscriminator().getMapping();
+        for (Map.Entry<String, String> entry : mapping.entrySet()) {
+            String value = entry.getValue();
+            if (value == null) {
+                continue;
+            }
+            if (value.indexOf('/') >= 0) {
+                String replacement = refReplacements.get(value);
+                if (replacement != null) {
+                    entry.setValue(replacement);
+                }
+            } else {
+                // bare schema name: match against the full ref, then write the bare name back
+                String replacement = refReplacements.get("#/components/schemas/" + value);
+                if (replacement != null) {
+                    entry.setValue(replacement.substring(replacement.lastIndexOf('/') + 1));
+                }
+            }
+        }
+    }
+
+    /**
+     * Rewrites $refs in all operations reachable from a PathItem (request bodies, parameters,
+     * responses, and nested callbacks).
+     */
+    private void rewritePathItemRefs(PathItem pathItem, Map<String, String> refReplacements) {
+        if (pathItem == null) {
+            return;
+        }
+        // Path-level parameters
+        if (pathItem.getParameters() != null) {
+            for (Parameter p : pathItem.getParameters()) {
+                rewriteParameterRefs(p, refReplacements);
+            }
+        }
+        // Operations
+        for (Operation operation : pathItem.readOperations()) {
+            if (operation.getParameters() != null) {
+                for (Parameter p : operation.getParameters()) {
+                    rewriteParameterRefs(p, refReplacements);
+                }
+            }
+            RequestBody requestBody = operation.getRequestBody();
+            if (requestBody != null) {
+                rewriteContentRefs(requestBody.getContent(), refReplacements);
+            }
+            ApiResponses responses = operation.getResponses();
+            if (responses != null) {
+                for (ApiResponse response : responses.values()) {
+                    rewriteApiResponseRefs(response, refReplacements);
+                }
+            }
+            if (operation.getCallbacks() != null) {
+                for (Callback callback : operation.getCallbacks().values()) {
+                    for (PathItem callbackPathItem : callback.values()) {
+                        rewritePathItemRefs(callbackPathItem, refReplacements);
+                    }
+                }
+            }
+        }
     }
 }

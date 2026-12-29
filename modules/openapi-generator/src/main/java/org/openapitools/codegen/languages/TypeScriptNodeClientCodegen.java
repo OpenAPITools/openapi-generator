@@ -20,6 +20,7 @@ package org.openapitools.codegen.languages;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Getter;
 import lombok.Setter;
 import org.openapitools.codegen.*;
@@ -34,12 +35,18 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.*;
+import java.util.regex.Pattern;
 
-import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-node/}.
+ */
 public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen {
+    private static final Pattern IDENTIFIER = Pattern.compile("^[A-Za-z_$][A-Za-z0-9_$]*$");
+    private static final String X_AUTH_ACCESSOR = "x-auth-accessor";
+    private static final String X_AUTH_ENUM_MEMBER = "x-auth-enum-member";
     private final Logger LOGGER = LoggerFactory.getLogger(TypeScriptNodeClientCodegen.class);
 
     public static final String NPM_REPOSITORY = "npmRepository";
@@ -173,7 +180,7 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
             return importMapping.get(name);
         }
 
-        return DEFAULT_MODEL_IMPORT_DIRECTORY_PREFIX + modelPackage() + "/" + camelize(toModelName(name), LOWERCASE_FIRST_LETTER);
+        return DEFAULT_MODEL_IMPORT_DIRECTORY_PREFIX + modelPackage() + "/" + camelize(toModelName(removeModelPrefixSuffix(name)), LOWERCASE_FIRST_LETTER);
     }
 
     @Override
@@ -183,6 +190,11 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
         for (ModelsMap entry : result.values()) {
             for (ModelMap mo : entry.getModels()) {
                 CodegenModel cm = mo.getModel();
+
+                // Filter out primitive types from parent property
+                if (cm.parent != null && isPrimitiveType(cm.parent)) {
+                    cm.parent = null;
+                }
 
                 // Add additional filename information for imports
                 mo.put("tsImports", toTsImports(cm, cm.imports));
@@ -202,6 +214,18 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
             }
         }
         return tsImports;
+    }
+
+    @Override
+    public List<CodegenSecurity> fromSecurity(Map<String, SecurityScheme> securitySchemeMap) {
+        List<CodegenSecurity> securities = super.fromSecurity(securitySchemeMap);
+        for (CodegenSecurity sec : securities) {
+            // scheme names such as api-key are not identifiers: quote them as enum members and use bracket access
+            boolean isIdentifier = IDENTIFIER.matcher(sec.name).matches();
+            sec.vendorExtensions.put(X_AUTH_ACCESSOR, isIdentifier ? "." + sec.name : "['" + sec.name + "']");
+            sec.vendorExtensions.put(X_AUTH_ENUM_MEMBER, isIdentifier ? sec.name : "'" + sec.name + "'");
+        }
+        return securities;
     }
 
     @Override
@@ -289,6 +313,26 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
         return languageSpecificPrimitives.contains(type);
     }
 
+    /**
+     * Check if a type is a primitive TypeScript type (string, boolean, number).
+     * This is used to filter out primitive types from the parent property.
+     *
+     * @param type the type to check
+     * @return true if the type is a primitive type
+     */
+    private boolean isPrimitiveType(String type) {
+        if (type == null) {
+            return false;
+        }
+        // Check for primitive types (case-insensitive)
+        String lowerType = type.toLowerCase(Locale.ROOT);
+        return "string".equals(lowerType) || 
+               "boolean".equals(lowerType) || 
+               "number".equals(lowerType) ||
+               "any".equals(lowerType) ||
+               "array".equals(lowerType);
+    }
+
     // Determines if the given type is a generic/templated type (ie. ArrayList<String>)
     private boolean isLanguageGenericType(String type) {
         for (String genericType : languageGenericTypes) {
@@ -311,8 +355,8 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
 
     private String removeModelPrefixSuffix(String name) {
         String result = name;
-        final String prefix = capitalize(this.modelNamePrefix);
-        final String suffix = capitalize(this.modelNameSuffix);
+        final String prefix = camelize(this.modelNamePrefix);
+        final String suffix = camelize(this.modelNameSuffix);
 
         if (prefix.length() > 0 && result.startsWith(prefix)) {
             result = result.substring(prefix.length());
@@ -321,6 +365,15 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
             result = result.substring(0, result.length() - suffix.length());
         }
         return result;
+    }
+
+    @Override
+    protected void addParentFromContainer(CodegenModel model, Schema schema) {
+        super.addParentFromContainer(model, schema);
+        // Filter out primitive types from parent property
+        if (model.parent != null && isPrimitiveType(model.parent)) {
+            model.parent = null;
+        }
     }
 
     @Override

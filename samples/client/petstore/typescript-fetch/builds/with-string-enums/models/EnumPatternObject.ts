@@ -36,28 +36,20 @@ import {
 export interface EnumPatternObject {
     /**
      * 
-     * @type {StringEnum}
-     * @memberof EnumPatternObject
      */
-    stringEnum?: StringEnum;
+    stringEnum?: StringEnum | undefined;
     /**
      * 
-     * @type {StringEnum}
-     * @memberof EnumPatternObject
      */
-    nullableStringEnum?: StringEnum | null;
+    nullableStringEnum?: StringEnum | null | undefined;
     /**
      * 
-     * @type {NumberEnum}
-     * @memberof EnumPatternObject
      */
-    numberEnum?: NumberEnum;
+    numberEnum?: NumberEnum | undefined;
     /**
      * 
-     * @type {NumberEnum}
-     * @memberof EnumPatternObject
      */
-    nullableNumberEnum?: NumberEnum | null;
+    nullableNumberEnum?: NumberEnum | null | undefined;
 }
 
 
@@ -80,14 +72,14 @@ export function EnumPatternObjectFromJSONTyped(json: any, ignoreDiscriminator: b
     return {
         
         'stringEnum': json['string-enum'] == null ? undefined : StringEnumFromJSON(json['string-enum']),
-        'nullableStringEnum': json['nullable-string-enum'] == null ? undefined : StringEnumFromJSON(json['nullable-string-enum']),
+        'nullableStringEnum': json['nullable-string-enum'] === undefined ? undefined : json['nullable-string-enum'] === null ? null : StringEnumFromJSON(json['nullable-string-enum']),
         'numberEnum': json['number-enum'] == null ? undefined : NumberEnumFromJSON(json['number-enum']),
-        'nullableNumberEnum': json['nullable-number-enum'] == null ? undefined : NumberEnumFromJSON(json['nullable-number-enum']),
+        'nullableNumberEnum': json['nullable-number-enum'] === undefined ? undefined : json['nullable-number-enum'] === null ? null : NumberEnumFromJSON(json['nullable-number-enum']),
     };
 }
 
-export function EnumPatternObjectToJSON(json: any): EnumPatternObject {
-    return EnumPatternObjectToJSONTyped(json, false);
+export function EnumPatternObjectToJSON(value?: EnumPatternObject | null): any {
+    return EnumPatternObjectToJSONTyped(value, false);
 }
 
 export function EnumPatternObjectToJSONTyped(value?: EnumPatternObject | null, ignoreDiscriminator: boolean = false): any {

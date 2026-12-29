@@ -21,62 +21,42 @@ import { mapValues } from '../runtime';
 export interface User {
     /**
      * 
-     * @type {number}
-     * @memberof User
      */
     id: number;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    firstName?: string;
+    firstName?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    lastName?: string;
+    lastName?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    email?: string;
+    email?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    password?: string;
+    password?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof User
      */
-    phone?: string;
+    phone?: string | undefined;
     /**
      * User Status
-     * @type {number}
-     * @memberof User
      */
-    userStatus?: number;
+    userStatus?: number | undefined;
     /**
      * 
-     * @type {User}
-     * @memberof User
      */
-    subUser?: User;
+    subUser?: User | undefined;
     /**
      * 
-     * @type {User}
-     * @memberof User
      */
     subUser2: User;
 }
@@ -113,8 +93,8 @@ export function UserFromJSONTyped(json: any, ignoreDiscriminator: boolean): User
     };
 }
 
-export function UserToJSON(json: any): User {
-    return UserToJSONTyped(json, false);
+export function UserToJSON(value?: User | null): any {
+    return UserToJSONTyped(value, false);
 }
 
 export function UserToJSONTyped(value?: User | null, ignoreDiscriminator: boolean = false): any {

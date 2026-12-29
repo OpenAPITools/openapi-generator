@@ -52,6 +52,7 @@ set(SRCS
     model/api_response.c
     model/bit.c
     model/category.c
+    model/flags.c
     model/model_with_set_propertes.c
     model/order.c
     model/pet.c
@@ -76,6 +77,7 @@ set(HDRS
     model/api_response.h
     model/bit.h
     model/category.h
+    model/flags.h
     model/model_with_set_propertes.h
     model/order.h
     model/pet.h
@@ -93,7 +95,11 @@ include(PreTarget.cmake OPTIONAL)
 set(PROJECT_VERSION_STRING "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
 
 # Add library with project file with project name as library name
-add_library(${pkgName} ${SRCS} ${HDRS})
+if(NOT BUILD_STATIC_LIBS)
+  add_library(${pkgName} ${SRCS} ${HDRS})
+else()
+  add_library(${pkgName} STATIC ${SRCS} ${HDRS})
+endif()
 # Link dependent libraries
 if(NOT CMAKE_VERSION VERSION_LESS 3.4)
     target_link_libraries(${pkgName} PRIVATE OpenSSL::SSL OpenSSL::Crypto)

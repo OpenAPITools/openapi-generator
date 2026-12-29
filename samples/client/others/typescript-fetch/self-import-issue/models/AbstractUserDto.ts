@@ -31,22 +31,16 @@ import { type RemoteAuthenticatedUserDto, RemoteAuthenticatedUserDtoFromJSONType
 export interface AbstractUserDto {
     /**
      * 
-     * @type {string}
-     * @memberof AbstractUserDto
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
-     * @type {BranchDto}
-     * @memberof AbstractUserDto
      */
-    branch?: BranchDto;
+    branch?: BranchDto | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof AbstractUserDto
      */
-    type?: string;
+    type?: string | undefined;
 }
 
 /**
@@ -71,6 +65,7 @@ export function AbstractUserDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
         if (json['type'] === 'remote-authenticated') {
             return RemoteAuthenticatedUserDtoFromJSONTyped(json, ignoreDiscriminator);
         }
+
     }
     return {
         
@@ -80,8 +75,8 @@ export function AbstractUserDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
     };
 }
 
-export function AbstractUserDtoToJSON(json: any): AbstractUserDto {
-    return AbstractUserDtoToJSONTyped(json, false);
+export function AbstractUserDtoToJSON(value?: AbstractUserDto | null): any {
+    return AbstractUserDtoToJSONTyped(value, false);
 }
 
 export function AbstractUserDtoToJSONTyped(value?: AbstractUserDto | null, ignoreDiscriminator: boolean = false): any {

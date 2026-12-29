@@ -2,11 +2,13 @@ package org.openapitools.model
 
 import java.util.Objects
 import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonSetter
 import com.fasterxml.jackson.annotation.JsonValue
+import com.fasterxml.jackson.annotation.Nulls
 import org.openapitools.model.Category
 import org.openapitools.model.Tag
-import java.io.Serializable
 import javax.validation.constraints.DecimalMax
 import javax.validation.constraints.DecimalMin
 import javax.validation.constraints.Email
@@ -30,25 +32,42 @@ import io.swagger.v3.oas.annotations.media.Schema
 data class Pet(
 
     @Schema(example = "doggie", required = true, description = "")
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    @param:JsonProperty("name", required = true)
     @get:JsonProperty("name", required = true) var name: kotlin.String,
 
-    @Schema(example = "null", required = true, description = "")
+    @Schema(required = true, description = "")
+    @field:JsonInclude(JsonInclude.Include.ALWAYS)
+    @param:JsonProperty("photoUrls", required = true)
     @get:JsonProperty("photoUrls", required = true) var photoUrls: kotlin.collections.MutableList<kotlin.String>,
 
-    @Schema(example = "null", description = "")
+    @Schema(description = "")
+    @field:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    @field:JsonSetter(nulls = Nulls.SKIP)
+    @param:JsonProperty("id")
     @get:JsonProperty("id") var id: kotlin.Long? = null,
 
     @field:Valid
-    @Schema(example = "null", description = "")
+    @Schema(description = "")
+    @field:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    @field:JsonSetter(nulls = Nulls.SKIP)
+    @param:JsonProperty("category")
     @get:JsonProperty("category") var category: Category? = null,
 
     @field:Valid
-    @Schema(example = "null", description = "")
-    @get:JsonProperty("tags") var tags: kotlin.collections.MutableList<Tag>? = null,
+    @Schema(description = "")
+    @field:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    @field:JsonSetter(nulls = Nulls.SKIP)
+    @param:JsonProperty("tags")
+    @get:JsonProperty("tags") var tags: kotlin.collections.MutableList<@Valid Tag>? = null,
 
-    @Schema(example = "null", description = "pet status in the store")
+    @Schema(description = "pet status in the store")
+    @Deprecated(message = "")
+    @field:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    @field:JsonSetter(nulls = Nulls.SKIP)
+    @param:JsonProperty("status")
     @get:JsonProperty("status") var status: Pet.Status? = null
-    ) : Serializable{
+) : java.io.Serializable {
 
     /**
     * pet status in the store
@@ -59,12 +78,13 @@ data class Pet(
         available("available"),
         pending("pending"),
         sold("sold");
-
+    
         companion object {
             @JvmStatic
             @JsonCreator
             fun forValue(value: kotlin.String): Status {
-                return values().first{it -> it.value == value}
+                return entries.firstOrNull{ it.value == value }
+                    ?: throw IllegalArgumentException("Unexpected value '$value' for enum 'Status'")
             }
         }
     }

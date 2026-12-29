@@ -21,28 +21,20 @@ import { mapValues } from '../runtime';
 export interface MapTest {
     /**
      * 
-     * @type {{ [key: string]: { [key: string]: string; }; }}
-     * @memberof MapTest
      */
-    mapMapOfString?: { [key: string]: { [key: string]: string; }; };
+    mapMapOfString?: { [key: string]: { [key: string]: string; }; } | undefined;
     /**
      * 
-     * @type {{ [key: string]: string; }}
-     * @memberof MapTest
      */
-    mapOfEnumString?: { [key: string]: string; };
+    mapOfEnumString?: { [key: string]: MapTestMapOfEnumStringEnum; } | undefined;
     /**
      * 
-     * @type {{ [key: string]: boolean; }}
-     * @memberof MapTest
      */
-    directMap?: { [key: string]: boolean; };
+    directMap?: { [key: string]: boolean; } | undefined;
     /**
      * 
-     * @type {{ [key: string]: boolean; }}
-     * @memberof MapTest
      */
-    indirectMap?: { [key: string]: boolean; };
+    indirectMap?: { [key: string]: boolean; } | undefined;
 }
 
 
@@ -51,7 +43,7 @@ export interface MapTest {
  */
 export const MapTestMapOfEnumStringEnum = {
     Upper: 'UPPER',
-    Lower: 'lower'
+    Lower: 'lower',
 } as const;
 export type MapTestMapOfEnumStringEnum = typeof MapTestMapOfEnumStringEnum[keyof typeof MapTestMapOfEnumStringEnum];
 
@@ -80,8 +72,8 @@ export function MapTestFromJSONTyped(json: any, ignoreDiscriminator: boolean): M
     };
 }
 
-export function MapTestToJSON(json: any): MapTest {
-    return MapTestToJSONTyped(json, false);
+export function MapTestToJSON(value?: MapTest | null): any {
+    return MapTestToJSONTyped(value, false);
 }
 
 export function MapTestToJSONTyped(value?: MapTest | null, ignoreDiscriminator: boolean = false): any {
