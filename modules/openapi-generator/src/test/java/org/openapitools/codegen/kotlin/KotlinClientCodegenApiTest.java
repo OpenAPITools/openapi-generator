@@ -725,6 +725,20 @@ public class KotlinClientCodegenApiTest {
         Assert.assertListContains(lines, s -> s.equals(line), line);
     }
 
+    @Test
+    public void okhttpPassesTheSecuritySchemesOfTheOperation() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/echo_api.yaml");
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        List<File> files = generator.opts(createClientOptInput(openAPI, createCodegen(ClientLibrary.JVM_OKHTTP4))).generate();
+
+        File authApi = files.stream().filter(file -> file.getName().equals("AuthApi.kt")).findAny().orElseThrow();
+        assertFileContains(authApi.toPath(), "authNames = setOf(\"http_auth\"),", "authNames = setOf(\"http_bearer_auth\"),");
+        File queryApi = files.stream().filter(file -> file.getName().equals("QueryApi.kt")).findAny().orElseThrow();
+        assertFileNotContains(queryApi.toPath(), "authNames");
+    }
+
     private static void enableOnlyApiGeneration(DefaultGenerator generator) {
         generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "false");
         generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");

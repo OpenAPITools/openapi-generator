@@ -122,6 +122,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -197,6 +198,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -293,6 +295,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -375,6 +378,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -449,6 +453,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -521,6 +526,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -600,6 +606,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }
@@ -682,6 +689,7 @@ open class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Factor
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }

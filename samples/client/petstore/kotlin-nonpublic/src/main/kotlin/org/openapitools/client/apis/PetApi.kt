@@ -124,6 +124,7 @@ internal class PetApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("petstore_auth"),
             body = localVariableBody
         )
     }

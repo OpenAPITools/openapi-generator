@@ -400,13 +400,18 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
     }
 
+    /**
+     * Without names, the credentials of all configured security schemes are sent.
+     */
+    private fun RequestConfig<*>.usesScheme(name: String): Boolean = authNames?.contains(name) ?: true
+
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("petstore_auth") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
         }
-        if (requestConfig.headers["api_key"].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("api_key") && requestConfig.headers["api_key"].isNullOrEmpty()) {
             if (apiKey["api_key"] != null) {
                 if (apiKeyPrefix["api_key"] != null) {
                     requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + apiKey["api_key"]!!
@@ -420,8 +425,10 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
     protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
 
-        // take authMethod from operation
-        updateAuthParams(requestConfig)
+        // operations without a security requirement must not receive any credentials
+        if (requestConfig.requiresAuthentication) {
+            updateAuthParams(requestConfig)
+        }
 
         val url = httpUrl.newBuilder()
             // OkHttp keeps square brackets, although they are not allowed in a path
