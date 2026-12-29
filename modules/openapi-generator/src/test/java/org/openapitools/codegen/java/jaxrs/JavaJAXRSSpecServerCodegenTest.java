@@ -1,5 +1,6 @@
 package org.openapitools.codegen.java.jaxrs;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -3057,5 +3058,29 @@ public class JavaJAXRSSpecServerCodegenTest extends JavaJaxrsBaseTest {
         assertFileContains(modelDir.resolve("Cat.java"), "@JsonTypeName(\"cat\")");
         assertFileNotContains(modelDir.resolve("Cat.java"), "@JsonTypeName(\"Cat\")");
         assertFileContains(modelDir.resolve("Dog.java"), "@JsonTypeName(\"dog\")");
+    }
+
+    /**
+     * Inline enums of these types were generated as {@code BigDecimal.valueOf(new BigDecimal("0"))}, which does not compile.
+     */
+    @Test
+    public void testInlineEnumsWithNonLiteralValuesCompile() throws Exception {
+        String spec = JavaJAXRSSpecCompileSupport.SPEC_DIR + "issue_18511_inline_enums.yaml";
+        Path output = JavaJAXRSSpecCompileSupport.generate(spec, Map.of(
+                "useJakartaEe", "true", "useSwaggerAnnotations", "false", "useBeanValidation", "false",
+                "openApiNullable", "false"));
+
+        Path holder = JavaJAXRSSpecCompileSupport.modelDir(output).resolve("Holder.java");
+        assertFileContains(holder,
+                "NUMBER_0(new BigDecimal(\"0\")), NUMBER_1(new BigDecimal(\"1\")), NUMBER_2_DOT_5(new BigDecimal(\"2.5\"));",
+                "NUMBER_0(new BigDecimal(\"0\")), NUMBER_1(new BigDecimal(\"1\"));",
+                "(new BigDecimal(\"1.5\"))",
+                "(new BigInteger(\"2\"))",
+                "(URI.create(\"https://example.com/a\"))",
+                "(UUID.fromString(\"c8b2ac5e-0bd4-4ba5-9d9d-2d3f8b1a6d10\"))",
+                "NUMBER_1(Double.valueOf(1)), NUMBER_2_DOT_5(Double.valueOf(2.5));",
+                "NUMBER_1(Integer.valueOf(1)), NUMBER_2(Integer.valueOf(2));",
+                "A(String.valueOf(\"a\")), B(String.valueOf(\"b\"));");
+        JavaJAXRSSpecCompileSupport.compileModels(output, JavaJAXRSSpecCompileSupport.classpath(JsonProperty.class));
     }
 }

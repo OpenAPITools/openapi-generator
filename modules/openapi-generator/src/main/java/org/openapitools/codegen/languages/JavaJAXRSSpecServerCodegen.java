@@ -86,6 +86,10 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
     public static final String HELIDON_LIBRARY = "helidon";
     public static final String KUMULUZEE_LIBRARY = "kumuluzee";
 
+    // set on inline enums whose values toEnumValue() already renders as objects of the enum's data type
+    private static final String X_ENUM_VALUES_ARE_TYPED = "x-enum-values-are-typed";
+    private static final Set<String> DATA_TYPES_WITH_TYPED_ENUM_VALUES = Set.of("BigDecimal", "BigInteger", "URI", "UUID");
+
     private boolean interfaceOnly = false;
     private boolean generateRootResources = true;
     private boolean returnResponse = false;
@@ -487,6 +491,12 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
         // Add imports for java.util.Arrays
         if (property.isByteArray) {
             model.imports.add("Arrays");
+        }
+
+        // e.g. new BigDecimal("1"), which BigDecimal.valueOf() does not accept
+        CodegenProperty enumProperty = property.isContainer ? property.mostInnerItems : property;
+        if (property.isEnum && enumProperty != null && DATA_TYPES_WITH_TYPED_ENUM_VALUES.contains(enumProperty.dataType)) {
+            enumProperty.vendorExtensions.put(X_ENUM_VALUES_ARE_TYPED, true);
         }
     }
 

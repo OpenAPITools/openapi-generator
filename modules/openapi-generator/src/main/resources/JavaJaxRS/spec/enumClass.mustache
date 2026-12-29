@@ -7,7 +7,7 @@
   {{/jsonb}}{{>additionalEnumTypeAnnotations}}public enum {{datatypeWithEnum}} {
 
     {{#allowableValues}}
-    {{#enumVars}}{{#withXml}}@XmlEnumValue({{#lambda.javaStringLiteral}}{{{rawValue}}}{{/lambda.javaStringLiteral}}){{/withXml}}{{name}}({{dataType}}.valueOf({{{value}}})){{^-last}}, {{/-last}}{{#-last}};{{/-last}}{{/enumVars}}
+    {{#enumVars}}{{#withXml}}@XmlEnumValue({{#lambda.javaStringLiteral}}{{{rawValue}}}{{/lambda.javaStringLiteral}}){{/withXml}}{{name}}({{^vendorExtensions.x-enum-values-are-typed}}{{dataType}}.valueOf({{/vendorExtensions.x-enum-values-are-typed}}{{{value}}}{{^vendorExtensions.x-enum-values-are-typed}}){{/vendorExtensions.x-enum-values-are-typed}}){{^-last}}, {{/-last}}{{#-last}};{{/-last}}{{/enumVars}}
     {{/allowableValues}}
 
 
