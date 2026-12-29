@@ -1,0 +1,15 @@
+final class FileRequestBodyConverterFactory extends Converter.Factory {
+  @Override
+  public Converter<File, RequestBody> requestBodyConverter(Type type, Annotation[] parameterAnnotations,
+      Annotation[] methodAnnotations, Retrofit retrofit) {
+    if (type == File.class) {
+      for (Annotation annotation : parameterAnnotations) {
+        if (annotation instanceof Body) {
+          // Retrofit applies the operation's Content-Type from @Headers.
+          return file -> RequestBody.create(null, file);
+        }
+      }
+    }
+    return null;
+  }
+}

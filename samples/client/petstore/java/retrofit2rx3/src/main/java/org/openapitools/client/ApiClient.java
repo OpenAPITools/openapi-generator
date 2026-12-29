@@ -27,6 +27,7 @@ import retrofit2.Retrofit;
 import retrofit2.adapter.rxjava3.RxJava3CallAdapterFactory;
 import retrofit2.converter.gson.GsonConverterFactory;
 import retrofit2.converter.scalars.ScalarsConverterFactory;
+import retrofit2.http.Body;
 import org.openapitools.client.auth.HttpBasicAuth;
 import org.openapitools.client.auth.HttpBearerAuth;
 import org.openapitools.client.auth.ApiKeyAuth;
@@ -34,6 +35,7 @@ import org.openapitools.client.auth.OAuth;
 import org.openapitools.client.auth.OAuth.AccessTokenListener;
 import org.openapitools.client.auth.OAuthFlow;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
@@ -136,6 +138,7 @@ public class ApiClient {
       .baseUrl(baseUrl)
       .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
       .addConverterFactory(ScalarsConverterFactory.create())
+      .addConverterFactory(new FileRequestBodyConverterFactory())
       .addConverterFactory(GsonCustomConverterFactory.create(json.getGson()));
   }
 
@@ -359,6 +362,22 @@ public class ApiClient {
   public void configureFromOkclient(OkHttpClient okClient) {
     this.okBuilder = okClient.newBuilder();
     addAuthsToOkBuilder(this.okBuilder);
+  }
+}
+
+final class FileRequestBodyConverterFactory extends Converter.Factory {
+  @Override
+  public Converter<File, RequestBody> requestBodyConverter(Type type, Annotation[] parameterAnnotations,
+      Annotation[] methodAnnotations, Retrofit retrofit) {
+    if (type == File.class) {
+      for (Annotation annotation : parameterAnnotations) {
+        if (annotation instanceof Body) {
+          // Retrofit applies the operation's Content-Type from @Headers.
+          return file -> RequestBody.create(null, file);
+        }
+      }
+    }
+    return null;
   }
 }
 
