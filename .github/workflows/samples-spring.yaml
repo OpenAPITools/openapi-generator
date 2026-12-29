@@ -41,6 +41,7 @@ jobs:
           # servers
           - samples/openapi3/server/petstore/springboot
           - samples/openapi3/server/petstore/springboot-implicitHeaders
+          - samples/openapi3/server/petstore/springboot-source
           - samples/openapi3/server/petstore/springboot-delegate
           - samples/openapi3/server/petstore/spring-boot-oneof
           - samples/server/petstore/spring-boot-nullable-set
