@@ -412,6 +412,30 @@ public class KotlinClientCodegenModelTest {
         );
     }
 
+    @Test(description = "Issue #20020: defaults of inline enum form and path parameters are the values of the generated enums")
+    public void testRetrofit2InlineEnumParamDefaults() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        new DefaultGenerator()
+                .opts(new CodegenConfigurator()
+                        .setGeneratorName(KOTLIN_GENERATOR)
+                        .setLibrary("jvm-retrofit2")
+                        .addAdditionalProperty(CodegenConstants.ENUM_PROPERTY_NAMING, "UPPERCASE")
+                        .setInputSpec("src/test/resources/3_0/kotlin/issue20020-enum-param-defaults.yaml")
+                        .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                        .toClientOptInput())
+                .generate();
+
+        TestUtils.assertFileContains(Paths.get(output + "/src/main/kotlin/org/openapitools/client/apis/DefaultApi.kt"),
+                "@Path(\"size\") size: kotlin.String = PropertySizeOrderShirt.SMALL.value,",
+                "@Field(\"color\") color: kotlin.String = ColorOrderShirt.DARK_BLUE.value,",
+                "@Field(\"amount\") amount: kotlin.Int? = AmountOrderShirt._2.value,",
+                "@Field(\"print\") print: kotlin.String,",
+                "@Field(\"fabric\") fabric: kotlin.String? = null,",
+                "@Field(\"note\") note: kotlin.String? = \"none\")");
+    }
+
     @Test
     public void testOmitGradleWrapperDoesNotGenerateWrapper() throws IOException {
         File output = Files.createTempDirectory("test").toFile();
