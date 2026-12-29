@@ -6,6 +6,7 @@ import org.openapitools.client.model.DataChannel;
 import org.openapitools.client.model.DataDirection;
 import java.io.File;
 import org.openapitools.client.model.InlineObject;
+import java.util.Set;
 
 import java.util.HashMap;
 import java.util.List;
@@ -55,10 +56,11 @@ public class BasApi {
      * @param idempotencyKey The idempotencyKey parameter
      * @param dataDirection The dataDirection parameter
      * @param dataChannel The dataChannel parameter
+     * @param tags Tags attached to the message
      * @return InlineObject
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    private ResponseSpec createMessageRequestCreation(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel) throws RestClientResponseException {
+    private ResponseSpec createMessageRequestCreation(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel, @jakarta.annotation.Nullable Set<String> tags) throws RestClientResponseException {
         // verify the required parameter 'fileContent' is set
         if (fileContent == null) {
             throw new RestClientResponseException("Missing the required parameter 'fileContent' when calling createMessage", HttpStatus.BAD_REQUEST.value(), HttpStatus.BAD_REQUEST.getReasonPhrase(), null, null, null);
@@ -87,6 +89,9 @@ public class BasApi {
         formParams.add("idempotencyKey", idempotencyKey);
         formParams.add("dataDirection", dataDirection);
         formParams.add("dataChannel", dataChannel);
+        if (tags != null) {
+            formParams.addAll("tags", new java.util.ArrayList<>(tags));
+        }
 
         final String[] localVarAccepts = { 
             "application/json"
@@ -111,12 +116,13 @@ public class BasApi {
      * @param idempotencyKey The idempotencyKey parameter
      * @param dataDirection The dataDirection parameter
      * @param dataChannel The dataChannel parameter
+     * @param tags Tags attached to the message
      * @return InlineObject
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public InlineObject createMessage(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel) throws RestClientResponseException {
+    public InlineObject createMessage(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel, @jakarta.annotation.Nullable Set<String> tags) throws RestClientResponseException {
         ParameterizedTypeReference<InlineObject> localVarReturnType = new ParameterizedTypeReference<>() {};
-        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel).body(localVarReturnType);
+        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel, tags).body(localVarReturnType);
     }
 
     /**
@@ -127,12 +133,13 @@ public class BasApi {
      * @param idempotencyKey The idempotencyKey parameter
      * @param dataDirection The dataDirection parameter
      * @param dataChannel The dataChannel parameter
+     * @param tags Tags attached to the message
      * @return ResponseEntity&lt;InlineObject&gt;
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public ResponseEntity<InlineObject> createMessageWithHttpInfo(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel) throws RestClientResponseException {
+    public ResponseEntity<InlineObject> createMessageWithHttpInfo(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel, @jakarta.annotation.Nullable Set<String> tags) throws RestClientResponseException {
         ParameterizedTypeReference<InlineObject> localVarReturnType = new ParameterizedTypeReference<>() {};
-        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel).toEntity(localVarReturnType);
+        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel, tags).toEntity(localVarReturnType);
     }
 
     /**
@@ -143,10 +150,11 @@ public class BasApi {
      * @param idempotencyKey The idempotencyKey parameter
      * @param dataDirection The dataDirection parameter
      * @param dataChannel The dataChannel parameter
+     * @param tags Tags attached to the message
      * @return ResponseSpec
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public ResponseSpec createMessageWithResponseSpec(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel) throws RestClientResponseException {
-        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel);
+    public ResponseSpec createMessageWithResponseSpec(@jakarta.annotation.Nonnull File fileContent, @jakarta.annotation.Nonnull String idempotencyKey, @jakarta.annotation.Nonnull DataDirection dataDirection, @jakarta.annotation.Nonnull DataChannel dataChannel, @jakarta.annotation.Nullable Set<String> tags) throws RestClientResponseException {
+        return createMessageRequestCreation(fileContent, idempotencyKey, dataDirection, dataChannel, tags);
     }
 }

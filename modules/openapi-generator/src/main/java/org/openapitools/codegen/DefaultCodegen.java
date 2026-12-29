@@ -8136,6 +8136,11 @@ public class DefaultCodegen implements CodegenConfig {
             codegenParameter.collectionFormat = StringUtils.isEmpty(collectionFormat) ? "csv" : collectionFormat;
             codegenParameter.isCollectionFormatMulti = "multi".equals(collectionFormat);
 
+            // The hoisted base type names the item, so collect the set container separately.
+            if ("set".equals(codegenParameter.containerType)) {
+                addImportMappedType(imports, codegenParameter.containerTypeMapped);
+            }
+
             // recursively add import
             while (arrayInnerProperty != null) {
                 imports.add(arrayInnerProperty.baseType);

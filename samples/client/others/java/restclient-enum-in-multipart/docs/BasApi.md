@@ -10,7 +10,7 @@ All URIs are relative to *http://localhost:8080*
 
 ## createMessage
 
-> InlineObject createMessage(fileContent, idempotencyKey, dataDirection, dataChannel)
+> InlineObject createMessage(fileContent, idempotencyKey, dataDirection, dataChannel, tags)
 
 Creates a new message
 
@@ -42,8 +42,9 @@ public class Example {
         String idempotencyKey = "idempotencyKey_example"; // String | 
         DataDirection dataDirection = DataDirection.fromValue("INGOING"); // DataDirection | 
         DataChannel dataChannel = DataChannel.fromValue("BIKE"); // DataChannel | 
+        Set<String> tags = new LinkedHashSet<>(); // Set<String> | Tags attached to the message
         try {
-            InlineObject result = apiInstance.createMessage(fileContent, idempotencyKey, dataDirection, dataChannel);
+            InlineObject result = apiInstance.createMessage(fileContent, idempotencyKey, dataDirection, dataChannel, tags);
             System.out.println(result);
         } catch (ApiException e) {
             System.err.println("Exception when calling BasApi#createMessage");
@@ -65,6 +66,7 @@ public class Example {
 | **idempotencyKey** | **String**|  | |
 | **dataDirection** | [**DataDirection**](DataDirection.md)|  | [enum: INGOING, OUTGOING] |
 | **dataChannel** | [**DataChannel**](DataChannel.md)|  | [enum: BIKE, CAR, BUS, PLANE] |
+| **tags** | [**Set&lt;String&gt;**](String.md)| Tags attached to the message | [optional] |
 
 ### Return type
 

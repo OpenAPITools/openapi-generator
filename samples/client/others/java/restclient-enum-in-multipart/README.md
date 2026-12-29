@@ -102,8 +102,9 @@ public class BasApiExample {
         String idempotencyKey = "idempotencyKey_example"; // String | 
         DataDirection dataDirection = DataDirection.fromValue("INGOING"); // DataDirection | 
         DataChannel dataChannel = DataChannel.fromValue("BIKE"); // DataChannel | 
+        Set<String> tags = new LinkedHashSet<>(); // Set<String> | Tags attached to the message
         try {
-            InlineObject result = apiInstance.createMessage(fileContent, idempotencyKey, dataDirection, dataChannel);
+            InlineObject result = apiInstance.createMessage(fileContent, idempotencyKey, dataDirection, dataChannel, tags);
             System.out.println(result);
         } catch (HttpStatusCodeException e) {
             System.err.println("Exception when calling BasApi#createMessage");
