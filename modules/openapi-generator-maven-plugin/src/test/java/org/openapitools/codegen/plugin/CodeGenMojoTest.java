@@ -16,7 +16,10 @@
 
 package org.openapitools.codegen.plugin;
 
-import com.sun.net.httpserver.HttpServer;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
@@ -35,8 +38,6 @@ import org.eclipse.aether.repository.LocalRepository;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -76,25 +77,23 @@ public class CodeGenMojoTest extends BaseTestCase {
     }
 
     public void testCommonConfigurationWithRemoteInputSpec() throws Exception {
-        HttpServer server = serveSpec(Path.of("src/test/resources/petstore-on-classpath.yaml"));
-        try {
-            userProperties.setProperty("remoteSpecUrl", "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort() + "/petstore.yaml");
+        try (MockWebServer server = serveSpec(Path.of("src/test/resources/petstore-on-classpath.yaml"))) {
+            userProperties.setProperty("remoteSpecUrl", server.url("/petstore.yaml").toString());
             testCommonConfiguration("remote");
-        } finally {
-            server.stop(0);
         }
     }
 
     /**
      * Serves the spec from the local machine, so that the test does not fail when GitHub is slow or limits the requests.
      */
-    private static HttpServer serveSpec(Path specFile) throws IOException {
-        byte[] spec = Files.readAllBytes(specFile);
-        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        server.createContext("/petstore.yaml", exchange -> {
-            exchange.sendResponseHeaders(200, spec.length);
-            exchange.getResponseBody().write(spec);
-            exchange.close();
+    private static MockWebServer serveSpec(Path specFile) throws IOException {
+        String spec = Files.readString(specFile);
+        MockWebServer server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setBody(spec);
+            }
         });
         server.start();
         return server;
