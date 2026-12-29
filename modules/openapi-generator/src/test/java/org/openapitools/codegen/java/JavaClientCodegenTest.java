@@ -6928,6 +6928,31 @@ public class JavaClientCodegenTest {
     }
 
     @DataProvider
+    Iterator<Library> uniqueEnumItemsUrlQueryLibraries() {
+        // okhttp renders toUrlQueryString only on composed models, not on plain ones
+        return List.of(Library.NATIVE, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
+                Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
+    }
+
+    @Test(dataProvider = "uniqueEnumItemsUrlQueryLibraries")
+    public void testUniqueInlineEnumItemsInUrlQueryString(Library library) {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library.value)
+                .setInputSpec("src/test/resources/3_0/java/unique-enum-items-url-query.yaml")
+                .setOutputDir(output.toString())
+                .addAdditionalProperty(SUPPORT_URL_QUERY, true)
+                .setGlobalProperties(Map.of(MODELS, "", MODEL_TESTS, "false", MODEL_DOCS, "false"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        // the getters return Set<OperatorsEnum> and Set<List<OperatorGroupsEnum>>
+        assertThat(output.resolve("src/main/java/org/openapitools/client/model/EnumFilter.java")).content()
+                .contains("for (OperatorsEnum _item : getOperators())")
+                .contains("for (List<OperatorGroupsEnum> _item : getOperatorGroups())");
+    }
+
+    @DataProvider
     Iterator<Library> uniqueItemsUrlQueryLibraries() {
         return List.of(Library.NATIVE, Library.OKHTTP, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
                 Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
