@@ -25,8 +25,8 @@ class FormObjectsTest : ShouldSpec() {
             sentForm(listOf(ApiTag(1), ApiTag(2))) shouldBe "tag=%7B%22id%22%3A1%7D&tag=%7B%22id%22%3A2%7D"
         }
 
-        should("send an empty field if an object is left out") {
-            sentForm(null) shouldBe "tag="
+        should("omit the field if an object is left out") {
+            sentForm(null) shouldBe ""
         }
     }
 
