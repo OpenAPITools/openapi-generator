@@ -418,7 +418,8 @@ public open class ApiClient(public val baseUrl: String, public val client: Call.
         updateAuthParams(requestConfig)
 
         val url = httpUrl.newBuilder()
-            .addEncodedPathSegments(requestConfig.path.trimStart('/'))
+            // OkHttp keeps square brackets, although they are not allowed in a path
+            .addEncodedPathSegments(requestConfig.path.trimStart('/').replace("[", "%5B").replace("]", "%5D"))
             .apply {
                 requestConfig.query.forEach { query ->
                     query.value.forEach { queryValue ->
