@@ -51,7 +51,7 @@ public interface PetApi {
          @Valid @RequestParam(value = "status", required = false) @Nullable String status,
          @Valid @RequestParam(value = "page", required = false, defaultValue = "0") Integer page,
          @Valid @RequestParam(value = "size", required = false, defaultValue = "20") Integer size,
-         @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
+        @Pattern(regexp = "^(?:id,asc|id,desc)$")  @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
     );
 
 
@@ -68,7 +68,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsNonPaginatedWithSortEnum(
-         @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
+        @Pattern(regexp = "^(?:id,asc|id,desc)$")  @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
     );
 
 

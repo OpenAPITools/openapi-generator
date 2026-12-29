@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: Inline string enum parameters
+  version: 1.0.0
+paths:
+  /companies/{region}:
+    get:
+      operationId: findCompanies
+      parameters:
+        - name: region
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [east, west]
+        - name: canale
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: codiceCompagnia
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [RMA, ITA]
+        - name: channel
+          in: header
+          schema:
+            type: string
+            enum: [web, app]
+            default: web
+        - name: locale
+          in: cookie
+          schema:
+            type: string
+            enum: [it, en]
+      responses:
+        '200':
+          description: OK
+  /companies:
+    get:
+      operationId: filterCompanies
+      parameters:
+        - name: label
+          in: query
+          schema:
+            type: string
+            enum: ['a.b', 'a|b', '(xyz)', 'a"b', 'a\b', '[x]+', '']
+        - name: code
+          in: query
+          x-pattern-message: Only uppercase
+          schema:
+            type: string
+            pattern: '^[A-Z]+$'
+            enum: [ABC, abc]
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [a, b]
+        - name: level
+          in: query
+          schema:
+            type: integer
+            enum: [1, 2]
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    Status:
+      type: string
+      enum: [open, closed]

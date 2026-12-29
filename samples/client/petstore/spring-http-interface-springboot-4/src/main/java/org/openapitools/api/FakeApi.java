@@ -277,9 +277,9 @@ public interface FakeApi {
     )
     ResponseEntity<Void> testEnumParameters(
          @RequestHeader(value = "enum_header_string_array", required = false) @Nullable List<String> enumHeaderStringArray,
-         @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") String enumHeaderString,
+        @Pattern(regexp = "^(?:_abc|-efg|\\(xyz\\))$")  @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") String enumHeaderString,
          @RequestParam(value = "enum_query_string_array", required = false) @Nullable List<String> enumQueryStringArray,
-         @Valid @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") String enumQueryString,
+        @Pattern(regexp = "^(?:_abc|-efg|\\(xyz\\))$")  @Valid @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") String enumQueryString,
          @Valid @RequestParam(value = "enum_query_integer", required = false) @Nullable Integer enumQueryInteger,
          @Valid @RequestParam(value = "enum_query_double", required = false) @Nullable Double enumQueryDouble,
          @RequestParam(value = "enum_form_string_array", required = false) List<String> enumFormStringArray,

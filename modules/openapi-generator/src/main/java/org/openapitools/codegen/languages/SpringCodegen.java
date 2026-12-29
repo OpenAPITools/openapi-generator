@@ -63,6 +63,7 @@ import java.io.File;
 import java.net.URL;
 import java.util.*;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.lang3.StringUtils.isNotEmpty;
@@ -137,6 +138,8 @@ public class SpringCodegen extends AbstractJavaCodegen
     public static final String USE_SPRING_SECURITY_PRE_AUTHORIZE = "useSpringSecurityPreAuthorize";
     public static final String SPRING_SECURITY_AUTHORITY_PREFIX = "springSecurityAuthorityPrefix";
     public static final String OPENAPI_NULLABLE_USE_PRESENT = "openApiNullableUsePresent";
+
+    private static final Pattern REGEX_METACHARACTER = Pattern.compile("[\\\\.^$|?*+()\\[\\]{}]");
 
     @Getter
     public enum RequestMappingMode {
@@ -1428,6 +1431,32 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
         name = sanitizeName(name);
         return camelize(name) + apiNameSuffix;
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        if (!(parameter.isQueryParam || parameter.isPathParam || parameter.isHeaderParam || parameter.isCookieParam)) {
+            return;
+        }
+        // isEnum also covers containers with enum items. Only scalar inline strings need these annotations.
+        if (!parameter.isEnum || parameter.isEnumRef || parameter.isContainer || !parameter.isString
+                || !"String".equals(parameter.dataType) || parameter._enum == null || parameter._enum.isEmpty()) {
+            return;
+        }
+
+        if (AnnotationLibrary.SWAGGER2.equals(getAnnotationLibrary())) {
+            parameter.vendorExtensions.put("x-spring-enum-values", parameter._enum.stream()
+                    .map(StringEscapeUtils::escapeJava)
+                    .collect(Collectors.joining("\", \"", "\"", "\"")));
+        }
+        if (useBeanValidation) {
+            // Springdoc also publishes @Pattern in OpenAPI. Escape literals without Java-only \Q...\E quoting.
+            String pattern = parameter._enum.stream()
+                    .map(value -> REGEX_METACHARACTER.matcher(value).replaceAll("\\\\$0"))
+                    .collect(Collectors.joining("|", "^(?:", ")$"));
+            parameter.vendorExtensions.put("x-spring-enum-pattern", StringEscapeUtils.escapeJava(pattern));
+        }
     }
 
     @Override

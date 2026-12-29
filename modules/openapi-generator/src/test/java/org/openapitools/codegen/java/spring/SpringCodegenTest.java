@@ -2390,6 +2390,101 @@ public class SpringCodegenTest {
                 .fileContains("@PathVariable(\"refStatus\")");
     }
 
+    @DataProvider
+    public Object[][] inlineEnumParameterOptions() {
+        return new Object[][] {
+                {SPRING_BOOT, Map.of(), true, true},
+                {SPRING_BOOT, Map.of(USE_BEANVALIDATION, false), true, false},
+                {SPRING_BOOT, Map.of(DOCUMENTATION_PROVIDER, "none", ANNOTATION_LIBRARY, "none"), false, true},
+                {SPRING_CLOUD_LIBRARY, Map.of(), true, true},
+                {SPRING_CLOUD_LIBRARY, Map.of(USE_BEANVALIDATION, false), true, false},
+                {SPRING_HTTP_INTERFACE, Map.of(), false, false},
+                {SPRING_HTTP_INTERFACE, Map.of(USE_BEANVALIDATION, true), false, true}
+        };
+    }
+
+    @Test(dataProvider = "inlineEnumParameterOptions")
+    public void inlineEnumParametersRespectAnnotationOptions(String library, Map<String, Object> options,
+                                                            boolean documented, boolean validated) throws IOException {
+        Map<String, Object> properties = new HashMap<>(options);
+        properties.put(USE_SPRING_BOOT3, true);
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20487.yaml", library, properties);
+        var api = JavaFileAssert.assertThat(files.get("CompaniesApi.java"));
+        var find = api.assertMethod("findCompanies");
+        Map<String, List<String>> enums = Map.of(
+                "codiceCompagnia", List.of("RMA", "ITA"),
+                "region", List.of("east", "west"),
+                "channel", List.of("web", "app"),
+                "locale", List.of("it", "en"));
+        enums.forEach((name, values) -> {
+            var annotations = find.assertParameter(name).hasType("String").assertParameterAnnotations();
+            if (documented) {
+                annotations.recursivelyContainsWithNameAndAttributes("Schema",
+                        Map.of("allowableValues", "{ \"" + String.join("\", \"", values) + "\" }"));
+            } else {
+                annotations.doesNotContainWithName("Parameter");
+            }
+            if (validated) {
+                annotations.containsWithNameAndAttributes("Pattern",
+                        Map.of("regexp", "\"^(?:" + String.join("|", values) + ")$\""));
+            } else {
+                annotations.doesNotContainWithName("Pattern");
+            }
+        });
+
+        var filter = api.assertMethod("filterCompanies");
+        for (var parameter : List.of(find.assertParameter("canale").hasType("String"), filter.assertParameter("tags"),
+                filter.assertParameter("level"), filter.assertParameter("status"))) {
+            var annotations = parameter.assertParameterAnnotations().doesNotContainWithName("Pattern");
+            if (documented) {
+                annotations.containsWithNameAndDoesNotContainAttributes("Parameter", List.of("schema"));
+            }
+        }
+    }
+
+    @Test
+    public void inlineEnumParametersPreserveLiteralsAndExistingPatterns() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20487.yaml", SPRING_BOOT);
+        var filter = StaticJavaParser.parse(files.get("CompaniesApi.java")).getType(0).getMethodsByName("filterCompanies").get(0);
+        var label = filter.getParameterByName("label").orElseThrow();
+        String regex = label.getAnnotationByName("Pattern").orElseThrow().asNormalAnnotationExpr()
+                .getPairs().get(0).getValue().asStringLiteralExpr().asString();
+        Pattern pattern = Pattern.compile(regex);
+        for (String value : List.of("a.b", "a|b", "(xyz)", "a\"b", "a\\b", "[x]+", "")) {
+            assertThat(value).matches(pattern);
+        }
+        for (String value : List.of("axb", "a", "b", "xyz", "xx")) {
+            assertThat(value).doesNotMatch(pattern);
+        }
+        JavaFileAssert.assertThat(files.get("CompaniesApi.java")).assertMethod("filterCompanies")
+                .assertParameter("label").assertParameterAnnotations()
+                .recursivelyContainsWithNameAndAttributes("Schema",
+                        Map.of("allowableValues", "{ \"a.b\", \"a|b\", \"(xyz)\", \"a\\\"b\", \"a\\\\b\", \"[x]+\", \"\" }"))
+                .toParameter().toMethod().assertParameter("code").assertParameterAnnotations()
+                .recursivelyContainsWithNameAndAttributes("Schema", Map.of("pattern", "\"^[A-Z]+$\""))
+                .containsWithNameAndAttributes("Pattern", Map.of("regexp", "\"^[A-Z]+$\"", "message", "\"Only uppercase\""))
+                .containsWithNameAndAttributes("Pattern", Map.of("regexp", "\"^(?:ABC|abc)$\""));
+    }
+
+    @Test
+    public void inlineEnumParametersValidateTheOptionalValue() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20487.yaml", SPRING_BOOT,
+                Map.of(USE_OPTIONAL, true));
+        assertThat(files.get("CompaniesApi.java").toPath()).content()
+                .contains("Optional<@Pattern(regexp = \"^(?:web|app)$\") String> channel",
+                        "Optional<@Pattern(regexp = \"^(?:it|en)$\") String> locale");
+    }
+
+    @Test
+    public void inlineEnumParametersResolvedToJavaEnumsDoNotGetStringConstraints() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20487.yaml", SPRING_BOOT,
+                new HashMap<>(), config -> config.addInlineSchemaOption("RESOLVE_INLINE_ENUMS", "true"));
+        JavaFileAssert.assertThat(files.get("CompaniesApi.java")).assertMethod("findCompanies")
+                .assertParameter("codiceCompagnia").hasType("FindCompaniesCodiceCompagniaParameter")
+                .assertParameterAnnotations().doesNotContainWithName("Pattern")
+                .containsWithNameAndDoesNotContainAttributes("Parameter", List.of("schema"));
+    }
+
     @Test
     public void shouldGenerateDefaultValueForEnumRequestParameter() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
