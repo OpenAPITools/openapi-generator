@@ -790,6 +790,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         if (schema != null && schema.getAdditionalProperties() == null
                 && model.vars.stream().noneMatch(p -> "additionalProperties".equals(p.name))) {
             model.additionalPropertiesType = model.getAdditionalProperties().dataType;
+            if (!supportsAdditionalPropertiesWithComposedSchema) {
+                // The shared Java template extends HashMap for explicit maps only.
+                model.vendorExtensions.put("x-implicit-additional-properties", true);
+            }
         }
     }
 
@@ -806,7 +810,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
         Map<String, CodegenModel> allModels = getAllModels(objs);
 
-        if (jackson && !disallowAdditionalPropertiesIfNotPresent && supportsAdditionalPropertiesWithComposedSchema
+        if (jackson && !disallowAdditionalPropertiesIfNotPresent
                 && ("spring".equals(getName()) || ("java".equals(getName()) && !isLibrary(JavaClientCodegen.OKHTTP)))) {
             allModels.values().forEach(this::configureImplicitAdditionalProperties);
         }

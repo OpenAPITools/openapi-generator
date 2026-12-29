@@ -3100,11 +3100,13 @@ public class JavaClientCodegenTest {
     }
 
     @Test
-    public void implicitAdditionalPropertiesDoNotGenerateMapCallsOnPlainClasses_issue20139() {
+    public void implicitAdditionalPropertiesUseAFieldWithoutChangingMapInheritance_issue20139() {
         for (Library library : List.of(Library.APACHE_HTTPCLIENT, Library.RESTEASY)) {
             Path models = generateWithAdditionalProperties(library, "src/test/resources/2_0/issue_20139.yaml")
                     .resolve("src/main/java/xyz/abcdef/model");
-            assertThat(models.resolve("JsonWebKey.java")).content().doesNotContain("this.put(key, value)", "this.get(key)");
+            assertThat(models.resolve("JsonWebKey.java")).content()
+                    .contains("private Map<String, Object> additionalProperties;", "@JsonAnyGetter", "@JsonAnySetter")
+                    .doesNotContain("extends HashMap", "this.put(key, value)", "this.get(key)", "@JsonFormat");
             assertThat(models.resolve("OpenModel.java")).content().contains("extends HashMap<String, Object>");
         }
     }
