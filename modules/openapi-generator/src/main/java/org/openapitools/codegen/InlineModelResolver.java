@@ -238,6 +238,8 @@ public class InlineModelResolver {
      * @param pathItemMap Map of path items
      */
     private void flattenPathItems(Map<String, PathItem> pathItemMap) {
+        flattenSharedPathParameterEnums(pathItemMap);
+
         for (Map.Entry<String, PathItem> pathsEntry : pathItemMap.entrySet()) {
             PathItem path = pathsEntry.getValue();
             List<Map.Entry<HttpMethod, Operation>> toFlatten = new ArrayList<>(path.readOperationsMap().entrySet());
@@ -621,6 +623,51 @@ public class InlineModelResolver {
     }
 
     /**
+     * Promote shared path parameter enums in component order so the first operation
+     * to use an enum cannot determine its name (#20627).
+     */
+    private void flattenSharedPathParameterEnums(Map<String, PathItem> paths) {
+        Map<String, Parameter> parameters = openAPI.getComponents().getParameters();
+        if (!resolveInlineEnums || parameters == null) {
+            return;
+        }
+
+        // The parser may already have replaced a $ref with the component object.
+        // Equal but separately declared inline parameters must not count as references.
+        Map<Parameter, Integer> uses = new IdentityHashMap<>();
+        for (Parameter parameter : parameters.values()) {
+            if (parameter != null && "path".equals(parameter.getIn()) && isEnumSchema(parameter.getSchema())) {
+                uses.put(parameter, 0);
+            }
+        }
+        if (uses.isEmpty()) {
+            return;
+        }
+
+        for (PathItem path : paths.values()) {
+            countParameterReferences(path.getParameters(), uses);
+            for (Operation operation : path.readOperations()) {
+                countParameterReferences(operation.getParameters(), uses);
+            }
+        }
+
+        parameters.forEach((key, parameter) -> {
+            if (uses.getOrDefault(parameter, 0) > 1) {
+                flattenParameterSchema(parameter, key + "_parameter");
+            }
+        });
+    }
+
+    private void countParameterReferences(List<Parameter> parameters, Map<Parameter, Integer> uses) {
+        if (parameters != null) {
+            for (Parameter parameter : parameters) {
+                Parameter resolved = ModelUtils.getReferencedParameter(openAPI, parameter);
+                uses.computeIfPresent(resolved, (key, count) -> count + 1);
+            }
+        }
+    }
+
+    /**
      * Flatten inline models in parameters
      *
      * @param modelName   model name
@@ -628,30 +675,24 @@ public class InlineModelResolver {
      * @param operationId operation Id (optional)
      */
     private void flattenParameters(String modelName, List<Parameter> parameters, String operationId) {
-        //List<Parameter> parameters = operation.getParameters();
         if (parameters == null) {
             return;
         }
 
         for (Parameter parameter : parameters) {
-            if (StringUtils.isNotEmpty(parameter.get$ref())) {
-                parameter = ModelUtils.getReferencedParameter(openAPI, parameter);
+            Parameter resolved = ModelUtils.getReferencedParameter(openAPI, parameter);
+            if (resolved.getSchema() != null) {
+                flattenParameterSchema(resolved, (operationId == null ? modelName : operationId)
+                        + "_" + resolved.getName() + "_parameter");
             }
+        }
+    }
 
-            if (parameter.getSchema() == null) {
-                continue;
-            }
-
-            Schema parameterSchema = parameter.getSchema();
-
-            if (parameterSchema == null) {
-                continue;
-            }
-            Schema refSchema = extractInlineModel(parameterSchema, parameterSchema.getTitle(),
-                    (operationId == null ? modelName : operationId) + "_" + parameter.getName() + "_parameter");
-            if (refSchema != null) {
-                parameter.setSchema(refSchema);
-            }
+    private void flattenParameterSchema(Parameter parameter, String fallbackName) {
+        Schema schema = parameter.getSchema();
+        Schema refSchema = extractInlineModel(schema, schema.getTitle(), fallbackName);
+        if (refSchema != null) {
+            parameter.setSchema(refSchema);
         }
     }
 
