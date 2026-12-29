@@ -1,0 +1,25 @@
+openapi: 3.0.0
+info:
+  title: Arrays in url-encoded forms
+  version: 1.0.0
+paths:
+  /tags:
+    post:
+      operationId: sendTags
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                tags:
+                  type: array
+                  items:
+                    type: string
+            encoding:
+              tags:
+                style: form
+                explode: true
+      responses:
+        '200':
+          description: ok

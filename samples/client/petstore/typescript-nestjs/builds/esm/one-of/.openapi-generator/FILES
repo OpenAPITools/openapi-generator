@@ -1,0 +1,17 @@
+.gitignore
+README.md
+api.module.ts
+api/api.ts
+api/default.service.ts
+configuration.ts
+git_push.sh
+index.ts
+model/cat.ts
+model/dog.ts
+model/models.ts
+model/pet.ts
+model/petId.ts
+model/petSize.ts
+model/shelter.ts
+model/size.ts
+variables.ts
