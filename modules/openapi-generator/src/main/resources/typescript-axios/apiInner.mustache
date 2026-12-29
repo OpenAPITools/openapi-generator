@@ -174,7 +174,7 @@ export const {{classname}}AxiosParamCreator = function (configuration?: Configur
               {{/contentType}}
               {{^contentType}}
                 {{paramName}}.forEach((element) => {
-                    localVarFormParams.{{#multipartFormData}}append{{/multipartFormData}}{{^multipartFormData}}set{{/multipartFormData}}('{{baseName}}{{#useSquareBracketsInArrayNames}}[]{{/useSquareBracketsInArrayNames}}', element as any);
+                    localVarFormParams.append('{{baseName}}{{#useSquareBracketsInArrayNames}}[]{{/useSquareBracketsInArrayNames}}', element as any);
                 })
               {{/contentType}}
             {{/isCollectionFormatMulti}}

@@ -615,6 +615,78 @@ public class TypeScriptAxiosClientCodegenTest {
                 "export type StrictAnyOf = number | string;");
     }
 
+    @Test(description = "URL-encoded array form parameters must use append() instead of set() so earlier elements are not overwritten")
+    public void testFormUrlEncodedArrayUsesAppend() throws Exception {
+        final Path spec = Files.createTempFile("typescript_axios_urlencoded_array_", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec, String.join("\n",
+                "openapi: 3.0.3",
+                "info: { title: Form URL Encoded Array, version: 1.0.0 }",
+                "paths:",
+                "  /items:",
+                "    post:",
+                "      operationId: createItems",
+                "      requestBody:",
+                "        content:",
+                "          application/x-www-form-urlencoded:",
+                "            schema:",
+                "              type: object",
+                "              properties:",
+                "                tags:",
+                "                  type: array",
+                "                  items: { type: string }",
+                "                csvTags:",
+                "                  type: array",
+                "                  items: { type: string }",
+                "                label:",
+                "                  type: string",
+                "            encoding:",
+                "              tags:",
+                "                style: form",
+                "                explode: true",
+                "      responses:",
+                "        '200': { description: ok }",
+                "  /upload:",
+                "    post:",
+                "      operationId: uploadFiles",
+                "      requestBody:",
+                "        content:",
+                "          multipart/form-data:",
+                "            schema:",
+                "              type: object",
+                "              properties:",
+                "                files:",
+                "                  type: array",
+                "                  items: { type: string, format: binary }",
+                "            encoding:",
+                "              files:",
+                "                style: form",
+                "                explode: true",
+                "      responses:",
+                "        '200': { description: ok }",
+                ""));
+
+        final File output = Files.createTempDirectory("typescript_axios_urlencoded_array_out_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec(spec.toAbsolutePath().toString().replace("\\", "/"))
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("api.ts");
+        TestUtils.assertFileContains(api,
+                "const localVarFormParams = new URLSearchParams();",
+                "localVarFormParams.append('tags', element as any);",
+                "localVarFormParams.set('csvTags', csvTags.join(COLLECTION_FORMATS.csv));",
+                "localVarFormParams.set('label', label as any);",
+                "localVarFormParams.append('files', element as any);");
+        TestUtils.assertFileNotContains(api, "localVarFormParams.set('tags', element as any);");
+    }
+
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {
         final File output = Files.createTempDirectory("typescript_axios_any_of_union_").toFile();
         output.deleteOnExit();
