@@ -4,7 +4,7 @@
    * This is a holder for any undeclared properties as specified with
    * the 'additionalProperties' keyword in the OAS document.
    */
-  private {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> additionalProperties;
+  private {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> additionalProperties{{additionalPropertiesSuffix}};
 
   /**
    * Set the additional (undeclared) property with the specified name and value.
@@ -14,11 +14,11 @@
    * @return self reference
    */
   @JsonAnySetter
-  public {{classname}} putAdditionalProperty(String key, {{{.}}} value) {
-    if (this.additionalProperties == null) {
-        this.additionalProperties = new HashMap<String, {{{.}}}>();
+  public {{classname}} putAdditionalProperty{{additionalPropertiesSuffix}}(String key, {{{.}}} value) {
+    if (this.additionalProperties{{additionalPropertiesSuffix}} == null) {
+        this.additionalProperties{{additionalPropertiesSuffix}} = new HashMap<String, {{{.}}}>();
     }
-    this.additionalProperties.put(key, value);
+    this.additionalProperties{{additionalPropertiesSuffix}}.put(key, value);
     return this;
   }
 
@@ -27,8 +27,8 @@
    * @return the additional (undeclared) properties
    */
   @JsonAnyGetter
-  public {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> getAdditionalProperties() {
-    return additionalProperties;
+  public {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> getAdditionalProperties{{additionalPropertiesSuffix}}() {
+    return additionalProperties{{additionalPropertiesSuffix}};
   }
 
   /**
@@ -36,10 +36,10 @@
    * @param key the name of the property
    * @return the additional (undeclared) property with the specified name
    */
-  public {{#useJspecify}}{{#lambda.jSpecifyNullable}}@{{javaxPackage}}.annotation.Nullable {{/lambda.jSpecifyNullable}}{{/useJspecify}}{{#lambda.jSpecifyDatatype}}{{{.}}}{{/lambda.jSpecifyDatatype}} getAdditionalProperty(String key) {
-    if (this.additionalProperties == null) {
+  public {{#useJspecify}}{{#lambda.jSpecifyNullable}}@{{javaxPackage}}.annotation.Nullable {{/lambda.jSpecifyNullable}}{{/useJspecify}}{{#lambda.jSpecifyDatatype}}{{{.}}}{{/lambda.jSpecifyDatatype}} getAdditionalProperty{{additionalPropertiesSuffix}}(String key) {
+    if (this.additionalProperties{{additionalPropertiesSuffix}} == null) {
         return null;
     }
-    return this.additionalProperties.get(key);
+    return this.additionalProperties{{additionalPropertiesSuffix}}.get(key);
   }
 {{/additionalPropertiesType}}

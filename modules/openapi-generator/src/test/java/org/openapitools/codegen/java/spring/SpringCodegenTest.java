@@ -1142,8 +1142,10 @@ public class SpringCodegenTest {
         assertThat(files.get("ClosedModel.java")).content().doesNotContain("getAdditionalProperties()");
         assertThat(files.get("OpenModel.java")).content().contains("private Map<String, Object> additionalProperties;");
         assertThat(files.get("StringModel.java")).content().contains("private Map<String, String> additionalProperties;");
-        assertThat(files.get("FieldConflict.java")).content().contains("String getAdditionalProperties()")
-                .doesNotContain("Map<String, Object> getAdditionalProperties()");
+        assertThat(files.get("FieldConflict.java")).content()
+                .contains("String getAdditionalProperties()", "Map<String, Object> getAdditionalProperties2()");
+        assertThat(files.get("MultipleConflicts.java")).content().contains("Map<String, Object> getAdditionalProperties3()");
+        assertThat(files.get("MethodConflict.java")).content().contains("Object getAdditionalProperty2(String key)");
     }
 
     @Test

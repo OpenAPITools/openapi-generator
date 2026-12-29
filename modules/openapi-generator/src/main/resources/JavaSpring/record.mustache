@@ -7,7 +7,7 @@
  * @param {{name}} {{#description}}{{{.}}}{{/description}}{{^description}}Get {{name}}{{/description}}
 {{/vars}}
 {{#additionalPropertiesType}}
- * @param additionalProperties the additional (undeclared) properties, by name
+ * @param additionalProperties{{additionalPropertiesSuffix}} the additional (undeclared) properties, by name
 {{/additionalPropertiesType}}
 {{#isDeprecated}}
  * @deprecated
@@ -91,7 +91,7 @@ public record {{classname}}(
 {{/hasVars}}
     @JsonAnySetter
     @JsonAnyGetter
-    Map<String, {{{.}}}> additionalProperties
+    Map<String, {{{.}}}> additionalProperties{{additionalPropertiesSuffix}}
 {{/additionalPropertiesType}}
 ){{#vendorExtensions.x-implements}}{{#-first}} implements {{{.}}}{{/-first}}{{^-first}}, {{{.}}}{{/-first}}{{/vendorExtensions.x-implements}} {
 {{#serializableModel}}
@@ -125,8 +125,8 @@ public record {{classname}}(
     {{/vendorExtensions.x-record-initial-value}}
     {{/vars}}
     {{#additionalPropertiesType}}
-    if (additionalProperties == null) {
-      additionalProperties = new LinkedHashMap<>();
+    if (additionalProperties{{additionalPropertiesSuffix}} == null) {
+      additionalProperties{{additionalPropertiesSuffix}} = new LinkedHashMap<>();
     }
     {{/additionalPropertiesType}}
   }
@@ -136,8 +136,8 @@ public record {{classname}}(
   /**
    * Return the additional (undeclared) property with the specified name.
    */
-  public {{{.}}} getAdditionalProperty(String key) {
-    return additionalProperties.get(key);
+  public {{{.}}} getAdditionalProperty{{additionalPropertiesSuffix}}(String key) {
+    return additionalProperties{{additionalPropertiesSuffix}}.get(key);
   }
   {{/additionalPropertiesType}}
   {{#vendorExtensions.x-record-discriminator-accessors}}
@@ -158,7 +158,7 @@ public record {{classname}}(
         + "{{^-first}}, {{/-first}}{{name}}=" + {{#isPassword}}"*"{{/isPassword}}{{^isPassword}}{{name}}{{/isPassword}}
         {{/vars}}
         {{#additionalPropertiesType}}
-        + ", additionalProperties=" + additionalProperties
+        + ", additionalProperties{{additionalPropertiesSuffix}}=" + additionalProperties{{additionalPropertiesSuffix}}
         {{/additionalPropertiesType}}
         + "]";
   }

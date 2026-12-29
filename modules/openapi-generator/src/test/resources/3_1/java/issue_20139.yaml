@@ -1,6 +1,16 @@
 openapi: 3.1.0
 info: { title: Foo, version: 1.0.0 }
-paths: {}
+paths:
+  /jwks:
+    get:
+      operationId: getJwks
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonWebKey'
 components:
   schemas:
     JsonWebKey:
@@ -30,4 +40,26 @@ components:
       type: object
       properties:
         additionalProperties:
+          type: string
+    SnakeCaseConflict:
+      type: object
+      properties:
+        additional_properties:
+          type: string
+    MappedConflict:
+      type: object
+      properties:
+        mapped:
+          type: string
+    MultipleConflicts:
+      type: object
+      properties:
+        additionalProperties:
+          type: string
+        additionalProperties2:
+          type: string
+    MethodConflict:
+      type: object
+      properties:
+        getAdditionalProperty:
           type: string
