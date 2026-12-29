@@ -76,8 +76,9 @@ components:
           properties:
             x:
               type: string
-          additionalProperties:
-            type: string
+      # Keep the child map typed when the sample also allows implicit properties.
+      additionalProperties:
+        type: string
     Holder:
       type: object
       properties:

@@ -13009,6 +13009,19 @@ public class SpringCodegenTest {
     private static final String RECORDS_ADDITIONAL_PROPERTIES_SPEC = "src/test/resources/3_0/spring/records-additional-properties.yaml";
 
     @Test
+    public void useRecordsHandlesOmittedAdditionalProperties_issue20139() throws IOException {
+        String spec = "src/test/resources/3_1/java/issue_20139.yaml";
+        Map<String, File> boot3 = generateRecords(spec, Map.of(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false));
+        assertSource(boot3, "JsonWebKey.java").contains("public class JsonWebKey {", "@JsonAnySetter");
+        assertSource(boot3, "ClosedModel.java").contains("public record ClosedModel(").doesNotContain("@JsonAnySetter");
+
+        Map<String, File> boot4 = generateRecords(spec, Map.of(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false,
+                USE_SPRING_BOOT4, true, "generateBuilders", true));
+        assertSource(boot4, "FieldConflict.java").contains("public record FieldConflict(", "String additionalProperties,",
+                "Map<String, Object> additionalProperties2", "new LinkedHashMap<>(value.additionalProperties2())");
+    }
+
+    @Test
     public void useRecordsKeepsModelsWithAdditionalPropertiesAsClassesOnSpringBoot3() throws IOException {
         List<String> messages = TestUtils.captureLogMessages(SpringCodegen.class, () -> {
             try {

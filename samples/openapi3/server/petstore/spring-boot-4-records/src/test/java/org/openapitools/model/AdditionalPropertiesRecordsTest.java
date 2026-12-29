@@ -75,8 +75,20 @@ class AdditionalPropertiesRecordsTest {
 
         assertThat(loose.additionalProperties()).containsKeys("o", "n");
         assertThat(loose.additionalProperties().get("o")).isEqualTo(Map.of("k", List.of(1, 2)));
-        assertThat(typed.additionalProperties().get("e")).isEqualTo(new Item("v"));
+        assertThat(typed.additionalProperties().get("e")).isEqualTo(new Item("v", null));
         assertThat(lists.additionalProperties().get("l")).isEqualTo(List.of(1, 2));
+    }
+
+    @Test
+    void omittedAdditionalPropertiesRoundTripWithTheOptionEnabled() throws Exception {
+        String json = "{\"value\":\"v\",\"extra\":{\"items\":[1,true]},\"empty\":null}";
+        Item item = jsonMapper.readValue(json, Item.class);
+
+        assertThat(item.additionalProperties()).containsOnlyKeys("extra", "empty");
+        assertThat(item.getAdditionalProperty("extra")).isEqualTo(Map.of("items", List.of(1, true)));
+        Item copy = item.toBuilder().build();
+        assertThat(copy).isEqualTo(item).hasSameHashCodeAs(item);
+        assertThat(jsonMapper.readTree(jsonMapper.writeValueAsString(copy))).isEqualTo(jsonMapper.readTree(json));
     }
 
     @Test
