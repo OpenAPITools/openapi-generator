@@ -100,6 +100,8 @@ public class TypeScriptAxiosClientCodegenTest {
         // Narrowing an inherited string enum would turn the whole type into never.
         assertThat(models.resolve("open-item.ts")).content().contains("export type OpenItem = Base & {\n    'state': "
                 + (stringEnums ? "{} | null" : "OpenItemStateEnum") + ";\n};");
+        assertThat(models.resolve("open-items.ts")).content().contains("export type OpenItems = Base"
+                + (stringEnums ? ";" : " & {\n    'states'?: Array<OpenItemsStatesEnum>;\n};"));
         // Pet adds { petType: 'cat' }, which is not compatible with a string enum either.
         assertThat(models.resolve("cat.ts")).content().contains("export type Cat = Base & {\n    'petType': "
                 + (stringEnums ? "string" : "CatPetTypeEnum") + ";\n};");
@@ -300,7 +302,39 @@ public class TypeScriptAxiosClientCodegenTest {
                 "localVarQueryParameter['cursor'] = cursor;");
         TestUtils.assertFileContains(api,
                 "if (typeof filter === 'object' && filter !== null && !Array.isArray(filter)) {",
-                "for (const [key, value] of Object.entries(filter)) {");
+                "for (const [localVarKey, localVarValue] of Object.entries(filter)) {");
+    }
+
+    @Test(description = "Params named configuration, basePath, key etc. don't clash with the generated code")
+    public void testParamNamesDoNotClashWithGeneratedCode() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_param_name_clash_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/param-name-clash.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path api = Paths.get(output + "/api.ts");
+        TestUtils.assertFileContains(api,
+                // the params keep their names
+                "updateConfig: async (configuration: string, baseOptions?: string, basePath?: string, axios?: string, globalAxios?: string, headersFromBaseOptions?: string, operationServerMap?: string, key?: Filter, value?: Filter, mapped?: Array<string>, options: RawAxiosRequestConfig = {})",
+                "const localVarConfiguration = configuration;",
+                "const localVarGetGlobalAxios = () => globalAxios;",
+                "const localVarGetOperationServerMap = () => operationServerMap;",
+                "const localVarBasePath = basePath;",
+                "const localVarAxios = axios;",
+                "localVarBaseOptions = localVarConfiguration.baseOptions;",
+                "for (const [localVarKey, localVarValue] of Object.entries(key)) {",
+                "for (const [localVarKey, localVarValue] of Object.entries(value)) {",
+                "let localVarMapped = mapped.map(",
+                "{...localVarHeaderParameter, ...localVarHeadersFromBaseOptions, ...options.headers}",
+                "createRequestFunction(localVarAxiosArgs, localVarGetGlobalAxios(), BASE_PATH, localVarConfiguration)",
+                "localVarGetOperationServerMap()['DefaultApi.updateConfig']",
+                "=> request(localVarAxios, localVarBasePath))");
     }
 
     @Test(description = "Verify multipart file arrays use repeated form fields")
@@ -613,6 +647,24 @@ public class TypeScriptAxiosClientCodegenTest {
 
         TestUtils.assertFileContains(output.toPath().resolve("models/strict-any-of.ts"),
                 "export type StrictAnyOf = number | string;");
+    }
+
+    @Test(description = "every item of an exploded array is sent in url-encoded forms")
+    public void testExplodedArrayInUrlEncodedForm() throws Exception {
+        final File output = Files.createTempDirectory("typescript_axios_form_array_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-axios")
+                .setInputSpec("src/test/resources/3_0/typescript-axios/form-urlencoded-array.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        final List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        final Path api = output.toPath().resolve("api.ts");
+        TestUtils.assertFileContains(api, "new URLSearchParams()", "localVarFormParams.append('tags', element as any);");
+        TestUtils.assertFileNotContains(api, "localVarFormParams.set('tags'");
     }
 
     private Path generateAnyOfUnionSample(Boolean generateAnyOfAsUnion, boolean separateModelsAndApi) throws Exception {

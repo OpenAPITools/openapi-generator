@@ -1,0 +1,31 @@
+openapi: 3.0.3
+info:
+  title: Enums with numbers
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Level:
+      type: integer
+      enum: [1, 5]
+    Color:
+      type: string
+      enum: [red, '7']
+    Lamp:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/Level'
+        color:
+          $ref: '#/components/schemas/Color'
+        size:
+          type: integer
+          enum: [3, 4]
+        sizes:
+          type: array
+          items:
+            type: integer
+            enum: [8, 9]
+        text:
+          type: string
+          enum: [a, '5']

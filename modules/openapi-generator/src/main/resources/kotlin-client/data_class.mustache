@@ -178,6 +178,16 @@ import {{packageName}}.infrastructure.ITransformForStorage
     {{#moshi}}
     @JsonClass(generateAdapter = false)
     {{/moshi}}
+    {{#gson}}
+    {{#mostInnerItems.isNumeric}}
+    @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.NumericEnumAdapterFactory::class)
+    {{/mostInnerItems.isNumeric}}
+    {{^isContainer}}
+    {{#isNumeric}}
+    @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.NumericEnumAdapterFactory::class)
+    {{/isNumeric}}
+    {{/isContainer}}
+    {{/gson}}
     {{/multiplatform}}
     {{#multiplatform}}
     @Serializable{{#enumUnknownDefaultCase}}(with = {{{nameInPascalCase}}}Serializer::class){{/enumUnknownDefaultCase}}
