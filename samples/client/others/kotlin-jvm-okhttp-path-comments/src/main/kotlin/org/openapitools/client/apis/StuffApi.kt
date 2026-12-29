@@ -66,7 +66,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun findStuff() : FindStuff200Response {
+    fun findStuff(): FindStuff200Response {
         val localVarResponse = findStuffWithHttpInfo()
 
         return when (localVarResponse.responseType) {
@@ -95,7 +95,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun findStuffWithHttpInfo() : ApiResponse<FindStuff200Response?> {
+    fun findStuffWithHttpInfo(): ApiResponse<FindStuff200Response?> {
         val localVariableConfig = findStuffRequestConfig()
 
         return request<Unit, FindStuff200Response>(
@@ -108,7 +108,7 @@ open class StuffApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
      *
      * @return RequestConfig
      */
-    fun findStuffRequestConfig() : RequestConfig<Unit> {
+    fun findStuffRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
