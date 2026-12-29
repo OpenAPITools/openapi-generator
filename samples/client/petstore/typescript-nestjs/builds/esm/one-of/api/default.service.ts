@@ -52,6 +52,8 @@ export class DefaultService {
      */
     public getShelter(getShelterOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Shelter>>;
     public getShelter(getShelterOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/shelter`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -74,7 +76,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Shelter>(`${this.basePath}/shelter`,
+                return this.httpClient.get<Shelter>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getShelterOpts?.config,
