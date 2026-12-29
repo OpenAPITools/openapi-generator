@@ -242,7 +242,6 @@ public class JavaClientCodegenTest {
     @Getter
     enum Library {
         APACHE_HTTPCLIENT("apache-httpclient", Serializer.JACKSON),
-        APACHE_ASYNCHTTPCLIENT("apache-asynchttpclient", Serializer.JACKSON),
         FEIGN("feign", Serializer.JACKSON, Set.of(Serializer.GSON)),
         GOOGLE_API_CLIENT("google-api-client", Serializer.JACKSON),
         JERSEY_2("jersey2", Serializer.JACKSON),
@@ -8010,22 +8009,29 @@ public class JavaClientCodegenTest {
     }
 
     @Test
-    public void testApacheAsyncHasCompletableFuture() {
-        final Path output = newTempFolder();
-        final CodegenConfigurator configurator = new CodegenConfigurator()
-            .setGeneratorName("java")
-            .setLibrary("apache-asynchttpclient")
-            .setInputSpec("src/test/resources/3_0/echo_api.yaml")
-            .setOutputDir(output.toString().replace("\\", "/"));
-
-        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
-
-        Path apiFile = output.resolve("src/main/java/org/openapitools/client/api/QueryApi.java");
-
-        assertThat(apiFile).content()
-            .contains("import java.util.concurrent.CompletableFuture;")
-            .contains("CompletableFuture<T> invokeAPI")
-            .contains("CompletableFuture<String> testQueryStyleFormExplodeTrueObjectAllOf(");
+    public void testApacheAsyncHasCompletableFuture() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/echo_api.yaml",
+                JavaClientCodegen.APACHE, Map.of("supportAsync", "true"));
+        assertThat(readGenerated(files, "QueryApi.java"))
+                .contains("import java.util.concurrent.CompletableFuture;")
+                .contains("CompletableFuture<T> invokeAPI")
+                .contains("CompletableFuture<String> testQueryStyleFormExplodeTrueObjectAllOf(");
+        assertThat(readGenerated(files, "BaseApi.java")).contains("CompletableFuture<Void> invokeAPI");
+        assertThat(readGenerated(files, "ApiClient.java"))
+                .contains("CloseableHttpAsyncClient", "HttpAsyncClients.custom()")
+                .doesNotContain("ThreadLocal<", "CloseableHttpClient", "supplyAsync(");
     }
 
+    @Test
+    public void testApacheAsyncIsOptIn() throws IOException {
+        String spec = "src/test/resources/3_0/petstore-addpet-only.yaml";
+        Map<String, File> defaults = generateFromContract(spec, JavaClientCodegen.APACHE, Map.of("hideGenerationTimestamp", true));
+        Map<String, File> sync = generateFromContract(spec, JavaClientCodegen.APACHE, Map.of("supportAsync", false, "hideGenerationTimestamp", true));
+        for (String file : List.of("ApiClient.java", "BaseApi.java", "PetApi.java", "PetApiTest.java")) {
+            assertThat(readGenerated(sync, file)).as(file)
+                    .isEqualTo(readGenerated(defaults, file)).doesNotContain("CompletableFuture");
+        }
+        assertThat(readGenerated(sync, "PetApi.java")).contains("public Pet addPet(");
+        assertThat(readGenerated(sync, "ApiClient.java")).contains("CloseableHttpClient");
+    }
 }

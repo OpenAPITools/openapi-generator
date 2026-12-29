@@ -1,0 +1,44 @@
+  // CompletableFuture.failedFuture is not available on Java 8.
+  public static <T> CompletableFuture<T> failedFuture(Exception error) {
+    CompletableFuture<T> future = new CompletableFuture<>();
+    future.completeExceptionally(error instanceof ApiException ? error : new ApiException(error));
+    return future;
+  }
+
+  private <T> CompletableFuture<T> sendAsync(CloseableHttpAsyncClient client, AsyncRequestBuilder builder,
+      HttpClientContext context, TypeReference<T> returnType) {
+    CompletableFuture<T> future = new CompletableFuture<>();
+    Future<?> request = client.execute(builder.build(), SimpleResponseConsumer.create(), context,
+        new FutureCallback<SimpleHttpResponse>() {
+          @Override
+          public void completed(SimpleHttpResponse response) {
+            try {
+              int status = response.getCode();
+              if (!isSuccessfulStatus(status)) {
+                String message = response.getBodyText();
+                throw new ApiException(message, status, transformResponseHeaders(response.getHeaders()), message);
+              }
+              T data = status == HttpStatus.SC_NO_CONTENT ? null : deserialize(response, returnType);
+              future.complete(data);
+            } catch (Exception e) {
+              failed(e);
+            }
+          }
+
+          @Override
+          public void failed(Exception error) {
+            future.completeExceptionally(error instanceof ApiException ? error : new ApiException(error));
+          }
+
+          @Override
+          public void cancelled() {
+            future.cancel(false);
+          }
+        });
+    future.whenComplete((data, error) -> {
+      if (future.isCancelled()) {
+        request.cancel(true);
+      }
+    });
+    return future;
+  }
