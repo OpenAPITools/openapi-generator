@@ -47,6 +47,7 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.templating.mustache.SplitStringLambda;
 import org.openapitools.codegen.templating.mustache.SpringHttpStatusLambda;
 import org.openapitools.codegen.templating.mustache.TrimWhitespaceLambda;
@@ -1177,42 +1178,9 @@ public class SpringCodegen extends AbstractJavaCodegen
                         if ("0".equals(resp.code)) {
                             resp.code = "200";
                         }
-                        doDataTypeAssignment(resp.dataType, new DataTypeAssigner() {
-                            @Override
-                            public void setReturnType(final String returnType) {
-                                resp.dataType = returnType;
-                            }
-
-                            @Override
-                            public void setReturnContainer(final String returnContainer) {
-                                resp.containerType = returnContainer;
-                            }
-
-                            @Override
-                            public void setIsVoid(boolean isVoid) {
-                                resp.isVoid = isVoid;
-                            }
-                        });
                     }
                 }
-
-                doDataTypeAssignment(operation.returnType, new DataTypeAssigner() {
-
-                    @Override
-                    public void setReturnType(final String returnType) {
-                        operation.returnType = returnType;
-                    }
-
-                    @Override
-                    public void setReturnContainer(final String returnContainer) {
-                        operation.returnContainer = returnContainer;
-                    }
-
-                    @Override
-                    public void setIsVoid(boolean isVoid) {
-                        operation.isVoid = isVoid;
-                    }
-                });
+                normalizeResponseTypes(operation);
 
                 prepareVersioningParameters(ops);
                 handleImplicitHeaders(operation);
@@ -1221,12 +1189,6 @@ public class SpringCodegen extends AbstractJavaCodegen
 
                 if (useSpringSecurityPreAuthorize) {
                     addSpringSecurityPreAuthorize(operation);
-                }
-
-                if (isLibrary(SPRING_HTTP_INTERFACE) || isLibrary(SPRING_BOOT)) {
-                    if (operation.isArray && "string".equalsIgnoreCase(operation.returnBaseType)) {
-                        operation.vendorExtensions.put(VendorExtension.X_REACTIVE_RETURN_EXCEPT_LIST_OF_STRING.getName(), true);
-                    }
                 }
             }
             // The tag for the controller is the first tag of the first operation
@@ -1246,6 +1208,60 @@ public class SpringCodegen extends AbstractJavaCodegen
         removeImport(objs, "java.util.List");
 
         return objs;
+    }
+
+    @Override
+    public WebhooksMap postProcessWebhooksWithModels(WebhooksMap objs, List<ModelMap> allModels) {
+        final OperationMap webhooks = objs.getWebhooks();
+        if (webhooks != null) {
+            webhooks.getOperation().forEach(this::normalizeResponseTypes);
+        }
+        return objs;
+    }
+
+    private void normalizeResponseTypes(CodegenOperation operation) {
+        if (operation.responses != null) {
+            for (CodegenResponse resp : operation.responses) {
+                doDataTypeAssignment(resp.dataType, new DataTypeAssigner() {
+                    @Override
+                    public void setReturnType(final String returnType) {
+                        resp.dataType = returnType;
+                    }
+
+                    @Override
+                    public void setReturnContainer(final String returnContainer) {
+                        resp.containerType = returnContainer;
+                    }
+
+                    @Override
+                    public void setIsVoid(boolean isVoid) {
+                        resp.isVoid = isVoid;
+                    }
+                });
+            }
+        }
+
+        doDataTypeAssignment(operation.returnType, new DataTypeAssigner() {
+            @Override
+            public void setReturnType(final String returnType) {
+                operation.returnType = returnType;
+            }
+
+            @Override
+            public void setReturnContainer(final String returnContainer) {
+                operation.returnContainer = returnContainer;
+            }
+
+            @Override
+            public void setIsVoid(boolean isVoid) {
+                operation.isVoid = isVoid;
+            }
+        });
+
+        if ((isLibrary(SPRING_HTTP_INTERFACE) || isLibrary(SPRING_BOOT))
+                && operation.isArray && "string".equalsIgnoreCase(operation.returnBaseType)) {
+            operation.vendorExtensions.put(VendorExtension.X_REACTIVE_RETURN_EXCEPT_LIST_OF_STRING.getName(), true);
+        }
     }
 
     /**
@@ -1699,7 +1715,11 @@ public class SpringCodegen extends AbstractJavaCodegen
 
     private ProvideArgsParams reformatProvideArgsParams(Operation operation) {
         ProvideArgsParams provideArgsParams = new ProvideArgsParams();
-        Object argObj = operation.getExtensions().get("x-spring-provide-args");
+        Map<String, Object> extensions = operation.getExtensions();
+        if (extensions == null) {
+            return provideArgsParams;
+        }
+        Object argObj = extensions.get("x-spring-provide-args");
         if (argObj instanceof List) {
             List<String> provideArgs = (List<String>) argObj;
             if (!provideArgs.isEmpty()) {
@@ -1721,7 +1741,7 @@ public class SpringCodegen extends AbstractJavaCodegen
                         formattedArgNames.add(parameter.getNameAsString());
                     }
                 }
-                operation.getExtensions().put("x-spring-provide-args", formattedArgs);
+                extensions.put("x-spring-provide-args", formattedArgs);
                 provideArgsParams.names.addAll(formattedArgNames);
                 provideArgsParams.delegateArgs.addAll(formattedDelegateArgs);
             }
