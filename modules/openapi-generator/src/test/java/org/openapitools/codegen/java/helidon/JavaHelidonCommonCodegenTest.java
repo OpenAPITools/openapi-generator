@@ -17,12 +17,14 @@
 
 package org.openapitools.codegen.java.helidon;
 
+import org.apache.commons.io.file.PathUtils;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.AbstractJavaCodegen;
 import org.openapitools.codegen.languages.JavaHelidonCommonCodegen;
+import org.openapitools.codegen.languages.JavaHelidonServerCodegen;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -30,6 +32,7 @@ import org.testng.annotations.Test;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
@@ -98,6 +101,50 @@ public class JavaHelidonCommonCodegenTest {
         TestUtils.assertFileContains(
                 Paths.get(outputDir + "/src/main/java/org/openapitools/client/model/PetResponseEnumDisc.java"),
                 "PetTypeEnum getPetType()");
+    }
+
+    @Test
+    public void testSeBinaryResponses() throws IOException {
+        Path output = Files.createTempDirectory("helidonBinaryResponses");
+        try {
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("java-helidon-server")
+                    .setLibrary("se")
+                    .setInputSpec("src/test/resources/3_0/helidon/binary-response.yaml")
+                    .setOutputDir(output.toString())
+                    .addAdditionalProperty(JavaHelidonCommonCodegen.HELIDON_VERSION, "4.2.3")
+                    .addAdditionalProperty(JavaHelidonServerCodegen.USE_ABSTRACT_CLASS, true)
+                    .addAdditionalProperty(CodegenConstants.SERIALIZATION_LIBRARY, "jackson")
+                    .addAdditionalProperty("fullProject", false)
+                    .addAdditionalProperty("x-helidon-groupBy", "first-path-segment");
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+            Path api = output.resolve("src/main/java/org/openapitools/server/api");
+            Path download = api.resolve("BugsService.java");
+            String[] streamImports = {
+                    "import java.io.InputStream;",
+                    "import java.io.IOException;",
+                    "import java.io.UncheckedIOException;"
+            };
+            TestUtils.assertFileContains(download, streamImports);
+            TestUtils.assertFileContains(download,
+                    "record Response200(InputStream response)",
+                    "Builder response(InputStream response)",
+                    "try (var output = _serverResponse.outputStream())",
+                    "response.transferTo(output);",
+                    "catch (IOException e)",
+                    "throw new UncheckedIOException(e);",
+                    "} else { _serverResponse.send(); }");
+            TestUtils.assertFileNotContains(download, "_serverResponse.contentLength(");
+
+            // Response helpers are also generated for non-success status codes.
+            TestUtils.assertFileContains(api.resolve("ReportsService.java"), streamImports);
+            Path info = api.resolve("InfoService.java");
+            TestUtils.assertFileContains(info, "record Response200(String response)", "_serverResponse.send(response);");
+            TestUtils.assertFileNotContains(info, streamImports);
+        } finally {
+            PathUtils.deleteDirectory(output);
+        }
     }
 
     @Test
