@@ -6,6 +6,7 @@
 import ipaddress
 import json
 import re
+import socket
 import ssl
 from urllib.parse import urlparse
 
@@ -15,6 +16,51 @@ from {{packageName}}.exceptions import ApiException, ApiValueError
 
 SUPPORTED_SOCKS_PROXIES = {"socks5", "socks5h", "socks4", "socks4a"}
 RESTResponseType = urllib3.HTTPResponse
+
+{{^async}}
+DEFAULT_KEEPALIVE_IDLE = 30
+DEFAULT_KEEPALIVE_INTERVAL = 15
+DEFAULT_KEEPALIVE_COUNT = 9
+
+
+def tcp_keepalive_socket_options(idle=DEFAULT_KEEPALIVE_IDLE,
+                                 interval=DEFAULT_KEEPALIVE_INTERVAL,
+                                 count=DEFAULT_KEEPALIVE_COUNT):
+    """Build urllib3 socket options which enable TCP keepalive.
+
+    The defaults are the timings client-go asks the kernel for, so an idle
+    long lived request is probed after ``idle`` seconds and dropped after
+    ``count`` unanswered probes ``interval`` seconds apart.
+
+    The returned list starts from urllib3's own default socket options, which
+    disable Nagle's algorithm, because urllib3 replaces its defaults with
+    whatever list it is given rather than merging them.
+
+    Options the platform does not define are left out: macOS spells the idle
+    time ``TCP_KEEPALIVE``, and Windows only grew the idle and interval options
+    in Windows 10 1709.
+    """
+    for name, value in (('idle', idle), ('interval', interval),
+                        ('count', count)):
+        if value < 1:
+            raise ValueError('%s must be at least 1' % name)
+
+    options = list(urllib3.connection.HTTPConnection.default_socket_options)
+    options.append((socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1))
+
+    if hasattr(socket, 'TCP_KEEPIDLE'):
+        options.append((socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, idle))
+    elif hasattr(socket, 'TCP_KEEPALIVE'):
+        options.append((socket.IPPROTO_TCP, socket.TCP_KEEPALIVE, idle))
+
+    if hasattr(socket, 'TCP_KEEPINTVL'):
+        options.append((socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, interval))
+
+    if hasattr(socket, 'TCP_KEEPCNT'):
+        options.append((socket.IPPROTO_TCP, socket.TCP_KEEPCNT, count))
+
+    return options
+{{/async}}
 
 
 def is_socks_proxy_url(url):
@@ -142,6 +188,8 @@ class RESTClientObject:
 
         if configuration.socket_options is not None:
             pool_args['socket_options'] = configuration.socket_options
+        elif getattr(configuration, 'keep_alive', False):
+            pool_args['socket_options'] = tcp_keepalive_socket_options()
 
         if configuration.connection_pool_maxsize is not None:
             pool_args['maxsize'] = configuration.connection_pool_maxsize
