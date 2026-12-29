@@ -1,0 +1,28 @@
+{{^isVoid}}return {{/isVoid}}{{!
+}}{{#isVoid}}{{!
+  }}{{#useResponseEntity}}return {{/useResponseEntity}}{{!
+  }}{{^useResponseEntity}}{{!
+    }}{{#reactive}}return {{/reactive}}{{!
+    }}{{^reactive}}{{#responseWrapper}}return {{/responseWrapper}}{{/reactive}}{{!
+  }}{{/useResponseEntity}}{{!
+}}{{/isVoid}}{{!
+}}{{#isDelegate}}{{!
+  }}{{#jdk8-default-interface}}getDelegate().{{/jdk8-default-interface}}{{!
+  }}{{^jdk8-default-interface}}this.delegate.{{/jdk8-default-interface}}{{!
+}}{{/isDelegate}}{{!
+}}{{operationId}}({{!
+  }}{{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}}{{!
+  }}{{#includeHttpRequestContext}}{{#hasParams}}, {{/hasParams}}{{!
+    }}{{#reactive}}exchange{{/reactive}}{{^reactive}}servletRequest{{/reactive}}{{!
+  }}{{/includeHttpRequestContext}}{{!
+  }}{{#vendorExtensions.x-spring-paginated}}{{!
+    }}{{#hasParams}}, {{/hasParams}}{{^hasParams}}{{#includeHttpRequestContext}}, {{/includeHttpRequestContext}}{{/hasParams}}pageable{{!
+  }}{{/vendorExtensions.x-spring-paginated}}{{!
+  }}{{#vendorExtensions.springProvideArgsNames}}{{!
+    }}{{#-first}}{{#hasParams}}, {{/hasParams}}{{^hasParams}}{{!
+      }}{{#includeHttpRequestContext}}, {{/includeHttpRequestContext}}{{!
+      }}{{^includeHttpRequestContext}}{{#vendorExtensions.x-spring-paginated}}, {{/vendorExtensions.x-spring-paginated}}{{/includeHttpRequestContext}}{{!
+    }}{{/hasParams}}{{/-first}}{{!
+    }}{{{.}}}{{^-last}}, {{/-last}}{{!
+  }}{{/vendorExtensions.springProvideArgsNames}}{{!
+}});
