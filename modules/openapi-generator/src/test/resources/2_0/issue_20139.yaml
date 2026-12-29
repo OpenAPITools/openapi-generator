@@ -21,3 +21,21 @@ definitions:
       kid:
         type: string
     # No additionalProperties specified
+  ClosedModel:
+    type: object
+    properties:
+      kid:
+        type: string
+    additionalProperties: false
+  OpenModel:
+    type: object
+    properties:
+      kid:
+        type: string
+    additionalProperties: true
+  StringModel:
+    type: object
+    properties:
+      kid:
+        type: string
+    additionalProperties: {type: string}

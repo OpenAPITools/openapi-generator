@@ -779,6 +779,20 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return Arrays.asList(value.trim().split("\\s*(;|\\r?\\n)\\s*"));
     }
 
+    private void configureImplicitAdditionalProperties(CodegenModel model) {
+        // Wait for updateAllModels: an inherited Object map getter would conflict with a typed one on a child.
+        if (!model.hasVars || model.hasChildren || model.parent != null || model.getComposedSchemas() != null
+                || model.additionalPropertiesType != null || model.getAdditionalProperties() == null) {
+            return;
+        }
+        // In OpenAPI 3.1 even an explicit false can be a Schema. Only infer the type for an omitted keyword.
+        Schema<?> schema = ModelUtils.getSchema(openAPI, model.schemaName);
+        if (schema != null && schema.getAdditionalProperties() == null
+                && model.vars.stream().noneMatch(p -> "additionalProperties".equals(p.name))) {
+            model.additionalPropertiesType = model.getAdditionalProperties().dataType;
+        }
+    }
+
     /**
      * Analyse and post process all Models.
      *
@@ -791,6 +805,11 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         objs = super.updateAllModels(objs);
 
         Map<String, CodegenModel> allModels = getAllModels(objs);
+
+        if (jackson && !disallowAdditionalPropertiesIfNotPresent && supportsAdditionalPropertiesWithComposedSchema
+                && ("spring".equals(getName()) || ("java".equals(getName()) && !isLibrary(JavaClientCodegen.OKHTTP)))) {
+            allModels.values().forEach(this::configureImplicitAdditionalProperties);
+        }
 
         if (!additionalModelTypeAnnotations.isEmpty()) {
             for (String modelName : objs.keySet()) {

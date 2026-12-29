@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info: { title: Foo, version: 1.0.0 }
+paths: {}
+components:
+  schemas:
+    JsonWebKey:
+      type: object
+      properties:
+        kid:
+          type: string
+    ClosedModel:
+      type: object
+      properties:
+        kid:
+          type: string
+      additionalProperties: false
+    OpenModel:
+      type: object
+      properties:
+        kid:
+          type: string
+      additionalProperties: true
+    StringModel:
+      type: object
+      properties:
+        kid:
+          type: string
+      additionalProperties: {type: string}
+    FieldConflict:
+      type: object
+      properties:
+        additionalProperties:
+          type: string
