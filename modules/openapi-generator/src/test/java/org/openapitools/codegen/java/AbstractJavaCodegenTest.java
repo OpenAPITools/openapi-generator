@@ -17,6 +17,7 @@
 
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -1210,16 +1211,41 @@ public class AbstractJavaCodegenTest {
         Assert.assertEquals(codegen.removeAnnotations("List<@Valid Pet>"), "List<Pet>");
     }
 
-    // TODO: this test fails on Windows
-    // the value it expects the example to contain is 2020-12-31 which is clearly wrong
-    //
-    // @Test(description = "test generated example values for string properties")
-    // public void testGeneratedExampleValues() {
-    //     final OpenAPI openAPI = FLATTENED_SPEC.get("3_0/spring/date-time-parameter-types-for-testing");
-    //     codegen.setOpenAPI(openAPI);
-    //     DateSchema dateSchema = (DateSchema) openAPI.getPaths().get("/thingy/{date}").getPost().getParameters().get(0).getSchema();
-    //     Assert.assertTrue(codegen.escapeQuotationMark(codegen.toExampleValue(dateSchema)).matches("2021-01-01"));
-    // }
+    @Test
+    public void arrayExamplesKeepSpacesBetweenElements() {
+        assertThat(codegen.toExampleValue(new Schema<>().example(List.of(0, 1, 2, 3))))
+                .isEqualTo("[0, 1, 2, 3]");
+        assertThat(codegen.toExampleValue(new Schema<>().example(List.of(List.of(), Map.of()))))
+                .isEqualTo("[[], {}]");
+    }
+
+    @Test
+    public void arrayExamplesEscapeQuotesAndBackslashesForJsonAndJava() {
+        String value = "a\"b\\c";
+        String expected = codegen.escapeText("[\"a\\\"b\\\\c\"]");
+
+        assertThat(codegen.toExampleValue(new Schema<>().example(List.of(value)))).isEqualTo(expected);
+        assertThat(codegen.toExampleValue(new Schema<>().example(JsonNodeFactory.instance.arrayNode().add(value))))
+                .isEqualTo(expected);
+    }
+
+    @Test
+    public void objectExamplesPreserveNestedNulls() {
+        Map<String, ?> example = Map.of("nodes", List.of(Collections.singletonMap("name", null)));
+
+        assertThat(codegen.toExampleValue(new Schema<>().example(example)))
+                .isEqualTo("{\\\"nodes\\\":[{\\\"name\\\":null}]}");
+    }
+
+    @Test
+    public void scalarExamplesKeepTheirOriginalFormatting() {
+        assertThat(codegen.toExampleValue(new Schema<>())).isNull();
+        assertThat(codegen.toExampleValue(new Schema<>().example("a\"b\\c"))).isEqualTo("a\\\"b\\\\c");
+        assertThat(codegen.toExampleValue(new Schema<>().example(42))).isEqualTo("42");
+        assertThat(codegen.toExampleValue(new Schema<>().example(true))).isEqualTo("true");
+        Date date = Date.from(Instant.parse("2021-01-01T00:00:00Z"));
+        assertThat(codegen.toExampleValue(new DateSchema().example(date))).isEqualTo("2021-01-01");
+    }
 
     @Test(description = "test sanitizing name of dataType when using schemaMapping and oneOf/allOf (issue 20718)")
     public void testSanitizedDataType() {
