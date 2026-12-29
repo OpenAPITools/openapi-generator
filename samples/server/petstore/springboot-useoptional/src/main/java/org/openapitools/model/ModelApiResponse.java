@@ -1,37 +1,38 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ModelApiResponse
  */
 
 @JsonTypeName("ApiResponse")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ModelApiResponse {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> code = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> type = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> message = Optional.empty();
 
-  public ModelApiResponse code(Optional<Integer> code) {
-    this.code = code;
+  public ModelApiResponse code(Integer code) {
+    this.code = Optional.ofNullable(code);
     return this;
   }
 
@@ -39,18 +40,20 @@ public class ModelApiResponse {
    * Get code
    * @return code
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "code", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("code")
   public Optional<Integer> getCode() {
     return code;
   }
 
+  @JsonProperty("code")
   public void setCode(Optional<Integer> code) {
     this.code = code;
   }
 
-  public ModelApiResponse type(Optional<String> type) {
-    this.type = type;
+  public ModelApiResponse type(String type) {
+    this.type = Optional.ofNullable(type);
     return this;
   }
 
@@ -58,18 +61,20 @@ public class ModelApiResponse {
    * Get type
    * @return type
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "type", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("type")
   public Optional<String> getType() {
     return type;
   }
 
+  @JsonProperty("type")
   public void setType(Optional<String> type) {
     this.type = type;
   }
 
-  public ModelApiResponse message(Optional<String> message) {
-    this.message = message;
+  public ModelApiResponse message(String message) {
+    this.message = Optional.ofNullable(message);
     return this;
   }
 
@@ -77,12 +82,14 @@ public class ModelApiResponse {
    * Get message
    * @return message
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "message", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("message")
   public Optional<String> getMessage() {
     return message;
   }
 
+  @JsonProperty("message")
   public void setMessage(Optional<String> message) {
     this.message = message;
   }
@@ -121,11 +128,8 @@ public class ModelApiResponse {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -147,18 +151,21 @@ public class ModelApiResponse {
       return this;
     }
 
-    public ModelApiResponse.Builder code(Optional<Integer> code) {
+    public ModelApiResponse.Builder code(Integer code) {
       this.instance.code(code);
       return this;
     }
-    public ModelApiResponse.Builder type(Optional<String> type) {
+    
+    public ModelApiResponse.Builder type(String type) {
       this.instance.type(type);
       return this;
     }
-    public ModelApiResponse.Builder message(Optional<String> message) {
+    
+    public ModelApiResponse.Builder message(String message) {
       this.instance.message(message);
       return this;
     }
+    
     /**
     * returns a built ModelApiResponse instance.
     *
@@ -195,3 +202,4 @@ public class ModelApiResponse {
   }
 
 }
+

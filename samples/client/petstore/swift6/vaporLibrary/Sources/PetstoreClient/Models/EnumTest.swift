@@ -8,23 +8,23 @@
 import Foundation
 import Vapor
 
-public final class EnumTest: Content, Hashable {
+public struct EnumTest: Sendable, Content, Hashable {
 
-    public enum EnumString: String, Content, Hashable, CaseIterable {
+    public enum EnumString: String, Sendable, Content, Hashable, CaseIterable {
         case upper = "UPPER"
         case lower = "lower"
         case empty = ""
     }
-    public enum EnumStringRequired: String, Content, Hashable, CaseIterable {
+    public enum EnumStringRequired: String, Sendable, Content, Hashable, CaseIterable {
         case upper = "UPPER"
         case lower = "lower"
         case empty = ""
     }
-    public enum EnumInteger: Int, Content, Hashable, CaseIterable {
+    public enum EnumInteger: Int, Sendable, Content, Hashable, CaseIterable {
         case _1 = 1
         case number1 = -1
     }
-    public enum EnumNumber: Double, Content, Hashable, CaseIterable {
+    public enum EnumNumber: Double, Sendable, Content, Hashable, CaseIterable {
         case _11 = 1.1
         case number12 = -1.2
     }
@@ -59,24 +59,6 @@ public final class EnumTest: Content, Hashable {
         try container.encodeIfPresent(enumInteger, forKey: .enumInteger)
         try container.encodeIfPresent(enumNumber, forKey: .enumNumber)
         try container.encodeIfPresent(outerEnum, forKey: .outerEnum)
-    }
-
-    public static func == (lhs: EnumTest, rhs: EnumTest) -> Bool {
-        lhs.enumString == rhs.enumString &&
-        lhs.enumStringRequired == rhs.enumStringRequired &&
-        lhs.enumInteger == rhs.enumInteger &&
-        lhs.enumNumber == rhs.enumNumber &&
-        lhs.outerEnum == rhs.outerEnum
-        
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(enumString?.hashValue)
-        hasher.combine(enumStringRequired.hashValue)
-        hasher.combine(enumInteger?.hashValue)
-        hasher.combine(enumNumber?.hashValue)
-        hasher.combine(outerEnum?.hashValue)
-        
     }
 }
 

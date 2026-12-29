@@ -1,28 +1,27 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import jakarta.xml.bind.annotation.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.openapitools.model.Category;
 import org.openapitools.model.Tag;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-import jakarta.xml.bind.annotation.*;
-
-import java.util.*;
-import jakarta.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * A pet for sale in the pet store
@@ -32,22 +31,29 @@ import jakarta.annotation.Generated;
 @JacksonXmlRootElement(localName = "Pet")
 @XmlRootElement(name = "Pet")
 @XmlAccessorType(XmlAccessType.FIELD)
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pet {
 
-  private Long id;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable Long id;
 
-  private @Valid Category category;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable Category category;
 
-  private @NotNull String name;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String name;
 
-  private @NotNull List<String> photoUrls = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<String> photoUrls = new ArrayList<>();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<@Valid Tag> tags = new ArrayList<>();
 
   /**
    * pet status in the store
+   * @deprecated deprecated
    */
+  @Deprecated
   public enum StatusEnum {
     AVAILABLE("available"),
     
@@ -55,7 +61,7 @@ public class Pet {
     
     SOLD("sold");
 
-    private String value;
+    private final String value;
 
     StatusEnum(String value) {
       this.value = value;
@@ -82,8 +88,9 @@ public class Pet {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @Deprecated
-  private StatusEnum status;
+  private @Nullable StatusEnum status;
 
   public Pet() {
     super();
@@ -100,16 +107,16 @@ public class Pet {
   /**
    * Constructor with all args parameters
    */
-  public Pet(Long id, Category category, String name, List<String> photoUrls, List<Tag> tags, StatusEnum status) {
-    this.id = id;
-    this.category = category;
-    this.name = name;
-    this.photoUrls = photoUrls;
-    this.tags = tags;
-    this.status = status;
+  public Pet(@Nullable Long id, @Nullable Category category, String name, List<String> photoUrls, List<@Valid Tag> tags, @Nullable StatusEnum status) {
+      this.id = id;
+      this.category = category;
+      this.name = name;
+      this.photoUrls = photoUrls;
+      this.tags = tags;
+      this.status = status;
   }
 
-  public Pet id(Long id) {
+  public Pet id(@Nullable Long id) {
     this.id = id;
     return this;
   }
@@ -118,19 +125,22 @@ public class Pet {
    * Get id
    * @return id
    */
+  
   @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("id")
   @JacksonXmlProperty(localName = "id")
   @XmlElement(name = "id")
-  public Long getId() {
+  public @Nullable Long getId() {
     return id;
   }
 
-  public void setId(Long id) {
+  @JsonProperty("id")
+  @JacksonXmlProperty(localName = "id")
+  public void setId(@Nullable Long id) {
     this.id = id;
   }
 
-  public Pet category(Category category) {
+  public Pet category(@Nullable Category category) {
     this.category = category;
     return this;
   }
@@ -139,15 +149,18 @@ public class Pet {
    * Get category
    * @return category
    */
+  @Valid 
   @Schema(name = "category", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("category")
   @JacksonXmlProperty(localName = "Category")
   @XmlElement(name = "Category")
-  public @Valid Category getCategory() {
+  public @Nullable Category getCategory() {
     return category;
   }
 
-  public void setCategory(Category category) {
+  @JsonProperty("category")
+  @JacksonXmlProperty(localName = "Category")
+  public void setCategory(@Nullable Category category) {
     this.category = category;
   }
 
@@ -160,14 +173,17 @@ public class Pet {
    * Get name
    * @return name
    */
+  @NotNull 
   @Schema(name = "name", example = "doggie", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("name")
   @JacksonXmlProperty(localName = "name")
   @XmlElement(name = "name")
-  public @NotNull String getName() {
+  public String getName() {
     return name;
   }
 
+  @JsonProperty("name")
+  @JacksonXmlProperty(localName = "name")
   public void setName(String name) {
     this.name = name;
   }
@@ -189,21 +205,25 @@ public class Pet {
    * Get photoUrls
    * @return photoUrls
    */
+  @NotNull 
   @Schema(name = "photoUrls", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("photoUrls")
   @JacksonXmlProperty(localName = "photoUrl")
   @JacksonXmlElementWrapper(localName = "photoUrl", useWrapping = true)
   @XmlElement(name = "photoUrl")
   @XmlElementWrapper(name = "photoUrl")
-  public @NotNull List<String> getPhotoUrls() {
+  public List<String> getPhotoUrls() {
     return photoUrls;
   }
 
+  @JsonProperty("photoUrls")
+  @JacksonXmlProperty(localName = "photoUrl")
+  @JacksonXmlElementWrapper(localName = "photoUrl", useWrapping = true)
   public void setPhotoUrls(List<String> photoUrls) {
     this.photoUrls = photoUrls;
   }
 
-  public Pet tags(List<Tag> tags) {
+  public Pet tags(List<@Valid Tag> tags) {
     this.tags = tags;
     return this;
   }
@@ -220,6 +240,7 @@ public class Pet {
    * Get tags
    * @return tags
    */
+  
   @Schema(name = "tags", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("tags")
   @JacksonXmlProperty(localName = "Tag")
@@ -230,11 +251,18 @@ public class Pet {
     return tags;
   }
 
-  public void setTags(List<Tag> tags) {
+  @JsonProperty("tags")
+  @JacksonXmlProperty(localName = "Tag")
+  @JacksonXmlElementWrapper(localName = "tag", useWrapping = true)
+  public void setTags(List<@Valid Tag> tags) {
     this.tags = tags;
   }
 
-  public Pet status(StatusEnum status) {
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
+  public Pet status(@Nullable StatusEnum status) {
     this.status = status;
     return this;
   }
@@ -244,20 +272,23 @@ public class Pet {
    * @return status
    * @deprecated
    */
+  
   @Schema(name = "status", description = "pet status in the store", deprecated = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Deprecated
   @JsonProperty("status")
   @JacksonXmlProperty(localName = "status")
   @XmlElement(name = "status")
-  @Deprecated
-  public StatusEnum getStatus() {
+  public @Nullable StatusEnum getStatus() {
     return status;
   }
 
   /**
-   * @deprecated
+   * @deprecated deprecated
    */
   @Deprecated
-  public void setStatus(StatusEnum status) {
+  @JsonProperty("status")
+  @JacksonXmlProperty(localName = "status")
+  public void setStatus(@Nullable StatusEnum status) {
     this.status = status;
   }
 
@@ -301,11 +332,8 @@ public class Pet {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -334,27 +362,33 @@ public class Pet {
       this.instance.id(id);
       return this;
     }
+    
     public Pet.Builder category(Category category) {
       this.instance.category(category);
       return this;
     }
+    
     public Pet.Builder name(String name) {
       this.instance.name(name);
       return this;
     }
+    
     public Pet.Builder photoUrls(List<String> photoUrls) {
       this.instance.photoUrls(photoUrls);
       return this;
     }
+    
     public Pet.Builder tags(List<Tag> tags) {
       this.instance.tags(tags);
       return this;
     }
+    
     @Deprecated
     public Pet.Builder status(StatusEnum status) {
       this.instance.status(status);
       return this;
     }
+    
     /**
     * returns a built Pet instance.
     *
@@ -391,3 +425,4 @@ public class Pet {
   }
 
 }
+

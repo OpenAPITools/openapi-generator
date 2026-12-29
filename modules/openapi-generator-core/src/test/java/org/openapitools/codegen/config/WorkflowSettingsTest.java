@@ -25,7 +25,7 @@ import static org.testng.Assert.*;
 
 public class WorkflowSettingsTest {
     @Test
-    public void defaultValuesNotOverriddenByNulls(){
+    public void defaultValuesNotOverriddenByNulls() {
         WorkflowSettings settings = WorkflowSettings.newBuilder()
                 .withOutputDir(null)
                 .withVerbose(null)
@@ -35,6 +35,7 @@ public class WorkflowSettingsTest {
                 .withValidateSpec(null)
                 .withEnablePostProcessFile(null)
                 .withEnableMinimalUpdate(null)
+                .withQuiet(null)
                 .withStrictSpecBehavior(null)
                 .build();
 
@@ -46,11 +47,12 @@ public class WorkflowSettingsTest {
         assertTrue(settings.isValidateSpec());
         assertFalse(settings.isEnablePostProcessFile());
         assertFalse(settings.isEnableMinimalUpdate());
+        assertFalse(settings.isQuiet());
         assertTrue(settings.isStrictSpecBehavior());
     }
 
     @Test
-    public void newBuilderFromCopyShouldMutateGlobalProperties(){
+    public void newBuilderFromCopyShouldMutateGlobalProperties() {
         WorkflowSettings original = WorkflowSettings.newBuilder()
                 .withOutputDir("output")
                 .withVerbose(true)
@@ -78,6 +80,7 @@ public class WorkflowSettingsTest {
                 .withValidateSpec(false)
                 .withEnablePostProcessFile(true)
                 .withEnableMinimalUpdate(true)
+                .withQuiet(true)
                 .withStrictSpecBehavior(false)
                 .build();
 
@@ -105,21 +108,25 @@ public class WorkflowSettingsTest {
         assertNotEquals(defaultSettings.isEnableMinimalUpdate(), newSettings.isEnableMinimalUpdate());
         assertTrue(newSettings.isEnableMinimalUpdate());
 
+        assertNotEquals(defaultSettings.isQuiet(), newSettings.isQuiet());
+        assertTrue(newSettings.isQuiet());
+
         assertNotEquals(defaultSettings.isStrictSpecBehavior(), newSettings.isStrictSpecBehavior());
         assertFalse(newSettings.isStrictSpecBehavior());
     }
 
     @Test
-    public void defaultValuesCanBeChangedClassConstructor(){
+    public void defaultValuesCanBeChangedClassConstructor() {
         WorkflowSettings defaults = new WorkflowSettings();
         assertOnChangesToDefaults(defaults);
     }
 
     @Test
-    public void defaultValuesCanBeChangedBuilder(){
+    public void defaultValuesCanBeChangedBuilder() {
         WorkflowSettings defaults = WorkflowSettings.newBuilder().build();
         assertOnChangesToDefaults(defaults);
     }
+
     @Test
     public void customOutputDirIsSet() {
         WorkflowSettings settings = WorkflowSettings.newBuilder()

@@ -47,6 +47,7 @@ public class Swift5OptionsProvider implements OptionsProvider {
     public static final String USE_BACKTICKS_ESCAPES_VALUE = "false";
     public static final String GENERATE_MODEL_ADDITIONAL_PROPERTIES_VALUE = "true";
     public static final String HASHABLE_MODELS_VALUE = "true";
+    public static final String IDENTIFIABLE_MODELS_VALUE = "true";
     public static final String USE_JSON_ENCODABLE_VALUE = "true";
     public static final String ALLOW_UNICODE_IDENTIFIERS_VALUE = "false";
     public static final String PREPEND_FORM_OR_BODY_PARAMETERS_VALUE = "true";
@@ -54,6 +55,9 @@ public class Swift5OptionsProvider implements OptionsProvider {
     public static final String USE_SPM_FILE_STRUCTURE_VALUE = "false";
     public static final String SWIFT_PACKAGE_PATH_VALUE = "";
     public static final String ENUM_UNKNOWN_DEFAULT_CASE_VALUE = "false";
+    public static final String ADDITIONAL_MODEL_OBJECT_ATTRIBUTES_VALUE = "@MainActor";
+    public static final String ADDITIONAL_MODEL_ENUM_ATTRIBUTES_VALUE = "@CasePathable";
+    public static final String ADDITIONAL_MODEL_IMPORTS_VALUE = "CasePaths";
 
     @Override
     public String getLanguage() {
@@ -94,6 +98,7 @@ public class Swift5OptionsProvider implements OptionsProvider {
                 .put(Swift5ClientCodegen.SWIFT_PACKAGE_PATH, SWIFT_PACKAGE_PATH_VALUE)
                 .put(Swift5ClientCodegen.GENERATE_MODEL_ADDITIONAL_PROPERTIES, GENERATE_MODEL_ADDITIONAL_PROPERTIES_VALUE)
                 .put(Swift5ClientCodegen.HASHABLE_MODELS, HASHABLE_MODELS_VALUE)
+                .put(Swift5ClientCodegen.IDENTIFIABLE_MODELS, IDENTIFIABLE_MODELS_VALUE)
                 .put(Swift5ClientCodegen.USE_JSON_ENCODABLE, USE_JSON_ENCODABLE_VALUE)
                 .put(Swift5ClientCodegen.MAP_FILE_BINARY_TO_DATA, "false")
                 .put(Swift5ClientCodegen.USE_CUSTOM_DATE_WITHOUT_TIME, "false")
@@ -101,6 +106,9 @@ public class Swift5OptionsProvider implements OptionsProvider {
                 .put(Swift5ClientCodegen.ONE_OF_UNKNOWN_DEFAULT_CASE, "false")
                 .put(Swift5ClientCodegen.USE_CLASSES, "false")
                 .put(CodegenConstants.ENUM_UNKNOWN_DEFAULT_CASE, ENUM_UNKNOWN_DEFAULT_CASE_VALUE)
+                .put(Swift5ClientCodegen.ADDITIONAL_MODEL_OBJECT_ATTRIBUTES, ADDITIONAL_MODEL_OBJECT_ATTRIBUTES_VALUE)
+                .put(Swift5ClientCodegen.ADDITIONAL_MODEL_ENUM_ATTRIBUTES, ADDITIONAL_MODEL_ENUM_ATTRIBUTES_VALUE)
+                .put(Swift5ClientCodegen.ADDITIONAL_MODEL_IMPORTS, ADDITIONAL_MODEL_IMPORTS_VALUE)
                 .build();
     }
 

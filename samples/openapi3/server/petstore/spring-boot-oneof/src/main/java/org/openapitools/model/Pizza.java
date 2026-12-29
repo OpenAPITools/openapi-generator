@@ -1,23 +1,22 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import java.math.BigDecimal;
-import org.openapitools.model.Entity;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Entity;
+import org.springframework.lang.Nullable;
 
 /**
  * Pizza
@@ -32,10 +31,11 @@ import javax.annotation.Generated;
   @JsonSubTypes.Type(value = PizzaSpeziale.class, name = "PizzaSpeziale")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pizza extends Entity {
 
-  private BigDecimal pizzaSize;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable BigDecimal pizzaSize;
 
   public Pizza() {
     super();
@@ -48,7 +48,7 @@ public class Pizza extends Entity {
     super(atType);
   }
 
-  public Pizza pizzaSize(BigDecimal pizzaSize) {
+  public Pizza pizzaSize(@Nullable BigDecimal pizzaSize) {
     this.pizzaSize = pizzaSize;
     return this;
   }
@@ -57,13 +57,15 @@ public class Pizza extends Entity {
    * Get pizzaSize
    * @return pizzaSize
    */
+  @Valid 
   @Schema(name = "pizzaSize", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("pizzaSize")
-  public BigDecimal getPizzaSize() {
+  public @Nullable BigDecimal getPizzaSize() {
     return pizzaSize;
   }
 
-  public void setPizzaSize(BigDecimal pizzaSize) {
+  @JsonProperty("pizzaSize")
+  public void setPizzaSize(@Nullable BigDecimal pizzaSize) {
     this.pizzaSize = pizzaSize;
   }
 
@@ -124,11 +126,8 @@ public class Pizza extends Entity {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder extends Entity.Builder {
@@ -154,31 +153,37 @@ public class Pizza extends Entity {
       this.instance.pizzaSize(pizzaSize);
       return this;
     }
+    
     @Override
     public Pizza.Builder href(String href) {
       this.instance.href(href);
       return this;
     }
+    
     @Override
     public Pizza.Builder id(String id) {
       this.instance.id(id);
       return this;
     }
+    
     @Override
     public Pizza.Builder atSchemaLocation(String atSchemaLocation) {
       this.instance.atSchemaLocation(atSchemaLocation);
       return this;
     }
+    
     @Override
     public Pizza.Builder atBaseType(String atBaseType) {
       this.instance.atBaseType(atBaseType);
       return this;
     }
+    
     @Override
     public Pizza.Builder atType(String atType) {
       this.instance.atType(atType);
       return this;
     }
+    
     /**
     * returns a built Pizza instance.
     *
@@ -216,3 +221,4 @@ public class Pizza extends Entity {
   }
 
 }
+

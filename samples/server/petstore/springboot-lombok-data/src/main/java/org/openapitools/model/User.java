@@ -1,18 +1,17 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * A User who is purchasing from the pet store
@@ -23,23 +22,56 @@ import javax.annotation.Generated;
 @lombok.AllArgsConstructor
 
 @Schema(name = "User", description = "A User who is purchasing from the pet store")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class User {
 
-  private Long id;
+  
+  @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("id")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable Long id;
 
-  private String username;
+  
+  @Schema(name = "username", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("username")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String username;
 
-  private String firstName;
+  
+  @Schema(name = "firstName", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("firstName")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String firstName;
 
-  private String lastName;
+  
+  @Schema(name = "lastName", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("lastName")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String lastName;
 
-  private String email;
+  
+  @Schema(name = "email", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("email")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String email;
 
-  private String password;
+  
+  @Schema(name = "password", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("password")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String password;
 
-  private String phone;
+  
+  @Schema(name = "phone", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("phone")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable String phone;
 
-  private Integer userStatus;
+  
+  @Schema(name = "userStatus", description = "User Status", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("userStatus")
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  private @Nullable Integer userStatus;
 
 }
+

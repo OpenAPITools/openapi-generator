@@ -1,31 +1,33 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Extensible
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Extensible {
 
-  private String atSchemaLocation;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String atSchemaLocation;
 
-  private String atBaseType;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String atBaseType;
 
-  private @NotNull String atType;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String atType;
 
   public Extensible() {
     super();
@@ -38,7 +40,7 @@ public class Extensible {
     this.atType = atType;
   }
 
-  public Extensible atSchemaLocation(String atSchemaLocation) {
+  public Extensible atSchemaLocation(@Nullable String atSchemaLocation) {
     this.atSchemaLocation = atSchemaLocation;
     return this;
   }
@@ -47,17 +49,19 @@ public class Extensible {
    * A URI to a JSON-Schema file that defines additional attributes and relationships
    * @return atSchemaLocation
    */
+  
   @Schema(name = "@schemaLocation", description = "A URI to a JSON-Schema file that defines additional attributes and relationships", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("@schemaLocation")
-  public String getAtSchemaLocation() {
+  public @Nullable String getAtSchemaLocation() {
     return atSchemaLocation;
   }
 
-  public void setAtSchemaLocation(String atSchemaLocation) {
+  @JsonProperty("@schemaLocation")
+  public void setAtSchemaLocation(@Nullable String atSchemaLocation) {
     this.atSchemaLocation = atSchemaLocation;
   }
 
-  public Extensible atBaseType(String atBaseType) {
+  public Extensible atBaseType(@Nullable String atBaseType) {
     this.atBaseType = atBaseType;
     return this;
   }
@@ -66,13 +70,15 @@ public class Extensible {
    * When sub-classing, this defines the super-class
    * @return atBaseType
    */
+  
   @Schema(name = "@baseType", description = "When sub-classing, this defines the super-class", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("@baseType")
-  public String getAtBaseType() {
+  public @Nullable String getAtBaseType() {
     return atBaseType;
   }
 
-  public void setAtBaseType(String atBaseType) {
+  @JsonProperty("@baseType")
+  public void setAtBaseType(@Nullable String atBaseType) {
     this.atBaseType = atBaseType;
   }
 
@@ -85,12 +91,14 @@ public class Extensible {
    * When sub-classing, this defines the sub-class Extensible name
    * @return atType
    */
+  @NotNull 
   @Schema(name = "@type", description = "When sub-classing, this defines the sub-class Extensible name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("@type")
-  public @NotNull String getAtType() {
+  public String getAtType() {
     return atType;
   }
 
+  @JsonProperty("@type")
   public void setAtType(String atType) {
     this.atType = atType;
   }
@@ -129,11 +137,8 @@ public class Extensible {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -159,14 +164,17 @@ public class Extensible {
       this.instance.atSchemaLocation(atSchemaLocation);
       return this;
     }
+    
     public Extensible.Builder atBaseType(String atBaseType) {
       this.instance.atBaseType(atBaseType);
       return this;
     }
+    
     public Extensible.Builder atType(String atType) {
       this.instance.atType(atType);
       return this;
     }
+    
     /**
     * returns a built Extensible instance.
     *
@@ -203,3 +211,4 @@ public class Extensible {
   }
 
 }
+

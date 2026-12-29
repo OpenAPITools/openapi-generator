@@ -1,30 +1,30 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Category
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Category {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Long> id = Optional.empty();
 
-  private @NotNull String name = "default-name";
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String name = "default-name";
 
   public Category() {
     super();
@@ -37,8 +37,8 @@ public class Category {
     this.name = name;
   }
 
-  public Category id(Optional<Long> id) {
-    this.id = id;
+  public Category id(Long id) {
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
@@ -46,12 +46,14 @@ public class Category {
    * Get id
    * @return id
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("id")
   public Optional<Long> getId() {
     return id;
   }
 
+  @JsonProperty("id")
   public void setId(Optional<Long> id) {
     this.id = id;
   }
@@ -65,12 +67,14 @@ public class Category {
    * Get name
    * @return name
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("name")
-  public @NotNull String getName() {
+  public String getName() {
     return name;
   }
 
+  @JsonProperty("name")
   public void setName(String name) {
     this.name = name;
   }
@@ -107,11 +111,8 @@ public class Category {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -132,14 +133,16 @@ public class Category {
       return this;
     }
 
-    public Category.Builder id(Optional<Long> id) {
+    public Category.Builder id(Long id) {
       this.instance.id(id);
       return this;
     }
+    
     public Category.Builder name(String name) {
       this.instance.name(name);
       return this;
     }
+    
     /**
     * returns a built Category instance.
     *
@@ -176,3 +179,4 @@ public class Category {
   }
 
 }
+

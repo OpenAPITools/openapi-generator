@@ -1,31 +1,29 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.HashMap;
 import java.util.Map;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * NullableMapProperty
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class NullableMapProperty {
 
-  private Map<String, String> languageValues = null;
+  private @Nullable Map<String, String> languageValues;
 
-  public NullableMapProperty languageValues(Map<String, String> languageValues) {
+  public NullableMapProperty languageValues(@Nullable Map<String, String> languageValues) {
     this.languageValues = languageValues;
     return this;
   }
@@ -42,13 +40,15 @@ public class NullableMapProperty {
    * Get languageValues
    * @return languageValues
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "languageValues", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
   @JsonProperty("languageValues")
-  public Map<String, String> getLanguageValues() {
+  public @Nullable Map<String, String> getLanguageValues() {
     return languageValues;
   }
 
-  public void setLanguageValues(Map<String, String> languageValues) {
+  @JsonProperty("languageValues")
+  public void setLanguageValues(@Nullable Map<String, String> languageValues) {
     this.languageValues = languageValues;
   }
 
@@ -82,10 +82,8 @@ public class NullableMapProperty {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
+

@@ -1,62 +1,70 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.openapitools.jackson.nullable.JsonNullable;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * AdditionalPropertiesClass
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class AdditionalPropertiesClass {
 
-  private Map<String, Optional<String>> mapString = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, String> mapString = new HashMap<>();
 
-  private Map<String, Optional<BigDecimal>> mapNumber = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, BigDecimal> mapNumber = new HashMap<>();
 
-  private Map<String, Optional<Integer>> mapInteger = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Integer> mapInteger = new HashMap<>();
 
-  private Map<String, Optional<Boolean>> mapBoolean = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Boolean> mapBoolean = new HashMap<>();
 
-  private Map<String, List<Optional<Integer>>> mapArrayInteger = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, List<Integer>> mapArrayInteger = new HashMap<>();
 
-  private Map<String, List<Optional<Object>>> mapArrayAnytype = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, List<Object>> mapArrayAnytype = new HashMap<>();
 
-  private Map<String, Map<String, Optional<String>>> mapMapString = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Map<String, String>> mapMapString = new HashMap<>();
 
-  private Map<String, Map<String, Optional<Object>>> mapMapAnytype = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Map<String, Object>> mapMapAnytype = new HashMap<>();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Object> anytype1 = Optional.empty();
 
-  private JsonNullable<Object> anytype2 = JsonNullable.of(null);
+  private JsonNullable<Object> anytype2 = JsonNullable.<Object>undefined();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Object> anytype3 = Optional.empty();
 
-  public AdditionalPropertiesClass mapString(Map<String, Optional<String>> mapString) {
+  public AdditionalPropertiesClass mapString(Map<String, String> mapString) {
     this.mapString = mapString;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapStringItem(String key, Optional<String> mapStringItem) {
+  public AdditionalPropertiesClass putMapStringItem(String key, String mapStringItem) {
     if (this.mapString == null) {
       this.mapString = new HashMap<>();
     }
@@ -68,22 +76,24 @@ public class AdditionalPropertiesClass {
    * Get mapString
    * @return mapString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_string")
-  public Map<String, Optional<String>> getMapString() {
+  public Map<String, String> getMapString() {
     return mapString;
   }
 
-  public void setMapString(Map<String, Optional<String>> mapString) {
+  @JsonProperty("map_string")
+  public void setMapString(Map<String, String> mapString) {
     this.mapString = mapString;
   }
 
-  public AdditionalPropertiesClass mapNumber(Map<String, Optional<BigDecimal>> mapNumber) {
+  public AdditionalPropertiesClass mapNumber(Map<String, BigDecimal> mapNumber) {
     this.mapNumber = mapNumber;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapNumberItem(String key, Optional<BigDecimal> mapNumberItem) {
+  public AdditionalPropertiesClass putMapNumberItem(String key, BigDecimal mapNumberItem) {
     if (this.mapNumber == null) {
       this.mapNumber = new HashMap<>();
     }
@@ -95,22 +105,24 @@ public class AdditionalPropertiesClass {
    * Get mapNumber
    * @return mapNumber
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_number", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_number")
-  public Map<String, Optional<BigDecimal>> getMapNumber() {
+  public Map<String, BigDecimal> getMapNumber() {
     return mapNumber;
   }
 
-  public void setMapNumber(Map<String, Optional<BigDecimal>> mapNumber) {
+  @JsonProperty("map_number")
+  public void setMapNumber(Map<String, BigDecimal> mapNumber) {
     this.mapNumber = mapNumber;
   }
 
-  public AdditionalPropertiesClass mapInteger(Map<String, Optional<Integer>> mapInteger) {
+  public AdditionalPropertiesClass mapInteger(Map<String, Integer> mapInteger) {
     this.mapInteger = mapInteger;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapIntegerItem(String key, Optional<Integer> mapIntegerItem) {
+  public AdditionalPropertiesClass putMapIntegerItem(String key, Integer mapIntegerItem) {
     if (this.mapInteger == null) {
       this.mapInteger = new HashMap<>();
     }
@@ -122,22 +134,24 @@ public class AdditionalPropertiesClass {
    * Get mapInteger
    * @return mapInteger
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_integer", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_integer")
-  public Map<String, Optional<Integer>> getMapInteger() {
+  public Map<String, Integer> getMapInteger() {
     return mapInteger;
   }
 
-  public void setMapInteger(Map<String, Optional<Integer>> mapInteger) {
+  @JsonProperty("map_integer")
+  public void setMapInteger(Map<String, Integer> mapInteger) {
     this.mapInteger = mapInteger;
   }
 
-  public AdditionalPropertiesClass mapBoolean(Map<String, Optional<Boolean>> mapBoolean) {
+  public AdditionalPropertiesClass mapBoolean(Map<String, Boolean> mapBoolean) {
     this.mapBoolean = mapBoolean;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapBooleanItem(String key, Optional<Boolean> mapBooleanItem) {
+  public AdditionalPropertiesClass putMapBooleanItem(String key, Boolean mapBooleanItem) {
     if (this.mapBoolean == null) {
       this.mapBoolean = new HashMap<>();
     }
@@ -149,22 +163,24 @@ public class AdditionalPropertiesClass {
    * Get mapBoolean
    * @return mapBoolean
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_boolean", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_boolean")
-  public Map<String, Optional<Boolean>> getMapBoolean() {
+  public Map<String, Boolean> getMapBoolean() {
     return mapBoolean;
   }
 
-  public void setMapBoolean(Map<String, Optional<Boolean>> mapBoolean) {
+  @JsonProperty("map_boolean")
+  public void setMapBoolean(Map<String, Boolean> mapBoolean) {
     this.mapBoolean = mapBoolean;
   }
 
-  public AdditionalPropertiesClass mapArrayInteger(Map<String, List<Optional<Integer>>> mapArrayInteger) {
+  public AdditionalPropertiesClass mapArrayInteger(Map<String, List<Integer>> mapArrayInteger) {
     this.mapArrayInteger = mapArrayInteger;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapArrayIntegerItem(String key, List<Optional<Integer>> mapArrayIntegerItem) {
+  public AdditionalPropertiesClass putMapArrayIntegerItem(String key, List<Integer> mapArrayIntegerItem) {
     if (this.mapArrayInteger == null) {
       this.mapArrayInteger = new HashMap<>();
     }
@@ -176,22 +192,24 @@ public class AdditionalPropertiesClass {
    * Get mapArrayInteger
    * @return mapArrayInteger
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_array_integer", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_array_integer")
-  public Map<String, List<Optional<Integer>>> getMapArrayInteger() {
+  public Map<String, List<Integer>> getMapArrayInteger() {
     return mapArrayInteger;
   }
 
-  public void setMapArrayInteger(Map<String, List<Optional<Integer>>> mapArrayInteger) {
+  @JsonProperty("map_array_integer")
+  public void setMapArrayInteger(Map<String, List<Integer>> mapArrayInteger) {
     this.mapArrayInteger = mapArrayInteger;
   }
 
-  public AdditionalPropertiesClass mapArrayAnytype(Map<String, List<Optional<Object>>> mapArrayAnytype) {
+  public AdditionalPropertiesClass mapArrayAnytype(Map<String, List<Object>> mapArrayAnytype) {
     this.mapArrayAnytype = mapArrayAnytype;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapArrayAnytypeItem(String key, List<Optional<Object>> mapArrayAnytypeItem) {
+  public AdditionalPropertiesClass putMapArrayAnytypeItem(String key, List<Object> mapArrayAnytypeItem) {
     if (this.mapArrayAnytype == null) {
       this.mapArrayAnytype = new HashMap<>();
     }
@@ -203,22 +221,24 @@ public class AdditionalPropertiesClass {
    * Get mapArrayAnytype
    * @return mapArrayAnytype
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_array_anytype", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_array_anytype")
-  public Map<String, List<Optional<Object>>> getMapArrayAnytype() {
+  public Map<String, List<Object>> getMapArrayAnytype() {
     return mapArrayAnytype;
   }
 
-  public void setMapArrayAnytype(Map<String, List<Optional<Object>>> mapArrayAnytype) {
+  @JsonProperty("map_array_anytype")
+  public void setMapArrayAnytype(Map<String, List<Object>> mapArrayAnytype) {
     this.mapArrayAnytype = mapArrayAnytype;
   }
 
-  public AdditionalPropertiesClass mapMapString(Map<String, Map<String, Optional<String>>> mapMapString) {
+  public AdditionalPropertiesClass mapMapString(Map<String, Map<String, String>> mapMapString) {
     this.mapMapString = mapMapString;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapMapStringItem(String key, Map<String, Optional<String>> mapMapStringItem) {
+  public AdditionalPropertiesClass putMapMapStringItem(String key, Map<String, String> mapMapStringItem) {
     if (this.mapMapString == null) {
       this.mapMapString = new HashMap<>();
     }
@@ -230,22 +250,24 @@ public class AdditionalPropertiesClass {
    * Get mapMapString
    * @return mapMapString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_map_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_map_string")
-  public Map<String, Map<String, Optional<String>>> getMapMapString() {
+  public Map<String, Map<String, String>> getMapMapString() {
     return mapMapString;
   }
 
-  public void setMapMapString(Map<String, Map<String, Optional<String>>> mapMapString) {
+  @JsonProperty("map_map_string")
+  public void setMapMapString(Map<String, Map<String, String>> mapMapString) {
     this.mapMapString = mapMapString;
   }
 
-  public AdditionalPropertiesClass mapMapAnytype(Map<String, Map<String, Optional<Object>>> mapMapAnytype) {
+  public AdditionalPropertiesClass mapMapAnytype(Map<String, Map<String, Object>> mapMapAnytype) {
     this.mapMapAnytype = mapMapAnytype;
     return this;
   }
 
-  public AdditionalPropertiesClass putMapMapAnytypeItem(String key, Map<String, Optional<Object>> mapMapAnytypeItem) {
+  public AdditionalPropertiesClass putMapMapAnytypeItem(String key, Map<String, Object> mapMapAnytypeItem) {
     if (this.mapMapAnytype == null) {
       this.mapMapAnytype = new HashMap<>();
     }
@@ -257,18 +279,20 @@ public class AdditionalPropertiesClass {
    * Get mapMapAnytype
    * @return mapMapAnytype
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_map_anytype", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_map_anytype")
-  public Map<String, Map<String, Optional<Object>>> getMapMapAnytype() {
+  public Map<String, Map<String, Object>> getMapMapAnytype() {
     return mapMapAnytype;
   }
 
-  public void setMapMapAnytype(Map<String, Map<String, Optional<Object>>> mapMapAnytype) {
+  @JsonProperty("map_map_anytype")
+  public void setMapMapAnytype(Map<String, Map<String, Object>> mapMapAnytype) {
     this.mapMapAnytype = mapMapAnytype;
   }
 
-  public AdditionalPropertiesClass anytype1(Optional<Object> anytype1) {
-    this.anytype1 = anytype1;
+  public AdditionalPropertiesClass anytype1(Object anytype1) {
+    this.anytype1 = Optional.ofNullable(anytype1);
     return this;
   }
 
@@ -276,18 +300,20 @@ public class AdditionalPropertiesClass {
    * Get anytype1
    * @return anytype1
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "anytype_1", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("anytype_1")
   public Optional<Object> getAnytype1() {
     return anytype1;
   }
 
+  @JsonProperty("anytype_1")
   public void setAnytype1(Optional<Object> anytype1) {
     this.anytype1 = anytype1;
   }
 
-  public AdditionalPropertiesClass anytype2(JsonNullable<Object> anytype2) {
-    this.anytype2 = anytype2;
+  public AdditionalPropertiesClass anytype2(Object anytype2) {
+    this.anytype2 = JsonNullable.of(anytype2);
     return this;
   }
 
@@ -295,7 +321,8 @@ public class AdditionalPropertiesClass {
    * Get anytype2
    * @return anytype2
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "anytype_2", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
   @JsonProperty("anytype_2")
   public JsonNullable<Object> getAnytype2() {
     return anytype2;
@@ -305,8 +332,8 @@ public class AdditionalPropertiesClass {
     this.anytype2 = anytype2;
   }
 
-  public AdditionalPropertiesClass anytype3(Optional<Object> anytype3) {
-    this.anytype3 = anytype3;
+  public AdditionalPropertiesClass anytype3(Object anytype3) {
+    this.anytype3 = Optional.ofNullable(anytype3);
     return this;
   }
 
@@ -314,12 +341,14 @@ public class AdditionalPropertiesClass {
    * Get anytype3
    * @return anytype3
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "anytype_3", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("anytype_3")
   public Optional<Object> getAnytype3() {
     return anytype3;
   }
 
+  @JsonProperty("anytype_3")
   public void setAnytype3(Optional<Object> anytype3) {
     this.anytype3 = anytype3;
   }
@@ -385,11 +414,8 @@ public class AdditionalPropertiesClass {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -419,50 +445,66 @@ public class AdditionalPropertiesClass {
       return this;
     }
 
-    public AdditionalPropertiesClass.Builder mapString(Map<String, Optional<String>> mapString) {
+    public AdditionalPropertiesClass.Builder mapString(Map<String, String> mapString) {
       this.instance.mapString(mapString);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapNumber(Map<String, Optional<BigDecimal>> mapNumber) {
+    
+    public AdditionalPropertiesClass.Builder mapNumber(Map<String, BigDecimal> mapNumber) {
       this.instance.mapNumber(mapNumber);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapInteger(Map<String, Optional<Integer>> mapInteger) {
+    
+    public AdditionalPropertiesClass.Builder mapInteger(Map<String, Integer> mapInteger) {
       this.instance.mapInteger(mapInteger);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapBoolean(Map<String, Optional<Boolean>> mapBoolean) {
+    
+    public AdditionalPropertiesClass.Builder mapBoolean(Map<String, Boolean> mapBoolean) {
       this.instance.mapBoolean(mapBoolean);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapArrayInteger(Map<String, List<Optional<Integer>>> mapArrayInteger) {
+    
+    public AdditionalPropertiesClass.Builder mapArrayInteger(Map<String, List<Integer>> mapArrayInteger) {
       this.instance.mapArrayInteger(mapArrayInteger);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapArrayAnytype(Map<String, List<Optional<Object>>> mapArrayAnytype) {
+    
+    public AdditionalPropertiesClass.Builder mapArrayAnytype(Map<String, List<Object>> mapArrayAnytype) {
       this.instance.mapArrayAnytype(mapArrayAnytype);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapMapString(Map<String, Map<String, Optional<String>>> mapMapString) {
+    
+    public AdditionalPropertiesClass.Builder mapMapString(Map<String, Map<String, String>> mapMapString) {
       this.instance.mapMapString(mapMapString);
       return this;
     }
-    public AdditionalPropertiesClass.Builder mapMapAnytype(Map<String, Map<String, Optional<Object>>> mapMapAnytype) {
+    
+    public AdditionalPropertiesClass.Builder mapMapAnytype(Map<String, Map<String, Object>> mapMapAnytype) {
       this.instance.mapMapAnytype(mapMapAnytype);
       return this;
     }
-    public AdditionalPropertiesClass.Builder anytype1(Optional<Object> anytype1) {
+    
+    public AdditionalPropertiesClass.Builder anytype1(Object anytype1) {
       this.instance.anytype1(anytype1);
       return this;
     }
-    public AdditionalPropertiesClass.Builder anytype2(JsonNullable<Object> anytype2) {
+    
+    public AdditionalPropertiesClass.Builder anytype2(Object anytype2) {
       this.instance.anytype2(anytype2);
       return this;
     }
-    public AdditionalPropertiesClass.Builder anytype3(Optional<Object> anytype3) {
+    
+    public AdditionalPropertiesClass.Builder anytype2(JsonNullable<Object> anytype2) {
+      this.instance.anytype2 = anytype2;
+      return this;
+    }
+    
+    public AdditionalPropertiesClass.Builder anytype3(Object anytype3) {
       this.instance.anytype3(anytype3);
       return this;
     }
+    
     /**
     * returns a built AdditionalPropertiesClass instance.
     *
@@ -499,3 +541,4 @@ public class AdditionalPropertiesClass {
   }
 
 }
+

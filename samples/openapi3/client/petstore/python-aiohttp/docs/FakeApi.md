@@ -37,6 +37,7 @@ Method | HTTP request | Description
 [**test_inline_additional_properties**](FakeApi.md#test_inline_additional_properties) | **POST** /fake/inline-additionalProperties | test inline additionalProperties
 [**test_inline_freeform_additional_properties**](FakeApi.md#test_inline_freeform_additional_properties) | **POST** /fake/inline-freeform-additionalProperties | test inline free-form additionalProperties
 [**test_json_form_data**](FakeApi.md#test_json_form_data) | **GET** /fake/jsonFormData | test json serialization of form data
+[**test_json_header_content**](FakeApi.md#test_json_header_content) | **POST** /test/json-header-content | 
 [**test_object_for_multipart_requests**](FakeApi.md#test_object_for_multipart_requests) | **POST** /fake/object_for_multipart_requests | 
 [**test_query_parameter_collection_format**](FakeApi.md#test_query_parameter_collection_format) | **PUT** /fake/test-query-parameters | 
 [**test_string_map_reference**](FakeApi.md#test_string_map_reference) | **POST** /fake/stringMap-reference | test referenced string map
@@ -131,7 +132,7 @@ configuration = petstore_api.Configuration(
 async with petstore_api.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = petstore_api.FakeApi(api_client)
-    enum_ref = -efg # EnumClass | enum reference (optional) (default to -efg)
+    enum_ref = '-efg' # EnumClass | enum reference (optional) (default to '-efg')
 
     try:
         # test enum reference query parameter
@@ -147,7 +148,7 @@ async with petstore_api.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **enum_ref** | [**EnumClass**](.md)| enum reference | [optional] [default to -efg]
+ **enum_ref** | [**EnumClass**](.md)| enum reference | [optional] [default to &#39;-efg&#39;]
 
 ### Return type
 
@@ -370,8 +371,6 @@ void (empty response body)
 # **fake_outer_boolean_serialize**
 > bool fake_outer_boolean_serialize(body=body)
 
-
-
 Test serialization of outer boolean types
 
 ### Example
@@ -435,8 +434,6 @@ No authorization required
 
 # **fake_outer_composite_serialize**
 > OuterComposite fake_outer_composite_serialize(outer_composite=outer_composite)
-
-
 
 Test serialization of object with outer number type
 
@@ -503,8 +500,6 @@ No authorization required
 # **fake_outer_number_serialize**
 > float fake_outer_number_serialize(body=body)
 
-
-
 Test serialization of outer number types
 
 ### Example
@@ -569,8 +564,6 @@ No authorization required
 # **fake_outer_string_serialize**
 > str fake_outer_string_serialize(body=body)
 
-
-
 Test serialization of outer string types
 
 ### Example
@@ -634,8 +627,6 @@ No authorization required
 
 # **fake_property_enum_integer_serialize**
 > OuterObjectWithEnumProperty fake_property_enum_integer_serialize(outer_object_with_enum_property, param=param)
-
-
 
 Test serialization of enum (int) properties with examples
 
@@ -826,7 +817,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **fake_return_byte_like_json**
-> bytearray fake_return_byte_like_json()
+> bytes fake_return_byte_like_json()
 
 test byte like json
 
@@ -867,7 +858,7 @@ This endpoint does not need any parameter.
 
 ### Return type
 
-**bytearray**
+**bytes**
 
 ### Authorization
 
@@ -1338,7 +1329,7 @@ configuration = petstore_api.Configuration(
 async with petstore_api.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = petstore_api.FakeApi(api_client)
-    uuid_example = '84529ad2-2265-4e15-b76b-c17025d848f6' # str | uuid example
+    uuid_example = UUID('84529ad2-2265-4e15-b76b-c17025d848f6') # UUID | uuid example
 
     try:
         # test uuid example
@@ -1354,7 +1345,7 @@ async with petstore_api.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **uuid_example** | **str**| uuid example | 
+ **uuid_example** | **UUID**| uuid example | 
 
 ### Return type
 
@@ -1445,8 +1436,6 @@ No authorization required
 # **test_body_with_binary**
 > test_body_with_binary(body)
 
-
-
 For this test, the body has to be a binary file.
 
 ### Example
@@ -1468,7 +1457,7 @@ configuration = petstore_api.Configuration(
 async with petstore_api.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = petstore_api.FakeApi(api_client)
-    body = None # bytearray | image to upload
+    body = None # bytes | image to upload
 
     try:
         await api_instance.test_body_with_binary(body)
@@ -1483,7 +1472,7 @@ async with petstore_api.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **bytearray**| image to upload | 
+ **body** | **bytes**| image to upload | 
 
 ### Return type
 
@@ -1508,8 +1497,6 @@ No authorization required
 
 # **test_body_with_file_schema**
 > test_body_with_file_schema(file_schema_test_class)
-
-
 
 For this test, the body for this request must reference a schema named `File`.
 
@@ -1573,8 +1560,6 @@ No authorization required
 
 # **test_body_with_query_params**
 > test_body_with_query_params(query, user)
-
-
 
 ### Example
 
@@ -1641,7 +1626,7 @@ No authorization required
 
 To test \"client\" model
 
-To test \"client\" model
+To test "client" model
 
 ### Example
 
@@ -1706,8 +1691,6 @@ No authorization required
 
 # **test_date_time_query_parameter**
 > test_date_time_query_parameter(date_time_query, str_query)
-
-
 
 ### Example
 
@@ -1835,7 +1818,11 @@ No authorization required
 
 Fake endpoint for testing various parameters 假端點 偽のエンドポイント 가짜 엔드 포인트 
 
-Fake endpoint for testing various parameters 假端點 偽のエンドポイント 가짜 엔드 포인트 
+Fake endpoint for testing various parameters
+假端點
+偽のエンドポイント
+가짜 엔드 포인트
+
 
 ### Example
 
@@ -1870,14 +1857,14 @@ async with petstore_api.ApiClient(configuration) as api_client:
     number = 3.4 # float | None
     double = 3.4 # float | None
     pattern_without_delimiter = 'pattern_without_delimiter_example' # str | None
-    byte = None # bytearray | None
+    byte = None # bytes | None
     integer = 56 # int | None (optional)
     int32 = 56 # int | None (optional)
     int64 = 56 # int | None (optional)
     var_float = 3.4 # float | None (optional)
     string = 'string_example' # str | None (optional)
-    binary = None # bytearray | None (optional)
-    byte_with_max_length = None # bytearray | None (optional)
+    binary = None # bytes | None (optional)
+    byte_with_max_length = None # bytes | None (optional)
     var_date = '2013-10-20' # date | None (optional)
     date_time = '2013-10-20T19:20:30+01:00' # datetime | None (optional)
     password = 'password_example' # str | None (optional)
@@ -1900,14 +1887,14 @@ Name | Type | Description  | Notes
  **number** | **float**| None | 
  **double** | **float**| None | 
  **pattern_without_delimiter** | **str**| None | 
- **byte** | **bytearray**| None | 
+ **byte** | **bytes**| None | 
  **integer** | **int**| None | [optional] 
  **int32** | **int**| None | [optional] 
  **int64** | **int**| None | [optional] 
  **var_float** | **float**| None | [optional] 
  **string** | **str**| None | [optional] 
- **binary** | **bytearray**| None | [optional] 
- **byte_with_max_length** | **bytearray**| None | [optional] 
+ **binary** | **bytes**| None | [optional] 
+ **byte_with_max_length** | **bytes**| None | [optional] 
  **var_date** | **date**| None | [optional] 
  **date_time** | **datetime**| None | [optional] 
  **password** | **str**| None | [optional] 
@@ -2279,10 +2266,71 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **test_json_header_content**
+> test_json_header_content(x_json_arg, x_plain_arg=x_plain_arg)
+
+### Example
+
+
+```python
+import petstore_api
+from petstore_api.models.header_arg import HeaderArg
+from petstore_api.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to http://petstore.swagger.io:80/v2
+# See configuration.py for a list of all supported configuration parameters.
+configuration = petstore_api.Configuration(
+    host = "http://petstore.swagger.io:80/v2"
+)
+
+
+# Enter a context with an instance of the API client
+async with petstore_api.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = petstore_api.FakeApi(api_client)
+    x_json_arg = petstore_api.HeaderArg() # HeaderArg | 
+    x_plain_arg = 'x_plain_arg_example' # str |  (optional)
+
+    try:
+        await api_instance.test_json_header_content(x_json_arg, x_plain_arg=x_plain_arg)
+    except Exception as e:
+        print("Exception when calling FakeApi->test_json_header_content: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **x_json_arg** | [**HeaderArg**](.md)|  | 
+ **x_plain_arg** | **str**|  | [optional] 
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: Not defined
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**204** | No content |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **test_object_for_multipart_requests**
 > test_object_for_multipart_requests(marker)
-
-
 
 ### Example
 
@@ -2344,8 +2392,6 @@ No authorization required
 
 # **test_query_parameter_collection_format**
 > test_query_parameter_collection_format(pipe, ioutil, http, url, context, allow_empty, language=language)
-
-
 
 To test the collection format in query parameters
 
@@ -2511,7 +2557,7 @@ configuration = petstore_api.Configuration(
 async with petstore_api.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = petstore_api.FakeApi(api_client)
-    file = None # bytearray | file to upload
+    file = None # bytes | file to upload
     object = petstore_api.UploadFileWithAdditionalPropertiesRequestObject() # UploadFileWithAdditionalPropertiesRequestObject |  (optional)
     count = 56 # int | Integer count (optional)
 
@@ -2531,7 +2577,7 @@ async with petstore_api.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **file** | **bytearray**| file to upload | 
+ **file** | **bytes**| file to upload | 
  **object** | [**UploadFileWithAdditionalPropertiesRequestObject**](UploadFileWithAdditionalPropertiesRequestObject.md)|  | [optional] 
  **count** | **int**| Integer count | [optional] 
 

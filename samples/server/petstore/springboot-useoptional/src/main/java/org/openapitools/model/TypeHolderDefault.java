@@ -1,40 +1,43 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * TypeHolderDefault
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class TypeHolderDefault {
 
-  private @NotNull String stringItem = "what";
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String stringItem = "what";
 
-  private @NotNull BigDecimal numberItem = new BigDecimal("1.234");
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private BigDecimal numberItem = new BigDecimal("1.234");
 
-  private @NotNull Integer integerItem = -2;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Integer integerItem = -2;
 
-  private @NotNull Boolean boolItem = true;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Boolean boolItem = true;
 
-  private @NotNull List<Optional<Integer>> arrayItem = new ArrayList<>(Arrays.asList(Optional.of(0), Optional.of(1), Optional.of(2), Optional.of(3)));
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<Integer> arrayItem = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
 
   public TypeHolderDefault() {
     super();
@@ -43,7 +46,7 @@ public class TypeHolderDefault {
   /**
    * Constructor with only required parameters
    */
-  public TypeHolderDefault(String stringItem, BigDecimal numberItem, Integer integerItem, Boolean boolItem, List<Optional<Integer>> arrayItem) {
+  public TypeHolderDefault(String stringItem, BigDecimal numberItem, Integer integerItem, Boolean boolItem, List<Integer> arrayItem) {
     this.stringItem = stringItem;
     this.numberItem = numberItem;
     this.integerItem = integerItem;
@@ -60,12 +63,14 @@ public class TypeHolderDefault {
    * Get stringItem
    * @return stringItem
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "string_item", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("string_item")
-  public @NotNull String getStringItem() {
+  public String getStringItem() {
     return stringItem;
   }
 
+  @JsonProperty("string_item")
   public void setStringItem(String stringItem) {
     this.stringItem = stringItem;
   }
@@ -79,12 +84,14 @@ public class TypeHolderDefault {
    * Get numberItem
    * @return numberItem
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull @Valid 
+  @Schema(name = "number_item", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("number_item")
-  public @NotNull BigDecimal getNumberItem() {
+  public BigDecimal getNumberItem() {
     return numberItem;
   }
 
+  @JsonProperty("number_item")
   public void setNumberItem(BigDecimal numberItem) {
     this.numberItem = numberItem;
   }
@@ -98,12 +105,14 @@ public class TypeHolderDefault {
    * Get integerItem
    * @return integerItem
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "integer_item", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("integer_item")
-  public @NotNull Integer getIntegerItem() {
+  public Integer getIntegerItem() {
     return integerItem;
   }
 
+  @JsonProperty("integer_item")
   public void setIntegerItem(Integer integerItem) {
     this.integerItem = integerItem;
   }
@@ -117,24 +126,26 @@ public class TypeHolderDefault {
    * Get boolItem
    * @return boolItem
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "bool_item", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("bool_item")
-  public @NotNull Boolean getBoolItem() {
+  public Boolean getBoolItem() {
     return boolItem;
   }
 
+  @JsonProperty("bool_item")
   public void setBoolItem(Boolean boolItem) {
     this.boolItem = boolItem;
   }
 
-  public TypeHolderDefault arrayItem(List<Optional<Integer>> arrayItem) {
+  public TypeHolderDefault arrayItem(List<Integer> arrayItem) {
     this.arrayItem = arrayItem;
     return this;
   }
 
-  public TypeHolderDefault addArrayItemItem(Optional<Integer> arrayItemItem) {
+  public TypeHolderDefault addArrayItemItem(Integer arrayItemItem) {
     if (this.arrayItem == null) {
-      this.arrayItem = new ArrayList<>(Arrays.asList(Optional.of(0), Optional.of(1), Optional.of(2), Optional.of(3)));
+      this.arrayItem = new ArrayList<>();
     }
     this.arrayItem.add(arrayItemItem);
     return this;
@@ -144,13 +155,15 @@ public class TypeHolderDefault {
    * Get arrayItem
    * @return arrayItem
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "array_item", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("array_item")
-  public @NotNull List<Optional<Integer>> getArrayItem() {
+  public List<Integer> getArrayItem() {
     return arrayItem;
   }
 
-  public void setArrayItem(List<Optional<Integer>> arrayItem) {
+  @JsonProperty("array_item")
+  public void setArrayItem(List<Integer> arrayItem) {
     this.arrayItem = arrayItem;
   }
 
@@ -192,11 +205,8 @@ public class TypeHolderDefault {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -224,22 +234,27 @@ public class TypeHolderDefault {
       this.instance.stringItem(stringItem);
       return this;
     }
+    
     public TypeHolderDefault.Builder numberItem(BigDecimal numberItem) {
       this.instance.numberItem(numberItem);
       return this;
     }
+    
     public TypeHolderDefault.Builder integerItem(Integer integerItem) {
       this.instance.integerItem(integerItem);
       return this;
     }
+    
     public TypeHolderDefault.Builder boolItem(Boolean boolItem) {
       this.instance.boolItem(boolItem);
       return this;
     }
-    public TypeHolderDefault.Builder arrayItem(List<Optional<Integer>> arrayItem) {
+    
+    public TypeHolderDefault.Builder arrayItem(List<Integer> arrayItem) {
       this.instance.arrayItem(arrayItem);
       return this;
     }
+    
     /**
     * returns a built TypeHolderDefault instance.
     *
@@ -276,3 +291,4 @@ public class TypeHolderDefault {
   }
 
 }
+

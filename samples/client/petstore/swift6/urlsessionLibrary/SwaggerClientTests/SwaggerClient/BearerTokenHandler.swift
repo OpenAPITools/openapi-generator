@@ -9,26 +9,33 @@
 import Foundation
 import PetstoreClient
 
-public class BearerOpenAPIInterceptor: OpenAPIInterceptor {
+public final class BearerOpenAPIInterceptor: OpenAPIInterceptor {
     public init() {}
     
-    public func intercept(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, completion: @escaping (Result<URLRequest, any Error>) -> Void) {
-        BearerTokenHandler.shared.refreshTokenIfDoesntExist { token in
+    public func intercept<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, completion: @escaping (Result<URLRequest, any Error>) -> Void) {
+
+        guard requestBuilder.requiresAuthentication else {
+            // no authentication required
+            completion(.success(urlRequest))
+            return
+        }
+
+        refreshTokenIfDoesntExist { token in
             
             // Change the current url request
             var newUrlRequest = urlRequest
             newUrlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             
             // Change the global headers
-            openAPIClient.customHeaders["Authorization"] = "Bearer \(token)"
+            requestBuilder.apiConfiguration.customHeaders["Authorization"] = "Bearer \(token)"
             
             completion(.success(newUrlRequest))
         }
     }
     
-    public func retry(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, data: Data?, response: URLResponse, error: Error, completion: @escaping (OpenAPIInterceptorRetry) -> Void) {
+    public func retry<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error, completion: @escaping (OpenAPIInterceptorRetry) -> Void) {
         // We will analyse the response to see if it's a 401, and if it's a 401, we will refresh the token and retry the request
-        BearerTokenHandler.shared.refreshTokenIfUnauthorizedRequestResponse(
+        refreshTokenIfUnauthorizedRequestResponse(
             data: data,
             response: response,
             error: error
@@ -37,7 +44,7 @@ public class BearerOpenAPIInterceptor: OpenAPIInterceptor {
             if wasTokenRefreshed, let newToken = newToken {
                 
                 // Change the global headers
-                openAPIClient.customHeaders["Authorization"] = "Bearer \(newToken)"
+                requestBuilder.apiConfiguration.customHeaders["Authorization"] = "Bearer \(newToken)"
                 
                 completion(.retry)
             } else {
@@ -46,14 +53,13 @@ public class BearerOpenAPIInterceptor: OpenAPIInterceptor {
             }
         }
     }
-}
-
-class BearerTokenHandler: @unchecked Sendable {
-    private init() {}
-    static let shared = BearerTokenHandler()
-
     
-    private var bearerToken: String? = nil
+    private let lock = NSRecursiveLock()
+    nonisolated(unsafe) private var _bearerToken: String? = nil
+    private var bearerToken: String? {
+        get { lock.withLock { _bearerToken } }
+        set { lock.withLock { _bearerToken = newValue } }
+    }
     
     func refreshTokenIfDoesntExist(completionHandler: @escaping (String) -> Void) {
         if let bearerToken = bearerToken {
@@ -65,7 +71,7 @@ class BearerTokenHandler: @unchecked Sendable {
         }
     }
     
-    func refreshTokenIfUnauthorizedRequestResponse(data: Data?, response: URLResponse, error: Error, completionHandler: @escaping (Bool, String?) -> Void) {
+    func refreshTokenIfUnauthorizedRequestResponse(data: Data?, response: URLResponse?, error: Error, completionHandler: @escaping (Bool, String?) -> Void) {
         if let response = response as? HTTPURLResponse, response.statusCode == 401 {
             startRefreshingToken { token in
                 completionHandler(true, token)

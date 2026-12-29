@@ -29,19 +29,23 @@ StringEnumRef <- R6::R6Class(
           stop("Use one of the valid values: ",
             paste0(enumvec, collapse = ", "))
         }
-        warning("Initializing StringEnumRef with DUMMY_ENUM. Use one of the valid values: ",
-          paste0(enumvec, collapse = ", "),
-          ". If you did not manually initialize StringEnumRef, this may already be overwritten by an enum loaded from a JSON config.")
       }
       private$value <- val
     },
 
     #' @description
-    #' To JSON String
-    #'
-    #' @return StringEnumRef in JSON format
+    #' Convert to an R object. This method is deprecated. Use `toSimpleType()` instead.
     toJSON = function() {
-        jsonlite::toJSON(private$value, auto_unbox = TRUE)
+      .Deprecated(new = "toSimpleType", msg = "Use the '$toSimpleType()' method instead since that is more clearly named. Use '$toJSONString()' to get a JSON string")
+      return(self$toSimpleType())
+    },
+
+    #' @description
+    #' Convert StringEnumRef to a base R type
+    #'
+    #' @return A base R type, e.g. a list or numeric/character array.
+    toSimpleType = function() {
+      return(private$value)
     },
 
     #' @description
@@ -59,10 +63,11 @@ StringEnumRef <- R6::R6Class(
     #' @description
     #' To JSON String
     #'
+    #' @param ... Parameters passed to `jsonlite::toJSON`
     #' @return StringEnumRef in JSON format
-    toJSONString = function() {
-      as.character(jsonlite::toJSON(private$value,
-          auto_unbox = TRUE))
+    toJSONString = function(...) {
+      json <- jsonlite::toJSON(self$toSimpleType(), auto_unbox = TRUE, ...)
+      return(as.character(jsonlite::minify(json)))
     },
 
     #' @description

@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct AdditionalPropertiesObject: Codable, JSONEncodable, Hashable {
+public struct AdditionalPropertiesObject: Sendable, Codable, Hashable {
 
     public var name: String?
 

@@ -33,6 +33,9 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.*;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-rxjs/}.
+ */
 public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractTypeScriptClientCodegen.class);
 
@@ -145,9 +148,20 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         Map<String, ModelsMap> result = super.postProcessAllModels(objs);
+        Map<String, CodegenModel> allModels = getAllModels(result);
         for (ModelsMap entry : result.values()) {
             for (ModelMap model : entry.getModels()) {
                 CodegenModel codegenModel = model.getModel();
+                if (!codegenModel.allOf.isEmpty()) {
+                    // the enums of this generator are always TypeScript enums
+                    Collection<CodegenProperty> properties = getAllOfOwnProperties(codegenModel, allModels, true).values();
+                    if (!properties.isEmpty()) {
+                        codegenModel.vendorExtensions.put("x-all-of-own-properties", Map.of(
+                                "vars", properties,
+                                "hasVars", true,
+                                "hasEnums", properties.stream().anyMatch(property -> property.isEnum)));
+                    }
+                }
                 model.put("hasImports", codegenModel.imports.size() > 0);
             }
         }
@@ -158,6 +172,10 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
         parameter.dataType = applyLocalTypeMapping(parameter.dataType);
+        if (isBinaryFormArray(parameter)) {
+            parameter.isFile = true;
+            parameter.isCollectionFormatMulti = true;
+        }
     }
 
     @Override
@@ -189,6 +207,8 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
         // Files for building our lib
         supportingFiles.add(new SupportingFile("README.mustache", "", "README.md"));
         supportingFiles.add(new SupportingFile("package.mustache", "", "package.json"));
+        // without it npm falls back to .gitignore, which excludes dist
+        supportingFiles.add(new SupportingFile("npmignore", "", ".npmignore"));
     }
 
     @Override
@@ -348,9 +368,7 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
             this.hasAuthMethods = o.hasAuthMethods;
             this.hasConsumes = o.hasConsumes;
             this.hasProduces = o.hasProduces;
-            this.hasParams = o.hasParams;
             this.hasOptionalParams = o.hasOptionalParams;
-            this.hasRequiredParams = o.hasRequiredParams;
             this.returnTypeIsPrimitive = o.returnTypeIsPrimitive;
             this.returnSimpleType = o.returnSimpleType;
             this.subresourceOperation = o.subresourceOperation;
@@ -360,12 +378,6 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
             this.isResponseBinary = o.isResponseBinary;
             this.isResponseFile = o.isResponseFile;
             this.hasReference = o.hasReference;
-            this.isRestfulIndex = o.isRestfulIndex;
-            this.isRestfulShow = o.isRestfulShow;
-            this.isRestfulCreate = o.isRestfulCreate;
-            this.isRestfulUpdate = o.isRestfulUpdate;
-            this.isRestfulDestroy = o.isRestfulDestroy;
-            this.isRestful = o.isRestful;
             this.isDeprecated = o.isDeprecated;
             this.isCallbackRequest = o.isCallbackRequest;
             this.path = o.path;
@@ -420,5 +432,10 @@ public class TypeScriptRxjsClientCodegen extends AbstractTypeScriptClientCodegen
     protected void addImport(Schema composed, Schema childSchema, CodegenModel model, String modelName) {
         // import everything (including child schema of a composed schema)
         addImport(model, modelName);
+    }
+
+    @Override
+    protected String getLicenseNameDefaultValue() {
+        return null;
     }
 }

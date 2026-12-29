@@ -1,35 +1,35 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * HasOnlyReadOnly
  */
 
 @JsonTypeName("hasOnlyReadOnly")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class HasOnlyReadOnly {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> bar = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> foo = Optional.empty();
 
-  public HasOnlyReadOnly bar(Optional<String> bar) {
-    this.bar = bar;
+  public HasOnlyReadOnly bar(String bar) {
+    this.bar = Optional.ofNullable(bar);
     return this;
   }
 
@@ -37,18 +37,20 @@ public class HasOnlyReadOnly {
    * Get bar
    * @return bar
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "bar", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("bar")
   public Optional<String> getBar() {
     return bar;
   }
 
+  @JsonProperty("bar")
   public void setBar(Optional<String> bar) {
     this.bar = bar;
   }
 
-  public HasOnlyReadOnly foo(Optional<String> foo) {
-    this.foo = foo;
+  public HasOnlyReadOnly foo(String foo) {
+    this.foo = Optional.ofNullable(foo);
     return this;
   }
 
@@ -56,12 +58,14 @@ public class HasOnlyReadOnly {
    * Get foo
    * @return foo
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "foo", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("foo")
   public Optional<String> getFoo() {
     return foo;
   }
 
+  @JsonProperty("foo")
   public void setFoo(Optional<String> foo) {
     this.foo = foo;
   }
@@ -98,11 +102,8 @@ public class HasOnlyReadOnly {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -123,14 +124,16 @@ public class HasOnlyReadOnly {
       return this;
     }
 
-    public HasOnlyReadOnly.Builder bar(Optional<String> bar) {
+    public HasOnlyReadOnly.Builder bar(String bar) {
       this.instance.bar(bar);
       return this;
     }
-    public HasOnlyReadOnly.Builder foo(Optional<String> foo) {
+    
+    public HasOnlyReadOnly.Builder foo(String foo) {
       this.instance.foo(foo);
       return this;
     }
+    
     /**
     * returns a built HasOnlyReadOnly instance.
     *
@@ -167,3 +170,4 @@ public class HasOnlyReadOnly {
   }
 
 }
+

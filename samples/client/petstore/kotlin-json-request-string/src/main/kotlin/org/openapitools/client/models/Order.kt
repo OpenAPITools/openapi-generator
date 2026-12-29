@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.models
@@ -19,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -30,31 +39,36 @@ import kotlinx.parcelize.Parcelize
 /**
  * An order for a pets from the pet store
  *
- * @param id 
- * @param petId 
- * @param quantity 
- * @param shipDate 
+ * @param id
+ * @param petId
+ * @param quantity
+ * @param shipDate
  * @param status Order Status
- * @param complete 
+ * @param complete
  */
 @Parcelize
 @Serializable
 
 data class Order (
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "petId")
     val petId: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "quantity")
     val quantity: kotlin.Int? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Contextual @SerialName(value = "shipDate")
     val shipDate: java.time.OffsetDateTime? = null,
 
     /* Order Status */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "status")
     val status: Order.Status? = null,
 
@@ -68,7 +82,7 @@ data class Order (
      *
      * Values: placed,approved,delivered,unknown_default_open_api
      */
-    @Serializable(with = OrderSerializer::class)
+    @Serializable(with = StatusSerializer::class)
     enum class Status(val value: kotlin.String) {
         @SerialName(value = "placed") placed("placed"),
         @SerialName(value = "approved") approved("approved"),
@@ -76,13 +90,12 @@ data class Order (
         @SerialName(value = "unknown_default_open_api") unknown_default_open_api("unknown_default_open_api");
     }
 
-    @Serializer(forClass = Status::class)
     internal object StatusSerializer : KSerializer<Status> {
         override val descriptor = kotlin.String.serializer().descriptor
 
         override fun deserialize(decoder: Decoder): Status {
             val value = decoder.decodeSerializableValue(kotlin.String.serializer())
-            return Status.values().firstOrNull { it.value == value }
+            return Status.entries.firstOrNull { it.value == value }
                 ?: Status.unknown_default_open_api
         }
 

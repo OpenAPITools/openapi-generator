@@ -7,9 +7,9 @@
 
 import Foundation
 
-internal struct Order: Codable, JSONEncodable {
+internal struct Order: Sendable, Codable {
 
-    internal enum Status: String, Codable, CaseIterable, CaseIterableDefaultsLast {
+    internal enum Status: String, Sendable, Codable, CaseIterable, CaseIterableDefaultsLast {
         case placed = "placed"
         case approved = "approved"
         case delivered = "delivered"
@@ -54,3 +54,12 @@ internal struct Order: Codable, JSONEncodable {
     }
 }
 
+
+extension Order: Identifiable {}
+
+extension Order: UnknownCaseCheckable {
+    internal var containsUnknownDefaultOpenApiCase: Bool {
+        if status == .unknownDefaultOpenApi { return true }
+        return false
+    }
+}

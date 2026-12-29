@@ -1,32 +1,31 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Model for testing model with \&quot;_class\&quot; property
  */
 
-@ApiModel(description = "Model for testing model with \"_class\" property")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Schema(name = "ClassModel", description = "Model for testing model with \"_class\" property")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ClassModel {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> propertyClass = Optional.empty();
 
-  public ClassModel propertyClass(Optional<String> propertyClass) {
-    this.propertyClass = propertyClass;
+  public ClassModel propertyClass(String propertyClass) {
+    this.propertyClass = Optional.ofNullable(propertyClass);
     return this;
   }
 
@@ -34,12 +33,14 @@ public class ClassModel {
    * Get propertyClass
    * @return propertyClass
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "_class", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("_class")
   public Optional<String> getPropertyClass() {
     return propertyClass;
   }
 
+  @JsonProperty("_class")
   public void setPropertyClass(Optional<String> propertyClass) {
     this.propertyClass = propertyClass;
   }
@@ -74,11 +75,8 @@ public class ClassModel {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -98,10 +96,11 @@ public class ClassModel {
       return this;
     }
 
-    public ClassModel.Builder propertyClass(Optional<String> propertyClass) {
+    public ClassModel.Builder propertyClass(String propertyClass) {
       this.instance.propertyClass(propertyClass);
       return this;
     }
+    
     /**
     * returns a built ClassModel instance.
     *
@@ -138,3 +137,4 @@ public class ClassModel {
   }
 
 }
+

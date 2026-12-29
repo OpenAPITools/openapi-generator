@@ -1,24 +1,23 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
 import org.openapitools.model.Entity;
 import org.openapitools.model.FooRefOrValue;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * BarCreate
@@ -26,14 +25,17 @@ import javax.annotation.Generated;
 
 
 @JsonTypeName("Bar_Create")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class BarCreate extends Entity {
 
-  private String barPropA;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String barPropA;
 
-  private String fooPropB;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String fooPropB;
 
-  private @Valid FooRefOrValue foo;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable FooRefOrValue foo;
 
   public BarCreate() {
     super();
@@ -46,7 +48,7 @@ public class BarCreate extends Entity {
     super(atType);
   }
 
-  public BarCreate barPropA(String barPropA) {
+  public BarCreate barPropA(@Nullable String barPropA) {
     this.barPropA = barPropA;
     return this;
   }
@@ -55,17 +57,19 @@ public class BarCreate extends Entity {
    * Get barPropA
    * @return barPropA
    */
+  
   @Schema(name = "barPropA", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("barPropA")
-  public String getBarPropA() {
+  public @Nullable String getBarPropA() {
     return barPropA;
   }
 
-  public void setBarPropA(String barPropA) {
+  @JsonProperty("barPropA")
+  public void setBarPropA(@Nullable String barPropA) {
     this.barPropA = barPropA;
   }
 
-  public BarCreate fooPropB(String fooPropB) {
+  public BarCreate fooPropB(@Nullable String fooPropB) {
     this.fooPropB = fooPropB;
     return this;
   }
@@ -74,17 +78,19 @@ public class BarCreate extends Entity {
    * Get fooPropB
    * @return fooPropB
    */
+  
   @Schema(name = "fooPropB", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("fooPropB")
-  public String getFooPropB() {
+  public @Nullable String getFooPropB() {
     return fooPropB;
   }
 
-  public void setFooPropB(String fooPropB) {
+  @JsonProperty("fooPropB")
+  public void setFooPropB(@Nullable String fooPropB) {
     this.fooPropB = fooPropB;
   }
 
-  public BarCreate foo(FooRefOrValue foo) {
+  public BarCreate foo(@Nullable FooRefOrValue foo) {
     this.foo = foo;
     return this;
   }
@@ -93,13 +99,15 @@ public class BarCreate extends Entity {
    * Get foo
    * @return foo
    */
+  @Valid 
   @Schema(name = "foo", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("foo")
-  public @Valid FooRefOrValue getFoo() {
+  public @Nullable FooRefOrValue getFoo() {
     return foo;
   }
 
-  public void setFoo(FooRefOrValue foo) {
+  @JsonProperty("foo")
+  public void setFoo(@Nullable FooRefOrValue foo) {
     this.foo = foo;
   }
 
@@ -164,11 +172,8 @@ public class BarCreate extends Entity {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder extends Entity.Builder {
@@ -196,39 +201,47 @@ public class BarCreate extends Entity {
       this.instance.barPropA(barPropA);
       return this;
     }
+    
     public BarCreate.Builder fooPropB(String fooPropB) {
       this.instance.fooPropB(fooPropB);
       return this;
     }
+    
     public BarCreate.Builder foo(FooRefOrValue foo) {
       this.instance.foo(foo);
       return this;
     }
+    
     @Override
     public BarCreate.Builder href(String href) {
       this.instance.href(href);
       return this;
     }
+    
     @Override
     public BarCreate.Builder id(String id) {
       this.instance.id(id);
       return this;
     }
+    
     @Override
     public BarCreate.Builder atSchemaLocation(String atSchemaLocation) {
       this.instance.atSchemaLocation(atSchemaLocation);
       return this;
     }
+    
     @Override
     public BarCreate.Builder atBaseType(String atBaseType) {
       this.instance.atBaseType(atBaseType);
       return this;
     }
+    
     @Override
     public BarCreate.Builder atType(String atType) {
       this.instance.atType(atType);
       return this;
     }
+    
     /**
     * returns a built BarCreate instance.
     *
@@ -266,3 +279,4 @@ public class BarCreate extends Entity {
   }
 
 }
+

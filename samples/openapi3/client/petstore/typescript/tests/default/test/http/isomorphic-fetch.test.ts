@@ -1,7 +1,7 @@
 import * as petstore from "ts-petstore-client";
 
 import { expect} from "chai";
-import * as FormData from "form-data";
+import { FormData } from "undici";
 
 let libs: { [key: string]: petstore.HttpLibrary } = {
     "isomorphic-fetch": new petstore.IsomorphicFetchHttpLibrary()
@@ -35,7 +35,7 @@ for (let libName in libs) {
             requestContext.addCookie("test-cookie", "cookie-value");
             let formData: FormData = new FormData()
             formData.append("test", "test2");
-            formData.append("testFile", Buffer.from("abc"), "fileName.json");
+            formData.append("testFile", new Blob([Buffer.from("abc")]), "fileName.json");
 
             requestContext.setBody(formData);
             lib.send(requestContext).toPromise().then(
@@ -66,6 +66,30 @@ for (let libName in libs) {
                     expect(body["cookies"]["test-cookie"]).to.equal("cookie-value");
                     done();
             }).catch(done)
+        })
+        
+    })
+    describe("Header Case Sensitivity", () => {
+        it("different case header key is replaced", () => {
+            let requestContext = new petstore.RequestContext("http://httpbin.org/cookies", petstore.HttpMethod.GET);
+            expect(requestContext.getHeaders().testkey1).to.be.undefined;
+
+            requestContext.setHeaderParam("testkey1","testvalue1");
+            expect(requestContext.getHeaders().testkey1).to.eq("testvalue1");
+
+            requestContext.setHeaderParam("tEsTkeY1","testvalue2");
+            expect(requestContext.getHeaders().testkey1).to.be.undefined;
+            expect(requestContext.getHeaders().tEsTkeY1).to.eq("testvalue2");
+        })
+        it("indentical header key writes replace content", () => {
+            let requestContext = new petstore.RequestContext("http://httpbin.org/cookies", petstore.HttpMethod.GET);
+            expect(requestContext.getHeaders().testkey1).to.be.undefined;
+
+            requestContext.setHeaderParam("testkey1","testvalue1");
+            expect(requestContext.getHeaders().testkey1).to.eq("testvalue1");
+
+            requestContext.setHeaderParam("testkey1","testvalue2");
+            expect(requestContext.getHeaders().testkey1).to.eq("testvalue2");
         })
     })
 }

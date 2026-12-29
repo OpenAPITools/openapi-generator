@@ -1,31 +1,30 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.HashMap;
 import java.util.Map;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * MapTest
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class MapTest {
 
-  private Map<String, Map<String, Optional<String>>> mapMapOfString = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Map<String, String>> mapMapOfString = new HashMap<>();
 
   /**
    * Gets or Sets inner
@@ -35,7 +34,7 @@ public class MapTest {
     
     LOWER("lower");
 
-    private String value;
+    private final String value;
 
     InnerEnum(String value) {
       this.value = value;
@@ -62,18 +61,21 @@ public class MapTest {
     }
   }
 
-  private Map<String, Optional<InnerEnum>> mapOfEnumString = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, InnerEnum> mapOfEnumString = new HashMap<>();
 
-  private Map<String, Optional<Boolean>> directMap = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Boolean> directMap = new HashMap<>();
 
-  private Map<String, Optional<Boolean>> indirectMap = new HashMap<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Map<String, Boolean> indirectMap = new HashMap<>();
 
-  public MapTest mapMapOfString(Map<String, Map<String, Optional<String>>> mapMapOfString) {
+  public MapTest mapMapOfString(Map<String, Map<String, String>> mapMapOfString) {
     this.mapMapOfString = mapMapOfString;
     return this;
   }
 
-  public MapTest putMapMapOfStringItem(String key, Map<String, Optional<String>> mapMapOfStringItem) {
+  public MapTest putMapMapOfStringItem(String key, Map<String, String> mapMapOfStringItem) {
     if (this.mapMapOfString == null) {
       this.mapMapOfString = new HashMap<>();
     }
@@ -85,22 +87,24 @@ public class MapTest {
    * Get mapMapOfString
    * @return mapMapOfString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_map_of_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_map_of_string")
-  public Map<String, Map<String, Optional<String>>> getMapMapOfString() {
+  public Map<String, Map<String, String>> getMapMapOfString() {
     return mapMapOfString;
   }
 
-  public void setMapMapOfString(Map<String, Map<String, Optional<String>>> mapMapOfString) {
+  @JsonProperty("map_map_of_string")
+  public void setMapMapOfString(Map<String, Map<String, String>> mapMapOfString) {
     this.mapMapOfString = mapMapOfString;
   }
 
-  public MapTest mapOfEnumString(Map<String, Optional<InnerEnum>> mapOfEnumString) {
+  public MapTest mapOfEnumString(Map<String, InnerEnum> mapOfEnumString) {
     this.mapOfEnumString = mapOfEnumString;
     return this;
   }
 
-  public MapTest putMapOfEnumStringItem(String key, Optional<InnerEnum> mapOfEnumStringItem) {
+  public MapTest putMapOfEnumStringItem(String key, InnerEnum mapOfEnumStringItem) {
     if (this.mapOfEnumString == null) {
       this.mapOfEnumString = new HashMap<>();
     }
@@ -112,22 +116,24 @@ public class MapTest {
    * Get mapOfEnumString
    * @return mapOfEnumString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "map_of_enum_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("map_of_enum_string")
-  public Map<String, Optional<InnerEnum>> getMapOfEnumString() {
+  public Map<String, InnerEnum> getMapOfEnumString() {
     return mapOfEnumString;
   }
 
-  public void setMapOfEnumString(Map<String, Optional<InnerEnum>> mapOfEnumString) {
+  @JsonProperty("map_of_enum_string")
+  public void setMapOfEnumString(Map<String, InnerEnum> mapOfEnumString) {
     this.mapOfEnumString = mapOfEnumString;
   }
 
-  public MapTest directMap(Map<String, Optional<Boolean>> directMap) {
+  public MapTest directMap(Map<String, Boolean> directMap) {
     this.directMap = directMap;
     return this;
   }
 
-  public MapTest putDirectMapItem(String key, Optional<Boolean> directMapItem) {
+  public MapTest putDirectMapItem(String key, Boolean directMapItem) {
     if (this.directMap == null) {
       this.directMap = new HashMap<>();
     }
@@ -139,22 +145,24 @@ public class MapTest {
    * Get directMap
    * @return directMap
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "direct_map", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("direct_map")
-  public Map<String, Optional<Boolean>> getDirectMap() {
+  public Map<String, Boolean> getDirectMap() {
     return directMap;
   }
 
-  public void setDirectMap(Map<String, Optional<Boolean>> directMap) {
+  @JsonProperty("direct_map")
+  public void setDirectMap(Map<String, Boolean> directMap) {
     this.directMap = directMap;
   }
 
-  public MapTest indirectMap(Map<String, Optional<Boolean>> indirectMap) {
+  public MapTest indirectMap(Map<String, Boolean> indirectMap) {
     this.indirectMap = indirectMap;
     return this;
   }
 
-  public MapTest putIndirectMapItem(String key, Optional<Boolean> indirectMapItem) {
+  public MapTest putIndirectMapItem(String key, Boolean indirectMapItem) {
     if (this.indirectMap == null) {
       this.indirectMap = new HashMap<>();
     }
@@ -166,13 +174,15 @@ public class MapTest {
    * Get indirectMap
    * @return indirectMap
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "indirect_map", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("indirect_map")
-  public Map<String, Optional<Boolean>> getIndirectMap() {
+  public Map<String, Boolean> getIndirectMap() {
     return indirectMap;
   }
 
-  public void setIndirectMap(Map<String, Optional<Boolean>> indirectMap) {
+  @JsonProperty("indirect_map")
+  public void setIndirectMap(Map<String, Boolean> indirectMap) {
     this.indirectMap = indirectMap;
   }
 
@@ -212,11 +222,8 @@ public class MapTest {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -239,22 +246,26 @@ public class MapTest {
       return this;
     }
 
-    public MapTest.Builder mapMapOfString(Map<String, Map<String, Optional<String>>> mapMapOfString) {
+    public MapTest.Builder mapMapOfString(Map<String, Map<String, String>> mapMapOfString) {
       this.instance.mapMapOfString(mapMapOfString);
       return this;
     }
-    public MapTest.Builder mapOfEnumString(Map<String, Optional<InnerEnum>> mapOfEnumString) {
+    
+    public MapTest.Builder mapOfEnumString(Map<String, InnerEnum> mapOfEnumString) {
       this.instance.mapOfEnumString(mapOfEnumString);
       return this;
     }
-    public MapTest.Builder directMap(Map<String, Optional<Boolean>> directMap) {
+    
+    public MapTest.Builder directMap(Map<String, Boolean> directMap) {
       this.instance.directMap(directMap);
       return this;
     }
-    public MapTest.Builder indirectMap(Map<String, Optional<Boolean>> indirectMap) {
+    
+    public MapTest.Builder indirectMap(Map<String, Boolean> indirectMap) {
       this.instance.indirectMap(indirectMap);
       return this;
     }
+    
     /**
     * returns a built MapTest instance.
     *
@@ -291,3 +302,4 @@ public class MapTest {
   }
 
 }
+

@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct User: Codable, JSONEncodable, Hashable {
+public struct User: Sendable, Codable, Hashable {
 
     public var id: Int64?
     public var username: String?
@@ -56,3 +56,5 @@ public struct User: Codable, JSONEncodable, Hashable {
     }
 }
 
+
+extension User: Identifiable {}

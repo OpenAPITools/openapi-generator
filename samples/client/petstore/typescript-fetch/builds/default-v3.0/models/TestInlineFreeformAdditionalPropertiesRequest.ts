@@ -22,10 +22,8 @@ export interface TestInlineFreeformAdditionalPropertiesRequest {
     [key: string]: any | any;
     /**
      * 
-     * @type {string}
-     * @memberof TestInlineFreeformAdditionalPropertiesRequest
      */
-    someProperty?: string;
+    someProperty?: string | undefined;
 }
 
 /**
@@ -50,11 +48,11 @@ export function TestInlineFreeformAdditionalPropertiesRequestFromJSONTyped(json:
     };
 }
 
-  export function TestInlineFreeformAdditionalPropertiesRequestToJSON(json: any): TestInlineFreeformAdditionalPropertiesRequest {
-      return TestInlineFreeformAdditionalPropertiesRequestToJSONTyped(json, false);
-  }
+export function TestInlineFreeformAdditionalPropertiesRequestToJSON(value?: TestInlineFreeformAdditionalPropertiesRequest | null): any {
+    return TestInlineFreeformAdditionalPropertiesRequestToJSONTyped(value, false);
+}
 
-  export function TestInlineFreeformAdditionalPropertiesRequestToJSONTyped(value?: TestInlineFreeformAdditionalPropertiesRequest | null, ignoreDiscriminator: boolean = false): any {
+export function TestInlineFreeformAdditionalPropertiesRequestToJSONTyped(value?: TestInlineFreeformAdditionalPropertiesRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.apis
@@ -36,11 +44,11 @@ import org.openapitools.client.infrastructure.ResponseType
 import org.openapitools.client.infrastructure.Success
 import org.openapitools.client.infrastructure.toMultiValue
 
-class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory = ApiClient.defaultClient) : ApiClient(basePath, client) {
+open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory = ApiClient.defaultClient) : ApiClient(basePath, client) {
     companion object {
         @JvmStatic
         val defaultBasePath: String by lazy {
-            System.getProperties().getProperty(ApiClient.baseUrlKey, "http://localhost")
+            System.getProperties().getProperty(ApiClient.BASE_URL_KEY, "http://localhost")
         }
     }
 
@@ -99,18 +107,19 @@ class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory
      }
 
     /**
+     * GET /test/parameters/{path_default}/{path_nullable}
      * Finds Pets by status
      * Multiple status values can be provided with comma separated strings
      * @param pathDefault path default
      * @param pathNullable path_nullable
      * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to B)
+     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
      * @param queryDefaultInt query default int (optional, default to 3)
      * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to B)
+     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
      * @param headerDefaultInt header default int (optional, default to 3)
      * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to B)
+     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)
@@ -143,18 +152,19 @@ class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory
     }
 
     /**
+     * GET /test/parameters/{path_default}/{path_nullable}
      * Finds Pets by status
      * Multiple status values can be provided with comma separated strings
      * @param pathDefault path default
      * @param pathNullable path_nullable
      * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to B)
+     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
      * @param queryDefaultInt query default int (optional, default to 3)
      * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to B)
+     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
      * @param headerDefaultInt header default int (optional, default to 3)
      * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to B)
+     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)
@@ -179,13 +189,13 @@ class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory
      * @param pathDefault path default
      * @param pathNullable path_nullable
      * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to B)
+     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
      * @param queryDefaultInt query default int (optional, default to 3)
      * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to B)
+     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
      * @param headerDefaultInt header default int (optional, default to 3)
      * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to B)
+     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)
@@ -214,11 +224,21 @@ class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Factory
                 }
             }
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
+        
         headerDefault?.apply { localVariableHeaders["header_default"] = this.toString() }
         headerDefaultEnum?.apply { localVariableHeaders["header_default_enum"] = this.toString() }
         headerDefaultInt?.apply { localVariableHeaders["header_default_int"] = this.toString() }
         headerNullable?.apply { localVariableHeaders["header_nullable"] = this.toString() }
-        
+        val localVariableCookies = listOfNotNull(
+            cookieDefault?.let { "cookie_default=${parameterToString(it)}" },
+            cookieDefaultEnum?.let { "cookie_default_enum=${parameterToString(it)}" },
+            cookieDefaultInt?.let { "cookie_default_int=${parameterToString(it)}" },
+            cookieNullable?.let { "cookie_nullable=${parameterToString(it)}" }
+        )
+        if (localVariableCookies.isNotEmpty()) {
+            localVariableHeaders["Cookie"] = localVariableCookies.joinToString("; ")
+        }
+
         return RequestConfig(
             method = RequestMethod.GET,
             path = "/test/parameters/{path_default}/{path_nullable}".replace("{"+"path_default"+"}", encodeURIComponent(pathDefault.toString())).replace("{"+"path_nullable"+"}", encodeURIComponent(pathNullable.toString())),

@@ -1,36 +1,37 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
-import org.openapitools.jackson.nullable.JsonNullable;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * OuterComposite
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class OuterComposite {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> myNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> myString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> myBoolean = Optional.empty();
 
-  public OuterComposite myNumber(Optional<BigDecimal> myNumber) {
-    this.myNumber = myNumber;
+  public OuterComposite myNumber(BigDecimal myNumber) {
+    this.myNumber = Optional.ofNullable(myNumber);
     return this;
   }
 
@@ -38,18 +39,20 @@ public class OuterComposite {
    * Get myNumber
    * @return myNumber
    */
-  @ApiModelProperty(value = "")
+  @Valid 
+  @Schema(name = "my_number", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_number")
   public Optional<BigDecimal> getMyNumber() {
     return myNumber;
   }
 
+  @JsonProperty("my_number")
   public void setMyNumber(Optional<BigDecimal> myNumber) {
     this.myNumber = myNumber;
   }
 
-  public OuterComposite myString(Optional<String> myString) {
-    this.myString = myString;
+  public OuterComposite myString(String myString) {
+    this.myString = Optional.ofNullable(myString);
     return this;
   }
 
@@ -57,18 +60,20 @@ public class OuterComposite {
    * Get myString
    * @return myString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "my_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_string")
   public Optional<String> getMyString() {
     return myString;
   }
 
+  @JsonProperty("my_string")
   public void setMyString(Optional<String> myString) {
     this.myString = myString;
   }
 
-  public OuterComposite myBoolean(Optional<Boolean> myBoolean) {
-    this.myBoolean = myBoolean;
+  public OuterComposite myBoolean(Boolean myBoolean) {
+    this.myBoolean = Optional.ofNullable(myBoolean);
     return this;
   }
 
@@ -76,12 +81,14 @@ public class OuterComposite {
    * Get myBoolean
    * @return myBoolean
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "my_boolean", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_boolean")
   public Optional<Boolean> getMyBoolean() {
     return myBoolean;
   }
 
+  @JsonProperty("my_boolean")
   public void setMyBoolean(Optional<Boolean> myBoolean) {
     this.myBoolean = myBoolean;
   }
@@ -120,11 +127,8 @@ public class OuterComposite {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -146,18 +150,21 @@ public class OuterComposite {
       return this;
     }
 
-    public OuterComposite.Builder myNumber(Optional<BigDecimal> myNumber) {
+    public OuterComposite.Builder myNumber(BigDecimal myNumber) {
       this.instance.myNumber(myNumber);
       return this;
     }
-    public OuterComposite.Builder myString(Optional<String> myString) {
+    
+    public OuterComposite.Builder myString(String myString) {
       this.instance.myString(myString);
       return this;
     }
-    public OuterComposite.Builder myBoolean(Optional<Boolean> myBoolean) {
+    
+    public OuterComposite.Builder myBoolean(Boolean myBoolean) {
       this.instance.myBoolean(myBoolean);
       return this;
     }
+    
     /**
     * returns a built OuterComposite instance.
     *
@@ -194,3 +201,4 @@ public class OuterComposite {
   }
 
 }
+

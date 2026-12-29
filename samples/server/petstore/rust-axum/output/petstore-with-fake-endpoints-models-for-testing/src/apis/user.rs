@@ -1,7 +1,8 @@
 use async_trait::async_trait;
 use axum::extract::*;
-use axum_extra::extract::{CookieJar, Multipart};
+use axum_extra::extract::CookieJar;
 use bytes::Bytes;
+use headers::Host;
 use http::Method;
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +13,7 @@ use crate::{models, types::*};
 #[allow(clippy::large_enum_variant)]
 pub enum CreateUserResponse {
     /// successful operation
-    Status0_SuccessfulOperation,
+    Status0_SuccessfulOperation(u16),
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -20,7 +21,7 @@ pub enum CreateUserResponse {
 #[allow(clippy::large_enum_variant)]
 pub enum CreateUsersWithArrayInputResponse {
     /// successful operation
-    Status0_SuccessfulOperation,
+    Status0_SuccessfulOperation(u16),
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -28,7 +29,7 @@ pub enum CreateUsersWithArrayInputResponse {
 #[allow(clippy::large_enum_variant)]
 pub enum CreateUsersWithListInputResponse {
     /// successful operation
-    Status0_SuccessfulOperation,
+    Status0_SuccessfulOperation(u16),
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -72,7 +73,7 @@ pub enum LoginUserResponse {
 #[allow(clippy::large_enum_variant)]
 pub enum LogoutUserResponse {
     /// successful operation
-    Status0_SuccessfulOperation,
+    Status0_SuccessfulOperation(u16),
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -88,92 +89,100 @@ pub enum UpdateUserResponse {
 /// User
 #[async_trait]
 #[allow(clippy::ptr_arg)]
-pub trait User {
+pub trait User<E: std::fmt::Debug + Send + Sync + 'static = ()>: super::ErrorHandler<E> {
     /// Create user.
     ///
     /// CreateUser - POST /v2/user
     async fn create_user(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        body: models::User,
-    ) -> Result<CreateUserResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        body: &models::User,
+    ) -> Result<CreateUserResponse, E>;
 
     /// Creates list of users with given input array.
     ///
     /// CreateUsersWithArrayInput - POST /v2/user/createWithArray
     async fn create_users_with_array_input(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        body: Vec<models::User>,
-    ) -> Result<CreateUsersWithArrayInputResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        body: &Vec<models::User>,
+    ) -> Result<CreateUsersWithArrayInputResponse, E>;
 
     /// Creates list of users with given input array.
     ///
     /// CreateUsersWithListInput - POST /v2/user/createWithList
     async fn create_users_with_list_input(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        body: Vec<models::User>,
-    ) -> Result<CreateUsersWithListInputResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        body: &Vec<models::User>,
+    ) -> Result<CreateUsersWithListInputResponse, E>;
 
     /// Delete user.
     ///
     /// DeleteUser - DELETE /v2/user/{username}
     async fn delete_user(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        path_params: models::DeleteUserPathParams,
-    ) -> Result<DeleteUserResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        path_params: &models::DeleteUserPathParams,
+    ) -> Result<DeleteUserResponse, E>;
 
     /// Get user by user name.
     ///
     /// GetUserByName - GET /v2/user/{username}
     async fn get_user_by_name(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        path_params: models::GetUserByNamePathParams,
-    ) -> Result<GetUserByNameResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        path_params: &models::GetUserByNamePathParams,
+    ) -> Result<GetUserByNameResponse, E>;
 
     /// Logs user into the system.
     ///
     /// LoginUser - GET /v2/user/login
     async fn login_user(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        query_params: models::LoginUserQueryParams,
-    ) -> Result<LoginUserResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        query_params: &models::LoginUserQueryParams,
+    ) -> Result<LoginUserResponse, E>;
 
     /// Logs out current logged in user session.
     ///
     /// LogoutUser - GET /v2/user/logout
     async fn logout_user(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-    ) -> Result<LogoutUserResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+    ) -> Result<LogoutUserResponse, E>;
 
     /// Updated user.
     ///
     /// UpdateUser - PUT /v2/user/{username}
     async fn update_user(
         &self,
-        method: Method,
-        host: Host,
-        cookies: CookieJar,
-        path_params: models::UpdateUserPathParams,
-        body: models::User,
-    ) -> Result<UpdateUserResponse, String>;
+
+        method: &Method,
+        host: &Host,
+        cookies: &CookieJar,
+        path_params: &models::UpdateUserPathParams,
+        body: &models::User,
+    ) -> Result<UpdateUserResponse, E>;
 }

@@ -21,8 +21,8 @@ import {
     BranchDtoToJSONTyped,
 } from './BranchDto';
 
-import { InternalAuthenticatedUserDto, InternalAuthenticatedUserDtoFromJSONTyped, InternalAuthenticatedUserDtoToJSON, InternalAuthenticatedUserDtoToJSONTyped } from './InternalAuthenticatedUserDto';
-import { RemoteAuthenticatedUserDto, RemoteAuthenticatedUserDtoFromJSONTyped, RemoteAuthenticatedUserDtoToJSON, RemoteAuthenticatedUserDtoToJSONTyped } from './RemoteAuthenticatedUserDto';
+import { type InternalAuthenticatedUserDto, InternalAuthenticatedUserDtoFromJSONTyped, InternalAuthenticatedUserDtoToJSON, InternalAuthenticatedUserDtoToJSONTyped } from './InternalAuthenticatedUserDto';
+import { type RemoteAuthenticatedUserDto, RemoteAuthenticatedUserDtoFromJSONTyped, RemoteAuthenticatedUserDtoToJSON, RemoteAuthenticatedUserDtoToJSONTyped } from './RemoteAuthenticatedUserDto';
 /**
  * 
  * @export
@@ -31,22 +31,16 @@ import { RemoteAuthenticatedUserDto, RemoteAuthenticatedUserDtoFromJSONTyped, Re
 export interface AbstractUserDto {
     /**
      * 
-     * @type {string}
-     * @memberof AbstractUserDto
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
-     * @type {BranchDto}
-     * @memberof AbstractUserDto
      */
-    branch?: BranchDto;
+    branch?: BranchDto | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof AbstractUserDto
      */
-    type?: string;
+    type?: string | undefined;
 }
 
 /**
@@ -71,6 +65,7 @@ export function AbstractUserDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
         if (json['type'] === 'remote-authenticated') {
             return RemoteAuthenticatedUserDtoFromJSONTyped(json, ignoreDiscriminator);
         }
+
     }
     return {
         
@@ -80,11 +75,11 @@ export function AbstractUserDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
     };
 }
 
-  export function AbstractUserDtoToJSON(json: any): AbstractUserDto {
-      return AbstractUserDtoToJSONTyped(json, false);
-  }
+export function AbstractUserDtoToJSON(value?: AbstractUserDto | null): any {
+    return AbstractUserDtoToJSONTyped(value, false);
+}
 
-  export function AbstractUserDtoToJSONTyped(value?: AbstractUserDto | null, ignoreDiscriminator: boolean = false): any {
+export function AbstractUserDtoToJSONTyped(value?: AbstractUserDto | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -96,7 +91,7 @@ export function AbstractUserDtoFromJSONTyped(json: any, ignoreDiscriminator: boo
             case 'remote-authenticated':
                 return RemoteAuthenticatedUserDtoToJSONTyped(value as RemoteAuthenticatedUserDto, ignoreDiscriminator);
             default:
-                throw new Error(`No variant of AbstractUserDto exists with 'type=${value['type']}'`);
+                return value;
         }
     }
 

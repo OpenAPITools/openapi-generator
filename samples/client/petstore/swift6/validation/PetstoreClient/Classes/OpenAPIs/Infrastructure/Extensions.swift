@@ -9,73 +9,75 @@ import Foundation
 import FoundationNetworking
 #endif
 
-extension Bool: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Bool: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Float: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Float: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Int: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Int: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Int32: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Int32: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Int64: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Int64: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Double: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Double: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension Decimal: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension Decimal: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension String: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension String: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension URL: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension URL: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension UUID: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { self }
+nonisolated extension UUID: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable { self }
 }
 
-extension RawRepresentable where RawValue: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any { return self.rawValue }
+nonisolated extension RawRepresentable where RawValue: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
+        rawValue.asParameter(codableHelper: codableHelper)
+    }
 }
 
-private func encodeIfPossible<T>(_ object: T, codableHelper: CodableHelper) -> Any {
-    if let encodableObject = object as? JSONEncodable {
-        return encodableObject.encodeToJSON(codableHelper: codableHelper)
+private nonisolated func encodeIfPossible<T: Sendable>(_ object: T, codableHelper: CodableHelper) -> any Sendable {
+    if let encodableObject = object as? ParameterConvertible {
+        return encodableObject.asParameter(codableHelper: codableHelper)
     } else {
         return object
     }
 }
 
-extension Array: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
+nonisolated extension Array where Element: Sendable {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
         return self.map { encodeIfPossible($0, codableHelper: codableHelper) }
     }
 }
 
-extension Set: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
-        return Array(self).encodeToJSON(codableHelper: codableHelper)
+nonisolated extension Set where Element: Sendable {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
+        return Array(self).asParameter(codableHelper: codableHelper)
     }
 }
 
-extension Dictionary: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
-        var dictionary = [AnyHashable: Any]()
+nonisolated extension Dictionary where Key: Sendable, Value: Sendable {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
+        var dictionary = [Key: any Sendable]()
         for (key, value) in self {
             dictionary[key] = encodeIfPossible(value, codableHelper: codableHelper)
         }
@@ -83,28 +85,19 @@ extension Dictionary: JSONEncodable {
     }
 }
 
-extension Data: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
+nonisolated extension Data: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
         return self.base64EncodedString(options: Data.Base64EncodingOptions())
     }
 }
 
-extension Date: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
+nonisolated extension Date: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
         return codableHelper.dateFormatter.string(from: self)
     }
 }
 
-extension JSONEncodable where Self: Encodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
-        guard let data = try? codableHelper.jsonEncoder.encode(self) else {
-            fatalError("Could not encode to json: \(self)")
-        }
-        return data.encodeToJSON(codableHelper: codableHelper)
-    }
-}
-
-extension String: @retroactive CodingKey {
+nonisolated extension String: @retroactive CodingKey {
 
     public var stringValue: String {
         return self
@@ -124,7 +117,7 @@ extension String: @retroactive CodingKey {
 
 }
 
-extension KeyedEncodingContainerProtocol {
+nonisolated extension KeyedEncodingContainerProtocol {
 
     public mutating func encodeArray<T>(_ values: [T], forKey key: Self.Key) throws where T: Encodable {
         var arrayContainer = nestedUnkeyedContainer(forKey: key)
@@ -150,11 +143,7 @@ extension KeyedEncodingContainerProtocol {
     }
 
     public mutating func encode(_ value: Decimal, forKey key: Self.Key) throws {
-        let decimalNumber = NSDecimalNumber(decimal: value)
-        let numberFormatter = NumberFormatter()
-        numberFormatter.numberStyle = .decimal
-        numberFormatter.locale = Locale(identifier: "en_US")
-        let formattedString = numberFormatter.string(from: decimalNumber) ?? "\(value)"
+        let formattedString = NSDecimalNumber(decimal: value).description(withLocale: Locale(identifier: "en_US_POSIX"))
         try encode(formattedString, forKey: key)
     }
 
@@ -165,7 +154,7 @@ extension KeyedEncodingContainerProtocol {
     }
 }
 
-extension KeyedDecodingContainerProtocol {
+nonisolated extension KeyedDecodingContainerProtocol {
 
     public func decodeArray<T>(_ type: T.Type, forKey key: Self.Key) throws -> [T] where T: Decodable {
         var tmpArray = [T]()

@@ -20,7 +20,7 @@
 export const StringEnum = {
     One: 'one',
     Two: 'two',
-    Three: 'three'
+    Three: 'three',
 } as const;
 export type StringEnum = typeof StringEnum[keyof typeof StringEnum];
 
@@ -45,10 +45,10 @@ export function StringEnumFromJSONTyped(json: any, ignoreDiscriminator: boolean)
 }
 
 export function StringEnumToJSON(value?: StringEnum | null): any {
-    return value as any;
+    return StringEnumToJSONTyped(value, false);
 }
 
-export function StringEnumToJSONTyped(value: any, ignoreDiscriminator: boolean): StringEnum {
-    return value as StringEnum;
+export function StringEnumToJSONTyped(value?: StringEnum | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

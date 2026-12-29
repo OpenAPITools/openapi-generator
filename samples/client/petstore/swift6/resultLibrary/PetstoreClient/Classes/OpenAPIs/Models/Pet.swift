@@ -7,9 +7,9 @@
 
 import Foundation
 
-internal struct Pet: Codable, JSONEncodable, Hashable {
+internal struct Pet: Sendable, Codable, Hashable {
 
-    internal enum Status: String, Codable, CaseIterable, CaseIterableDefaultsLast {
+    internal enum Status: String, Sendable, Codable, CaseIterable, CaseIterableDefaultsLast {
         case available = "available"
         case pending = "pending"
         case sold = "sold"
@@ -57,3 +57,12 @@ internal struct Pet: Codable, JSONEncodable, Hashable {
     }
 }
 
+
+extension Pet: Identifiable {}
+
+extension Pet: UnknownCaseCheckable {
+    internal var containsUnknownDefaultOpenApiCase: Bool {
+        if status == .encodeValue(.unknownDefaultOpenApi) { return true }
+        return false
+    }
+}

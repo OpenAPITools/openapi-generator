@@ -1,41 +1,45 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Capitalization
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Capitalization {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> smallCamel = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> capitalCamel = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> smallSnake = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> capitalSnake = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> scAETHFlowPoints = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> ATT_NAME = Optional.empty();
 
-  public Capitalization smallCamel(Optional<String> smallCamel) {
-    this.smallCamel = smallCamel;
+  public Capitalization smallCamel(String smallCamel) {
+    this.smallCamel = Optional.ofNullable(smallCamel);
     return this;
   }
 
@@ -43,18 +47,20 @@ public class Capitalization {
    * Get smallCamel
    * @return smallCamel
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "smallCamel", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("smallCamel")
   public Optional<String> getSmallCamel() {
     return smallCamel;
   }
 
+  @JsonProperty("smallCamel")
   public void setSmallCamel(Optional<String> smallCamel) {
     this.smallCamel = smallCamel;
   }
 
-  public Capitalization capitalCamel(Optional<String> capitalCamel) {
-    this.capitalCamel = capitalCamel;
+  public Capitalization capitalCamel(String capitalCamel) {
+    this.capitalCamel = Optional.ofNullable(capitalCamel);
     return this;
   }
 
@@ -62,18 +68,20 @@ public class Capitalization {
    * Get capitalCamel
    * @return capitalCamel
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "CapitalCamel", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("CapitalCamel")
   public Optional<String> getCapitalCamel() {
     return capitalCamel;
   }
 
+  @JsonProperty("CapitalCamel")
   public void setCapitalCamel(Optional<String> capitalCamel) {
     this.capitalCamel = capitalCamel;
   }
 
-  public Capitalization smallSnake(Optional<String> smallSnake) {
-    this.smallSnake = smallSnake;
+  public Capitalization smallSnake(String smallSnake) {
+    this.smallSnake = Optional.ofNullable(smallSnake);
     return this;
   }
 
@@ -81,18 +89,20 @@ public class Capitalization {
    * Get smallSnake
    * @return smallSnake
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "small_Snake", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("small_Snake")
   public Optional<String> getSmallSnake() {
     return smallSnake;
   }
 
+  @JsonProperty("small_Snake")
   public void setSmallSnake(Optional<String> smallSnake) {
     this.smallSnake = smallSnake;
   }
 
-  public Capitalization capitalSnake(Optional<String> capitalSnake) {
-    this.capitalSnake = capitalSnake;
+  public Capitalization capitalSnake(String capitalSnake) {
+    this.capitalSnake = Optional.ofNullable(capitalSnake);
     return this;
   }
 
@@ -100,18 +110,20 @@ public class Capitalization {
    * Get capitalSnake
    * @return capitalSnake
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "Capital_Snake", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("Capital_Snake")
   public Optional<String> getCapitalSnake() {
     return capitalSnake;
   }
 
+  @JsonProperty("Capital_Snake")
   public void setCapitalSnake(Optional<String> capitalSnake) {
     this.capitalSnake = capitalSnake;
   }
 
-  public Capitalization scAETHFlowPoints(Optional<String> scAETHFlowPoints) {
-    this.scAETHFlowPoints = scAETHFlowPoints;
+  public Capitalization scAETHFlowPoints(String scAETHFlowPoints) {
+    this.scAETHFlowPoints = Optional.ofNullable(scAETHFlowPoints);
     return this;
   }
 
@@ -119,18 +131,20 @@ public class Capitalization {
    * Get scAETHFlowPoints
    * @return scAETHFlowPoints
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "SCA_ETH_Flow_Points", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("SCA_ETH_Flow_Points")
   public Optional<String> getScAETHFlowPoints() {
     return scAETHFlowPoints;
   }
 
+  @JsonProperty("SCA_ETH_Flow_Points")
   public void setScAETHFlowPoints(Optional<String> scAETHFlowPoints) {
     this.scAETHFlowPoints = scAETHFlowPoints;
   }
 
-  public Capitalization ATT_NAME(Optional<String> ATT_NAME) {
-    this.ATT_NAME = ATT_NAME;
+  public Capitalization ATT_NAME(String ATT_NAME) {
+    this.ATT_NAME = Optional.ofNullable(ATT_NAME);
     return this;
   }
 
@@ -138,12 +152,14 @@ public class Capitalization {
    * Name of the pet 
    * @return ATT_NAME
    */
-  @ApiModelProperty(value = "Name of the pet ")
+  
+  @Schema(name = "ATT_NAME", description = "Name of the pet ", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("ATT_NAME")
   public Optional<String> getATTNAME() {
     return ATT_NAME;
   }
 
+  @JsonProperty("ATT_NAME")
   public void setATTNAME(Optional<String> ATT_NAME) {
     this.ATT_NAME = ATT_NAME;
   }
@@ -188,11 +204,8 @@ public class Capitalization {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -217,30 +230,36 @@ public class Capitalization {
       return this;
     }
 
-    public Capitalization.Builder smallCamel(Optional<String> smallCamel) {
+    public Capitalization.Builder smallCamel(String smallCamel) {
       this.instance.smallCamel(smallCamel);
       return this;
     }
-    public Capitalization.Builder capitalCamel(Optional<String> capitalCamel) {
+    
+    public Capitalization.Builder capitalCamel(String capitalCamel) {
       this.instance.capitalCamel(capitalCamel);
       return this;
     }
-    public Capitalization.Builder smallSnake(Optional<String> smallSnake) {
+    
+    public Capitalization.Builder smallSnake(String smallSnake) {
       this.instance.smallSnake(smallSnake);
       return this;
     }
-    public Capitalization.Builder capitalSnake(Optional<String> capitalSnake) {
+    
+    public Capitalization.Builder capitalSnake(String capitalSnake) {
       this.instance.capitalSnake(capitalSnake);
       return this;
     }
-    public Capitalization.Builder scAETHFlowPoints(Optional<String> scAETHFlowPoints) {
+    
+    public Capitalization.Builder scAETHFlowPoints(String scAETHFlowPoints) {
       this.instance.scAETHFlowPoints(scAETHFlowPoints);
       return this;
     }
-    public Capitalization.Builder ATT_NAME(Optional<String> ATT_NAME) {
+    
+    public Capitalization.Builder ATT_NAME(String ATT_NAME) {
       this.instance.ATT_NAME(ATT_NAME);
       return this;
     }
+    
     /**
     * returns a built Capitalization instance.
     *
@@ -277,3 +296,4 @@ public class Capitalization {
   }
 
 }
+

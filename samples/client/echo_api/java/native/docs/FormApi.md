@@ -28,7 +28,8 @@ Test form parameter(s)
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {
@@ -84,7 +85,7 @@ No authorization required
 
 ## testFormIntegerBooleanStringWithHttpInfo
 
-> ApiResponse<String> testFormIntegerBooleanString testFormIntegerBooleanStringWithHttpInfo(integerForm, booleanForm, stringForm)
+> ApiResponse<String> testFormIntegerBooleanStringWithHttpInfo(integerForm, booleanForm, stringForm)
 
 Test form parameter(s)
 
@@ -98,7 +99,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {
@@ -170,7 +172,8 @@ Test form parameter(s) for multipart schema
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {
@@ -222,7 +225,7 @@ No authorization required
 
 ## testFormObjectMultipartWithHttpInfo
 
-> ApiResponse<String> testFormObjectMultipart testFormObjectMultipartWithHttpInfo(marker)
+> ApiResponse<String> testFormObjectMultipartWithHttpInfo(marker)
 
 Test form parameter(s) for multipart schema
 
@@ -236,7 +239,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {
@@ -304,7 +308,8 @@ Test form parameter(s) for oneOf schema
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {
@@ -366,7 +371,7 @@ No authorization required
 
 ## testFormOneofWithHttpInfo
 
-> ApiResponse<String> testFormOneof testFormOneofWithHttpInfo(form1, form2, form3, form4, id, name)
+> ApiResponse<String> testFormOneofWithHttpInfo(form1, form2, form3, form4, id, name)
 
 Test form parameter(s) for oneOf schema
 
@@ -380,7 +385,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
+import java.util.*;
 import org.openapitools.client.api.FormApi;
 
 public class Example {

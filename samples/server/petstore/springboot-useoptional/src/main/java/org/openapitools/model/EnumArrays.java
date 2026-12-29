@@ -1,29 +1,27 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * EnumArrays
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class EnumArrays {
 
   /**
@@ -34,7 +32,7 @@ public class EnumArrays {
     
     DOLLAR("$");
 
-    private String value;
+    private final String value;
 
     JustSymbolEnum(String value) {
       this.value = value;
@@ -61,6 +59,7 @@ public class EnumArrays {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<JustSymbolEnum> justSymbol = Optional.empty();
 
   /**
@@ -71,7 +70,7 @@ public class EnumArrays {
     
     CRAB("crab");
 
-    private String value;
+    private final String value;
 
     ArrayEnumEnum(String value) {
       this.value = value;
@@ -98,10 +97,11 @@ public class EnumArrays {
     }
   }
 
-  private List<Optional<ArrayEnumEnum>> arrayEnum = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<ArrayEnumEnum> arrayEnum = new ArrayList<>();
 
-  public EnumArrays justSymbol(Optional<JustSymbolEnum> justSymbol) {
-    this.justSymbol = justSymbol;
+  public EnumArrays justSymbol(JustSymbolEnum justSymbol) {
+    this.justSymbol = Optional.ofNullable(justSymbol);
     return this;
   }
 
@@ -109,22 +109,24 @@ public class EnumArrays {
    * Get justSymbol
    * @return justSymbol
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "just_symbol", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("just_symbol")
   public Optional<JustSymbolEnum> getJustSymbol() {
     return justSymbol;
   }
 
+  @JsonProperty("just_symbol")
   public void setJustSymbol(Optional<JustSymbolEnum> justSymbol) {
     this.justSymbol = justSymbol;
   }
 
-  public EnumArrays arrayEnum(List<Optional<ArrayEnumEnum>> arrayEnum) {
+  public EnumArrays arrayEnum(List<ArrayEnumEnum> arrayEnum) {
     this.arrayEnum = arrayEnum;
     return this;
   }
 
-  public EnumArrays addArrayEnumItem(Optional<ArrayEnumEnum> arrayEnumItem) {
+  public EnumArrays addArrayEnumItem(ArrayEnumEnum arrayEnumItem) {
     if (this.arrayEnum == null) {
       this.arrayEnum = new ArrayList<>();
     }
@@ -136,13 +138,15 @@ public class EnumArrays {
    * Get arrayEnum
    * @return arrayEnum
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "array_enum", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("array_enum")
-  public List<Optional<ArrayEnumEnum>> getArrayEnum() {
+  public List<ArrayEnumEnum> getArrayEnum() {
     return arrayEnum;
   }
 
-  public void setArrayEnum(List<Optional<ArrayEnumEnum>> arrayEnum) {
+  @JsonProperty("array_enum")
+  public void setArrayEnum(List<ArrayEnumEnum> arrayEnum) {
     this.arrayEnum = arrayEnum;
   }
 
@@ -178,11 +182,8 @@ public class EnumArrays {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -203,14 +204,16 @@ public class EnumArrays {
       return this;
     }
 
-    public EnumArrays.Builder justSymbol(Optional<JustSymbolEnum> justSymbol) {
+    public EnumArrays.Builder justSymbol(JustSymbolEnum justSymbol) {
       this.instance.justSymbol(justSymbol);
       return this;
     }
-    public EnumArrays.Builder arrayEnum(List<Optional<ArrayEnumEnum>> arrayEnum) {
+    
+    public EnumArrays.Builder arrayEnum(List<ArrayEnumEnum> arrayEnum) {
       this.instance.arrayEnum(arrayEnum);
       return this;
     }
+    
     /**
     * returns a built EnumArrays instance.
     *
@@ -247,3 +250,4 @@ public class EnumArrays {
   }
 
 }
+

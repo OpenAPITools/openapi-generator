@@ -7,9 +7,9 @@
 
 import Foundation
 
-internal struct MapTest: Codable, JSONEncodable {
+internal struct MapTest: Sendable, Codable {
 
-    internal enum MapOfEnumString: String, Codable, CaseIterable, CaseIterableDefaultsLast {
+    internal enum MapOfEnumString: String, Sendable, Codable, CaseIterable, CaseIterableDefaultsLast {
         case upper = "UPPER"
         case lower = "lower"
         case unknownDefaultOpenApi = "unknown_default_open_api"
@@ -44,3 +44,9 @@ internal struct MapTest: Codable, JSONEncodable {
     }
 }
 
+
+extension MapTest: UnknownCaseCheckable {
+    internal var containsUnknownDefaultOpenApiCase: Bool {
+        return false
+    }
+}

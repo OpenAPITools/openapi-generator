@@ -1,43 +1,44 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.openapitools.model.ReadOnlyFirst;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * ArrayTest
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ArrayTest {
 
-  private List<Optional<String>> arrayOfString = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<String> arrayOfString = new ArrayList<>();
 
-  private List<List<Optional<Long>>> arrayArrayOfInteger = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<List<Long>> arrayArrayOfInteger = new ArrayList<>();
 
-  private List<List<Optional<@Valid ReadOnlyFirst>>> arrayArrayOfModel = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<List<@Valid ReadOnlyFirst>> arrayArrayOfModel = new ArrayList<>();
 
-  public ArrayTest arrayOfString(List<Optional<String>> arrayOfString) {
+  public ArrayTest arrayOfString(List<String> arrayOfString) {
     this.arrayOfString = arrayOfString;
     return this;
   }
 
-  public ArrayTest addArrayOfStringItem(Optional<String> arrayOfStringItem) {
+  public ArrayTest addArrayOfStringItem(String arrayOfStringItem) {
     if (this.arrayOfString == null) {
       this.arrayOfString = new ArrayList<>();
     }
@@ -49,22 +50,24 @@ public class ArrayTest {
    * Get arrayOfString
    * @return arrayOfString
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "array_of_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("array_of_string")
-  public List<Optional<String>> getArrayOfString() {
+  public List<String> getArrayOfString() {
     return arrayOfString;
   }
 
-  public void setArrayOfString(List<Optional<String>> arrayOfString) {
+  @JsonProperty("array_of_string")
+  public void setArrayOfString(List<String> arrayOfString) {
     this.arrayOfString = arrayOfString;
   }
 
-  public ArrayTest arrayArrayOfInteger(List<List<Optional<Long>>> arrayArrayOfInteger) {
+  public ArrayTest arrayArrayOfInteger(List<List<Long>> arrayArrayOfInteger) {
     this.arrayArrayOfInteger = arrayArrayOfInteger;
     return this;
   }
 
-  public ArrayTest addArrayArrayOfIntegerItem(List<Optional<Long>> arrayArrayOfIntegerItem) {
+  public ArrayTest addArrayArrayOfIntegerItem(List<Long> arrayArrayOfIntegerItem) {
     if (this.arrayArrayOfInteger == null) {
       this.arrayArrayOfInteger = new ArrayList<>();
     }
@@ -76,22 +79,24 @@ public class ArrayTest {
    * Get arrayArrayOfInteger
    * @return arrayArrayOfInteger
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "array_array_of_integer", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("array_array_of_integer")
-  public List<List<Optional<Long>>> getArrayArrayOfInteger() {
+  public List<List<Long>> getArrayArrayOfInteger() {
     return arrayArrayOfInteger;
   }
 
-  public void setArrayArrayOfInteger(List<List<Optional<Long>>> arrayArrayOfInteger) {
+  @JsonProperty("array_array_of_integer")
+  public void setArrayArrayOfInteger(List<List<Long>> arrayArrayOfInteger) {
     this.arrayArrayOfInteger = arrayArrayOfInteger;
   }
 
-  public ArrayTest arrayArrayOfModel(List<List<Optional<ReadOnlyFirst>>> arrayArrayOfModel) {
+  public ArrayTest arrayArrayOfModel(List<List<@Valid ReadOnlyFirst>> arrayArrayOfModel) {
     this.arrayArrayOfModel = arrayArrayOfModel;
     return this;
   }
 
-  public ArrayTest addArrayArrayOfModelItem(List<Optional<ReadOnlyFirst>> arrayArrayOfModelItem) {
+  public ArrayTest addArrayArrayOfModelItem(List<@Valid ReadOnlyFirst> arrayArrayOfModelItem) {
     if (this.arrayArrayOfModel == null) {
       this.arrayArrayOfModel = new ArrayList<>();
     }
@@ -103,13 +108,15 @@ public class ArrayTest {
    * Get arrayArrayOfModel
    * @return arrayArrayOfModel
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "array_array_of_model", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("array_array_of_model")
-  public List<List<Optional<@Valid ReadOnlyFirst>>> getArrayArrayOfModel() {
+  public List<List<@Valid ReadOnlyFirst>> getArrayArrayOfModel() {
     return arrayArrayOfModel;
   }
 
-  public void setArrayArrayOfModel(List<List<Optional<ReadOnlyFirst>>> arrayArrayOfModel) {
+  @JsonProperty("array_array_of_model")
+  public void setArrayArrayOfModel(List<List<@Valid ReadOnlyFirst>> arrayArrayOfModel) {
     this.arrayArrayOfModel = arrayArrayOfModel;
   }
 
@@ -147,11 +154,8 @@ public class ArrayTest {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -173,18 +177,21 @@ public class ArrayTest {
       return this;
     }
 
-    public ArrayTest.Builder arrayOfString(List<Optional<String>> arrayOfString) {
+    public ArrayTest.Builder arrayOfString(List<String> arrayOfString) {
       this.instance.arrayOfString(arrayOfString);
       return this;
     }
-    public ArrayTest.Builder arrayArrayOfInteger(List<List<Optional<Long>>> arrayArrayOfInteger) {
+    
+    public ArrayTest.Builder arrayArrayOfInteger(List<List<Long>> arrayArrayOfInteger) {
       this.instance.arrayArrayOfInteger(arrayArrayOfInteger);
       return this;
     }
-    public ArrayTest.Builder arrayArrayOfModel(List<List<Optional<ReadOnlyFirst>>> arrayArrayOfModel) {
+    
+    public ArrayTest.Builder arrayArrayOfModel(List<List<ReadOnlyFirst>> arrayArrayOfModel) {
       this.instance.arrayArrayOfModel(arrayArrayOfModel);
       return this;
     }
+    
     /**
     * returns a built ArrayTest instance.
     *
@@ -221,3 +228,4 @@ public class ArrayTest {
   }
 
 }
+

@@ -1,91 +1,118 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * XmlItem
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class XmlItem {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> attributeString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> attributeNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> attributeInteger = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> attributeBoolean = Optional.empty();
 
-  private List<Optional<Integer>> wrappedArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> wrappedArray = new ArrayList<>();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> nameString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> nameNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> nameInteger = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> nameBoolean = Optional.empty();
 
-  private List<Optional<Integer>> nameArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> nameArray = new ArrayList<>();
 
-  private List<Optional<Integer>> nameWrappedArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> nameWrappedArray = new ArrayList<>();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> prefixString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> prefixNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> prefixInteger = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> prefixBoolean = Optional.empty();
 
-  private List<Optional<Integer>> prefixArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> prefixArray = new ArrayList<>();
 
-  private List<Optional<Integer>> prefixWrappedArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> prefixWrappedArray = new ArrayList<>();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> namespaceString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> namespaceNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> namespaceInteger = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> namespaceBoolean = Optional.empty();
 
-  private List<Optional<Integer>> namespaceArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> namespaceArray = new ArrayList<>();
 
-  private List<Optional<Integer>> namespaceWrappedArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> namespaceWrappedArray = new ArrayList<>();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> prefixNsString = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<BigDecimal> prefixNsNumber = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> prefixNsInteger = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> prefixNsBoolean = Optional.empty();
 
-  private List<Optional<Integer>> prefixNsArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> prefixNsArray = new ArrayList<>();
 
-  private List<Optional<Integer>> prefixNsWrappedArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<Integer> prefixNsWrappedArray = new ArrayList<>();
 
-  public XmlItem attributeString(Optional<String> attributeString) {
-    this.attributeString = attributeString;
+  public XmlItem attributeString(String attributeString) {
+    this.attributeString = Optional.ofNullable(attributeString);
     return this;
   }
 
@@ -93,18 +120,20 @@ public class XmlItem {
    * Get attributeString
    * @return attributeString
    */
-  @ApiModelProperty(example = "string", value = "")
+  
+  @Schema(name = "attribute_string", example = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("attribute_string")
   public Optional<String> getAttributeString() {
     return attributeString;
   }
 
+  @JsonProperty("attribute_string")
   public void setAttributeString(Optional<String> attributeString) {
     this.attributeString = attributeString;
   }
 
-  public XmlItem attributeNumber(Optional<BigDecimal> attributeNumber) {
-    this.attributeNumber = attributeNumber;
+  public XmlItem attributeNumber(BigDecimal attributeNumber) {
+    this.attributeNumber = Optional.ofNullable(attributeNumber);
     return this;
   }
 
@@ -112,18 +141,20 @@ public class XmlItem {
    * Get attributeNumber
    * @return attributeNumber
    */
-  @ApiModelProperty(example = "1.234", value = "")
+  @Valid 
+  @Schema(name = "attribute_number", example = "1.234", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("attribute_number")
   public Optional<BigDecimal> getAttributeNumber() {
     return attributeNumber;
   }
 
+  @JsonProperty("attribute_number")
   public void setAttributeNumber(Optional<BigDecimal> attributeNumber) {
     this.attributeNumber = attributeNumber;
   }
 
-  public XmlItem attributeInteger(Optional<Integer> attributeInteger) {
-    this.attributeInteger = attributeInteger;
+  public XmlItem attributeInteger(Integer attributeInteger) {
+    this.attributeInteger = Optional.ofNullable(attributeInteger);
     return this;
   }
 
@@ -131,18 +162,20 @@ public class XmlItem {
    * Get attributeInteger
    * @return attributeInteger
    */
-  @ApiModelProperty(example = "-2", value = "")
+  
+  @Schema(name = "attribute_integer", example = "-2", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("attribute_integer")
   public Optional<Integer> getAttributeInteger() {
     return attributeInteger;
   }
 
+  @JsonProperty("attribute_integer")
   public void setAttributeInteger(Optional<Integer> attributeInteger) {
     this.attributeInteger = attributeInteger;
   }
 
-  public XmlItem attributeBoolean(Optional<Boolean> attributeBoolean) {
-    this.attributeBoolean = attributeBoolean;
+  public XmlItem attributeBoolean(Boolean attributeBoolean) {
+    this.attributeBoolean = Optional.ofNullable(attributeBoolean);
     return this;
   }
 
@@ -150,22 +183,24 @@ public class XmlItem {
    * Get attributeBoolean
    * @return attributeBoolean
    */
-  @ApiModelProperty(example = "true", value = "")
+  
+  @Schema(name = "attribute_boolean", example = "true", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("attribute_boolean")
   public Optional<Boolean> getAttributeBoolean() {
     return attributeBoolean;
   }
 
+  @JsonProperty("attribute_boolean")
   public void setAttributeBoolean(Optional<Boolean> attributeBoolean) {
     this.attributeBoolean = attributeBoolean;
   }
 
-  public XmlItem wrappedArray(List<Optional<Integer>> wrappedArray) {
+  public XmlItem wrappedArray(List<Integer> wrappedArray) {
     this.wrappedArray = wrappedArray;
     return this;
   }
 
-  public XmlItem addWrappedArrayItem(Optional<Integer> wrappedArrayItem) {
+  public XmlItem addWrappedArrayItem(Integer wrappedArrayItem) {
     if (this.wrappedArray == null) {
       this.wrappedArray = new ArrayList<>();
     }
@@ -177,18 +212,20 @@ public class XmlItem {
    * Get wrappedArray
    * @return wrappedArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "wrapped_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("wrapped_array")
-  public List<Optional<Integer>> getWrappedArray() {
+  public List<Integer> getWrappedArray() {
     return wrappedArray;
   }
 
-  public void setWrappedArray(List<Optional<Integer>> wrappedArray) {
+  @JsonProperty("wrapped_array")
+  public void setWrappedArray(List<Integer> wrappedArray) {
     this.wrappedArray = wrappedArray;
   }
 
-  public XmlItem nameString(Optional<String> nameString) {
-    this.nameString = nameString;
+  public XmlItem nameString(String nameString) {
+    this.nameString = Optional.ofNullable(nameString);
     return this;
   }
 
@@ -196,18 +233,20 @@ public class XmlItem {
    * Get nameString
    * @return nameString
    */
-  @ApiModelProperty(example = "string", value = "")
+  
+  @Schema(name = "name_string", example = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_string")
   public Optional<String> getNameString() {
     return nameString;
   }
 
+  @JsonProperty("name_string")
   public void setNameString(Optional<String> nameString) {
     this.nameString = nameString;
   }
 
-  public XmlItem nameNumber(Optional<BigDecimal> nameNumber) {
-    this.nameNumber = nameNumber;
+  public XmlItem nameNumber(BigDecimal nameNumber) {
+    this.nameNumber = Optional.ofNullable(nameNumber);
     return this;
   }
 
@@ -215,18 +254,20 @@ public class XmlItem {
    * Get nameNumber
    * @return nameNumber
    */
-  @ApiModelProperty(example = "1.234", value = "")
+  @Valid 
+  @Schema(name = "name_number", example = "1.234", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_number")
   public Optional<BigDecimal> getNameNumber() {
     return nameNumber;
   }
 
+  @JsonProperty("name_number")
   public void setNameNumber(Optional<BigDecimal> nameNumber) {
     this.nameNumber = nameNumber;
   }
 
-  public XmlItem nameInteger(Optional<Integer> nameInteger) {
-    this.nameInteger = nameInteger;
+  public XmlItem nameInteger(Integer nameInteger) {
+    this.nameInteger = Optional.ofNullable(nameInteger);
     return this;
   }
 
@@ -234,18 +275,20 @@ public class XmlItem {
    * Get nameInteger
    * @return nameInteger
    */
-  @ApiModelProperty(example = "-2", value = "")
+  
+  @Schema(name = "name_integer", example = "-2", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_integer")
   public Optional<Integer> getNameInteger() {
     return nameInteger;
   }
 
+  @JsonProperty("name_integer")
   public void setNameInteger(Optional<Integer> nameInteger) {
     this.nameInteger = nameInteger;
   }
 
-  public XmlItem nameBoolean(Optional<Boolean> nameBoolean) {
-    this.nameBoolean = nameBoolean;
+  public XmlItem nameBoolean(Boolean nameBoolean) {
+    this.nameBoolean = Optional.ofNullable(nameBoolean);
     return this;
   }
 
@@ -253,22 +296,24 @@ public class XmlItem {
    * Get nameBoolean
    * @return nameBoolean
    */
-  @ApiModelProperty(example = "true", value = "")
+  
+  @Schema(name = "name_boolean", example = "true", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_boolean")
   public Optional<Boolean> getNameBoolean() {
     return nameBoolean;
   }
 
+  @JsonProperty("name_boolean")
   public void setNameBoolean(Optional<Boolean> nameBoolean) {
     this.nameBoolean = nameBoolean;
   }
 
-  public XmlItem nameArray(List<Optional<Integer>> nameArray) {
+  public XmlItem nameArray(List<Integer> nameArray) {
     this.nameArray = nameArray;
     return this;
   }
 
-  public XmlItem addNameArrayItem(Optional<Integer> nameArrayItem) {
+  public XmlItem addNameArrayItem(Integer nameArrayItem) {
     if (this.nameArray == null) {
       this.nameArray = new ArrayList<>();
     }
@@ -280,22 +325,24 @@ public class XmlItem {
    * Get nameArray
    * @return nameArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "name_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_array")
-  public List<Optional<Integer>> getNameArray() {
+  public List<Integer> getNameArray() {
     return nameArray;
   }
 
-  public void setNameArray(List<Optional<Integer>> nameArray) {
+  @JsonProperty("name_array")
+  public void setNameArray(List<Integer> nameArray) {
     this.nameArray = nameArray;
   }
 
-  public XmlItem nameWrappedArray(List<Optional<Integer>> nameWrappedArray) {
+  public XmlItem nameWrappedArray(List<Integer> nameWrappedArray) {
     this.nameWrappedArray = nameWrappedArray;
     return this;
   }
 
-  public XmlItem addNameWrappedArrayItem(Optional<Integer> nameWrappedArrayItem) {
+  public XmlItem addNameWrappedArrayItem(Integer nameWrappedArrayItem) {
     if (this.nameWrappedArray == null) {
       this.nameWrappedArray = new ArrayList<>();
     }
@@ -307,18 +354,20 @@ public class XmlItem {
    * Get nameWrappedArray
    * @return nameWrappedArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "name_wrapped_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name_wrapped_array")
-  public List<Optional<Integer>> getNameWrappedArray() {
+  public List<Integer> getNameWrappedArray() {
     return nameWrappedArray;
   }
 
-  public void setNameWrappedArray(List<Optional<Integer>> nameWrappedArray) {
+  @JsonProperty("name_wrapped_array")
+  public void setNameWrappedArray(List<Integer> nameWrappedArray) {
     this.nameWrappedArray = nameWrappedArray;
   }
 
-  public XmlItem prefixString(Optional<String> prefixString) {
-    this.prefixString = prefixString;
+  public XmlItem prefixString(String prefixString) {
+    this.prefixString = Optional.ofNullable(prefixString);
     return this;
   }
 
@@ -326,18 +375,20 @@ public class XmlItem {
    * Get prefixString
    * @return prefixString
    */
-  @ApiModelProperty(example = "string", value = "")
+  
+  @Schema(name = "prefix_string", example = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_string")
   public Optional<String> getPrefixString() {
     return prefixString;
   }
 
+  @JsonProperty("prefix_string")
   public void setPrefixString(Optional<String> prefixString) {
     this.prefixString = prefixString;
   }
 
-  public XmlItem prefixNumber(Optional<BigDecimal> prefixNumber) {
-    this.prefixNumber = prefixNumber;
+  public XmlItem prefixNumber(BigDecimal prefixNumber) {
+    this.prefixNumber = Optional.ofNullable(prefixNumber);
     return this;
   }
 
@@ -345,18 +396,20 @@ public class XmlItem {
    * Get prefixNumber
    * @return prefixNumber
    */
-  @ApiModelProperty(example = "1.234", value = "")
+  @Valid 
+  @Schema(name = "prefix_number", example = "1.234", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_number")
   public Optional<BigDecimal> getPrefixNumber() {
     return prefixNumber;
   }
 
+  @JsonProperty("prefix_number")
   public void setPrefixNumber(Optional<BigDecimal> prefixNumber) {
     this.prefixNumber = prefixNumber;
   }
 
-  public XmlItem prefixInteger(Optional<Integer> prefixInteger) {
-    this.prefixInteger = prefixInteger;
+  public XmlItem prefixInteger(Integer prefixInteger) {
+    this.prefixInteger = Optional.ofNullable(prefixInteger);
     return this;
   }
 
@@ -364,18 +417,20 @@ public class XmlItem {
    * Get prefixInteger
    * @return prefixInteger
    */
-  @ApiModelProperty(example = "-2", value = "")
+  
+  @Schema(name = "prefix_integer", example = "-2", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_integer")
   public Optional<Integer> getPrefixInteger() {
     return prefixInteger;
   }
 
+  @JsonProperty("prefix_integer")
   public void setPrefixInteger(Optional<Integer> prefixInteger) {
     this.prefixInteger = prefixInteger;
   }
 
-  public XmlItem prefixBoolean(Optional<Boolean> prefixBoolean) {
-    this.prefixBoolean = prefixBoolean;
+  public XmlItem prefixBoolean(Boolean prefixBoolean) {
+    this.prefixBoolean = Optional.ofNullable(prefixBoolean);
     return this;
   }
 
@@ -383,22 +438,24 @@ public class XmlItem {
    * Get prefixBoolean
    * @return prefixBoolean
    */
-  @ApiModelProperty(example = "true", value = "")
+  
+  @Schema(name = "prefix_boolean", example = "true", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_boolean")
   public Optional<Boolean> getPrefixBoolean() {
     return prefixBoolean;
   }
 
+  @JsonProperty("prefix_boolean")
   public void setPrefixBoolean(Optional<Boolean> prefixBoolean) {
     this.prefixBoolean = prefixBoolean;
   }
 
-  public XmlItem prefixArray(List<Optional<Integer>> prefixArray) {
+  public XmlItem prefixArray(List<Integer> prefixArray) {
     this.prefixArray = prefixArray;
     return this;
   }
 
-  public XmlItem addPrefixArrayItem(Optional<Integer> prefixArrayItem) {
+  public XmlItem addPrefixArrayItem(Integer prefixArrayItem) {
     if (this.prefixArray == null) {
       this.prefixArray = new ArrayList<>();
     }
@@ -410,22 +467,24 @@ public class XmlItem {
    * Get prefixArray
    * @return prefixArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "prefix_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_array")
-  public List<Optional<Integer>> getPrefixArray() {
+  public List<Integer> getPrefixArray() {
     return prefixArray;
   }
 
-  public void setPrefixArray(List<Optional<Integer>> prefixArray) {
+  @JsonProperty("prefix_array")
+  public void setPrefixArray(List<Integer> prefixArray) {
     this.prefixArray = prefixArray;
   }
 
-  public XmlItem prefixWrappedArray(List<Optional<Integer>> prefixWrappedArray) {
+  public XmlItem prefixWrappedArray(List<Integer> prefixWrappedArray) {
     this.prefixWrappedArray = prefixWrappedArray;
     return this;
   }
 
-  public XmlItem addPrefixWrappedArrayItem(Optional<Integer> prefixWrappedArrayItem) {
+  public XmlItem addPrefixWrappedArrayItem(Integer prefixWrappedArrayItem) {
     if (this.prefixWrappedArray == null) {
       this.prefixWrappedArray = new ArrayList<>();
     }
@@ -437,18 +496,20 @@ public class XmlItem {
    * Get prefixWrappedArray
    * @return prefixWrappedArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "prefix_wrapped_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_wrapped_array")
-  public List<Optional<Integer>> getPrefixWrappedArray() {
+  public List<Integer> getPrefixWrappedArray() {
     return prefixWrappedArray;
   }
 
-  public void setPrefixWrappedArray(List<Optional<Integer>> prefixWrappedArray) {
+  @JsonProperty("prefix_wrapped_array")
+  public void setPrefixWrappedArray(List<Integer> prefixWrappedArray) {
     this.prefixWrappedArray = prefixWrappedArray;
   }
 
-  public XmlItem namespaceString(Optional<String> namespaceString) {
-    this.namespaceString = namespaceString;
+  public XmlItem namespaceString(String namespaceString) {
+    this.namespaceString = Optional.ofNullable(namespaceString);
     return this;
   }
 
@@ -456,18 +517,20 @@ public class XmlItem {
    * Get namespaceString
    * @return namespaceString
    */
-  @ApiModelProperty(example = "string", value = "")
+  
+  @Schema(name = "namespace_string", example = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_string")
   public Optional<String> getNamespaceString() {
     return namespaceString;
   }
 
+  @JsonProperty("namespace_string")
   public void setNamespaceString(Optional<String> namespaceString) {
     this.namespaceString = namespaceString;
   }
 
-  public XmlItem namespaceNumber(Optional<BigDecimal> namespaceNumber) {
-    this.namespaceNumber = namespaceNumber;
+  public XmlItem namespaceNumber(BigDecimal namespaceNumber) {
+    this.namespaceNumber = Optional.ofNullable(namespaceNumber);
     return this;
   }
 
@@ -475,18 +538,20 @@ public class XmlItem {
    * Get namespaceNumber
    * @return namespaceNumber
    */
-  @ApiModelProperty(example = "1.234", value = "")
+  @Valid 
+  @Schema(name = "namespace_number", example = "1.234", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_number")
   public Optional<BigDecimal> getNamespaceNumber() {
     return namespaceNumber;
   }
 
+  @JsonProperty("namespace_number")
   public void setNamespaceNumber(Optional<BigDecimal> namespaceNumber) {
     this.namespaceNumber = namespaceNumber;
   }
 
-  public XmlItem namespaceInteger(Optional<Integer> namespaceInteger) {
-    this.namespaceInteger = namespaceInteger;
+  public XmlItem namespaceInteger(Integer namespaceInteger) {
+    this.namespaceInteger = Optional.ofNullable(namespaceInteger);
     return this;
   }
 
@@ -494,18 +559,20 @@ public class XmlItem {
    * Get namespaceInteger
    * @return namespaceInteger
    */
-  @ApiModelProperty(example = "-2", value = "")
+  
+  @Schema(name = "namespace_integer", example = "-2", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_integer")
   public Optional<Integer> getNamespaceInteger() {
     return namespaceInteger;
   }
 
+  @JsonProperty("namespace_integer")
   public void setNamespaceInteger(Optional<Integer> namespaceInteger) {
     this.namespaceInteger = namespaceInteger;
   }
 
-  public XmlItem namespaceBoolean(Optional<Boolean> namespaceBoolean) {
-    this.namespaceBoolean = namespaceBoolean;
+  public XmlItem namespaceBoolean(Boolean namespaceBoolean) {
+    this.namespaceBoolean = Optional.ofNullable(namespaceBoolean);
     return this;
   }
 
@@ -513,22 +580,24 @@ public class XmlItem {
    * Get namespaceBoolean
    * @return namespaceBoolean
    */
-  @ApiModelProperty(example = "true", value = "")
+  
+  @Schema(name = "namespace_boolean", example = "true", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_boolean")
   public Optional<Boolean> getNamespaceBoolean() {
     return namespaceBoolean;
   }
 
+  @JsonProperty("namespace_boolean")
   public void setNamespaceBoolean(Optional<Boolean> namespaceBoolean) {
     this.namespaceBoolean = namespaceBoolean;
   }
 
-  public XmlItem namespaceArray(List<Optional<Integer>> namespaceArray) {
+  public XmlItem namespaceArray(List<Integer> namespaceArray) {
     this.namespaceArray = namespaceArray;
     return this;
   }
 
-  public XmlItem addNamespaceArrayItem(Optional<Integer> namespaceArrayItem) {
+  public XmlItem addNamespaceArrayItem(Integer namespaceArrayItem) {
     if (this.namespaceArray == null) {
       this.namespaceArray = new ArrayList<>();
     }
@@ -540,22 +609,24 @@ public class XmlItem {
    * Get namespaceArray
    * @return namespaceArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "namespace_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_array")
-  public List<Optional<Integer>> getNamespaceArray() {
+  public List<Integer> getNamespaceArray() {
     return namespaceArray;
   }
 
-  public void setNamespaceArray(List<Optional<Integer>> namespaceArray) {
+  @JsonProperty("namespace_array")
+  public void setNamespaceArray(List<Integer> namespaceArray) {
     this.namespaceArray = namespaceArray;
   }
 
-  public XmlItem namespaceWrappedArray(List<Optional<Integer>> namespaceWrappedArray) {
+  public XmlItem namespaceWrappedArray(List<Integer> namespaceWrappedArray) {
     this.namespaceWrappedArray = namespaceWrappedArray;
     return this;
   }
 
-  public XmlItem addNamespaceWrappedArrayItem(Optional<Integer> namespaceWrappedArrayItem) {
+  public XmlItem addNamespaceWrappedArrayItem(Integer namespaceWrappedArrayItem) {
     if (this.namespaceWrappedArray == null) {
       this.namespaceWrappedArray = new ArrayList<>();
     }
@@ -567,18 +638,20 @@ public class XmlItem {
    * Get namespaceWrappedArray
    * @return namespaceWrappedArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "namespace_wrapped_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("namespace_wrapped_array")
-  public List<Optional<Integer>> getNamespaceWrappedArray() {
+  public List<Integer> getNamespaceWrappedArray() {
     return namespaceWrappedArray;
   }
 
-  public void setNamespaceWrappedArray(List<Optional<Integer>> namespaceWrappedArray) {
+  @JsonProperty("namespace_wrapped_array")
+  public void setNamespaceWrappedArray(List<Integer> namespaceWrappedArray) {
     this.namespaceWrappedArray = namespaceWrappedArray;
   }
 
-  public XmlItem prefixNsString(Optional<String> prefixNsString) {
-    this.prefixNsString = prefixNsString;
+  public XmlItem prefixNsString(String prefixNsString) {
+    this.prefixNsString = Optional.ofNullable(prefixNsString);
     return this;
   }
 
@@ -586,18 +659,20 @@ public class XmlItem {
    * Get prefixNsString
    * @return prefixNsString
    */
-  @ApiModelProperty(example = "string", value = "")
+  
+  @Schema(name = "prefix_ns_string", example = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_string")
   public Optional<String> getPrefixNsString() {
     return prefixNsString;
   }
 
+  @JsonProperty("prefix_ns_string")
   public void setPrefixNsString(Optional<String> prefixNsString) {
     this.prefixNsString = prefixNsString;
   }
 
-  public XmlItem prefixNsNumber(Optional<BigDecimal> prefixNsNumber) {
-    this.prefixNsNumber = prefixNsNumber;
+  public XmlItem prefixNsNumber(BigDecimal prefixNsNumber) {
+    this.prefixNsNumber = Optional.ofNullable(prefixNsNumber);
     return this;
   }
 
@@ -605,18 +680,20 @@ public class XmlItem {
    * Get prefixNsNumber
    * @return prefixNsNumber
    */
-  @ApiModelProperty(example = "1.234", value = "")
+  @Valid 
+  @Schema(name = "prefix_ns_number", example = "1.234", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_number")
   public Optional<BigDecimal> getPrefixNsNumber() {
     return prefixNsNumber;
   }
 
+  @JsonProperty("prefix_ns_number")
   public void setPrefixNsNumber(Optional<BigDecimal> prefixNsNumber) {
     this.prefixNsNumber = prefixNsNumber;
   }
 
-  public XmlItem prefixNsInteger(Optional<Integer> prefixNsInteger) {
-    this.prefixNsInteger = prefixNsInteger;
+  public XmlItem prefixNsInteger(Integer prefixNsInteger) {
+    this.prefixNsInteger = Optional.ofNullable(prefixNsInteger);
     return this;
   }
 
@@ -624,18 +701,20 @@ public class XmlItem {
    * Get prefixNsInteger
    * @return prefixNsInteger
    */
-  @ApiModelProperty(example = "-2", value = "")
+  
+  @Schema(name = "prefix_ns_integer", example = "-2", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_integer")
   public Optional<Integer> getPrefixNsInteger() {
     return prefixNsInteger;
   }
 
+  @JsonProperty("prefix_ns_integer")
   public void setPrefixNsInteger(Optional<Integer> prefixNsInteger) {
     this.prefixNsInteger = prefixNsInteger;
   }
 
-  public XmlItem prefixNsBoolean(Optional<Boolean> prefixNsBoolean) {
-    this.prefixNsBoolean = prefixNsBoolean;
+  public XmlItem prefixNsBoolean(Boolean prefixNsBoolean) {
+    this.prefixNsBoolean = Optional.ofNullable(prefixNsBoolean);
     return this;
   }
 
@@ -643,22 +722,24 @@ public class XmlItem {
    * Get prefixNsBoolean
    * @return prefixNsBoolean
    */
-  @ApiModelProperty(example = "true", value = "")
+  
+  @Schema(name = "prefix_ns_boolean", example = "true", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_boolean")
   public Optional<Boolean> getPrefixNsBoolean() {
     return prefixNsBoolean;
   }
 
+  @JsonProperty("prefix_ns_boolean")
   public void setPrefixNsBoolean(Optional<Boolean> prefixNsBoolean) {
     this.prefixNsBoolean = prefixNsBoolean;
   }
 
-  public XmlItem prefixNsArray(List<Optional<Integer>> prefixNsArray) {
+  public XmlItem prefixNsArray(List<Integer> prefixNsArray) {
     this.prefixNsArray = prefixNsArray;
     return this;
   }
 
-  public XmlItem addPrefixNsArrayItem(Optional<Integer> prefixNsArrayItem) {
+  public XmlItem addPrefixNsArrayItem(Integer prefixNsArrayItem) {
     if (this.prefixNsArray == null) {
       this.prefixNsArray = new ArrayList<>();
     }
@@ -670,22 +751,24 @@ public class XmlItem {
    * Get prefixNsArray
    * @return prefixNsArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "prefix_ns_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_array")
-  public List<Optional<Integer>> getPrefixNsArray() {
+  public List<Integer> getPrefixNsArray() {
     return prefixNsArray;
   }
 
-  public void setPrefixNsArray(List<Optional<Integer>> prefixNsArray) {
+  @JsonProperty("prefix_ns_array")
+  public void setPrefixNsArray(List<Integer> prefixNsArray) {
     this.prefixNsArray = prefixNsArray;
   }
 
-  public XmlItem prefixNsWrappedArray(List<Optional<Integer>> prefixNsWrappedArray) {
+  public XmlItem prefixNsWrappedArray(List<Integer> prefixNsWrappedArray) {
     this.prefixNsWrappedArray = prefixNsWrappedArray;
     return this;
   }
 
-  public XmlItem addPrefixNsWrappedArrayItem(Optional<Integer> prefixNsWrappedArrayItem) {
+  public XmlItem addPrefixNsWrappedArrayItem(Integer prefixNsWrappedArrayItem) {
     if (this.prefixNsWrappedArray == null) {
       this.prefixNsWrappedArray = new ArrayList<>();
     }
@@ -697,13 +780,15 @@ public class XmlItem {
    * Get prefixNsWrappedArray
    * @return prefixNsWrappedArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "prefix_ns_wrapped_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("prefix_ns_wrapped_array")
-  public List<Optional<Integer>> getPrefixNsWrappedArray() {
+  public List<Integer> getPrefixNsWrappedArray() {
     return prefixNsWrappedArray;
   }
 
-  public void setPrefixNsWrappedArray(List<Optional<Integer>> prefixNsWrappedArray) {
+  @JsonProperty("prefix_ns_wrapped_array")
+  public void setPrefixNsWrappedArray(List<Integer> prefixNsWrappedArray) {
     this.prefixNsWrappedArray = prefixNsWrappedArray;
   }
 
@@ -793,11 +878,8 @@ public class XmlItem {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -845,122 +927,151 @@ public class XmlItem {
       return this;
     }
 
-    public XmlItem.Builder attributeString(Optional<String> attributeString) {
+    public XmlItem.Builder attributeString(String attributeString) {
       this.instance.attributeString(attributeString);
       return this;
     }
-    public XmlItem.Builder attributeNumber(Optional<BigDecimal> attributeNumber) {
+    
+    public XmlItem.Builder attributeNumber(BigDecimal attributeNumber) {
       this.instance.attributeNumber(attributeNumber);
       return this;
     }
-    public XmlItem.Builder attributeInteger(Optional<Integer> attributeInteger) {
+    
+    public XmlItem.Builder attributeInteger(Integer attributeInteger) {
       this.instance.attributeInteger(attributeInteger);
       return this;
     }
-    public XmlItem.Builder attributeBoolean(Optional<Boolean> attributeBoolean) {
+    
+    public XmlItem.Builder attributeBoolean(Boolean attributeBoolean) {
       this.instance.attributeBoolean(attributeBoolean);
       return this;
     }
-    public XmlItem.Builder wrappedArray(List<Optional<Integer>> wrappedArray) {
+    
+    public XmlItem.Builder wrappedArray(List<Integer> wrappedArray) {
       this.instance.wrappedArray(wrappedArray);
       return this;
     }
-    public XmlItem.Builder nameString(Optional<String> nameString) {
+    
+    public XmlItem.Builder nameString(String nameString) {
       this.instance.nameString(nameString);
       return this;
     }
-    public XmlItem.Builder nameNumber(Optional<BigDecimal> nameNumber) {
+    
+    public XmlItem.Builder nameNumber(BigDecimal nameNumber) {
       this.instance.nameNumber(nameNumber);
       return this;
     }
-    public XmlItem.Builder nameInteger(Optional<Integer> nameInteger) {
+    
+    public XmlItem.Builder nameInteger(Integer nameInteger) {
       this.instance.nameInteger(nameInteger);
       return this;
     }
-    public XmlItem.Builder nameBoolean(Optional<Boolean> nameBoolean) {
+    
+    public XmlItem.Builder nameBoolean(Boolean nameBoolean) {
       this.instance.nameBoolean(nameBoolean);
       return this;
     }
-    public XmlItem.Builder nameArray(List<Optional<Integer>> nameArray) {
+    
+    public XmlItem.Builder nameArray(List<Integer> nameArray) {
       this.instance.nameArray(nameArray);
       return this;
     }
-    public XmlItem.Builder nameWrappedArray(List<Optional<Integer>> nameWrappedArray) {
+    
+    public XmlItem.Builder nameWrappedArray(List<Integer> nameWrappedArray) {
       this.instance.nameWrappedArray(nameWrappedArray);
       return this;
     }
-    public XmlItem.Builder prefixString(Optional<String> prefixString) {
+    
+    public XmlItem.Builder prefixString(String prefixString) {
       this.instance.prefixString(prefixString);
       return this;
     }
-    public XmlItem.Builder prefixNumber(Optional<BigDecimal> prefixNumber) {
+    
+    public XmlItem.Builder prefixNumber(BigDecimal prefixNumber) {
       this.instance.prefixNumber(prefixNumber);
       return this;
     }
-    public XmlItem.Builder prefixInteger(Optional<Integer> prefixInteger) {
+    
+    public XmlItem.Builder prefixInteger(Integer prefixInteger) {
       this.instance.prefixInteger(prefixInteger);
       return this;
     }
-    public XmlItem.Builder prefixBoolean(Optional<Boolean> prefixBoolean) {
+    
+    public XmlItem.Builder prefixBoolean(Boolean prefixBoolean) {
       this.instance.prefixBoolean(prefixBoolean);
       return this;
     }
-    public XmlItem.Builder prefixArray(List<Optional<Integer>> prefixArray) {
+    
+    public XmlItem.Builder prefixArray(List<Integer> prefixArray) {
       this.instance.prefixArray(prefixArray);
       return this;
     }
-    public XmlItem.Builder prefixWrappedArray(List<Optional<Integer>> prefixWrappedArray) {
+    
+    public XmlItem.Builder prefixWrappedArray(List<Integer> prefixWrappedArray) {
       this.instance.prefixWrappedArray(prefixWrappedArray);
       return this;
     }
-    public XmlItem.Builder namespaceString(Optional<String> namespaceString) {
+    
+    public XmlItem.Builder namespaceString(String namespaceString) {
       this.instance.namespaceString(namespaceString);
       return this;
     }
-    public XmlItem.Builder namespaceNumber(Optional<BigDecimal> namespaceNumber) {
+    
+    public XmlItem.Builder namespaceNumber(BigDecimal namespaceNumber) {
       this.instance.namespaceNumber(namespaceNumber);
       return this;
     }
-    public XmlItem.Builder namespaceInteger(Optional<Integer> namespaceInteger) {
+    
+    public XmlItem.Builder namespaceInteger(Integer namespaceInteger) {
       this.instance.namespaceInteger(namespaceInteger);
       return this;
     }
-    public XmlItem.Builder namespaceBoolean(Optional<Boolean> namespaceBoolean) {
+    
+    public XmlItem.Builder namespaceBoolean(Boolean namespaceBoolean) {
       this.instance.namespaceBoolean(namespaceBoolean);
       return this;
     }
-    public XmlItem.Builder namespaceArray(List<Optional<Integer>> namespaceArray) {
+    
+    public XmlItem.Builder namespaceArray(List<Integer> namespaceArray) {
       this.instance.namespaceArray(namespaceArray);
       return this;
     }
-    public XmlItem.Builder namespaceWrappedArray(List<Optional<Integer>> namespaceWrappedArray) {
+    
+    public XmlItem.Builder namespaceWrappedArray(List<Integer> namespaceWrappedArray) {
       this.instance.namespaceWrappedArray(namespaceWrappedArray);
       return this;
     }
-    public XmlItem.Builder prefixNsString(Optional<String> prefixNsString) {
+    
+    public XmlItem.Builder prefixNsString(String prefixNsString) {
       this.instance.prefixNsString(prefixNsString);
       return this;
     }
-    public XmlItem.Builder prefixNsNumber(Optional<BigDecimal> prefixNsNumber) {
+    
+    public XmlItem.Builder prefixNsNumber(BigDecimal prefixNsNumber) {
       this.instance.prefixNsNumber(prefixNsNumber);
       return this;
     }
-    public XmlItem.Builder prefixNsInteger(Optional<Integer> prefixNsInteger) {
+    
+    public XmlItem.Builder prefixNsInteger(Integer prefixNsInteger) {
       this.instance.prefixNsInteger(prefixNsInteger);
       return this;
     }
-    public XmlItem.Builder prefixNsBoolean(Optional<Boolean> prefixNsBoolean) {
+    
+    public XmlItem.Builder prefixNsBoolean(Boolean prefixNsBoolean) {
       this.instance.prefixNsBoolean(prefixNsBoolean);
       return this;
     }
-    public XmlItem.Builder prefixNsArray(List<Optional<Integer>> prefixNsArray) {
+    
+    public XmlItem.Builder prefixNsArray(List<Integer> prefixNsArray) {
       this.instance.prefixNsArray(prefixNsArray);
       return this;
     }
-    public XmlItem.Builder prefixNsWrappedArray(List<Optional<Integer>> prefixNsWrappedArray) {
+    
+    public XmlItem.Builder prefixNsWrappedArray(List<Integer> prefixNsWrappedArray) {
       this.instance.prefixNsWrappedArray(prefixNsWrappedArray);
       return this;
     }
+    
     /**
     * returns a built XmlItem instance.
     *
@@ -997,3 +1108,4 @@ public class XmlItem {
   }
 
 }
+

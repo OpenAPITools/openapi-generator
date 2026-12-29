@@ -43,6 +43,12 @@ import java.util.*;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.StringUtils.*;
 
+/**
+ * <p>Mustache templates are located in
+ * {@code src/main/resources/Javascript/} (root templates shared across all libraries) and
+ * {@code src/main/resources/Javascript/libraries/} (library-specific overrides).
+ * A library-specific template shadows a root-level template of the same name.
+ */
 public class JavascriptClientCodegen extends DefaultCodegen implements CodegenConfig {
     @SuppressWarnings("hiding")
     private final Logger LOGGER = LoggerFactory.getLogger(JavascriptClientCodegen.class);
@@ -57,29 +63,45 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
     public static final String EMIT_JS_DOC = "emitJSDoc";
     public static final String USE_ES6 = "useES6";
     public static final String NPM_REPOSITORY = "npmRepository";
+    public static final String USE_URL_SEARCH_PARAMS = "useURLSearchParams";
+    public static final String SKIP_DEFAULT_USER_AGENT = "skipDefaultUserAgent";
 
     public static final String LIBRARY_JAVASCRIPT = "javascript";
     public static final String LIBRARY_APOLLO = "apollo";
 
-    @Setter protected String projectName;
-    @Setter protected String moduleName;
-    @Setter protected String projectDescription;
-    @Setter protected String projectVersion;
-    @Setter protected String licenseName;
+    @Setter
+    protected String projectName;
+    @Setter
+    protected String moduleName;
+    @Setter
+    protected String projectDescription;
+    @Setter
+    protected String projectVersion;
+    @Setter
+    protected String licenseName;
 
-    @Getter @Setter
+    @Getter
+    @Setter
     protected String invokerPackage;
-    @Setter protected String sourceFolder = "src";
-    @Setter protected boolean usePromises;
-    @Setter protected boolean emitModelMethods;
-    @Setter protected boolean emitJSDoc = true;
+    @Setter
+    protected String sourceFolder = "src";
+    @Setter
+    protected boolean usePromises;
+    @Setter
+    protected boolean emitModelMethods;
+    @Setter
+    protected boolean emitJSDoc = true;
     protected String apiDocPath = "docs/";
     protected String modelDocPath = "docs/";
     protected String apiTestPath = "api/";
     protected String modelTestPath = "model/";
     protected boolean useES6 = true; // default is ES6
-    @Setter protected String npmRepository = null;
-    @Getter private String modelPropertyNaming = "camelCase";
+    @Setter
+    protected String npmRepository = null;
+    @Getter
+    private String modelPropertyNaming = "camelCase";
+    @Setter
+    protected boolean useURLSearchParams = true;
 
     public JavascriptClientCodegen() {
         super();
@@ -190,6 +212,13 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                 .defaultValue(Boolean.TRUE.toString()));
         cliOptions.add(new CliOption(CodegenConstants.MODEL_PROPERTY_NAMING, CodegenConstants.MODEL_PROPERTY_NAMING_DESC).defaultValue("camelCase"));
         cliOptions.add(new CliOption(NPM_REPOSITORY, "Use this property to set an url your private npmRepo in the package.json"));
+        cliOptions.add(new CliOption(USE_URL_SEARCH_PARAMS,
+                "use JS build-in UrlSearchParams, instead of deprecated npm lib 'querystring'")
+                .defaultValue(Boolean.TRUE.toString())
+        );
+        cliOptions.add(new CliOption(SKIP_DEFAULT_USER_AGENT,
+                "Skip setting default user-agent in ApiClient.js")
+                .defaultValue(Boolean.FALSE.toString()));
 
         supportedLibraries.put(LIBRARY_JAVASCRIPT, "JavaScript client library");
         supportedLibraries.put(LIBRARY_APOLLO, "Apollo REST DataSource");
@@ -216,6 +245,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public void processOpts() {
+        additionalProperties.remove("x-js-has-json-header");
         super.processOpts();
 
         if (StringUtils.isEmpty(System.getenv("JS_POST_PROCESS_FILE"))) {
@@ -267,8 +297,21 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
         if (additionalProperties.containsKey(NPM_REPOSITORY)) {
             setNpmRepository(((String) additionalProperties.get(NPM_REPOSITORY)));
         }
+        if (additionalProperties.containsKey(USE_URL_SEARCH_PARAMS)) {
+            setUseURLSearchParams(convertPropertyToBooleanAndWriteBack(USE_URL_SEARCH_PARAMS));
+        }
         if (additionalProperties.containsKey(CodegenConstants.LIBRARY)) {
             setLibrary((String) additionalProperties.get(CodegenConstants.LIBRARY));
+        }
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && parameter.isHeaderParam
+                && (isJsonMimeType(parameter.contentType) || isJsonVendorMimeType(parameter.contentType))) {
+            parameter.vendorExtensions.put("x-js-json-header", true);
+            additionalProperties.put("x-js-has-json-header", true);
         }
     }
 
@@ -334,6 +377,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
         additionalProperties.put(EMIT_JS_DOC, emitJSDoc);
         additionalProperties.put(USE_ES6, useES6);
         additionalProperties.put(NPM_REPOSITORY, npmRepository);
+        additionalProperties.put(USE_URL_SEARCH_PARAMS, useURLSearchParams);
 
         // make api and model doc path available in mustache template
         additionalProperties.put("apiDocPath", apiDocPath);
@@ -418,11 +462,6 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
     @Override
     public String modelDocFileFolder() {
         return createPath(outputFolder, modelDocPath);
-    }
-
-    @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
     }
 
     @Override
@@ -839,7 +878,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
             final Schema parentModel = allDefinitions.get(codegenModel.parentSchema);
             if (parentModel != null) {
                 final CodegenModel parentCodegenModel = super.fromModel(codegenModel.parent, parentModel);
-                codegenModel = JavascriptClientCodegen.reconcileInlineEnums(codegenModel, parentCodegenModel);
+                codegenModel = reconcileInlineEnums(codegenModel, parentCodegenModel);
             }
         }
         if (ModelUtils.isArraySchema(model)) {
@@ -863,12 +902,6 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
         return codegenModel;
     }
-
-    /*
-    private String sanitizePath(String p) {
-        //prefer replace a ', instead of a fuLL URL encode for readability
-        return p.replaceAll("'", "%27");
-    }*/
 
     private String trimBrackets(String s) {
         if (s != null) {
@@ -993,6 +1026,18 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                     String jsdocType = getJSDocType(cp);
                     cp.vendorExtensions.put("x-jsdoc-type", jsdocType);
                 }
+                // Match the response used for the return type: lowest 2xx, then default.
+                // isResponseFile also includes other successful response variants.
+                CodegenResponse selectedResponse = operation.responses.stream()
+                        .filter(response -> response.is2xx || response.isDefault)
+                        .min(Comparator.comparing(response -> response.isDefault ? "default" : response.code))
+                        .orElse(null);
+                if (LIBRARY_JAVASCRIPT.equals(getLibrary()) && selectedResponse != null && selectedResponse.isFile) {
+                    operation.returnType = "Blob";
+                    operation.returnBaseType = "Blob";
+                    operation.returnTypeIsPrimitive = true;
+                    operation.vendorExtensions.put("x-js-binary-response", true);
+                }
                 String jsdocType = getJSDocType(operation);
                 operation.vendorExtensions.put("x-jsdoc-type", jsdocType);
 
@@ -1074,48 +1119,6 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                 && !languageSpecificPrimitives.contains(type);
     }
 
-    private static CodegenModel reconcileInlineEnums(CodegenModel codegenModel, CodegenModel parentCodegenModel) {
-        // This generator uses inline classes to define enums, which breaks when
-        // dealing with models that have subTypes. To clean this up, we will analyze
-        // the parent and child models, look for enums that match, and remove
-        // them from the child models and leave them in the parent.
-        // Because the child models extend the parents, the enums will be available via the parent.
-
-        // Only bother with reconciliation if the parent model has enums.
-        if (parentCodegenModel.hasEnums) {
-
-            // Get the properties for the parent and child models
-            final List<CodegenProperty> parentModelCodegenProperties = parentCodegenModel.vars;
-            List<CodegenProperty> codegenProperties = codegenModel.vars;
-
-            // Iterate over all of the parent model properties
-            boolean removedChildEnum = false;
-            for (CodegenProperty parentModelCodegenProperty : parentModelCodegenProperties) {
-                // Look for enums
-                if (parentModelCodegenProperty.isEnum) {
-                    // Now that we have found an enum in the parent class,
-                    // and search the child class for the same enum.
-                    Iterator<CodegenProperty> iterator = codegenProperties.iterator();
-                    while (iterator.hasNext()) {
-                        CodegenProperty codegenProperty = iterator.next();
-                        if (codegenProperty.isEnum && codegenProperty.equals(parentModelCodegenProperty)) {
-                            // We found an enum in the child class that is
-                            // a duplicate of the one in the parent, so remove it.
-                            iterator.remove();
-                            removedChildEnum = true;
-                        }
-                    }
-                }
-            }
-
-            if (removedChildEnum) {
-                codegenModel.vars = codegenProperties;
-            }
-        }
-
-        return codegenModel;
-    }
-
     @Override
     public String toEnumName(CodegenProperty property) {
         return sanitizeName(camelize(property.name)) + "Enum";
@@ -1137,7 +1140,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public String toEnumValue(String value, String datatype) {
-        if ("Integer".equals(datatype) || "Number".equals(datatype)) {
+        if ("Integer".equals(datatype) || "Number".equals(datatype) || "Boolean".equals(datatype)) {
             return value;
         } else {
             return "\"" + escapeText(value) + "\"";
@@ -1176,7 +1179,7 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
 
         // only process files with js extension
         if ("js".equals(FilenameUtils.getExtension(file.toString()))) {
-            this.executePostProcessor(new String[] {jsPostProcessFile, file.toString()});
+            this.executePostProcessor(new String[]{jsPostProcessFile, file.toString()});
         }
     }
 

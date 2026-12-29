@@ -27,19 +27,21 @@ import io.swagger.v3.parser.util.SchemaTypeUtil;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.PythonPydanticV1ClientCodegen;
 import org.openapitools.codegen.languages.features.CXFServerFeatures;
-import static org.openapitools.codegen.TestUtils.assertFileContains;
-import static org.openapitools.codegen.TestUtils.assertFileExists;
-
 import org.testng.Assert;
 import org.testng.annotations.Test;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+
+import static org.openapitools.codegen.TestUtils.assertFileContains;
+import static org.openapitools.codegen.TestUtils.assertFileExists;
 
 public class PythonPydanticV1ClientCodegenTest {
 
@@ -106,7 +108,39 @@ public class PythonPydanticV1ClientCodegenTest {
         // added to test fix for issue #6675
         // removed because "/^[\\pattern\\d{3}$/i" is invalid regex because [ is not escaped and there is no closing ]
         // Assert.assertEquals(op.allParams.get(6).pattern, "/^[\\pattern\\d{3}$/i");
+        // alternation_with_forward_slash '/ax$|/bx$'
+        Assert.assertEquals(op.allParams.get(7).pattern, "/\\/ax$|\\/bx$/");
+        Assert.assertEquals(op.allParams.get(7).vendorExtensions.get("x-regex"), "\\/ax$|\\/bx$");
+        Assert.assertEquals(op.allParams.get(7).vendorExtensions.get("x-modifiers"), Collections.emptyList());
+    }
 
+    @Test(description = "test regex patterns starting with forward slash (e.g. URL paths)")
+    public void testRegularExpressionStartingWithSlash() {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+
+        Schema<?> singleSlashSchema = new StringSchema().pattern("/v1");
+        CodegenProperty singleSlash = codegen.fromProperty("single_slash", singleSlashSchema, false);
+        codegen.postProcessModelProperty(null, singleSlash);
+        Assert.assertEquals(singleSlash.pattern, "/\\/v1/");
+        Assert.assertEquals(singleSlash.vendorExtensions.get("x-regex"), "\\/v1");
+        Assert.assertEquals(singleSlash.vendorExtensions.get("x-modifiers"), Collections.emptyList());
+
+        Schema<?> pathSchema = new StringSchema().pattern("/health_question_definition/[0-9]+");
+        CodegenProperty pathProp = codegen.fromProperty("path_pattern", pathSchema, false);
+        codegen.postProcessModelProperty(null, pathProp);
+        Assert.assertEquals(pathProp.pattern, "/\\/health_question_definition\\/[0-9]+/");
+        Assert.assertEquals(pathProp.vendorExtensions.get("x-regex"), "\\/health_question_definition\\/[0-9]+");
+        Assert.assertEquals(pathProp.vendorExtensions.get("x-modifiers"), Collections.emptyList());
+
+        Schema<?> perlModifierSchema = new StringSchema().pattern("/^image_\\d{1,3}$/i");
+        CodegenProperty perlModifierProp = codegen.fromProperty("perl_modifier", perlModifierSchema, false);
+        codegen.postProcessModelProperty(null, perlModifierProp);
+        Assert.assertEquals(perlModifierProp.pattern, "/^image_\\d{1,3}$/i");
+        Assert.assertEquals(perlModifierProp.vendorExtensions.get("x-regex"), "^image_\\d{1,3}$");
+        Assert.assertEquals(perlModifierProp.vendorExtensions.get("x-modifiers"), Collections.singletonList("IGNORECASE"));
+
+        Assert.assertEquals(codegen.patternCorrection("/health_question_definition/[0-9]+"), "/health_question_definition/[0-9]+");
+        Assert.assertEquals(codegen.patternCorrection("/api/v1/"), "/api/v1/");
     }
 
 
@@ -402,7 +436,8 @@ public class PythonPydanticV1ClientCodegenTest {
         Assert.assertEquals(cm.parent, null);
         Assert.assertEquals(cm.imports.size(), 0);
     }
-    @Test(description ="check API example has input param(configuration) when it creates api_client")
+
+    @Test(description = "check API example has input param(configuration) when it creates api_client")
     public void apiExampleDocTest() throws Exception {
         final DefaultCodegen codegen = new PythonPydanticV1ClientCodegen();
         final String outputPath = generateFiles(codegen, "src/test/resources/3_0/generic.yaml");
@@ -500,5 +535,82 @@ public class PythonPydanticV1ClientCodegenTest {
         Assert.assertEquals(vars.size(), 1);
         CodegenProperty property = vars.get(0);
         Assert.assertEquals(property.name, "dollar_value");
+    }
+
+    @Test(description = "outputs __init__.py with imports for exports")
+    public void testInitFileImportsExports() throws Exception {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+        final String outputPath = generateFiles(codegen, "src/test/resources/3_0/petstore.yaml");
+        final Path initFilePath = Paths.get(outputPath + "openapi_client/__init__.py");
+
+        // import apis into sdk package
+        assertFileContains(initFilePath, "from openapi_client.api.pet_api import PetApi as PetApi");
+        assertFileContains(initFilePath, "from openapi_client.api.store_api import StoreApi as StoreApi");
+        assertFileContains(initFilePath, "from openapi_client.api.user_api import UserApi as UserApi");
+
+        // import ApiClient
+        assertFileContains(initFilePath, "from openapi_client.api_response import ApiResponse as ApiResponse");
+        assertFileContains(initFilePath, "from openapi_client.api_client import ApiClient as ApiClient");
+        assertFileContains(initFilePath, "from openapi_client.configuration import Configuration as Configuration");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import OpenApiException as OpenApiException");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import ApiTypeError as ApiTypeError");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import ApiValueError as ApiValueError");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import ApiKeyError as ApiKeyError");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import ApiAttributeError as ApiAttributeError");
+        assertFileContains(initFilePath, "from openapi_client.exceptions import ApiException as ApiException");
+
+        // import models into sdk package
+        assertFileContains(initFilePath, "from openapi_client.models.api_response import ApiResponse as ApiResponse");
+        assertFileContains(initFilePath, "from openapi_client.models.category import Category as Category");
+        assertFileContains(initFilePath, "from openapi_client.models.order import Order as Order");
+        assertFileContains(initFilePath, "from openapi_client.models.pet import Pet as Pet");
+        assertFileContains(initFilePath, "from openapi_client.models.tag import Tag as Tag");
+        assertFileContains(initFilePath, "from openapi_client.models.user import User as User");
+    }
+
+    @Test
+    public void testModelNameMappingDoesNotRenameParameters() {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+        codegen.nameMapping().put("some-value", "model_value");
+
+        Assert.assertEquals(codegen.toVarName("some-value"), "model_value");
+        Assert.assertEquals(codegen.toParamName("some-value"), "some_value");
+
+        codegen.parameterNameMapping().put("some-value", "parameter_value");
+        Assert.assertEquals(codegen.toParamName("some-value"), "parameter_value");
+    }
+
+    @Test
+    public void testWebhookParameterTyping() throws IOException {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+        final String outputPath = generateFiles(codegen, "src/test/resources/3_1/python/webhooks.yaml");
+        final Path api = Paths.get(outputPath + "openapi_client/api/hooks_api.py");
+
+        assertFileExists(api);
+        assertFileContains(
+                api,
+                "from pydantic import StrictBytes, StrictStr",
+                "from openapi_client.models.header_arg import HeaderArg",
+                "def item_event_post(self, filter : StrictStr, x_json_arg : HeaderArg, **kwargs) -> None:",
+                "def close(self, file : Optional[Union[StrictBytes, StrictStr]] = None, **kwargs) -> None:");
+        TestUtils.assertFileNotContains(
+                api,
+                "filter : ,",
+                "x_json_arg : ,");
+    }
+
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/18398")
+    public void testUnderscoreOnlyNames() {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+
+        Assert.assertEquals(codegen.toVarName("_"), "underscore");
+        Assert.assertEquals(codegen.toVarName("__"), "underscore_underscore");
+        Assert.assertEquals(codegen.toParamName("_"), "underscore");
+        Assert.assertEquals(codegen.toParamName("__"), "underscore_underscore");
+        // leading underscores are still removed when other characters follow
+        Assert.assertEquals(codegen.toVarName("_ok"), "ok");
+
+        codegen.nameMapping().put("_", "mapped_name");
+        Assert.assertEquals(codegen.toVarName("_"), "mapped_name");
     }
 }

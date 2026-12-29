@@ -15,7 +15,7 @@ import Foundation
 /// an appropriate padding in order to transform to GMT+0 which is the assumed timezone in ISO 8601. 
 /// When decoding, GMT+0 can be assumed (again: ISO8601) so there is no padding necessary and wrappedDate 
 /// can be used safely.
-public struct OpenAPIDateWithoutTime: Codable, Hashable, Equatable {
+public struct OpenAPIDateWithoutTime: Sendable, Codable, Hashable, Equatable {
     public let wrappedDate: Date
     public let timezone: TimeZone
     
@@ -72,12 +72,16 @@ public struct OpenAPIDateWithoutTime: Codable, Hashable, Equatable {
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        Calendar.current.compare(lhs.wrappedDate, to: rhs.wrappedDate, toGranularity: .day) == .orderedSame
+        lhs.rawValue == rhs.rawValue
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rawValue)
     }
 }
 
-extension OpenAPIDateWithoutTime: JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any {
+extension OpenAPIDateWithoutTime: ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable {
         return OpenISO8601DateFormatter.withoutTime.string(from: self.normalizedWrappedDate())
     }
 }
@@ -86,7 +90,7 @@ extension OpenAPIDateWithoutTime: RawRepresentable {
     public typealias RawValue = String
     public init?(rawValue: String) {
         if let date = OpenISO8601DateFormatter.withoutTime.date(from: rawValue) {
-            self.init(wrappedDate: date)
+            self.init(wrappedDate: date, timezone: OpenISO8601DateFormatter.withoutTime.timeZone)
         } else {
             return nil
         }

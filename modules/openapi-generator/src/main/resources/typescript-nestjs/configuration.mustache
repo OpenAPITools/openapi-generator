@@ -1,21 +1,46 @@
-import { ModuleMetadata, Type } from '@nestjs/common/interfaces';
+{{#useNestHttpClient}}
+import type { HttpClient } from '@nestjs/http-client';
+import type { ModuleMetadata, Type } from '@nestjs/common';
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
+{{#useAxiosHttpModule}}
+import type { HttpService } from '@nestjs/axios';
+import type { ModuleMetadata, Type } from '@nestjs/common';
+{{/useAxiosHttpModule}}
+{{^useAxiosHttpModule}}
+import type { HttpService } from '@nestjs/common';
+import type { ModuleMetadata, Type } from '@nestjs/common/interfaces';
+{{/useAxiosHttpModule}}
+{{/useNestHttpClient}}
 
 export interface ConfigurationParameters {
-    apiKeys?: {[ key: string ]: string};
-    username?: string;
-    password?: string;
-    accessToken?: string | Promise<string> | (() => string | Promise<string>);
-    basePath?: string;
-    withCredentials?: boolean;
+    apiKeys?: {[ key: string ]: string} | undefined;
+    username?: string | undefined;
+    password?: string | undefined;
+    accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
+    basePath?: string | undefined;
+{{#useNestHttpClient}}
+    httpClient?: HttpClient | undefined;
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
+    withCredentials?: boolean | undefined;
+    httpClient?: HttpService | undefined;
+{{/useNestHttpClient}}
 }
 
 export class Configuration {
-    apiKeys?: {[ key: string ]: string};
-    username?: string;
-    password?: string;
-    accessToken?: string | Promise<string> | (() => string | Promise<string>);
-    basePath?: string;
-    withCredentials?: boolean;
+    apiKeys?: {[ key: string ]: string} | undefined;
+    username?: string | undefined;
+    password?: string | undefined;
+    accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
+    basePath?: string | undefined;
+{{#useNestHttpClient}}
+    httpClient?: HttpClient | undefined;
+{{/useNestHttpClient}}
+{{^useNestHttpClient}}
+    withCredentials?: boolean | undefined;
+    httpClient?: HttpService | undefined;
+{{/useNestHttpClient}}
 
     constructor(configurationParameters: ConfigurationParameters = {}) {
         this.apiKeys = configurationParameters.apiKeys;
@@ -23,7 +48,10 @@ export class Configuration {
         this.password = configurationParameters.password;
         this.accessToken = configurationParameters.accessToken;
         this.basePath = configurationParameters.basePath;
+{{^useNestHttpClient}}
         this.withCredentials = configurationParameters.withCredentials;
+{{/useNestHttpClient}}
+        this.httpClient = configurationParameters.httpClient;
     }
 
     /**
@@ -75,8 +103,8 @@ export class Configuration {
      * @return True if the given MIME is JSON, false otherwise.
      */
     public isJsonMime(mime: string): boolean {
-        const jsonMime: RegExp = new RegExp('^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$', 'i');
-        return mime != null && (jsonMime.test(mime) || mime.toLowerCase() === 'application/json-patch+json');
+        const jsonMime: RegExp = /^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$/i;
+        return mime !== null && jsonMime.test(mime);
     }
 }
 

@@ -1,26 +1,24 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import java.util.Arrays;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.util.NoSuchElementException;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Arrays;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import org.openapitools.jackson.nullable.JsonNullable;
+import org.springframework.lang.Nullable;
 
 /**
  * ParentWithNullable
@@ -35,7 +33,7 @@ import javax.annotation.Generated;
   @JsonSubTypes.Type(value = ChildWithNullable.class, name = "ChildWithNullable")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ParentWithNullable {
 
   /**
@@ -44,7 +42,7 @@ public class ParentWithNullable {
   public enum TypeEnum {
     CHILD_WITH_NULLABLE("ChildWithNullable");
 
-    private String value;
+    private final String value;
 
     TypeEnum(String value) {
       this.value = value;
@@ -71,12 +69,13 @@ public class ParentWithNullable {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<TypeEnum> type = Optional.empty();
 
-  private JsonNullable<String> nullableProperty = JsonNullable.undefined();
+  private JsonNullable<String> nullableProperty = JsonNullable.<String>undefined();
 
-  public ParentWithNullable type(Optional<TypeEnum> type) {
-    this.type = type;
+  public ParentWithNullable type(TypeEnum type) {
+    this.type = Optional.ofNullable(type);
     return this;
   }
 
@@ -84,18 +83,20 @@ public class ParentWithNullable {
    * Get type
    * @return type
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "type", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("type")
   public Optional<TypeEnum> getType() {
     return type;
   }
 
+  @JsonProperty("type")
   public void setType(Optional<TypeEnum> type) {
     this.type = type;
   }
 
-  public ParentWithNullable nullableProperty(JsonNullable<String> nullableProperty) {
-    this.nullableProperty = nullableProperty;
+  public ParentWithNullable nullableProperty(String nullableProperty) {
+    this.nullableProperty = JsonNullable.of(nullableProperty);
     return this;
   }
 
@@ -103,7 +104,8 @@ public class ParentWithNullable {
    * Get nullableProperty
    * @return nullableProperty
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "nullableProperty", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
   @JsonProperty("nullableProperty")
   public JsonNullable<String> getNullableProperty() {
     return nullableProperty;
@@ -156,11 +158,8 @@ public class ParentWithNullable {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -181,14 +180,21 @@ public class ParentWithNullable {
       return this;
     }
 
-    public ParentWithNullable.Builder type(Optional<TypeEnum> type) {
+    public ParentWithNullable.Builder type(TypeEnum type) {
       this.instance.type(type);
       return this;
     }
-    public ParentWithNullable.Builder nullableProperty(JsonNullable<String> nullableProperty) {
+    
+    public ParentWithNullable.Builder nullableProperty(String nullableProperty) {
       this.instance.nullableProperty(nullableProperty);
       return this;
     }
+    
+    public ParentWithNullable.Builder nullableProperty(JsonNullable<String> nullableProperty) {
+      this.instance.nullableProperty = nullableProperty;
+      return this;
+    }
+    
     /**
     * returns a built ParentWithNullable instance.
     *
@@ -225,3 +231,4 @@ public class ParentWithNullable {
   }
 
 }
+

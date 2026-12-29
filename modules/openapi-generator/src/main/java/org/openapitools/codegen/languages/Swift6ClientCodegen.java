@@ -17,7 +17,10 @@
 
 package org.openapitools.codegen.languages;
 
+import com.samskivert.mustache.Mustache;
+import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
@@ -27,6 +30,7 @@ import org.apache.commons.text.WordUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
+import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
@@ -36,16 +40,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.util.*;
-import java.time.OffsetDateTime;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoField;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
+import static org.openapitools.codegen.utils.ModelUtils.isEnumSchema;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
+/**
+ * <p>Mustache templates are located in
+ * {@code src/main/resources/swift6/} (root templates shared across all libraries) and
+ * {@code src/main/resources/swift6/libraries/} (library-specific overrides).
+ * A library-specific template shadows a root-level template of the same name.
+ */
 public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig {
+    private final Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
     private final Logger LOGGER = LoggerFactory.getLogger(Swift6ClientCodegen.class);
 
     public static final String PROJECT_NAME = "projectName";
@@ -70,12 +83,17 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     public static final String USE_BACKTICK_ESCAPES = "useBacktickEscapes";
     public static final String GENERATE_MODEL_ADDITIONAL_PROPERTIES = "generateModelAdditionalProperties";
     public static final String HASHABLE_MODELS = "hashableModels";
-    public static final String USE_JSON_ENCODABLE = "useJsonEncodable";
+    public static final String IDENTIFIABLE_MODELS = "identifiableModels";
+    public static final String NONISOLATED_MODELS = "nonisolatedModels";
+    public static final String USE_PARAMETER_CONVERTIBLE = "useParameterConvertible";
     public static final String MAP_FILE_BINARY_TO_DATA = "mapFileBinaryToData";
     public static final String USE_CUSTOM_DATE_WITHOUT_TIME = "useCustomDateWithoutTime";
     public static final String VALIDATABLE = "validatable";
     public static final String API_STATIC_METHOD = "apiStaticMethod";
     public static final String COMBINE_DEFERRED = "combineDeferred";
+    public static final String ADDITIONAL_MODEL_OBJECT_ATTRIBUTES = "additionalModelObjectAttributes";
+    public static final String ADDITIONAL_MODEL_ENUM_ATTRIBUTES = "additionalModelEnumAttributes";
+    public static final String ADDITIONAL_MODEL_IMPORTS = "additionalModelImports";
     protected static final String LIBRARY_ALAMOFIRE = "alamofire";
     protected static final String LIBRARY_URLSESSION = "urlsession";
     protected static final String LIBRARY_VAPOR = "vapor";
@@ -85,7 +103,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     protected static final String RESPONSE_LIBRARY_COMBINE = "Combine";
     protected static final String RESPONSE_LIBRARY_ASYNC_AWAIT = "AsyncAwait";
     protected static final String RESPONSE_LIBRARY_OBJC_BLOCK = "ObjcBlock";
-    protected static final String[] RESPONSE_LIBRARIES = { RESPONSE_LIBRARY_ASYNC_AWAIT, RESPONSE_LIBRARY_COMBINE, RESPONSE_LIBRARY_RESULT, RESPONSE_LIBRARY_RX_SWIFT, RESPONSE_LIBRARY_OBJC_BLOCK, RESPONSE_LIBRARY_PROMISE_KIT };
+    protected static final String[] RESPONSE_LIBRARIES = {RESPONSE_LIBRARY_ASYNC_AWAIT, RESPONSE_LIBRARY_COMBINE, RESPONSE_LIBRARY_RESULT, RESPONSE_LIBRARY_RX_SWIFT, RESPONSE_LIBRARY_OBJC_BLOCK, RESPONSE_LIBRARY_PROMISE_KIT};
     @Setter
     protected String projectName = "OpenAPIClient";
     @Setter
@@ -111,7 +129,11 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     @Setter
     protected boolean hashableModels = true;
     @Setter
-    protected boolean useJsonEncodable = true;
+    protected boolean identifiableModels = true;
+    @Setter
+    protected boolean nonisolatedModels = false;
+    @Setter
+    protected boolean useParameterConvertible = true;
     @Getter
     @Setter
     protected boolean mapFileBinaryToData = false;
@@ -123,8 +145,14 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     protected boolean apiStaticMethod = true;
     @Setter
     protected boolean combineDeferred = true;
+    @Getter @Setter
+    protected List<String> additionalModelObjectAttributes = new LinkedList<>();
+    @Getter @Setter
+    protected List<String> additionalModelEnumAttributes = new LinkedList<>();
+    @Getter @Setter
+    protected List<String> additionalModelImports = new LinkedList<>();
     @Setter
-    protected String[] responseAs = { RESPONSE_LIBRARY_ASYNC_AWAIT };
+    protected String[] responseAs = {RESPONSE_LIBRARY_ASYNC_AWAIT};
     protected String sourceFolder = swiftPackagePath;
     protected HashSet objcReservedWords;
     protected String apiDocPath = "docs/";
@@ -137,8 +165,18 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         super();
         this.useOneOfInterfaces = true;
 
+        // declare what the generator really supports; the defaults claim more than the templates implement
+        modifyFeatureSet(features -> features
+                .includeClientModificationFeatures(ClientModificationFeature.BasePath)
+                .includeDocumentationFeatures(DocumentationFeature.Readme)
+                .includeDataTypeFeatures(DataTypeFeature.Uuid, DataTypeFeature.AnyType)
+                .includeSchemaSupportFeatures(SchemaSupportFeature.allOf, SchemaSupportFeature.oneOf)
+                .excludeGlobalFeatures(GlobalFeature.Callbacks)
+                .excludeParameterFeatures(ParameterFeature.Cookie)
+                .excludeWireFormatFeatures(WireFormatFeature.XML));
+
         generatorMetadata = GeneratorMetadata.newBuilder(generatorMetadata)
-                .stability(Stability.EXPERIMENTAL)
+                .stability(Stability.STABLE)
                 .build();
 
         outputFolder = "generated-code" + File.separator + "swift";
@@ -184,52 +222,63 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                         "Empty",
                         "AnyObject",
                         "Any",
-                        "Decimal"));
+                        "Decimal")
+        );
 
         objcReservedWords = new HashSet<>(
                 Arrays.asList(
                         // Added for Objective-C compatibility
-                        "id", "description", "NSArray", "NSURL", "CGFloat", "NSSet", "NSString", "NSInteger",
-                        "NSUInteger",
+                        "id", "description", "NSArray", "NSURL", "CGFloat", "NSSet", "NSString", "NSInteger", "NSUInteger",
                         "NSError", "NSDictionary",
-                        // 'Property 'hash' with type 'String' cannot override a property with type
-                        // 'Int' (when objcCompatible=true)
+                        // 'Property 'hash' with type 'String' cannot override a property with type 'Int' (when objcCompatible=true)
                         "hash",
                         // Cannot override with a stored property 'className'
-                        "className"));
+                        "className"
+                )
+        );
 
         reservedWords = new HashSet<>(
                 Arrays.asList(
-                        // name used by swift client
+                        // Types declared by the generated code itself (support files and
+                        // per-library implementations). A model with one of these names
+                        // would be an invalid redeclaration of the client's own type.
                         "ErrorResponse", "Response",
+                        "APIAuthCredential", "APIAuthParameters", "APIAuthRefresh", "APIAuthRequestInterceptor", "APIAuthScheme",
+                        "APIHelper", "AlamofireDecodableRequestBuilder", "AlamofireRequestBuilder",
+                        "AlamofireRequestBuilderFactory", "AnyResponseSerializer", "ArrayRule",
+                        "ArrayValidationErrorKind", "CaseIterableDefaultsLast", "CodableHelper",
+                        "DecodableRequestBuilderError", "DefaultOpenAPIInterceptor", "DownloadException",
+                        "HTTPMethod", "JSONDataEncoding", "JSONEncodingHelper",
+                        "NullEncodable", "NumericRule", "NumericValidationErrorKind",
+                        "OpenAPIInterceptor", "OpenAPIInterceptorRetry",
+                        "OpenAPIMutex", "OpenISO8601DateFormatter", "ParameterConvertible",
+                        "ParameterEncoding", "RequestBuilder", "RequestBuilderFactory", "RequestTask",
+                        "StringRule", "StringValidationErrorKind", "SynchronizedDictionary",
+                        "UnknownCaseCheckable", "URLSessionDataTaskProtocol",
+                        "URLSessionDecodableRequestBuilder", "URLSessionProtocol",
+                        "URLSessionRequestBuilder", "URLSessionRequestBuilderFactory",
+                        "ValidationError", "Validator",
 
                         // Swift keywords. This list is taken from here:
                         // https://developer.apple.com/library/content/documentation/Swift/Conceptual/Swift_Programming_Language/LexicalStructure.html#//apple_ref/doc/uid/TP40014097-CH30-ID410
                         //
                         // Keywords used in declarations
-                        "associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func", "import",
-                        "init",
-                        "inout", "internal", "let", "open", "operator", "private", "protocol", "public", "static",
-                        "struct",
+                        "associatedtype", "class", "deinit", "enum", "extension", "fileprivate", "func", "import", "init",
+                        "inout", "internal", "let", "open", "operator", "private", "protocol", "public", "static", "struct",
                         "subscript", "typealias", "var",
                         // Keywords uses in statements
-                        "break", "case", "continue", "default", "defer", "do", "else", "fallthrough", "for", "guard",
-                        "if",
+                        "break", "case", "continue", "default", "defer", "do", "else", "fallthrough", "for", "guard", "if",
                         "in", "repeat", "return", "switch", "where", "while",
                         // Keywords used in expressions and types
-                        "as", "Any", "catch", "false", "is", "nil", "rethrows", "super", "self", "Self", "throw",
-                        "throws", "true", "try",
+                        "as", "Any", "catch", "false", "is", "nil", "rethrows", "super", "self", "Self", "throw", "throws", "true", "try",
                         // Keywords used in patterns
                         "_",
                         // Keywords that begin with a number sign
-                        "#available", "#colorLiteral", "#column", "#else", "#elseif", "#endif", "#file", "#fileLiteral",
-                        "#function", "#if",
+                        "#available", "#colorLiteral", "#column", "#else", "#elseif", "#endif", "#file", "#fileLiteral", "#function", "#if",
                         "#imageLiteral", "#line", "#selector", "#sourceLocation",
                         // Keywords reserved in particular contexts
-                        "associativity", "convenience", "dynamic", "didSet", "final", "get", "infix", "indirect",
-                        "lazy", "left",
-                        "mutating", "none", "nonmutating", "optional", "override", "postfix", "precedence", "prefix",
-                        "Protocol",
+                        "associativity", "convenience", "dynamic", "didSet", "final", "get", "infix", "indirect", "lazy", "left",
+                        "mutating", "none", "nonmutating", "optional", "override", "postfix", "precedence", "prefix", "Protocol",
                         "required", "right", "set", "Type", "unowned", "weak", "willSet",
 
                         //
@@ -239,18 +288,31 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                         // Numbers and Basic Values
                         "Bool", "Int", "Double", "Float", "Range", "ClosedRange", "Error", "Optional",
                         // Special-Use Numeric Types
-                        "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "Int8", "Int16", "Int32", "Int64", "Float80",
-                        "Float32", "Float64",
+                        "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "Int8", "Int16", "Int32", "Int64", "Float80", "Float32", "Float64",
                         // Strings and Text
                         "String", "Character", "Unicode", "StaticString",
                         // Collections
                         "Array", "Dictionary", "Set", "OptionSet", "CountableRange", "CountableClosedRange",
 
-                        // The following are commonly-used Foundation types
+                        // The following are commonly-used Foundation (and stdlib) types that
+                        // the generated support files reference unqualified: a model with one
+                        // of these names would shadow the real type inside the generated
+                        // module and break the client's own code.
                         "URL", "Data", "Codable", "Encodable", "Decodable",
+                        "AnyHashable", "Calendar", "DateFormatter", "DispatchQueue", "FileManager",
+                        "HTTPURLResponse", "JSONDecoder", "JSONEncoder",
+                        "KeyedDecodingContainerProtocol", "KeyedEncodingContainerProtocol",
+                        "Locale", "NSCoder", "NSDecimalNumber", "NSNumber", "NSObject",
+                        "NSRecursiveLock", "NSRegularExpression", "NSString", "Progress",
+                        "TimeZone", "URLAuthenticationChallenge", "URLComponents", "URLCredential",
+                        "URLQueryItem", "URLRequest", "URLResponse", "URLSession",
+                        "URLSessionConfiguration", "URLSessionDataTask", "URLSessionTask",
+                        "URLSessionTaskDelegate",
 
                         // The following are other words we want to reserve
-                        "Void", "AnyObject", "Class", "dynamicType", "COLUMN", "FILE", "FUNCTION", "LINE"));
+                        "Void", "AnyObject", "Class", "dynamicType", "COLUMN", "FILE", "FUNCTION", "LINE"
+                )
+        );
 
         typeMapping = new HashMap<>();
         typeMapping.put("array", "Array");
@@ -332,8 +394,18 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                 "Make hashable models (default: true)")
                 .defaultValue(Boolean.TRUE.toString()));
 
-        cliOptions.add(new CliOption(USE_JSON_ENCODABLE,
-                "Make models conform to JSONEncodable protocol (default: true)")
+        cliOptions.add(new CliOption(IDENTIFIABLE_MODELS,
+                "Make models conform to Identifiable when an id is present (default: true)")
+                .defaultValue(Boolean.TRUE.toString()));
+
+        cliOptions.add(new CliOption(NONISOLATED_MODELS,
+                "Mark generated models, and the supporting protocols, extensions and helper types they rely on, "
+                        + "as nonisolated so they stay usable off the main actor in modules built with default MainActor isolation (SE-0466). "
+                        + "Requires a Swift 6.1+ toolchain (default: false)")
+                .defaultValue(Boolean.FALSE.toString()));
+
+        cliOptions.add(new CliOption(USE_PARAMETER_CONVERTIBLE,
+                "Make models conform to ParameterConvertible protocol (default: true)")
                 .defaultValue(Boolean.TRUE.toString()));
 
         cliOptions.add(new CliOption(MAP_FILE_BINARY_TO_DATA,
@@ -345,7 +417,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                 .defaultValue(Boolean.FALSE.toString()));
 
         cliOptions.add(new CliOption(VALIDATABLE,
-                "Make validation rules and validator for model properies (default: true)")
+                "Make validation rules and validator for model properties (default: true)")
                 .defaultValue(Boolean.TRUE.toString()));
 
         cliOptions.add(new CliOption(API_STATIC_METHOD,
@@ -355,6 +427,18 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         cliOptions.add(new CliOption(COMBINE_DEFERRED,
                 "Make combine usages deferred (default: true)")
                 .defaultValue(Boolean.TRUE.toString()));
+
+        cliOptions.add(CliOption.newString(ADDITIONAL_MODEL_OBJECT_ATTRIBUTES,
+                "Additional Swift attributes prepended to generated model struct/class declarations "
+                        + "(e.g. @MainActor, custom @attached macros). "
+                        + "List separated by semicolon (;) or new line (Linux or Windows)."));
+        cliOptions.add(CliOption.newString(ADDITIONAL_MODEL_ENUM_ATTRIBUTES,
+                "Additional Swift attributes prepended to generated model enum declarations "
+                        + "(e.g. @CasePathable, @dynamicMemberLookup, custom @attached macros). "
+                        + "List separated by semicolon (;) or new line (Linux or Windows)."));
+        cliOptions.add(CliOption.newString(ADDITIONAL_MODEL_IMPORTS,
+                "Additional Swift modules to import in every generated model file. "
+                        + "List separated by semicolon (;) or new line (Linux or Windows)."));
 
         supportedLibraries.put(LIBRARY_URLSESSION, "[DEFAULT] HTTP client: URLSession");
         supportedLibraries.put(LIBRARY_ALAMOFIRE, "HTTP client: Alamofire");
@@ -368,7 +452,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     }
 
     private static CodegenModel reconcileProperties(CodegenModel codegenModel,
-            CodegenModel parentCodegenModel) {
+                                                    CodegenModel parentCodegenModel) {
         // To support inheritance in this generator, we will analyze
         // the parent and child models, look for properties that match, and remove
         // them from the child models and leave them in the parent.
@@ -423,7 +507,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
 
     @Override
     protected void addAdditionPropertiesToCodeGenModel(CodegenModel codegenModel,
-            Schema schema) {
+                                                       Schema schema) {
 
         final Schema additionalProperties = ModelUtils.getAdditionalProperties(schema);
 
@@ -435,20 +519,18 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                 inner = ModelUtils.getAdditionalProperties(schema);
             }
 
-            codegenModel.additionalPropertiesType = inner != null ? getTypeDeclaration(inner)
-                    : getSchemaType(additionalProperties);
+            codegenModel.additionalPropertiesType = inner != null ? getTypeDeclaration(inner) : getSchemaType(additionalProperties);
         }
     }
 
     @Override
     public void processOpts() {
         super.processOpts();
+        schemaKeyToModelNameCache.clear();
 
         if (StringUtils.isEmpty(System.getenv("SWIFT_POST_PROCESS_FILE"))) {
-            LOGGER.info(
-                    "Environment variable SWIFT_POST_PROCESS_FILE not defined so the Swift code may not be properly formatted. To define it, try 'export SWIFT_POST_PROCESS_FILE=/usr/local/bin/swiftformat' (Linux/Mac)");
-            LOGGER.info(
-                    "NOTE: To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
+            LOGGER.info("Environment variable SWIFT_POST_PROCESS_FILE not defined so the Swift code may not be properly formatted. To define it, try 'export SWIFT_POST_PROCESS_FILE=/usr/local/bin/swiftformat' (Linux/Mac)");
+            LOGGER.info("NOTE: To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
         } else if (!this.isEnablePostProcessFile()) {
             LOGGER.info("Warning: Environment variable 'SWIFT_POST_PROCESS_FILE' is set but file post-processing is not enabled. To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
         }
@@ -491,6 +573,9 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         additionalProperties.put(RESPONSE_AS, responseAs);
         if (ArrayUtils.contains(responseAs, RESPONSE_LIBRARY_PROMISE_KIT)) {
             additionalProperties.put("usePromiseKit", true);
+            LOGGER.warn("NOTICE: We are considering deprecating PromiseKit support in the Swift 6 generator. " +
+                        "If you are still using it, please share your use case here: " +
+                        "https://github.com/OpenAPITools/openapi-generator/issues/22791");
         }
         if (ArrayUtils.contains(responseAs, RESPONSE_LIBRARY_RX_SWIFT)) {
             additionalProperties.put("useRxSwift", true);
@@ -536,8 +621,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             sourceFolder = projectName + File.separator + "Classes" + File.separator + "OpenAPIs";
         }
 
-        if (additionalProperties.containsKey(SWIFT_PACKAGE_PATH)
-                && ((String) additionalProperties.get(SWIFT_PACKAGE_PATH)).length() > 0) {
+        if (additionalProperties.containsKey(SWIFT_PACKAGE_PATH) && ((String) additionalProperties.get(SWIFT_PACKAGE_PATH)).length() > 0) {
             setSwiftPackagePath((String) additionalProperties.get(SWIFT_PACKAGE_PATH));
             sourceFolder = swiftPackagePath;
         }
@@ -547,8 +631,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         }
 
         if (additionalProperties.containsKey(GENERATE_MODEL_ADDITIONAL_PROPERTIES)) {
-            setGenerateModelAdditionalProperties(
-                    convertPropertyToBooleanAndWriteBack(GENERATE_MODEL_ADDITIONAL_PROPERTIES));
+            setGenerateModelAdditionalProperties(convertPropertyToBooleanAndWriteBack(GENERATE_MODEL_ADDITIONAL_PROPERTIES));
         }
         additionalProperties.put(GENERATE_MODEL_ADDITIONAL_PROPERTIES, generateModelAdditionalProperties);
 
@@ -557,10 +640,20 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         }
         additionalProperties.put(HASHABLE_MODELS, hashableModels);
 
-        if (additionalProperties.containsKey(USE_JSON_ENCODABLE)) {
-            setUseJsonEncodable(convertPropertyToBooleanAndWriteBack(USE_JSON_ENCODABLE));
+        if (additionalProperties.containsKey(IDENTIFIABLE_MODELS)) {
+            setIdentifiableModels(convertPropertyToBooleanAndWriteBack(IDENTIFIABLE_MODELS));
         }
-        additionalProperties.put(USE_JSON_ENCODABLE, useJsonEncodable);
+        additionalProperties.put(IDENTIFIABLE_MODELS, identifiableModels);
+
+        if (additionalProperties.containsKey(NONISOLATED_MODELS)) {
+            setNonisolatedModels(convertPropertyToBooleanAndWriteBack(NONISOLATED_MODELS));
+        }
+        additionalProperties.put(NONISOLATED_MODELS, nonisolatedModels);
+
+        if (additionalProperties.containsKey(USE_PARAMETER_CONVERTIBLE)) {
+            setUseParameterConvertible(convertPropertyToBooleanAndWriteBack(USE_PARAMETER_CONVERTIBLE));
+        }
+        additionalProperties.put(USE_PARAMETER_CONVERTIBLE, useParameterConvertible);
 
         if (additionalProperties.containsKey(MAP_FILE_BINARY_TO_DATA)) {
             setMapFileBinaryToData(convertPropertyToBooleanAndWriteBack(MAP_FILE_BINARY_TO_DATA));
@@ -605,6 +698,11 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             setCombineDeferred(convertPropertyToBooleanAndWriteBack(COMBINE_DEFERRED));
         }
         additionalProperties.put(COMBINE_DEFERRED, combineDeferred);
+
+        additionalProperties.put("transformArrayType", (Mustache.Lambda) (frag, out) -> {
+            String type = frag.execute();
+            out.write(transformArrayTypeName(type));
+        });
 
         // infrastructure destination folder
         final String infrastructureFolder = sourceFolder + File.separator + "Infrastructure";
@@ -662,6 +760,9 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                     infrastructureFolder,
                     "OpenAPIDateWithoutTime.swift"));
         }
+        supportingFiles.add(new SupportingFile("OpenAPIMutex.mustache",
+                infrastructureFolder,
+                "OpenAPIMutex.swift"));
         supportingFiles.add(new SupportingFile("APIs.mustache",
                 infrastructureFolder,
                 "APIs.swift"));
@@ -700,11 +801,117 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                 break;
         }
 
+        if (additionalProperties.containsKey(ADDITIONAL_MODEL_OBJECT_ATTRIBUTES)) {
+            String value = additionalProperties.get(ADDITIONAL_MODEL_OBJECT_ATTRIBUTES).toString();
+            setAdditionalModelObjectAttributes(splitAdditionalModelOption(value));
+        }
+        if (additionalProperties.containsKey(ADDITIONAL_MODEL_ENUM_ATTRIBUTES)) {
+            String value = additionalProperties.get(ADDITIONAL_MODEL_ENUM_ATTRIBUTES).toString();
+            setAdditionalModelEnumAttributes(splitAdditionalModelOption(value));
+        }
+        if (additionalProperties.containsKey(ADDITIONAL_MODEL_IMPORTS)) {
+            String value = additionalProperties.get(ADDITIONAL_MODEL_IMPORTS).toString();
+            setAdditionalModelImports(splitAdditionalModelOption(value));
+        }
+    }
+
+    private static List<String> splitAdditionalModelOption(String value) {
+        return Arrays.stream(SPLIT_ON_SEMICOLON_OR_NEWLINE_REGEX.split(value.trim()))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
+        objs = super.postProcessAllModels(objs);
+        markModelClassRendering(objs);
+        if (additionalModelObjectAttributes.isEmpty()
+                && additionalModelEnumAttributes.isEmpty()
+                && additionalModelImports.isEmpty()) {
+            return objs;
+        }
+        for (String modelName : objs.keySet()) {
+            Map<String, Object> models = (Map<String, Object>) objs.get(modelName);
+            if (!additionalModelObjectAttributes.isEmpty()) {
+                models.put(ADDITIONAL_MODEL_OBJECT_ATTRIBUTES, additionalModelObjectAttributes);
+            }
+            if (!additionalModelEnumAttributes.isEmpty()) {
+                models.put(ADDITIONAL_MODEL_ENUM_ATTRIBUTES, additionalModelEnumAttributes);
+            }
+            if (!additionalModelImports.isEmpty()) {
+                models.put(ADDITIONAL_MODEL_IMPORTS, additionalModelImports);
+            }
+        }
+        return objs;
+    }
+
+    /** Models on an inline reference cycle become final classes: a struct that stores itself has infinite size (#15240). */
+    private void markModelClassRendering(Map<String, ModelsMap> objs) {
+        Map<String, CodegenModel> modelsByClassname = new HashMap<>();
+        for (ModelsMap modelsMap : objs.values()) {
+            for (ModelMap modelMap : modelsMap.getModels()) {
+                CodegenModel cm = modelMap.getModel();
+                modelsByClassname.put(cm.classname, cm);
+            }
+        }
+
+        Map<String, Set<String>> inlineRefs = new HashMap<>();
+        for (CodegenModel cm : modelsByClassname.values()) {
+            Set<String> refs = new LinkedHashSet<>();
+            collectInlineModelRefs(cm.allVars, modelsByClassname, refs);
+            if (cm.getComposedSchemas() != null) {
+                // oneOf/anyOf render as enums with inline associated values, so they carry the
+                // recursion; allOf is flattened into allVars and is deliberately not an edge
+                collectInlineModelRefs(cm.getComposedSchemas().getOneOf(), modelsByClassname, refs);
+                collectInlineModelRefs(cm.getComposedSchemas().getAnyOf(), modelsByClassname, refs);
+            }
+            inlineRefs.put(cm.classname, refs);
+        }
+
+        for (CodegenModel cm : modelsByClassname.values()) {
+            boolean recursive = !useClasses && isOnInlineReferenceCycle(cm.classname, inlineRefs);
+            if (useClasses || recursive) {
+                cm.vendorExtensions.put("x-swift-use-class", true);
+            }
+            if ((useClasses && readonlyProperties) || recursive) {
+                // a struct embedding one of these classes is still declared Sendable, so the
+                // class must conform; a recursion-breaking class is treated as unchecked the
+                // way readonlyProperties classes already are
+                cm.vendorExtensions.put("x-swift-unchecked-sendable", true);
+            }
+        }
+    }
+
+    private void collectInlineModelRefs(List<CodegenProperty> vars, Map<String, CodegenModel> modelsByClassname, Set<String> refs) {
+        if (vars == null) {
+            return;
+        }
+        for (CodegenProperty var : vars) {
+            if (!var.isContainer && var.complexType != null && modelsByClassname.containsKey(var.complexType)) {
+                refs.add(var.complexType);
+            }
+        }
+    }
+
+    private boolean isOnInlineReferenceCycle(String classname, Map<String, Set<String>> inlineRefs) {
+        Deque<String> toVisit = new ArrayDeque<>(inlineRefs.getOrDefault(classname, Collections.emptySet()));
+        Set<String> visited = new HashSet<>();
+        while (!toVisit.isEmpty()) {
+            String current = toVisit.pop();
+            if (classname.equals(current)) {
+                return true;
+            }
+            if (visited.add(current)) {
+                toVisit.addAll(inlineRefs.getOrDefault(current, Collections.emptySet()));
+            }
+        }
+        return false;
     }
 
     @Override
     protected boolean isReservedWord(String word) {
-        return word != null && reservedWords.contains(word); // don't lowercase as super does
+        return word != null && reservedWords.contains(word); //don't lowercase as super does
     }
 
     @Override
@@ -731,13 +938,20 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     public String getTypeDeclaration(Schema p) {
         if (ModelUtils.isArraySchema(p)) {
             Schema inner = ModelUtils.getSchemaItems(p);
-            return ModelUtils.isSet(p) ? "Set<" + getTypeDeclaration(inner) + ">"
-                    : "[" + getTypeDeclaration(inner) + "]";
+            String innerTypeDeclaration = getItemsTypeDeclaration(inner);
+            return ModelUtils.isSet(p) ? "Set<" + innerTypeDeclaration + ">" : "[" + innerTypeDeclaration + "]";
         } else if (ModelUtils.isMapSchema(p)) {
-            Schema inner = ModelUtils.getAdditionalProperties(p);
-            return "[String: " + getTypeDeclaration(inner) + "]";
+            Schema inner = unaliasSchema(ModelUtils.getAdditionalProperties(p));
+            return "[String: " + getItemsTypeDeclaration(inner) + "]";
         }
         return super.getTypeDeclaration(p);
+    }
+
+    private String getItemsTypeDeclaration(Schema items) {
+        String itemsTypeDeclaration = getTypeDeclaration(items);
+        Schema itemsSchema = ModelUtils.getReferencedSchema(openAPI, unaliasSchema(items));
+        String nullable = ModelUtils.isNullable(itemsSchema) && !itemsTypeDeclaration.endsWith("?") ? "?" : "";
+        return itemsTypeDeclaration + nullable;
     }
 
     @Override
@@ -789,6 +1003,10 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             name = modelNamePrefix + "_" + name;
         }
 
+        return schemaKeyToModelNameCache.computeIfAbsent(name, this::resolveModelName);
+    }
+
+    private String resolveModelName(String name) {
         // camelize the model name
         // phone_number => PhoneNumber
         name = camelize(name);
@@ -826,7 +1044,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
 
     @Override
     public String toDefaultValue(Schema p) {
-        if (p.getEnum() != null && !p.getEnum().isEmpty()) {
+        if (isEnumSchema(p)) {
             if (p.getDefault() != null) {
                 return "." + toEnumVarName(escapeText(String.valueOf(p.getDefault())), p.getType());
             }
@@ -835,13 +1053,10 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             if (ModelUtils.isIntegerSchema(p) || ModelUtils.isNumberSchema(p) || ModelUtils.isBooleanSchema(p)) {
                 return p.getDefault().toString();
             } else if (ModelUtils.isDateTimeSchema(p)) {
-                // Datetime time stamps in Swift are expressed as Seconds with Microsecond
-                // precision.
-                // In Java, we need to be creative to get the Timestamp in Microseconds as a
-                // long.
+                // Datetime time stamps in Swift are expressed as Seconds with Microsecond precision.
+                // In Java, we need to be creative to get the Timestamp in Microseconds as a long.
                 Instant instant = ((OffsetDateTime) p.getDefault()).toInstant();
-                long epochMicro = TimeUnit.SECONDS.toMicros(instant.getEpochSecond())
-                        + (instant.get(ChronoField.MICRO_OF_SECOND));
+                long epochMicro = TimeUnit.SECONDS.toMicros(instant.getEpochSecond()) + (instant.get(ChronoField.MICRO_OF_SECOND));
                 return "Date(timeIntervalSince1970: " + epochMicro + ".0 / 1_000_000)";
             } else if (ModelUtils.isStringSchema(p)) {
                 return "\"" + escapeText(String.valueOf(p.getDefault())) + "\"";
@@ -886,11 +1101,6 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     }
 
     @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
-    }
-
-    @Override
     public String toOperationId(String operationId) {
         operationId = camelize(sanitizeName(operationId), LOWERCASE_FIRST_LETTER);
 
@@ -909,8 +1119,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
 
         // operationId starts with a number
         if (operationId.matches("^\\d.*")) {
-            LOGGER.warn("{} (starting with a number) cannot be used as method name. Renamed to {}", operationId,
-                    camelize(sanitizeName("call_" + operationId), LOWERCASE_FIRST_LETTER));
+            LOGGER.warn("{} (starting with a number) cannot be used as method name. Renamed to {}", operationId, camelize(sanitizeName("call_" + operationId), LOWERCASE_FIRST_LETTER));
             operationId = camelize(sanitizeName("call_" + operationId), LOWERCASE_FIRST_LETTER);
         }
 
@@ -1008,6 +1217,15 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         if (hashableModels) {
             codegenModel.vendorExtensions.put("x-swift-hashable", true);
         }
+        if (identifiableModels && !codegenModel.vendorExtensions.containsKey("x-swift-identifiable")) {
+            for (CodegenProperty cp : codegenModel.getVars()) {
+                if (!cp.getBaseName().equals("id")) continue;
+                if (cp.isString || cp.isUuid || cp.isInteger || cp.isLong) {
+                    codegenModel.vendorExtensions.put("x-swift-identifiable", true);
+                    break;
+                }
+            }
+        }
         return codegenModel;
     }
 
@@ -1055,8 +1273,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
 
         // for symbol, e.g. $, #
         if (getSymbolName(name) != null) {
-            return camelize(WordUtils.capitalizeFully(getSymbolName(name).toUpperCase(Locale.ROOT)),
-                    LOWERCASE_FIRST_LETTER);
+            return camelize(WordUtils.capitalizeFully(getSymbolName(name).toUpperCase(Locale.ROOT)), LOWERCASE_FIRST_LETTER);
         }
 
         // Camelize only when we have a structure defined below
@@ -1079,11 +1296,22 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             return replaceSpecialCharacters(name);
         }
 
-        char[] separators = { '-', '_', ' ', ':', '(', ')' };
+        char[] separators = {'-', '_', ' ', ':', '(', ')'};
         return camelize(replaceSpecialCharacters(WordUtils.capitalizeFully(StringUtils.lowerCase(name), separators)
-                .replaceAll("[-_ :\\(\\)]", "")),
+                        .replaceAll("[-_ :\\(\\)]", "")),
                 LOWERCASE_FIRST_LETTER);
     }
+
+    public String transformArrayTypeName(String type) {
+        if (!type.startsWith("[") || !type.endsWith("]")) {
+            return type;
+        }
+        String innerType = type.substring(1, type.length() - 1);
+        String transformed = transformArrayTypeName(innerType);
+
+        return "ArrayOf" + transformed;
+    }
+
 
     private Boolean isLanguageSpecificType(String name) {
         return languageSpecificPrimitives.contains(name);
@@ -1169,8 +1397,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         //
         // CodegenProperty.vendorExtensions["x-codegen-escaped-property-name"] = true
         //
-        // Also, if any property in the model has x-codegen-escaped-property-name=true,
-        // then we mark:
+        // Also, if any property in the model has x-codegen-escaped-property-name=true, then we mark:
         //
         // CodegenModel.vendorExtensions["x-codegen-has-escaped-property-names"] = true
         //
@@ -1188,8 +1415,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                         if (prop.defaultValue == null || prop.defaultValue.equals("null")) {
                             prop.vendorExtensions.put("x-null-encodable-default-value", ".encodeNull");
                         } else {
-                            prop.vendorExtensions.put("x-null-encodable-default-value",
-                                    ".encodeValue(" + prop.defaultValue + ")");
+                            prop.vendorExtensions.put("x-null-encodable-default-value", ".encodeValue(" + prop.defaultValue + ")");
                         }
                     }
                 }
@@ -1218,6 +1444,16 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
     }
 
     @Override
+    public String toRegularExpression(String pattern) {
+        // Don't wrap the pattern in "/.../" delimiters: the generated
+        // Validator hands rule.pattern straight to NSRegularExpression, which
+        // has no delimiter syntax. Wrapping also escaped every inner "/" as
+        // "\/", which is not a valid escape sequence in a Swift string
+        // literal, so any pattern containing "/" failed to compile (#15604).
+        return escapeText(pattern);
+    }
+
+    @Override
     public String escapeQuotationMark(String input) {
         // remove " to avoid code injection
         return input.replace("\"", "");
@@ -1240,7 +1476,7 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
         }
         // only process files with swift extension
         if ("swift".equals(FilenameUtils.getExtension(file.toString()))) {
-            this.executePostProcessor(new String[] {swiftPostProcessFile, file.toString()});
+            this.executePostProcessor(new String[]{swiftPostProcessFile, file.toString()});
         }
     }
 
@@ -1255,12 +1491,120 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
             for (CodegenParameter cp : operation.allParams) {
                 cp.vendorExtensions.put("x-swift-example", constructExampleCode(cp, modelMaps, new HashSet<>()));
             }
+            operation.vendorExtensions.put("x-swift-auth-requirements", authRequirements(operation));
         }
         return objs;
     }
 
-    public String constructExampleCode(CodegenParameter codegenParameter, HashMap<String, CodegenModel> modelMaps,
-            Set<String> visitedModels) {
+    /**
+     * Describes the security requirements of an operation as Swift expressions: a list of alternatives
+     * (OpenAPI ORs the entries of a security array), each a list of the schemes that are sent together.
+     * Requirements that use a scheme the generated client cannot send (e.g. HTTP signature) are left out.
+     */
+    private List<Map<String, Object>> authRequirements(CodegenOperation operation) {
+        List<Map<String, Object>> requirements = new ArrayList<>();
+        if (operation.authMethods == null || operation.authMethods.isEmpty()) {
+            return requirements;
+        }
+        Map<String, CodegenSecurity> schemesByName = new LinkedHashMap<>();
+        for (CodegenSecurity security : operation.authMethods) {
+            schemesByName.put(security.name, security);
+        }
+
+        List<SecurityRequirement> declared = null;
+        if (openAPI != null && openAPI.getPaths() != null && openAPI.getPaths().get(operation.path) != null) {
+            PathItem pathItem = openAPI.getPaths().get(operation.path);
+            for (Map.Entry<PathItem.HttpMethod, io.swagger.v3.oas.models.Operation> entry : pathItem.readOperationsMap().entrySet()) {
+                if (entry.getKey().name().equalsIgnoreCase(operation.httpMethod)) {
+                    declared = entry.getValue().getSecurity() != null ? entry.getValue().getSecurity() : openAPI.getSecurity();
+                }
+            }
+        }
+
+        if (declared == null) {
+            // the requirement groups are unknown: treat all the schemes as one requirement
+            declared = new ArrayList<>();
+            SecurityRequirement all = new SecurityRequirement();
+            for (String name : schemesByName.keySet()) {
+                all.addList(name);
+            }
+            declared.add(all);
+        }
+
+        for (SecurityRequirement requirement : declared) {
+            if (requirement.isEmpty()) {
+                continue;
+            }
+            List<String> expressions = new ArrayList<>();
+            boolean sendable = true;
+            for (String name : requirement.keySet()) {
+                String expression = authSchemeExpression(schemesByName.get(name));
+                if (expression == null) {
+                    sendable = false;
+                    break;
+                }
+                expressions.add(expression);
+            }
+            if (sendable) {
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("schemes", expressions);
+                requirements.add(entry);
+            }
+        }
+        return requirements;
+    }
+
+    private String authSchemeExpression(CodegenSecurity security) {
+        if (security == null) {
+            return null;
+        }
+        String name = escapeSwiftString(security.name);
+        String kind;
+        if (Boolean.TRUE.equals(security.isApiKey)) {
+            String key = escapeSwiftString(security.keyParamName);
+            if (Boolean.TRUE.equals(security.isKeyInHeader)) {
+                kind = ".apiKeyInHeader(\"" + key + "\")";
+            } else if (Boolean.TRUE.equals(security.isKeyInQuery)) {
+                kind = ".apiKeyInQuery(\"" + key + "\")";
+            } else if (Boolean.TRUE.equals(security.isKeyInCookie)) {
+                kind = ".apiKeyInCookie(\"" + key + "\")";
+            } else {
+                return null;
+            }
+        } else if (Boolean.TRUE.equals(security.isBasicBasic)) {
+            kind = ".basic";
+        } else if (Boolean.TRUE.equals(security.isBasicBearer) || Boolean.TRUE.equals(security.isOAuth)) {
+            kind = ".bearer";
+        } else {
+            return null;
+        }
+        return "APIAuthScheme(name: \"" + name + "\", kind: " + kind + ")";
+    }
+
+    private static String escapeSwiftString(String value) {
+        if (value == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\': sb.append("\\\\"); break;
+                case '"': sb.append("\\\""); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        sb.append(String.format(Locale.ROOT, "\\u{%x}", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+            }
+        }
+        return sb.toString();
+    }
+
+    public String constructExampleCode(CodegenParameter codegenParameter, HashMap<String, CodegenModel> modelMaps, Set<String> visitedModels) {
         if (codegenParameter.isArray) { // array
             return "[" + constructExampleCode(codegenParameter.items, modelMaps, visitedModels) + "]";
         } else if (codegenParameter.isMap) { // TODO: map, file type
@@ -1302,15 +1646,13 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                     return constructExampleCode(modelMaps.get(codegenParameter.dataType), modelMaps, visitedModels);
                 }
             } else {
-                // LOGGER.error("Error in constructing examples. Failed to look up the model " +
-                // codegenParameter.dataType);
+                //LOGGER.error("Error in constructing examples. Failed to look up the model " + codegenParameter.dataType);
                 return "TODO";
             }
         }
     }
 
-    public String constructExampleCode(CodegenProperty codegenProperty, HashMap<String, CodegenModel> modelMaps,
-            Set<String> visitedModels) {
+    public String constructExampleCode(CodegenProperty codegenProperty, HashMap<String, CodegenModel> modelMaps, Set<String> visitedModels) {
         if (codegenProperty.isArray) { // array
             return "[" + constructExampleCode(codegenProperty.items, modelMaps, visitedModels) + "]";
         } else if (codegenProperty.isMap) { // TODO: map, file type
@@ -1350,21 +1692,18 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
                     return constructExampleCode(modelMaps.get(codegenProperty.dataType), modelMaps, visitedModels);
                 }
             } else {
-                // LOGGER.error("Error in constructing examples. Failed to look up the model " +
-                // codegenProperty.dataType);
+                //LOGGER.error("Error in constructing examples. Failed to look up the model " + codegenProperty.dataType);
                 return "\"TODO\"";
             }
         }
     }
 
-    public String constructExampleCode(CodegenModel codegenModel, HashMap<String, CodegenModel> modelMaps,
-            Set<String> visitedModels) {
+    public String constructExampleCode(CodegenModel codegenModel, HashMap<String, CodegenModel> modelMaps, Set<String> visitedModels) {
         String example;
         example = codegenModel.name + "(";
         List<String> propertyExamples = new ArrayList<>();
         for (CodegenProperty codegenProperty : codegenModel.vars) {
-            propertyExamples
-                    .add(codegenProperty.name + ": " + constructExampleCode(codegenProperty, modelMaps, visitedModels));
+            propertyExamples.add(codegenProperty.name + ": " + constructExampleCode(codegenProperty, modelMaps, visitedModels));
         }
         example += StringUtils.join(propertyExamples, ", ");
         example += ")";
@@ -1373,16 +1712,19 @@ public class Swift6ClientCodegen extends DefaultCodegen implements CodegenConfig
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out
-                .println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# swift6 generator is contributed by Bruno Coelho (https://github.com/4brunu). #");
-        System.out
-                .println("# Please support his work directly via https://paypal.com/paypalme/4brunu \uD83D\uDE4F   #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donating to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# swift6 generator is contributed by Bruno Coelho (https://github.com/4brunu). #");
+            System.out.println("# Please support his work directly via https://paypal.com/paypalme/4brunu \uD83D\uDE4F   #");
+            System.out.println("#                                                                              #");
+            System.out.println("# If you need help migrating from the swift5 to the swift6 generator, check the following url.#");
+            System.out.println("# https://openapi-generator.tech/docs/faq-generators/#how-do-i-migrate-from-the-swift-5-generator-to-the-swift-6-generator");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override

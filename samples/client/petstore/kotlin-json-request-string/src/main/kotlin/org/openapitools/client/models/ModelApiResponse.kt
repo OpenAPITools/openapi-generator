@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.models
@@ -19,6 +27,7 @@ package org.openapitools.client.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -30,21 +39,24 @@ import kotlinx.parcelize.Parcelize
 /**
  * Describes the result of uploading an image resource
  *
- * @param code 
- * @param type 
- * @param message 
+ * @param code
+ * @param type
+ * @param message
  */
 @Parcelize
 @Serializable
 
 data class ModelApiResponse (
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "code")
     val code: kotlin.Int? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "type")
     val type: kotlin.String? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "message")
     val message: kotlin.String? = null
 

@@ -1,36 +1,37 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ContainerDefaultValue
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ContainerDefaultValue {
 
-  private List<String> nullableArray = null;
+  private @Nullable List<String> nullableArray;
 
-  private List<String> nullableRequiredArray = null;
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  private List<String> nullableRequiredArray;
 
-  private @NotNull List<String> requiredArray = new ArrayList<>();
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<String> requiredArray = new ArrayList<>();
 
-  private List<String> nullableArrayWithDefault = new ArrayList<>(Arrays.asList("foo", "bar"));
+  private @Nullable List<String> nullableArrayWithDefault = new ArrayList<>(Arrays.asList("foo", "bar"));
 
   public ContainerDefaultValue() {
     super();
@@ -44,7 +45,7 @@ public class ContainerDefaultValue {
     this.requiredArray = requiredArray;
   }
 
-  public ContainerDefaultValue nullableArray(List<String> nullableArray) {
+  public ContainerDefaultValue nullableArray(@Nullable List<String> nullableArray) {
     this.nullableArray = nullableArray;
     return this;
   }
@@ -61,13 +62,15 @@ public class ContainerDefaultValue {
    * Get nullableArray
    * @return nullableArray
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "nullable_array", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
   @JsonProperty("nullable_array")
-  public List<String> getNullableArray() {
+  public @Nullable List<String> getNullableArray() {
     return nullableArray;
   }
 
-  public void setNullableArray(List<String> nullableArray) {
+  @JsonProperty("nullable_array")
+  public void setNullableArray(@Nullable List<String> nullableArray) {
     this.nullableArray = nullableArray;
   }
 
@@ -88,12 +91,14 @@ public class ContainerDefaultValue {
    * Get nullableRequiredArray
    * @return nullableRequiredArray
    */
-  @ApiModelProperty(required = true, value = "")
+  
+  @Schema(name = "nullable_required_array", requiredMode = Schema.RequiredMode.REQUIRED, nullable = true)
   @JsonProperty("nullable_required_array")
   public List<String> getNullableRequiredArray() {
     return nullableRequiredArray;
   }
 
+  @JsonProperty("nullable_required_array")
   public void setNullableRequiredArray(List<String> nullableRequiredArray) {
     this.nullableRequiredArray = nullableRequiredArray;
   }
@@ -115,24 +120,26 @@ public class ContainerDefaultValue {
    * Get requiredArray
    * @return requiredArray
    */
-  @ApiModelProperty(required = true, value = "")
+  @NotNull 
+  @Schema(name = "required_array", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("required_array")
-  public @NotNull List<String> getRequiredArray() {
+  public List<String> getRequiredArray() {
     return requiredArray;
   }
 
+  @JsonProperty("required_array")
   public void setRequiredArray(List<String> requiredArray) {
     this.requiredArray = requiredArray;
   }
 
-  public ContainerDefaultValue nullableArrayWithDefault(List<String> nullableArrayWithDefault) {
+  public ContainerDefaultValue nullableArrayWithDefault(@Nullable List<String> nullableArrayWithDefault) {
     this.nullableArrayWithDefault = nullableArrayWithDefault;
     return this;
   }
 
   public ContainerDefaultValue addNullableArrayWithDefaultItem(String nullableArrayWithDefaultItem) {
     if (this.nullableArrayWithDefault == null) {
-      this.nullableArrayWithDefault = new ArrayList<>(Arrays.asList("foo", "bar"));
+      this.nullableArrayWithDefault = new ArrayList<>();
     }
     this.nullableArrayWithDefault.add(nullableArrayWithDefaultItem);
     return this;
@@ -142,13 +149,15 @@ public class ContainerDefaultValue {
    * Get nullableArrayWithDefault
    * @return nullableArrayWithDefault
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "nullable_array_with_default", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
   @JsonProperty("nullable_array_with_default")
-  public List<String> getNullableArrayWithDefault() {
+  public @Nullable List<String> getNullableArrayWithDefault() {
     return nullableArrayWithDefault;
   }
 
-  public void setNullableArrayWithDefault(List<String> nullableArrayWithDefault) {
+  @JsonProperty("nullable_array_with_default")
+  public void setNullableArrayWithDefault(@Nullable List<String> nullableArrayWithDefault) {
     this.nullableArrayWithDefault = nullableArrayWithDefault;
   }
 
@@ -188,10 +197,8 @@ public class ContainerDefaultValue {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
+

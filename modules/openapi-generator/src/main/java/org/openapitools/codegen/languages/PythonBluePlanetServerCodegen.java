@@ -15,20 +15,18 @@
  */
 package org.openapitools.codegen.languages;
 
-import java.io.File;
-import java.util.EnumSet;
-
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.SupportingFile;
-import org.openapitools.codegen.meta.features.DocumentationFeature;
-import org.openapitools.codegen.meta.features.GlobalFeature;
-import org.openapitools.codegen.meta.features.ParameterFeature;
-import org.openapitools.codegen.meta.features.SchemaSupportFeature;
-import org.openapitools.codegen.meta.features.SecurityFeature;
-import org.openapitools.codegen.meta.features.WireFormatFeature;
+import org.openapitools.codegen.meta.features.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
+import java.util.EnumSet;
+
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/python-blueplanet/}.
+ */
 public class PythonBluePlanetServerCodegen extends AbstractPythonConnexionServerCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(PythonBluePlanetServerCodegen.class);
 
@@ -75,6 +73,13 @@ public class PythonBluePlanetServerCodegen extends AbstractPythonConnexionServer
     @Override
     public String getName() {
         return "python-blueplanet";
+    }
+
+    @Override
+    protected boolean usesPythonicParams() {
+        // Generated blueplanet apps call add_api() without pythonic_params, so
+        // Connexion 1.x passes handler arguments under their original names.
+        return false;
     }
 
     @Override
@@ -242,8 +247,8 @@ public class PythonBluePlanetServerCodegen extends AbstractPythonConnexionServer
     }
 
     @Override
-    public String toModelDocFilename( String name ) {
-        return toModelName( name ) + "_ResourceType";
+    public String toModelDocFilename(String name) {
+        return toModelName(name) + "_ResourceType";
     }
 
     @Override
@@ -267,5 +272,13 @@ public class PythonBluePlanetServerCodegen extends AbstractPythonConnexionServer
     }
 
     @Override
-    public String generatorLanguageVersion() { return "3.5.2+"; }
+    public String generatorLanguageVersion() {
+        return "3.5.2+";
+    }
+
+    @Override
+    protected boolean supportsObjectParameterParsing() {
+        // Connexion 1.x (Swagger 2.0) has no object-typed query/header parameters.
+        return false;
+    }
 }

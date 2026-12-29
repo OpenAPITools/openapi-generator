@@ -12,7 +12,8 @@ package org.openapitools.client.models
 
 import io.circe.*
 import io.circe.syntax.*
-import io.circe.{Decoder, Encoder}
+import io.circe.{Decoder, DecodingFailure, Encoder}
+import cats.syntax.functor.*
 
 
 /** pet status in the store
@@ -24,12 +25,13 @@ enum PetStatus(val value: String) {
 }
 
 object PetStatus {
-  given decoderPetStatus: Decoder[PetStatus] =
-    Decoder.decodeString.map(str => PetStatus.values.find(_.value == str)
-      .getOrElse(throw java.lang.IllegalArgumentException(s"PetStatus enum case not found: $str"))
-    )
 
-  given encoderPetStatus: Encoder[PetStatus] =
-    Encoder.encodeString.contramap[PetStatus](_.value)
+  def withValueOpt(value: String): Option[PetStatus] = PetStatus.values.find(_.value == value)
+  def withValue(value: String): PetStatus =
+    withValueOpt(value).getOrElse(throw java.lang.IllegalArgumentException(s"PetStatus enum case not found: $value"))
+
+  given decoderPetStatus: Decoder[PetStatus] = Decoder.decodeString.map(withValue)
+  given encoderPetStatus: Encoder[PetStatus] = Encoder.encodeString.contramap[PetStatus](_.value)
+
 }
 

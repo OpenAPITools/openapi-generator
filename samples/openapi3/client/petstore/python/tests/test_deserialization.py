@@ -11,10 +11,12 @@ $ pytest
 from collections import namedtuple
 import json
 import os
+import tempfile
 import time
 import unittest
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 import pytest as pytest
 
@@ -251,10 +253,65 @@ class DeserializationTests(unittest.TestCase):
         deserialized = self.deserialize(response, "datetime", 'application/json')
         self.assertIsNone(deserialized)
 
+    def test_deserialize_optional_dict_str_object(self):
+        """ deserialize Dict[str, Optional[object]] """
+        data = {
+            "foo": 1,
+            "bar": None
+        }
+        response = json.dumps(data)
+
+        deserialized = self.deserialize(response, "Dict[str, Optional[object]]", 'application/json')
+        self.assertEqual(deserialized, {"foo": 1, "bar": None})
+
+    def test_deserialize_optional_pet(self):
+        """ deserialize Optional[Pet] """
+        data = {
+            "id": 0,
+            "category": {
+                "id": 0,
+                "name": "string"
+            },
+            "name": "doggie",
+            "photoUrls": [
+                "string"
+            ],
+            "tags": [
+                {
+                    "id": 0,
+                    "name": "string"
+                }
+            ],
+            "status": "available"
+        }
+        response = json.dumps(data)
+
+        deserialized = self.deserialize(response, "Optional[Pet]", 'application/json')
+        self.assertTrue(isinstance(deserialized, petstore_api.Pet))
+        self.assertEqual(deserialized.id, 0)
+        self.assertEqual(deserialized.name, "doggie")
+
+    def test_deserialize_optional_list_of_str(self):
+        """ deserialize Optional[List[str]] """
+        data = ["foo", "bar"]
+        response = json.dumps(data)
+
+        deserialized = self.deserialize(response, "Optional[List[str]]", 'application/json')
+        self.assertEqual(deserialized, ["foo", "bar"])
+
+    def test_deserialize_optional_none(self):
+        """ deserialize Optional[Pet] when the body is null """
+        response = json.dumps(None)
+
+        deserialized = self.deserialize(response, "Optional[Pet]", 'application/json')
+        self.assertIsNone(deserialized)
+
     def test_deserialize_pig(self):
         """ deserialize pig (oneOf) """
+        wire_name = """class'"\\Name"""
+        mapping_value = """basque'"\\pig\nkind"""
         data = {
-            "className": "BasqueBig",
+            wire_name: mapping_value,
             "color": "white"
         }
 
@@ -262,7 +319,7 @@ class DeserializationTests(unittest.TestCase):
         deserialized = self.deserialize(response, "Pig", 'application/json')
         self.assertTrue(isinstance(deserialized.actual_instance,
                                    petstore_api.BasquePig))
-        self.assertEqual(deserialized.actual_instance.class_name, "BasqueBig")
+        self.assertEqual(deserialized.actual_instance.class_name, mapping_value)
         self.assertEqual(deserialized.actual_instance.color, "white")
 
     def test_deserialize_animal(self):
@@ -289,7 +346,7 @@ class DeserializationTests(unittest.TestCase):
 
         deserialized = self.deserialize(response, "Animal", 'application/json')
         self.assertTrue(isinstance(deserialized, petstore_api.Cat))
-        self.assertEqual(deserialized.class_name, "Cat")
+        self.assertEqual(deserialized._class_name, "Cat")
         self.assertEqual(deserialized.declawed, True)
         self.assertEqual(deserialized.to_json(), '{"className": "Cat", "color": "red", "declawed": true}')
 
@@ -297,8 +354,13 @@ class DeserializationTests(unittest.TestCase):
         json_str = '{"className": "Cat", "color": "red", "declawed": true}'
 
         deserialized = petstore_api.Animal.from_json(json_str)
-        self.assertTrue(isinstance(deserialized, petstore_api.Cat))
-        self.assertEqual(deserialized.class_name, "Cat")
+
+        # the following is necessary for mypy as it does not handle isinstance() within self.assertTrue() well
+        if not isinstance(deserialized, petstore_api.Cat):
+            self.assertTrue(False)
+            return
+
+        self.assertEqual(deserialized._class_name, "Cat")
         self.assertEqual(deserialized.declawed, True)
         self.assertEqual(deserialized.to_json(), '{"className": "Cat", "color": "red", "declawed": true}')
 
@@ -337,5 +399,42 @@ class DeserializationTests(unittest.TestCase):
 
         with self.assertRaises(petstore_api.ApiException) as cm:
             deserialized = self.deserialize(response, "Dict[str, str]", 'application/jsonnnnn')
-        
 
+        with self.assertRaises(petstore_api.ApiException) as cm:
+            deserialized = self.deserialize(response, "Dict[str, str]", 'application/<+json')
+
+    def deserialize_file_name(self, content_disposition):
+        """ save a file with this header and return its name in the temp folder """
+        response = mock.Mock(status=200, data=b'data', headers={'Content-Disposition': content_disposition})
+        api_client = petstore_api.ApiClient(petstore_api.Configuration())
+        with tempfile.TemporaryDirectory() as folder:
+            api_client.configuration.temp_folder_path = folder
+            path = api_client.response_deserialize(response, {'200': 'file'}).data
+            self.assertEqual(os.listdir(folder), [os.path.basename(path)])
+            with open(path, 'rb') as f:
+                self.assertEqual(f.read(), b'data')
+            return os.path.basename(path)
+
+    def test_deserialize_file_name_with_spaces(self):
+        self.assertEqual(self.deserialize_file_name('attachment; filename="my report.pdf"'), 'my report.pdf')
+        self.assertEqual(self.deserialize_file_name("attachment; filename='my report.pdf'"), 'my report.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename="it\'s.pdf"'), "it's.pdf")
+        self.assertEqual(self.deserialize_file_name('attachment; filename="../../my report.pdf"'), 'my report.pdf')
+
+    def test_deserialize_file_name_without_spaces(self):
+        for header in ('filename="report.pdf"', "filename='report.pdf'", 'filename=report.pdf', 'filename="report.pdf'):
+            self.assertEqual(self.deserialize_file_name('attachment; ' + header), 'report.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename="a;b.pdf"'), 'a;b.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename=a;b.pdf'), 'a;b.pdf')
+
+    def test_deserialize_file_name_before_another_parameter(self):
+        header = "attachment; filename=report.pdf; filename*=UTF-8''report.pdf"
+        self.assertEqual(self.deserialize_file_name(header), 'report.pdf')
+
+    def test_deserialize_file_without_file_name(self):
+        for header in ('inline', 'attachment', 'attachment; filename=""', "attachment; filename*=UTF-8''report.pdf"):
+            self.assertTrue(self.deserialize_file_name(header).startswith('tmp'))
+
+    def test_deserialize_file_name_windows_does_not_allow(self):
+        name = self.deserialize_file_name('attachment; filename="what is new at 10:30?.pdf"')
+        self.assertEqual(name, 'what is new at 10_30_.pdf' if os.name == 'nt' else 'what is new at 10:30?.pdf')

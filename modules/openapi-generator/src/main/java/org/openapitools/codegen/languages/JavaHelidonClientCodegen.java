@@ -17,36 +17,13 @@
 
 package org.openapitools.codegen.languages;
 
-import java.io.File;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
-
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.servers.Server;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.openapitools.codegen.CliOption;
-import org.openapitools.codegen.CodegenConstants;
-import org.openapitools.codegen.CodegenModel;
-import org.openapitools.codegen.CodegenOperation;
-import org.openapitools.codegen.CodegenParameter;
-import org.openapitools.codegen.CodegenProperty;
-import org.openapitools.codegen.CodegenResponse;
-import org.openapitools.codegen.CodegenType;
-import org.openapitools.codegen.SupportingFile;
-import org.openapitools.codegen.VendorExtension;
+import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.DocumentationFeature;
@@ -57,8 +34,16 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static org.openapitools.codegen.CodegenConstants.SERIALIZATION_LIBRARY;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 
+import static org.openapitools.codegen.CodegenConstants.*;
+
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/java-helidon/common/} and {@code src/main/resources/java-helidon/client/}.
+ */
 public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
 
     private final Logger LOGGER = LoggerFactory.getLogger(JavaHelidonClientCodegen.class);
@@ -223,8 +208,7 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
             unmodifiable.add(new SupportingFile("ResponseType.mustache", apiFolder.toString(), "ResponseType.java"));
 
             processSupportingFiles(modifiable, unmodifiable);
-        }
-        else {
+        } else {
             LOGGER.error("Unknown library option (-l/--library): {}", getLibrary());
         }
 
@@ -282,15 +266,15 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
 
             Set<String> missingImportClassNames = new TreeSet<>(requiredImplImportClassNames);
             imports.stream()
-                .map(m -> m.get("classname"))
-                .forEach(missingImportClassNames::remove);
+                    .map(m -> m.get("classname"))
+                    .forEach(missingImportClassNames::remove);
 
             missingImportClassNames.forEach(c -> {
-                    Map<String, String> singleImportMap = new HashMap<>();
-                    singleImportMap.put("classname", c);
-                    singleImportMap.put("import", Objects.requireNonNull(importMapping.get(c), "no mapping for " + c));
-                    implImports.add(singleImportMap);
-                });
+                Map<String, String> singleImportMap = new HashMap<>();
+                singleImportMap.put("classname", c);
+                singleImportMap.put("import", Objects.requireNonNull(importMapping.get(c), "no mapping for " + c));
+                implImports.add(singleImportMap);
+            });
 
             objs.put(X_HELIDON_IMPL_IMPORTS, implImports);
             return objs;
@@ -329,14 +313,14 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
             requiredImplImports.add("StringJoiner");
         }
         if (op.bodyParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsArray)
-            || op.allParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsArray)
-            || op.responses.stream().anyMatch(CodegenResponse::getIsArray)) {
+                || op.allParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsArray)
+                || op.responses.stream().anyMatch(CodegenResponse::getIsArray)) {
             requiredImplImports.add("List");
             op.imports.add("List");
         }
         if (op.bodyParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsMap)
-            || op.allParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsMap)
-            || op.responses.stream().anyMatch(CodegenResponse::getIsMap)) {
+                || op.allParams.stream().anyMatch(JavaHelidonClientCodegen::checkIsMap)
+                || op.responses.stream().anyMatch(CodegenResponse::getIsMap)) {
             requiredImplImports.add("Map");
             op.imports.add("Map");
         }
@@ -418,31 +402,11 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
                         boolean isOptionalNullable = Boolean.FALSE.equals(var.required) && Boolean.TRUE.equals(var.isNullable);
                         // only add JsonNullable and related imports to optional and nullable values
                         addImports |= isOptionalNullable;
-                        var.getVendorExtensions().put("x-is-jackson-optional-nullable", isOptionalNullable);
+                        var.getVendorExtensions().put(X_IS_JACKSON_OPTIONAL_NULLABLE, isOptionalNullable);
                     }
 
-                    if (Boolean.TRUE.equals(var.getVendorExtensions().get("x-enum-as-string"))) {
-                        // treat enum string as just string
-                        var.datatypeWithEnum = var.dataType;
-
-                        if (StringUtils.isNotEmpty(var.defaultValue)) { // has default value
-                            String defaultValue = var.defaultValue.substring(var.defaultValue.lastIndexOf('.') + 1);
-                            for (Map<String, Object> enumVars : (List<Map<String, Object>>) var.getAllowableValues().get("enumVars")) {
-                                if (defaultValue.equals(enumVars.get("name"))) {
-                                    // update default to use the string directly instead of enum string
-                                    var.defaultValue = (String) enumVars.get("value");
-                                }
-                            }
-                        }
-
-                        // add import for Set, HashSet
-                        cm.imports.add("Set");
-                        Map<String, String> importsSet = new HashMap<>();
-                        importsSet.put("import", "java.util.Set");
-                        imports.add(importsSet);
-                        Map<String, String> importsHashSet = new HashMap<>();
-                        importsHashSet.put("import", "java.util.HashSet");
-                        imports.add(importsHashSet);
+                    if (Boolean.TRUE.equals(var.getVendorExtensions().get(X_ENUM_AS_STRING))) {
+                        handleEnumAsString(var, cm, imports);
                     }
 
                 }
@@ -497,11 +461,13 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
 
     @Override
     public void addImportsToOneOfInterface(List<Map<String, String>> imports) {
-        for (String i : Arrays.asList("JsonSubTypes", "JsonTypeInfo", "JsonIgnoreProperties")) {
-            Map<String, String> oneImport = new HashMap<>();
-            oneImport.put("import", importMapping.get(i));
-            if (!imports.contains(oneImport)) {
-                imports.add(oneImport);
+        if(additionalProperties.containsKey(SERIALIZATION_LIBRARY_JACKSON)) {
+            for (String i : Arrays.asList("JsonSubTypes", "JsonTypeInfo", "JsonIgnoreProperties")) {
+                Map<String, String> oneImport = new HashMap<>();
+                oneImport.put("import", importMapping.get(i));
+                if (!imports.contains(oneImport)) {
+                    imports.add(oneImport);
+                }
             }
         }
     }

@@ -1,30 +1,30 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ReadOnlyFirst
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ReadOnlyFirst {
 
-  private String bar;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String bar;
 
-  private String baz;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String baz;
 
   public ReadOnlyFirst() {
     super();
@@ -33,12 +33,12 @@ public class ReadOnlyFirst {
   /**
    * Constructor with all args parameters
    */
-  public ReadOnlyFirst(String bar, String baz) {
-    this.bar = bar;
-    this.baz = baz;
+  public ReadOnlyFirst(@Nullable String bar, @Nullable String baz) {
+      this.bar = bar;
+      this.baz = baz;
   }
 
-  public ReadOnlyFirst bar(String bar) {
+  public ReadOnlyFirst bar(@Nullable String bar) {
     this.bar = bar;
     return this;
   }
@@ -47,17 +47,19 @@ public class ReadOnlyFirst {
    * Get bar
    * @return bar
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "bar", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("bar")
-  public String getBar() {
+  public @Nullable String getBar() {
     return bar;
   }
 
-  public void setBar(String bar) {
+  @JsonProperty("bar")
+  public void setBar(@Nullable String bar) {
     this.bar = bar;
   }
 
-  public ReadOnlyFirst baz(String baz) {
+  public ReadOnlyFirst baz(@Nullable String baz) {
     this.baz = baz;
     return this;
   }
@@ -66,13 +68,15 @@ public class ReadOnlyFirst {
    * Get baz
    * @return baz
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "baz", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("baz")
-  public String getBaz() {
+  public @Nullable String getBaz() {
     return baz;
   }
 
-  public void setBaz(String baz) {
+  @JsonProperty("baz")
+  public void setBaz(@Nullable String baz) {
     this.baz = baz;
   }
 
@@ -108,10 +112,8 @@ public class ReadOnlyFirst {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
+

@@ -1,33 +1,33 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ReadOnlyFirst
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ReadOnlyFirst {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> bar = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> baz = Optional.empty();
 
-  public ReadOnlyFirst bar(Optional<String> bar) {
-    this.bar = bar;
+  public ReadOnlyFirst bar(String bar) {
+    this.bar = Optional.ofNullable(bar);
     return this;
   }
 
@@ -35,18 +35,20 @@ public class ReadOnlyFirst {
    * Get bar
    * @return bar
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "bar", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("bar")
   public Optional<String> getBar() {
     return bar;
   }
 
+  @JsonProperty("bar")
   public void setBar(Optional<String> bar) {
     this.bar = bar;
   }
 
-  public ReadOnlyFirst baz(Optional<String> baz) {
-    this.baz = baz;
+  public ReadOnlyFirst baz(String baz) {
+    this.baz = Optional.ofNullable(baz);
     return this;
   }
 
@@ -54,12 +56,14 @@ public class ReadOnlyFirst {
    * Get baz
    * @return baz
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "baz", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("baz")
   public Optional<String> getBaz() {
     return baz;
   }
 
+  @JsonProperty("baz")
   public void setBaz(Optional<String> baz) {
     this.baz = baz;
   }
@@ -96,11 +100,8 @@ public class ReadOnlyFirst {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -121,14 +122,16 @@ public class ReadOnlyFirst {
       return this;
     }
 
-    public ReadOnlyFirst.Builder bar(Optional<String> bar) {
+    public ReadOnlyFirst.Builder bar(String bar) {
       this.instance.bar(bar);
       return this;
     }
-    public ReadOnlyFirst.Builder baz(Optional<String> baz) {
+    
+    public ReadOnlyFirst.Builder baz(String baz) {
       this.instance.baz(baz);
       return this;
     }
+    
     /**
     * returns a built ReadOnlyFirst instance.
     *
@@ -165,3 +168,4 @@ public class ReadOnlyFirst {
   }
 
 }
+

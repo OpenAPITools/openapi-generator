@@ -10,8 +10,8 @@ import FoundationNetworking
 #endif
 import Alamofire
 
-protocol JSONEncodable {
-    func encodeToJSON(codableHelper: CodableHelper) -> Any
+protocol ParameterConvertible {
+    func asParameter(codableHelper: CodableHelper) -> any Sendable
 }
 
 /// An enum where the last case value can be used as a default catch-all.
@@ -38,11 +38,15 @@ extension CaseIterableDefaultsLast {
 
 /// A flexible type that can be encoded (`.encodeNull` or `.encodeValue`)
 /// or not encoded (`.encodeNothing`). Intended for request payloads.
-public enum NullEncodable<Wrapped: Hashable>: Hashable {
+public enum NullEncodable<Wrapped> {
     case encodeNothing
     case encodeNull
     case encodeValue(Wrapped)
 }
+
+extension NullEncodable: Equatable where Wrapped: Equatable {}
+extension NullEncodable: Hashable where Wrapped: Hashable {}
+extension NullEncodable: Sendable where Wrapped: Sendable {}
 
 extension NullEncodable: Codable where Wrapped: Codable {
     public init(from decoder: Decoder) throws {
@@ -66,19 +70,28 @@ extension NullEncodable: Codable where Wrapped: Codable {
     }
 }
 
-public enum ErrorResponse: Error {
+public enum ErrorResponse: Error, Sendable {
     case error(Int, Data?, URLResponse?, Error)
 }
 
-public enum DownloadException: Error {
+public enum DownloadException: Error, Sendable {
     case responseDataMissing
     case responseFailed
     case requestMissing
     case requestMissingPath
     case requestMissingURL
+    case invalidFilePath
 }
 
-public enum DecodableRequestBuilderError: Error {
+public enum RequestBuilderError: Error, Sendable {
+    case bodyEncodingFailed(any Error)
+    case unsupportedHTTPMethod(String)
+    case unsupportedMediaType(String)
+    case unsupportedParameterValue(key: String)
+    case unsupportedResponseType(String)
+}
+
+public enum DecodableRequestBuilderError: Error, Sendable {
     case emptyDataResponse
     case nilHTTPResponse
     case unsuccessfulHTTPStatusCode
@@ -86,7 +99,7 @@ public enum DecodableRequestBuilderError: Error {
     case generalError(Error)
 }
 
-open class Response<T> {
+public struct Response<T> {
     public let statusCode: Int
     public let header: [String: String]
     public let body: T
@@ -99,7 +112,7 @@ open class Response<T> {
         self.bodyData = bodyData
     }
 
-    public convenience init(response: HTTPURLResponse, body: T, bodyData: Data?) {
+    public init(response: HTTPURLResponse, body: T, bodyData: Data?) {
         let rawHeader = response.allHeaderFields
         var responseHeader = [String: String]()
         for (key, value) in rawHeader {
@@ -110,13 +123,14 @@ open class Response<T> {
         self.init(statusCode: response.statusCode, header: responseHeader, body: body, bodyData: bodyData)
     }
 }
+extension Response : Sendable where T : Sendable {}
 
 /// Type-erased ResponseSerializer
 ///
 /// This is needed in order to use `ResponseSerializer` as a Type in `Configuration`. Obsolete with `any` keyword in Swift >= 5.7
-public struct AnyResponseSerializer<T>: ResponseSerializer {
+public struct AnyResponseSerializer<T: Sendable>: ResponseSerializer {
     
-    let _serialize: (URLRequest?, HTTPURLResponse?, Data?, Error?) throws -> T
+    let _serialize: @Sendable (URLRequest?, HTTPURLResponse?, Data?, Error?) throws -> T
     
     public init<V: ResponseSerializer>(_ delegatee: V) where V.SerializedObject == T {
         _serialize = delegatee.serialize
@@ -128,25 +142,20 @@ public struct AnyResponseSerializer<T>: ResponseSerializer {
 }
 
 public final class RequestTask: @unchecked Sendable {
-    private let lock = NSRecursiveLock()
-    private var request: Request?
+    private let _state = OpenAPIMutex<Request?>(nil)
 
     internal func set(request: Request) {
-        lock.withLock {
-            self.request = request
-        }
+        _state.withValue { $0 = request }
     }
 
     internal func get() -> Request? {
-        lock.withLock {
-            request
-        }
+        _state.value
     }
 
     public func cancel() {
-        lock.withLock {
-            request?.cancel()
-            request = nil
+        _state.withValue {
+            $0?.cancel()
+            $0 = nil
         }
     }
 }

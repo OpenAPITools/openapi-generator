@@ -7,7 +7,7 @@
 
 import Foundation
 
-internal struct Tag: Codable, JSONEncodable, Hashable {
+internal struct Tag: Sendable, Codable, Hashable {
 
     internal private(set) var id: Int64?
     internal private(set) var name: String?
@@ -31,3 +31,5 @@ internal struct Tag: Codable, JSONEncodable, Hashable {
     }
 }
 
+
+extension Tag: Identifiable {}

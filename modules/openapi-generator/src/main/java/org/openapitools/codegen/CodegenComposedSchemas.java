@@ -19,10 +19,12 @@ package org.openapitools.codegen;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
 
-@Getter @Setter
-public class CodegenComposedSchemas implements Cloneable {
+@Getter
+@Setter
+public class CodegenComposedSchemas {
     private List<CodegenProperty> allOf;
     private List<CodegenProperty> oneOf;
     private List<CodegenProperty> anyOf;
@@ -58,36 +60,5 @@ public class CodegenComposedSchemas implements Cloneable {
     @Override
     public int hashCode() {
         return Objects.hash(oneOf, anyOf, allOf, not);
-    }
-
-    @Override
-    public CodegenComposedSchemas clone() {
-        try {
-            CodegenComposedSchemas ccs = (CodegenComposedSchemas) super.clone();
-            if (allOf != null) {
-                ccs.allOf = new ArrayList<>();
-                for (CodegenProperty prop : this.allOf) {
-                    ccs.allOf.add(prop.clone());
-                }
-            }
-            if (oneOf != null) {
-              ccs.oneOf = new ArrayList<>();
-              for (CodegenProperty prop : this.oneOf) {
-                ccs.oneOf.add(prop.clone());
-              }
-            }
-            if (anyOf != null) {
-                ccs.anyOf = new ArrayList<>();
-                for (CodegenProperty prop : this.anyOf) {
-                    ccs.anyOf.add(prop.clone());
-                }
-            }
-            if (not != null) {
-                ccs.not = this.not.clone();
-            }
-            return ccs;
-        } catch (CloneNotSupportedException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

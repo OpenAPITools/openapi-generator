@@ -1,35 +1,34 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
-
-import java.util.Map;
-import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
+
 /**
  * AdditionalPropertiesBoolean
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class AdditionalPropertiesBoolean {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> name = Optional.empty();
 
-  public AdditionalPropertiesBoolean name(Optional<String> name) {
-    this.name = name;
+  public AdditionalPropertiesBoolean name(String name) {
+    this.name = Optional.ofNullable(name);
     return this;
   }
 
@@ -37,12 +36,14 @@ public class AdditionalPropertiesBoolean {
    * Get name
    * @return name
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name")
   public Optional<String> getName() {
     return name;
   }
 
+  @JsonProperty("name")
   public void setName(Optional<String> name) {
     this.name = name;
   }
@@ -117,11 +118,8 @@ public class AdditionalPropertiesBoolean {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -138,13 +136,15 @@ public class AdditionalPropertiesBoolean {
 
     protected Builder copyOf(AdditionalPropertiesBoolean value) { 
       this.instance.setName(value.name);
+      this.instance.additionalProperties = value.additionalProperties;
       return this;
     }
 
-    public AdditionalPropertiesBoolean.Builder name(Optional<String> name) {
+    public AdditionalPropertiesBoolean.Builder name(String name) {
       this.instance.name(name);
       return this;
     }
+    
     public AdditionalPropertiesBoolean.Builder additionalProperties(Map<String, Boolean> additionalProperties) {
       this.instance.additionalProperties = additionalProperties;
       return this;
@@ -186,3 +186,4 @@ public class AdditionalPropertiesBoolean {
   }
 
 }
+

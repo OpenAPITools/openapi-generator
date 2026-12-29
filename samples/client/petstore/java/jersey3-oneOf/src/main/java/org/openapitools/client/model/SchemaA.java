@@ -33,15 +33,16 @@ import org.openapitools.client.JSON;
   SchemaA.JSON_PROPERTY_PROP_A
 })
 @JsonTypeName("schemaA")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class SchemaA {
   public static final String JSON_PROPERTY_PROP_A = "propA";
+  @jakarta.annotation.Nullable
   private String propA;
 
   public SchemaA() { 
   }
 
-  public SchemaA propA(String propA) {
+  public SchemaA propA(@jakarta.annotation.Nullable String propA) {
     this.propA = propA;
     return this;
   }
@@ -51,7 +52,7 @@ public class SchemaA {
    * @return propA
    */
   @jakarta.annotation.Nullable
-  @JsonProperty(JSON_PROPERTY_PROP_A)
+  @JsonProperty(value = JSON_PROPERTY_PROP_A, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
 
   public String getPropA() {
@@ -59,9 +60,9 @@ public class SchemaA {
   }
 
 
-  @JsonProperty(JSON_PROPERTY_PROP_A)
+  @JsonProperty(value = JSON_PROPERTY_PROP_A, required = false)
   @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
-  public void setPropA(String propA) {
+  public void setPropA(@jakarta.annotation.Nullable String propA) {
     this.propA = propA;
   }
 
@@ -100,10 +101,7 @@ public class SchemaA {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 }

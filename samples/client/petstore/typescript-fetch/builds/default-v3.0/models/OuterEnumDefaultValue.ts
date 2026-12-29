@@ -20,7 +20,7 @@
 export const OuterEnumDefaultValue = {
     Placed: 'placed',
     Approved: 'approved',
-    Delivered: 'delivered'
+    Delivered: 'delivered',
 } as const;
 export type OuterEnumDefaultValue = typeof OuterEnumDefaultValue[keyof typeof OuterEnumDefaultValue];
 
@@ -45,10 +45,10 @@ export function OuterEnumDefaultValueFromJSONTyped(json: any, ignoreDiscriminato
 }
 
 export function OuterEnumDefaultValueToJSON(value?: OuterEnumDefaultValue | null): any {
-    return value as any;
+    return OuterEnumDefaultValueToJSONTyped(value, false);
 }
 
-export function OuterEnumDefaultValueToJSONTyped(value: any, ignoreDiscriminator: boolean): OuterEnumDefaultValue {
-    return value as OuterEnumDefaultValue;
+export function OuterEnumDefaultValueToJSONTyped(value?: OuterEnumDefaultValue | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

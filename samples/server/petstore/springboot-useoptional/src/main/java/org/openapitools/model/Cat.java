@@ -1,23 +1,21 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.model.Animal;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Animal;
+import org.springframework.lang.Nullable;
 
 /**
  * Cat
@@ -32,9 +30,10 @@ import javax.annotation.Generated;
   @JsonSubTypes.Type(value = BigCat.class, name = "BigCat")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Cat extends Animal {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Boolean> declawed = Optional.empty();
 
   public Cat() {
@@ -48,8 +47,8 @@ public class Cat extends Animal {
     super(className);
   }
 
-  public Cat declawed(Optional<Boolean> declawed) {
-    this.declawed = declawed;
+  public Cat declawed(Boolean declawed) {
+    this.declawed = Optional.ofNullable(declawed);
     return this;
   }
 
@@ -57,12 +56,14 @@ public class Cat extends Animal {
    * Get declawed
    * @return declawed
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "declawed", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("declawed")
   public Optional<Boolean> getDeclawed() {
     return declawed;
   }
 
+  @JsonProperty("declawed")
   public void setDeclawed(Optional<Boolean> declawed) {
     this.declawed = declawed;
   }
@@ -73,7 +74,7 @@ public class Cat extends Animal {
     return this;
   }
 
-  public Cat color(Optional<String> color) {
+  public Cat color(String color) {
     super.color(color);
     return this;
   }
@@ -109,11 +110,8 @@ public class Cat extends Animal {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder extends Animal.Builder {
@@ -135,20 +133,23 @@ public class Cat extends Animal {
       return this;
     }
 
-    public Cat.Builder declawed(Optional<Boolean> declawed) {
+    public Cat.Builder declawed(Boolean declawed) {
       this.instance.declawed(declawed);
       return this;
     }
+    
     @Override
     public Cat.Builder className(String className) {
       this.instance.className(className);
       return this;
     }
+    
     @Override
-    public Cat.Builder color(Optional<String> color) {
+    public Cat.Builder color(String color) {
       this.instance.color(color);
       return this;
     }
+    
     /**
     * returns a built Cat instance.
     *
@@ -186,3 +187,4 @@ public class Cat extends Animal {
   }
 
 }
+

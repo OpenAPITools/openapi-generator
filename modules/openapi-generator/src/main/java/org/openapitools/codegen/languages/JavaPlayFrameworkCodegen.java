@@ -18,7 +18,6 @@
 package org.openapitools.codegen.languages;
 
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,9 +37,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
-import static org.openapitools.codegen.utils.ModelUtils.getSchemaItems;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/JavaPlayFramework/}.
+ */
 public class JavaPlayFrameworkCodegen extends AbstractJavaCodegen implements BeanValidationFeatures {
     private final Logger LOGGER = LoggerFactory.getLogger(JavaPlayFrameworkCodegen.class);
     public static final String TITLE = "title";
@@ -110,6 +111,29 @@ public class JavaPlayFrameworkCodegen extends AbstractJavaCodegen implements Bea
         cliOptions.add(createBooleanCliWithDefault(WRAP_CALLS, "Add a wrapper to each controller function to handle things like metrics, response modification, etc..", wrapCalls));
         cliOptions.add(createBooleanCliWithDefault(USE_SWAGGER_UI, "Add a route to /api which show your documentation in swagger-ui. Will also import needed dependencies", useSwaggerUI));
         cliOptions.add(createBooleanCliWithDefault(SUPPORT_ASYNC, "Support Async operations", supportAsync));
+    }
+
+    @Override
+    public String toDefaultValue(CodegenProperty property, Schema schema) {
+        Schema resolvedSchema = ModelUtils.getReferencedSchema(this.openAPI, schema);
+        if (property != null && !property.required
+                && (ModelUtils.isMapSchema(schema) || ModelUtils.isMapSchema(resolvedSchema))) {
+            boolean hasExplicitDefault = schema.getDefault() != null
+                    || resolvedSchema != null && resolvedSchema.getDefault() != null;
+            if (hasExplicitDefault) {
+                // Map defaults are not rendered as Java expressions by the base generator. Do not emit
+                // the raw map value or replace its contents with an empty map.
+                return null;
+            }
+        }
+        if (property != null && !property.required
+                && (ModelUtils.isArraySchema(schema) || ModelUtils.isMapSchema(schema)
+                || ModelUtils.isArraySchema(resolvedSchema) || ModelUtils.isMapSchema(resolvedSchema))
+                && schema.getDefault() == null && (resolvedSchema == null || resolvedSchema.getDefault() == null)
+                && !defaultToEmptyContainer) {
+            return null;
+        }
+        return super.toDefaultValue(property, schema);
     }
 
     @Override
@@ -229,28 +253,6 @@ public class JavaPlayFrameworkCodegen extends AbstractJavaCodegen implements Bea
     }
 
     @Override
-    public String getTypeDeclaration(Schema p) {
-        Schema<?> schema = unaliasSchema(p);
-        Schema<?> target = ModelUtils.isGenerateAliasAsModel() ? p : schema;
-        if (ModelUtils.isArraySchema(target)) {
-            Schema<?> items = getSchemaItems(schema);
-            String typeDeclaration = super.getTypeDeclarationForArray(items);
-            return getSchemaType(target) + "<" + typeDeclaration + ">";
-        } else if (ModelUtils.isMapSchema(target)) {
-            // Note: ModelUtils.isMapSchema(p) returns true when p is a composed schema that also defines
-            // additionalproperties: true
-            Schema<?> inner = ModelUtils.getAdditionalProperties(target);
-            if (inner == null) {
-                LOGGER.error("`{}` (map property) does not have a proper inner type defined. Default to type:string", p.getName());
-                inner = new StringSchema().description("TODO default missing map inner type to string");
-                p.setAdditionalProperties(inner);
-            }
-            return getSchemaType(target) + "<String, " + getTypeDeclaration(inner) + ">";
-        }
-        return super.getTypeDeclaration(target);
-    }
-
-    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap operations = objs.getOperations();
 
@@ -366,7 +368,7 @@ public class JavaPlayFrameworkCodegen extends AbstractJavaCodegen implements Bea
         @Override
         public CodegenSecurity filterByScopeNames(List<String> filterScopes) {
             CodegenSecurity codegenSecurity = super.filterByScopeNames(filterScopes);
-            ExtendedCodegenSecurity extendedCodegenSecurity =  new ExtendedCodegenSecurity(codegenSecurity);
+            ExtendedCodegenSecurity extendedCodegenSecurity = new ExtendedCodegenSecurity(codegenSecurity);
             extendedCodegenSecurity.jwksUrl = this.jwksUrl;
             extendedCodegenSecurity.tokenIntrospectUrl = this.tokenIntrospectUrl;
             return extendedCodegenSecurity;

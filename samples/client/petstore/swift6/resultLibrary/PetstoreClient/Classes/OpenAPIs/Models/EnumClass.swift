@@ -7,9 +7,15 @@
 
 import Foundation
 
-internal enum EnumClass: String, Codable, CaseIterable, CaseIterableDefaultsLast {
+internal enum EnumClass: String, Sendable, Codable, CaseIterable, CaseIterableDefaultsLast {
     case abc = "_abc"
     case efg = "-efg"
     case xyz = "(xyz)"
     case unknownDefaultOpenApi = "unknown_default_open_api"
+}
+
+extension EnumClass: UnknownCaseCheckable {
+    internal var containsUnknownDefaultOpenApiCase: Bool {
+        self == .unknownDefaultOpenApi
+    }
 }

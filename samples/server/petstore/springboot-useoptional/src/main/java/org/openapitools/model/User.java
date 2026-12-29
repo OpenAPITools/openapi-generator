@@ -1,45 +1,51 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * User
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class User {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Long> id = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> username = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> firstName = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> lastName = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> email = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> password = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> phone = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<Integer> userStatus = Optional.empty();
 
-  public User id(Optional<Long> id) {
-    this.id = id;
+  public User id(Long id) {
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
@@ -47,18 +53,20 @@ public class User {
    * Get id
    * @return id
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("id")
   public Optional<Long> getId() {
     return id;
   }
 
+  @JsonProperty("id")
   public void setId(Optional<Long> id) {
     this.id = id;
   }
 
-  public User username(Optional<String> username) {
-    this.username = username;
+  public User username(String username) {
+    this.username = Optional.ofNullable(username);
     return this;
   }
 
@@ -66,18 +74,20 @@ public class User {
    * Get username
    * @return username
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "username", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("username")
   public Optional<String> getUsername() {
     return username;
   }
 
+  @JsonProperty("username")
   public void setUsername(Optional<String> username) {
     this.username = username;
   }
 
-  public User firstName(Optional<String> firstName) {
-    this.firstName = firstName;
+  public User firstName(String firstName) {
+    this.firstName = Optional.ofNullable(firstName);
     return this;
   }
 
@@ -85,18 +95,20 @@ public class User {
    * Get firstName
    * @return firstName
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "firstName", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("firstName")
   public Optional<String> getFirstName() {
     return firstName;
   }
 
+  @JsonProperty("firstName")
   public void setFirstName(Optional<String> firstName) {
     this.firstName = firstName;
   }
 
-  public User lastName(Optional<String> lastName) {
-    this.lastName = lastName;
+  public User lastName(String lastName) {
+    this.lastName = Optional.ofNullable(lastName);
     return this;
   }
 
@@ -104,18 +116,20 @@ public class User {
    * Get lastName
    * @return lastName
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "lastName", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("lastName")
   public Optional<String> getLastName() {
     return lastName;
   }
 
+  @JsonProperty("lastName")
   public void setLastName(Optional<String> lastName) {
     this.lastName = lastName;
   }
 
-  public User email(Optional<String> email) {
-    this.email = email;
+  public User email(String email) {
+    this.email = Optional.ofNullable(email);
     return this;
   }
 
@@ -123,18 +137,20 @@ public class User {
    * Get email
    * @return email
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "email", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("email")
   public Optional<String> getEmail() {
     return email;
   }
 
+  @JsonProperty("email")
   public void setEmail(Optional<String> email) {
     this.email = email;
   }
 
-  public User password(Optional<String> password) {
-    this.password = password;
+  public User password(String password) {
+    this.password = Optional.ofNullable(password);
     return this;
   }
 
@@ -142,18 +158,20 @@ public class User {
    * Get password
    * @return password
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "password", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("password")
   public Optional<String> getPassword() {
     return password;
   }
 
+  @JsonProperty("password")
   public void setPassword(Optional<String> password) {
     this.password = password;
   }
 
-  public User phone(Optional<String> phone) {
-    this.phone = phone;
+  public User phone(String phone) {
+    this.phone = Optional.ofNullable(phone);
     return this;
   }
 
@@ -161,18 +179,20 @@ public class User {
    * Get phone
    * @return phone
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "phone", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("phone")
   public Optional<String> getPhone() {
     return phone;
   }
 
+  @JsonProperty("phone")
   public void setPhone(Optional<String> phone) {
     this.phone = phone;
   }
 
-  public User userStatus(Optional<Integer> userStatus) {
-    this.userStatus = userStatus;
+  public User userStatus(Integer userStatus) {
+    this.userStatus = Optional.ofNullable(userStatus);
     return this;
   }
 
@@ -180,12 +200,14 @@ public class User {
    * User Status
    * @return userStatus
    */
-  @ApiModelProperty(value = "User Status")
+  
+  @Schema(name = "userStatus", description = "User Status", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("userStatus")
   public Optional<Integer> getUserStatus() {
     return userStatus;
   }
 
+  @JsonProperty("userStatus")
   public void setUserStatus(Optional<Integer> userStatus) {
     this.userStatus = userStatus;
   }
@@ -234,11 +256,8 @@ public class User {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -265,38 +284,46 @@ public class User {
       return this;
     }
 
-    public User.Builder id(Optional<Long> id) {
+    public User.Builder id(Long id) {
       this.instance.id(id);
       return this;
     }
-    public User.Builder username(Optional<String> username) {
+    
+    public User.Builder username(String username) {
       this.instance.username(username);
       return this;
     }
-    public User.Builder firstName(Optional<String> firstName) {
+    
+    public User.Builder firstName(String firstName) {
       this.instance.firstName(firstName);
       return this;
     }
-    public User.Builder lastName(Optional<String> lastName) {
+    
+    public User.Builder lastName(String lastName) {
       this.instance.lastName(lastName);
       return this;
     }
-    public User.Builder email(Optional<String> email) {
+    
+    public User.Builder email(String email) {
       this.instance.email(email);
       return this;
     }
-    public User.Builder password(Optional<String> password) {
+    
+    public User.Builder password(String password) {
       this.instance.password(password);
       return this;
     }
-    public User.Builder phone(Optional<String> phone) {
+    
+    public User.Builder phone(String phone) {
       this.instance.phone(phone);
       return this;
     }
-    public User.Builder userStatus(Optional<Integer> userStatus) {
+    
+    public User.Builder userStatus(Integer userStatus) {
       this.instance.userStatus(userStatus);
       return this;
     }
+    
     /**
     * returns a built User instance.
     *
@@ -333,3 +360,4 @@ public class User {
   }
 
 }
+

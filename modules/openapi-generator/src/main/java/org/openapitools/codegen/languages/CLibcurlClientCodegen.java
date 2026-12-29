@@ -32,14 +32,22 @@ import java.io.File;
 import java.util.*;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
+import static org.openapitools.codegen.utils.ModelUtils.isEnumSchema;
+import static org.openapitools.codegen.utils.ModelUtils.isEnum;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/C-libcurl/}.
+ */
 public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(CLibcurlClientCodegen.class);
 
     public static final String USE_JSON_UNFORMATTED = "useJsonUnformatted";
     public static final String USE_JSON_UNFORMATTED_DESC = "Use cJSON_PrintUnformatted instead of cJSON_Print when creating the JSON string.";
+
+    public static final String DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER = "declareNumberBooleanWithoutPointer";
+    public static final String DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER_DESC = "Declare number, boolean types without pointer using model-body, model-header templates from OpenAPI Generator v7.20.0.";
 
     public static final String PROJECT_NAME = "projectName";
     protected String moduleName;
@@ -259,7 +267,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
 
                         // gcc predefined macros
                         "linux"
-                        )
+                )
         );
 
         instantiationTypes.clear();
@@ -270,7 +278,6 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         // primitives in C lang
         languageSpecificPrimitives.add("int");
         languageSpecificPrimitives.add("short");
-        languageSpecificPrimitives.add("int");
         languageSpecificPrimitives.add("long");
         languageSpecificPrimitives.add("float");
         languageSpecificPrimitives.add("double");
@@ -315,6 +322,9 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
 
         cliOptions.add(new CliOption(USE_JSON_UNFORMATTED, USE_JSON_UNFORMATTED_DESC).
                 defaultValue(Boolean.FALSE.toString()));
+
+        cliOptions.add(new CliOption(DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER, DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER_DESC).
+                defaultValue(Boolean.FALSE.toString()));
     }
 
     @Override
@@ -336,6 +346,16 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
             additionalProperties.put("cJSONPrint", "cJSON_Print");
         }
 
+        if (additionalProperties.containsKey(DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER)) {
+            if (Boolean.parseBoolean(additionalProperties.get(DECLARE_NUMBER_BOOLEAN_WITHOUT_POINTER).toString())) {
+                modelTemplateFiles.put("model-header-v7_20_0.mustache", ".h");
+                modelTemplateFiles.put("model-body-v7_20_0.mustache", ".c");
+
+                modelTemplateFiles.remove("model-header.mustache");
+                modelTemplateFiles.remove("model-body.mustache");
+            }
+        }
+
         // make api and model doc path available in mustache template
         additionalProperties.put("apiDocPath", apiDocPath);
         additionalProperties.put("modelDocPath", modelDocPath);
@@ -347,6 +367,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         // root folder
         supportingFiles.add(new SupportingFile("CMakeLists.txt.mustache", "", "CMakeLists.txt"));
         supportingFiles.add(new SupportingFile("Packing.cmake.mustache", "", "Packing.cmake"));
+        supportingFiles.add(new SupportingFile("cmake-config.mustache", "", "Config.cmake.in"));
         supportingFiles.add(new SupportingFile("libcurl.licence.mustache", "", "libcurl.licence"));
         supportingFiles.add(new SupportingFile("uncrustify-rules.cfg.mustache", "", "uncrustify-rules.cfg"));
         supportingFiles.add(new SupportingFile("README.md.mustache", "", "README.md"));
@@ -368,6 +389,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         // Object files in model folder
         supportingFiles.add(new SupportingFile("object-body.mustache", "model", "object.c"));
         supportingFiles.add(new SupportingFile("object-header.mustache", "model", "object.h"));
+        supportingFiles.add(new SupportingFile("any_type-header.mustache", "model", "any_type.h"));
     }
 
     @Override
@@ -474,7 +496,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
             return example;
         }
 
-        if (schema.getEnum() != null && !schema.getEnum().isEmpty()) {
+        if (isEnumSchema(schema)) {
             // Enum case:
             example = schema.getEnum().get(0).toString();
 /*            if (ModelUtils.isStringSchema(schema)) {
@@ -670,11 +692,6 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
 
         // e.g. PhoneNumberApi.rb => phone_number_api.rb
         return camelize(name) + "API";
-    }
-
-    @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
     }
 
     @Override
@@ -893,7 +910,7 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         CodegenProperty cm = super.fromProperty(name, p, required);
         Schema ref = ModelUtils.getReferencedSchema(openAPI, p);
         if (ref != null) {
-            if (ref.getEnum() != null) {
+            if (isEnum(ref)) {
                 cm.isEnum = true;
             }
         }
@@ -928,23 +945,25 @@ public class CLibcurlClientCodegen extends DefaultCodegen implements CodegenConf
         // only process files with .c or .h extension
         if ("c".equals(FilenameUtils.getExtension(file.toString())) ||
                 "h".equals(FilenameUtils.getExtension(file.toString()))) {
-            this.executePostProcessor(new String[] {cPostProcessFile, file.toString()});
+            this.executePostProcessor(new String[]{cPostProcessFile, file.toString()});
         }
     }
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator is contributed by Hemant Zope (https://github.com/zhemant)    #");
-        System.out.println("# and Niklas Werner (https://github.com/PowerOfCreation).                      #");
-        System.out.println("# Please support their work directly \uD83D\uDE4F                                        #");
-        System.out.println("# > Hemant Zope - https://www.patreon.com/zhemant                              #");
-        System.out.println("# > Niklas Werner - https://paypal.me/wernerdevelopment                        #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator is contributed by Hemant Zope (https://github.com/zhemant)    #");
+            System.out.println("# and Niklas Werner (https://github.com/PowerOfCreation).                      #");
+            System.out.println("# Please support their work directly \uD83D\uDE4F                                        #");
+            System.out.println("# > Hemant Zope - https://www.patreon.com/zhemant                              #");
+            System.out.println("# > Niklas Werner - https://paypal.me/wernerdevelopment                        #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override

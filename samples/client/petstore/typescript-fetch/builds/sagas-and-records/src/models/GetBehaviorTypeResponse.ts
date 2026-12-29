@@ -36,16 +36,12 @@ import {
 export interface GetBehaviorTypeResponse {
     /**
      * 
-     * @type {ResponseMeta}
-     * @memberof GetBehaviorTypeResponse
      */
     meta: ResponseMeta;
     /**
      * 
-     * @type {BehaviorType}
-     * @memberof GetBehaviorTypeResponse
      */
-    data?: BehaviorType;
+    data?: BehaviorType | undefined;
 }
 
 
@@ -73,11 +69,11 @@ export function GetBehaviorTypeResponseFromJSONTyped(json: any, ignoreDiscrimina
     };
 }
 
-  export function GetBehaviorTypeResponseToJSON(json: any): GetBehaviorTypeResponse {
-      return GetBehaviorTypeResponseToJSONTyped(json, false);
-  }
+export function GetBehaviorTypeResponseToJSON(value?: GetBehaviorTypeResponse | null): any {
+    return GetBehaviorTypeResponseToJSONTyped(value, false);
+}
 
-  export function GetBehaviorTypeResponseToJSONTyped(value?: GetBehaviorTypeResponse | null, ignoreDiscriminator: boolean = false): any {
+export function GetBehaviorTypeResponseToJSONTyped(value?: GetBehaviorTypeResponse | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

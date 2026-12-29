@@ -1,8 +1,5 @@
-// TODO: evaluate if we can easily get rid of this library
-import * as FormData from "form-data";
 import { URL, URLSearchParams } from 'url';
-import * as http from 'http';
-import * as https from 'https';
+import { type Dispatcher, type FormData } from 'undici';
 import { Observable, from } from '../rxjsStub';
 
 export * from './isomorphic-fetch';
@@ -39,7 +36,7 @@ export class HttpException extends Error {
 /**
  * Represents the body of an outgoing HTTP request.
  */
-export type RequestBody = undefined | string | FormData | URLSearchParams;
+export type RequestBody = undefined | string | FormData | URLSearchParams | Buffer;
 
 type Headers = Record<string, string>;
 
@@ -57,7 +54,8 @@ export class RequestContext {
     private headers: Headers = {};
     private body: RequestBody = undefined;
     private url: URL;
-    private agent: http.Agent | https.Agent | undefined = undefined;
+    private signal: AbortSignal | undefined = undefined;
+    private dispatcher: Dispatcher | undefined = undefined;
 
     /**
      * Creates the request context using a http method and request resource url
@@ -88,7 +86,7 @@ export class RequestContext {
     }
 
     /**
-     * Sets the body of the http request either as a string or FormData
+     * Sets the body of the http request either as a string, FormData, URLSearchParams or binary data
      *
      * Note that setting a body on a HTTP GET, HEAD, DELETE, CONNECT or TRACE
      * request is discouraged.
@@ -132,21 +130,37 @@ export class RequestContext {
     }
 
     public setHeaderParam(key: string, value: string): void  {
+        // Delete any existing headers with case-insensitive matching keys
+        const lowerKey = key.toLowerCase();
+        for (const existingKey in this.headers) {
+            if (existingKey.toLowerCase() === lowerKey) {
+                delete this.headers[existingKey];
+            }
+        }
         this.headers[key] = value;
     }
-    
-    public setAgent(agent: http.Agent | https.Agent) {
-        this.agent = agent;
+
+    public setSignal(signal: AbortSignal): void {
+        this.signal = signal;
     }
 
-    public getAgent(): http.Agent | https.Agent | undefined {
-        return this.agent;
+    public getSignal(): AbortSignal | undefined {
+        return this.signal;
+    }
+
+    public setDispatcher(dispatcher: Dispatcher): void {
+        this.dispatcher = dispatcher;
+    }
+
+    public getDispatcher(): Dispatcher | undefined {
+        return this.dispatcher;
     }
 }
 
 export interface ResponseBody {
     text(): Promise<string>;
     binary(): Promise<Buffer>;
+    stream(): ReadableStream<Uint8Array> | null;
 }
 
 /**
@@ -162,6 +176,10 @@ export class SelfDecodingBody implements ResponseBody {
     async text(): Promise<string> {
         const data: Buffer = await this.dataSource;
         return data.toString();
+    }
+
+    stream(): ReadableStream<Uint8Array> | null {
+        return null;
     }
 }
 
@@ -185,9 +203,12 @@ export class ResponseContext {
             return result;
         }
 
-        const parameters = this.headers[headerName].split(";");
+        const parameters = this.headers[headerName]!.split(";");
         for (const parameter of parameters) {
             let [key, value] = parameter.split("=", 2);
+            if (!key) {
+                continue;
+            }
             key = key.toLowerCase().trim();
             if (value === undefined) {
                 result[""] = key;
@@ -243,9 +264,9 @@ export function wrapHttpLibrary(promiseHttpLibrary: PromiseHttpLibrary): HttpLib
 
 export class HttpInfo<T> extends ResponseContext {
     public constructor(
-        public httpStatusCode: number,
-        public headers: Headers,
-        public body: ResponseBody,
+        httpStatusCode: number,
+        headers: Headers,
+        body: ResponseBody,
         public data: T,
     ) {
         super(httpStatusCode, headers, body);

@@ -21,16 +21,12 @@ import { mapValues } from '../runtime';
 export interface Tag {
     /**
      * 
-     * @type {number}
-     * @memberof Tag
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof Tag
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**
@@ -55,11 +51,11 @@ export function TagFromJSONTyped(json: any, ignoreDiscriminator: boolean): Tag {
     };
 }
 
-  export function TagToJSON(json: any): Tag {
-      return TagToJSONTyped(json, false);
-  }
+export function TagToJSON(value?: Tag | null): any {
+    return TagToJSONTyped(value, false);
+}
 
-  export function TagToJSONTyped(value?: Tag | null, ignoreDiscriminator: boolean = false): any {
+export function TagToJSONTyped(value?: Tag | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

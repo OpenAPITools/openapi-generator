@@ -16,33 +16,31 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.models.media.Schema;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
-
 import org.openapitools.codegen.meta.features.*;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelsMap;
+import org.openapitools.codegen.utils.ModelUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import lombok.Getter;
-import lombok.Setter;
-
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/avro-schema/}.
+ */
 public class AvroSchemaCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(AvroSchemaCodegen.class);
     private static final String AVRO = "avro-schema";
@@ -162,6 +160,36 @@ public class AvroSchemaCodegen extends DefaultCodegen implements CodegenConfig {
         }
     }
 
+    /**
+     * Return the default value of the property
+     *
+     * @param p OpenAPI property object
+     * @return string presentation of the default value of the property
+     */
+    @Override
+    public String toDefaultValue(Schema p) {
+        if (p.getDefault() == null) {
+            return null;
+        }
+
+        // The Swagger Parser represents an explicit `default: null` (common with
+        // `nullable: true`, e.g. via allOf composition) as a Jackson NullNode rather than a
+        // Java null. Treating it as a concrete default produces an invalid Avro union such as
+        // `["Foo", "null"]` with `"default": null`, because Avro requires a union's default
+        // value to match its FIRST branch. Treat an explicit null default as "no default" so
+        // the field falls through to the nullable-union form `["null", "Foo"]` with
+        // `"default": null`, which is valid.
+        if (p.getDefault() instanceof JsonNode && ((JsonNode) p.getDefault()).isNull()) {
+            return null;
+        }
+
+        if (ModelUtils.isDateSchema(p) || ModelUtils.isDateTimeSchema(p) || ModelUtils.isStringSchema(p)) {
+            return "\"" + p.getDefault().toString() + "\"";
+        }
+
+        return p.getDefault().toString();
+    }
+
     @Override
     public CodegenType getTag() {
         return CodegenType.SCHEMA;
@@ -199,9 +227,9 @@ public class AvroSchemaCodegen extends DefaultCodegen implements CodegenConfig {
         }
         // only process files with avsc extension
         if ("avsc".equals(FilenameUtils.getExtension(file.toString()))) {
-            this.executePostProcessor(new String[] {avroPostProcessFile, file.toString()});
+            this.executePostProcessor(new String[]{avroPostProcessFile, file.toString()});
         }
-    }    
+    }
 
     @Override
     protected void setNonArrayMapProperty(CodegenProperty property, String type) {
@@ -224,14 +252,16 @@ public class AvroSchemaCodegen extends DefaultCodegen implements CodegenConfig {
     }
 
     @Override
-    protected List<Map<String, Object>> buildEnumVars(List<Object> values, String dataType) {
-        List<Object> sanitizedValues = values.stream()
-            .filter(x -> x != null)
-            .map(Object::toString)
-            .map(this::sanitizeEnumValue)
-            .collect(Collectors.toList());
+    protected List<EnumVarMap> buildEnumVars(List<Object> rawValues, String dataType) {
+        List<Object> originalValues = rawValues.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        List<Object> sanitizedValues = originalValues.stream()
+                .map(Object::toString)
+                .map(this::sanitizeEnumValue)
+                .collect(Collectors.toList());
         removeEnumValueCollisions(sanitizedValues);
-        return super.buildEnumVars(sanitizedValues, dataType);
+        return super.buildEnumVars(sanitizedValues, dataType, originalValues);
     }
 
     /**

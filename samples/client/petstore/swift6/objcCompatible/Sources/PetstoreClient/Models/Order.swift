@@ -7,9 +7,9 @@
 
 import Foundation
 
-@objcMembers public class Order: NSObject, Codable, JSONEncodable {
+@objcMembers public final class Order: NSObject, Codable, @unchecked Sendable {
 
-    public enum Status: String, Codable, CaseIterable {
+    public enum Status: String, Sendable, Codable, CaseIterable {
         case placed = "placed"
         case approved = "approved"
         case delivered = "delivered"

@@ -20,7 +20,7 @@
 export const WarningCode = {
     ReduceVolumeRangeToAvoidLargeSteps: 'Reduce_Volume_Range_To_Avoid_Large_Steps',
     RaiseAmplifierVolume: 'Raise_Amplifier_Volume',
-    NoVolumeRangeSpecified: 'No_Volume_Range_Specified'
+    NoVolumeRangeSpecified: 'No_Volume_Range_Specified',
 } as const;
 export type WarningCode = typeof WarningCode[keyof typeof WarningCode];
 
@@ -45,10 +45,10 @@ export function WarningCodeFromJSONTyped(json: any, ignoreDiscriminator: boolean
 }
 
 export function WarningCodeToJSON(value?: WarningCode | null): any {
-    return value as any;
+    return WarningCodeToJSONTyped(value, false);
 }
 
-export function WarningCodeToJSONTyped(value: any, ignoreDiscriminator: boolean): WarningCode {
-    return value as WarningCode;
+export function WarningCodeToJSONTyped(value?: WarningCode | null, ignoreDiscriminator: boolean = false): any {
+    return value as any;
 }
 

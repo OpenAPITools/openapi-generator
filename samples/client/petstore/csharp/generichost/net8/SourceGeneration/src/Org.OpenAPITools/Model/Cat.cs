@@ -22,7 +22,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 using OpenAPIClientUtils = Org.OpenAPITools.Client.ClientUtils;
-using System.Text.Json.Serialization.Metadata;
 using Org.OpenAPITools.Client;
 
 namespace Org.OpenAPITools.Model
@@ -47,13 +46,6 @@ namespace Org.OpenAPITools.Model
         partial void OnCreated();
 
         /// <summary>
-        /// The discriminator
-        /// </summary>
-        [JsonIgnore]
-        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public new string ClassName { get; } = "Cat";
-
-        /// <summary>
         /// Used to track the state of Declawed
         /// </summary>
         [JsonIgnore]
@@ -64,7 +56,7 @@ namespace Org.OpenAPITools.Model
         /// Gets or Sets Declawed
         /// </summary>
         [JsonPropertyName("declawed")]
-        public bool? Declawed { get { return this.DeclawedOption; } set { this.DeclawedOption = new(value); } }
+        public bool? Declawed { get { return this.DeclawedOption.Value; } set { this.DeclawedOption = new(value); } }
 
         /// <summary>
         /// Returns the string presentation of the object
@@ -84,8 +76,18 @@ namespace Org.OpenAPITools.Model
     /// <summary>
     /// A Json converter for type <see cref="Cat" />
     /// </summary>
-    public class CatJsonConverter : JsonConverter<Cat>
+    public partial class CatJsonConverter : JsonConverter<Cat>
     {
+        partial void OnCreated();
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CatJsonConverter" /> class.
+        /// </summary>
+        public CatJsonConverter()
+        {
+            OnCreated();
+        }
+
         /// <summary>
         /// Deserializes json to <see cref="Cat" />
         /// </summary>
@@ -129,8 +131,7 @@ namespace Org.OpenAPITools.Model
                             color = new Option<string?>(utf8JsonReader.GetString()!);
                             break;
                         case "declawed":
-                            if (utf8JsonReader.TokenType != JsonTokenType.Null)
-                                declawed = new Option<bool?>(utf8JsonReader.GetBoolean());
+                            declawed = new Option<bool?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (bool?)null : utf8JsonReader.GetBoolean());
                             break;
                         default:
                             break;
@@ -139,16 +140,16 @@ namespace Org.OpenAPITools.Model
             }
 
             if (!className.IsSet)
-                throw new ArgumentException("Property is required for class Cat.", nameof(className));
+                throw new JsonException("Property is required for class Cat: className.");
 
             if (className.IsSet && className.Value == null)
-                throw new ArgumentNullException(nameof(className), "Property is not nullable for class Cat.");
+                throw new JsonException("Property is not nullable for class Cat: className.");
 
             if (color.IsSet && color.Value == null)
-                throw new ArgumentNullException(nameof(color), "Property is not nullable for class Cat.");
+                throw new JsonException("Property is not nullable for class Cat: color.");
 
             if (declawed.IsSet && declawed.Value == null)
-                throw new ArgumentNullException(nameof(declawed), "Property is not nullable for class Cat.");
+                throw new JsonException("Property is not nullable for class Cat: declawed.");
 
             return new Cat(color, declawed);
         }
@@ -159,7 +160,6 @@ namespace Org.OpenAPITools.Model
         /// <param name="writer"></param>
         /// <param name="cat"></param>
         /// <param name="jsonSerializerOptions"></param>
-        /// <exception cref="NotImplementedException"></exception>
         public override void Write(Utf8JsonWriter writer, Cat cat, JsonSerializerOptions jsonSerializerOptions)
         {
             writer.WriteStartObject();
@@ -174,11 +174,13 @@ namespace Org.OpenAPITools.Model
         /// <param name="writer"></param>
         /// <param name="cat"></param>
         /// <param name="jsonSerializerOptions"></param>
-        /// <exception cref="NotImplementedException"></exception>
         public void WriteProperties(Utf8JsonWriter writer, Cat cat, JsonSerializerOptions jsonSerializerOptions)
         {
             if (cat.ColorOption.IsSet && cat.Color == null)
-                throw new ArgumentNullException(nameof(cat.Color), "Property is required for class Cat.");
+                throw new JsonException("Cannot write null property Cat.Color to non-nullable JSON property 'color'.");
+
+            if (cat.DeclawedOption.IsSet && cat.Declawed == null)
+                throw new JsonException("Cannot write null property Cat.Declawed to non-nullable JSON property 'declawed'.");
 
             writer.WriteString("className", cat.ClassName);
 
@@ -189,11 +191,4 @@ namespace Org.OpenAPITools.Model
                 writer.WriteBoolean("declawed", cat.DeclawedOption.Value!.Value);
         }
     }
-
-    /// <summary>
-    /// The CatSerializationContext
-    /// </summary>
-    [JsonSourceGenerationOptions(WriteIndented = true, GenerationMode = JsonSourceGenerationMode.Metadata | JsonSourceGenerationMode.Serialization)]
-    [JsonSerializable(typeof(Cat))]
-    public partial class CatSerializationContext : JsonSerializerContext { }
 }

@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info: { title: required nullable fields, version: 1.0.0 }
+paths: {}
+components:
+  schemas:
+    Price:
+      type: object
+      required: [net, list, empty]
+      properties:
+        net: { type: string, format: decimal }
+        strnum: { type: string, format: number }
+        num: { type: number }
+        list: { type: array, items: { type: string, format: decimal } }
+        empty: { type: array, items: { type: integer } }
+    Inner:
+      type: [object, "null"]
+      properties: { a: { type: string } }
+    Plain:
+      type: object
+      properties: { a: { type: string } }
+    NullableColor:
+      type: [string, "null"]
+      enum: [red, green, null]
+    Base:
+      type: object
+      required: [baseNullable]
+      properties:
+        baseNullable: { type: [string, "null"] }
+    Thing:
+      type: object
+      required: [reqNullable, reqPlain, reqNullableArr, reqNullableRef, reqNullableEnum, reqRefSibling]
+      properties:
+        reqNullable: { type: [string, "null"] }
+        reqPlain: { type: string }
+        optNullable: { type: [string, "null"] }
+        optPlain: { type: string }
+        reqNullableArr: { type: [array, "null"], items: { type: integer } }
+        reqNullableRef: { $ref: '#/components/schemas/Inner' }
+        reqNullableEnum: { type: [string, "null"], enum: [a, b, null] }
+        reqRefSibling:
+          oneOf: [ { $ref: '#/components/schemas/Plain' }, { type: "null" } ]
+    Edge:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          required: [nullFirst, anyOfNull, enumRef, nullableMap]
+          properties:
+            nullFirst: { type: ["null", string] }
+            anyOfNull:
+              anyOf: [ { $ref: '#/components/schemas/Plain' }, { type: "null" } ]
+            enumRef: { $ref: '#/components/schemas/NullableColor' }
+            nullableMap:
+              type: [object, "null"]
+              additionalProperties: { type: integer }

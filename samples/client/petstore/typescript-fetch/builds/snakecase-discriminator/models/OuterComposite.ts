@@ -21,22 +21,16 @@ import { mapValues } from '../runtime';
 export interface OuterComposite {
     /**
      * 
-     * @type {number}
-     * @memberof OuterComposite
      */
-    myNumber?: number;
+    myNumber?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof OuterComposite
      */
-    myString?: string;
+    myString?: string | undefined;
     /**
      * 
-     * @type {boolean}
-     * @memberof OuterComposite
      */
-    myBoolean?: boolean;
+    myBoolean?: boolean | undefined;
 }
 
 /**
@@ -62,11 +56,11 @@ export function OuterCompositeFromJSONTyped(json: any, ignoreDiscriminator: bool
     };
 }
 
-  export function OuterCompositeToJSON(json: any): OuterComposite {
-      return OuterCompositeToJSONTyped(json, false);
-  }
+export function OuterCompositeToJSON(value?: OuterComposite | null): any {
+    return OuterCompositeToJSONTyped(value, false);
+}
 
-  export function OuterCompositeToJSONTyped(value?: OuterComposite | null, ignoreDiscriminator: boolean = false): any {
+export function OuterCompositeToJSONTyped(value?: OuterComposite | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

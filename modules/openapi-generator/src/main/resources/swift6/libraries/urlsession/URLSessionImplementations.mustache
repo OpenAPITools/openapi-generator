@@ -5,7 +5,10 @@
 //
 
 import Foundation
-#if !os(macOS)
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+#if canImport(MobileCoreServices)
 import MobileCoreServices
 #endif
 #if canImport(UniformTypeIdentifiers)
@@ -40,7 +43,7 @@ extension URLSession: URLSessionProtocol {
 
 extension URLSessionDataTask: URLSessionDataTaskProtocol {}
 
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} class URLSessionRequestBuilderFactory: RequestBuilderFactory {
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} final class URLSessionRequestBuilderFactory: RequestBuilderFactory, Sendable {
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} init() {}
 
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} func getNonDecodableBuilder<T>() -> RequestBuilder<T>.Type {
@@ -51,8 +54,6 @@ extension URLSessionDataTask: URLSessionDataTaskProtocol {}
         return URLSessionDecodableRequestBuilder<T>.self
     }
 }
-
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} typealias {{projectName}}APIChallengeHandler = ((URLSession, URLSessionTask, URLAuthenticationChallenge) -> (URLSession.AuthChallengeDisposition, URLCredential?))
 
 fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
     private init() {
@@ -67,22 +68,17 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
     // Store the URLSession to retain its reference
     let defaultURLSession: URLSession
 
-    // Store current taskDidReceiveChallenge for every URLSessionTask
-    var challengeHandlerStore = SynchronizedDictionary<Int, {{projectName}}APIChallengeHandler>()
-
     // Store current URLCredential for every URLSessionTask
-    var credentialStore = SynchronizedDictionary<Int, URLCredential>()
+    let credentialStore = SynchronizedDictionary<Int, URLCredential>()
 }
 
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionRequestBuilder<T>: RequestBuilder<T>, @unchecked Sendable {
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionRequestBuilder<T: Sendable>: RequestBuilder<T>, @unchecked Sendable {
 
-    /**
-     May be assigned if you want to control the authentication challenges.
-     */
-    {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} var taskDidReceiveChallenge: {{projectName}}APIChallengeHandler?
+    /// Set by a retry, so that the `execute(completion:)` it calls keeps a cancel of the execution being retried.
+    private let isRetrying = OpenAPIMutex(false)
 
-    required {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} init(method: String, URLString: String, parameters: [String: Any]?, headers: [String: String] = [:], requiresAuthentication: Bool, openAPIClient: OpenAPIClient = OpenAPIClient.shared) {
-        super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, openAPIClient: openAPIClient)
+    required {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} init(method: String, URLString: String, parameters: [String: any Sendable]?, headers: [String: String] = [:], requiresAuthentication: Bool, apiConfiguration: {{projectName}}APIConfiguration = {{projectName}}APIConfiguration.shared) {
+        super.init(method: method, URLString: URLString, parameters: parameters, headers: headers, requiresAuthentication: requiresAuthentication, apiConfiguration: apiConfiguration)
     }
 
     /**
@@ -122,17 +118,33 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             originalRequest.setValue(value, forHTTPHeaderField: key)
         }
 
-        let modifiedRequest = try encoding.encode(originalRequest, with: parameters)
+        let modifiedRequest = try encoding.encode(request: originalRequest, with: parameters)
 
         return modifiedRequest
     }
 
     @discardableResult
     override {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func execute(completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        let isRetry = isRetrying.withValue { isRetrying in
+            defer { isRetrying = false }
+            return isRetrying
+        }
+        if !isRetry {
+            requestTask.reset()
+            resetAuthenticationRefresh()
+        }
+
+        // credentials are resolved when the request is sent, and again for every retry
+        updateAuthenticationHeaders()
+
         let urlSession = createURLSession()
 
+        guard supportsResponseType else {
+            return failBeforeSending(RequestBuilderError.unsupportedResponseType(String(describing: T.self)), urlSession: urlSession, completion: completion)
+        }
+
         guard let xMethod = HTTPMethod(rawValue: method) else {
-            fatalError("Unsupported Http method - \(method)")
+            return failBeforeSending(RequestBuilderError.unsupportedHTTPMethod(method), urlSession: urlSession, completion: completion)
         }
 
         let encoding: ParameterEncoding
@@ -150,60 +162,119 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                 encoding = FormDataEncoding(contentTypeForFormPart: contentTypeForFormPart(fileURL:))
             } else if contentType.hasPrefix("application/x-www-form-urlencoded") {
                 encoding = FormURLEncoding()
-            } else if contentType.hasPrefix("application/octet-stream"){
+            } else if contentType.hasPrefix("application/octet-stream") || contentType.hasPrefix("image/") {
                 encoding = OctetStreamEncoding()
             } else {
-                fatalError("Unsupported Media Type - \(contentType)")
+                return failBeforeSending(RequestBuilderError.unsupportedMediaType(contentType), urlSession: urlSession, completion: completion)
             }
         }
 
         do {
+            if let bodyEncodingError = parameters?[JSONEncodingHelper.encodingErrorParameterKey] as? RequestBuilderError {
+                throw bodyEncodingError
+            }
+
             let request = try createURLRequest(urlSession: urlSession, method: xMethod, encoding: encoding, headers: headers)
 
-            openAPIClient.interceptor.intercept(urlRequest: request, urlSession: urlSession, openAPIClient: openAPIClient) { result in
+            apiConfiguration.interceptor.intercept(urlRequest: request, urlSession: urlSession, requestBuilder: self) { result in
 
                 switch result {
                 case .success(let modifiedRequest):
                     let dataTask = urlSession.dataTaskFromProtocol(with: modifiedRequest) { data, response, error in
-                    self.cleanupRequest()
-                        if let response, let error {
-                            self.openAPIClient.interceptor.retry(urlRequest: modifiedRequest, urlSession: urlSession, openAPIClient: self.openAPIClient, data: data, response: response, error: error) { retry in
-                                switch retry {
-                                case .retry:
-                                    self.execute(completion: completion)
+                        self.cleanupRequest()
 
-                                case .dontRetry:
-                                    self.openAPIClient.apiResponseQueue.async {
-                                        self.processRequestResponse(urlRequest: request, data: data, response: response, error: error, completion: completion)
-                                    }
-                                }
-                            }
-                        } else {
-                            self.openAPIClient.apiResponseQueue.async {
-                                self.processRequestResponse(urlRequest: request, data: data, response: response, error: error, completion: completion)
+                        self.apiConfiguration.interceptor.didReceiveResponse(urlRequest: modifiedRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error)
+
+                        if let error = error {
+                            self.retryRequest(
+                                urlRequest: modifiedRequest,
+                                urlSession: urlSession,
+                                statusCode: -1,
+                                data: data,
+                                response: response,
+                                error: error,
+                                completion: completion
+                            )
+                            return
+                        }
+
+                        guard let httpResponse = response as? HTTPURLResponse else {
+                            self.retryRequest(
+                                urlRequest: modifiedRequest,
+                                urlSession: urlSession,
+                                statusCode: -2,
+                                data: data,
+                                response: response,
+                                error: DecodableRequestBuilderError.nilHTTPResponse,
+                                completion: completion
+                            )
+                            return
+                        }
+
+                        guard self.apiConfiguration.successfulStatusCodeRange.contains(httpResponse.statusCode) else {
+                            self.retryRequest(
+                                urlRequest: modifiedRequest,
+                                urlSession: urlSession,
+                                statusCode: httpResponse.statusCode,
+                                data: data,
+                                response: httpResponse,
+                                error: DecodableRequestBuilderError.unsuccessfulHTTPStatusCode,
+                                completion: completion
+                            )
+                            return
+                        }
+
+                        let responseQueue = self.apiConfiguration.apiResponseQueue
+                        self.processRequestResponse(urlRequest: modifiedRequest, urlSession: urlSession, data: data, httpResponse: httpResponse, error: error) { result in
+                            responseQueue.async {
+                                completion(result)
                             }
                         }
                     }
 
+                    self.requestTask.set(task: dataTask)
+                    // A cancel that came while the interceptor was working found no task to cancel.
+                    // The cancelled task's completion handler reports it.
+                    guard !self.requestTask.isCancelled else {
+                        dataTask.cancel()
+                        return
+                    }
+
                     self.onProgressReady?(dataTask.progress)
 
-                    URLSessionRequestBuilderConfiguration.shared.challengeHandlerStore[dataTask.taskIdentifier] = self.taskDidReceiveChallenge
                     URLSessionRequestBuilderConfiguration.shared.credentialStore[dataTask.taskIdentifier] = self.credential
 
-                    self.requestTask.set(task: dataTask)
+                    self.apiConfiguration.interceptor.willSendRequest(urlRequest: modifiedRequest, urlSession: urlSession, requestBuilder: self)
 
                     dataTask.resume()
 
+                case .failure where self.requestTask.isCancelled:
+                    self.failCancelled(urlRequest: request, urlSession: urlSession, completion: completion)
+
                 case .failure(let error):
-                    self.openAPIClient.apiResponseQueue.async {
+                    self.apiConfiguration.interceptor.didComplete(urlRequest: request, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+                    self.apiConfiguration.apiResponseQueue.async {
                         completion(.failure(ErrorResponse.error(415, nil, nil, error)))
                     }
                 }
             }
         } catch {
-            self.openAPIClient.apiResponseQueue.async {
-                completion(.failure(ErrorResponse.error(415, nil, nil, error)))
-            }
+            return failBeforeSending(error, urlSession: urlSession, completion: completion)
+        }
+
+        return requestTask
+    }
+
+    private func failBeforeSending(_ error: Error, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) -> RequestTask {
+        // Request creation failed - create a minimal request for error reporting
+        let failedURL = URL(string: URLString) ?? URL(string: "about:blank")!
+        var failedRequest = URLRequest(url: failedURL)
+        failedRequest.httpMethod = method
+
+        self.apiConfiguration.interceptor.didComplete(urlRequest: failedRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+
+        self.apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(415, nil, nil, error)))
         }
 
         return requestTask
@@ -211,45 +282,95 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
     private func cleanupRequest() {
         if let task = requestTask.get() {
-            URLSessionRequestBuilderConfiguration.shared.challengeHandlerStore[task.taskIdentifier] = nil
             URLSessionRequestBuilderConfiguration.shared.credentialStore[task.taskIdentifier] = nil
         }
     }
 
-    fileprivate func processRequestResponse(urlRequest: URLRequest, data: Data?, response: URLResponse?, error: Error?, completion: @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
-
-        if let error = error {
-            completion(.failure(ErrorResponse.error(-1, data, response, error)))
+    private func retryRequest(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
             return
         }
 
-        guard let httpResponse = response as? HTTPURLResponse else {
-            completion(.failure(ErrorResponse.error(-2, data, response, DecodableRequestBuilderError.nilHTTPResponse)))
+        if statusCode == 401, let refresh = apiConfiguration.authenticationRefresh, beginAuthenticationRefresh() {
+            // another request may have refreshed the credentials already: then only sending again is needed
+            if hasNewAuthenticationHeaders() {
+                resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+            } else {
+                refresh.refresh { refreshed in
+                    if refreshed {
+                        self.resendAfterAuthenticationRefresh(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                    } else {
+                        self.askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+                    }
+                }
+            }
             return
         }
 
-        guard openAPIClient.successfulStatusCodeRange.contains(httpResponse.statusCode) else {
-            completion(.failure(ErrorResponse.error(httpResponse.statusCode, data, response, DecodableRequestBuilderError.unsuccessfulHTTPStatusCode)))
+        askInterceptorToRetry(urlRequest: urlRequest, urlSession: urlSession, statusCode: statusCode, data: data, response: response, error: error, completion: completion)
+    }
+
+    private func resendAfterAuthenticationRefresh(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        guard !requestTask.isCancelled else {
+            failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
             return
         }
+        isRetrying.withValue { $0 = true }
+        execute(completion: completion)
+    }
 
-        switch T.self {
-        case is Void.Type:
+    private func askInterceptorToRetry(urlRequest: URLRequest, urlSession: URLSessionProtocol, statusCode: Int, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        self.apiConfiguration.interceptor.retry(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, error: error) { retry in
+            guard !self.requestTask.isCancelled else {
+                self.failCancelled(urlRequest: urlRequest, urlSession: urlSession, completion: completion)
+                return
+            }
 
-            completion(.success(Response(response: httpResponse, body: () as! T, bodyData: data)))
+            switch retry {
+            case .retry:
+                self.isRetrying.withValue { $0 = true }
+                self.execute(completion: completion)
+                self.isRetrying.withValue { $0 = false }
 
-        default:
-            fatalError("Unsupported Response Body Type - \(String(describing: T.self))")
+            case .dontRetry:
+                self.apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: response, result: .failure(error))
+                self.apiConfiguration.apiResponseQueue.async {
+                    completion(.failure(ErrorResponse.error(statusCode, data, response, error)))
+                }
+            }
         }
+    }
 
+    /// Ends a cancelled execution the way a cancelled data task does, whatever stage it was cancelled in.
+    private func failCancelled(urlRequest: URLRequest, urlSession: URLSessionProtocol, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let error = URLError(.cancelled)
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: nil, result: .failure(error))
+        apiConfiguration.apiResponseQueue.async {
+            completion(.failure(ErrorResponse.error(-1, nil, nil, error)))
+        }
+    }
+
+    fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+        let result = () as! T
+        apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+        completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
+    }
+
+    fileprivate var supportsResponseType: Bool {
+        return T.self is Void.Type
     }
 
     {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} func buildHeaders() -> [String: String] {
         var httpHeaders: [String: String] = [:]
-        for (key, value) in openAPIClient.customHeaders {
+        for (key, value) in apiConfiguration.customHeaders {
             httpHeaders[key] = value
         }
         for (key, value) in headers {
+            // header names are case-insensitive: the builder's header replaces a custom one of another capitalization
+            if let existing = httpHeaders.keys.first(where: { $0.caseInsensitiveCompare(key) == .orderedSame }) {
+                httpHeaders.removeValue(forKey: existing)
+            }
             httpHeaders[key] = value
         }
         return httpHeaders
@@ -261,25 +382,79 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
             return nil
         }
 
-        let items = contentDisposition.components(separatedBy: ";")
+        var items: [String] = []
+        var item = ""
+        var isQuoted = false
+        var isEscaped = false
 
-        var filename: String?
+        for character in contentDisposition {
+            if isEscaped {
+                isEscaped = false
+            } else if isQuoted && character == "\\" {
+                isEscaped = true
+            } else if character == "\"" {
+                isQuoted.toggle()
+            } else if character == ";" && !isQuoted {
+                items.append(item)
+                item = ""
+                continue
+            }
+            item.append(character)
+        }
+        items.append(item)
 
-        for contentItem in items {
+        var parameters: [String: String] = [:]
 
-            let filenameKey = "filename="
-            guard let range = contentItem.range(of: filenameKey) else {
+        for item in items {
+            guard let separator = item.firstIndex(of: "=") else {
                 continue
             }
 
-            filename = contentItem
-            return filename?
-                .replacingCharacters(in: range, with: "")
-                .replacingOccurrences(of: "\"", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                var unescapedValue = ""
+                var isEscapedCharacter = false
+                for character in value.dropFirst().dropLast() {
+                    if !isEscapedCharacter && character == "\\" {
+                        isEscapedCharacter = true
+                    } else {
+                        unescapedValue.append(character)
+                        isEscapedCharacter = false
+                    }
+                }
+                value = unescapedValue
+            } else if value.hasPrefix("\"") {
+                value.removeFirst()
+            }
+
+            if parameters[name] == nil {
+                parameters[name] = value
+            }
         }
 
-        return filename
+        var filenames: [String] = []
+
+        if let extendedValue = parameters["filename*"] {
+            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
+                filenames.append(decodedValue)
+            }
+        }
+
+        if let filename = parameters["filename"] {
+            filenames.append(filename)
+        }
+
+        for filename in filenames {
+            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
+                return lastPathComponent
+            }
+        }
+
+        return nil
 
     }
 
@@ -308,34 +483,28 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
 
 }
 
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionDecodableRequestBuilder<T: Decodable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
-    override fileprivate func processRequestResponse(urlRequest: URLRequest, data: Data?, response: URLResponse?, error: Error?, completion: @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}
 
-        if let error = error {
-            completion(.failure(ErrorResponse.error(-1, data, response, error)))
-            return
-        }
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
+    override fileprivate var supportsResponseType: Bool {
+        return true
+    }
 
-        guard let httpResponse = response as? HTTPURLResponse else {
-            completion(.failure(ErrorResponse.error(-2, data, response, DecodableRequestBuilderError.nilHTTPResponse)))
-            return
-        }
-
-        guard openAPIClient.successfulStatusCodeRange.contains(httpResponse.statusCode) else {
-            completion(.failure(ErrorResponse.error(httpResponse.statusCode, data, response, DecodableRequestBuilderError.unsuccessfulHTTPStatusCode)))
-            return
-        }
+    override fileprivate func processRequestResponse(urlRequest: URLRequest, urlSession: URLSessionProtocol, data: Data?, httpResponse: HTTPURLResponse, error: Error?, completion: @Sendable @escaping (_ result: Swift.Result<Response<T>, ErrorResponse>) -> Void) {
 
         switch T.self {
         case is String.Type:
-
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-
+            let body = data.flatMap { decodedJSONString(from: $0, response: httpResponse, codableHelper: apiConfiguration.codableHelper) ?? String(data: $0, encoding: .utf8) } ?? ""
+            apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(body as! T))
             completion(.success(Response<T>(response: httpResponse, body: body as! T, bodyData: data)))
 
         case is URL.Type:
             do {
-
                 guard error == nil else {
                     throw DownloadException.responseFailed
                 }
@@ -356,69 +525,78 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
                     requestPath = requestPath.appending("/tmp.{{projectName}}.\(UUID().uuidString)")
                 }
 
+                guard !requestPath.split(separator: "/").contains("..") else {
+                    throw DownloadException.invalidFilePath
+                }
                 let filePath = cachesDirectory.appendingPathComponent(requestPath)
                 let directoryPath = filePath.deletingLastPathComponent().path
 
                 try fileManager.createDirectory(atPath: directoryPath, withIntermediateDirectories: true, attributes: nil)
                 try data.write(to: filePath, options: .atomic)
 
+                apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(filePath as! T))
                 completion(.success(Response(response: httpResponse, body: filePath as! T, bodyData: data)))
 
             } catch let requestParserError as DownloadException {
-                completion(.failure(ErrorResponse.error(400, data, response, requestParserError)))
+                apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .failure(requestParserError))
+                completion(.failure(ErrorResponse.error(400, data, httpResponse, requestParserError)))
             } catch {
-                completion(.failure(ErrorResponse.error(400, data, response, error)))
+                apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .failure(error))
+                completion(.failure(ErrorResponse.error(400, data, httpResponse, error)))
             }
 
         case is Void.Type:
-
-            completion(.success(Response(response: httpResponse, body: () as! T, bodyData: data)))
+            let result = () as! T
+            apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+            completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
 
         case is Data.Type:
-
-            completion(.success(Response(response: httpResponse, body: data as! T, bodyData: data)))
+            let result = data as! T
+            apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+            completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
 
         default:
-
             guard let unwrappedData = data, !unwrappedData.isEmpty else {
                 if let expressibleByNilLiteralType = T.self as? ExpressibleByNilLiteral.Type {
-                    completion(.success(Response(response: httpResponse, body: expressibleByNilLiteralType.init(nilLiteral: ()) as! T, bodyData: data)))
+                    let result = expressibleByNilLiteralType.init(nilLiteral: ()) as! T
+                    apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: data, response: httpResponse, result: .success(result))
+                    completion(.success(Response(response: httpResponse, body: result, bodyData: data)))
                 } else {
-                    completion(.failure(ErrorResponse.error(httpResponse.statusCode, nil, response, DecodableRequestBuilderError.emptyDataResponse)))
+                    let emptyDataError = DecodableRequestBuilderError.emptyDataResponse
+                    apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: nil, response: httpResponse, result: .failure(emptyDataError))
+                    completion(.failure(ErrorResponse.error(httpResponse.statusCode, nil, httpResponse, emptyDataError)))
                 }
                 return
             }
 
-            let decodeResult = openAPIClient.codableHelper.decode(T.self, from: unwrappedData)
+            let decodeResult = apiConfiguration.codableHelper.decode(T.self, from: unwrappedData)
 
             switch decodeResult {
             case let .success(decodableObj):
+                apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: unwrappedData, response: httpResponse, result: .success(decodableObj))
                 completion(.success(Response(response: httpResponse, body: decodableObj, bodyData: unwrappedData)))
             case let .failure(error):
-                completion(.failure(ErrorResponse.error(httpResponse.statusCode, unwrappedData, response, error)))
+                apiConfiguration.interceptor.didComplete(urlRequest: urlRequest, urlSession: urlSession, requestBuilder: self, data: unwrappedData, response: httpResponse, result: .failure(error))
+                completion(.failure(ErrorResponse.error(httpResponse.statusCode, unwrappedData, httpResponse, error)))
             }
         }
     }
 }
 
 fileprivate final class SessionDelegate: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge, completionHandler: @Sendable @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
 
         var disposition: URLSession.AuthChallengeDisposition = .performDefaultHandling
 
         var credential: URLCredential?
 
-        if let taskDidReceiveChallenge = URLSessionRequestBuilderConfiguration.shared.challengeHandlerStore[task.taskIdentifier] {
-            (disposition, credential) = taskDidReceiveChallenge(session, task, challenge)
+        if challenge.previousFailureCount > 0 {
+            disposition = .rejectProtectionSpace
         } else {
-            if challenge.previousFailureCount > 0 {
-                disposition = .rejectProtectionSpace
-            } else {
-                credential = URLSessionRequestBuilderConfiguration.shared.credentialStore[task.taskIdentifier] ?? session.configuration.urlCredentialStorage?.defaultCredential(for: challenge.protectionSpace)
+            credential = URLSessionRequestBuilderConfiguration.shared.credentialStore[task.taskIdentifier] ?? session.configuration.urlCredentialStorage?.defaultCredential(for: challenge.protectionSpace)
 
-                if credential != nil {
-                    disposition = .useCredential
-                }
+            if credential != nil {
+                disposition = .useCredential
             }
         }
 
@@ -439,13 +617,13 @@ fileprivate final class SessionDelegate: NSObject, URLSessionTaskDelegate {
 }
 
 {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} protocol ParameterEncoding {
-    func encode(_ urlRequest: URLRequest, with parameters: [String: Any]?) throws -> URLRequest
+    func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest
 }
 
 private class URLEncoding: ParameterEncoding {
-    func encode(_ urlRequest: URLRequest, with parameters: [String: Any]?) throws -> URLRequest {
+    func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest {
 
-        var urlRequest = urlRequest
+        var urlRequest = request
 
         guard let parameters = parameters else { return urlRequest }
 
@@ -454,7 +632,14 @@ private class URLEncoding: ParameterEncoding {
         }
 
         if var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false), !parameters.isEmpty {
-            urlComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            var parameterComponents = URLComponents()
+            parameterComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters)
+            if let parameterQuery = parameterComponents.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B") {
+                urlComponents.percentEncodedQuery = [urlComponents.percentEncodedQuery, parameterQuery]
+                    .compactMap { $0 }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: "&")
+            }
             urlRequest.url = urlComponents.url
         }
 
@@ -466,13 +651,13 @@ private class FormDataEncoding: ParameterEncoding {
 
     let contentTypeForFormPart: (_ fileURL: URL) -> String?
 
-    init(contentTypeForFormPart: @escaping (_ fileURL: URL) -> String?) {
+    init(contentTypeForFormPart: @Sendable @escaping (_ fileURL: URL) -> String?) {
         self.contentTypeForFormPart = contentTypeForFormPart
     }
 
-    func encode(_ urlRequest: URLRequest, with parameters: [String: Any]?) throws -> URLRequest {
+    func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest {
 
-        var urlRequest = urlRequest
+        var urlRequest = request
 
         guard let parameters = parameters, !parameters.isEmpty else {
             return urlRequest
@@ -522,7 +707,9 @@ private class FormDataEncoding: ParameterEncoding {
                         urlRequest: urlRequest,
                         boundary: boundary,
                         name: key,
-                        data: data
+                        data: data,
+                        fileName: key,
+                        mimeType: "application/octet-stream"
                     )
 
                 case let uuid as UUID:
@@ -537,7 +724,7 @@ private class FormDataEncoding: ParameterEncoding {
                     }
 
                 default:
-                    fatalError("Unprocessable value \(value) with key \(key)")
+                    throw RequestBuilderError.unsupportedParameterValue(key: key)
                 }
             }
         }
@@ -561,7 +748,7 @@ private class FormDataEncoding: ParameterEncoding {
 
         let mimetype = contentTypeForFormPart(fileURL) ?? mimeType(for: fileURL)
 
-        let fileName = fileURL.lastPathComponent
+        let fileName = escapedMultipartHeaderValue(fileURL.lastPathComponent)
 
         // If we already added something then we need an additional newline.
         if body.count > 0 {
@@ -572,7 +759,7 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(fileName)\"\r\n")
+        body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(fileName)\"\r\n")
         body.append("Content-Type: \(mimetype)\r\n")
 
         // Separate headers and body.
@@ -586,7 +773,7 @@ private class FormDataEncoding: ParameterEncoding {
         return urlRequest
     }
 
-    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data) -> URLRequest {
+    private func configureDataUploadRequest(urlRequest: URLRequest, boundary: String, name: String, data: Data, fileName: String? = nil, mimeType: String? = nil) -> URLRequest {
 
         var urlRequest = urlRequest
 
@@ -601,7 +788,14 @@ private class FormDataEncoding: ParameterEncoding {
         body.append("--\(boundary)\r\n")
 
         // Value headers.
-        body.append("Content-Disposition: form-data; name=\"\(name)\"\r\n")
+        if let fileName {
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"; filename=\"\(escapedMultipartHeaderValue(fileName))\"\r\n")
+        } else {
+            body.append("Content-Disposition: form-data; name=\"\(escapedMultipartHeaderValue(name))\"\r\n")
+        }
+        if let mimeType {
+            body.append("Content-Type: \(mimeType)\r\n")
+        }
 
         // Separate headers and body.
         body.append("\r\n")
@@ -623,33 +817,52 @@ private class FormDataEncoding: ParameterEncoding {
             if let utType = UTType(filenameExtension: pathExtension) {
                 return utType.preferredMIMEType ?? "application/octet-stream"
             }
-            #else
-            return "application/octet-stream" 
             #endif
         } else {
+            #if canImport(MobileCoreServices)
             if let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, pathExtension as NSString, nil)?.takeRetainedValue(),
                     let mimetype = UTTypeCopyPreferredTagWithClass(uti, kUTTagClassMIMEType)?.takeRetainedValue() {
                 return mimetype as String
             }
-            return "application/octet-stream"
+            #endif
         }
         return "application/octet-stream"
     }
 
 }
 
-private class FormURLEncoding: ParameterEncoding {
-    func encode(_ urlRequest: URLRequest, with parameters: [String: Any]?) throws -> URLRequest {
+private func escapedMultipartHeaderValue(_ value: String) -> String {
+    value
+        .replacingOccurrences(of: "\\", with: "%5C")
+        .replacingOccurrences(of: "\"", with: "%22")
+        .replacingOccurrences(of: "\r", with: "%0D")
+        .replacingOccurrences(of: "\n", with: "%0A")
+}
 
-        var urlRequest = urlRequest
+private class FormURLEncoding: ParameterEncoding {
+    func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest {
+
+        var urlRequest = request
 
         var requestBodyComponents = URLComponents()
-        requestBodyComponents.queryItems = APIHelper.mapValuesToQueryItems(parameters ?? [:])
+        let queryItems = APIHelper.mapValuesToQueryItems(parameters ?? [:])
+        
+        /// `httpBody` needs to be percent encoded
+        /// -> https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/POST
+        /// "application/x-www-form-urlencoded: [...] Non-alphanumeric characters in both keys and values are percent-encoded"
+        let percentEncodedQueryItems = queryItems?.compactMap { queryItem in
+            return URLQueryItem(
+                name: queryItem.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? queryItem.name,
+                value: queryItem.value?.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? queryItem.value)
+        }
+        requestBodyComponents.queryItems = percentEncodedQueryItems
 
         if urlRequest.value(forHTTPHeaderField: "Content-Type") == nil {
             urlRequest.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         }
 
+        /// We can't use `requestBodyComponents.percentEncodedQuery` since this does NOT percent encode the `+` sign
+        /// that is why we do the percent encoding manually for each key/value pair
         urlRequest.httpBody = requestBodyComponents.query?.data(using: .utf8)
 
         return urlRequest
@@ -657,9 +870,9 @@ private class FormURLEncoding: ParameterEncoding {
 }
 
 private class OctetStreamEncoding: ParameterEncoding {
-    func encode(_ urlRequest: URLRequest, with parameters: [String: Any]?) throws -> URLRequest {
+    func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest {
 
-        var urlRequest = urlRequest
+        var urlRequest = request
 
         guard let body = parameters?["body"] else { return urlRequest }
 
@@ -673,7 +886,7 @@ private class OctetStreamEncoding: ParameterEncoding {
         case let data as Data:
             urlRequest.httpBody = data
         default:
-            fatalError("Unprocessable body \(body)")
+            throw RequestBuilderError.unsupportedParameterValue(key: "body")
         }
 
         return urlRequest
@@ -707,20 +920,48 @@ extension JSONDataEncoding: ParameterEncoding {}
     case dontRetry
 }
 
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} protocol OpenAPIInterceptor {
-    func intercept(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, completion: @escaping (Result<URLRequest, Error>) -> Void)
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} protocol OpenAPIInterceptor: Sendable {
+    // MARK: - Request Modification & Retry
 
-    func retry(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, data: Data?, response: URLResponse, error: Error, completion: @escaping (OpenAPIInterceptorRetry) -> Void)
+    /// Called before the request is sent. Allows modifying the URLRequest (e.g., adding authentication headers).
+    func intercept<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, completion: @Sendable @escaping (Result<URLRequest, Error>) -> Void)
+
+    /// Called when a request fails. Allows the interceptor to decide whether to retry the request.
+    func retry<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (OpenAPIInterceptorRetry) -> Void)
+
+    // MARK: - Lifecycle Hooks
+
+    /// Called right before the request is sent, after all modifications from `intercept()` have been applied.
+    /// Useful for logging the final request that will be sent.
+    func willSendRequest<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>)
+
+    /// Called when the raw response is received, before any processing or decoding.
+    /// Useful for logging raw responses or performing custom validation.
+    func didReceiveResponse<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error?)
+
+    /// Called after the request completes (either success or failure).
+    /// Useful for cleanup, analytics, or performance monitoring.
+    func didComplete<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, result: Result<T, Error>)
 }
 
-{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} class DefaultOpenAPIInterceptor: OpenAPIInterceptor {
+// MARK: - Default Implementations (No-op)
+
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} extension OpenAPIInterceptor {
+    func willSendRequest<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>) {}
+
+    func didReceiveResponse<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error?) {}
+
+    func didComplete<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, result: Result<T, Error>) {}
+}
+
+{{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}public{{/nonPublicApi}} final class DefaultOpenAPIInterceptor: OpenAPIInterceptor {
     public init() {}
-    
-    public func intercept(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, completion: @escaping (Result<URLRequest, any Error>) -> Void) {
+
+    public func intercept<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, completion: @Sendable @escaping (Result<URLRequest, any Error>) -> Void) {
         completion(.success(urlRequest))
     }
-    
-    public func retry(urlRequest: URLRequest, urlSession: URLSessionProtocol, openAPIClient: OpenAPIClient, data: Data?, response: URLResponse, error: Error, completion: @escaping (OpenAPIInterceptorRetry) -> Void) {
+
+    public func retry<T>(urlRequest: URLRequest, urlSession: URLSessionProtocol, requestBuilder: RequestBuilder<T>, data: Data?, response: URLResponse?, error: Error, completion: @Sendable @escaping (OpenAPIInterceptorRetry) -> Void) {
         completion(.dontRetry)
     }
 }

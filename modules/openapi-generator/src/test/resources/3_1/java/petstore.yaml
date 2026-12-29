@@ -17,6 +17,36 @@ tags:
     description: Access to Petstore orders
   - name: user
     description: Operations about user
+webhooks:
+  /fake/webhooks/sources/deleted:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: inline schema in webhooks
+              required:
+                - event_timestamp
+                - event_type
+                - event
+              properties:
+                event_timestamp:
+                  type: string
+                  format: date-time
+                event_type:
+                  type: string
+                event:
+                  type: object
+                  required:
+                    - event_id
+                  properties:
+                    event_id:
+                      type: string
+      responses:
+        '200':
+          description: successful operation
+        '405':
+          description: Invalid input
 paths:
   /pet:
     post:
@@ -728,6 +758,13 @@ paths:
                     items:
                       "$ref": "#/components/schemas/myObject"
                   - type: 'null'
+  "/fake/path/backslash/GetPetById\\(\\)":
+    get:
+      tags:
+        - fake
+      responses:
+        '200':
+          description: ''
 externalDocs:
   description: Find out more about Swagger
   url: 'http://swagger.io'
@@ -1066,3 +1103,38 @@ components:
         - $ref: '#/components/schemas/SimpleModelWithArrayProperty'
     myObject:
       type: object
+    SelfReference:
+      type: array
+      items:
+        $ref: "#/components/schemas/SelfReference"
+    SelfReferenceOneOf:
+      oneOf:
+        - type: string
+        - type: boolean
+        - $ref: "#/components/schemas/SelfReferenceOneOf"
+    SelfReferenceAnyOf:
+      anyOf:
+        - type: string
+        - type: boolean
+        - $ref: "#/components/schemas/SelfReferenceAnyOf"
+    SelfReferenceAdditionalProperties:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/SelfReferenceAdditionalProperties"
+      properties:
+        dummy:
+          type: string 
+    PetWithTypesObjectNullAndRef:
+      type: object
+      properties:
+        first_property:
+          type:
+            - "object"
+            - "null"
+          $ref: '#/components/schemas/Pet'
+        second_property:
+          description: just null type
+          type: null
+        third_property:
+          description: null type declared as the OAS 3.1 quoted string
+          type: 'null'

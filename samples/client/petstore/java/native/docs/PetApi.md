@@ -41,7 +41,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -97,7 +100,7 @@ null (empty response body)
 
 ## addPetWithHttpInfo
 
-> ApiResponse<Void> addPet addPetWithHttpInfo(pet)
+> ApiResponse<Void> addPetWithHttpInfo(pet)
 
 Add a new pet to the store
 
@@ -112,7 +115,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -185,7 +191,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -242,7 +251,7 @@ null (empty response body)
 
 ## deletePetWithHttpInfo
 
-> ApiResponse<Void> deletePet deletePetWithHttpInfo(petId, apiKey)
+> ApiResponse<Void> deletePetWithHttpInfo(petId, apiKey)
 
 Deletes a pet
 
@@ -257,7 +266,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -331,7 +343,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -389,7 +404,7 @@ public class Example {
 
 ## findPetsByStatusWithHttpInfo
 
-> ApiResponse<List<Pet>> findPetsByStatus findPetsByStatusWithHttpInfo(status)
+> ApiResponse<List<Pet>> findPetsByStatusWithHttpInfo(status)
 
 Finds Pets by status
 
@@ -404,7 +419,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -479,7 +497,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -537,7 +558,7 @@ public class Example {
 
 ## findPetsByTagsWithHttpInfo
 
-> ApiResponse<List<Pet>> findPetsByTags findPetsByTagsWithHttpInfo(tags)
+> ApiResponse<List<Pet>> findPetsByTagsWithHttpInfo(tags)
 
 Finds Pets by tags
 
@@ -552,7 +573,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -627,7 +651,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -687,7 +714,7 @@ public class Example {
 
 ## getPetByIdWithHttpInfo
 
-> ApiResponse<Pet> getPetById getPetByIdWithHttpInfo(petId)
+> ApiResponse<Pet> getPetByIdWithHttpInfo(petId)
 
 Find pet by ID
 
@@ -702,7 +729,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -779,7 +809,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -837,7 +870,7 @@ null (empty response body)
 
 ## updatePetWithHttpInfo
 
-> ApiResponse<Void> updatePet updatePetWithHttpInfo(pet)
+> ApiResponse<Void> updatePetWithHttpInfo(pet)
 
 Update an existing pet
 
@@ -852,7 +885,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -927,7 +963,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -986,7 +1025,7 @@ null (empty response body)
 
 ## updatePetWithFormWithHttpInfo
 
-> ApiResponse<Void> updatePetWithForm updatePetWithFormWithHttpInfo(petId, name, status)
+> ApiResponse<Void> updatePetWithFormWithHttpInfo(petId, name, status)
 
 Updates a pet in the store with form data
 
@@ -1001,7 +1040,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -1077,7 +1119,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -1137,7 +1182,7 @@ public class Example {
 
 ## uploadFileWithHttpInfo
 
-> ApiResponse<ModelApiResponse> uploadFile uploadFileWithHttpInfo(petId, additionalMetadata, _file)
+> ApiResponse<ModelApiResponse> uploadFileWithHttpInfo(petId, additionalMetadata, _file)
 
 uploads an image
 
@@ -1152,7 +1197,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -1229,7 +1277,10 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {
@@ -1289,7 +1340,7 @@ public class Example {
 
 ## uploadFileWithRequiredFileWithHttpInfo
 
-> ApiResponse<ModelApiResponse> uploadFileWithRequiredFile uploadFileWithRequiredFileWithHttpInfo(petId, requiredFile, additionalMetadata)
+> ApiResponse<ModelApiResponse> uploadFileWithRequiredFileWithHttpInfo(petId, requiredFile, additionalMetadata)
 
 uploads an image (required)
 
@@ -1304,7 +1355,10 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.io.File;
+import org.openapitools.client.model.ModelApiResponse;
+import org.openapitools.client.model.Pet;
+import java.util.*;
 import org.openapitools.client.api.PetApi;
 
 public class Example {

@@ -36,16 +36,12 @@ import {
 export interface FindPetsByStatusResponse {
     /**
      * 
-     * @type {ResponseMeta}
-     * @memberof FindPetsByStatusResponse
      */
     meta: ResponseMeta;
     /**
      * 
-     * @type {Array<Pet>}
-     * @memberof FindPetsByStatusResponse
      */
-    data?: Array<Pet>;
+    data?: Array<Pet> | undefined;
 }
 
 /**
@@ -71,11 +67,11 @@ export function FindPetsByStatusResponseFromJSONTyped(json: any, ignoreDiscrimin
     };
 }
 
-  export function FindPetsByStatusResponseToJSON(json: any): FindPetsByStatusResponse {
-      return FindPetsByStatusResponseToJSONTyped(json, false);
-  }
+export function FindPetsByStatusResponseToJSON(value?: FindPetsByStatusResponse | null): any {
+    return FindPetsByStatusResponseToJSONTyped(value, false);
+}
 
-  export function FindPetsByStatusResponseToJSONTyped(value?: FindPetsByStatusResponse | null, ignoreDiscriminator: boolean = false): any {
+export function FindPetsByStatusResponseToJSONTyped(value?: FindPetsByStatusResponse | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

@@ -1,0 +1,36 @@
+            {{^vendorExtensions.x-duplicated-data-type}}
+            // deserialize {{{dataType}}}
+            try {
+                boolean attemptParsing = true;
+                // ensure that we respect type coercion as set on the client ObjectMapper
+                if ({{{baseType}}}.class.equals(Integer.class) || {{{baseType}}}.class.equals(Long.class) || {{{baseType}}}.class.equals(Float.class) || {{{baseType}}}.class.equals(Double.class) || {{{baseType}}}.class.equals(Boolean.class) || {{{baseType}}}.class.equals(String.class)) {
+                    attemptParsing = typeCoercion;
+                    if (!attemptParsing) {
+                        attemptParsing |= (({{{baseType}}}.class.equals(Integer.class) || {{{baseType}}}.class.equals(Long.class)) && token == JsonToken.VALUE_NUMBER_INT);
+                        attemptParsing |= (({{{baseType}}}.class.equals(Float.class) || {{{baseType}}}.class.equals(Double.class)) && token == JsonToken.VALUE_NUMBER_FLOAT);
+                        attemptParsing |= ({{{baseType}}}.class.equals(Boolean.class) && (token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE));
+                        attemptParsing |= ({{{baseType}}}.class.equals(String.class) && token == JsonToken.VALUE_STRING);
+                        {{#isNullable}}
+                        attemptParsing |= (token == JsonToken.VALUE_NULL);
+                        {{/isNullable}}
+                    }
+                }
+                if (attemptParsing) {
+                    {{^useJackson3}}
+                    deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<{{{dataType}}}>() {});
+                    {{/useJackson3}}
+                    {{#useJackson3}}
+                    deserialized = ctxt.readTreeAsValue(tree, ctxt.getTypeFactory().constructType(new TypeReference<{{{dataType}}}>() {}));
+                    {{/useJackson3}}
+                    // TODO: there is no validation against JSON schema constraints
+                    // (min, max, enum, pattern...), this does not perform a strict JSON
+                    // validation, which means the 'match' count may be higher than it should be.
+                    match++;
+                    log.log(Level.FINER, "Input data matches schema '{{{dataType}}}'");
+                }
+            } catch (Exception e) {
+                // deserialization failed, continue
+                log.log(Level.FINER, "Input data does not match schema '{{{dataType}}}'", e);
+            }
+
+            {{/vendorExtensions.x-duplicated-data-type}}

@@ -59,8 +59,9 @@ class PetAPITests: XCTestCase {
         }
 
         do {
-            let _ = try await PetAPI.uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageURL)
-            
+            let response = try await PetAPI.uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageURL)
+            XCTAssertNotNil(response.message)
+
             FileUtils.deleteFile(fileURL: imageURL)
         } catch {
             FileUtils.deleteFile(fileURL: imageURL)

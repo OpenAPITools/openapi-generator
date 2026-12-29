@@ -1,34 +1,34 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
+import javax.annotation.Generated;
 import javax.validation.Valid;
 import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * HasOnlyReadOnlyDto
  */
 
 @JsonTypeName("hasOnlyReadOnly")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class HasOnlyReadOnlyDto {
 
-  private String bar;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String bar;
 
-  private String foo;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String foo;
 
-  public HasOnlyReadOnlyDto bar(String bar) {
+  public HasOnlyReadOnlyDto bar(@Nullable String bar) {
     this.bar = bar;
     return this;
   }
@@ -37,17 +37,19 @@ public class HasOnlyReadOnlyDto {
    * Get bar
    * @return bar
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "bar", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("bar")
-  public String getBar() {
+  public @Nullable String getBar() {
     return bar;
   }
 
-  public void setBar(String bar) {
+  @JsonProperty("bar")
+  public void setBar(@Nullable String bar) {
     this.bar = bar;
   }
 
-  public HasOnlyReadOnlyDto foo(String foo) {
+  public HasOnlyReadOnlyDto foo(@Nullable String foo) {
     this.foo = foo;
     return this;
   }
@@ -56,13 +58,15 @@ public class HasOnlyReadOnlyDto {
    * Get foo
    * @return foo
    */
-  @ApiModelProperty(readOnly = true, value = "")
+  
+  @Schema(name = "foo", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("foo")
-  public String getFoo() {
+  public @Nullable String getFoo() {
     return foo;
   }
 
-  public void setFoo(String foo) {
+  @JsonProperty("foo")
+  public void setFoo(@Nullable String foo) {
     this.foo = foo;
   }
 
@@ -98,10 +102,8 @@ public class HasOnlyReadOnlyDto {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
+

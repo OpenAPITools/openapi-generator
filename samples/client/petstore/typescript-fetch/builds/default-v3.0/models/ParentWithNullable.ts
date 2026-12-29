@@ -13,7 +13,7 @@
  */
 
 import { mapValues } from '../runtime';
-import { ChildWithNullable, ChildWithNullableFromJSONTyped, ChildWithNullableToJSON, ChildWithNullableToJSONTyped } from './ChildWithNullable';
+import { type ChildWithNullable, ChildWithNullableFromJSONTyped, ChildWithNullableToJSON, ChildWithNullableToJSONTyped } from './ChildWithNullable';
 /**
  * 
  * @export
@@ -22,16 +22,12 @@ import { ChildWithNullable, ChildWithNullableFromJSONTyped, ChildWithNullableToJ
 export interface ParentWithNullable {
     /**
      * 
-     * @type {string}
-     * @memberof ParentWithNullable
      */
-    type?: ParentWithNullableTypeEnum;
+    type?: ParentWithNullableTypeEnum | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof ParentWithNullable
      */
-    nullableProperty?: string | null;
+    nullableProperty?: string | null | undefined;
 }
 
 
@@ -39,7 +35,7 @@ export interface ParentWithNullable {
  * @export
  */
 export const ParentWithNullableTypeEnum = {
-    ChildWithNullable: 'ChildWithNullable'
+    ChildWithNullable: 'ChildWithNullable',
 } as const;
 export type ParentWithNullableTypeEnum = typeof ParentWithNullableTypeEnum[keyof typeof ParentWithNullableTypeEnum];
 
@@ -63,19 +59,20 @@ export function ParentWithNullableFromJSONTyped(json: any, ignoreDiscriminator: 
         if (json['type'] === 'ChildWithNullable') {
             return ChildWithNullableFromJSONTyped(json, ignoreDiscriminator);
         }
+
     }
     return {
         
         'type': json['type'] == null ? undefined : json['type'],
-        'nullableProperty': json['nullableProperty'] == null ? undefined : json['nullableProperty'],
+        'nullableProperty': json['nullableProperty'] === undefined ? undefined : json['nullableProperty'] === null ? null : json['nullableProperty'],
     };
 }
 
-  export function ParentWithNullableToJSON(json: any): ParentWithNullable {
-      return ParentWithNullableToJSONTyped(json, false);
-  }
+export function ParentWithNullableToJSON(value?: ParentWithNullable | null): any {
+    return ParentWithNullableToJSONTyped(value, false);
+}
 
-  export function ParentWithNullableToJSONTyped(value?: ParentWithNullable | null, ignoreDiscriminator: boolean = false): any {
+export function ParentWithNullableToJSONTyped(value?: ParentWithNullable | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -85,7 +82,7 @@ export function ParentWithNullableFromJSONTyped(json: any, ignoreDiscriminator: 
             case 'ChildWithNullable':
                 return ChildWithNullableToJSONTyped(value as ChildWithNullable, ignoreDiscriminator);
             default:
-                throw new Error(`No variant of ParentWithNullable exists with 'type=${value['type']}'`);
+                return value;
         }
     }
 

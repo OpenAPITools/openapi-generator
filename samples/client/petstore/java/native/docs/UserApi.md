@@ -38,7 +38,9 @@ This can only be done by the logged in user.
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -89,7 +91,7 @@ No authorization required
 
 ## createUserWithHttpInfo
 
-> ApiResponse<Void> createUser createUserWithHttpInfo(user)
+> ApiResponse<Void> createUserWithHttpInfo(user)
 
 Create user
 
@@ -103,7 +105,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -170,7 +174,9 @@ Creates list of users with given input array
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -221,7 +227,7 @@ No authorization required
 
 ## createUsersWithArrayInputWithHttpInfo
 
-> ApiResponse<Void> createUsersWithArrayInput createUsersWithArrayInputWithHttpInfo(user)
+> ApiResponse<Void> createUsersWithArrayInputWithHttpInfo(user)
 
 Creates list of users with given input array
 
@@ -235,7 +241,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -302,7 +310,9 @@ Creates list of users with given input array
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -353,7 +363,7 @@ No authorization required
 
 ## createUsersWithListInputWithHttpInfo
 
-> ApiResponse<Void> createUsersWithListInput createUsersWithListInputWithHttpInfo(user)
+> ApiResponse<Void> createUsersWithListInputWithHttpInfo(user)
 
 Creates list of users with given input array
 
@@ -367,7 +377,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -434,7 +446,9 @@ This can only be done by the logged in user.
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -486,7 +500,7 @@ No authorization required
 
 ## deleteUserWithHttpInfo
 
-> ApiResponse<Void> deleteUser deleteUserWithHttpInfo(username)
+> ApiResponse<Void> deleteUserWithHttpInfo(username)
 
 Delete user
 
@@ -500,7 +514,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -568,7 +584,9 @@ Get user by user name
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -622,7 +640,7 @@ No authorization required
 
 ## getUserByNameWithHttpInfo
 
-> ApiResponse<User> getUserByName getUserByNameWithHttpInfo(username)
+> ApiResponse<User> getUserByNameWithHttpInfo(username)
 
 Get user by user name
 
@@ -636,7 +654,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -706,7 +726,9 @@ Logs user into the system
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -761,7 +783,7 @@ No authorization required
 
 ## loginUserWithHttpInfo
 
-> ApiResponse<String> loginUser loginUserWithHttpInfo(username, password)
+> ApiResponse<String> loginUserWithHttpInfo(username, password)
 
 Logs user into the system
 
@@ -775,7 +797,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -846,7 +870,9 @@ Logs out current logged in user session
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -893,7 +919,7 @@ No authorization required
 
 ## logoutUserWithHttpInfo
 
-> ApiResponse<Void> logoutUser logoutUserWithHttpInfo()
+> ApiResponse<Void> logoutUserWithHttpInfo()
 
 Logs out current logged in user session
 
@@ -907,7 +933,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -970,7 +998,9 @@ This can only be done by the logged in user.
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {
@@ -1024,7 +1054,7 @@ No authorization required
 
 ## updateUserWithHttpInfo
 
-> ApiResponse<Void> updateUser updateUserWithHttpInfo(username, user)
+> ApiResponse<Void> updateUserWithHttpInfo(username, user)
 
 Updated user
 
@@ -1038,7 +1068,9 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import java.time.OffsetDateTime;
+import org.openapitools.client.model.User;
+import java.util.*;
 import org.openapitools.client.api.UserApi;
 
 public class Example {

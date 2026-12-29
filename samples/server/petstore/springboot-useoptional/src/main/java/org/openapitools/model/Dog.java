@@ -1,32 +1,31 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.model.Animal;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Animal;
+import org.springframework.lang.Nullable;
 
 /**
  * Dog
  */
 
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Dog extends Animal {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> breed = Optional.empty();
 
   public Dog() {
@@ -40,8 +39,8 @@ public class Dog extends Animal {
     super(className);
   }
 
-  public Dog breed(Optional<String> breed) {
-    this.breed = breed;
+  public Dog breed(String breed) {
+    this.breed = Optional.ofNullable(breed);
     return this;
   }
 
@@ -49,12 +48,14 @@ public class Dog extends Animal {
    * Get breed
    * @return breed
    */
-  @ApiModelProperty(value = "")
+  
+  @Schema(name = "breed", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("breed")
   public Optional<String> getBreed() {
     return breed;
   }
 
+  @JsonProperty("breed")
   public void setBreed(Optional<String> breed) {
     this.breed = breed;
   }
@@ -65,7 +66,7 @@ public class Dog extends Animal {
     return this;
   }
 
-  public Dog color(Optional<String> color) {
+  public Dog color(String color) {
     super.color(color);
     return this;
   }
@@ -101,11 +102,8 @@ public class Dog extends Animal {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder extends Animal.Builder {
@@ -127,20 +125,23 @@ public class Dog extends Animal {
       return this;
     }
 
-    public Dog.Builder breed(Optional<String> breed) {
+    public Dog.Builder breed(String breed) {
       this.instance.breed(breed);
       return this;
     }
+    
     @Override
     public Dog.Builder className(String className) {
       this.instance.className(className);
       return this;
     }
+    
     @Override
-    public Dog.Builder color(Optional<String> color) {
+    public Dog.Builder color(String color) {
       this.instance.color(color);
       return this;
     }
+    
     /**
     * returns a built Dog instance.
     *
@@ -178,3 +179,4 @@ public class Dog extends Animal {
   }
 
 }
+

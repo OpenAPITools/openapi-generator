@@ -29,10 +29,8 @@ import {
 export interface Dog extends Animal {
     /**
      * 
-     * @type {string}
-     * @memberof Dog
      */
-    breed?: string;
+    breed?: string | undefined;
 }
 
 /**
@@ -56,11 +54,11 @@ export function DogFromJSONTyped(json: any, ignoreDiscriminator: boolean): Dog {
     };
 }
 
-  export function DogToJSON(json: any): Dog {
-      return DogToJSONTyped(json, false);
-  }
+export function DogToJSON(value?: Dog | null): any {
+    return DogToJSONTyped(value, false);
+}
 
-  export function DogToJSONTyped(value?: Dog | null, ignoreDiscriminator: boolean = false): any {
+export function DogToJSONTyped(value?: Dog | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

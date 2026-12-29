@@ -27,7 +27,7 @@ class DateFormatTests: XCTestCase {
 		super.tearDown()
 	}
 
-	func testEncodeToJSONAlwaysResultsInUTCEncodedDate() {
+	func testAsParameterAlwaysResultsInUTCEncodedDate() {
 		var dateComponents = DateComponents()
 		dateComponents.calendar = Calendar(identifier: .gregorian)
 		dateComponents.year = 2018
@@ -47,7 +47,7 @@ class DateFormatTests: XCTestCase {
 			return
 		}
 
-		var encodedDate = utcDate.encodeToJSON(codableHelper: OpenAPIClient.shared.codableHelper) as! String
+		var encodedDate = utcDate.asParameter(codableHelper: PetstoreClientAPIConfiguration.shared.codableHelper) as! String
 		XCTAssert(encodedDate.hasSuffix("Z"))
 
 		// test with a positive timzone offset from UTC
@@ -59,7 +59,7 @@ class DateFormatTests: XCTestCase {
 			return
 		}
 
-		encodedDate = nonUTCDate1.encodeToJSON(codableHelper: OpenAPIClient.shared.codableHelper) as! String
+		encodedDate = nonUTCDate1.asParameter(codableHelper: PetstoreClientAPIConfiguration.shared.codableHelper) as! String
 		XCTAssert(encodedDate.hasSuffix("Z"))
 
 		// test with a negative timzone offset from UTC
@@ -71,14 +71,14 @@ class DateFormatTests: XCTestCase {
 			return
 		}
 
-		encodedDate = nonUTCDate2.encodeToJSON(codableHelper: OpenAPIClient.shared.codableHelper) as! String
+		encodedDate = nonUTCDate2.asParameter(codableHelper: PetstoreClientAPIConfiguration.shared.codableHelper) as! String
 		XCTAssert(encodedDate.hasSuffix("Z"))
 	}
 
 	func testCodableAlwaysResultsInUTCEncodedDate() throws {
-        OpenAPIClient.shared.codableHelper.jsonEncoder.outputFormatting.remove(.prettyPrinted)
+        PetstoreClientAPIConfiguration.shared.codableHelper.jsonEncoder.outputFormatting.remove(.prettyPrinted)
 		let jsonData = "{\"date\":\"1970-01-01T00:00:00.000Z\"}".data(using: .utf8)!
-        let decodeResult = OpenAPIClient.shared.codableHelper.decode(DateTest.self, from: jsonData)
+        let decodeResult = PetstoreClientAPIConfiguration.shared.codableHelper.decode(DateTest.self, from: jsonData)
         _ = try decodeResult.get()
 
 		var dateComponents = DateComponents()
@@ -100,7 +100,7 @@ class DateFormatTests: XCTestCase {
 		}
 
 		let dateTest = DateTest(date: date)
-        let encodeResult = OpenAPIClient.shared.codableHelper.encode(dateTest)
+        let encodeResult = PetstoreClientAPIConfiguration.shared.codableHelper.encode(dateTest)
         let data = try encodeResult.get()
 		guard let jsonString = String(data: data, encoding: .utf8) else {
 			XCTFail("Unable to convert encoded data to string.")
@@ -118,4 +118,29 @@ class DateFormatTests: XCTestCase {
 
         XCTAssert(sut == decodedDate, "Decoded date: \(decodedDate) should match initially given date: \(String(describing: sut))")
     }
+
+    func testOpenAPIDateWithoutTimeEqualityAndHashUseTheEncodedDay() throws {
+        let decodedDate = try JSONDecoder().decode(OpenAPIDateWithoutTime.self, from: Data("\"2024-01-01\"".utf8))
+        let prague = try XCTUnwrap(TimeZone(identifier: "Europe/Prague"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = prague
+        let localDate = OpenAPIDateWithoutTime(wrappedDate: try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 1, day: 1, hour: 9))), timezone: prague)
+
+        XCTAssertEqual(decodedDate, localDate)
+        XCTAssertEqual(decodedDate.hashValue, localDate.hashValue)
+        XCTAssertEqual(Set([decodedDate, localDate]).count, 1)
+        XCTAssertNotEqual(decodedDate, OpenAPIDateWithoutTime(rawValue: "2024-01-02"))
+        XCTAssertEqual(OpenAPIDateWithoutTime(rawValue: "2024-01-01")?.rawValue, "2024-01-01")
+    }
+    func testDecodingKeepsFractionalSecondsBeyondMilliseconds() throws {
+        let jsonData = "{\"date\":\"2018-11-14T11:35:43.123456+01:00\"}".data(using: .utf8)!
+        let dateTest = try PetstoreClientAPIConfiguration.shared.codableHelper.decode(DateTest.self, from: jsonData).get()
+        XCTAssertEqual(dateTest.date.timeIntervalSince1970, 1542191743.123456, accuracy: 0.000001)
+    }
+
+    func testDecodingDateTimeWithoutTimeZoneFails() {
+        let jsonData = "{\"date\":\"2018-11-14T11:35:43\"}".data(using: .utf8)!
+        XCTAssertThrowsError(try PetstoreClientAPIConfiguration.shared.codableHelper.decode(DateTest.self, from: jsonData).get())
+    }
+
 }

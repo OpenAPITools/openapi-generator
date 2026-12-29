@@ -1,32 +1,31 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Must be named &#x60;File&#x60; for test.
  */
 
-@ApiModel(description = "Must be named `File` for test.")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Schema(name = "File", description = "Must be named `File` for test.")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class File {
 
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
   private Optional<String> sourceURI = Optional.empty();
 
-  public File sourceURI(Optional<String> sourceURI) {
-    this.sourceURI = sourceURI;
+  public File sourceURI(String sourceURI) {
+    this.sourceURI = Optional.ofNullable(sourceURI);
     return this;
   }
 
@@ -34,12 +33,14 @@ public class File {
    * Test capitalization
    * @return sourceURI
    */
-  @ApiModelProperty(value = "Test capitalization")
+  
+  @Schema(name = "sourceURI", description = "Test capitalization", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("sourceURI")
   public Optional<String> getSourceURI() {
     return sourceURI;
   }
 
+  @JsonProperty("sourceURI")
   public void setSourceURI(Optional<String> sourceURI) {
     this.sourceURI = sourceURI;
   }
@@ -74,11 +75,8 @@ public class File {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder {
@@ -98,10 +96,11 @@ public class File {
       return this;
     }
 
-    public File.Builder sourceURI(Optional<String> sourceURI) {
+    public File.Builder sourceURI(String sourceURI) {
       this.instance.sourceURI(sourceURI);
       return this;
     }
+    
     /**
     * returns a built File instance.
     *
@@ -138,3 +137,4 @@ public class File {
   }
 
 }
+

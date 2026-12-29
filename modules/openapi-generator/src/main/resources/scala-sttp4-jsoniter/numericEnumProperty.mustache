@@ -1,0 +1,18 @@
+  enum {{datatypeWithEnum}}(val value: {{mostInnerItems.dataType}}{{^mostInnerItems}}{{dataType}}{{/mostInnerItems}}):
+    {{#allowableValues}}
+    {{#enumVars}}
+    case {{{name}}} extends {{datatypeWithEnum}}({{{value}}})
+    {{/enumVars}}
+    {{/allowableValues}}
+
+  object {{datatypeWithEnum}}:
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+
+    given {{#fnCodecName}}{{datatypeWithEnum}}{{/fnCodecName}}: JsonValueCodec[{{datatypeWithEnum}}] = new JsonValueCodec[{{datatypeWithEnum}}]:
+      override val nullValue: {{datatypeWithEnum}} = null
+
+      override def decodeValue(in: JsonReader, default: {{datatypeWithEnum}}): {{datatypeWithEnum}} =
+        val x = {{#fnJsonRead}}{{mostInnerItems.dataType}}{{^mostInnerItems}}{{dataType}}{{/mostInnerItems}}{{/fnJsonRead}}
+        {{datatypeWithEnum}}.values.find(_.value == x).getOrElse({{#enumUnknownDefaultCase}}{{datatypeWithEnum}}.`unknown_default_open_api`{{/enumUnknownDefaultCase}}{{^enumUnknownDefaultCase}}in.decodeError(s"unexpected value: $x"){{/enumUnknownDefaultCase}})
+
+      override def encodeValue(x: {{datatypeWithEnum}}, out: JsonWriter): Unit = out.writeVal(x.value)

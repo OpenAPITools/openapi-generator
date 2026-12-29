@@ -73,11 +73,13 @@ class PetAPITests: XCTestCase {
             fatalError()
         }
 
-        PetstoreClientAPI.PetAPI.uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageData) { (_, error) in
+        PetstoreClientAPI.PetAPI.uploadFile(petId: 1000, additionalMetadata: "additionalMetadata", file: imageData) { (response, error) in
             guard error == nil else {
                 XCTFail("error uploading file")
                 return
             }
+
+            XCTAssertNotNil(response?.message)
 
             expectation.fulfill()
         }

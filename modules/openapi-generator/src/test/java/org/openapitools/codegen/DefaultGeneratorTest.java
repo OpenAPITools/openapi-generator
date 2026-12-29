@@ -15,6 +15,7 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -27,7 +28,113 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+
 public class DefaultGeneratorTest {
+
+    @Test
+    public void testQuietModeRunsPostProcess() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setQuiet(true)
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator(true);
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy).postProcess();
+        } finally {
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testPostProcessRunsWhenQuietIsDisabled() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator(true);
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy).postProcess();
+        } finally {
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testPostProcessFileReceivesFileTypes() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setEnablePostProcessFile(true)
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            doNothing().when(configSpy).postProcessFile(any(), any());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator();
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("Pet.java")), eq("model"));
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("PetApi.java")), eq("api"));
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("pom.xml")), eq("supporting-file"));
+        } finally {
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testPostProcessFileIsNotCalledOnDryRun() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setEnablePostProcessFile(true)
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator(true);
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy, never()).postProcessFile(any(), any());
+        } finally {
+            output.deleteOnExit();
+        }
+    }
 
     @Test
     public void testIgnoreFileProcessing() throws IOException {
@@ -370,6 +477,127 @@ public class DefaultGeneratorTest {
     }
 
     @Test
+    public void operationTagNameAndDescriptionReachApiGroupWhenTagNameIsSanitized() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/tag-sanitized-name.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<String> filteredSchemas = ModelUtils.getSchemasUsedOnlyInFormParam(openAPI);
+        List<ModelMap> allModels = new ArrayList<>();
+        List<ModelMap> aliasModels = new ArrayList<>();
+        generator.generateModels(files, allModels, filteredSchemas, aliasModels);
+        List<OperationsMap> allOperations = new ArrayList<>();
+        generator.generateApis(files, allOperations, allModels);
+
+        Assert.assertEquals(allOperations.size(), 1);
+        OperationsMap operations = allOperations.get(0);
+        Assert.assertEquals(operations.get("baseName"), "PetStore");
+        Assert.assertEquals(operations.get("operationTagName"), "pet-store");
+        Assert.assertEquals(operations.get("operationTagDescription"), "Everything about pets");
+    }
+
+    @Test
+    public void operationTagNameAndDescriptionReachWebhookGroupWhenTagNameIsSanitized() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/tag-sanitized-name.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<WebhooksMap> allWebhooks = new ArrayList<>();
+        generator.generateWebhooks(files, allWebhooks, new ArrayList<>());
+
+        Assert.assertEquals(allWebhooks.size(), 1);
+        WebhooksMap webhooks = allWebhooks.get(0);
+        Assert.assertEquals(webhooks.get("baseName"), "PetStore");
+        Assert.assertEquals(webhooks.get("operationTagName"), "pet-store");
+        Assert.assertEquals(webhooks.get("operationTagDescription"), "Everything about pets");
+    }
+
+    @Test
+    public void operationTagMetadataKeepsLegacySelectionWhenDeclaredNameMatchesIgnoringCase() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/tag-sanitized-name-legacy-match.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<String> filteredSchemas = ModelUtils.getSchemasUsedOnlyInFormParam(openAPI);
+        List<ModelMap> allModels = new ArrayList<>();
+        List<ModelMap> aliasModels = new ArrayList<>();
+        generator.generateModels(files, allModels, filteredSchemas, aliasModels);
+        List<OperationsMap> allOperations = new ArrayList<>();
+        generator.generateApis(files, allOperations, allModels);
+
+        Assert.assertEquals(allOperations.size(), 3);
+        Map<String, OperationsMap> byBaseName = new HashMap<>();
+        for (OperationsMap operations : allOperations) {
+            byBaseName.put((String) operations.get("baseName"), operations);
+        }
+
+        // declared "pet" (no description) and "Pet" (with one): the name comes from the first
+        // declared tag matching the group key ignoring case ("pet"), the description from the
+        // first such tag that has one ("Pet") — for both the pet- and Pet-tagged operations
+        OperationsMap petGroup = byBaseName.get("Pet");
+        Assert.assertNotNull(petGroup);
+        Assert.assertEquals(petGroup.get("operationTagName"), "pet");
+        Assert.assertEquals(petGroup.get("operationTagDescription"), "Pet description");
+
+        // declared "pet-store" and "PetStore" both sanitize to the group key "PetStore"; the
+        // case-insensitive name match resolves "PetStore" and its description
+        OperationsMap petStoreGroup = byBaseName.get("PetStore");
+        Assert.assertNotNull(petStoreGroup);
+        Assert.assertEquals(petStoreGroup.get("operationTagName"), "PetStore");
+        Assert.assertEquals(petStoreGroup.get("operationTagDescription"), "PetStore description");
+
+        // the untagged operation is grouped under the synthetic "default" tag
+        OperationsMap defaultGroup = byBaseName.get("Default");
+        Assert.assertNotNull(defaultGroup);
+        Assert.assertEquals(defaultGroup.get("operationTagName"), "default");
+        Assert.assertEquals(defaultGroup.get("operationTagDescription"), "Default description");
+    }
+
+    @Test
+    public void operationTagMetadataKeepsLegacySelectionInWebhookGroup() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/tag-sanitized-name-legacy-match.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<WebhooksMap> allWebhooks = new ArrayList<>();
+        generator.generateWebhooks(files, allWebhooks, new ArrayList<>());
+
+        Assert.assertEquals(allWebhooks.size(), 1);
+        WebhooksMap webhooks = allWebhooks.get(0);
+        Assert.assertEquals(webhooks.get("baseName"), "Pet");
+        Assert.assertEquals(webhooks.get("operationTagName"), "pet");
+        Assert.assertEquals(webhooks.get("operationTagDescription"), "Pet description");
+    }
+
+    @Test
     public void testProcessPaths() throws Exception {
         OpenAPI openAPI = TestUtils.createOpenAPI();
         openAPI.setPaths(new Paths());
@@ -466,7 +694,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 28);
 
             // Generator should report a library templated file as a generated file
             TestUtils.ensureContainsFile(files, output, "src/main/kotlin/org/openapitools/client/infrastructure/Errors.kt");
@@ -508,7 +736,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 28);
 
             // Generator should report README.md as a generated file
             TestUtils.ensureContainsFile(files, output, "README.md");
@@ -573,7 +801,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 28);
 
             // Generator should report a library templated file as a generated file
             TestUtils.ensureContainsFile(files, output, "src/main/kotlin/org/openapitools/client/infrastructure/Errors.kt");
@@ -627,7 +855,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 28);
 
             // Generator should report README.md as a generated file
             TestUtils.ensureContainsFile(files, output, "README.md");
@@ -670,7 +898,33 @@ public class DefaultGeneratorTest {
         Assert.assertEquals(servers.get(1).url, "http://trailingshlash.io:80/v1");
         Assert.assertEquals(servers.get(2).url, "http://notrailingslash.io:80/v2");
     }
-    
+
+    @Test
+    public void testHandlesRelativeUrlsWithSpecialChars() {
+        final Map<String, String> specToBasePath = Map.of(
+          "src/test/resources/3_0/relative-url-point.yaml", "/api/v4.0",
+          "src/test/resources/3_0/relative-url-dash.yaml", "/api-v3",
+          "src/test/resources/3_0/relative-url-tilde.yaml", "/~api/v5",
+          "src/test/resources/3_0/relative-url-at.yaml", "/api/@6"
+        );
+
+        specToBasePath.forEach((spec, expectedBasePath) -> {
+            OpenAPI openAPI = TestUtils.parseFlattenSpec(spec);
+            ClientOptInput opts = new ClientOptInput();
+            opts.openAPI(openAPI);
+            DefaultCodegen config = new DefaultCodegen();
+            config.setStrictSpecBehavior(false);
+            opts.config(config);
+            final DefaultGenerator generator = new DefaultGenerator();
+            generator.opts(opts);
+            generator.configureGeneratorProperties();
+
+            Map<String, Object> bundle = generator.buildSupportFileBundle(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            final String actualBasePath = (String) bundle.get("basePath");
+            Assert.assertEquals(actualBasePath, expectedBasePath);
+        });
+    }
+
     @Test
     public void testHandlesRelativeUrlsInServers() {
         OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/issue_10056.yaml");
@@ -714,8 +968,8 @@ public class DefaultGeneratorTest {
                     .setInputSpec("src/test/resources/3_0/petstore.yaml")
                     .setPackageName("io.something")
                     .setTemplateDir(templates.toAbsolutePath().toString())
-                    .addAdditionalProperty("files", "src/test/resources/sampleConfig.json:\n\t folder: supportingjson "+
-                    "\n\t destinationFilename: supportingconfig.json \n\t templateType: SupportingFiles")
+                    .addAdditionalProperty("files", "src/test/resources/sampleConfig.json:\n\t folder: supportingjson " +
+                            "\n\t destinationFilename: supportingconfig.json \n\t templateType: SupportingFiles")
                     .setSkipOverwrite(false)
                     .setOutputDir(target.toAbsolutePath().toString());
 
@@ -747,7 +1001,7 @@ public class DefaultGeneratorTest {
             // Generated file should contain our custom packageName
             TestUtils.assertFileContains(apiClient.toPath(),
                     "from io.something import rest"
-              );
+            );
         } finally {
             output.deleteOnExit();
             templates.toFile().deleteOnExit();
@@ -775,7 +1029,292 @@ public class DefaultGeneratorTest {
         // all fine, we have passed
     }
 
-    
+    @Test
+    public void testGenerateRecursiveDependentModelsBackwardCompatibilityIssue18444() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        String oldModelsProp = GlobalSettings.getProperty(CodegenConstants.MODELS);
+
+        try {
+            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("false");
+            GlobalSettings.setProperty(CodegenConstants.MODELS, "RQ1,RS1");
+            ClientOptInput clientOptInput = createOptInputIssue18444(target);
+            List<File> files = generator.opts(clientOptInput).generate();
+            Assert.assertEquals(files.size(), 17);
+
+            // Check expected generated files
+            // api sanity check
+            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java";
+            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
+            Assert.assertTrue(new File(output, apiJavaFileName).exists());
+
+            // model sanity check
+            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
+            TestUtils.ensureContainsFile(files, output, rq1FileName);
+            Assert.assertTrue(new File(output, rq1FileName).exists());
+
+            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
+            TestUtils.ensureContainsFile(files, output, rs1FileName);
+            Assert.assertTrue(new File(output, rs1FileName).exists());
+
+            // Check not generated cause backwards compatibility files
+            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
+            TestUtils.ensureDoesNotContainFile(files, output, ft1FileName);
+            Assert.assertFalse(new File(output, ft1FileName).exists());
+
+            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
+            TestUtils.ensureDoesNotContainFile(files, output, ft2FileName);
+            Assert.assertFalse(new File(output, ft2FileName).exists());
+
+            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
+            TestUtils.ensureDoesNotContainFile(files, output, ft3FileName);
+            Assert.assertFalse(new File(output, ft3FileName).exists());
+
+            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
+            TestUtils.ensureDoesNotContainFile(files, output, bttFileName);
+            Assert.assertFalse(new File(output, bttFileName).exists());
+
+        } finally {
+            output.deleteOnExit();
+            if (oldModelsProp != null) {
+                GlobalSettings.setProperty(CodegenConstants.MODELS, oldModelsProp);
+            } else {
+                GlobalSettings.clearProperty(CodegenConstants.MODELS);
+            }
+        }
+    }
+
+    @Test
+    public void testGenerateRecursiveDependentModelsIssue18444() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        String oldModelsProp = GlobalSettings.getProperty(CodegenConstants.MODELS);
+
+        try {
+            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("true");
+            GlobalSettings.setProperty(CodegenConstants.MODELS, "RQ1,RS1");
+            ClientOptInput clientOptInput = createOptInputIssue18444(target);
+            List<File> files = generator.opts(clientOptInput).generate();
+            Assert.assertEquals(files.size(), 21);
+
+            // Check expected generated files
+            // api sanity check
+            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java";
+            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
+            Assert.assertTrue(new File(output, apiJavaFileName).exists());
+
+            // model sanity check
+            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
+            TestUtils.ensureContainsFile(files, output, rq1FileName);
+            Assert.assertTrue(new File(output, rq1FileName).exists());
+
+            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
+            TestUtils.ensureContainsFile(files, output, rs1FileName);
+            Assert.assertTrue(new File(output, rs1FileName).exists());
+
+            // Check generated cause RQ1 and RS1 dependents of FT1,FT2,FT3 files
+            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
+            TestUtils.ensureContainsFile(files, output, ft1FileName);
+            Assert.assertTrue(new File(output, ft1FileName).exists());
+
+            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
+            TestUtils.ensureContainsFile(files, output, ft2FileName);
+            Assert.assertTrue(new File(output, ft2FileName).exists());
+
+            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
+            TestUtils.ensureContainsFile(files, output, ft3FileName);
+            Assert.assertTrue(new File(output, ft3FileName).exists());
+
+            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
+            TestUtils.ensureContainsFile(files, output, bttFileName);
+            Assert.assertTrue(new File(output, bttFileName).exists());
+
+        } finally {
+            output.deleteOnExit();
+            if (oldModelsProp != null) {
+                GlobalSettings.setProperty(CodegenConstants.MODELS, oldModelsProp);
+            } else {
+                GlobalSettings.clearProperty(CodegenConstants.MODELS);
+            }
+        }
+    }
+
+    @Test
+    public void testGenerateRecursiveDependentModelsIssue19220() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        String oldModelsProp = GlobalSettings.getProperty(CodegenConstants.MODELS);
+
+        try {
+            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("true");
+            GlobalSettings.setProperty(CodegenConstants.MODELS, "RQ1,RS1");
+            ClientOptInput clientOptInput = createOptInputIssue19220(target);
+            List<File> files = generator.opts(clientOptInput).generate();
+            Assert.assertEquals(files.size(), 21);
+
+            // Check expected generated files
+            // api sanity check
+            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java";
+            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
+            Assert.assertTrue(new File(output, apiJavaFileName).exists());
+
+            // model sanity check
+            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
+            TestUtils.ensureContainsFile(files, output, rq1FileName);
+            Assert.assertTrue(new File(output, rq1FileName).exists());
+
+            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
+            TestUtils.ensureContainsFile(files, output, rs1FileName);
+            Assert.assertTrue(new File(output, rs1FileName).exists());
+
+            // Check generated cause RQ1 and RS1 dependents of FT1,FT2,FT3 files
+            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
+            TestUtils.ensureContainsFile(files, output, ft1FileName);
+            Assert.assertTrue(new File(output, ft1FileName).exists());
+
+            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
+            TestUtils.ensureContainsFile(files, output, ft2FileName);
+            Assert.assertTrue(new File(output, ft2FileName).exists());
+
+            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
+            TestUtils.ensureContainsFile(files, output, ft3FileName);
+            Assert.assertTrue(new File(output, ft3FileName).exists());
+
+            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
+            TestUtils.ensureContainsFile(files, output, bttFileName);
+            Assert.assertTrue(new File(output, bttFileName).exists());
+
+        } finally {
+            output.deleteOnExit();
+            if (oldModelsProp != null) {
+                GlobalSettings.setProperty(CodegenConstants.MODELS, oldModelsProp);
+            } else {
+                GlobalSettings.clearProperty(CodegenConstants.MODELS);
+            }
+        }
+    }
+
+    @Test
+    public void testGenerateMultiLinePropertiesIssue19628() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        String multiLineSeparator = ",\n    ";
+        try {
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("java")
+                .setInputSpec("src/test/resources/3_1/java/petstore.yaml")
+                .setOutputDir(target.toAbsolutePath().toString());
+
+            final ClientOptInput clientOptInput = configurator.toClientOptInput();
+            DefaultGenerator generator = new DefaultGenerator(true);
+
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
+            generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.API_DOCS, "false");
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
+            generator.setGeneratorPropertyDefault(CodegenConstants.API_TESTS, "false");
+
+            List<String> supportingFilesToGenerate = Arrays.asList(
+                "pom.xml",
+                ".travis.yml",
+                ".gitignore",
+                "git_push.sh"
+            );
+            GlobalSettings.setProperty(CodegenConstants.SUPPORTING_FILES, String.join(multiLineSeparator, supportingFilesToGenerate));
+
+            List<String> apisToGenerate = Arrays.asList(
+                "Pet",
+                "User"
+            );
+            GlobalSettings.setProperty(CodegenConstants.APIS, String.join(multiLineSeparator, apisToGenerate));
+
+            List<String> modelsToGenerate = Arrays.asList(
+                "Category",
+                "Pet",
+                "Tag",
+                "User"
+            );
+            GlobalSettings.setProperty(CodegenConstants.MODELS, String.join(multiLineSeparator, modelsToGenerate));
+
+            List<File> files = generator.opts(clientOptInput).generate();
+
+            Assert.assertEquals(
+                files.size(),
+                // version file + files specified by properties
+                1 + supportingFilesToGenerate.size() + modelsToGenerate.size() + apisToGenerate.size()
+            );
+
+            TestUtils.ensureContainsFile(files, output, ".openapi-generator/VERSION");
+            for(String supportingFile : supportingFilesToGenerate) {
+                TestUtils.ensureContainsFile(files, output, supportingFile);
+            }
+
+            for(String apiFile : apisToGenerate) {
+                String filename = "src/main/java/org/openapitools/client/api/" + apiFile + "Api.java";
+                TestUtils.ensureContainsFile(files, output, filename);
+            }
+
+            for(String modelFile : modelsToGenerate) {
+                String filename = "src/main/java/org/openapitools/client/model/" + modelFile + ".java";
+                TestUtils.ensureContainsFile(files, output, filename);
+            }
+        } finally {
+            GlobalSettings.reset();
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testSupportingFilesDoNotCreateEmptyDirectories() throws IOException {
+        Path target = Files.createTempDirectory("test-supporting-files-empty-dirs");
+        File output = target.toFile();
+        try {
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("spring")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setApiPackage("com.example.api")
+                    .setInvokerPackage("com.example.invoker")
+                    .setModelPackage("com.example.model")
+                    .addAdditionalProperty("delegatePattern", true)
+                    .addAdditionalProperty("library", "spring-boot")
+                    .addAdditionalProperty("openApiNullable", false)
+                    .addAdditionalProperty("reactive", true)
+                    .addAdditionalProperty("useSpringBoot3", true);
+
+            final ClientOptInput clientOptInput = configurator.toClientOptInput();
+            DefaultGenerator generator = new DefaultGenerator(false);
+
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+
+            GlobalSettings.setProperty(CodegenConstants.SUPPORTING_FILES, "ApiUtil.java");
+
+            List<File> files = generator.opts(clientOptInput).generate();
+
+            TestUtils.ensureContainsFile(files, output, "src/main/java/com/example/api/ApiUtil.java");
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools/configuration").toFile().exists(),
+                    "Empty org.openapitools.configuration directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools").toFile().exists(),
+                    "Empty org.openapitools directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/resources").toFile().exists(),
+                    "Empty resources directory should not be created when its supporting files are not selected"
+            );
+        } finally {
+            GlobalSettings.reset();
+            output.deleteOnExit();
+        }
+    }
+
     private DefaultGenerator generatorGenerateRecursiveDependentModelsBackwardCompatibility(String recursively) throws IOException {
         DefaultGenerator generator = new DefaultGenerator(false);
         generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
@@ -800,174 +1339,8 @@ public class DefaultGeneratorTest {
     private ClientOptInput createOptInputIssue(String issueNumber, Path target) {
         final CodegenConfigurator configurator = new CodegenConfigurator()
                 .setGeneratorName("spring")
-                .setInputSpec("src/test/resources/bugs/issue_"+issueNumber+".json")
+                .setInputSpec("src/test/resources/bugs/issue_" + issueNumber + ".json")
                 .setOutputDir(target.toAbsolutePath().toString());
         return configurator.toClientOptInput();
     }
-
-    @Test
-    public void testGenerateRecursiveDependentModelsBackwardCompatibilityIssue18444() throws IOException {
-        Path target = Files.createTempDirectory("test");
-        File output = target.toFile();
-        String oldModelsProp = GlobalSettings.getProperty("models");
-
-        try {
-            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("false");
-            GlobalSettings.setProperty("models", "RQ1,RS1");
-            ClientOptInput clientOptInput = createOptInputIssue18444(target);
-            List<File> files = generator.opts(clientOptInput ).generate();
-            Assert.assertEquals(files.size(), 17);
-
-            // Check expected generated files
-            // api sanity check
-            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java"; 
-            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
-            Assert.assertTrue(new File(output, apiJavaFileName).exists());
-
-            // model sanity check
-            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
-            TestUtils.ensureContainsFile(files, output, rq1FileName);
-            Assert.assertTrue(new File(output, rq1FileName).exists());
-
-            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
-            TestUtils.ensureContainsFile(files, output, rs1FileName );
-            Assert.assertTrue(new File(output, rs1FileName).exists());
-
-            // Check not generated cause backwards compatibility files
-            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
-            TestUtils.ensureDoesNotContainFile(files, output, ft1FileName);
-            Assert.assertFalse(new File(output, ft1FileName).exists());
-
-            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
-            TestUtils.ensureDoesNotContainFile(files, output, ft2FileName);
-            Assert.assertFalse(new File(output, ft2FileName).exists());
-
-            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
-            TestUtils.ensureDoesNotContainFile(files, output, ft3FileName);
-            Assert.assertFalse(new File(output, ft3FileName).exists());
-
-            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
-            TestUtils.ensureDoesNotContainFile(files, output, bttFileName);
-            Assert.assertFalse(new File(output, bttFileName).exists());
-
-        } finally {
-            output.deleteOnExit();
-            if (oldModelsProp != null) {
-                GlobalSettings.setProperty("models", oldModelsProp);
-            } else {
-                GlobalSettings.clearProperty("models");
-            }
-        }
-    }
-
-    @Test
-    public void testGenerateRecursiveDependentModelsIssue18444() throws IOException {
-        Path target = Files.createTempDirectory("test");
-        File output = target.toFile();
-        String oldModelsProp = GlobalSettings.getProperty("models");
-
-        try {
-            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("true");
-            GlobalSettings.setProperty("models", "RQ1,RS1");
-            ClientOptInput clientOptInput = createOptInputIssue18444(target);
-            List<File> files = generator.opts(clientOptInput ).generate();
-            Assert.assertEquals(files.size(), 21);
-
-            // Check expected generated files
-            // api sanity check
-            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java"; 
-            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
-            Assert.assertTrue(new File(output, apiJavaFileName).exists());
-
-            // model sanity check
-            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
-            TestUtils.ensureContainsFile(files, output, rq1FileName);
-            Assert.assertTrue(new File(output, rq1FileName).exists());
-
-            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
-            TestUtils.ensureContainsFile(files, output, rs1FileName );
-            Assert.assertTrue(new File(output, rs1FileName).exists());
-
-            // Check generated cause RQ1 and RS1 dependents of FT1,FT2,FT3 files
-            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
-            TestUtils.ensureContainsFile(files, output, ft1FileName);
-            Assert.assertTrue(new File(output, ft1FileName).exists());
-
-            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
-            TestUtils.ensureContainsFile(files, output, ft2FileName);
-            Assert.assertTrue(new File(output, ft2FileName).exists());
-
-            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
-            TestUtils.ensureContainsFile(files, output, ft3FileName);
-            Assert.assertTrue(new File(output, ft3FileName).exists());
-
-            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
-            TestUtils.ensureContainsFile(files, output, bttFileName);
-            Assert.assertTrue(new File(output, bttFileName).exists());
-
-        } finally {
-            output.deleteOnExit();
-            if (oldModelsProp != null) {
-                GlobalSettings.setProperty("models", oldModelsProp);
-            } else {
-                GlobalSettings.clearProperty("models");
-            }
-        }
-    }
-
-    @Test
-    public void testGenerateRecursiveDependentModelsIssue19220() throws IOException {
-        Path target = Files.createTempDirectory("test");
-        File output = target.toFile();
-        String oldModelsProp = GlobalSettings.getProperty("models");
-
-        try {
-            DefaultGenerator generator = generatorGenerateRecursiveDependentModelsBackwardCompatibility("true");
-            GlobalSettings.setProperty("models", "RQ1,RS1");
-            ClientOptInput clientOptInput = createOptInputIssue19220(target);
-            List<File> files = generator.opts(clientOptInput ).generate();
-            Assert.assertEquals(files.size(), 21);
-
-            // Check expected generated files
-            // api sanity check
-            String apiJavaFileName = "src/main/java/org/openapitools/api/ApiApi.java";
-            TestUtils.ensureContainsFile(files, output, apiJavaFileName);
-            Assert.assertTrue(new File(output, apiJavaFileName).exists());
-
-            // model sanity check
-            String rq1FileName = "src/main/java/org/openapitools/model/RQ1.java";
-            TestUtils.ensureContainsFile(files, output, rq1FileName);
-            Assert.assertTrue(new File(output, rq1FileName).exists());
-
-            String rs1FileName = "src/main/java/org/openapitools/model/RS1.java";
-            TestUtils.ensureContainsFile(files, output, rs1FileName );
-            Assert.assertTrue(new File(output, rs1FileName).exists());
-
-            // Check generated cause RQ1 and RS1 dependents of FT1,FT2,FT3 files
-            String ft1FileName = "src/main/java/org/openapitools/model/FT1.java";
-            TestUtils.ensureContainsFile(files, output, ft1FileName);
-            Assert.assertTrue(new File(output, ft1FileName).exists());
-
-            String ft2FileName = "src/main/java/org/openapitools/model/FT2.java";
-            TestUtils.ensureContainsFile(files, output, ft2FileName);
-            Assert.assertTrue(new File(output, ft2FileName).exists());
-
-            String ft3FileName = "src/main/java/org/openapitools/model/FT3.java";
-            TestUtils.ensureContainsFile(files, output, ft3FileName);
-            Assert.assertTrue(new File(output, ft3FileName).exists());
-
-            String bttFileName = "src/main/java/org/openapitools/model/BTT.java";
-            TestUtils.ensureContainsFile(files, output, bttFileName);
-            Assert.assertTrue(new File(output, bttFileName).exists());
-
-        } finally {
-            output.deleteOnExit();
-            if (oldModelsProp != null) {
-                GlobalSettings.setProperty("models", oldModelsProp);
-            } else {
-                GlobalSettings.clearProperty("models");
-            }
-        }
-    }
-
 }

@@ -1,0 +1,22 @@
+openapi: 3.1.0
+info: {title: Integer composition, version: '1'}
+paths: {}
+components:
+  schemas:
+    MetadataBase:
+      type: object
+      properties:
+        name: {type: string}
+    FileMetadata:
+      allOf:
+        - $ref: '#/components/schemas/MetadataBase'
+        - type: object
+          properties:
+            size: {type: integer, format: uint64, minimum: 0}
+            offset: {type: integer, format: int64}
+    TaggedFileMetadata:
+      allOf:
+        - type: object
+          properties:
+            kind: {type: string, enum: [file]}
+        - $ref: '#/components/schemas/FileMetadata'

@@ -1,33 +1,33 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import java.math.BigDecimal;
-import org.openapitools.model.Pizza;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Pizza;
+import org.springframework.lang.Nullable;
 
 /**
  * PizzaSpeziale
  */
 
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class PizzaSpeziale extends Pizza {
 
-  private String toppings;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String toppings;
 
   public PizzaSpeziale() {
     super();
@@ -40,7 +40,7 @@ public class PizzaSpeziale extends Pizza {
     super(atType);
   }
 
-  public PizzaSpeziale toppings(String toppings) {
+  public PizzaSpeziale toppings(@Nullable String toppings) {
     this.toppings = toppings;
     return this;
   }
@@ -49,13 +49,15 @@ public class PizzaSpeziale extends Pizza {
    * Get toppings
    * @return toppings
    */
+  
   @Schema(name = "toppings", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("toppings")
-  public String getToppings() {
+  public @Nullable String getToppings() {
     return toppings;
   }
 
-  public void setToppings(String toppings) {
+  @JsonProperty("toppings")
+  public void setToppings(@Nullable String toppings) {
     this.toppings = toppings;
   }
 
@@ -121,11 +123,8 @@ public class PizzaSpeziale extends Pizza {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
   
   public static class Builder extends Pizza.Builder {
@@ -151,36 +150,43 @@ public class PizzaSpeziale extends Pizza {
       this.instance.toppings(toppings);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder pizzaSize(BigDecimal pizzaSize) {
       this.instance.pizzaSize(pizzaSize);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder href(String href) {
       this.instance.href(href);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder id(String id) {
       this.instance.id(id);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder atSchemaLocation(String atSchemaLocation) {
       this.instance.atSchemaLocation(atSchemaLocation);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder atBaseType(String atBaseType) {
       this.instance.atBaseType(atBaseType);
       return this;
     }
+    
     @Override
     public PizzaSpeziale.Builder atType(String atType) {
       this.instance.atType(atType);
       return this;
     }
+    
     /**
     * returns a built PizzaSpeziale instance.
     *
@@ -218,3 +224,4 @@ public class PizzaSpeziale extends Pizza {
   }
 
 }
+

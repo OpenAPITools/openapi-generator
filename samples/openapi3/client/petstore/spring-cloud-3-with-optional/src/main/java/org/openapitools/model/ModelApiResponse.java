@@ -1,35 +1,37 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-
-
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Describes the result of uploading an image resource
  */
 
 @JsonTypeName("ApiResponse")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.10.0-SNAPSHOT")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ModelApiResponse {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Optional<Integer> code = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Optional<String> type = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Optional<String> message = Optional.empty();
 
-  public ModelApiResponse code(Optional<Integer> code) {
-    this.code = code;
+  public ModelApiResponse code(Integer code) {
+    this.code = Optional.ofNullable(code);
     return this;
   }
 
@@ -37,17 +39,19 @@ public class ModelApiResponse {
    * Get code
    * @return code
    */
+  
   @JsonProperty("code")
   public Optional<Integer> getCode() {
     return code;
   }
 
+  @JsonProperty("code")
   public void setCode(Optional<Integer> code) {
     this.code = code;
   }
 
-  public ModelApiResponse type(Optional<String> type) {
-    this.type = type;
+  public ModelApiResponse type(String type) {
+    this.type = Optional.ofNullable(type);
     return this;
   }
 
@@ -55,17 +59,19 @@ public class ModelApiResponse {
    * Get type
    * @return type
    */
+  
   @JsonProperty("type")
   public Optional<String> getType() {
     return type;
   }
 
+  @JsonProperty("type")
   public void setType(Optional<String> type) {
     this.type = type;
   }
 
-  public ModelApiResponse message(Optional<String> message) {
-    this.message = message;
+  public ModelApiResponse message(String message) {
+    this.message = Optional.ofNullable(message);
     return this;
   }
 
@@ -73,11 +79,13 @@ public class ModelApiResponse {
    * Get message
    * @return message
    */
+  
   @JsonProperty("message")
   public Optional<String> getMessage() {
     return message;
   }
 
+  @JsonProperty("message")
   public void setMessage(Optional<String> message) {
     this.message = message;
   }
@@ -116,10 +124,8 @@ public class ModelApiResponse {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
+

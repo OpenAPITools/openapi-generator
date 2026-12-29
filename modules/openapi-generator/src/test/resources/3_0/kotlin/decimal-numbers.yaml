@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info:
+  title: Numbers of any size
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths: {}
+components:
+  schemas:
+    Price:
+      type: object
+      properties:
+        amount: {type: number}

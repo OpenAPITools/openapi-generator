@@ -7,9 +7,9 @@
 
 import Foundation
 
-@objcMembers public class MapTest: NSObject, Codable, JSONEncodable {
+@objcMembers public final class MapTest: NSObject, Codable, @unchecked Sendable {
 
-    public enum MapOfEnumString: String, Codable, CaseIterable {
+    public enum MapOfEnumString: String, Sendable, Codable, CaseIterable {
         case upper = "UPPER"
         case lower = "lower"
     }

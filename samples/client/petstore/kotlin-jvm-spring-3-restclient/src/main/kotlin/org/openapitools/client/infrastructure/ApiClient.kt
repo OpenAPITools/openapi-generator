@@ -7,10 +7,11 @@ import org.springframework.http.MediaType
 import org.springframework.web.client.RestClient
 import org.springframework.http.ResponseEntity
 import org.springframework.util.LinkedMultiValueMap
+import java.time.temporal.TemporalAccessor
 
 open class ApiClient(protected val client: RestClient) {
 
-    protected inline fun <reified I : Any, reified T: Any?> request(requestConfig: RequestConfig<I>): ResponseEntity<T> {
+    protected inline fun <reified I : Any, reified T: Any> request(requestConfig: RequestConfig<I>): ResponseEntity<T> {
         return prepare(defaults(requestConfig))
             .retrieve()
             .toEntity(object : ParameterizedTypeReference<T>() {})
@@ -36,9 +37,8 @@ open class ApiClient(protected val client: RestClient) {
         method(HttpMethod.valueOf(requestConfig.method.name))
 
     private fun <I> RestClient.RequestBodyUriSpec.uri(requestConfig: RequestConfig<I>) =
-        uri { builder ->
+        uri(requestConfig.path) { builder ->
             builder
-                .path(requestConfig.path)
                 .queryParams(LinkedMultiValueMap(requestConfig.query))
                 .build(requestConfig.params)
         }
@@ -46,8 +46,49 @@ open class ApiClient(protected val client: RestClient) {
     private fun <I> RestClient.RequestBodySpec.headers(requestConfig: RequestConfig<I>) =
         apply { requestConfig.headers.forEach { (name, value) -> header(name, value) } }
 
-    private fun <I : Any> RestClient.RequestBodySpec.nullableBody(requestConfig: RequestConfig<I>) =
-        apply { if (requestConfig.body != null) body(requestConfig.body) }
+    private fun <I : Any> RestClient.RequestBodySpec.nullableBody(requestConfig: RequestConfig<I>): RestClient.RequestBodySpec {
+        when {
+            requestConfig.headers[HttpHeaders.CONTENT_TYPE] == MediaType.MULTIPART_FORM_DATA_VALUE -> {
+                val parts = LinkedMultiValueMap<String, Any>()
+                @Suppress("UNCHECKED_CAST")
+                (requestConfig.body as Map<String, PartConfig<*>>).forEach { (name, part) ->
+                    if (part.body != null) {
+                        parts.add(name, part.body)
+                    }
+                }
+                return apply { body(parts) }
+            }
+
+            requestConfig.headers[HttpHeaders.CONTENT_TYPE] == MediaType.APPLICATION_FORM_URLENCODED_VALUE -> {
+                return apply { body(formValues(requestConfig.body)) }
+            }
+
+            else -> {
+                return apply { if (requestConfig.body != null) body(requestConfig.body) }
+            }
+        }
+    }
+
+    private fun formValues(body: Any?): LinkedMultiValueMap<String, String> {
+        val form = LinkedMultiValueMap<String, String>()
+        @Suppress("UNCHECKED_CAST")
+        (body as Map<String, PartConfig<*>>).forEach { (name, part) ->
+            when (val value = part.body) {
+                null -> Unit
+                // style form, explode true: the default for arrays in a form
+                is Iterable<*> -> value.forEach { form.add(name, formValue(it)) }
+                is Array<*> -> value.forEach { form.add(name, formValue(it)) }
+                else -> form.add(name, formValue(value))
+            }
+        }
+        return form
+    }
+
+    private fun formValue(value: Any?): String = when (value) {
+        null -> ""
+        is TemporalAccessor -> parseDateToQueryString(value)
+        else -> value.toString()
+    }
 }
 
 inline fun <reified T: Any> parseDateToQueryString(value : T): String {

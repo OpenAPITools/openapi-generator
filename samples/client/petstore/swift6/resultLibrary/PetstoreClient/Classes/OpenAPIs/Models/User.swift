@@ -7,7 +7,7 @@
 
 import Foundation
 
-internal struct User: Codable, JSONEncodable {
+internal struct User: Sendable, Codable {
 
     internal private(set) var id: Int64?
     internal private(set) var username: String?
@@ -56,3 +56,5 @@ internal struct User: Codable, JSONEncodable {
     }
 }
 
+
+extension User: Identifiable {}

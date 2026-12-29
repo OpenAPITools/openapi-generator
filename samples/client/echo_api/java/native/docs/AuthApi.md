@@ -27,7 +27,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -80,7 +80,7 @@ This endpoint does not need any parameter.
 
 ## testAuthHttpBasicWithHttpInfo
 
-> ApiResponse<String> testAuthHttpBasic testAuthHttpBasicWithHttpInfo()
+> ApiResponse<String> testAuthHttpBasicWithHttpInfo()
 
 To test HTTP basic authentication
 
@@ -95,7 +95,7 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -165,7 +165,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -217,7 +217,7 @@ This endpoint does not need any parameter.
 
 ## testAuthHttpBearerWithHttpInfo
 
-> ApiResponse<String> testAuthHttpBearer testAuthHttpBearerWithHttpInfo()
+> ApiResponse<String> testAuthHttpBearerWithHttpInfo()
 
 To test HTTP bearer authentication
 
@@ -232,7 +232,7 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {

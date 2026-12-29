@@ -8,14 +8,14 @@
 import Foundation
 import Vapor
 
-public final class Pet: Content, Hashable {
+public struct Pet: Sendable, Content, Hashable {
 
-    public enum Status: String, Content, Hashable, CaseIterable {
+    public enum Status: String, Sendable, Content, Hashable, CaseIterable {
         case available = "available"
         case pending = "pending"
         case sold = "sold"
     }
-    static let photoUrlsRule = ArrayRule(minItems: nil, maxItems: nil, uniqueItems: true)
+    public static let photoUrlsRule = ArrayRule(minItems: nil, maxItems: nil, uniqueItems: true)
     public var id: Int64?
     public var category: Category?
     public var name: String
@@ -53,25 +53,7 @@ public final class Pet: Content, Hashable {
         try container.encodeIfPresent(tags, forKey: .tags)
         try container.encodeIfPresent(status, forKey: .status)
     }
-
-    public static func == (lhs: Pet, rhs: Pet) -> Bool {
-        lhs.id == rhs.id &&
-        lhs.category == rhs.category &&
-        lhs.name == rhs.name &&
-        lhs.photoUrls == rhs.photoUrls &&
-        lhs.tags == rhs.tags &&
-        lhs.status == rhs.status
-        
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(id?.hashValue)
-        hasher.combine(category?.hashValue)
-        hasher.combine(name.hashValue)
-        hasher.combine(photoUrls.hashValue)
-        hasher.combine(tags?.hashValue)
-        hasher.combine(status?.hashValue)
-        
-    }
 }
 
+
+extension Pet: Identifiable {}
