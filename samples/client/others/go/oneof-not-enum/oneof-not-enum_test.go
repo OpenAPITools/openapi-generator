@@ -6,6 +6,13 @@ import (
 )
 
 func TestStringEnumScope(t *testing.T) {
+	if got := NewNullableEnum().GetKind(); got != "known" {
+		t.Errorf("NewNullableEnum().GetKind() = %q, want known", got)
+	}
+	if got := NewNullableEnumWithDefaults().GetKind(); got != "known" {
+		t.Errorf("NewNullableEnumWithDefaults().GetKind() = %q, want known", got)
+	}
+
 	cases := []struct {
 		name    string
 		model   interface{}

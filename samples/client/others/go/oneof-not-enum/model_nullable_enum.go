@@ -62,6 +62,8 @@ func (o *NullableEnum) UnmarshalJSON(data []byte) error {
 // will change when the set of required properties is changed
 func NewNullableEnum() *NullableEnum {
 	this := NullableEnum{}
+	var kind string = "known"
+	this.Kind = *NewNullableString(&kind)
 	return &this
 }
 
@@ -70,6 +72,8 @@ func NewNullableEnum() *NullableEnum {
 // but it doesn't guarantee that properties required by API are set
 func NewNullableEnumWithDefaults() *NullableEnum {
 	this := NullableEnum{}
+	var kind string = "known"
+	this.Kind = *NewNullableString(&kind)
 	return &this
 }
 

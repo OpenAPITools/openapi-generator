@@ -54,6 +54,7 @@ components:
         kind:
           type: [string, 'null']
           enum: [known, null]
+          default: known
     NullableEnumWithoutNullValue:
       type: object
       properties:
