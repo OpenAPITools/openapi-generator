@@ -1,0 +1,3 @@
+{{^vendorExtensions.x-duplicated-data-type}}
+            final TypeAdapter<{{{dataType}}}> adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}} = gson.getDelegateAdapter({{#vendorExtensions.x-gson-large-oneof}}CustomTypeAdapterFactory.this{{/vendorExtensions.x-gson-large-oneof}}{{^vendorExtensions.x-gson-large-oneof}}this{{/vendorExtensions.x-gson-large-oneof}}, {{#isContainer}}new TypeToken<{{{dataType}}}>() {}{{/isContainer}}{{^isContainer}}TypeToken.get({{{dataType}}}.class){{/isContainer}});
+{{/vendorExtensions.x-duplicated-data-type}}

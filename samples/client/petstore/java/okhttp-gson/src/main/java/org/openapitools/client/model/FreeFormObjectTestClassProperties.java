@@ -64,8 +64,7 @@ public class FreeFormObjectTestClassProperties extends AbstractOpenApiSchema {
             }
             final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
             final TypeAdapter<String> adapterString = gson.getDelegateAdapter(this, TypeToken.get(String.class));
-            final Type typeInstanceMapStringObject = new TypeToken<Map<String, Object>>(){}.getType();
-            final TypeAdapter<Map<String, Object>> adapterMapStringObject = (TypeAdapter<Map<String, Object>>) gson.getDelegateAdapter(this, TypeToken.get(typeInstanceMapStringObject));
+            final TypeAdapter<Map<String, Object>> adapterMapStringObject = gson.getDelegateAdapter(this, new TypeToken<Map<String, Object>>() {});
 
             return (TypeAdapter<T>) new TypeAdapter<FreeFormObjectTestClassProperties>() {
                 @Override

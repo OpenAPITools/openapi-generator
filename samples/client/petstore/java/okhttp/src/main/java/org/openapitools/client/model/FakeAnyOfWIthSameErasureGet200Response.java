@@ -179,10 +179,7 @@ public class FakeAnyOfWIthSameErasureGet200Response extends AbstractOpenApiSchem
                 return null; // this class only serializes 'FakeAnyOfWIthSameErasureGet200Response' and its subtypes
             }
             final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
-            final Type typeInstanceListString = new TypeToken<List<String>>(){}.getType();
-            final TypeAdapter<List<String>> adapterListString = (TypeAdapter<List<String>>) gson.getDelegateAdapter(this, TypeToken.get(typeInstanceListString));
-            final Type typeInstanceListInteger = new TypeToken<List<Integer>>(){}.getType();
-            final TypeAdapter<List<Integer>> adapterListInteger = (TypeAdapter<List<Integer>>) gson.getDelegateAdapter(this, TypeToken.get(typeInstanceListInteger));
+            final TypeAdapter<List<String>> adapterListString = gson.getDelegateAdapter(this, new TypeToken<List<String>>() {});
 
             return (TypeAdapter<T>) new TypeAdapter<FakeAnyOfWIthSameErasureGet200Response>() {
                 @Override

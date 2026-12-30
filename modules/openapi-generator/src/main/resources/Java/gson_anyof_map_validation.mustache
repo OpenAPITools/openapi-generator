@@ -1,0 +1,32 @@
+{{#composedSchemas.anyOf}}
+{{#isMap}}
+{{^vendorExtensions.x-duplicated-data-type}}
+    private static void validate{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}(JsonElement jsonElement) throws IOException {
+        if (!jsonElement.isJsonObject()) {
+            throw new IllegalArgumentException("Expected a JSON object but got " + jsonElement);
+        }
+        {{#items}}
+        {{^isAnyType}}
+        for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) {
+            JsonElement value = entry.getValue();
+            {{#isModel}}
+            {{{dataType}}}.validateJsonElement(value);
+            {{/isModel}}
+            {{^isModel}}
+            {{#isUuid}}
+            UUID.fromString(value.getAsString());
+            {{/isUuid}}
+            {{^isUuid}}
+            if (!value.isJsonPrimitive(){{#isPrimitiveType}} || !value.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}(){{/isPrimitiveType}}) {
+                throw new IllegalArgumentException("Expected map values of type {{{dataType}}} but got " + value);
+            }
+            {{/isUuid}}
+            {{/isModel}}
+        }
+        {{/isAnyType}}
+        {{/items}}
+    }
+
+{{/vendorExtensions.x-duplicated-data-type}}
+{{/isMap}}
+{{/composedSchemas.anyOf}}
