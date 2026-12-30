@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: Multipart models with additional properties
+  version: 1.0.0
+paths:
+  /index/file:
+    post:
+      operationId: indexFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, additionalMetadata]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                additionalMetadata:
+                  $ref: '#/components/schemas/AdditionalMetadata'
+                details:
+                  type: object
+                  properties:
+                    description:
+                      type: string
+                  additionalProperties: true
+                labels:
+                  type: object
+                  additionalProperties:
+                    type: string
+                count:
+                  type: integer
+      responses:
+        '200':
+          description: Indexed
+  /index/form:
+    post:
+      operationId: indexForm
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                additionalMetadata:
+                  $ref: '#/components/schemas/AdditionalMetadata'
+      responses:
+        '200':
+          description: Indexed
+components:
+  schemas:
+    AdditionalMetadata:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+      additionalProperties:
+        type: string
