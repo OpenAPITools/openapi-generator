@@ -75,6 +75,23 @@ Name | Type | Description  | Notes
 
 {{#returnType}}{{#returnTypeIsPrimitive}}**{{{returnType}}}**{{/returnTypeIsPrimitive}}{{^returnTypeIsPrimitive}}[**{{{returnType}}}**]({{returnBaseType}}.md){{/returnTypeIsPrimitive}}{{/returnType}}{{^returnType}} (empty response body){{/returnType}}
 
+{{#vendorExtensions.x-go-json-response-headers}}
+{{#-first}}
+### JSON response headers
+
+Call these functions with the `*http.Response` returned by `Execute()` to decode the declared JSON headers.
+The returned `bool` distinguishes a missing header from a present value (including JSON `null`).
+Missing required headers, invalid JSON, repeated JSON header fields, disallowed `null`, and mismatched statuses return errors.
+The functions leave the raw headers and response body unchanged. Ordinary schema-based headers remain available through `response.Header`.
+
+Status | Header | Function | Value type | Required | Nullable
+------------- | ------------- | ------------- | ------------- | ------------- | -------------
+{{/-first}}
+`{{status}}` | `{{headerName}}` | `{{functionName}}(response)` | `*{{{dataType}}}` | {{required}} | {{nullable}}
+{{#-last}}
+
+{{/-last}}
+{{/vendorExtensions.x-go-json-response-headers}}
 ### Authorization
 
 {{^authMethods}}No authorization required{{/authMethods}}{{#authMethods}}[{{{name}}}](../README.md#{{{name}}}){{^-last}}, {{/-last}}{{/authMethods}}

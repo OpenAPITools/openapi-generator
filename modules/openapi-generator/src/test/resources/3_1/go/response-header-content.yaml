@@ -1,0 +1,110 @@
+openapi: 3.1.0
+info:
+  title: Go JSON response headers
+  version: 1.0.0
+paths:
+  /download:
+    get:
+      operationId: downloadFile
+      responses:
+        '200':
+          description: Binary response
+          headers:
+            X-Json-Result:
+              required: true
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderResult'
+            X_Json_Result:
+              content:
+                application/json:
+                  schema:
+                    type: string
+            X-Vendor-Result:
+              content:
+                application/vnd.example+json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderResult'
+            X-Nullable:
+              content:
+                application/json:
+                  schema:
+                    type: [string, 'null']
+            X-When:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: date-time
+            X-%s:
+              required: true
+              content:
+                application/json:
+                  schema:
+                    type: string
+            cOnTeNt-TyPe:
+              content:
+                application/json:
+                  schema:
+                    type: string
+            X-Other:
+              content:
+                application/vnd.nojson:
+                  schema:
+                    type: string
+            X-Plain:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Missing
+          headers:
+            X-Json-Result:
+              content:
+                application/json:
+                  schema:
+                    type: string
+        '2XX':
+          description: Other success
+          headers:
+            X-Json-Result:
+              content:
+                application/json:
+                  schema:
+                    type: integer
+        default:
+          description: Other response
+          headers:
+            X-Json-Result:
+              content:
+                application/json:
+                  schema:
+                    type: boolean
+  /metadata:
+    get:
+      operationId: getMetadata
+      responses:
+        '204':
+          description: Headers only
+          headers:
+            X-Json-Result:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderResult'
+components:
+  schemas:
+    HeaderResult:
+      type: object
+      required: [path, size]
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+          format: int64

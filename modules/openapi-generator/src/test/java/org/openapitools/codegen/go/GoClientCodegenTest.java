@@ -19,11 +19,15 @@ package org.openapitools.codegen.go;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import org.apache.commons.io.FileUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.GoClientCodegen;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
@@ -32,6 +36,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -210,6 +216,191 @@ public class GoClientCodegenTest {
                 .directory(output).redirectErrorStream(true).start();
         String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @DataProvider
+    public Object[][] jsonResponseHeaderVersions() {
+        return new Object[][]{
+                {"response-header-content", "3.1.0", false},
+                {"response-header-content", "3.0.3", true},
+                {"response-header-nullable", "3.1.0", false}
+        };
+    }
+
+    @Test(dataProvider = "jsonResponseHeaderVersions")
+    public void testJsonResponseHeaders(String fixture, String version, boolean interfacesAndStructPrefix) throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-json-response-headers").toFile();
+        try {
+            Path fixtures = Paths.get("src/test/resources/3_1/go");
+            String spec = Files.readString(fixtures.resolve(fixture + ".yaml"));
+            if ("3.0.3".equals(version)) {
+                spec = spec.replace("openapi: 3.1.0", "openapi: 3.0.3")
+                        .replace("type: [string, 'null']", "type: string\n                    nullable: true");
+            }
+            Path input = output.toPath().resolve("input.yaml");
+            Files.writeString(input, spec);
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("go")
+                    .setInputSpec(input.toString())
+                    .addAdditionalProperty("generateInterfaces", interfacesAndStructPrefix)
+                    .addAdditionalProperty("structPrefix", interfacesAndStructPrefix)
+                    .setOutputDir(output.getAbsolutePath());
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            TestUtils.assertFileNotContains(output.toPath().resolve("api_default.go"),
+                    "XPlainHeader(", "XOtherHeader(", "cOnTeNt-TyPe");
+            Files.copy(fixtures.resolve(fixture + "_test.go"), output.toPath().resolve(fixture + "_test.go"));
+            runResponseHeaderTests(output);
+        } finally {
+            FileUtils.deleteDirectory(output);
+        }
+    }
+
+    private void runResponseHeaderTests(File output) throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("go", "version").start().waitFor() != 0) {
+                throw new org.testng.SkipException("Go is not available");
+            }
+        } catch (IOException e) {
+            throw new org.testng.SkipException("Go is not available", e);
+        }
+        Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-v", "-run", "^TestJSONResponseHeader", ".")
+                .directory(output).redirectErrorStream(true).start();
+        String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @Test
+    public void testJsonResponseHeaderTypeMappings() throws IOException, InterruptedException {
+        Path output = Files.createTempDirectory("go-response-header-mappings");
+        try {
+            ClientOptInput input = new CodegenConfigurator().setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/response-header-content.yaml")
+                    .setOutputDir(output.toString())
+                    .setGitUserId("example").setGitRepoId("client")
+                    .addTypeMapping("HeaderResult", "netip.Addr")
+                    .addImportMapping("netip.Addr", "net/netip")
+                    .addTypeMapping("DateTime", "datetime.Time")
+                    .addImportMapping("datetime.Time", "github.com/example/client/datetime")
+                    .toClientOptInput();
+            new DefaultGenerator().opts(input).generate();
+            Files.writeString(Files.createDirectory(output.resolve("datetime")).resolve("time.go"),
+                    "package datetime\ntype Time string\n");
+            TestUtils.assertFileContains(output.resolve("api_default.go"),
+                    "func ParseGetMetadataXJsonResultHeader(response *http.Response) (*netip.Addr, bool, error)",
+                    "func ParseDownloadFileXWhenHeader(response *http.Response) (*datetime.Time, bool, error)");
+            runResponseHeaderTests(output.toFile());
+        } finally {
+            FileUtils.deleteDirectory(output.toFile());
+        }
+    }
+
+    @Test
+    public void testJsonResponseHeaderNames() throws IOException, InterruptedException {
+        File output = Files.createTempDirectory("go-response-header-names").toFile();
+        try {
+            ClientOptInput input = new CodegenConfigurator().setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/response-header-names.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addAdditionalProperty(GoClientCodegen.STRUCT_PREFIX, true)
+                    .addTypeMapping("URI", "url.URL")
+                    .addImportMapping("url.URL", "net/url")
+                    .addOperationIdNameMapping("findFile", "LookupFile")
+                    .addNameMapping("X-Result", "ResultID")
+                    .addEnumNameMapping("active", "ParseDownloadFileXStateHeader")
+                    .addModelNameMapping("Metadata", "ParseDownloadFileXMetaHeader")
+                    .toClientOptInput();
+            input.getConfig().setSkipSortingOperations(true);
+            Map<String, String> names = generateResponseHeaderNames(input, output);
+
+            // Keep the same generator and change only the order of the input.
+            OpenAPI spec = input.getOpenAPI();
+            reverseEntries(spec.getPaths());
+            for (PathItem path : spec.getPaths().values()) {
+                Operation op = path.getGet();
+                if (op.getTags() != null) {
+                    Collections.reverse(op.getTags());
+                }
+                reverseEntries(op.getResponses());
+                op.getResponses().values().forEach(response -> reverseEntries(response.getHeaders()));
+            }
+            Assert.assertEquals(generateResponseHeaderNames(input, output), names);
+
+            spec.getComponents().addSchemas("Unrelated", new ObjectSchema().addProperty("description", new StringSchema()));
+            spec.path("/extra", new PathItem().get(new Operation().operationId("extra")
+                    .responses(spec.getPaths().get("/report").getGet().getResponses())));
+            Map<String, String> extended = generateResponseHeaderNames(input, output);
+            Assert.assertTrue(extended.size() > names.size());
+            Assert.assertTrue(extended.entrySet().containsAll(names.entrySet()));
+
+            Assert.assertEquals(names.get("DefaultAPI/ParseReport/204/X-Report-ID"), "ParseParseReportXReportIDHeader");
+            Assert.assertEquals(names.get("DefaultAPI/Report/204/X-Report-ID"), "ParseReportXReportIDHeader");
+            Assert.assertEquals(names.get("FilesAPI/LookupFile/200/X-Result"), "ParseFilesAPILookupFileResultIDHeader");
+            Assert.assertEquals(names.get("ArchiveAPI/LookupFile/200/X-Result"), "ParseArchiveAPILookupFileResultIDHeader");
+            String download = "DefaultAPI/DownloadFile/200/";
+            Assert.assertEquals(names.get(download + "X-Trace"), "ParseDownloadFileXTraceHeader");
+            Assert.assertEquals(names.get(download + "X-Trace-Header"), "ParseDownloadFileXTraceHeaderHeader");
+            Assert.assertEquals(names.get(download + "X-Name"), "ParseDownloadFileXNameHeader");
+            Assert.assertEquals(names.get(download + "X_Name"), "ParseDownloadFileXNameHeader2");
+            Assert.assertEquals(names.get(download + "X-JSON-Result"), "ParseDownloadFileXJSONResultHeader");
+            Assert.assertEquals(names.get(download + "X-HTTP-API-ID"), "ParseDownloadFileXHTTPAPIIDHeader");
+            Assert.assertEquals(names.get(download + "X-Meta"), "ParseDownloadFileXMetaHeader2");
+            Assert.assertEquals(names.get(download + "X-State"), "ParseDownloadFileXStateHeader2");
+            Assert.assertEquals(names.get(download + "X-Part-As-Result"), "ParseDownloadFileXPartAsResultHeader2");
+            Assert.assertEquals(names.get(download + "X-Ref"), "ParseDownloadFileXRef200Header");
+            Assert.assertEquals(names.get("DefaultAPI/DownloadFile/404/X-Ref"), "ParseDownloadFileXRef404Header");
+            runResponseHeaderTests(output);
+        } finally {
+            FileUtils.deleteDirectory(output);
+        }
+    }
+
+    private static <T> void reverseEntries(Map<String, T> entries) {
+        List<String> keys = new ArrayList<>(entries.keySet());
+        Collections.reverse(keys);
+        keys.forEach(key -> entries.put(key, entries.remove(key)));
+    }
+
+    private Map<String, String> generateResponseHeaderNames(ClientOptInput input, File output) throws IOException {
+        new DefaultGenerator().opts(input).generate();
+        Map<String, String> names = new HashMap<>();
+        for (String api : List.of("DefaultAPI", "FilesAPI", "ArchiveAPI")) {
+            String operation = null;
+            for (String line : Files.readAllLines(output.toPath().resolve("docs/" + api + ".md"))) {
+                if (line.startsWith("## ")) {
+                    operation = line.substring(3);
+                } else if (line.startsWith("`") && line.contains("(response)`")) {
+                    String[] columns = line.split("`");
+                    String identity = api + "/" + operation + "/" + columns[1] + "/" + columns[3];
+                    Assert.assertNull(names.putIfAbsent(identity, columns[5].replace("(response)", "")),
+                            "Duplicate response header: " + identity);
+                }
+            }
+        }
+        return names;
+    }
+
+    @Test
+    public void testJsonResponseHeaderHelperDoesNotLeakAcrossGenerations() throws IOException {
+        GoClientCodegen codegen = new GoClientCodegen();
+        File first = Files.createTempDirectory("go-response-header-first").toFile();
+        File second = Files.createTempDirectory("go-response-header-second").toFile();
+        try {
+            ClientOptInput input = new CodegenConfigurator().setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/response-header-content.yaml")
+                    .toClientOptInput().config(codegen);
+            codegen.setOutputDir(first.getAbsolutePath());
+            new DefaultGenerator().opts(input).generate();
+            TestUtils.assertFileContains(first.toPath().resolve("client.go"), "func decodeJSONResponseHeader(");
+            input = new CodegenConfigurator().setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/json-header-content.yaml")
+                    .toClientOptInput().config(codegen);
+            codegen.setOutputDir(second.getAbsolutePath());
+            new DefaultGenerator().opts(input).generate();
+            TestUtils.assertFileNotContains(second.toPath().resolve("client.go"), "decodeJSONResponseHeader");
+        } finally {
+            FileUtils.deleteDirectory(first);
+            FileUtils.deleteDirectory(second);
+        }
     }
 
     @Test

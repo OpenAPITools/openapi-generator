@@ -3,6 +3,7 @@ package {{packageName}}
 
 {{#operations}}
 import (
+{{#lambda.uniqueLines}}
 	"bytes"
 	"context"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 {{#imports}}	"{{import}}"
 {{/imports}}
+{{/lambda.uniqueLines}}
 )
 
 {{#generateInterfaces}}
@@ -466,5 +468,6 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 	{{/returnType}}
 	return {{#returnType}}localVarReturnValue, {{/returnType}}localVarHTTPResponse, nil
 }
+{{>response_header}}
 {{/operation}}
 {{/operations}}
