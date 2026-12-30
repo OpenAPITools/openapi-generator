@@ -490,7 +490,6 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
-        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
