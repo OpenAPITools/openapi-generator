@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.openapitools.codegen.utils.ModelUtils.hasContent;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
 /**
@@ -111,7 +112,7 @@ public class PhpLaravelServerCodegen extends AbstractPhpCodegen implements Codeg
                     ApiResponse apiResponse = respEntry.getValue();
 
                     // If schema is present in the response
-                    if (apiResponse.getContent() != null && !apiResponse.getContent().isEmpty()) {
+                    if (hasContent(apiResponse.getContent())) {
                         return;
                     }
 

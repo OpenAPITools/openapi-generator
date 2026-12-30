@@ -54,6 +54,7 @@ import java.util.*;
 
 import static org.openapitools.codegen.CodegenConstants.X_MODIFIERS;
 import static org.openapitools.codegen.CodegenConstants.X_REGEX;
+import static org.openapitools.codegen.utils.ModelUtils.hasContent;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
@@ -1003,7 +1004,7 @@ public abstract class AbstractPythonConnexionServerCodegen extends AbstractPytho
         // would send `None` for them and the controller's `json.loads` call would fail, so
         // a JSON literal is computed here for the test templates to use instead.
         if (isJsonContentParam(codegenParameter) && parameter != null
-                && parameter.getContent() != null && !parameter.getContent().isEmpty()) {
+                && hasContent(parameter.getContent())) {
             MediaType mediaType = parameter.getContent().values().iterator().next();
             String jsonExample = toJsonString(jsonContentExample(mediaType));
             if (jsonExample != null) {

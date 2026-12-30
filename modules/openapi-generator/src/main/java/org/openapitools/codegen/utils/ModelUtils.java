@@ -2598,6 +2598,16 @@ public class ModelUtils {
     }
 
     /**
+     * Checks whether a content map contains any media types.
+     *
+     * @param content the content map, which may be null
+     * @return true if the map is non-null and non-empty
+     */
+    public static boolean hasContent(Map<String, ?> content) {
+        return content != null && !content.isEmpty();
+    }
+
+    /**
      * Returns schema type.
      * For 3.1 spec, return the first one.
      *

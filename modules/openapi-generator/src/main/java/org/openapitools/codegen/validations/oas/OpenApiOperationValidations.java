@@ -9,6 +9,8 @@ import org.openapitools.codegen.validation.ValidationRule;
 import java.util.ArrayList;
 import java.util.Locale;
 
+import static org.openapitools.codegen.utils.ModelUtils.hasContent;
+
 /**
  * A standalone instance for evaluating rule and recommendations related to OAS {@link io.swagger.v3.oas.models.Operation}
  */
@@ -56,7 +58,7 @@ class OpenApiOperationValidations extends GenericValidator<OperationWrapper> {
             RequestBody body = wrapper.getOperation().getRequestBody();
 
             if (body != null) {
-                if (StringUtils.isNotEmpty(body.get$ref()) || (body.getContent() != null && body.getContent().size() > 0)) {
+                if (StringUtils.isNotEmpty(body.get$ref()) || hasContent(body.getContent())) {
                     result = new ValidationRule.Fail();
                     result.setDetails(String.format(
                             Locale.ROOT,

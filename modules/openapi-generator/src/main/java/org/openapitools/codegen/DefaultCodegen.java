@@ -98,6 +98,7 @@ import static org.openapitools.codegen.model.EnumVarMap.*;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.DiscriminatorUtils.*;
 import static org.openapitools.codegen.utils.EnumUtils.*;
+import static org.openapitools.codegen.utils.ModelUtils.hasContent;
 import static org.openapitools.codegen.utils.ModelUtils.isEnumSchema;
 import static org.openapitools.codegen.utils.OnceLogger.once;
 import static org.openapitools.codegen.utils.StringUtils.*;
@@ -6271,7 +6272,7 @@ public class DefaultCodegen implements CodegenConfig {
                 Header header = ModelUtils.getReferencedHeader(this.openAPI, headerEntry.getValue());
 
                 Schema schema = header.getSchema();
-                if (schema == null && header.getContent() != null && !header.getContent().isEmpty()) {
+                if (schema == null && hasContent(header.getContent())) {
                     schema = header.getContent().values().iterator().next().getSchema();
                 }
                 if (schema == null) {

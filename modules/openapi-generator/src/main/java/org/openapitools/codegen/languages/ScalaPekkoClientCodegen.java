@@ -222,7 +222,7 @@ public class ScalaPekkoClientCodegen extends AbstractScalaCodegen implements Cod
         for (CodegenProperty header : headers) {
             Header definition = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
             // Scalar getters expect unencoded values, so media-type content must remain raw.
-            boolean hasContent = definition.getContent() != null && !definition.getContent().isEmpty();
+            boolean hasContent = ModelUtils.hasContent(definition.getContent());
             String type = hasContent || header.isContainer ? "String" : header.baseType;
             if (!Arrays.asList("String", "Int", "Long", "Float", "Double", "Boolean",
                     "DateTime", "OffsetDateTime").contains(type)) {
