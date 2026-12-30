@@ -131,6 +131,9 @@ export class {{classname}} {
         }
 
 {{/pathParams}}
+        const localVarPath = `{{{path}}}`{{#pathParams}}
+            .replace({{=<% %>=}}'{<%baseName%>}'<%={{ }}=%>, encodeURIComponent(String({{#isDateTime}}(<any>{{paramName}}) instanceof Date ? (<any>{{paramName}}).toISOString() : {{/isDateTime}}{{paramName}}))){{/pathParams}};
+
 {{#hasQueryParamsOrAuth}}
         const queryParameters = new URLSearchParams();
 {{#queryParams}}
@@ -142,7 +145,7 @@ export class {{classname}} {
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}
-            queryParameters.append('{{baseName}}', {{paramName}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
+            queryParameters.append('{{baseName}}', {{#uniqueItems}}Array.from({{/uniqueItems}}{{paramName}}{{#uniqueItems}}){{/uniqueItems}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
         {{/isCollectionFormatMulti}}
         }
         {{/isArray}}
@@ -163,7 +166,7 @@ export class {{classname}} {
 {{#headerParams}}
         {{#isArray}}
         if ({{paramName}}) {
-            headers['{{baseName}}'] = {{paramName}}.join(COLLECTION_FORMATS['{{collectionFormat}}']);
+            headers['{{baseName}}'] = {{#uniqueItems}}Array.from({{/uniqueItems}}{{paramName}}{{#uniqueItems}}){{/uniqueItems}}.join(COLLECTION_FORMATS['{{collectionFormat}}']);
         }
         {{/isArray}}
         {{^isArray}}
@@ -271,7 +274,7 @@ export class {{classname}} {
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}
-            formParams.append('{{baseName}}', {{paramName}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
+            formParams.append('{{baseName}}', {{#uniqueItems}}Array.from({{/uniqueItems}}{{paramName}}{{#uniqueItems}}){{/uniqueItems}}.join(COLLECTION_FORMATS['{{collectionFormat}}']));
         {{/isCollectionFormatMulti}}
         }
         {{/isArray}}
@@ -283,7 +286,7 @@ export class {{classname}} {
 {{/formParams}}
 
 {{/hasFormParams}}
-        return this.httpClient.{{httpMethod}}{{^isResponseFile}}<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}>{{/isResponseFile}}(`${this.basePath}{{{path}}}`, {
+        return this.httpClient.{{httpMethod}}{{^isResponseFile}}<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}>{{/isResponseFile}}(`${this.basePath}${localVarPath}`, {
 {{#hasQueryParamsOrAuth}}
             query: queryParameters,
 {{/hasQueryParamsOrAuth}}

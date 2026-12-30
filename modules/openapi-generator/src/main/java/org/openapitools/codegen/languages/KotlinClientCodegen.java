@@ -33,14 +33,22 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -125,6 +133,10 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     public static final String MAP_FILE_BINARY_TO_BYTE_ARRAY = "mapFileBinaryToByteArray";
 
     public static final String GENERATE_ONEOF_ANYOF_WRAPPERS = "generateOneOfAnyOfWrappers";
+    private static final Set<String> DATE_LIBRARY_CLASSES = Set.of(
+            "java.time.LocalDate", "java.time.LocalDateTime", "java.time.OffsetDateTime",
+            "org.threeten.bp.LocalDate", "org.threeten.bp.LocalDateTime", "org.threeten.bp.OffsetDateTime",
+            "kotlinx.datetime.LocalDate", "kotlin.time.Instant");
     private static final Pattern ESCAPE_SEQUENCE_OR_DOLLAR = Pattern.compile("\\\\.|\\$");
 
     public static final String COMPANION_OBJECT = "companionObject";
@@ -857,6 +869,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         switch (getSerializationLibrary()) {
             case moshi:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/DiscriminatorAdapterFactory.kt.mustache", infrastructureFolder, "DiscriminatorAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 if (enumUnknownDefaultCase) {
                     supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializerHelper.kt.mustache", infrastructureFolder, "SerializerHelper.kt"));
@@ -873,12 +886,14 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
 
             case gson:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/DiscriminatorAdapterFactory.kt.mustache", infrastructureFolder, "DiscriminatorAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/ByteArrayAdapter.kt.mustache", infrastructureFolder, "ByteArrayAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateAdapter.kt.mustache", infrastructureFolder, "LocalDateAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/LocalDateTimeAdapter.kt.mustache", infrastructureFolder, "LocalDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 addKotlinxDateTimeAdapters(infrastructureFolder);
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
                 break;
 
             case jackson:
@@ -897,6 +912,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/OffsetDateTimeAdapter.kt.mustache", infrastructureFolder, "OffsetDateTimeAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/UUIDAdapter.kt.mustache", infrastructureFolder, "UUIDAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/StringBuilderAdapter.kt.mustache", infrastructureFolder, "StringBuilderAdapter.kt"));
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AnyAdapter.kt.mustache", infrastructureFolder, "AnyAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/proguard-rules.pro.mustache", "", "proguard-rules.pro"));
                 break;
         }
@@ -930,6 +946,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
         }
 
         supportingFiles.add(new SupportingFile("auth/ApiKeyAuth.kt.mustache", authFolder, "ApiKeyAuth.kt"));
@@ -1093,6 +1110,12 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         if (ModelUtils.isByteArraySchema(resolved)) {
             return toByteArrayDefaultValue(defaultValue);
         }
+        if (ModelUtils.isDateSchema(resolved)) {
+            return toTemporalDefaultValue("date", toIsoDate(defaultValue));
+        }
+        if (ModelUtils.isDateTimeSchema(resolved)) {
+            return toTemporalDefaultValue("date-time", toIsoDateTime(defaultValue));
+        }
         String value = super.toDefaultValue(property, schema);
         if (value == null || !ModelUtils.isStringSchema(resolved)) {
             return value;
@@ -1114,6 +1137,39 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         return IntStream.range(0, bytes.length)
                 .mapToObj(index -> String.valueOf(bytes[index]))
                 .collect(Collectors.joining(", ", "byteArrayOf(", ")"));
+    }
+
+    /**
+     * The parser reads a date as midnight in the time zone of the system, but the items of an array as midnight in UTC.
+     */
+    private String toIsoDate(Object defaultValue) {
+        if (!(defaultValue instanceof Date)) {
+            return defaultValue.toString();
+        }
+        Instant midnight = ((Date) defaultValue).toInstant();
+        boolean isMidnightInUtc = midnight.equals(midnight.truncatedTo(ChronoUnit.DAYS));
+        return midnight.atZone(isMidnightInUtc ? ZoneOffset.UTC : ZoneId.systemDefault()).toLocalDate().toString();
+    }
+
+    private String toIsoDateTime(Object defaultValue) {
+        OffsetDateTime dateTime = defaultValue instanceof OffsetDateTime
+                ? (OffsetDateTime) defaultValue
+                : OffsetDateTime.parse(defaultValue.toString());
+        return typeMapping.get("date-time").endsWith("LocalDateTime")
+                ? DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(dateTime)
+                : DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(dateTime);
+    }
+
+    /**
+     * The classes of all date libraries have a function that parses ISO 8601. A class mapped by the user may not have one.
+     */
+    private String toTemporalDefaultValue(String format, String isoValue) {
+        String type = importMapping.getOrDefault(typeMapping.get(format), typeMapping.get(format));
+        String literal = "\"" + isoValue + "\"";
+        if ("kotlin.String".equals(type)) {
+            return literal;
+        }
+        return DATE_LIBRARY_CLASSES.contains(type) ? type + ".parse(" + literal + ")" : null;
     }
 
     @Override
@@ -1142,9 +1198,35 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             for (CodegenProperty var : vars) {
                 var.vendorExtensions.put(VENDOR_EXTENSION_BASE_NAME_LITERAL, var.baseName.replace("$", "\\$"));
             }
+            if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.kotlinx_serialization) {
+                vars.forEach(KotlinClientCodegen::defineContextualTypeArguments);
+            }
         }
 
         return objects;
+    }
+
+    /**
+     * kotlinx.serialization uses a contextual serializer only where {@code @Contextual} marks the type itself, so a mark at
+     * the property does not reach the values of a map or the items of a nested array.
+     */
+    private static void defineContextualTypeArguments(CodegenProperty property) {
+        if (property.isMap) {
+            property.vendorExtensions.put("x-kotlinx-map-type", withContextualTypeArguments(property));
+        } else if (property.isArray && property.items != null && property.items.isContainer) {
+            property.vendorExtensions.put("x-kotlinx-item-type", withContextualTypeArguments(property.items));
+        }
+    }
+
+    private static String withContextualTypeArguments(CodegenProperty property) {
+        CodegenProperty content = property.items;
+        if (content == null) {
+            boolean hasOwnSerializer = property.isPrimitiveType || property.isModel || property.isEnum || property.isEnumRef;
+            return hasOwnSerializer ? property.dataType : "@Contextual " + property.dataType;
+        }
+        int contentStart = property.dataType.lastIndexOf(content.dataType);
+        return property.dataType.substring(0, contentStart) + withContextualTypeArguments(content)
+                + property.dataType.substring(contentStart + content.dataType.length());
     }
 
     @Override
@@ -1337,6 +1419,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                     }
                 }
 
+                if (JVM_OKHTTP.equals(getLibrary()) || JVM_OKHTTP4.equals(getLibrary())) {
+                    operation.formParams.stream().filter(part -> !part.isFile)
+                            .forEach(part -> defineSerializationOfPart(part, operation.isMultipart));
+                }
+
                 // import okhttp3.MultipartBody if any parameter is a file
                 for (CodegenParameter param : operation.allParams) {
                     if (Boolean.TRUE.equals(param.isFile)) {
@@ -1401,6 +1488,29 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 removeEnumUnknownDefaultCase(operation);
             }
         }
+    }
+
+    /**
+     * According to the OpenAPI specification, the default content type of a multipart part is application/json for an
+     * object, and that of its items for an array.
+     */
+    private void defineSerializationOfPart(CodegenParameter part, boolean isMultipart) {
+        // the ApiClient sends every item of a list as its own part
+        boolean isSentItemByItem = part.isArray && part.items != null && part.dataType.startsWith("kotlin.collections.List<");
+        IJsonSchemaValidationProperties content = isSentItemByItem ? part.items : part;
+        String contentDataType = isSentItemByItem ? part.items.dataType : part.dataType;
+
+        if (isMultipart && part.contentType == null && isObject(content)) {
+            part.contentType = "application/json";
+        }
+        // only objects and JSON need a serializer; text such as text/plain is sent as it is
+        if (part.contentType != null && (isObject(content) || part.contentType.contains("json"))) {
+            part.vendorExtensions.put("x-kotlin-part-type", part.required ? contentDataType : contentDataType + "?");
+        }
+    }
+
+    private static boolean isObject(IJsonSchemaValidationProperties schema) {
+        return schema.getIsModel() || schema.getIsMap() || schema.getIsFreeFormObject();
     }
 
     private static boolean isMultipartType(List<Map<String, String>> consumes) {

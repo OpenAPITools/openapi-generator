@@ -121,6 +121,80 @@ paths:
       responses:
         '200':
           description: successful operation
+  /items/{itemId}/parts/{partId}:
+    get:
+      summary: Two path parameters
+      operationId: getItemPart
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: partId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+  /events/{start}:
+    get:
+      summary: Date-time parameters in the path and in the query
+      operationId: getEvents
+      parameters:
+        - name: start
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: end
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: successful operation
+  /labels:
+    post:
+      summary: Arrays with unique items in the query, in a header and in a form
+      operationId: addLabels
+      parameters:
+        - name: ids
+          in: query
+          explode: false
+          schema:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+        - name: X-Scopes
+          in: header
+          schema:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                labels:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+            encoding:
+              labels:
+                explode: false
+      responses:
+        '200':
+          description: successful operation
   /auth/api-key:
     get:
       summary: An API key in a header

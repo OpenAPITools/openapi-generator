@@ -29,6 +29,7 @@ import org.openapitools.client.models.Tag
 import kotlinx.serialization.Serializable as KSerializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encoding.Decoder
@@ -55,16 +56,20 @@ data class Pet (
     @SerialName(value = "photoUrls")
     val photoUrls: kotlin.collections.List<kotlin.String>,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "id")
     val id: kotlin.Long? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "category")
     val category: Category? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "tags")
     val tags: kotlin.collections.List<Tag>? = null,
 
     /* pet status in the store */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "status")
     @Deprecated(message = "This property is deprecated.")
     val status: Pet.Status? = null

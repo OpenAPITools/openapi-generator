@@ -28,6 +28,7 @@ import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.Statement;
 import com.github.javaparser.ast.stmt.IfStmt;
+import com.github.javaparser.ast.stmt.TryStmt;
 import com.github.javaparser.ast.visitor.VoidVisitorAdapter;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
@@ -673,6 +674,56 @@ public class JavaClientCodegenTest {
                 .toFileAssert()
                 // only a cookie param -> empty parameter list
                 .assertMethod("cookieOnly");
+    }
+
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/5598")
+    public void testRetrofit2PlayApiWithModelNamedResponse() throws IOException {
+        assertPlayApiSupportsModelNamedResponse(new JavaClientCodegen(), "CompletionStage");
+    }
+
+    @DataProvider
+    public static Object[][] legacyPlayApiTemplates() {
+        return new Object[][]{{"play24/api.mustache", "F.Promise"}, {"play25/api.mustache", "CompletionStage"}};
+    }
+
+    @Test(dataProvider = "legacyPlayApiTemplates",
+            description = "the play24 and play25 templates still ship, but only a customized generator selects them")
+    public void testRetrofit2LegacyPlayApiWithModelNamedResponse(String template, String asyncType) throws IOException {
+        JavaClientCodegen codegen = new JavaClientCodegen() {
+            @Override
+            public void processOpts() {
+                super.processOpts();
+                apiTemplateFiles.remove("play26/api.mustache");
+                apiTemplateFiles.put(template, ".java");
+            }
+        };
+
+        assertPlayApiSupportsModelNamedResponse(codegen, asyncType);
+    }
+
+    private static void assertPlayApiSupportsModelNamedResponse(JavaClientCodegen codegen, String asyncType) throws IOException {
+        Path output = newTempFolder();
+        codegen.setLibrary(JavaClientCodegen.RETROFIT_2);
+        codegen.setOutputDir(output.toString());
+        codegen.additionalProperties().put(USE_PLAY_WS, true);
+        codegen.additionalProperties().put(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON);
+
+        List<File> files = new DefaultGenerator().opts(new ClientOptInput()
+                .openAPI(TestUtils.parseFlattenSpec("src/test/resources/3_0/java/retrofit2-response-model.yaml"))
+                .config(codegen)).generate();
+        validateJavaSourceFiles(files);
+
+        CompilationUnit api = StaticJavaParser.parse(output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java"));
+        // Two single-type imports sharing a simple name do not compile, so only the model may be imported.
+        assertThat(api.getImports().stream()
+                .filter(i -> !i.isAsterisk() && i.getName().getIdentifier().equals("Response"))
+                .map(i -> i.getNameAsString()))
+                .containsExactly("org.openapitools.client.model.Response");
+        assertThat(api.findAll(MethodDeclaration.class).stream()
+                .collect(Collectors.toMap(MethodDeclaration::getNameAsString, MethodDeclaration::getTypeAsString)))
+                .containsOnly(
+                        entry("getResponse", asyncType + "<retrofit2.Response<Response>>"),
+                        entry("deleteResponse", asyncType + "<retrofit2.Response<Void>>"));
     }
 
     @Test
@@ -1420,6 +1471,22 @@ public class JavaClientCodegenTest {
                             .doesNotContain("$jackson_version"));
         }
         softly.assertAll();
+    }
+
+    @DataProvider
+    public static Object[][] retrofit2JakartaAnnotationVersions() {
+        return new Object[][]{{true, "2.1.1"}, {false, "1.3.5"}};
+    }
+
+    @Test(dataProvider = "retrofit2JakartaAnnotationVersions")
+    public void testRetrofit2GradleJakartaAnnotationVersion(boolean useJakartaEe, String version) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/ping.yaml", RETROFIT_2,
+                Map.of(USE_JAKARTA_EE, useJakartaEe),
+                configurator -> configurator.addGlobalProperty(SUPPORTING_FILES, "build.gradle"));
+        List<String> lines = readGenerated(files, "build.gradle").lines().map(String::trim).collect(Collectors.toList());
+
+        assertThat(lines.stream().filter(line -> line.startsWith("jakarta_annotation_version =")).collect(Collectors.toList()))
+                .containsExactly("jakarta_annotation_version = \"" + version + "\"");
     }
 
     @Test
@@ -6928,6 +6995,31 @@ public class JavaClientCodegenTest {
     }
 
     @DataProvider
+    Iterator<Library> uniqueEnumItemsUrlQueryLibraries() {
+        // okhttp renders toUrlQueryString only on composed models, not on plain ones
+        return List.of(Library.NATIVE, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
+                Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
+    }
+
+    @Test(dataProvider = "uniqueEnumItemsUrlQueryLibraries")
+    public void testUniqueInlineEnumItemsInUrlQueryString(Library library) {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library.value)
+                .setInputSpec("src/test/resources/3_0/java/unique-enum-items-url-query.yaml")
+                .setOutputDir(output.toString())
+                .addAdditionalProperty(SUPPORT_URL_QUERY, true)
+                .setGlobalProperties(Map.of(MODELS, "", MODEL_TESTS, "false", MODEL_DOCS, "false"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        // the getters return Set<OperatorsEnum> and Set<List<OperatorGroupsEnum>>
+        assertThat(output.resolve("src/main/java/org/openapitools/client/model/EnumFilter.java")).content()
+                .contains("for (OperatorsEnum _item : getOperators())")
+                .contains("for (List<OperatorGroupsEnum> _item : getOperatorGroups())");
+    }
+
+    @DataProvider
     Iterator<Library> uniqueItemsUrlQueryLibraries() {
         return List.of(Library.NATIVE, Library.OKHTTP, Library.APACHE_HTTPCLIENT, Library.REST_CLIENT,
                 Library.REST_TEMPLATE, Library.WEBCLIENT, Library.FEIGN).iterator();
@@ -7577,6 +7669,40 @@ public class JavaClientCodegenTest {
                         "}"
                 )
                 .fileContainsPattern("if \\(jsonElement\\.isJsonObject\\(\\)\\) \\{[\\s\\S]*?// validate the json string with Cat");
+    }
+
+    @DataProvider
+    public Object[][] jacksonOneOfOptions() {
+        return new Object[][]{{NATIVE, false}, {NATIVE, true}, {OKHTTP, false}, {OKHTTP, true}};
+    }
+
+    @Test(dataProvider = "jacksonOneOfOptions")
+    public void testJacksonOneOfScalarChecks_issue17620(String library, boolean jackson3) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/issue_17620.yaml", library,
+                Map.of(SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON, USE_JACKSON_3, jackson3));
+
+        assertThat(oneOfGuards(files.get("Mammal.java"))).containsExactly("", "");
+        String coercion = jackson3 ? "" : "typeCoercion || ";
+        String integer = coercion + "token == JsonToken.VALUE_NUMBER_INT";
+        String floating = coercion + "token == JsonToken.VALUE_NUMBER_FLOAT";
+        // Each entry corresponds to a oneOf alternative in declaration order. UUID and maps
+        // are always attempted, while only native checks the token before reading an array.
+        assertThat(oneOfGuards(files.get("MixedValue.java"))).containsExactly(
+                integer, integer, floating, floating,
+                coercion + "token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE",
+                coercion + "token == JsonToken.VALUE_STRING || token == JsonToken.VALUE_NULL",
+                "", NATIVE.equals(library) ? "token == JsonToken.START_ARRAY" : "", "");
+    }
+
+    private static List<String> oneOfGuards(File model) throws IOException {
+        MethodDeclaration decoder = StaticJavaParser.parse(model)
+                .findFirst(MethodDeclaration.class, method -> method.getNameAsString().equals("deserialize"))
+                .orElseThrow();
+        assertThat(decoder.toString()).as(model.getName()).doesNotContain(".class.equals(");
+        return decoder.findAll(TryStmt.class).stream()
+                .map(attempt -> attempt.getTryBlock().findFirst(IfStmt.class)
+                        .map(guard -> guard.getCondition().toString()).orElse(""))
+                .collect(Collectors.toList());
     }
 
     @DataProvider(name = "jacksonComposedSchemaLibraries")

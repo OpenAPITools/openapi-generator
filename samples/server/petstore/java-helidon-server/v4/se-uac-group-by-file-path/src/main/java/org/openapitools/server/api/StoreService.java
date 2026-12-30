@@ -103,8 +103,8 @@ public abstract class StoreService implements HttpService {
         Long orderId = getOrderByIdOp.orderId(request, validator);
 
         validator.require("orderId", orderId);
-        validator.validateMin("orderId", orderId.intValue(), 1, true);
-        validator.validateMax("orderId", orderId.intValue(), 5, true);
+        validator.validateMin("orderId", orderId, 1L, false);
+        validator.validateMax("orderId", orderId, 5L, false);
         validator.execute();
 
         handleGetOrderById(request, response, 

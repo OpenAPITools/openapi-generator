@@ -52,6 +52,40 @@ describe('httpClient=http-client', () => {
         assert.equal(requests[0].headers.get('X-Request-Id'), 'abc');
     });
 
+    it('sends every path parameter', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration());
+
+        // '$&' would be a pattern for String.replace(), if it were not encoded
+        await api.getItemPart('a/b', '$&');
+
+        assert.equal(requests[0].url, 'http://localhost/items/a%2Fb/parts/%24%26');
+    });
+
+    const dateTimes: [string, string, string][] = [
+        ['a string', '2020-01-02T03:04:05+01:00', '2020-01-02T03%3A04%3A05%2B01%3A00'],
+        // the parameters are typed as string, typeMappings DateTime=Date makes them a Date
+        ['a Date', new Date('2020-01-02T03:04:05.006Z') as unknown as string, '2020-01-02T03%3A04%3A05.006Z'],
+    ];
+    for (const [kind, dateTime, sent] of dateTimes) {
+        it(`sends date-time parameters given as ${kind}`, async (t) => {
+            const { api, requests } = await createClient(t, withConfiguration());
+
+            await api.getEvents(dateTime, dateTime);
+
+            assert.equal(requests[0].url, `http://localhost/events/${sent}?end=${sent}`);
+        });
+    }
+
+    it('sends arrays with unique items as joined values', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration());
+
+        await api.addLabels(new Set(['a', 'b']), new Set(['c', 'd']), new Set(['e', 'f']));
+
+        assert.equal(requests[0].url, 'http://localhost/labels?ids=a%2Cb');
+        assert.equal(requests[0].headers.get('X-Scopes'), 'c,d');
+        assert.equal(await requests[0].text(), 'labels=e%2Cf');
+    });
+
     it('sends a JSON body', async (t) => {
         const { api, requests } = await createClient(t, withConfiguration(), { id: 1, name: 'a' });
 

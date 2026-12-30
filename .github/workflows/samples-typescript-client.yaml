@@ -5,8 +5,6 @@ on:
     paths:
       - samples/client/others/typescript-angular/**
       - samples/client/others/typescript-angular-v20/**
-      - samples/client/petstore/typescript-angular-v18-provided-in-root/**
-      - samples/client/petstore/typescript-angular-v19-provided-in-root/**
       - samples/client/petstore/typescript-angular-v20-provided-in-root/**
       - samples/client/petstore/typescript-angular-v21-provided-in-root/**
       - samples/client/petstore/typescript-angular-v22-provided-in-root/**
@@ -36,8 +34,6 @@ on:
     paths:
       - samples/client/others/typescript-angular/**
       - samples/client/others/typescript-angular-v20/**
-      - samples/client/petstore/typescript-angular-v18-provided-in-root/**
-      - samples/client/petstore/typescript-angular-v19-provided-in-root/**
       - samples/client/petstore/typescript-angular-v20-provided-in-root/**
       - samples/client/petstore/typescript-angular-v21-provided-in-root/**
       - samples/client/petstore/typescript-angular-v22-provided-in-root/**
@@ -78,8 +74,6 @@ jobs:
         sample:
           - samples/client/others/typescript-angular/
           - samples/client/others/typescript-angular-v20/
-          - samples/client/petstore/typescript-angular-v18-provided-in-root/
-          - samples/client/petstore/typescript-angular-v19-provided-in-root/
           - samples/client/petstore/typescript-angular-v20-provided-in-root/
           - samples/client/petstore/typescript-angular-v21-provided-in-root/
           - samples/client/petstore/typescript-angular-v22-provided-in-root/

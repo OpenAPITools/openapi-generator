@@ -53,6 +53,45 @@ export class DefaultService {
     }
 
     /**
+     * Arrays with unique items in the query, in a header and in a form
+     * 
+     * @param ids 
+     * @param xScopes 
+     * @param labels 
+     * @param {*} [addLabelsOpts.config] Override http request option.
+     */
+    public async addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/labels`;
+
+        const queryParameters = new URLSearchParams();
+        if (ids) {
+            queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));
+        }
+
+        const headers = {...this.defaultHeaders};
+        if (xScopes) {
+            headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);
+        }
+
+        // to determine the encoding of the form
+        const consumes: string[] = [
+            'application/x-www-form-urlencoded'
+        ];
+        // FormData is sent as "multipart/form-data", URLSearchParams as "application/x-www-form-urlencoded"
+        const formParams = consumes.includes('multipart/form-data') ? new FormData() : new URLSearchParams();
+        if (labels) {
+            formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));
+        }
+
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
+            query: queryParameters,
+            body: formParams,
+            ...addLabelsOpts?.config,
+            headers: this.mergeHeaders(headers, addLabelsOpts?.config?.headers),
+        });
+    }
+
+    /**
      * A JSON body
      * 
      * @param item 
@@ -62,6 +101,8 @@ export class DefaultService {
         if (item === null || item === undefined) {
             throw new Error('Required parameter item was null or undefined when calling createItem.');
         }
+
+        const localVarPath = `/items`;
 
         const headers = {...this.defaultHeaders};
 
@@ -83,10 +124,43 @@ export class DefaultService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
 
-        return this.httpClient.post<Item>(`${this.basePath}/items`, {
+        return this.httpClient.post<Item>(`${this.basePath}${localVarPath}`, {
             json: item,
             ...createItemOpts?.config,
             headers: this.mergeHeaders(headers, createItemOpts?.config?.headers),
+        });
+    }
+
+    /**
+     * Date-time parameters in the path and in the query
+     * 
+     * @param start 
+     * @param end 
+     * @param {*} [getEventsOpts.config] Override http request option.
+     */
+    public async getEvents(start: string, end?: string, getEventsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        if (start === null || start === undefined) {
+            throw new Error('Required parameter start was null or undefined when calling getEvents.');
+        }
+
+        if (['', '.', '..'].includes(String(start))) {
+            throw new Error('Path parameter start was empty, "." or ".." when calling getEvents.');
+        }
+
+        const localVarPath = `/events/{start}`
+            .replace('{start}', encodeURIComponent(String((<any>start) instanceof Date ? (<any>start).toISOString() : start)));
+
+        const queryParameters = new URLSearchParams();
+        if (end !== undefined && end !== null) {
+            queryParameters.append('end', (<any>end) instanceof Date ? (<any>end).toISOString() : <any>end);
+        }
+
+        const headers = {...this.defaultHeaders};
+
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
+            query: queryParameters,
+            ...getEventsOpts?.config,
+            headers: this.mergeHeaders(headers, getEventsOpts?.config?.headers),
         });
     }
 
@@ -107,6 +181,9 @@ export class DefaultService {
         if (['', '.', '..'].includes(String(itemId))) {
             throw new Error('Path parameter itemId was empty, "." or ".." when calling getItem.');
         }
+
+        const localVarPath = `/items/{itemId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
 
         const queryParameters = new URLSearchParams();
         if (filter !== undefined && filter !== null) {
@@ -132,10 +209,46 @@ export class DefaultService {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<Item>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`, {
+        return this.httpClient.get<Item>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...getItemOpts?.config,
             headers: this.mergeHeaders(headers, getItemOpts?.config?.headers),
+        });
+    }
+
+    /**
+     * Two path parameters
+     * 
+     * @param itemId 
+     * @param partId 
+     * @param {*} [getItemPartOpts.config] Override http request option.
+     */
+    public async getItemPart(itemId: string, partId: string, getItemPartOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        if (itemId === null || itemId === undefined) {
+            throw new Error('Required parameter itemId was null or undefined when calling getItemPart.');
+        }
+
+        if (partId === null || partId === undefined) {
+            throw new Error('Required parameter partId was null or undefined when calling getItemPart.');
+        }
+
+        if (['', '.', '..'].includes(String(itemId))) {
+            throw new Error('Path parameter itemId was empty, "." or ".." when calling getItemPart.');
+        }
+
+        if (['', '.', '..'].includes(String(partId))) {
+            throw new Error('Path parameter partId was empty, "." or ".." when calling getItemPart.');
+        }
+
+        const localVarPath = `/items/{itemId}/parts/{partId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)))
+            .replace('{partId}', encodeURIComponent(String(partId)));
+
+        const headers = {...this.defaultHeaders};
+
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
+            ...getItemPartOpts?.config,
+            headers: this.mergeHeaders(headers, getItemPartOpts?.config?.headers),
         });
     }
 
@@ -145,6 +258,8 @@ export class DefaultService {
      * @param {*} [getWithApiKeyOpts.config] Override http request option.
      */
     public async getWithApiKey(getWithApiKeyOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/auth/api-key`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (apiKey) required
@@ -152,7 +267,7 @@ export class DefaultService {
             headers['X-Api-Key'] = this.configuration.apiKeys["X-Api-Key"];
         }
 
-        return this.httpClient.get<void>(`${this.basePath}/auth/api-key`, {
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
             ...getWithApiKeyOpts?.config,
             headers: this.mergeHeaders(headers, getWithApiKeyOpts?.config?.headers),
         });
@@ -164,6 +279,8 @@ export class DefaultService {
      * @param {*} [getWithBasicOpts.config] Override http request option.
      */
     public async getWithBasic(getWithBasicOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/auth/basic`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (basic) required
@@ -171,7 +288,7 @@ export class DefaultService {
             headers['Authorization'] = 'Basic ' + btoa((this.configuration.username || '') + ':' + (this.configuration.password || ''));
         }
 
-        return this.httpClient.get<void>(`${this.basePath}/auth/basic`, {
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
             ...getWithBasicOpts?.config,
             headers: this.mergeHeaders(headers, getWithBasicOpts?.config?.headers),
         });
@@ -183,6 +300,8 @@ export class DefaultService {
      * @param {*} [getWithBearerOpts.config] Override http request option.
      */
     public async getWithBearer(getWithBearerOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/auth/bearer`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (bearer) required
@@ -195,7 +314,7 @@ export class DefaultService {
             }
         }
 
-        return this.httpClient.get<void>(`${this.basePath}/auth/bearer`, {
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
             ...getWithBearerOpts?.config,
             headers: this.mergeHeaders(headers, getWithBearerOpts?.config?.headers),
         });
@@ -207,6 +326,8 @@ export class DefaultService {
      * @param {*} [getWithBearerAndBasicOpts.config] Override http request option.
      */
     public async getWithBearerAndBasic(getWithBearerAndBasicOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/auth/bearer-and-basic`;
+
         const headers = {...this.defaultHeaders};
 
         // authentication (basic) required
@@ -224,7 +345,7 @@ export class DefaultService {
             }
         }
 
-        return this.httpClient.get<void>(`${this.basePath}/auth/bearer-and-basic`, {
+        return this.httpClient.get<void>(`${this.basePath}${localVarPath}`, {
             ...getWithBearerAndBasicOpts?.config,
             headers: this.mergeHeaders(headers, getWithBearerAndBasicOpts?.config?.headers),
         });
@@ -245,6 +366,9 @@ export class DefaultService {
             throw new Error('Path parameter accessToken was empty, "." or ".." when calling revokeToken.');
         }
 
+        const localVarPath = `/tokens/{access_token}`
+            .replace('{access_token}', encodeURIComponent(String(accessToken)));
+
         const headers = {...this.defaultHeaders};
 
         // authentication (bearer) required
@@ -257,7 +381,7 @@ export class DefaultService {
             }
         }
 
-        return this.httpClient.delete<void>(`${this.basePath}/tokens/${encodeURIComponent(String(accessToken))}`, {
+        return this.httpClient.delete<void>(`${this.basePath}${localVarPath}`, {
             ...revokeTokenOpts?.config,
             headers: this.mergeHeaders(headers, revokeTokenOpts?.config?.headers),
         });
@@ -280,6 +404,9 @@ export class DefaultService {
             throw new Error('Path parameter itemId was empty, "." or ".." when calling updateItemWithForm.');
         }
 
+        const localVarPath = `/items/{itemId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the encoding of the form
@@ -295,7 +422,7 @@ export class DefaultService {
             formParams.append('status', <any>status);
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...updateItemWithFormOpts?.config,
             headers: this.mergeHeaders(headers, updateItemWithFormOpts?.config?.headers),
@@ -319,6 +446,9 @@ export class DefaultService {
             throw new Error('Path parameter itemId was empty, "." or ".." when calling updateItemWithMultipartForm.');
         }
 
+        const localVarPath = `/items/{itemId}/multipart`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the encoding of the form
@@ -334,7 +464,7 @@ export class DefaultService {
             formParams.append('status', <any>status);
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/multipart`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...updateItemWithMultipartFormOpts?.config,
             headers: this.mergeHeaders(headers, updateItemWithMultipartFormOpts?.config?.headers),
@@ -357,6 +487,9 @@ export class DefaultService {
             throw new Error('Path parameter itemId was empty, "." or ".." when calling uploadItemFile.');
         }
 
+        const localVarPath = `/items/{itemId}/file`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
+
         const headers = {...this.defaultHeaders};
 
         // to determine the encoding of the form
@@ -369,7 +502,7 @@ export class DefaultService {
             formParams.append('file', <any>file);
         }
 
-        return this.httpClient.post<void>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/file`, {
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...uploadItemFileOpts?.config,
             headers: this.mergeHeaders(headers, uploadItemFileOpts?.config?.headers),

@@ -59,6 +59,11 @@ import kotlinx.serialization.encoding.Encoder
 {{#moshi}}
 @JsonClass(generateAdapter = false)
 {{/moshi}}
+{{#gson}}
+{{#isNumeric}}
+@com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.NumericEnumAdapterFactory::class)
+{{/isNumeric}}
+{{/gson}}
 {{/multiplatform}}
 {{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}enum class {{classname}}({{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}{{#jackson}}@get:JsonValue {{/jackson}}val value: {{{dataType}}}) {
 {{#allowableValues}}{{#enumVars}}

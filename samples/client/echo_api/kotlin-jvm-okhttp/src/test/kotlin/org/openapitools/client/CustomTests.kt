@@ -1,6 +1,7 @@
 package org.openapitools.client
 
 import io.kotlintest.matchers.string.shouldContain
+import io.kotlintest.matchers.string.shouldNotContain
 import io.kotlintest.specs.ShouldSpec
 import org.junit.jupiter.api.Assertions
 import org.openapitools.client.apis.BodyApi
@@ -10,13 +11,11 @@ import java.io.FileWriter
 class CustomTests : ShouldSpec({
     val bodyApi = BodyApi()
 
-    should("send a single file as null") {
+    should("not send a single file that is null") {
         val result = bodyApi.testBodyMultipartFormdataSingleBinary(null)
         val parsedResult = EchoServerResponseParser(result)
 
-        parsedResult.body shouldContain """
-            Content-Disposition: form-data; name="my-file"
-        """.trimIndent()
+        parsedResult.body shouldNotContain "my-file"
     }
 
     should("send a single file") {

@@ -293,7 +293,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newString(MICROPROFILE_MUTINY, "Whether to use async types for microprofile (currently only Smallrye Mutiny is supported)."));
         cliOptions.add(CliOption.newString(MICROPROFILE_REGISTER_EXCEPTION_MAPPER, "Should generated API Clients be annotated with @RegisterProvider(ApiExceptionMapper.class).").defaultValue("true"));
         cliOptions.add(CliOption.newString(MICROPROFILE_GLOBAL_EXCEPTION_MAPPER, "Should ApiExceptionMapper be annotated with @Provider making it a global exception mapper").defaultValue("true"));
-        cliOptions.add(CliOption.newBoolean(USE_ABSTRACTION_FOR_FILES, "Use alternative types instead of java.io.File to allow passing bytes without a file on disk. Available on resttemplate, webclient, restclient, libraries"));
+        cliOptions.add(CliOption.newBoolean(USE_ABSTRACTION_FOR_FILES,
+                "Use Spring's `Resource` in place of `java.io.File` for file parameters and responses with `resttemplate`, `webclient` or `restclient`. "
+                        + "See [how to upload a stream or byte array](https://openapi-generator.tech/docs/faq-generators/#how-can-i-upload-a-file-without-writing-it-to-disk)."));
         cliOptions.add(CliOption.newBoolean(DYNAMIC_OPERATIONS, "Generate operations dynamically at runtime from an OAS", this.dynamicOperations));
         cliOptions.add(CliOption.newBoolean(SUPPORT_STREAMING, "Support streaming endpoint (beta)", this.supportStreaming));
         cliOptions.add(CliOption.newBoolean(CodegenConstants.WITH_AWSV4_SIGNATURE_COMMENT, CodegenConstants.WITH_AWSV4_SIGNATURE_COMMENT_DESC + " (only available for okhttp-gson library)", this.withAWSV4Signature));
@@ -1571,6 +1573,51 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 && (model.anyOf == null || model.anyOf.isEmpty());
     }
 
+    // Match the resolved Java type. A string schema mapped to UUID or a date must
+    // still be passed directly to Jackson, without the String token check.
+    private static String jacksonScalarTokenCheck(String type) {
+        switch (StringUtils.removeStart(type, "java.lang.")) {
+            case "Integer":
+            case "Long":
+                return "token == JsonToken.VALUE_NUMBER_INT";
+            case "Float":
+            case "Double":
+                return "token == JsonToken.VALUE_NUMBER_FLOAT";
+            case "Boolean":
+                return "token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE";
+            case "String":
+                return "token == JsonToken.VALUE_STRING";
+            default:
+                return null;
+        }
+    }
+
+    private void configureJacksonOneOfGuards(CodegenModel model, List<CodegenProperty> variants) {
+        boolean nativeClient = isLibrary(NATIVE);
+        boolean needsToken = false;
+        boolean needsCoercion = false;
+        for (CodegenProperty variant : variants) {
+            String type = nativeClient ? variant.dataType : variant.baseType;
+            String guard = variant.isContainer || type == null ? null : jacksonScalarTokenCheck(type);
+            if (guard != null) {
+                // Jackson 3 no longer exposes ALLOW_COERCION_OF_SCALARS.
+                if (!useJackson3) {
+                    needsCoercion = true;
+                    guard = "typeCoercion || " + guard;
+                }
+                if (variant.isNullable) {
+                    guard += " || token == JsonToken.VALUE_NULL";
+                }
+            } else if (nativeClient && variant.isArray) {
+                guard = "token == JsonToken.START_ARRAY";
+            }
+            variant.vendorExtensions.put("x-jackson-oneof-guard", guard != null ? guard : false);
+            needsToken |= guard != null;
+        }
+        model.vendorExtensions.put("x-jackson-oneof-token", needsToken);
+        model.vendorExtensions.put("x-jackson-oneof-coercion", needsCoercion);
+    }
+
     @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
@@ -1584,6 +1631,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                     continue;
                 }
                 List<CodegenProperty> variants = model.getComposedSchemas().getOneOf();
+                configureJacksonOneOfGuards(model, variants);
                 if (variants.size() <= JACKSON_ONEOF_VARIANTS_PER_METHOD) {
                     continue;
                 }

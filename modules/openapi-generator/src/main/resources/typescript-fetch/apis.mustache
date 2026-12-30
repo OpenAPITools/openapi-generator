@@ -480,19 +480,19 @@ export class {{classname}} extends runtime.BaseAPI {
         {{^isResponseFile}}
         {{#returnTypeIsPrimitive}}
         {{#isMap}}
-        return new runtime.JSONApiResponse<any>(response);
+        return new runtime.JSONApiResponse<any>(response{{#returnHasDates}}, (jsonValue) => {{#returnProperty}}{{>apisDateConversion}}{{/returnProperty}}{{/returnHasDates}});
         {{/isMap}}
         {{#isArray}}
         {{#returnTypeIsSet}}
-        return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => {{#returnHasDates}}{{#returnProperty}}{{>apisDateConversion}}{{/returnProperty}}{{/returnHasDates}}{{^returnHasDates}}new Set(jsonValue){{/returnHasDates}});
         {{/returnTypeIsSet}}
         {{^returnTypeIsSet}}
-        return new runtime.JSONApiResponse<any>(response);
+        return new runtime.JSONApiResponse<any>(response{{#returnHasDates}}, (jsonValue) => {{#returnProperty}}{{>apisDateConversion}}{{/returnProperty}}{{/returnHasDates}});
         {{/returnTypeIsSet}}
         {{/isArray}}
         {{#returnSimpleType}}
         if (this.isJsonMime(response.headers.get('content-type'))) {
-            return new runtime.JSONApiResponse<{{{returnType}}}>(response);
+            return new runtime.JSONApiResponse<{{{returnType}}}>(response{{#returnHasDates}}, (jsonValue) => {{#returnProperty}}{{>apisDateConversion}}{{/returnProperty}}{{/returnHasDates}});
         {{#isNumberResponse}}
         } else if ((response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() === 'text/plain') {
             return new runtime.NumberApiResponse(response);

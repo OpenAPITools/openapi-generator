@@ -1053,18 +1053,6 @@
             </modules>
         </profile>
         <profile>
-            <id>typescript-fetch-client-builds-es6-target</id>
-            <activation>
-                <property>
-                    <name>env</name>
-                    <value>java</value>
-                </property>
-            </activation>
-            <modules>
-                <module>samples/client/petstore/typescript-fetch/builds/es6-target</module>
-            </modules>
-        </profile>
-        <profile>
             <id>typescript-fetch-client-builds-with-npm-version</id>
             <activation>
                 <property>

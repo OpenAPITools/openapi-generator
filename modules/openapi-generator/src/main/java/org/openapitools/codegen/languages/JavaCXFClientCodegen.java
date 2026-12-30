@@ -120,6 +120,7 @@ public class JavaCXFClientCodegen extends AbstractJavaCodegen
         convertPropertyToBooleanAndWriteBack(USE_ABSTRACTION_FOR_FILES, this::setUseAbstractionForFiles);
         convertPropertyToBooleanAndWriteBack(USE_JACKSON_3, this::setUseJackson3);
 
+        writePropertyBack("useCxf4", useJakartaEe || useJackson3);
         if (this.useJackson3) {
             this.applyJackson3Package();
         } else {

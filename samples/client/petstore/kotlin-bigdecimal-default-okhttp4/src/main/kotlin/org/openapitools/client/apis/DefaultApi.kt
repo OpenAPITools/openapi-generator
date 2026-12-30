@@ -66,7 +66,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testPost(apa: Apa) : Unit {
+    fun testPost(apa: Apa) {
         val localVarResponse = testPostWithHttpInfo(apa = apa)
 
         return when (localVarResponse.responseType) {
@@ -94,7 +94,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun testPostWithHttpInfo(apa: Apa) : ApiResponse<Unit?> {
+    fun testPostWithHttpInfo(apa: Apa): ApiResponse<Unit?> {
         val localVariableConfig = testPostRequestConfig(apa = apa)
 
         return request<Apa, Unit>(
@@ -108,7 +108,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @param apa 
      * @return RequestConfig
      */
-    fun testPostRequestConfig(apa: Apa) : RequestConfig<Apa> {
+    fun testPostRequestConfig(apa: Apa): RequestConfig<Apa> {
         val localVariableBody = apa
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -126,6 +126,10 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

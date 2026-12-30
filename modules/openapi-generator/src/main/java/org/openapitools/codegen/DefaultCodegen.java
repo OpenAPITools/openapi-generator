@@ -6270,14 +6270,15 @@ public class DefaultCodegen implements CodegenConfig {
                 // follow the $ref
                 Header header = ModelUtils.getReferencedHeader(this.openAPI, headerEntry.getValue());
 
-                Schema schema;
-                if (header.getSchema() == null) {
+                Schema schema = header.getSchema();
+                if (schema == null && header.getContent() != null && !header.getContent().isEmpty()) {
+                    schema = header.getContent().values().iterator().next().getSchema();
+                }
+                if (schema == null) {
                     LOGGER.warn("No schema defined for Header '{}', using a String schema", headerEntry.getKey());
                     schema = new StringSchema();
-                } else {
-                    schema = header.getSchema();
                 }
-                CodegenProperty cp = fromProperty(headerEntry.getKey(), schema, false);
+                CodegenProperty cp = fromProperty(headerEntry.getKey(), schema, false).clone();
                 cp.setDescription(escapeText(description));
                 cp.setUnescapedDescription(description);
                 if (header.getRequired() != null) {

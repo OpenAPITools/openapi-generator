@@ -265,6 +265,8 @@ export class QueryService implements QueryServiceInterface {
             'enum_ref_string_query': enumRefStringQuery,
         } = requestParameters;
 
+        const localVarPath = `/query/enum_ref_string`;
+
         const queryParameters = new URLSearchParams();
         if (enumNonrefStringQuery !== undefined && enumNonrefStringQuery !== null) {
             queryParameters.append('enum_nonref_string_query', <any>enumNonrefStringQuery);
@@ -284,7 +286,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/enum_ref_string`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testEnumRefStringOpts?.config,
             headers: this.mergeHeaders(headers, testEnumRefStringOpts?.config?.headers),
@@ -303,6 +305,8 @@ export class QueryService implements QueryServiceInterface {
             'date_query': dateQuery,
             'string_query': stringQuery,
         } = requestParameters;
+
+        const localVarPath = `/query/datetime/date/string`;
 
         const queryParameters = new URLSearchParams();
         if (datetimeQuery !== undefined && datetimeQuery !== null) {
@@ -326,7 +330,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/datetime/date/string`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryDatetimeDateStringOpts?.config,
             headers: this.mergeHeaders(headers, testQueryDatetimeDateStringOpts?.config?.headers),
@@ -345,6 +349,8 @@ export class QueryService implements QueryServiceInterface {
             'boolean_query': booleanQuery,
             'string_query': stringQuery,
         } = requestParameters;
+
+        const localVarPath = `/query/integer/boolean/string`;
 
         const queryParameters = new URLSearchParams();
         if (integerQuery !== undefined && integerQuery !== null) {
@@ -368,7 +374,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/integer/boolean/string`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryIntegerBooleanStringOpts?.config,
             headers: this.mergeHeaders(headers, testQueryIntegerBooleanStringOpts?.config?.headers),
@@ -386,6 +392,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_deepObject/explode_true/object`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject !== undefined && queryObject !== null) {
             queryParameters.append('query_object', <any>queryObject);
@@ -402,7 +410,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_deepObject/explode_true/object`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleDeepObjectExplodeTrueObjectOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleDeepObjectExplodeTrueObjectOpts?.config?.headers),
@@ -420,6 +428,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_deepObject/explode_true/object/allOf`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject !== undefined && queryObject !== null) {
             queryParameters.append('query_object', <any>queryObject);
@@ -436,7 +446,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_deepObject/explode_true/object/allOf`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleDeepObjectExplodeTrueObjectAllOfOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleDeepObjectExplodeTrueObjectAllOfOpts?.config?.headers),
@@ -454,6 +464,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_form/explode_false/array_integer`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject) {
             queryParameters.append('query_object', queryObject.join(COLLECTION_FORMATS['csv']));
@@ -470,7 +482,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_form/explode_false/array_integer`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleFormExplodeFalseArrayIntegerOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleFormExplodeFalseArrayIntegerOpts?.config?.headers),
@@ -488,6 +500,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_form/explode_false/array_string`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject) {
             queryParameters.append('query_object', queryObject.join(COLLECTION_FORMATS['csv']));
@@ -504,7 +518,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_form/explode_false/array_string`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleFormExplodeFalseArrayStringOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleFormExplodeFalseArrayStringOpts?.config?.headers),
@@ -522,6 +536,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_form/explode_true/array_string`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject !== undefined && queryObject !== null) {
             queryParameters.append('query_object', <any>queryObject);
@@ -538,7 +554,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_form/explode_true/array_string`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleFormExplodeTrueArrayStringOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleFormExplodeTrueArrayStringOpts?.config?.headers),
@@ -556,6 +572,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_form/explode_true/object`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject !== undefined && queryObject !== null) {
             queryParameters.append('query_object', <any>queryObject);
@@ -572,7 +590,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_form/explode_true/object`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleFormExplodeTrueObjectOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleFormExplodeTrueObjectOpts?.config?.headers),
@@ -590,6 +608,8 @@ export class QueryService implements QueryServiceInterface {
             'query_object': queryObject,
         } = requestParameters;
 
+        const localVarPath = `/query/style_form/explode_true/object/allOf`;
+
         const queryParameters = new URLSearchParams();
         if (queryObject !== undefined && queryObject !== null) {
             queryParameters.append('query_object', <any>queryObject);
@@ -606,7 +626,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_form/explode_true/object/allOf`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleFormExplodeTrueObjectAllOfOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleFormExplodeTrueObjectAllOfOpts?.config?.headers),
@@ -624,6 +644,8 @@ export class QueryService implements QueryServiceInterface {
             'json_serialized_object_ref_string_query': jsonSerializedObjectRefStringQuery,
             'json_serialized_object_array_ref_string_query': jsonSerializedObjectArrayRefStringQuery,
         } = requestParameters;
+
+        const localVarPath = `/query/style_jsonSerialization/object`;
 
         const queryParameters = new URLSearchParams();
         if (jsonSerializedObjectRefStringQuery !== undefined && jsonSerializedObjectRefStringQuery !== null) {
@@ -644,7 +666,7 @@ export class QueryService implements QueryServiceInterface {
             headers['Accept'] = httpHeaderAcceptSelected;
         }
 
-        return this.httpClient.get<string>(`${this.basePath}/query/style_jsonSerialization/object`, {
+        return this.httpClient.get<string>(`${this.basePath}${localVarPath}`, {
             query: queryParameters,
             ...testQueryStyleJsonSerializationObjectOpts?.config,
             headers: this.mergeHeaders(headers, testQueryStyleJsonSerializationObjectOpts?.config?.headers),
