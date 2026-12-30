@@ -431,12 +431,12 @@ public class TypeScriptNestjsClientCodegen extends AbstractTypeScriptClientCodeg
 
     @Override
     public String toModelFilename(String name) {
-        return this.convertUsingFileNamingConvention(this.sanitizeName(name)) + modelFileSuffix;
+        return this.convertUsingFileNamingConvention(super.toModelFilename(name)) + modelFileSuffix;
     }
 
     @Override
     public String toModelImport(String name) {
-        return modelPackage() + "/" + toModelFilename(name);
+        return modelPackage() + "/" + toModelFilename(removeModelPrefixSuffix(name));
     }
 
     private String getApiFilenameFromClassname(String classname) {

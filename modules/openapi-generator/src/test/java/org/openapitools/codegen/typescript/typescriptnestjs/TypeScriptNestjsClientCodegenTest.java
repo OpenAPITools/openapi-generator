@@ -344,6 +344,67 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
+    public void testRenamedModelFileIsNamedAfterTheModel() throws IOException {
+        // Record is a TypeScript utility type and an identifier can't start with a digit, so both models
+        // get the prefix "Model": the file has to be named like the model, the imports are built from its name
+        for (String httpClient : new String[]{TypeScriptNestjsClientCodegen.HTTP_CLIENT_AXIOS, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST}) {
+            Path root = generate("nestjs-renamed-models", "src/test/resources/3_0/typescript-nestjs/renamed-models.yaml",
+                    TypeScriptNestjsClientCodegen.HTTP_CLIENT, httpClient);
+
+            TestUtils.assertFileContains(root.resolve("model/modelRecord.ts"),
+                    "export interface ModelRecord {",
+                    "import type { Model3DScan } from './model3DScan';");
+            TestUtils.assertFileContains(root.resolve("model/model3DScan.ts"),
+                    "export interface Model3DScan {");
+            TestUtils.assertFileContains(root.resolve("model/shelf.ts"),
+                    "import type { ModelRecord } from './modelRecord';");
+            TestUtils.assertFileContains(root.resolve("model/models.ts"),
+                    "export * from './modelRecord';",
+                    "export * from './model3DScan';");
+            TestUtils.assertFileContains(root.resolve("api/default.service.ts"),
+                    "import type { ModelRecord } from '../model/modelRecord';",
+                    "import type { Model3DScan } from '../model/model3DScan';");
+        }
+    }
+
+    @Test
+    public void testMappedModelFileIsNamedAfterTheModel() throws IOException {
+        // modelNameMappings renames the model, the schema keeps its name
+        for (String httpClient : new String[]{TypeScriptNestjsClientCodegen.HTTP_CLIENT_AXIOS, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST}) {
+            File output = Files.createTempDirectory("nestjs-mapped-model").toFile();
+            output.deleteOnExit();
+            CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("typescript-nestjs")
+                    .setInputSpec("src/test/resources/3_0/typescript-nestjs/renamed-models.yaml")
+                    .setOutputDir(output.getAbsolutePath())
+                    .addModelNameMapping("Shelf", "Rack")
+                    .addAdditionalProperty(TypeScriptNestjsClientCodegen.HTTP_CLIENT, httpClient);
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            Path root = output.toPath();
+
+            TestUtils.assertFileContains(root.resolve("model/rack.ts"),
+                    "export interface Rack {");
+            TestUtils.assertFileContains(root.resolve("model/modelRecord.ts"),
+                    "import type { Rack } from './rack';");
+            TestUtils.assertFileContains(root.resolve("api/default.service.ts"),
+                    "import type { Rack } from '../model/rack';");
+        }
+    }
+
+    @Test
+    public void testNumberedInlineModelFileIsNamedAfterTheModel() throws IOException {
+        // the second inline member is the schema Overlap_oneOf_1 and the model OverlapOneOf1,
+        // in kebab-case the two give different file names
+        Path root = generate("nestjs-numbered-inline-model", "src/test/resources/3_0/issue_25711.yaml",
+                TypeScriptNestjsClientCodegen.FILE_NAMING, "kebab-case");
+
+        TestUtils.assertFileContains(root.resolve("model/overlap-one-of1.ts"),
+                "export interface OverlapOneOf1 {");
+        TestUtils.assertFileContains(root.resolve("model/overlap.ts"),
+                "import type { OverlapOneOf1 } from './overlap-one-of1';");
+    }
+
+    @Test
     public void testHttpClientOption() throws IOException {
         Path root = generate("nestjs-http-client", "src/test/resources/3_0/petstore.yaml",
                 TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,
