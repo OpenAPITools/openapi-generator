@@ -1190,29 +1190,35 @@ public class SpringCodegenTest {
         // A list request body keeps @Valid on the element type argument, but the parameter itself is no
         // longer annotated with the container-level @Valid that Hibernate Validator 9.1+ deprecates (HV000271).
         JavaFileAssert.assertThat(files.get("UserApi.java"))
-                .fileContains("@RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@Valid @RequestBody List");
+                .fileContains("List<@Valid User> user")
+                .assertMethod("createUsersWithListInput").assertParameter("user")
+                .assertParameterAnnotations().containsWithName("RequestBody").doesNotContainWithName("Valid");
 
-        // A map request body drops the container-level @Valid too.
         JavaFileAssert.assertThat(files.get("FakeApi.java"))
-                .fileContains("@RequestBody Map<String, String> requestBody")
-                .fileDoesNotContain("@Valid @RequestBody Map");
+                .assertMethod("testInlineAdditionalProperties").assertParameter("requestBody").hasType("Map<String,String>")
+                .assertParameterAnnotations().containsWithName("RequestBody").doesNotContainWithName("Valid");
 
-        // A list query parameter loses the container-level @Valid, while a single-object request body
-        // still cascades via the parameter-level @Valid (non-containers are unaffected).
+        // Target the list query parameter, since the scalar status form field still carries @Valid.
         JavaFileAssert.assertThat(files.get("PetApi.java"))
-                .fileContains("@RequestParam(value = \"status\", required = true) List<String> status")
-                .fileContains("@Valid @RequestBody Pet pet")
-                // The scalar "status" form parameter of updatePetWithForm still keeps its (harmless) @Valid,
-                // so the negative assertion must target the container form specifically.
-                .fileDoesNotContain("@Valid @RequestParam(value = \"status\", required = true) List<String>");
+                .assertMethod("findPetsByStatus").assertParameter("status").hasType("List<String>")
+                .assertParameterAnnotations()
+                .containsWithNameAndAttributes("RequestParam", Map.of("value", "\"status\"", "required", "true"))
+                .doesNotContainWithName("Valid")
+                .toParameter().toMethod().toFileAssert()
+                .assertMethod("addPet").assertParameter("pet").hasType("Pet")
+                .assertParameterAnnotations().containsWithName("RequestBody").containsWithName("Valid");
     }
 
-    @Test
-    public void containerRequestBodyValidationWithSpringBuiltInValidation_issue25734() throws IOException {
+    @DataProvider
+    public Object[][] springBuiltInValidationOptions() {
+        return new Object[][]{{false}, {true}};
+    }
+
+    @Test(dataProvider = "springBuiltInValidationOptions")
+    public void requiredContainerBodyValidation_issue25734(boolean builtIn) throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setUseBeanValidation(true);
-        codegen.setUseSpringBuiltInValidation(true);
+        codegen.setUseSpringBuiltInValidation(builtIn);
 
         final Map<String, File> files = generateFiles(codegen,
                 "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml");
@@ -1222,59 +1228,41 @@ public class SpringCodegenTest {
         // trigger: @Valid or a jakarta constraint annotation such as @NotNull or @Size. The cascade stays
         // on the type argument (@Valid inside List/Map) to avoid the deprecated container-level @Valid
         // (HV000271 with Hibernate Validator 9+), so the required @NotNull restores the trigger without
-        // reintroducing that warning.
+        // reintroducing that warning. Class-level @Validated uses the same parameter-level trigger.
         JavaFileAssert.assertThat(files.get("UserApi.java"))
-                .fileContains("@NotNull @RequestBody List<@Valid User> user");
-
+                .fileContains("List<@Valid User> user")
+                .assertMethod("createUsersWithListInput").assertParameter("user")
+                .assertParameterAnnotations().containsWithName("RequestBody")
+                .containsWithName("NotNull").doesNotContainWithName("Valid");
         JavaFileAssert.assertThat(files.get("FakeApi.java"))
-                .fileContains("@NotNull @RequestBody Map<String, String> requestBody");
-
-        // Without the flag the class-level @Validated stays on the generated interface, so method validation
-        // runs through Spring's MethodValidationPostProcessor instead, and the same @NotNull triggers it.
-        // The annotation is plain bean validation, so it is emitted with and without useSpringBuiltInValidation.
-        final SpringCodegen defaultCodegen = new SpringCodegen();
-        defaultCodegen.setUseBeanValidation(true);
-
-        final Map<String, File> defaultFiles = generateFiles(defaultCodegen,
-                "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml");
-
-        JavaFileAssert.assertThat(defaultFiles.get("UserApi.java"))
-                .fileContains("@RequestBody List<@Valid User> user")
-                .fileContains("@NotNull @RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@Valid @RequestBody List");
+                .assertMethod("testInlineAdditionalProperties").assertParameter("requestBody").hasType("Map<String,String>")
+                .assertParameterAnnotations().containsWithName("RequestBody")
+                .containsWithName("NotNull").doesNotContainWithName("Valid");
     }
 
-    @Test
-    public void nullableRequiredContainerBodyStaysNullPermissive_issue25734() throws IOException {
+    @Test(dataProvider = "springBuiltInValidationOptions")
+    public void nullableRequiredContainerBodyStaysNullPermissive_issue25734(boolean builtIn) throws IOException {
         // A required container body whose schema is nullable must not carry @NotNull: the contract permits
         // a null value, so the trigger is dropped while the required-ness stays on @RequestBody. Request
         // bodies are never wrapped in JsonNullable (openApiNullable applies to model properties only), so
         // the same rule holds with and without the flag.
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setUseBeanValidation(true);
+        codegen.setUseSpringBuiltInValidation(builtIn);
 
         final Map<String, File> files = generateFiles(codegen,
                 "src/test/resources/3_0/spring/issue_25734_nullable_container_body.yaml");
 
         JavaFileAssert.assertThat(files.get("RequiredNullableListApi.java"))
-                .fileContains("@RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@NotNull @RequestBody List");
-
-        // The optional nullable body keeps required = false and gains no trigger either.
+                .fileContains("List<@Valid User> user")
+                .assertMethod("requiredNullableList").assertParameter("user")
+                .assertParameterAnnotations().containsWithNameAndDoesNotContainAttributes("RequestBody", List.of("required"))
+                .doesNotContainWithName("NotNull");
         JavaFileAssert.assertThat(files.get("OptionalNullableListApi.java"))
-                .fileContains("@RequestBody(required = false) List<@Valid User> user")
-                .fileDoesNotContain("@NotNull @RequestBody List");
-
-        final SpringCodegen builtInCodegen = new SpringCodegen();
-        builtInCodegen.setUseBeanValidation(true);
-        builtInCodegen.setUseSpringBuiltInValidation(true);
-
-        final Map<String, File> builtInFiles = generateFiles(builtInCodegen,
-                "src/test/resources/3_0/spring/issue_25734_nullable_container_body.yaml");
-
-        JavaFileAssert.assertThat(builtInFiles.get("RequiredNullableListApi.java"))
-                .fileContains("@RequestBody List<@Valid User> user")
-                .fileDoesNotContain("@NotNull @RequestBody List");
+                .fileContains("List<@Valid User> user")
+                .assertMethod("optionalNullableList").assertParameter("user")
+                .assertParameterAnnotations().containsWithNameAndAttributes("RequestBody", Map.of("required", "false"))
+                .doesNotContainWithName("NotNull");
     }
 
     @Test
@@ -2072,8 +2060,9 @@ public class SpringCodegenTest {
                 .fileContains("Mono<Map<String, @Valid DummyRequest>>")
                 // Reactive bodies keep the parameter-level @Valid: Mono/Flux are not
                 // Jakarta containers, so they do not trigger HV000271 (issue #23614).
-                .fileContains("@Valid @RequestBody Mono<Map<String, @Valid DummyRequest>>")
-                .fileDoesNotContain("Mono<DummyRequest>");
+                .fileDoesNotContain("Mono<DummyRequest>")
+                .assertMethod("someDummyEndpointPost").assertParameter("requestBody")
+                .assertParameterAnnotations().containsWithName("RequestBody").containsWithName("Valid");
         JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/SomeApiDelegate.java"))
                 .fileContains("Mono<Map<String, @Valid DummyRequest>>")
                 .fileDoesNotContain("Mono<DummyRequest>");
@@ -2342,17 +2331,23 @@ public class SpringCodegenTest {
                 .assertMethod("paginatedWithParams", "String", "Pageable");
     }
 
-    @Test
-    public void shouldEscapeReservedKeyWordsForRequestParameters_7506_Regression() throws Exception {
+    @DataProvider
+    public Object[][] reservedRequestParameterNames() {
+        return new Object[][]{{"super"}, {"package"}};
+    }
+
+    @Test(dataProvider = "reservedRequestParameterNames")
+    public void shouldEscapeReservedKeyWordsForRequestParameters_7506_Regression(String name) throws Exception {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setLibrary("spring-boot");
         codegen.setDelegatePattern(true);
 
         final Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/issue7506.yaml");
 
-        final File multipartArrayApiDelegate = files.get("ExampleApi.java");
-        assertFileContains(multipartArrayApiDelegate.toPath(), "@RequestPart(value = \"super\", required = false) MultipartFile _super");
-        assertFileContains(multipartArrayApiDelegate.toPath(), "@RequestPart(value = \"package\", required = false) MultipartFile _package");
+        JavaFileAssert.assertThat(files.get("ExampleApi.java"))
+                .assertMethod("description").assertParameter("_" + name).hasType("MultipartFile")
+                .assertParameterAnnotations()
+                .containsWithNameAndAttributes("RequestPart", Map.of("value", "\"" + name + "\"", "required", "false"));
     }
 
     @Test
@@ -3432,6 +3427,105 @@ public class SpringCodegenTest {
                 "  @JsonSubTypes.Type(value = Cat.class, name = \"cat\")" +
                 "})";
         assertFileContains(output.get("Pet.java").toPath(), jsonTypeInfo, jsonSubType);
+    }
+
+    @DataProvider
+    public Object[][] springParameterFormatting() {
+        return new Object[][]{
+                {SPRING_BOOT, true, true},
+                {SPRING_BOOT, true, false},
+                {SPRING_BOOT, false, true},
+                {SPRING_BOOT, false, false},
+                {SPRING_CLOUD_LIBRARY, true, true},
+                {SPRING_CLOUD_LIBRARY, false, false},
+                {SPRING_HTTP_INTERFACE, false, true},
+                {SPRING_HTTP_INTERFACE, false, false}
+        };
+    }
+
+    @Test(dataProvider = "springParameterFormatting")
+    public void shouldFormatHeaderAndBodyParameters(String library, boolean documentation, boolean validation) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_7125.json", library,
+                Map.of(USE_TAGS, "true", USE_BEANVALIDATION, Boolean.toString(validation),
+                        DOCUMENTATION_PROVIDER, documentation ? "springdoc" : "none",
+                        ANNOTATION_LIBRARY, documentation ? "swagger2" : "none"));
+
+        // Compare whole source lines. Parsing or trimming would hide an extra space at the start of a parameter.
+        String headerDoc = documentation ? "@Parameter(name = \"HeaderTwo\", description = \"description\", required = true, in = ParameterIn.HEADER) " : "";
+        String bodyDoc = documentation ? "@Parameter(name = \"SomeBody\", description = \"Request Body\", required = true) " : "";
+        assertThat(Files.readAllLines(files.get("SomeMethodApi.java").toPath())).containsSequence(
+                "        @RequestHeader(value = \"HeaderTwo\", required = true) " + headerDoc
+                        + (validation ? "@NotNull @Min(value = 500) @Max(value = 10000) " : "") + "Integer headerTwo,",
+                "        @RequestBody " + bodyDoc + (validation ? "@Valid " : "") + "SomeBody someBody");
+    }
+
+    @Test
+    public void shouldFormatParametersWithSwagger1Annotations() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_7125.json", SPRING_BOOT,
+                Map.of(USE_TAGS, "true", USE_SPRING_BOOT3, "false", USE_BEANVALIDATION, "true",
+                        DOCUMENTATION_PROVIDER, "none", ANNOTATION_LIBRARY, "swagger1"));
+
+        assertThat(Files.readAllLines(files.get("SomeMethodApi.java").toPath())).contains(
+                "        @RequestBody @ApiParam(value = \"Request Body\", required = true) @Valid SomeBody someBody");
+    }
+
+    @Test
+    public void shouldFormatQueryObjectWithoutBindingOrDocumentation() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/objectQueryParam.yaml", SPRING_BOOT,
+                Map.of(USE_BEANVALIDATION, "false", DOCUMENTATION_PROVIDER, "none", ANNOTATION_LIBRARY, "none"));
+
+        assertThat(Files.readAllLines(files.get("PonyApi.java").toPath())).contains(
+                "        @Nullable ListPageQueryParameter pageQuery");
+    }
+
+    @Test
+    public void shouldFormatMultipartParameters() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/parameter-formatting.yaml", SPRING_BOOT,
+                Map.of(USE_BEANVALIDATION, "true"));
+
+        assertThat(Files.readAllLines(files.get("UploadsApi.java").toPath())).containsSequence(
+                "        @PathVariable(\"id\") @Parameter(name = \"id\", description = \"\", required = true, in = ParameterIn.PATH) @Size(min = 2) String id,",
+                "        @RequestParam(value = \"day\", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) "
+                        + "@Parameter(name = \"day\", deprecated = true, description = \"\", in = ParameterIn.QUERY) @Deprecated @Valid @Nullable LocalDate day,",
+                "        @CookieValue(name = \"token\", required = false, defaultValue = \"two  spaces\") "
+                        + "@Parameter(name = \"token\", description = \"\", in = ParameterIn.COOKIE) @Size(max = 20) String token,",
+                "        @RequestParam(value = \"label\", required = false) @Parameter(name = \"label\", description = \"\") @Size(max = 30) @Valid String label,",
+                "        @RequestPart(value = \"file\", required = false) @Parameter(name = \"file\", description = \"\") @Custom(\"keep  spaces\") MultipartFile file");
+    }
+
+    @Test
+    public void shouldFormatMultipartParametersWithoutDocumentation() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/parameter-formatting.yaml", SPRING_HTTP_INTERFACE,
+                Map.of(USE_BEANVALIDATION, "true"));
+
+        assertThat(Files.readAllLines(files.get("UploadsApi.java").toPath())).containsSequence(
+                "        @PathVariable(\"id\") @Size(min = 2) String id,",
+                "        @RequestParam(value = \"day\", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Deprecated @Valid @Nullable LocalDate day,",
+                "        @CookieValue(name = \"token\", required = false, defaultValue = \"two  spaces\") @Size(max = 20) String token,",
+                "        @RequestParam(value = \"label\", required = false) @Size(max = 30) @Valid String label,",
+                "        @RequestPart(value = \"file\", required = false) @Custom(\"keep  spaces\") MultipartFile file");
+    }
+
+    @Test
+    public void shouldFormatAdditionalArgumentsWithoutOperationParameters() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/x-spring-provide-args-pageable.yaml",
+                SPRING_BOOT, Map.of(INCLUDE_HTTP_REQUEST_CONTEXT, "true", DOCUMENTATION_PROVIDER, "none", ANNOTATION_LIBRARY, "none"));
+
+        assertThat(Files.readAllLines(files.get("FooApi.java").toPath())).containsSequence(
+                "        final HttpServletRequest servletRequest,",
+                "        final Pageable pageable,",
+                "        String providedArg");
+    }
+
+    @Test
+    public void shouldAlignProvidedArgumentsAfterQueryParameters() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/petstore-with-spring-provide-args.yaml",
+                SPRING_BOOT, Map.of(REACTIVE, "true", DOCUMENTATION_PROVIDER, "none", ANNOTATION_LIBRARY, "none"));
+
+        assertThat(Files.readAllLines(files.get("UserApi.java").toPath())).containsSequence(
+                "        @RequestParam(value = \"password\", required = true) @NotNull @Valid String password,",
+                "        final ServerWebExchange exchange,",
+                "        @Value(\"${server.port}\") String someValue,");
     }
 
     @Test
@@ -6039,8 +6133,10 @@ public class SpringCodegenTest {
 
         generator.opts(input).generate();
 
-        assertFileContains(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"),
-                "@Valid @RequestPart(value = \"additionalMetadata\", required = false) String additionalMetadata");
+        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"))
+                .assertMethod("uploadFile").assertParameter("additionalMetadata").hasType("String")
+                .assertParameterAnnotations().containsWithName("Valid")
+                .containsWithNameAndAttributes("RequestPart", Map.of("value", "\"additionalMetadata\"", "required", "false"));
     }
 
     @Test
@@ -6067,8 +6163,10 @@ public class SpringCodegenTest {
 
         generator.opts(input).generate();
 
-        assertFileContains(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"),
-                "@Valid @RequestParam(value = \"additionalMetadata\", required = false) String additionalMetadata");
+        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"))
+                .assertMethod("uploadFile").assertParameter("additionalMetadata").hasType("String")
+                .assertParameterAnnotations().containsWithName("Valid")
+                .containsWithNameAndAttributes("RequestParam", Map.of("value", "\"additionalMetadata\"", "required", "false"));
     }
 
     @Test
@@ -7265,10 +7363,16 @@ public class SpringCodegenTest {
 
         generator.opts(input).generate();
 
-        assertFileContains(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"),
-                // an Optional-wrapped scalar carries no cascade target, so no @Valid (avoids HV000271 on Optional)
-                "@RequestParam(value = \"additionalMetadata\", required = false) Optional<String> additionalMetadata",
-                "@Valid @RequestParam(value = \"length\", required = true) Integer length");
+        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/PetApi.java"))
+                .assertMethod("uploadFile")
+                // An Optional-wrapped scalar carries no cascade target (HV000271).
+                .assertParameter("additionalMetadata").hasType("Optional<String>")
+                .assertParameterAnnotations().doesNotContainWithName("Valid")
+                .containsWithNameAndAttributes("RequestParam", Map.of("value", "\"additionalMetadata\"", "required", "false"))
+                .toParameter().toMethod()
+                .assertParameter("length").hasType("Integer")
+                .assertParameterAnnotations().containsWithName("Valid")
+                .containsWithNameAndAttributes("RequestParam", Map.of("value", "\"length\"", "required", "true"));
     }
 
     @Test
@@ -8465,9 +8569,11 @@ public class SpringCodegenTest {
                 .fileContains(
                         "java.time.@Nullable Instant dtParam",
                         "java.time.@Nullable Instant dtQuery",
-                        "java.time.@Nullable Instant dtCookie",
-                        " @RequestParam(value = \"color\", required = false, defaultValue = \"red\") String color"
-                );
+                        "java.time.@Nullable Instant dtCookie")
+                .assertMethod("fooDtParamGet").assertParameter("color").hasType("String")
+                .assertParameterAnnotations().doesNotContainWithName("Nullable")
+                .containsWithNameAndAttributes("RequestParam", Map.of(
+                        "value", "\"color\"", "required", "false", "defaultValue", "\"red\""));
         JavaFileAssert.assertThat(files.get("RequiredAndNullable.java"))
                 .fileContains(
                         "private @Nullable String str = null;",
@@ -10338,6 +10444,14 @@ public class SpringCodegenTest {
                         REACTIVE, Boolean.toString(reactive),
                         INCLUDE_HTTP_REQUEST_CONTEXT, Boolean.toString(includeHttpRequestContext)));
 
+        List<String> lines = Files.readAllLines(files.get("FooApi.java").toPath());
+        assertThat(lines).containsSequence(
+                "        @ParameterObject final Pageable pageable,",
+                "        @Parameter(hidden = true) String providedArg");
+        if (includeHttpRequestContext) {
+            String context = reactive ? "ServerWebExchange exchange" : "HttpServletRequest servletRequest";
+            assertThat(lines).contains("        @Parameter(hidden = true) final " + context + ",");
+        }
         JavaFileAssert.assertThat(files.get("FooApi.java"))
                 .fileContains(expectedDelegateCall)
                 .fileDoesNotContain("findFoo(,", "servletRequestpageable", "exchangepageable");
