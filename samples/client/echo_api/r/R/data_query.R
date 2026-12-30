@@ -29,12 +29,12 @@ DataQuery <- R6::R6Class(
     #' Initialize a new DataQuery class.
     #'
     #' @param id Query
-    #' @param outcomes outcomes. Default to [SUCCESS, FAILURE].
+    #' @param outcomes outcomes. Default to list("SUCCESS", "FAILURE").
     #' @param suffix test suffix
     #' @param text Some text containing white spaces
     #' @param date A date
     #' @param ... Other optional arguments.
-    initialize = function(`id` = NULL, `outcomes` = [SUCCESS, FAILURE], `suffix` = NULL, `text` = NULL, `date` = NULL, ...) {
+    initialize = function(`id` = NULL, `outcomes` = list("SUCCESS", "FAILURE"), `suffix` = NULL, `text` = NULL, `date` = NULL, ...) {
       if (!is.null(`id`)) {
         if (!(is.numeric(`id`) && length(`id`) == 1)) {
           stop(paste("Error! Invalid data for `id`. Must be an integer:", `id`))
@@ -42,8 +42,8 @@ DataQuery <- R6::R6Class(
         self$`id` <- `id`
       }
       if (!is.null(`outcomes`)) {
-        stopifnot(is.vector(`outcomes`), length(`outcomes`) != 0)
-        sapply(`outcomes`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`outcomes`))
+        sapply(`outcomes`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`outcomes` <- `outcomes`
       }
       if (!is.null(`suffix`)) {
