@@ -76,6 +76,16 @@ describe('httpClient=http-client', () => {
         });
     }
 
+    it('sends arrays with unique items as joined values', async (t) => {
+        const { api, requests } = await createClient(t, withConfiguration());
+
+        await api.addLabels(new Set(['a', 'b']), new Set(['c', 'd']), new Set(['e', 'f']));
+
+        assert.equal(requests[0].url, 'http://localhost/labels?ids=a%2Cb');
+        assert.equal(requests[0].headers.get('X-Scopes'), 'c,d');
+        assert.equal(await requests[0].text(), 'labels=e%2Cf');
+    });
+
     it('sends a JSON body', async (t) => {
         const { api, requests } = await createClient(t, withConfiguration(), { id: 1, name: 'a' });
 

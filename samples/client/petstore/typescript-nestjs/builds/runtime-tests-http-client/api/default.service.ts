@@ -53,6 +53,45 @@ export class DefaultService {
     }
 
     /**
+     * Arrays with unique items in the query, in a header and in a form
+     * 
+     * @param ids 
+     * @param xScopes 
+     * @param labels 
+     * @param {*} [addLabelsOpts.config] Override http request option.
+     */
+    public async addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {
+        const localVarPath = `/labels`;
+
+        const queryParameters = new URLSearchParams();
+        if (ids) {
+            queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));
+        }
+
+        const headers = {...this.defaultHeaders};
+        if (xScopes) {
+            headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);
+        }
+
+        // to determine the encoding of the form
+        const consumes: string[] = [
+            'application/x-www-form-urlencoded'
+        ];
+        // FormData is sent as "multipart/form-data", URLSearchParams as "application/x-www-form-urlencoded"
+        const formParams = consumes.includes('multipart/form-data') ? new FormData() : new URLSearchParams();
+        if (labels) {
+            formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));
+        }
+
+        return this.httpClient.post<void>(`${this.basePath}${localVarPath}`, {
+            query: queryParameters,
+            body: formParams,
+            ...addLabelsOpts?.config,
+            headers: this.mergeHeaders(headers, addLabelsOpts?.config?.headers),
+        });
+    }
+
+    /**
      * A JSON body
      * 
      * @param item 

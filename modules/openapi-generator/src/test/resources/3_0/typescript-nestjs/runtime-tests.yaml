@@ -158,6 +158,43 @@ paths:
       responses:
         '200':
           description: successful operation
+  /labels:
+    post:
+      summary: Arrays with unique items in the query, in a header and in a form
+      operationId: addLabels
+      parameters:
+        - name: ids
+          in: query
+          explode: false
+          schema:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+        - name: X-Scopes
+          in: header
+          schema:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                labels:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+            encoding:
+              labels:
+                explode: false
+      responses:
+        '200':
+          description: successful operation
   /auth/api-key:
     get:
       summary: An API key in a header
