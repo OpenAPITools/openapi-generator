@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Enum values with the same Python name
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Status:
+      type: string
+      enum: [ACTIVE, active, a-b, a_b, "a b"]
+      default: active
+    Taken:
+      type: string
+      enum: [on2, "ON", "on"]
+      default: "on"
+    Size:
+      type: string
+      enum: [S, s]
+      default: s
+      x-enum-varnames: [LARGE, small]
+    Level:
+      type: integer
+      enum: [1, 2]
+      default: 2
+      x-enum-varnames: [LOW, HIGH]
+    Number:
+      type: integer
+      enum: [1, -1]
+      default: -1
+    Holder:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+        taken:
+          $ref: '#/components/schemas/Taken'
+        size:
+          $ref: '#/components/schemas/Size'
+        level:
+          $ref: '#/components/schemas/Level'
+        number:
+          $ref: '#/components/schemas/Number'

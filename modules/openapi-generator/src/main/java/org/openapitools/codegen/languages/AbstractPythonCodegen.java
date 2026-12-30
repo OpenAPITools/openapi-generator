@@ -1168,21 +1168,11 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
 
             // set enum type in extensions and update `name` in enumVars
             if (model.isEnum) {
-                for (EnumVarMap enumVars : getEnumVars(model.getAllowableValues())) {
-                    if (enumVars.isString()) {
-                        model.vendorExtensions.putIfAbsent(X_PY_ENUM_TYPE, "str");
-                        // Do not overwrite the variable name if already set through x-enum-varnames
-                        if (model.vendorExtensions.get(X_ENUM_VARNAMES) == null) {
-                            enumVars.setEnumName(toEnumVariableName((String) enumVars.getEnumValue(), "str"));
-                        }
-                    } else {
-                        model.vendorExtensions.putIfAbsent(X_PY_ENUM_TYPE, "int");
-                        // Do not overwrite the variable name if already set through x-enum-varnames
-                        if (model.vendorExtensions.get(X_ENUM_VARNAMES) == null) {
-                            enumVars.setEnumName(toEnumVariableName((String) enumVars.getEnumValue(), "int"));
-                        }
-                    }
+                List<EnumVarMap> enumVars = getEnumVars(model.getAllowableValues());
+                for (EnumVarMap enumVar : enumVars) {
+                    model.vendorExtensions.putIfAbsent(X_PY_ENUM_TYPE, enumVar.isString() ? "str" : "int");
                 }
+                setEnumVariableNames(enumVars, model.vendorExtensions);
             }
 
             // set the extensions if the key is absent
@@ -1312,6 +1302,24 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
         }
 
         return name;
+    }
+
+    /**
+     * Set the names of the enum class members. Different values can result in the same name,
+     * e.g. "active" and "ACTIVE", which is an error in a Python enum, so the names are made unique.
+     *
+     * @param enumVars         list of enum vars
+     * @param vendorExtensions vendor extensions of the enum schema
+     */
+    private void setEnumVariableNames(List<EnumVarMap> enumVars, Map<String, Object> vendorExtensions) {
+        // Do not overwrite the variable names if already set through x-enum-varnames
+        if (vendorExtensions != null && vendorExtensions.get(X_ENUM_VARNAMES) != null) {
+            return;
+        }
+        for (EnumVarMap enumVar : enumVars) {
+            enumVar.setEnumName(toEnumVariableName((String) enumVar.getEnumValue(), enumVar.isString() ? "str" : "int"));
+        }
+        postProcessEnumVars(enumVars);
     }
 
     /**
@@ -1660,6 +1668,19 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
     @Override
     public String toEnumDefaultValue(CodegenProperty property, String value) {
         if (property.isEnumRef) {
+            Schema enumSchema = getModelNameToSchemaCache().get(property.dataType);
+            if (enumSchema != null) {
+                // The default value has to use the same name as the member of the enum class.
+                List<EnumVarMap> enumVars = getEnumVars(property.allowableValues);
+                List<EnumVarMap> members = enumVars.stream().map(EnumVarMap::new).collect(Collectors.toList());
+                setEnumVariableNames(members, enumSchema.getExtensions());
+                for (int i = 0; i < enumVars.size(); i++) {
+                    if (value.equals(enumVars.get(i).getEnumName())) {
+                        return property.dataType + "." + members.get(i).getEnumName();
+                    }
+                }
+            }
+            // The enum class is not generated from this spec, e.g. with a type mapping.
             // Determine if it's a string by checking if the value has already been encapsulated in single quotes.
             String dataType = (value.startsWith("'") && value.endsWith("'")) ? "string" : "int";
             // If the property is an enum reference, then use the fully qualified name with the data type.
