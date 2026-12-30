@@ -300,6 +300,12 @@ public class JavaHelidonServerCodegen extends JavaHelidonCommonCodegen {
             if (helidonMajorVersion > 3) {
                 codegenOperation.imports.add("Status");
                 codegenOperation.imports.add("HexFormat");
+                if (useAbstractClass && codegenOperation.responses.stream()
+                        .anyMatch(r -> r.returnProperty != null && r.returnProperty.isFile)) {
+                    codegenOperation.imports.add("InputStream");
+                    codegenOperation.imports.add("IOException");
+                    codegenOperation.imports.add("UncheckedIOException");
+                }
                 if (codegenOperation.allParams.stream()
                         .anyMatch(p -> p.isContainer)) {
                     codegenOperation.imports.add("Collectors");

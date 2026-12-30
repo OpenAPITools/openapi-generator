@@ -96,6 +96,8 @@ export class DefaultService {
             throw new Error('Required parameter _headers was null or undefined when calling testReservedParamNames.');
         }
 
+        const localVarPath = `/test`;
+
         let queryParameters = new URLSearchParams();
         if (notReserved !== undefined && notReserved !== null) {
             queryParameters.append('notReserved', <any>notReserved);
@@ -134,7 +136,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/test`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     null,
                     {
                         params: queryParameters,

@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: Helidon numeric bounds
+  version: 1.0.0
+paths:
+  /bounds/{ratio}:
+    get:
+      operationId: checkBounds
+      tags: [bounds]
+      parameters:
+        - name: ratio
+          in: path
+          required: true
+          schema:
+            type: number
+            format: float
+            minimum: 0.1
+            exclusiveMinimum: true
+            maximum: 0.9
+            exclusiveMaximum: false
+        - name: count
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+            exclusiveMinimum: false
+            maximum: 10
+            exclusiveMaximum: true
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 2147483648
+            exclusiveMinimum: true
+            maximum: 4294967296
+        - name: score
+          in: query
+          schema:
+            type: number
+            format: double
+            minimum: 0.1
+            maximum: 0.9
+            exclusiveMaximum: true
+        - name: price
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: 1.5
+            exclusiveMinimum: true
+            maximum: 2.5
+      responses:
+        '204':
+          description: Valid parameters

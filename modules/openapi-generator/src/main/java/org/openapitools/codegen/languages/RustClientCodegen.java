@@ -248,7 +248,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
                 .defaultValue(Boolean.FALSE.toString()));
         cliOptions.add(new CliOption(TOP_LEVEL_API_CLIENT, "Creates a top level `Api` trait and `ApiClient` struct that contain all Apis. This option is for 'reqwest-trait' library only", SchemaTypeUtil.BOOLEAN_TYPE)
                 .defaultValue(Boolean.FALSE.toString()));
-        cliOptions.add(new CliOption(BON_BUILDER, "Use the bon crate for building parameter types. This option is for the 'reqwest-trait' library only", SchemaTypeUtil.BOOLEAN_TYPE)
+        cliOptions.add(new CliOption(BON_BUILDER, "Generate optional bon builders for grouped request parameters in 'reqwest' and 'reqwest-trait'. Enable the bon Cargo feature to use them.", SchemaTypeUtil.BOOLEAN_TYPE)
                 .defaultValue(Boolean.FALSE.toString()));
         cliOptions.add(new CliOption(REQWEST_DEFAULT_FEATURES, "Default features for the reqwest dependency (comma-separated). Use empty for no defaults. This option is for 'reqwest' and 'reqwest-trait' library only.")
                 .defaultValue("native-tls"));
@@ -653,6 +653,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
             additionalProperties.put(HYPER0X_LIBRARY, "true");
         } else if (REQWEST_LIBRARY.equals(getLibrary())) {
             additionalProperties.put(REQWEST_LIBRARY, "true");
+            convertPropertyToBooleanAndWriteBack(BON_BUILDER);
         } else if (REQWEST_TRAIT_LIBRARY.equals(getLibrary())) {
             additionalProperties.put(REQWEST_TRAIT_LIBRARY_ATTR, "true");
         } else {

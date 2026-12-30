@@ -1761,4 +1761,83 @@ public class InlineModelResolverTest {
         assertRewritten("encoding headers", response.getContent().get("application/json")
                 .getEncoding().get("ok").getHeaders().get("X-Encoding").getSchema());
     }
+
+    @Test
+    public void resolveInlineEnumsInResponseHeaders() {
+        // Regression test for #26253: response headers were never visited by the inline model
+        // resolver, so enums declared inline in headers were silently dropped even with
+        // RESOLVE_INLINE_ENUMS=true.
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+        openapi.setPaths(new Paths());
+
+        StringSchema responseHeaderEnum = new StringSchema();
+        responseHeaderEnum.setEnum(java.util.Arrays.asList("E1", "E2"));
+        ApiResponse response = new ApiResponse().description("ok")
+                .headers(new HashMap<>(Map.of("X-Error-Code", new Header().schema(responseHeaderEnum))));
+        openapi.getPaths().addPathItem("/pets", new PathItem().get(new Operation()
+                .operationId("getPets")
+                .responses(new ApiResponses().addApiResponse("200", response))));
+
+        StringSchema componentResponseHeaderEnum = new StringSchema();
+        componentResponseHeaderEnum.setEnum(java.util.Arrays.asList("R1", "R2"));
+        openapi.getComponents().addResponses("SharedResponse", new ApiResponse().description("shared")
+                .headers(new HashMap<>(Map.of("X-Shared-Error", new Header().schema(componentResponseHeaderEnum)))));
+
+        StringSchema componentHeaderEnum = new StringSchema();
+        componentHeaderEnum.setEnum(java.util.Arrays.asList("T1", "T2"));
+        openapi.getComponents().addHeaders("X-Trace-Mode", new Header().schema(componentHeaderEnum));
+
+        // A response header may also reference a component header; that header's schema is
+        // flattened through components/headers.
+        StringSchema referencedHeaderEnum = new StringSchema();
+        referencedHeaderEnum.setEnum(java.util.Arrays.asList("M1", "M2"));
+        openapi.getComponents().addHeaders("X-Referenced-Mode", new Header().schema(referencedHeaderEnum));
+        response.getHeaders().put("X-Ref", new Header().$ref("#/components/headers/X-Referenced-Mode"));
+
+        InlineModelResolver resolver = new InlineModelResolver();
+        Map<String, String> options = new HashMap<>();
+        options.put("RESOLVE_INLINE_ENUMS", "true");
+        resolver.setInlineSchemaOptions(options);
+        resolver.flatten(openapi);
+
+        String responseHeaderRef = "#/components/schemas/getPets_200_response_X_Error_Code_header";
+        assertEquals(responseHeaderRef, response.getHeaders().get("X-Error-Code").getSchema().get$ref());
+        assertNotNull(openapi.getComponents().getSchemas().get("getPets_200_response_X_Error_Code_header"));
+        assertEquals(java.util.Arrays.asList("E1", "E2"),
+                openapi.getComponents().getSchemas().get("getPets_200_response_X_Error_Code_header").getEnum());
+
+        String componentResponseHeaderRef = "#/components/schemas/SharedResponse_response_X_Shared_Error_header";
+        assertEquals(componentResponseHeaderRef, openapi.getComponents().getResponses().get("SharedResponse")
+                .getHeaders().get("X-Shared-Error").getSchema().get$ref());
+        assertNotNull(openapi.getComponents().getSchemas().get("SharedResponse_response_X_Shared_Error_header"));
+
+        String componentHeaderRef = "#/components/schemas/X_Trace_Mode_header";
+        assertEquals(componentHeaderRef, openapi.getComponents().getHeaders().get("X-Trace-Mode").getSchema().get$ref());
+        assertNotNull(openapi.getComponents().getSchemas().get("X_Trace_Mode_header"));
+
+        assertEquals("#/components/schemas/X_Referenced_Mode_header",
+                openapi.getComponents().getHeaders().get("X-Referenced-Mode").getSchema().get$ref());
+        assertNotNull(openapi.getComponents().getSchemas().get("X_Referenced_Mode_header"));
+    }
+
+    @Test
+    public void doNotResolveHeaderEnumsUnlessEnabled() {
+        OpenAPI openapi = new OpenAPI();
+        openapi.setComponents(new Components());
+        openapi.setPaths(new Paths());
+
+        StringSchema responseHeaderEnum = new StringSchema();
+        responseHeaderEnum.setEnum(java.util.Arrays.asList("E1", "E2"));
+        ApiResponse response = new ApiResponse().description("ok")
+                .headers(new HashMap<>(Map.of("X-Error-Code", new Header().schema(responseHeaderEnum))));
+        openapi.getPaths().addPathItem("/pets", new PathItem().get(new Operation()
+                .operationId("getPets")
+                .responses(new ApiResponses().addApiResponse("200", response))));
+
+        new InlineModelResolver().flatten(openapi);
+
+        assertNull(response.getHeaders().get("X-Error-Code").getSchema().get$ref());
+        assertTrue(openapi.getComponents().getSchemas() == null || openapi.getComponents().getSchemas().isEmpty());
+    }
 }

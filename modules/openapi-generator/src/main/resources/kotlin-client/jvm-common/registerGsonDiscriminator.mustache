@@ -1,0 +1,5 @@
+        .registerTypeAdapterFactory(DiscriminatorAdapterFactory({{modelPackage}}.{{classname}}::class.java, "{{#lambda.escapeDollar}}{{{discriminator.propertyBaseName}}}{{/lambda.escapeDollar}}", mapOf(
+{{#discriminator.mappedModels}}
+            "{{#lambda.escapeDollar}}{{{mappingName}}}{{/lambda.escapeDollar}}" to {{modelPackage}}.{{modelName}}::class.java{{^-last}},{{/-last}}
+{{/discriminator.mappedModels}}
+        )))

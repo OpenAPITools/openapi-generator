@@ -29,7 +29,7 @@ public class KotlinOkHttpCookiesTest {
 
         assertFileContains(client,
                 "apiKey[\"SESSION\"]?.let { key ->",
-                "if (cookies.none { it.startsWith(\"SESSION=\") }) {",
+                "if (requestConfig.usesScheme(\"session\") && cookies.none { it.startsWith(\"SESSION=\") }) {",
                 "requestConfig.headers[\"Cookie\"] = (cookies + \"SESSION=$value\").joinToString(\"; \")");
     }
 
