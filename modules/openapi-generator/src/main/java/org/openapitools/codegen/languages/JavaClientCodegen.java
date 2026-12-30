@@ -106,6 +106,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public static final String NATIVE = "native";
     public static final String OKHTTP_GSON = "okhttp-gson";
     public static final String OKHTTP = "okhttp";
+    private static final Pattern GSON_FIELD_ADAPTER = Pattern.compile("@(?:com\\.google\\.gson\\.annotations\\.)?JsonAdapter\\b");
     private static final Set<String> OKHTTP_GSON_CALL_LOCALS = Set.of("basePath", "localBasePaths", "localCustomBaseUrl", "localHostIndex");
     public static final String RESTEASY = "resteasy";
     public static final String RESTTEMPLATE = "resttemplate";
@@ -1941,6 +1942,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         for (ModelMap mo : models) {
             CodegenModel cm = mo.getModel();
 
+            if (isLibrary(OKHTTP_GSON) && openApiNullable) {
+                markGsonNullableProperties(cm);
+            }
+
             cm.getVendorExtensions().putIfAbsent(X_IMPLEMENTS, new ArrayList<String>());
             if (isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP)) {
                 if (hasOneOf(cm) && cm.oneOf.contains("ModelNull")) {
@@ -1961,6 +1966,33 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
 
         return objs;
+    }
+
+    private void markGsonNullableProperties(CodegenModel model) {
+        // Constructors and inherited discriminators can use separate copies of the properties.
+        for (List<CodegenProperty> properties : List.of(model.vars, model.readOnlyVars, model.readWriteVars, model.allVars)) {
+            for (CodegenProperty property : properties) {
+                if (!property.isNullable) {
+                    continue;
+                }
+                // An explicit field adapter owns the field's type and null handling.
+                Object annotations = property.vendorExtensions.get("x-field-extra-annotation");
+                if (annotations != null && GSON_FIELD_ADAPTER.matcher(annotations.toString()).find()) {
+                    continue;
+                }
+                property.vendorExtensions.put("x-gson-nullable", true);
+                if (!property.required) {
+                    property.vendorExtensions.put("x-gson-optional-nullable", true);
+                    // A free-form property can have a literal Java null initializer.
+                    if ("null".equals(property.defaultValue)) {
+                        property.defaultValue = null;
+                    }
+                    if (property.name.equals(model.getDiscriminatorName())) {
+                        model.discriminator.getVendorExtensions().put("x-gson-wrapped-discriminator", true);
+                    }
+                }
+            }
+        }
     }
 
     @Override

@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Nullable model properties
+  version: '1'
+paths: {}
+components:
+  schemas:
+    Contact:
+      type: object
+      properties:
+        phone-number:
+          type: string
+          nullable: true
+        name:
+          type: string
+    Address:
+      type: object
+      required: [street]
+      properties:
+        street:
+          type: string
+    Choice:
+      oneOf:
+        - $ref: '#/components/schemas/Contact'
+        - $ref: '#/components/schemas/Address'
+    Alternative:
+      anyOf:
+        - $ref: '#/components/schemas/Contact'
+        - $ref: '#/components/schemas/Address'
+    Envelope:
+      type: object
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+        byName:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Contact'
+        choice:
+          $ref: '#/components/schemas/Choice'
+        alternative:
+          $ref: '#/components/schemas/Alternative'
+    Defaults:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          nullable: true
+          default: false
+        count:
+          type: integer
+          nullable: true
+          default: 0
+        tags:
+          type: array
+          nullable: true
+          items:
+            type: string
+          default: [work]
+        labels:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: string
+        arbitrary:
+          description: A free-form value, including null
+          nullable: true
+        token:
+          type: string
+          nullable: true
+          format: password
+          default: null
+        binary:
+          type: string
+          format: byte
+          nullable: true
+        version:
+          type: string
+          readOnly: true
+          nullable: true
+        custom:
+          type: string
+          format: byte
+          nullable: true
+          x-field-extra-annotation: '@JsonAdapter(org.openapitools.client.JSON.ByteArrayAdapter.class)'
+    Animal:
+      type: object
+      discriminator:
+        propertyName: kind
+        mapping:
+          Dog: '#/components/schemas/Dog'
+      properties:
+        kind:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/Animal'
+        - type: object
+          properties:
+            sound:
+              type: string
+    Habitat:
+      type: object
+      properties:
+        pet:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Animal'

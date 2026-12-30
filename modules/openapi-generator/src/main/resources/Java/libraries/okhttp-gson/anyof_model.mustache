@@ -74,24 +74,21 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                     // check if the actual instance is of the type `{{{dataType}}}`
                     if (value.getActualInstance() instanceof {{#isArray}}List<?>{{/isArray}}{{^isArray}}{{{dataType}}}{{/isArray}}) {
                     {{#isPrimitiveType}}
-                        JsonPrimitive primitive = adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.toJsonTree(({{{dataType}}})value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.write(out, ({{{dataType}}})value.getActualInstance());
                         return;
                     {{/isPrimitiveType}}
                     {{^isPrimitiveType}}
                     {{#isArray}}
                         List<?> list = (List<?>) value.getActualInstance();
                         if (!list.isEmpty() && list.get(0) instanceof {{{items.dataType}}}) {
-                            JsonArray array = adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.toJsonTree(({{{dataType}}})value.getActualInstance()).getAsJsonArray();
-                            elementAdapter.write(out, array);
+                            adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.write(out, ({{{dataType}}})value.getActualInstance());
                             return;
                         }
                     {{/isArray}}
                     {{/isPrimitiveType}}
                     {{^isArray}}
                     {{^isPrimitiveType}}
-                        JsonElement element = adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.toJsonTree(({{{dataType}}})value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.write(out, ({{{dataType}}})value.getActualInstance());
                         return;
                     {{/isPrimitiveType}}
                     {{/isArray}}

@@ -22,8 +22,8 @@
                     Object value = field;
                     if (wrapped) {
                         JsonNullable<?> nullable = (JsonNullable<?>) field;
-                        if (nullable == null || nullable.isUndefined()) {
-                            writeNull(out, false);
+                        if (nullable == null || !nullable.isNonNull()) {
+                            writeNull(out, nullable != null && nullable.isNull());
                             return;
                         }
                         value = nullable.get();

@@ -70,11 +70,19 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   @Deprecated
   {{/deprecated}}
   @SerializedName(SERIALIZED_NAME_{{nameInSnakeCase}})
+  {{#vendorExtensions.x-gson-nullable}}
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  {{/vendorExtensions.x-gson-nullable}}
   {{#vendorExtensions.x-field-extra-annotation}}
   {{{.}}}
   {{/vendorExtensions.x-field-extra-annotation}}
+  {{#vendorExtensions.x-gson-optional-nullable}}
+  {{#isDiscriminator}}protected{{/isDiscriminator}}{{^isDiscriminator}}private{{/isDiscriminator}} JsonNullable<{{{datatypeWithEnum}}}> {{name}} = JsonNullable.{{#defaultValue}}of({{{.}}}){{/defaultValue}}{{^defaultValue}}undefined(){{/defaultValue}};
+  {{/vendorExtensions.x-gson-optional-nullable}}
+  {{^vendorExtensions.x-gson-optional-nullable}}
   {{>nullable_var_annotations}}{{! prevent indent}}
   {{#isDiscriminator}}protected{{/isDiscriminator}}{{^isDiscriminator}}private{{/isDiscriminator}} {{{datatypeWithEnum}}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};
+  {{/vendorExtensions.x-gson-optional-nullable}}
 
   {{/vars}}
   public {{classname}}() {
@@ -86,11 +94,16 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     {{#discriminator}}
     {{#discriminator.isEnum}}
 {{#readWriteVars}}{{#isDiscriminator}}{{#defaultValue}}
-    this.{{name}} = {{defaultValue}};
+    this.{{name}} = {{#vendorExtensions.x-gson-optional-nullable}}JsonNullable.of({{{defaultValue}}}){{/vendorExtensions.x-gson-optional-nullable}}{{^vendorExtensions.x-gson-optional-nullable}}{{{defaultValue}}}{{/vendorExtensions.x-gson-optional-nullable}};
 {{/defaultValue}}{{/isDiscriminator}}{{/readWriteVars}}
     {{/discriminator.isEnum}}
     {{^discriminator.isEnum}}
+    {{#vendorExtensions.x-gson-wrapped-discriminator}}
+    this.{{{discriminatorName}}} = JsonNullable.of(this.getClass().getSimpleName());
+    {{/vendorExtensions.x-gson-wrapped-discriminator}}
+    {{^vendorExtensions.x-gson-wrapped-discriminator}}
     this.{{{discriminatorName}}} = this.getClass().getSimpleName();
+    {{/vendorExtensions.x-gson-wrapped-discriminator}}
     {{/discriminator.isEnum}}
     {{/discriminator}}
   }
@@ -104,7 +117,12 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   ) {
     this();
   {{#readOnlyVars}}
+    {{#vendorExtensions.x-gson-optional-nullable}}
+    this.{{name}} = JsonNullable.of({{name}});
+    {{/vendorExtensions.x-gson-optional-nullable}}
+    {{^vendorExtensions.x-gson-optional-nullable}}
     this.{{name}} = {{name}};
+    {{/vendorExtensions.x-gson-optional-nullable}}
   {{/readOnlyVars}}
   }
   {{/withXml}}
@@ -116,26 +134,47 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   @Deprecated
   {{/deprecated}}
   public {{classname}} {{name}}({{>nullable_var_annotations}} {{{datatypeWithEnum}}} {{name}}) {
+    {{#vendorExtensions.x-gson-optional-nullable}}
+    this.{{name}} = JsonNullable.of({{name}});
+    {{/vendorExtensions.x-gson-optional-nullable}}
+    {{^vendorExtensions.x-gson-optional-nullable}}
     this.{{name}} = {{name}};
+    {{/vendorExtensions.x-gson-optional-nullable}}
     return this;
   }
   {{#isArray}}
 
   public {{classname}} add{{nameInPascalCase}}Item({{{items.datatypeWithEnum}}} {{name}}Item) {
+    {{#vendorExtensions.x-gson-optional-nullable}}
+    if (!this.{{name}}.isNonNull()) {
+      this.{{name}} = JsonNullable.of(new {{{vendorExtensions.x-java-container-instantiation-type}}}<>());
+    }
+    this.{{name}}.get().add({{name}}Item);
+    {{/vendorExtensions.x-gson-optional-nullable}}
+    {{^vendorExtensions.x-gson-optional-nullable}}
     if (this.{{name}} == null) {
       this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
     }
     this.{{name}}.add({{name}}Item);
+    {{/vendorExtensions.x-gson-optional-nullable}}
     return this;
   }
   {{/isArray}}
   {{#isMap}}
 
   public {{classname}} put{{nameInPascalCase}}Item(String key, {{{items.datatypeWithEnum}}} {{name}}Item) {
+    {{#vendorExtensions.x-gson-optional-nullable}}
+    if (!this.{{name}}.isNonNull()) {
+      this.{{name}} = JsonNullable.of(new {{{vendorExtensions.x-java-container-instantiation-type}}}<>());
+    }
+    this.{{name}}.get().put(key, {{name}}Item);
+    {{/vendorExtensions.x-gson-optional-nullable}}
+    {{^vendorExtensions.x-gson-optional-nullable}}
     if (this.{{name}} == null) {
       this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
     }
     this.{{name}}.put(key, {{name}}Item);
+    {{/vendorExtensions.x-gson-optional-nullable}}
     return this;
   }
   {{/isMap}}
@@ -177,14 +216,31 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   {{{vendorExtensions.x-extra-annotation}}}
 {{/vendorExtensions.x-extra-annotation}}
   public {{{datatypeWithEnum}}} {{getter}}() {
+    return {{name}}{{#vendorExtensions.x-gson-optional-nullable}}.orElse(null){{/vendorExtensions.x-gson-optional-nullable}};
+  }
+  {{#vendorExtensions.x-gson-optional-nullable}}
+
+  public JsonNullable<{{{datatypeWithEnum}}}> {{getter}}_JsonNullable() {
     return {{name}};
   }
+  {{^isReadOnly}}
+
+  public void {{setter}}_JsonNullable(JsonNullable<{{{datatypeWithEnum}}}> {{name}}) {
+    this.{{name}} = Objects.requireNonNull({{name}});
+  }
+  {{/isReadOnly}}
+  {{/vendorExtensions.x-gson-optional-nullable}}
 
   {{^isReadOnly}}
 {{#vendorExtensions.x-setter-extra-annotation}}  {{{vendorExtensions.x-setter-extra-annotation}}}
 {{/vendorExtensions.x-setter-extra-annotation}}{{#deprecated}}  @Deprecated
 {{/deprecated}}  public void {{setter}}({{>nullable_var_annotations}} {{{datatypeWithEnum}}} {{name}}) {
+    {{#vendorExtensions.x-gson-optional-nullable}}
+    this.{{name}} = JsonNullable.of({{name}});
+    {{/vendorExtensions.x-gson-optional-nullable}}
+    {{^vendorExtensions.x-gson-optional-nullable}}
     this.{{name}} = {{name}};
+    {{/vendorExtensions.x-gson-optional-nullable}}
   }
   {{/isReadOnly}}
 
@@ -195,7 +251,14 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   @Override
   public boolean equals(Object o) {
   {{#useReflectionEqualsHashCode}}
+  {{#vendorExtensions.x-jackson-optional-nullable-helpers}}
+    // Avoid reflecting into the contents of JsonNullable (including JDK collections).
+    return EqualsBuilder.reflectionEquals(this, o{{#vars}}{{#vendorExtensions.x-gson-optional-nullable}}, "{{name}}"{{/vendorExtensions.x-gson-optional-nullable}}{{/vars}}){{#vars}}{{#vendorExtensions.x-gson-optional-nullable}} &&
+        equalsNullable(this.{{name}}, (({{classname}}) o).{{name}}){{/vendorExtensions.x-gson-optional-nullable}}{{/vars}};
+  {{/vendorExtensions.x-jackson-optional-nullable-helpers}}
+  {{^vendorExtensions.x-jackson-optional-nullable-helpers}}
     return EqualsBuilder.reflectionEquals(this, o, false, null, true);
+  {{/vendorExtensions.x-jackson-optional-nullable-helpers}}
   {{/useReflectionEqualsHashCode}}
   {{^useReflectionEqualsHashCode}}
     if (this == o) {
@@ -205,7 +268,7 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
       return false;
     }{{#hasVars}}
     {{classname}} {{classVarName}} = ({{classname}}) o;
-    return {{#vars}}{{#isByteArray}}Arrays{{/isByteArray}}{{^isByteArray}}Objects{{/isByteArray}}.equals(this.{{name}}, {{classVarName}}.{{name}}){{^-last}} &&
+    return {{#vars}}{{#vendorExtensions.x-gson-optional-nullable}}equalsNullable{{/vendorExtensions.x-gson-optional-nullable}}{{^vendorExtensions.x-gson-optional-nullable}}{{#isByteArray}}Arrays{{/isByteArray}}{{^isByteArray}}Objects{{/isByteArray}}.equals{{/vendorExtensions.x-gson-optional-nullable}}(this.{{name}}, {{classVarName}}.{{name}}){{^-last}} &&
         {{/-last}}{{/vars}}{{#isAdditionalPropertiesTrue}}{{^vendorExtensions.x-inherits-additional-properties}}&&
         Objects.equals(this.additionalProperties, {{classVarName}}.additionalProperties){{/vendorExtensions.x-inherits-additional-properties}}{{/isAdditionalPropertiesTrue}}{{#parent}} &&
         super.equals(o){{/parent}};{{/hasVars}}{{^hasVars}}
@@ -214,24 +277,27 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   }{{#vendorExtensions.x-jackson-optional-nullable-helpers}}
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}
 
   @Override
   public int hashCode() {
   {{#useReflectionEqualsHashCode}}
+  {{#vendorExtensions.x-jackson-optional-nullable-helpers}}
+    return Objects.hash(HashCodeBuilder.reflectionHashCode(this{{#vars}}{{#vendorExtensions.x-gson-optional-nullable}}, "{{name}}"{{/vendorExtensions.x-gson-optional-nullable}}{{/vars}}){{#vars}}{{#vendorExtensions.x-gson-optional-nullable}},
+        hashCodeNullable({{name}}){{/vendorExtensions.x-gson-optional-nullable}}{{/vars}});
+  {{/vendorExtensions.x-jackson-optional-nullable-helpers}}
+  {{^vendorExtensions.x-jackson-optional-nullable-helpers}}
     return HashCodeBuilder.reflectionHashCode(this);
+  {{/vendorExtensions.x-jackson-optional-nullable-helpers}}
   {{/useReflectionEqualsHashCode}}
   {{^useReflectionEqualsHashCode}}
-    return Objects.hash({{#vars}}{{^isByteArray}}{{name}}{{/isByteArray}}{{#isByteArray}}Arrays.hashCode({{name}}){{/isByteArray}}{{^-last}}, {{/-last}}{{/vars}}{{#parent}}{{#hasVars}}, {{/hasVars}}super.hashCode(){{/parent}}{{#isAdditionalPropertiesTrue}}{{^vendorExtensions.x-inherits-additional-properties}}{{#hasVars}}, {{/hasVars}}{{^hasVars}}{{#parent}}, {{/parent}}{{/hasVars}}additionalProperties{{/vendorExtensions.x-inherits-additional-properties}}{{/isAdditionalPropertiesTrue}});
+    return Objects.hash({{#vars}}{{#vendorExtensions.x-gson-optional-nullable}}hashCodeNullable({{name}}){{/vendorExtensions.x-gson-optional-nullable}}{{^vendorExtensions.x-gson-optional-nullable}}{{^isByteArray}}{{name}}{{/isByteArray}}{{#isByteArray}}Arrays.hashCode({{name}}){{/isByteArray}}{{/vendorExtensions.x-gson-optional-nullable}}{{^-last}}, {{/-last}}{{/vars}}{{#parent}}{{#hasVars}}, {{/hasVars}}super.hashCode(){{/parent}}{{#isAdditionalPropertiesTrue}}{{^vendorExtensions.x-inherits-additional-properties}}{{#hasVars}}, {{/hasVars}}{{^hasVars}}{{#parent}}, {{/parent}}{{/hasVars}}additionalProperties{{/vendorExtensions.x-inherits-additional-properties}}{{/isAdditionalPropertiesTrue}});
   {{/useReflectionEqualsHashCode}}
   }{{#vendorExtensions.x-jackson-optional-nullable-helpers}}
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }{{/vendorExtensions.x-jackson-optional-nullable-helpers}}
 
   @Override
@@ -273,7 +339,15 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     super.writeToParcel(out, flags);
 {{/parent}}
 {{#vars}}
+{{#vendorExtensions.x-gson-optional-nullable}}
+    out.writeInt({{name}}.isPresent() ? 1 : 0);
+    if ({{name}}.isPresent()) {
+      out.writeValue({{name}}.get());
+    }
+{{/vendorExtensions.x-gson-optional-nullable}}
+{{^vendorExtensions.x-gson-optional-nullable}}
     out.writeValue({{name}});
+{{/vendorExtensions.x-gson-optional-nullable}}
 {{/vars}}
 {{/isArray}}
 {{/model}}
@@ -288,12 +362,18 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     super(in);
 {{/parent}}
 {{#vars}}
+{{#vendorExtensions.x-gson-optional-nullable}}
+    {{name}} = in.readInt() == 0 ? JsonNullable.undefined() :
+        JsonNullable.of(({{{datatypeWithEnum}}}) in.readValue({{#isPrimitiveType}}null{{/isPrimitiveType}}{{^isPrimitiveType}}{{complexType}}.class.getClassLoader(){{/isPrimitiveType}}));
+{{/vendorExtensions.x-gson-optional-nullable}}
+{{^vendorExtensions.x-gson-optional-nullable}}
 {{#isPrimitiveType}}
     {{name}} = ({{{datatypeWithEnum}}})in.readValue(null);
 {{/isPrimitiveType}}
 {{^isPrimitiveType}}
     {{name}} = ({{{datatypeWithEnum}}})in.readValue({{complexType}}.class.getClassLoader());
 {{/isPrimitiveType}}
+{{/vendorExtensions.x-gson-optional-nullable}}
 {{/vars}}
 {{/isArray}}
   }
@@ -539,34 +619,12 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
        return (TypeAdapter<T>) new TypeAdapter<{{classname}}>() {
            @Override
            public void write(JsonWriter out, {{classname}} value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             {{#isAdditionalPropertiesTrue}}
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
+             {{^isAdditionalPropertiesTrue}}
+             thisAdapter.write(out, value);
              {{/isAdditionalPropertiesTrue}}
-             elementAdapter.write(out, obj);
+             {{#isAdditionalPropertiesTrue}}
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
+             {{/isAdditionalPropertiesTrue}}
            }
 
            @Override

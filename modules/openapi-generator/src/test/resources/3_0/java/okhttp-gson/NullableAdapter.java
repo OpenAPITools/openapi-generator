@@ -59,5 +59,19 @@ public class NullableAdapter {
         JsonWriter writer = gson.newJsonWriter(new StringWriter());
         assertThrows(IOException.class, () -> gson.getAdapter(Model.class).write(writer, populated));
         assertFalse(writer.getSerializeNulls());
+
+        for (boolean serializeNulls : new boolean[]{true, false}) {
+            JsonWriter failing = new JsonWriter(new StringWriter()) {
+                @Override
+                public JsonWriter nullValue() throws IOException {
+                    throw new IOException("cannot write null");
+                }
+            };
+            failing.setSerializeNulls(serializeNulls);
+            Model input = new Model();
+            input.values = serializeNulls ? JsonNullable.undefined() : JsonNullable.ofNull();
+            assertThrows(IOException.class, () -> gson.getAdapter(Model.class).write(failing, input));
+            assertEquals(failing.getSerializeNulls(), serializeNulls);
+        }
     }
 }
