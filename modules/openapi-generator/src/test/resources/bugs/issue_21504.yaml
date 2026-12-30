@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: Nullable PATCH request
+  version: '1'
+servers:
+  - url: http://localhost
+paths:
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      operationId: update-user-by-id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, email]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                phone:
+                  type: [string, 'null']
+                email:
+                  type: [string, 'null']
+      responses:
+        '204':
+          description: Updated

@@ -1,0 +1,53 @@
+    /** Field adapter for optional (wrapped) and required (unwrapped) nullable properties. */
+    public static class NullableAdapterFactory implements TypeAdapterFactory {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            boolean wrapped = type.getRawType() == JsonNullable.class;
+            Type valueType = wrapped ? ((ParameterizedType) type.getType()).getActualTypeArguments()[0] : type.getType();
+            TypeAdapter<Object> delegate = (TypeAdapter<Object>) gson.getAdapter(TypeToken.get(valueType));
+            return new TypeAdapter<T>() {
+                @Override
+                public T read(JsonReader in) throws IOException {
+                    if (in.peek() == JsonToken.NULL) {
+                        in.nextNull();
+                        return wrapped ? (T) JsonNullable.ofNull() : null;
+                    }
+                    Object value = delegate.read(in);
+                    return (T) (wrapped ? JsonNullable.of(value) : value);
+                }
+
+                @Override
+                public void write(JsonWriter out, T field) throws IOException {
+                    Object value = field;
+                    if (wrapped) {
+                        JsonNullable<?> nullable = (JsonNullable<?>) field;
+                        if (nullable == null || nullable.isUndefined()) {
+                            writeNull(out, false);
+                            return;
+                        }
+                        value = nullable.get();
+                    }
+                    if (value == null) {
+                        writeNull(out, true);
+                    } else if (valueType instanceof Class && valueType != value.getClass() && !(value instanceof Enum)) {
+                        // A field-level @JsonAdapter bypasses Gson's usual runtime subtype selection.
+                        ((TypeAdapter<Object>) gson.getAdapter(value.getClass())).write(out, value);
+                    } else {
+                        delegate.write(out, value);
+                    }
+                }
+
+                private void writeNull(JsonWriter out, boolean include) throws IOException {
+                    // JsonWriter defers the field name until its value is written.
+                    boolean previous = out.getSerializeNulls();
+                    try {
+                        out.setSerializeNulls(include);
+                        out.nullValue();
+                    } finally {
+                        out.setSerializeNulls(previous);
+                    }
+                }
+            };
+        }
+    }
