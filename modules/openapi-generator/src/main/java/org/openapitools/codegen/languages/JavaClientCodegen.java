@@ -25,6 +25,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.GzipFeatures;
@@ -763,6 +764,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             setUseJakartaEe(true);
             applyJakartaPackage();
         } else if (libNative) {
+            supportingFiles.add(new SupportingFile("MultipartBody.mustache", invokerFolder, "MultipartBody.java"));
             supportingFiles.add(new SupportingFile("ApiResponse.mustache", invokerFolder, "ApiResponse.java"));
             supportingFiles.add(new SupportingFile("JSON.mustache", invokerFolder, "JSON.java"));
             supportingFiles.add(new SupportingFile("AbstractOpenApiSchema.mustache", modelsFolder, "AbstractOpenApiSchema.java"));
@@ -1168,6 +1170,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 if (op.isMultipart) {
                     objs.put("hasMultipartFormParams", true);
                     additionalProperties.put("hasMultipartFormParamsInSpec", true);
+                    for (CodegenParameter param : op.formParams) {
+                        param.vendorExtensions.put("x-java-multipart-name", StringEscapeUtils.escapeJava(param.baseName));
+                    }
                 } else {
                     objs.put("hasUrlEncodedFormParams", true);
                 }
@@ -2054,6 +2059,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public Map<String, Object> postProcessSupportingFileData(Map<String, Object> objs) {
         generateYAMLSpecFile(objs);
+        // Only the APIs selected for generation contribute multipart operations.
+        if (isLibrary(NATIVE) && !Boolean.TRUE.equals(objs.get("hasMultipartFormParamsInSpec"))) {
+            supportingFiles.removeIf(file -> "MultipartBody.mustache".equals(file.getTemplateFile()));
+        }
         if (isLibrary(OKHTTP_GSON)) {
             // Match the models registered by JSON.mustache, preserving their generation order.
             @SuppressWarnings("unchecked")

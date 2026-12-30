@@ -198,6 +198,7 @@ public class JavaClientCodegenTest {
                 .setInputSpec("src/test/resources/3_0/kotlin/kotlin-form-it-param.yaml")
                 .setOutputDir(output.toString()).toClientOptInput()).generate();
         validateJavaSourceFiles(files);
+        assertThat(output.resolve("src/main/java/org/openapitools/client/MultipartBody.java")).doesNotExist();
         assertThat(output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java")).content()
                 .doesNotContain("org.apache.http", "UrlEncodedFormEntity", "NameValuePair")
                 .contains("application/x-www-form-urlencoded; charset=UTF-8", "URLEncoder.encode(",
@@ -208,21 +209,66 @@ public class JavaClientCodegenTest {
         }
     }
 
-    @Test
-    public void testNativeMultipartDependencyAndImports() {
+    @Test(dataProvider = "nativeContentOptions")
+    public void testNativeMultipartWithoutHttpComponents(boolean jackson3, boolean gzip) {
+        Path output = newTempFolder();
+        ClientOptInput input = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .setInvokerPackage("example.client")
+                .addAdditionalProperty("useJackson3", jackson3)
+                .addAdditionalProperty("useGzipFeature", gzip)
+                .setInputSpec("src/test/resources/3_0/echo_api.yaml")
+                .setOutputDir(output.toString()).toClientOptInput();
+        input.getOpenAPI().getPaths().get("/body/application/octetstream/single_binary").getPost()
+                .getRequestBody().getContent().get("multipart/form-data").getSchema()
+                .addProperty("quoted\"tags", new ArraySchema().items(new StringSchema()));
+        List<File> files = new DefaultGenerator().opts(input).generate();
+        validateJavaSourceFiles(files);
+        Path client = output.resolve("src/main/java/example/client");
+        Path apis = output.resolve("src/main/java/org/openapitools/client/api");
+        assertThat(files).filteredOn(file -> file.getName().equals("MultipartBody.java"))
+                .containsExactly(client.resolve("MultipartBody.java").toFile());
+        assertThat(client.resolve("MultipartBody.java")).content()
+                .contains("package example.client;", gzip ? "ApiClient.gzipStream(" : "HttpRequest.BodyPublishers.fromPublisher(")
+                .doesNotContain("org.apache.http", "Pipe.open()", "new Thread(");
+        for (String api : Arrays.asList("FormApi.java", "BodyApi.java")) {
+            assertThat(apis.resolve(api)).content()
+                    .contains("import example.client.MultipartBody;", "new MultipartBody()", "multiPartBuilder.build()")
+                    .doesNotContain("org.apache.http", "MultipartEntityBuilder", "Pipe.open()", "new Thread(");
+        }
+        assertThat(apis.resolve("FormApi.java")).content().contains("URLEncoder.encode(", "multiPartBuilder.addText(");
+        assertThat(apis.resolve("BodyApi.java")).content()
+                .contains("multiPartBuilder.addFile(\"my-file\"", "multiPartBuilder.addText(\"quoted\\\"tags\"");
+        assertThat(apis.resolve("QueryApi.java")).content().doesNotContain("MultipartBody", "org.apache.http");
+        for (String file : Arrays.asList("pom.xml", "build.gradle")) {
+            assertThat(output.resolve(file)).content().doesNotContain("org.apache.httpcomponents", "httpmime");
+        }
+    }
+
+    @DataProvider
+    public Object[][] nativeMultipartSelection() {
+        return new Object[][]{
+                {"Query", "", false},
+                {"Body,Form", "ApiClient.java", false},
+                {"Body", "ApiClient.java,MultipartBody.java", true}
+        };
+    }
+
+    @Test(dataProvider = "nativeMultipartSelection")
+    public void testNativeMultipartSelection(String apis, String supportingFiles, boolean expectHelper) {
         Path output = newTempFolder();
         new DefaultGenerator().opts(new CodegenConfigurator()
                 .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .addGlobalProperty(APIS, apis)
+                .addGlobalProperty(SUPPORTING_FILES, supportingFiles)
                 .setInputSpec("src/test/resources/3_0/echo_api.yaml")
                 .setOutputDir(output.toString()).toClientOptInput()).generate();
-        Path apis = output.resolve("src/main/java/org/openapitools/client/api");
-        assertThat(apis.resolve("FormApi.java")).content()
-                .contains("MultipartEntityBuilder.create()", "URLEncoder.encode(")
-                .doesNotContain("UrlEncodedFormEntity", "NameValuePair");
-        assertThat(apis.resolve("QueryApi.java")).content().doesNotContain("org.apache.http");
-        for (String file : Arrays.asList("pom.xml", "build.gradle")) {
-            assertThat(output.resolve(file)).content().contains("httpmime");
+        Path client = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(client.resolve("ApiClient.java")).exists();
+        for (String api : apis.split(",")) {
+            assertThat(client.resolve("api/" + api + "Api.java")).exists();
         }
+        assertThat(Files.exists(client.resolve("MultipartBody.java"))).isEqualTo(expectHelper);
     }
 
     @Test

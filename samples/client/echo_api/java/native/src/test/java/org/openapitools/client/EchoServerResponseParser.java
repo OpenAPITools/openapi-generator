@@ -46,6 +46,7 @@ public class EchoServerResponseParser {
             if (bodyStart) {
                 bodyBuilder.append(line);
                 bodyBuilder.append("\n");
+                continue;
             }
 
             if (line.isEmpty()) {

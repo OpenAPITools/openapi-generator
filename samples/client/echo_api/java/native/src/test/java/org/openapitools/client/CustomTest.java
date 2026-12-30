@@ -13,18 +13,16 @@
 
 package org.openapitools.client;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.openapitools.client.api.BodyApi;
 import org.openapitools.client.api.FormApi;
 import org.openapitools.client.api.QueryApi;
@@ -351,31 +349,35 @@ public class CustomTest {
    }
 
    @Test
-   public void testBodyMultipartFormdataArrayOfBinary() throws ApiException {
-      final File file1 = Objects.requireNonNull( getFile( "Hello" ) );
-      final File file2 = Objects.requireNonNull( getFile( "World" ) );
+   public void testBodyMultipartFormdataArrayOfBinary( @TempDir Path directory ) throws ApiException, IOException {
+      final Path first = Files.writeString( directory.resolve( "a.txt" ), "Hello" );
+      final Path second = Files.createFile( directory.resolve( "b.txt" ) );
+      final String response = bodyApi.testBodyMultipartFormdataArrayOfBinary( Arrays.asList( first.toFile(), null, second.toFile() ) );
+      final EchoServerResponseParser request = new EchoServerResponseParser( response );
+      Assertions.assertEquals( "/body/application/octetstream/array_of_binary", request.path );
 
-      final String response = bodyApi.testBodyMultipartFormdataArrayOfBinary( List.of( file1, file2 ) );
-      final org.openapitools.client.EchoServerResponseParser p = new org.openapitools.client.EchoServerResponseParser( response );
-
-      Assertions.assertEquals( "/body/application/octetstream/array_of_binary", p.path );
-
-      Assertions.assertTrue( p.body.contains( file1.getName() ) );
-      Assertions.assertTrue( p.body.contains( "Hello" ) );
-      Assertions.assertTrue( p.body.contains( file2.getName() ) );
-      Assertions.assertTrue( p.body.contains( "World" ) );
+      final String type = request.headers.get( "Content-Type" );
+      final String prefix = "multipart/form-data; boundary=";
+      Assertions.assertTrue( type.startsWith( prefix ) );
+      final String boundary = "--" + type.substring( prefix.length() );
+      final String header = boundary + "\r\nContent-Disposition: form-data; name=\"files\"; filename=";
+      final String binary = "\r\nContent-Type: application/octet-stream\r\n\r\n";
+      final String expected = header + "\"a.txt\"" + binary + "Hello\r\n"
+            + header + "\"b.txt\"" + binary + "\r\n" + boundary + "--\r\n";
+      Assertions.assertEquals( String.valueOf( expected.getBytes( StandardCharsets.UTF_8 ).length ), request.headers.get( "Content-Length" ) );
+      Assertions.assertFalse( request.headers.containsKey( "Transfer-Encoding" ) );
+      Assertions.assertEquals( expected.replace( "\r\n", "\n" ), request.body );
    }
 
-   private File getFile( final String content ) {
-      try {
-         final File tempFile = Files.createTempFile( "tempFile", ".txt" ).toFile();
-         final BufferedWriter writer = new BufferedWriter( new FileWriter( tempFile ) );
-         writer.write( content );
-         writer.close();
-
-         return tempFile;
-      } catch ( final IOException e ) {
-         return null;
+   @Test
+   public void testMissingMultipartFiles() throws ApiException {
+      final ApiException error = Assertions.assertThrows( ApiException.class, () -> bodyApi.testBodyMultipartFormdataArrayOfBinary( null ) );
+      Assertions.assertEquals( 400, error.getCode() );
+      for ( String response : List.of( bodyApi.testBodyMultipartFormdataSingleBinary( null ),
+            bodyApi.testBodyMultipartFormdataArrayOfBinary( List.of() ) ) ) {
+         final EchoServerResponseParser request = new EchoServerResponseParser( response );
+         final String boundary = request.headers.get( "Content-Type" ).split( "boundary=" )[1];
+         Assertions.assertEquals( "--" + boundary + "--\n", request.body );
       }
    }
 }

@@ -541,6 +541,12 @@ public class ApiClient {
     return HttpRequest.BodyPublishers.ofInputStream(() -> new GzipCompressingInputStream(bodySupplier));
   }
 
+{{#hasMultipartFormParamsInSpec}}
+  static InputStream gzipStream(Supplier<InputStream> bodySupplier) {
+    return new GzipCompressingInputStream(bodySupplier);
+  }
+
+{{/hasMultipartFormParamsInSpec}}
   private static final class GzipCompressingInputStream extends InputStream {
     private final Supplier<InputStream> supplier;
     private final byte[] readBuffer = new byte[8192];

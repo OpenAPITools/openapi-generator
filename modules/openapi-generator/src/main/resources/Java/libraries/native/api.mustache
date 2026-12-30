@@ -5,6 +5,9 @@ import {{invokerPackage}}.ApiClient;
 import {{invokerPackage}}.ApiException;
 import {{invokerPackage}}.ApiResponse;
 import {{invokerPackage}}.Configuration;
+{{#hasMultipartFormParams}}
+import {{invokerPackage}}.MultipartBody;
+{{/hasMultipartFormParams}}
 import {{invokerPackage}}.Pair;
 
 {{#imports}}
@@ -22,20 +25,10 @@ import {{javaxPackage}}.validation.constraints.*;
 import {{javaxPackage}}.validation.Valid;
 
 {{/useBeanValidation}}
-{{#hasMultipartFormParams}}
-import org.apache.http.HttpEntity;
-import org.apache.http.entity.mime.MultipartEntityBuilder;
-
-{{/hasMultipartFormParams}}
 import java.io.InputStream;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.http.HttpRequest;
-import java.nio.channels.Channels;
-import java.nio.channels.Pipe;
 import java.net.URI;
 {{#hasUrlEncodedFormParams}}
 import java.net.URLEncoder;
@@ -812,99 +805,37 @@ public class {{classname}} {
     {{^bodyParam}}
     {{#hasFormParams}}
     {{#isMultipart}}
-    MultipartEntityBuilder multiPartBuilder = MultipartEntityBuilder.create();
-    boolean hasFiles = false;
+    MultipartBody multiPartBuilder = new MultipartBody();
     {{#formParams}}
+    if ({{paramName}} != null) {
     {{#isArray}}
-    for (int i=0; i < {{paramName}}.size(); i++) {
-        {{#isFile}}
-        multiPartBuilder.addBinaryBody("{{{baseName}}}", {{paramName}}.get(i));
-        hasFiles = true;
-        {{/isFile}}
-        {{^isFile}}
-        if ({{paramName}}.get(i) != null) {
-            multiPartBuilder.addTextBody("{{{baseName}}}", {{paramName}}.get(i).toString());
+      for ({{#isFile}}File{{/isFile}}{{^isFile}}Object{{/isFile}} localVarFormValue : {{paramName}}) {
+        if (localVarFormValue != null) {
+          {{#isFile}}
+          multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", localVarFormValue.toPath());
+          {{/isFile}}
+          {{^isFile}}
+          multiPartBuilder.addText("{{{vendorExtensions.x-java-multipart-name}}}", localVarFormValue.toString());
+          {{/isFile}}
         }
-        {{/isFile}}
-    }
+      }
     {{/isArray}}
     {{^isArray}}
-    {{#isFile}}
-    multiPartBuilder.addBinaryBody("{{{baseName}}}", {{paramName}});
-    hasFiles = true;
-    {{/isFile}}
-    {{^isFile}}
-    if ({{paramName}} != null) {
-        multiPartBuilder.addTextBody("{{{baseName}}}", {{paramName}}.toString());
-    }
-    {{/isFile}}
+      {{#isFile}}
+      multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", {{paramName}}.toPath());
+      {{/isFile}}
+      {{^isFile}}
+      multiPartBuilder.addText("{{{vendorExtensions.x-java-multipart-name}}}", {{paramName}}.toString());
+      {{/isFile}}
     {{/isArray}}
+    }
     {{/formParams}}
-    HttpEntity entity = multiPartBuilder.build();
-    {{#useGzipFeature}}
-    Supplier<InputStream> formDataSupplier;
-    if (hasFiles) {
-        Pipe pipe;
-        try {
-            pipe = Pipe.open();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        new Thread(() -> {
-            try (OutputStream outputStream = Channels.newOutputStream(pipe.sink())) {
-                entity.writeTo(outputStream);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }).start();
-        formDataSupplier = () -> Channels.newInputStream(pipe.source());
-    } else {
-        ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-        try {
-            entity.writeTo(formOutputStream);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        byte[] formBytes = formOutputStream.toByteArray();
-        formDataSupplier = () -> new ByteArrayInputStream(formBytes);
-    }
     localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
+        .header("Content-Type", multiPartBuilder.contentType())
+        {{#useGzipFeature}}
         .header("Content-Encoding", "gzip")
-        .method("{{httpMethod}}", ApiClient.gzipRequestBody(formDataSupplier));
-    {{/useGzipFeature}}
-    {{^useGzipFeature}}
-    HttpRequest.BodyPublisher formDataPublisher;
-    if (hasFiles) {
-        Pipe pipe;
-        try {
-            pipe = Pipe.open();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        new Thread(() -> {
-            try (OutputStream outputStream = Channels.newOutputStream(pipe.sink())) {
-                entity.writeTo(outputStream);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }).start();
-        formDataPublisher = HttpRequest.BodyPublishers.ofInputStream(() -> Channels.newInputStream(pipe.source()));
-    } else {
-        ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-        try {
-            entity.writeTo(formOutputStream);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        byte[] formBytes = formOutputStream.toByteArray();
-        formDataPublisher = HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes));
-    }
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("{{httpMethod}}", formDataPublisher);
-    {{/useGzipFeature}}
+        {{/useGzipFeature}}
+        .method("{{httpMethod}}", multiPartBuilder.build());
     {{/isMultipart}}
     {{^isMultipart}}
     StringJoiner formValues = new StringJoiner("&");
