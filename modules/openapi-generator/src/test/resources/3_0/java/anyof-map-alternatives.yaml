@@ -1,0 +1,34 @@
+openapi: 3.0.1
+info: {title: Map alternatives, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    MapFirst:
+      anyOf:
+        - type: object
+          additionalProperties: true
+        - type: string
+    Envelope:
+      type: object
+      required: [payload]
+      properties:
+        payload:
+          $ref: '#/components/schemas/MapFirst'
+    StringValues:
+      anyOf:
+        - type: string
+        - type: object
+          additionalProperties:
+            type: string
+    ModelValues:
+      anyOf:
+        - type: string
+        - type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Item'
+    Item:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string

@@ -1,0 +1,25 @@
+openapi: 3.0.1
+info:
+  title: Example
+  version: 1.0.0
+paths:
+  /example:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - type: string
+                - type: object
+                  additionalProperties: true
+      responses:
+        '201':
+          description: success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
