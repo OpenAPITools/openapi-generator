@@ -405,15 +405,15 @@ public interface FakeApi {
         @Parameter(name = "double", description = "None", required = true) @DecimalMin(value = "67.8") @DecimalMax(value = "123.4") @Valid @RequestParam(value = "double", required = true) Double _double,
         @Parameter(name = "pattern_without_delimiter", description = "None", required = true) @Pattern(regexp = "^[A-Z].*") @Valid @RequestParam(value = "pattern_without_delimiter", required = true) String patternWithoutDelimiter,
         @Parameter(name = "byte", description = "None", required = true) @Valid @RequestParam(value = "byte", required = true) byte[] _byte,
-        @Parameter(name = "integer", description = "None") @RequestParam(value = "integer", required = false) Optional<Integer> integer,
-        @Parameter(name = "int32", description = "None") @RequestParam(value = "int32", required = false) Optional<Integer> int32,
+        @Parameter(name = "integer", description = "None") @RequestParam(value = "integer", required = false) Optional<@Min(value = 10) @Max(value = 100) Integer> integer,
+        @Parameter(name = "int32", description = "None") @RequestParam(value = "int32", required = false) Optional<@Min(value = 20) @Max(value = 200) Integer> int32,
         @Parameter(name = "int64", description = "None") @RequestParam(value = "int64", required = false) Optional<Long> int64,
-        @Parameter(name = "float", description = "None") @RequestParam(value = "float", required = false) Optional<Float> _float,
-        @Parameter(name = "string", description = "None") @RequestParam(value = "string", required = false) Optional<String> string,
+        @Parameter(name = "float", description = "None") @RequestParam(value = "float", required = false) Optional<@DecimalMax(value = "987.6") Float> _float,
+        @Parameter(name = "string", description = "None") @RequestParam(value = "string", required = false) Optional<@Pattern(regexp = "[a-zA-Z]") String> string,
         @Parameter(name = "binary", description = "None") @RequestPart(value = "binary", required = false) MultipartFile binary,
         @Parameter(name = "date", description = "None") @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Optional<LocalDate> date,
         @Parameter(name = "dateTime", description = "None") @RequestParam(value = "dateTime", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Optional<OffsetDateTime> dateTime,
-        @Parameter(name = "password", description = "None") @RequestParam(value = "password", required = false) Optional<String> password,
+        @Parameter(name = "password", description = "None") @RequestParam(value = "password", required = false) Optional<@Size(min = 10, max = 64) String> password,
         @Parameter(name = "callback", description = "None") @RequestParam(value = "callback", required = false) Optional<String> paramCallback
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);

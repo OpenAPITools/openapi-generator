@@ -3861,6 +3861,16 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void useBeanValidationGenerateAnnotationsForFormsRequestBodyWithOptional_issue26461() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/form-requestbody-params-with-constraints.yaml", SPRING_BOOT,
+                Map.of(INTERFACE_ONLY, "true", USE_OPTIONAL, "true"));
+
+        assertFileContains(files.get("AddApi.java").toPath(),
+                "@Min(value = 1) @Valid @RequestParam(value = \"quantity\", required = true) Integer quantity",
+                "@RequestParam(value = \"name\", required = false) Optional<@Pattern(regexp = \"^[[:print:]]+$\") String> name");
+    }
+
+    @Test
     public void shouldHandleSeparatelyInterfaceAndModelAdditionalAnnotations() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
