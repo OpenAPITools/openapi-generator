@@ -126,7 +126,12 @@ public class EnumUtils {
             return false;
         }
 
-        existingSchema.setEnum(mergeEnumValues(existingSchema.getEnum(), newSchema.getEnum(), operation));
+        List<Object> mergedEnumValues = mergeEnumValues(existingSchema.getEnum(), newSchema.getEnum(), operation);
+        existingSchema.setEnum(mergedEnumValues);
+        if (operation == EnumMergeOperation.INTERSECTION && existingSchema.getDefault() != null
+                && !mergedEnumValues.contains(existingSchema.getDefault())) {
+            existingSchema.setDefault(null);
+        }
         boolean removedEnumVendorExtensions = removeEnumVendorExtensions(existingSchema);
         if (removedEnumVendorExtensions) {
             once(LOGGER).warn(ENUM_VENDOR_EXTENSIONS_REMOVED);

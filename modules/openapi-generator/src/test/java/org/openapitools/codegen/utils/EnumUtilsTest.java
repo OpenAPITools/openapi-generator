@@ -29,6 +29,7 @@ import java.util.List;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
 public class EnumUtilsTest {
@@ -56,6 +57,22 @@ public class EnumUtilsTest {
         assertTrue(EnumUtils.mergeEnum(existing, added, EnumUtils.EnumMergeOperation.UNION));
         assertEquals(existing.getEnum(), Arrays.asList("a", "b"));
         assertEquals(added.getEnum(), Collections.singletonList("b"));
+    }
+
+    @Test
+    public void testMergeEnumIntersectionRemovesOnlyExcludedDefault() {
+        StringSchema existing = stringEnum("car", "truck", "motorcycle");
+        existing.setDefault("motorcycle");
+        StringSchema added = stringEnum("car", "truck", "bicycle");
+
+        assertTrue(EnumUtils.mergeEnum(existing, added, EnumUtils.EnumMergeOperation.INTERSECTION));
+        assertEquals(existing.getEnum(), Arrays.asList("car", "truck"));
+        assertNull(existing.getDefault());
+
+        StringSchema survivingDefault = stringEnum("car", "truck", "motorcycle");
+        survivingDefault.setDefault("car");
+        assertTrue(EnumUtils.mergeEnum(survivingDefault, added, EnumUtils.EnumMergeOperation.INTERSECTION));
+        assertEquals(survivingDefault.getDefault(), "car");
     }
 
     @DataProvider
