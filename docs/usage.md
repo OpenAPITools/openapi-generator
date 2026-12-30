@@ -609,8 +609,7 @@ For example, one of our typescript samples has the following configuration file:
   "npmName": "@swagger/typescript-fetch-petstore",
   "npmVersion": "1.0.0",
   "npmRepository" : "https://skimdb.npmjs.com/registry",
-  "snapshot" : false,
-  "supportsES6": true
+  "snapshot" : false
 }
 ```
 
@@ -628,7 +627,6 @@ npmName: "@swagger/typescript-fetch-petstore"
 npmVersion: "1.0.0"
 npmRepository: "https://skimdb.npmjs.com/registry"
 snapshot: false
-supportsES6: true
 ```
 
 The settings are passed exactly the same as for `config.json`. The most important part is the file extension. Supported values are `yml` or `yaml`. 
