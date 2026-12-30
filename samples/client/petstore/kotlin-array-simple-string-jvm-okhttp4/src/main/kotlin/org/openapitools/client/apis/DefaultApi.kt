@@ -65,7 +65,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun idsGet(ids: kotlin.collections.List<kotlin.String>) : Unit {
+    fun idsGet(ids: kotlin.collections.List<kotlin.String>) {
         val localVarResponse = idsGetWithHttpInfo(ids = ids)
 
         return when (localVarResponse.responseType) {
@@ -93,7 +93,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    fun idsGetWithHttpInfo(ids: kotlin.collections.List<kotlin.String>) : ApiResponse<Unit?> {
+    fun idsGetWithHttpInfo(ids: kotlin.collections.List<kotlin.String>): ApiResponse<Unit?> {
         val localVariableConfig = idsGetRequestConfig(ids = ids)
 
         return request<Unit, Unit>(
@@ -107,7 +107,7 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * @param ids 
      * @return RequestConfig
      */
-    fun idsGetRequestConfig(ids: kotlin.collections.List<kotlin.String>) : RequestConfig<Unit> {
+    fun idsGetRequestConfig(ids: kotlin.collections.List<kotlin.String>): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -124,6 +124,10 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

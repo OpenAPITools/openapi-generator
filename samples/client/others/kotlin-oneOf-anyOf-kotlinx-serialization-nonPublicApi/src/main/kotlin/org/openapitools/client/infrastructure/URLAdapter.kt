@@ -13,6 +13,7 @@ internal object URLAdapter : KSerializer<URL> {
         encoder.encodeString(value.toExternalForm())
     }
 
+    @Suppress("DEPRECATION") // URI.toURL() would reject URLs that are accepted here, such as those with spaces
     override fun deserialize(decoder: Decoder): URL = URL(decoder.decodeString())
 
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("URL", PrimitiveKind.STRING)
