@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Unique inline enum items URL query
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    EnumFilter:
+      type: object
+      properties:
+        operators:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [EQ, LT, GT]
+        operatorGroups:
+          type: array
+          uniqueItems: true
+          items:
+            type: array
+            items:
+              type: string
+              enum: [EQ, LT, GT]

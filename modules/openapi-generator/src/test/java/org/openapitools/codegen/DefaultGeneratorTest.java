@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -37,6 +38,57 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 public class DefaultGeneratorTest {
+
+    private CodegenConfigurator inlineModelNameCollision(Path output) {
+        return new CodegenConfigurator()
+                .setGeneratorName("java")
+                .setInputSpec("src/test/resources/3_0/inline-model-name-collision.yaml")
+                .setOutputDir(output.toString())
+                .addGlobalProperty(CodegenConstants.MODELS, "");
+    }
+
+    @Test
+    public void testModelNameCollisionWarnsOnDryRun() {
+        ClientOptInput input = inlineModelNameCollision(TestUtils.newTempFolder()).toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator(true).opts(input).generate());
+
+        List<String> collisions = messages.stream()
+                .filter(message -> message.contains("MODEL_NAME_COLLISION"))
+                .collect(Collectors.toList());
+        Assert.assertEquals(collisions.size(), 1, messages.toString());
+        String warning = collisions.get(0);
+        Assert.assertTrue(warning.contains("'java'"), warning);
+        Assert.assertTrue(warning.contains("'MarginPrice' and 'Margin_price'"), warning);
+        Assert.assertTrue(warning.contains("model name 'MarginPrice'"), warning);
+        Assert.assertTrue(warning.contains("--model-name-mappings"), warning);
+    }
+
+    @Test
+    public void testModelNameMappingResolvesInlineCollision() {
+        Path output = TestUtils.newTempFolder();
+        ClientOptInput input = inlineModelNameCollision(output)
+                .addModelNameMapping("Margin_price", "MarginPriceChoice")
+                .toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator().opts(input).generate());
+
+        Assert.assertTrue(messages.stream().noneMatch(message -> message.contains("MODEL_NAME_COLLISION")), messages.toString());
+        Path models = output.resolve("src/main/java/org/openapitools/client/model");
+        TestUtils.assertFileContains(models.resolve("MarginPrice.java"), "getValue()");
+        TestUtils.assertFileContains(models.resolve("MarginPriceChoice.java"), "MarginPrice.validateJsonElement(");
+    }
+
+    @Test
+    public void testModelNameCollisionIgnoresUnselectedModels() {
+        ClientOptInput input = inlineModelNameCollision(TestUtils.newTempFolder())
+                .addGlobalProperty(CodegenConstants.MODELS, "MarginPrice")
+                .toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator(true).opts(input).generate());
+
+        Assert.assertTrue(messages.stream().noneMatch(message -> message.contains("MODEL_NAME_COLLISION")), messages.toString());
+    }
 
     @Test
     public void testQuietModeRunsPostProcess() throws IOException {

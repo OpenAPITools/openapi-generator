@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Inline model name collision
+  version: 1.0.0
+paths:
+  /margin:
+    get:
+      operationId: getMargin
+      responses:
+        '200':
+          description: A margin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Margin'
+components:
+  schemas:
+    Margin:
+      type: object
+      properties:
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/MarginPrice'
+            - $ref: '#/components/schemas/Currency'
+    MarginPrice:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: number
+    Currency:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
