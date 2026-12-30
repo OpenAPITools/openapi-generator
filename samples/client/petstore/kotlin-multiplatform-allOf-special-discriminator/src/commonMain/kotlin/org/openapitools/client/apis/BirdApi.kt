@@ -101,8 +101,8 @@ open class BirdApi : ApiClient {
 
         val localVariableBody = 
             formData {
-                metadata?.apply { append("metadata", ApiClient.JSON_DEFAULT.encodeToString(Bird.serializer(), metadata)) }
-                file?.apply { append(file) }
+                metadata.apply { append("metadata", ApiClient.JSON_DEFAULT.encodeToString(Bird.serializer(), metadata)) }
+                file.apply { append(file) }
             }
 
         val localVariableQuery = mutableMapOf<String, List<String>>()

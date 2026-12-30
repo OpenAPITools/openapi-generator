@@ -94,13 +94,13 @@ open class DefaultApi : ApiClient {
         val localVariableBody = 
             formData {
                 fi0?.apply { append("fi0", fi0.toString()) }
-                fi1?.apply { append("fi1", fi1.toString()) }
+                fi1.apply { append("fi1", fi1.toString()) }
                 fi2?.apply { append("fi2", fi2.toString()) }
-                fi3?.apply { append("fi3", fi3.toString()) }
+                fi3.apply { append("fi3", fi3.toString()) }
                 fn0?.apply { append("fn0", fn0.toString()) }
-                fn1?.apply { append("fn1", fn1.toString()) }
+                fn1.apply { append("fn1", fn1.toString()) }
                 fn2?.apply { append("fn2", fn2.toString()) }
-                fn3?.apply { append("fn3", fn3.toString()) }
+                fn3.apply { append("fn3", fn3.toString()) }
                 fn4?.onEach {
                     append("fn4", it.toString())
                 }
@@ -108,22 +108,22 @@ open class DefaultApi : ApiClient {
 
         val localVariableQuery = mutableMapOf<String, List<String>>()
         qi0?.apply { localVariableQuery["qi0"] = listOf("$qi0") }
-        qi1?.apply { localVariableQuery["qi1"] = listOf("$qi1") }
+        qi1.apply { localVariableQuery["qi1"] = listOf("$qi1") }
         qi2?.apply { localVariableQuery["qi2"] = listOf("$qi2") }
-        qi3?.apply { localVariableQuery["qi3"] = listOf("$qi3") }
+        qi3.apply { localVariableQuery["qi3"] = listOf("$qi3") }
         qn0?.apply { localVariableQuery["qn0"] = listOf("$qn0") }
-        qn1?.apply { localVariableQuery["qn1"] = listOf("$qn1") }
+        qn1.apply { localVariableQuery["qn1"] = listOf("$qn1") }
         qn2?.apply { localVariableQuery["qn2"] = listOf("$qn2") }
-        qn3?.apply { localVariableQuery["qn3"] = listOf("$qn3") }
+        qn3.apply { localVariableQuery["qn3"] = listOf("$qn3") }
         val localVariableHeaders = mutableMapOf<String, String>()
         hi0?.apply { localVariableHeaders["hi0"] = this.toString() }
-        hi1?.apply { localVariableHeaders["hi1"] = this.toString() }
+        hi1.apply { localVariableHeaders["hi1"] = this.toString() }
         hi2?.apply { localVariableHeaders["hi2"] = this.toString() }
-        hi3?.apply { localVariableHeaders["hi3"] = this.toString() }
+        hi3.apply { localVariableHeaders["hi3"] = this.toString() }
         hn0?.apply { localVariableHeaders["hn0"] = this.toString() }
-        hn1?.apply { localVariableHeaders["hn1"] = this.toString() }
+        hn1.apply { localVariableHeaders["hn1"] = this.toString() }
         hn2?.apply { localVariableHeaders["hn2"] = this.toString() }
-        hn3?.apply { localVariableHeaders["hn3"] = this.toString() }
+        hn3.apply { localVariableHeaders["hn3"] = this.toString() }
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
