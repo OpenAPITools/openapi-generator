@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: Date-time examples
+  version: "1.0"
+paths: {}
+components:
+  schemas:
+    Event:
+      type: object
+      properties:
+        wholeMinute:
+          type: string
+          format: date-time
+          example: '2022-10-07T01:00:00.000+02:00'
+        nonzeroSecond:
+          type: string
+          format: date-time
+          example: '2022-10-07T01:00:01.000+02:00'
+        fractionalSecond:
+          type: string
+          format: date-time
+          example: '2022-10-07T01:00:00.120Z'

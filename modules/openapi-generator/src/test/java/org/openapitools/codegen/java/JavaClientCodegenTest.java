@@ -6873,6 +6873,22 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNativeSwagger2DateTimeExamplesIncludeSeconds() {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/date-time-examples.yaml",
+                NATIVE, Map.of(ANNOTATION_LIBRARY, "swagger2"));
+
+        JavaFileAssert.assertThat(files.get("Event.java"))
+                .assertMethod("getWholeMinute")
+                .hasAnnotation("Schema", Map.of("example", "\"2022-10-07T01:00:00+02:00\""))
+                .toFileAssert()
+                .assertMethod("getNonzeroSecond")
+                .hasAnnotation("Schema", Map.of("example", "\"2022-10-07T01:00:01+02:00\""))
+                .toFileAssert()
+                .assertMethod("getFractionalSecond")
+                .hasAnnotation("Schema", Map.of("example", "\"2022-10-07T01:00:00.120Z\""));
+    }
+
+    @Test
     public void testSwagger2TagImportRestAssured() throws IOException {
         final Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/petstore.yaml",
