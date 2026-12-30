@@ -158,6 +158,20 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
+    public void testUniqueItemsArraysAreJoined() throws IOException {
+        String inputSpec = "src/test/resources/3_0/typescript-nestjs/runtime-tests.yaml";
+        // an array with uniqueItems is a Set, and a Set has no join()
+        String[] expected = {
+                "queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));",
+                "headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);",
+                "formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));"};
+
+        TestUtils.assertFileContains(generate("nestjs-unique-items-axios", inputSpec).resolve("api/default.service.ts"), expected);
+        TestUtils.assertFileContains(generate("nestjs-unique-items-http-client", inputSpec,
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST).resolve("api/default.service.ts"), expected);
+    }
+
+    @Test
     public void testBooleanOptionsPassedAsStrings() throws IOException {
         // --additional-properties and gradle configOptions pass boolean options as strings
         for (Object option : new Object[]{null, false, "false", true, "true"}) {

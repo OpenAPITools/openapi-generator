@@ -79,6 +79,16 @@ describe('httpClient=axios', () => {
         });
     }
 
+    it('sends arrays with unique items as joined values', async () => {
+        const { api, axiosRef, requests } = await createClient(withConfiguration());
+
+        await firstValueFrom(api.addLabels(new Set(['a', 'b']), new Set(['c', 'd']), new Set(['e', 'f'])));
+
+        assert.equal(axiosRef.getUri(requests[0]), 'http://localhost/labels?ids=a%2Cb');
+        assert.equal(requests[0].headers.get('X-Scopes'), 'c,d');
+        assert.equal(requests[0].data, 'labels=e%2Cf');
+    });
+
     it('sends a JSON body', async () => {
         const { api, axiosRef, requests } = await createClient(withConfiguration(), { id: 1, name: 'a' });
 
