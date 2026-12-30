@@ -166,7 +166,7 @@ public class BodyApiTest {
      */
     @Test
     public void testEchoBodyStringEnumTest() throws ApiException {
-        String body = null;
+        StringEnumRef body = null;
         StringEnumRef response = api.testEchoBodyStringEnum(body);
 
         // TODO: test validations

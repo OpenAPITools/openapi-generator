@@ -266,7 +266,7 @@ export class PromiseBodyApi {
      * Test string enum response body
      * @param [body] String enum
      */
-    public testEchoBodyStringEnumWithHttpInfo(body?: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<StringEnumRef>> {
+    public testEchoBodyStringEnumWithHttpInfo(body?: StringEnumRef, _options?: PromiseConfigurationOptions): Promise<HttpInfo<StringEnumRef>> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.testEchoBodyStringEnumWithHttpInfo(body, observableOptions);
         return result.toPromise();
@@ -277,7 +277,7 @@ export class PromiseBodyApi {
      * Test string enum response body
      * @param [body] String enum
      */
-    public testEchoBodyStringEnum(body?: string, _options?: PromiseConfigurationOptions): Promise<StringEnumRef> {
+    public testEchoBodyStringEnum(body?: StringEnumRef, _options?: PromiseConfigurationOptions): Promise<StringEnumRef> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.testEchoBodyStringEnum(body, observableOptions);
         return result.toPromise();

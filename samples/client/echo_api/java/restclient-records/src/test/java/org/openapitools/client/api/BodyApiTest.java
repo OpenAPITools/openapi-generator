@@ -145,7 +145,7 @@ public class BodyApiTest {
      */
     @Test
     public void testEchoBodyStringEnumTest()  {
-        String body = null;
+        StringEnumRef body = null;
         StringEnumRef response = api.testEchoBodyStringEnum(body);
 
         // TODO: test validations

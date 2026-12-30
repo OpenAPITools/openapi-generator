@@ -356,7 +356,7 @@ public class BodyApi {
    * @return a {@code StringEnumRef}
    * @throws ApiException if fails to make API call
    */
-  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body) throws ApiException {
+  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body) throws ApiException {
     Object localVarPostBody = body;
     
     // create path and map variables

@@ -578,7 +578,7 @@ configuration = openapi_client.Configuration(
 with openapi_client.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = openapi_client.BodyApi(api_client)
-    body = 'body_example' # str | String enum (optional)
+    body = openapi_client.StringEnumRef() # StringEnumRef | String enum (optional)
 
     try:
         # Test string enum response body
@@ -596,7 +596,7 @@ with openapi_client.ApiClient(configuration) as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **str**| String enum | [optional] 
+ **body** | [**StringEnumRef**](StringEnumRef.md)| String enum | [optional] 
 
 ### Return type
 

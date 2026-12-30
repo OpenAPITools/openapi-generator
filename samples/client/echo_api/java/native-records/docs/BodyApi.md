@@ -1183,7 +1183,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        String body = "body_example"; // String | String enum
+        StringEnumRef body = StringEnumRef.fromValue("success"); // StringEnumRef | String enum
         try {
             StringEnumRef result = apiInstance.testEchoBodyStringEnum(body);
             System.out.println(result);
@@ -1203,7 +1203,7 @@ public class Example {
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **body** | **String**| String enum | [optional] |
+| **body** | [**StringEnumRef**](StringEnumRef.md)| String enum | [optional] [enum: success, failure, unclassified] |
 
 ### Return type
 
@@ -1253,7 +1253,7 @@ public class Example {
         defaultClient.setBasePath("http://localhost:3000");
 
         BodyApi apiInstance = new BodyApi(defaultClient);
-        String body = "body_example"; // String | String enum
+        StringEnumRef body = StringEnumRef.fromValue("success"); // StringEnumRef | String enum
         try {
             ApiResponse<StringEnumRef> response = apiInstance.testEchoBodyStringEnumWithHttpInfo(body);
             System.out.println("Status code: " + response.getStatusCode());
@@ -1275,7 +1275,7 @@ public class Example {
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **body** | **String**| String enum | [optional] |
+| **body** | [**StringEnumRef**](StringEnumRef.md)| String enum | [optional] [enum: success, failure, unclassified] |
 
 ### Return type
 

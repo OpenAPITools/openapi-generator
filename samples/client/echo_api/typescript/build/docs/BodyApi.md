@@ -498,7 +498,7 @@ console.log('API called successfully. Returned data:', data);
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **string**| String enum |
+ **body** | **StringEnumRef**| String enum |
 
 
 ### Return type

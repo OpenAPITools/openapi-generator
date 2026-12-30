@@ -143,10 +143,10 @@ export interface BodyApiTestEchoBodyPetResponseStringRequest {
 export interface BodyApiTestEchoBodyStringEnumRequest {
     /**
      * String enum
-     * @type string
+     * @type StringEnumRef
      * @memberof BodyApitestEchoBodyStringEnum
      */
-    body?: string
+    body?: StringEnumRef
 }
 
 export interface BodyApiTestEchoBodyTagResponseStringRequest {

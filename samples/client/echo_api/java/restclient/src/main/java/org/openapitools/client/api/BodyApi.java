@@ -619,7 +619,7 @@ public class BodyApi {
      * @return StringEnumRef
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    private ResponseSpec testEchoBodyStringEnumRequestCreation(@jakarta.annotation.Nullable String body) throws RestClientResponseException {
+    private ResponseSpec testEchoBodyStringEnumRequestCreation(@jakarta.annotation.Nullable StringEnumRef body) throws RestClientResponseException {
         // create path and map variables
         final Map<String, Object> pathParams = new HashMap<>();
 
@@ -651,7 +651,7 @@ public class BodyApi {
      * @return StringEnumRef
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public StringEnumRef testEchoBodyStringEnum(@jakarta.annotation.Nullable String body) throws RestClientResponseException {
+    public StringEnumRef testEchoBodyStringEnum(@jakarta.annotation.Nullable StringEnumRef body) throws RestClientResponseException {
         ParameterizedTypeReference<StringEnumRef> localVarReturnType = new ParameterizedTypeReference<>() {};
         return testEchoBodyStringEnumRequestCreation(body).body(localVarReturnType);
     }
@@ -664,7 +664,7 @@ public class BodyApi {
      * @return ResponseEntity&lt;StringEnumRef&gt;
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public ResponseEntity<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@jakarta.annotation.Nullable String body) throws RestClientResponseException {
+    public ResponseEntity<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@jakarta.annotation.Nullable StringEnumRef body) throws RestClientResponseException {
         ParameterizedTypeReference<StringEnumRef> localVarReturnType = new ParameterizedTypeReference<>() {};
         return testEchoBodyStringEnumRequestCreation(body).toEntity(localVarReturnType);
     }
@@ -677,7 +677,7 @@ public class BodyApi {
      * @return ResponseSpec
      * @throws RestClientResponseException if an error occurs while attempting to invoke the API
      */
-    public ResponseSpec testEchoBodyStringEnumWithResponseSpec(@jakarta.annotation.Nullable String body) throws RestClientResponseException {
+    public ResponseSpec testEchoBodyStringEnumWithResponseSpec(@jakarta.annotation.Nullable StringEnumRef body) throws RestClientResponseException {
         return testEchoBodyStringEnumRequestCreation(body);
     }
 

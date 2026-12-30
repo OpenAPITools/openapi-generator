@@ -401,7 +401,7 @@ library(openapi)
 # Test string enum response body
 #
 # prepare function argument(s)
-var_body <- "body_example" # character | String enum (Optional)
+var_body <- StringEnumRef$new() # StringEnumRef | String enum (Optional)
 
 api_instance <- BodyApi$new()
 # to save the result into a file, simply add the optional `data_file` parameter, e.g.
@@ -414,7 +414,7 @@ dput(result)
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **character**| String enum | [optional] 
+ **body** | [**StringEnumRef**](StringEnumRef.md)| String enum | [optional] 
 
 ### Return type
 

@@ -690,7 +690,7 @@ function Test-EchoBodyStringEnum {
     [CmdletBinding()]
     Param (
         [Parameter(Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, Mandatory = $false)]
-        [System.Nullable[String]]
+        [PSCustomObject]
         ${Body},
         [Switch]
         $WithHttpInfo

@@ -610,7 +610,7 @@ public class BodyApi extends BaseApi {
    * @return StringEnumRef
    * @throws ApiException if fails to make API call
    */
-  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body) throws ApiException {
+  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body) throws ApiException {
     return this.testEchoBodyStringEnum(body, Collections.emptyMap());
   }
 
@@ -623,7 +623,7 @@ public class BodyApi extends BaseApi {
    * @return StringEnumRef
    * @throws ApiException if fails to make API call
    */
-  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body, Map<String, String> additionalHeaders) throws ApiException {
+  public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body, Map<String, String> additionalHeaders) throws ApiException {
     Object localVarPostBody = body;
     
     // create path and map variables

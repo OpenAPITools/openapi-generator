@@ -740,7 +740,7 @@ No authorization required
 
 <a id="testechobodystringenum"></a>
 # **TestEchoBodyStringEnum**
-> StringEnumRef TestEchoBodyStringEnum (string? body = null)
+> StringEnumRef TestEchoBodyStringEnum (StringEnumRef? body = null)
 
 Test string enum response body
 
@@ -763,7 +763,7 @@ namespace Example
             Configuration config = new Configuration();
             config.BasePath = "http://localhost:3000";
             var apiInstance = new BodyApi(config);
-            var body = null;  // string? | String enum (optional) 
+            var body = new StringEnumRef?(); // StringEnumRef? | String enum (optional) 
 
             try
             {
@@ -806,7 +806,7 @@ catch (ApiException e)
 
 | Name | Type | Description | Notes |
 |------|------|-------------|-------|
-| **body** | **string?** | String enum | [optional]  |
+| **body** | [**StringEnumRef?**](StringEnumRef?.md) | String enum | [optional]  |
 
 ### Return type
 

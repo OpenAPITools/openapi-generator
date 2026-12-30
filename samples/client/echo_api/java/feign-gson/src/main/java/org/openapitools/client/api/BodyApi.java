@@ -258,7 +258,7 @@ public interface BodyApi extends ApiClient.Api {
     "Content-Type: application/json",
     "Accept: application/json",
   })
-  StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body);
+  StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body);
 
   /**
    * Test string enum response body
@@ -272,7 +272,7 @@ public interface BodyApi extends ApiClient.Api {
     "Content-Type: application/json",
     "Accept: application/json",
   })
-  ApiResponse<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable String body);
+  ApiResponse<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable StringEnumRef body);
 
 
 

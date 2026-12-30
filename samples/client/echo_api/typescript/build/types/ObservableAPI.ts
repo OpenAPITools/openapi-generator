@@ -389,7 +389,7 @@ export class ObservableBodyApi {
      * Test string enum response body
      * @param [body] String enum
      */
-    public testEchoBodyStringEnumWithHttpInfo(body?: string, _options?: ConfigurationOptions): Observable<HttpInfo<StringEnumRef>> {
+    public testEchoBodyStringEnumWithHttpInfo(body?: StringEnumRef, _options?: ConfigurationOptions): Observable<HttpInfo<StringEnumRef>> {
         const _config = mergeConfiguration(this.configuration, _options);
 
         const requestContextPromise = this.requestFactory.testEchoBodyStringEnum(body, _config);
@@ -414,7 +414,7 @@ export class ObservableBodyApi {
      * Test string enum response body
      * @param [body] String enum
      */
-    public testEchoBodyStringEnum(body?: string, _options?: ConfigurationOptions): Observable<StringEnumRef> {
+    public testEchoBodyStringEnum(body?: StringEnumRef, _options?: ConfigurationOptions): Observable<StringEnumRef> {
         return this.testEchoBodyStringEnumWithHttpInfo(body, _options).pipe(map((apiResponse: HttpInfo<StringEnumRef>) => apiResponse.data));
     }
 

@@ -126,10 +126,10 @@ export interface BodyServiceTestEchoBodyPetResponseStringRequest {
 export interface BodyServiceTestEchoBodyStringEnumRequest {
     /**
      * String enum
-     * @type {string}
+     * @type {StringEnumRef}
      * @memberof BodyServiceTestEchoBodyStringEnum
      */
-    readonly body?: string
+    readonly body?: StringEnumRef
 }
 
 /**
@@ -532,10 +532,7 @@ export class BodyService implements BodyServiceInterface {
         }
 
         return this.httpClient.post<StringEnumRef>(`${this.basePath}${localVarPath}`, {
-            // the client serializes a JSON body, any other body is sent as it is
-            ...(httpContentTypeSelected !== undefined && !this.configuration.isJsonMime(httpContentTypeSelected)
-                ? { body: <any>body }
-                : { json: body }),
+            json: body,
             ...testEchoBodyStringEnumOpts?.config,
             headers: this.mergeHeaders(headers, testEchoBodyStringEnumOpts?.config?.headers),
         });

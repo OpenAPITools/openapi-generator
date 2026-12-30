@@ -407,7 +407,7 @@ No authorization required
 <a id="Test-EchoBodyStringEnum"></a>
 # **Test-EchoBodyStringEnum**
 > StringEnumRef Test-EchoBodyStringEnum<br>
-> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[-Body] <System.Nullable[String]><br>
+> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[-Body] <PSCustomObject><br>
 
 Test string enum response body
 
@@ -415,7 +415,7 @@ Test string enum response body
 
 ### Example
 ```powershell
-$Body = 0 # String | String enum (optional)
+"success" # StringEnumRef | String enum (optional)
 
 # Test string enum response body
 try {
@@ -430,7 +430,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **Body** | **String**| String enum | [optional] 
+ **Body** | [**StringEnumRef**](StringEnumRef.md)| String enum | [optional] 
 
 ### Return type
 
