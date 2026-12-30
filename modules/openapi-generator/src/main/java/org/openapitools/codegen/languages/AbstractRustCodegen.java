@@ -45,6 +45,16 @@ public abstract class AbstractRustCodegen extends DefaultCodegen implements Code
         );
     }
 
+    /**
+     * Keep content headers raw: the server header converters handle simple/form values, not media-type content.
+     */
+    protected String getResponseHeaderType(CodegenResponse response, CodegenProperty header) {
+        boolean hasContent = response.getResponseHeaders().stream().anyMatch(parameter ->
+                header.baseName.equals(parameter.baseName) && parameter.getContent() != null
+                        && !parameter.getContent().isEmpty());
+        return hasContent ? "String" : header.dataType;
+    }
+
     @Override
     public GeneratorLanguage generatorLanguage() {
         return GeneratorLanguage.RUST;

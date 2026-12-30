@@ -17,7 +17,9 @@
 
 package org.openapitools.codegen.languages;
 
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
@@ -209,6 +211,25 @@ public class ScalaAkkaClientCodegen extends AbstractScalaCodegen implements Code
             return this.reservedWordsMappings().get(name);
         }
         return "`" + name + "`";
+    }
+
+    @Override
+    protected void addHeaders(ApiResponse response, List<CodegenProperty> headers) {
+        super.addHeaders(response, headers);
+        if (response.getHeaders() == null) {
+            return;
+        }
+        for (CodegenProperty header : headers) {
+            Header definition = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+            // Scalar getters expect unencoded values, so media-type content must remain raw.
+            boolean hasContent = definition.getContent() != null && !definition.getContent().isEmpty();
+            String type = hasContent || header.isContainer ? "String" : header.baseType;
+            if (!Arrays.asList("String", "Int", "Long", "Float", "Double", "Boolean",
+                    "DateTime", "OffsetDateTime").contains(type)) {
+                type = "String";
+            }
+            header.vendorExtensions.put("x-scala-response-header-getter", "get" + type + "Header");
+        }
     }
 
     @Override
