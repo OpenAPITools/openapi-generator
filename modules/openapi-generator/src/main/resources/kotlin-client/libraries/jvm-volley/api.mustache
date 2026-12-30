@@ -40,7 +40,7 @@ import {{packageName}}.infrastructure.CollectionFormats.*
      * {{{httpMethod}}} {{#sanitizePathComment}}{{{path}}}{{/sanitizePathComment}}
      * {{summary}}
      * {{notes}}
-     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#defaultValue}}, default to {{{.}}}{{/defaultValue}}){{/required}}{{#required}}{{#defaultValue}} (default to {{{.}}}){{/defaultValue}}{{/required}}
+     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#rawDefaultValue}}, default to {{{.}}}{{/rawDefaultValue}}){{/required}}{{#required}}{{#rawDefaultValue}} (default to {{{.}}}){{/rawDefaultValue}}{{/required}}
      {{/allParams}}* @return {{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}
      */
     {{#isDeprecated}}

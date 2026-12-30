@@ -43,7 +43,7 @@ interface DefaultApi {
      * @param fn1  (default to 71.0)
      * @param fn2  (optional)
      * @param fn3 
-     * @param fn4 
+     * @param fn4  (default to ["item0"])
      * @return [Call]<[Unit]>
      */
     @Multipart

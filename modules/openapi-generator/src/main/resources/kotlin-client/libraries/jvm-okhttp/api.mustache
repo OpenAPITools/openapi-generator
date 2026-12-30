@@ -129,7 +129,7 @@ import {{packageName}}.infrastructure.Serializer
      * {{{httpMethod}}} {{#sanitizePathComment}}{{{path}}}{{/sanitizePathComment}}
      * {{summary}}
      * {{notes}}
-     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#defaultValue}}, default to {{{.}}}{{/defaultValue}}){{/required}}{{#required}}{{#defaultValue}} (default to {{{.}}}){{/defaultValue}}{{/required}}
+     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#rawDefaultValue}}, default to {{{.}}}{{/rawDefaultValue}}){{/required}}{{#required}}{{#rawDefaultValue}} (default to {{{.}}}){{/rawDefaultValue}}{{/required}}
      {{/allParams}}* @return {{#returnType}}{{{returnType}}}{{#nullableReturnType}} or null{{/nullableReturnType}}{{/returnType}}{{^returnType}}void{{/returnType}}
      * @throws IllegalStateException If the request is not correctly configured{{#returnType}}{{^nullableReturnType}} or a successful response has no content{{/nullableReturnType}}{{/returnType}}
      * @throws IOException Rethrows the OkHttp execute method exception
@@ -168,7 +168,7 @@ import {{packageName}}.infrastructure.Serializer
      * {{{httpMethod}}} {{#sanitizePathComment}}{{{path}}}{{/sanitizePathComment}}
      * {{summary}}
      * {{notes}}
-     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#defaultValue}}, default to {{{.}}}{{/defaultValue}}){{/required}}{{#required}}{{#defaultValue}} (default to {{{.}}}){{/defaultValue}}{{/required}}
+     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#rawDefaultValue}}, default to {{{.}}}{{/rawDefaultValue}}){{/required}}{{#required}}{{#rawDefaultValue}} (default to {{{.}}}){{/rawDefaultValue}}{{/required}}
      {{/allParams}}* @return ApiResponse<{{#returnType}}{{{returnType}}}?{{/returnType}}{{^returnType}}Unit?{{/returnType}}>
      * @throws IllegalStateException If the request is not correctly configured
      * @throws IOException Rethrows the OkHttp execute method exception
@@ -192,7 +192,7 @@ import {{packageName}}.infrastructure.Serializer
     /**
      * To obtain the request config of the operation {{operationId}}
      *
-     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#defaultValue}}, default to {{{.}}}{{/defaultValue}}){{/required}}{{#required}}{{#defaultValue}} (default to {{{.}}}){{/defaultValue}}{{/required}}
+     {{#allParams}}* @param {{{paramName}}} {{description}}{{^required}} (optional{{#rawDefaultValue}}, default to {{{.}}}{{/rawDefaultValue}}){{/required}}{{#required}}{{#rawDefaultValue}} (default to {{{.}}}){{/rawDefaultValue}}{{/required}}
      {{/allParams}}* @return RequestConfig
      */
     {{#isDeprecated}}

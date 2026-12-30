@@ -112,14 +112,14 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * Multiple status values can be provided with comma separated strings
      * @param pathDefault path default
      * @param pathNullable path_nullable
-     * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
+     * @param queryDefault query default (optional, default to available)
+     * @param queryDefaultEnum query default enum (optional, default to B)
      * @param queryDefaultInt query default int (optional, default to 3)
-     * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
+     * @param headerDefault header default (optional, default to available)
+     * @param headerDefaultEnum header default enum (optional, default to B)
      * @param headerDefaultInt header default int (optional, default to 3)
-     * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
+     * @param cookieDefault cookie default (optional, default to available)
+     * @param cookieDefaultEnum cookie default enum (optional, default to B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)
@@ -157,14 +157,14 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      * Multiple status values can be provided with comma separated strings
      * @param pathDefault path default
      * @param pathNullable path_nullable
-     * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
+     * @param queryDefault query default (optional, default to available)
+     * @param queryDefaultEnum query default enum (optional, default to B)
      * @param queryDefaultInt query default int (optional, default to 3)
-     * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
+     * @param headerDefault header default (optional, default to available)
+     * @param headerDefaultEnum header default enum (optional, default to B)
      * @param headerDefaultInt header default int (optional, default to 3)
-     * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
+     * @param cookieDefault cookie default (optional, default to available)
+     * @param cookieDefaultEnum cookie default enum (optional, default to B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)
@@ -188,14 +188,14 @@ open class DefaultApi(basePath: kotlin.String = defaultBasePath, client: Call.Fa
      *
      * @param pathDefault path default
      * @param pathNullable path_nullable
-     * @param queryDefault query default (optional, default to "available")
-     * @param queryDefaultEnum query default enum (optional, default to QueryDefaultEnum.B)
+     * @param queryDefault query default (optional, default to available)
+     * @param queryDefaultEnum query default enum (optional, default to B)
      * @param queryDefaultInt query default int (optional, default to 3)
-     * @param headerDefault header default (optional, default to "available")
-     * @param headerDefaultEnum header default enum (optional, default to HeaderDefaultEnum.B)
+     * @param headerDefault header default (optional, default to available)
+     * @param headerDefaultEnum header default enum (optional, default to B)
      * @param headerDefaultInt header default int (optional, default to 3)
-     * @param cookieDefault cookie default (optional, default to "available")
-     * @param cookieDefaultEnum cookie default enum (optional, default to CookieDefaultEnum.B)
+     * @param cookieDefault cookie default (optional, default to available)
+     * @param cookieDefaultEnum cookie default enum (optional, default to B)
      * @param cookieDefaultInt cookie default int (optional, default to 3)
      * @param queryNullable query nullable (optional)
      * @param headerNullable header nullable (optional)

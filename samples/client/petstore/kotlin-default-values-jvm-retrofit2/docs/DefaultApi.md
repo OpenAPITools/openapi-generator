@@ -85,7 +85,7 @@ webService.test(pi0, pi1, pn0, pn1, qi0, qi1, qi2, qi3, qn0, qn1, qn2, qn3, hi0,
 | **fn1** | **java.math.BigDecimal**|  | [default to 71.0] |
 | **fn2** | **java.math.BigDecimal**|  | [optional] |
 | **fn3** | **java.math.BigDecimal**|  | |
-| **fn4** | [**kotlin.collections.List&lt;kotlin.String&gt;**](kotlin.String.md)|  | |
+| **fn4** | [**kotlin.collections.List&lt;kotlin.String&gt;**](kotlin.String.md)|  | [default to [&quot;item0&quot;]] |
 
 ### Return type
 
