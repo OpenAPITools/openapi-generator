@@ -38,6 +38,9 @@ import java.util.concurrent.CompletableFuture;
 {{/supportAsync}}
 
 {{#useJakartaEe}}
+{{#hasPartType}}
+import org.jboss.resteasy.reactive.PartType;
+{{/hasPartType}}
 {{#hasFileFormParams}}
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;

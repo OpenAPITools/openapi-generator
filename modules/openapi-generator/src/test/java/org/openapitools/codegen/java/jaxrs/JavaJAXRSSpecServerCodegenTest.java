@@ -2586,6 +2586,41 @@ public class JavaJAXRSSpecServerCodegenTest extends JavaJaxrsBaseTest {
         assertFileContains(api, "@QueryParam(\"email\")", "@Email", "String email");
     }
 
+    @DataProvider
+    public Object[][] quarkusMultipartModels() {
+        return new Object[][]{{true, true}, {true, false}, {false, true}};
+    }
+
+    @Test(dataProvider = "quarkusMultipartModels")
+    public void testQuarkusMultipartModels(boolean jakarta, boolean interfaceOnly) throws IOException {
+        Path output = Files.createTempDirectory("quarkus-multipart");
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("jaxrs-spec")
+                .setLibrary(QUARKUS_LIBRARY)
+                .setAdditionalProperties(Map.of(USE_JAKARTA_EE, jakarta, INTERFACE_ONLY, interfaceOnly, RETURN_RESPONSE, interfaceOnly))
+                .setInputSpec("src/test/resources/3_0/jaxrs-spec/quarkus-multipart-model.yaml")
+                .setOutputDir(output.toString());
+        validateJavaSourceFiles(new DefaultGenerator(false).opts(configurator.toClientOptInput()).generate());
+
+        Path api = output.resolve("src/gen/java/org/openapitools/api/DocumentsApi.java");
+        Path form = output.resolve("src/gen/java/org/openapitools/api/FormApi.java");
+        assertFileContains(form, "@FormParam(value = \"documentMetaData\")  DocumentDTO documentMetaData");
+        assertFileNotContains(form, "PartType");
+        assertFileContains(api, "@PathParam(\"documentId\")", "@FormParam(value = \"filename\")  String filename");
+        if (jakarta) {
+            assertFileContains(api, "import org.jboss.resteasy.reactive.PartType;",
+                    "@RestForm(value = \"file\") FileUpload _file",
+                    "@FormParam(value = \"details\") @PartType(\"application/vnd.example+json\") Details details");
+            Assert.assertEquals(Files.readString(api).lines().filter(line -> line.contains(
+                    "@FormParam(value = \"documentMetaData\") @PartType(\"application/json\") DocumentDTO documentMetaData")).count(), 2L);
+            assertFileContains(output.resolve("pom.xml"), "<artifactId>quarkus-rest-jackson</artifactId>");
+        } else {
+            assertFileContains(api, "@FormParam(value = \"documentMetaData\")  DocumentDTO documentMetaData");
+            assertFileNotContains(api, "PartType");
+            assertFileNotContains(output.resolve("pom.xml"), "quarkus-rest-jackson");
+        }
+    }
+
     /**
      * On Quarkus REST a file form parameter is bound to the RESTEasy Reactive multipart type.
      * {@code InputStream} is not a supported multipart type there.
@@ -2615,8 +2650,11 @@ public class JavaJAXRSSpecServerCodegenTest extends JavaJaxrsBaseTest {
         // part name, which FileUpload supports and a scalar binding cannot express
         assertFileContains(Paths.get(outputPath + "/src/gen/java/org/openapitools/api/MultipartArrayApi.java"),
                 "@RestForm(value = \"files\") List<FileUpload> files");
-        // the project targets Quarkus REST rather than RESTEasy Classic
-        assertFileContains(Paths.get(outputPath + "/pom.xml"), "<artifactId>quarkus-rest</artifactId>");
+        // The mixed upload includes an inline JSON model alongside the binary file.
+        assertFileContains(output.toPath().resolve("src/gen/java/org/openapitools/api/MultipartMixedApi.java"),
+                "@FormParam(value = \"marker\") @PartType(\"application/json\") MultipartMixedRequestMarker marker",
+                "@FormParam(value = \"status\")  MultipartMixedStatus status");
+        assertFileContains(output.toPath().resolve("pom.xml"), "<artifactId>quarkus-rest-jackson</artifactId>");
     }
 
     /**

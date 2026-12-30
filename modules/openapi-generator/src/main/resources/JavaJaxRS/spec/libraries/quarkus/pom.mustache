@@ -80,7 +80,7 @@
 {{#useJakartaEe}}
     <dependency>
       <groupId>io.quarkus</groupId>
-      <artifactId>quarkus-rest</artifactId>
+      <artifactId>quarkus-rest{{#hasJsonFormParts}}-jackson{{/hasJsonFormParts}}</artifactId>
     </dependency>
 {{#useBeanValidation}}
     <!-- quarkus-rest does not pull in bean validation transitively, unlike quarkus-resteasy -->
