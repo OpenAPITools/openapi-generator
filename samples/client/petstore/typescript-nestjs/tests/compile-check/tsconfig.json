@@ -39,8 +39,6 @@
   "include": [
     "../../builds/http-client/**/*.ts",
     "../../builds/http-client-echo-api/**/*.ts",
-    "../../builds/renamed-models-axios/**/*.ts",
-    "../../builds/renamed-models-http-client/**/*.ts",
     "../../builds/reservedParamNames/**/*.ts",
     "../../builds/runtime-tests-axios/**/*.ts",
     "../../builds/runtime-tests-http-client/**/*.ts",

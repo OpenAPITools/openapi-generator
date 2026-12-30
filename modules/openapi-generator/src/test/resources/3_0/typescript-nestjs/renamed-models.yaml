@@ -51,7 +51,7 @@ components:
       properties:
         url:
           type: string
-    # renamed to Rack with modelNameMappings, in the samples and in one test
+    # renamed to Rack with modelNameMappings in one test
     Shelf:
       type: object
       properties:
