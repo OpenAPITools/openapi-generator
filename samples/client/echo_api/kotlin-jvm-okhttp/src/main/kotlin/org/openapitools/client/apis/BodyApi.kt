@@ -72,7 +72,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as java.io.File?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBinaryGif requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBinaryGif requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -144,7 +144,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyApplicationOctetstreamBinary requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyApplicationOctetstreamBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -219,7 +219,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataArrayOfBinary requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataArrayOfBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -294,7 +294,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataSingleBinary requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testBodyMultipartFormdataSingleBinary requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -369,7 +369,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyFreeFormObjectResponseString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyFreeFormObjectResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -444,7 +444,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as ApiPet?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPet requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPet requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -519,7 +519,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPetResponseString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyPetResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -594,7 +594,7 @@ open class BodyApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyTagResponseString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEchoBodyTagResponseString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

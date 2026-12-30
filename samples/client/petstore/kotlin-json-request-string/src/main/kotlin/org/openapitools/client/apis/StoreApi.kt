@@ -144,7 +144,7 @@ open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.Map<kotlin.String, kotlin.Int>?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getInventory requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getInventory requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -217,7 +217,7 @@ open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as Order?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getOrderById requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getOrderById requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -291,7 +291,7 @@ open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as Order?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation placeOrder requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation placeOrder requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {

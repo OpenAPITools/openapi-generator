@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: Types without own serializer in nested arrays and maps
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Shapes:
+      type: object
+      required:
+        - grid
+      properties:
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        dates:
+          type: object
+          additionalProperties:
+            type: string
+            format: date-time
+        prices:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: number
+        ids:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+              format: uuid
+        names:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        labels:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Label'
+    Label:
+      type: object
+      properties:
+        text:
+          type: string

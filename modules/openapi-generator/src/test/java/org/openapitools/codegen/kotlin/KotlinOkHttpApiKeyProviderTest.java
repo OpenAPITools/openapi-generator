@@ -21,9 +21,9 @@ public class KotlinOkHttpApiKeyProviderTest {
         assertFileContains(client,
                 "var apiKeyProvider: (String) -> String? = { name -> apiKey[name] }",
                 "apiKeyProvider(\"X-Api-Key\")?.let { key ->",
-                "requestConfig.headers[\"X-Api-Key\"] = key",
+                "requestConfig.headers[\"X-Api-Key\"] = prefixedKey",
                 "apiKeyProvider(\"key\")?.let { key ->",
-                "requestConfig.query[\"key\"] = listOf(key)",
+                "requestConfig.query[\"key\"] = listOf(prefixedKey)",
                 "apiKeyProvider(\"SESSION\")?.let { key ->");
         assertFileNotContains(client, "apiKey[\"X-Api-Key\"]", "apiKey[\"key\"]", "apiKey[\"SESSION\"]");
     }

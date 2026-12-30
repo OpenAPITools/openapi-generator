@@ -93,7 +93,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEnumRefString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testEnumRefString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -179,7 +179,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryDatetimeDateString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryDatetimeDateString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -270,7 +270,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryIntegerBooleanString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryIntegerBooleanString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -359,7 +359,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleDeepObjectExplodeTrueObject requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleDeepObjectExplodeTrueObject requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -406,15 +406,11 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("query_object[id]", listOf(queryObject.id.toString()))
                     }
-                    if (queryObject.name != null) {
-                        put("query_object[name]", listOf(queryObject.name.toString()))
-                    }
+                    put("query_object[name]", listOf(queryObject.name.toString()))
                     if (queryObject.category != null) {
                         put("query_object[category]", listOf(queryObject.category.toString()))
                     }
-                    if (queryObject.photoUrls != null) {
-                        put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), "multi"))
-                    }
+                    put("query_object[photoUrls]", toMultiValue(queryObject.photoUrls.toList(), "multi"))
                     if (queryObject.tags != null) {
                         put("query_object[tags]", toMultiValue(queryObject.tags.toList(), "multi"))
                     }
@@ -455,7 +451,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueArrayString requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueArrayString requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -536,7 +532,7 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueObject requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testQueryStyleFormExplodeTrueObject requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -583,15 +579,11 @@ open class QueryApi(basePath: kotlin.String = defaultBasePath, client: Call.Fact
                     if (queryObject.id != null) {
                         put("id", listOf(queryObject.id.toString()))
                     }
-                    if (queryObject.name != null) {
-                        put("name", listOf(queryObject.name.toString()))
-                    }
+                    put("name", listOf(queryObject.name.toString()))
                     if (queryObject.category != null) {
                         put("category", listOf(queryObject.category.toString()))
                     }
-                    if (queryObject.photoUrls != null) {
-                        put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), "multi"))
-                    }
+                    put("photoUrls", toMultiValue(queryObject.photoUrls.toList(), "multi"))
                     if (queryObject.tags != null) {
                         put("tags", toMultiValue(queryObject.tags.toList(), "multi"))
                     }

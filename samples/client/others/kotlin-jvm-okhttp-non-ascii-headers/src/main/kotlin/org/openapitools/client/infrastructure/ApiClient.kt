@@ -304,7 +304,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     }
                 }.build()
             }
-            mediaType == null || mediaType.startsWith("application/") && mediaType.endsWith("json") ->
+            mediaType == null || (mediaType.startsWith("application/") && mediaType.endsWith("json")) ->
                 if (content == null) {
                     EMPTY_REQUEST
                 } else {
@@ -333,16 +333,16 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The file name or null if the header has none
      */
     protected fun fileNameFromContentDisposition(contentDisposition: String): String? {
-        val extended = Regex("filename\\*\\s*=\\s*([\\w-]+)'[^']*'([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val extended = Regex("""filename\*\s*=\s*([\w-]+)'[^']*'([^;\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.destructured
             ?.let { (charset, encoded) -> decodeFileName(encoded, charset) }
-        val quoted = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val quoted = Regex("""filename\s*=\s*"((?:\\.|[^"\\])*)"""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
-            ?.replace(Regex("\\\\([\"\\\\])"), "$1")
-        val unquoted = Regex("filename\\s*=\\s*'?([^\"';\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.replace(Regex("""\\(["\\])"""), "$1")
+        val unquoted = Regex("""filename\s*=\s*'?([^"';\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
         return (extended ?: quoted ?: unquoted)
-            ?.replace(Regex(".*[/\\\\]"), "")
+            ?.replace(Regex(""".*[/\\]"""), "")
             ?.takeIf { it.isNotBlank() }
     }
 
@@ -357,7 +357,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
 
     @OptIn(ExperimentalStdlibApi::class)
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -373,7 +373,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -433,16 +433,13 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         }
         if (requestConfig.usesScheme("api_key") && requestConfig.headers["api_key"].isNullOrEmpty()) {
             apiKeyProvider("api_key")?.let { key ->
-                if (apiKeyPrefix["api_key"] != null) {
-                    requestConfig.headers["api_key"] = apiKeyPrefix["api_key"]!! + " " + key
-                } else {
-                    requestConfig.headers["api_key"] = key
-                }
+                val prefixedKey = apiKeyPrefix["api_key"]?.let { prefix -> "$prefix $key" } ?: key
+                requestConfig.headers["api_key"] = prefixedKey
             }
         }
     }
 
-    protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+    protected inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
         // operations without a security requirement must not receive any credentials
@@ -496,7 +493,6 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
-        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
