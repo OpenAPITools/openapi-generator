@@ -57,6 +57,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUser.');
         }
 
+        const localVarPath = `/user`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -88,7 +90,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/user`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     user,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -113,6 +115,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithArrayInput.');
         }
 
+        const localVarPath = `/user/createWithArray`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -144,7 +148,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/user/createWithArray`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     user,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -169,6 +173,8 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithListInput.');
         }
 
+        const localVarPath = `/user/createWithList`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -200,7 +206,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/user/createWithList`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     user,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -224,6 +230,9 @@ export class UserService {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling deleteUser.');
         }
+
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
 
         let headers = {...this.defaultHeaders};
 
@@ -251,7 +260,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deleteUserOpts?.config,
@@ -274,6 +283,9 @@ export class UserService {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling getUserByName.');
         }
+
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
 
         let headers = {...this.defaultHeaders};
 
@@ -298,7 +310,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<User>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
+                return this.httpClient.get<User>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getUserByNameOpts?.config,
@@ -326,6 +338,8 @@ export class UserService {
         if (password === null || password === undefined) {
             throw new Error('Required parameter password was null or undefined when calling loginUser.');
         }
+
+        const localVarPath = `/user/login`;
 
         let queryParameters = new URLSearchParams();
         if (username !== undefined && username !== null) {
@@ -358,7 +372,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<string>(`${this.basePath}/user/login`,
+                return this.httpClient.get<string>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -378,6 +392,8 @@ export class UserService {
      */
     public logoutUser(logoutUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
     public logoutUser(logoutUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/user/logout`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -404,7 +420,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<any>(`${this.basePath}/user/logout`,
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...logoutUserOpts?.config,
@@ -432,6 +448,9 @@ export class UserService {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling updateUser.');
         }
+
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
 
         let headers = {...this.defaultHeaders};
 
@@ -464,7 +483,7 @@ export class UserService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.put<any>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
+                return this.httpClient.put<any>(`${this.basePath}${localVarPath}`,
                     user,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),

@@ -27,7 +27,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 {{/kotlinx-datetime}}
-import java.util.UUID
 {{/gson}}
 {{#jackson}}
 {{^useJackson3}}
@@ -90,6 +89,22 @@ import java.util.concurrent.atomic.AtomicLong
         .add(ByteArrayAdapter())
         .add(URIAdapter())
         .add(SerializeNullAdapterFactory)
+        {{#models}}
+        {{#model}}
+        {{#discriminator}}
+        {{^generateOneOfAnyOfWrappers}}
+{{>jvm-common/registerMoshiDiscriminator}}
+        {{/generateOneOfAnyOfWrappers}}
+        {{#generateOneOfAnyOfWrappers}}
+        {{^oneOf}}
+        {{^anyOf}}
+{{>jvm-common/registerMoshiDiscriminator}}
+        {{/anyOf}}
+        {{/oneOf}}
+        {{/generateOneOfAnyOfWrappers}}
+        {{/discriminator}}
+        {{/model}}
+        {{/models}}
         {{^moshiCodeGen}}
         .add(KotlinJsonAdapterFactory())
         {{/moshiCodeGen}}
@@ -116,6 +131,22 @@ import java.util.concurrent.atomic.AtomicLong
         .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeAdapter())
         .registerTypeAdapter(LocalDate::class.java, LocalDateAdapter())
         .registerTypeAdapter(ByteArray::class.java, ByteArrayAdapter())
+        {{#models}}
+        {{#model}}
+        {{#discriminator}}
+        {{^generateOneOfAnyOfWrappers}}
+{{>jvm-common/registerGsonDiscriminator}}
+        {{/generateOneOfAnyOfWrappers}}
+        {{#generateOneOfAnyOfWrappers}}
+        {{^oneOf}}
+        {{^anyOf}}
+{{>jvm-common/registerGsonDiscriminator}}
+        {{/anyOf}}
+        {{/oneOf}}
+        {{/generateOneOfAnyOfWrappers}}
+        {{/discriminator}}
+        {{/model}}
+        {{/models}}
         {{#generateOneOfAnyOfWrappers}}
         {{#models}}
         {{#model}}
@@ -138,7 +169,7 @@ import java.util.concurrent.atomic.AtomicLong
     @JvmStatic
     val jacksonObjectMapper: ObjectMapper = jacksonObjectMapper()
         .findAndRegisterModules()
-        .setSerializationInclusion(JsonInclude.Include.NON_ABSENT)
+        .setDefaultPropertyInclusion(JsonInclude.Include.NON_ABSENT)
         {{#enumUnknownDefaultCase}}
         .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE, true)
         {{/enumUnknownDefaultCase}}
@@ -184,6 +215,7 @@ import java.util.concurrent.atomic.AtomicLong
             contextual(URI::class, URIAdapter)
             contextual(URL::class, URLAdapter)
             contextual(StringBuilder::class, StringBuilderAdapter)
+            contextual(Any::class, AnyAdapter)
 
             apply(kotlinxSerializationAdaptersConfiguration)
         }

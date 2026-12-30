@@ -162,20 +162,19 @@
 }}{{^isFile}}
 {{^required}}    {{/required}}{{!
 }}            _serverResponse.send({{name}});{{!
+}}{{/isFile}}{{!
+}}{{#isFile}}
+{{^required}}    {{/required}}                try (var output = _serverResponse.outputStream()) {
+{{^required}}    {{/required}}                    {{name}}.transferTo(output);
+{{^required}}    {{/required}}                } catch (IOException e) {
+{{^required}}    {{/required}}                    throw new UncheckedIOException(e);
+{{^required}}    {{/required}}                }{{!
+}}{{/isFile}}{{!
 }}{{^required}}
                 } else {
                     _serverResponse.send();
                 }{{!
 }}{{/required}}{{!
-}}{{/isFile}}{{!
-}}{{#isFile}}
-{{^required}}   {{/required}}{{!
-}}                _serverResponse.contentLength({{name}}.transferTo(_serverResponse.outputStream()));{{!
-}}{{^required}}
-                }{{!
-}}{{/required}}{{!
-}}                _serverResponse.send();{{!
-}}{{/isFile}}{{!
 }}{{/returnProperty}}{{!
 }}{{^dataType}}
                 _serverResponse.send();{{!

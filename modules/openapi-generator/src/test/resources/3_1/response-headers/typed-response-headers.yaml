@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: Typed response headers reproduction
+  version: 1.0.0
+paths:
+  /download:
+    get:
+      operationId: downloadFile
+      responses:
+        '200':
+          description: Binary body with declared response headers
+          headers:
+            X-Json-Result:
+              $ref: '#/components/headers/JsonResult'
+            X-Vendor-Json-Result:
+              content:
+                application/vnd.example+json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderResult'
+            X-Id:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: uuid
+            X-Ratio:
+              content:
+                application/json:
+                  schema:
+                    type: number
+            X-When:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/HeaderTime'
+            X-Plain-When:
+              schema:
+                type: string
+                format: date-time
+            X-Count:
+              schema:
+                type: integer
+                format: int64
+            X-Trace:
+              schema:
+                type: string
+            X-Tags:
+              schema:
+                type: array
+                items:
+                  type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found
+          headers:
+            X-Json-Result:
+              schema:
+                type: string
+  /headers-only:
+    get:
+      operationId: getHeaderMetadata
+      responses:
+        '204':
+          description: Headers without a response body
+          headers:
+            X-Json-Result:
+              $ref: '#/components/headers/JsonResult'
+            X-When:
+              schema:
+                $ref: '#/components/schemas/HeaderTime'
+components:
+  headers:
+    JsonResult:
+      description: JSON metadata for the response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HeaderResult'
+  schemas:
+    HeaderTime:
+      type: string
+      format: date-time
+    HeaderResult:
+      type: object
+      required: [path, size]
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+          format: int64

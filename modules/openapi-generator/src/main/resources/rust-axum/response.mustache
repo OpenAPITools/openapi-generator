@@ -43,7 +43,7 @@ pub enum {{{operationId}}}Response {
         {{^required}}
         Option<
         {{/required}}
-        {{{dataType}}}
+        {{{vendorExtensions.x-rust-response-header-type}}}
         {{^required}}
         >
         {{/required}}
@@ -116,7 +116,7 @@ pub enum {{{operationId}}}Response {
       {{^required}}
         Option<
       {{/required}}
-        {{{dataType}}}
+        {{{vendorExtensions.x-rust-response-header-type}}}
       {{^required}}
         >
       {{/required}}

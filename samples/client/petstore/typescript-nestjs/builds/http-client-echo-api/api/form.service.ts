@@ -157,6 +157,8 @@ export class FormService implements FormServiceInterface {
             'string_form': stringForm,
         } = requestParameters;
 
+        const localVarPath = `/form/integer/boolean/string`;
+
         const headers = {...this.defaultHeaders};
 
         // to determine the Accept header
@@ -184,7 +186,7 @@ export class FormService implements FormServiceInterface {
             formParams.append('string_form', <any>stringForm);
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/form/integer/boolean/string`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...testFormIntegerBooleanStringOpts?.config,
             headers: this.mergeHeaders(headers, testFormIntegerBooleanStringOpts?.config?.headers),
@@ -205,6 +207,8 @@ export class FormService implements FormServiceInterface {
         if (marker === null || marker === undefined) {
             throw new Error('Required parameter marker was null or undefined when calling testFormObjectMultipart.');
         }
+
+        const localVarPath = `/form/object/multipart`;
 
         const headers = {...this.defaultHeaders};
 
@@ -227,7 +231,7 @@ export class FormService implements FormServiceInterface {
             formParams.append('marker', <any>marker);
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/form/object/multipart`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...testFormObjectMultipartOpts?.config,
             headers: this.mergeHeaders(headers, testFormObjectMultipartOpts?.config?.headers),
@@ -249,6 +253,8 @@ export class FormService implements FormServiceInterface {
             id,
             name,
         } = requestParameters;
+
+        const localVarPath = `/form/oneof`;
 
         const headers = {...this.defaultHeaders};
 
@@ -286,7 +292,7 @@ export class FormService implements FormServiceInterface {
             formParams.append('name', <any>name);
         }
 
-        return this.httpClient.post<string>(`${this.basePath}/form/oneof`, {
+        return this.httpClient.post<string>(`${this.basePath}${localVarPath}`, {
             body: formParams,
             ...testFormOneofOpts?.config,
             headers: this.mergeHeaders(headers, testFormOneofOpts?.config?.headers),

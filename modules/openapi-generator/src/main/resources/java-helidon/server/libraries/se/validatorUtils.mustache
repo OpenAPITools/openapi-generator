@@ -214,7 +214,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMin(String paramName, Integer value, Integer min, boolean isExclusive) {
-            return validateMin(paramName, Long.valueOf(value), Long.valueOf(min), isExclusive);
+            return value == null || validateMin(paramName, value.longValue(), min.longValue(), isExclusive);
         }
 
         boolean validateMin(String paramName, Optional<Integer> value, Integer min, boolean isExclusive) {
@@ -238,7 +238,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMin(String paramName, Double value, Double min, boolean isExclusive) {
-            return validateMin(paramName, new BigDecimal(value), new BigDecimal(min), isExclusive);
+            return value == null || validateMin(paramName, new BigDecimal(value), new BigDecimal(min), isExclusive);
         }
 
         boolean validateMin(String paramName, Optional<Double> value, Double min, boolean isExclusive) {
@@ -246,7 +246,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMin(String paramName, Float value, Float min, boolean isExclusive) {
-            boolean result = value == null || value.compareTo(min) > 0 || isExclusive && value.equals(min);
+            boolean result = value == null || (isExclusive ? value > min : value >= min);
             if (!result) {
                 errorsCollector.fatal(String.format(java.util.Locale.ROOT, "Parameter %s %f violates %sminimum %f",
                                                     paramName,
@@ -266,7 +266,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMin(String paramName, BigDecimal value, BigDecimal min, boolean isExclusive) {
-            boolean result = value == null || value.compareTo(min) > 0 || !isExclusive && value.equals(min);
+            boolean result = value == null || (isExclusive ? value.compareTo(min) > 0 : value.compareTo(min) >= 0);
             if (!result) {
                 errorsCollector.fatal(String.format(java.util.Locale.ROOT, "Parameter %s %f violates %sminimum %f",
                                                     paramName,
@@ -298,7 +298,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMax(String paramName, Integer value, Integer max, boolean isExclusive) {
-            return validateMax(paramName, Long.valueOf(value), Long.valueOf(max), isExclusive);
+            return value == null || validateMax(paramName, value.longValue(), max.longValue(), isExclusive);
         }
 
         boolean validateMax(String paramName, Optional<Integer> value, Integer max, boolean isExclusive) {
@@ -322,15 +322,15 @@ public final class ValidatorUtils {
         }
 
         boolean validateMax(String paramName, Double value, Double max, boolean isExclusive) {
-            return validateMax(paramName, new BigDecimal(value), new BigDecimal(max), isExclusive);
+            return value == null || validateMax(paramName, new BigDecimal(value), new BigDecimal(max), isExclusive);
         }
 
         boolean validateMax(String paramName, Optional<Double> value, Double max, boolean isExclusive) {
-            return value.isEmpty() || validateMin(paramName, value.get(), max, isExclusive);
+            return value.isEmpty() || validateMax(paramName, value.get(), max, isExclusive);
         }
 
         boolean validateMax(String paramName, Float value, Float max, boolean isExclusive) {
-            boolean result = value == null || value.compareTo(max) < 0 || isExclusive && value.equals(max);
+            boolean result = value == null || (isExclusive ? value < max : value <= max);
             if (!result) {
                 errorsCollector.fatal(String.format(java.util.Locale.ROOT, "Parameter %s %f violates %smaximum %f",
                                                     paramName,
@@ -350,7 +350,7 @@ public final class ValidatorUtils {
         }
 
         boolean validateMax(String paramName, BigDecimal value, BigDecimal max, boolean isExclusive) {
-            boolean result = value == null || value.compareTo(max) < 0 || !isExclusive && value.equals(max);
+            boolean result = value == null || (isExclusive ? value.compareTo(max) < 0 : value.compareTo(max) <= 0);
             if (!result) {
                 errorsCollector.fatal(String.format(java.util.Locale.ROOT, "Parameter %s %f violates %smaximum %f",
                                                     paramName,
