@@ -20,11 +20,11 @@ jobs:
           - java: 11
             gradle: '8.14.9'
           - java: 17
-            gradle: '9.9.3'
+            gradle: '9.9.4'
           - java: 21
-            gradle: '9.9.3'
+            gradle: '9.9.4'
           - java: 25
-            gradle: '9.9.3'
+            gradle: '9.9.4'
     steps:
       - uses: actions/checkout@v7
       - name: Set up JDK ${{ matrix.java }}

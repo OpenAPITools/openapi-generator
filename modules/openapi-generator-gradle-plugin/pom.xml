@@ -232,8 +232,8 @@
                 <jdk>[17,)</jdk>
             </activation>
             <properties>
-                <gradleVersion>9.9.3</gradleVersion>
-                <gradle-tooling.version>9.9.3</gradle-tooling.version>
+                <gradleVersion>9.9.4</gradleVersion>
+                <gradle-tooling.version>9.9.4</gradle-tooling.version>
             </properties>
         </profile>
     </profiles>
