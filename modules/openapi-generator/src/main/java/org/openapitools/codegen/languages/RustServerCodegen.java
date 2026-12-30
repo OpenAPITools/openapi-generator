@@ -728,6 +728,7 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
             }
 
             for (CodegenProperty header : rsp.headers) {
+                header.vendorExtensions.put("x-rust-response-header-type", getResponseHeaderType(rsp, header));
                 if (uuidType.equals(header.dataType)) {
                     additionalProperties.put("apiUsesUuid", true);
                 }
