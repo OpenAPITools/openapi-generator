@@ -2150,7 +2150,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isArray = o.isArray;
             this.isMultipart = o.isMultipart;
             this.isResponseBinary = o.isResponseBinary;
-            this.isResponseFile = o.isResponseFile;
+            // Use the selected response, including default when there is no 2xx response.
+            this.isResponseFile = o.returnProperty != null && o.returnProperty.isFile;
             this.isResponseOptional = o.isResponseOptional;
             this.hasReference = o.hasReference;
             this.isDeprecated = o.isDeprecated;
