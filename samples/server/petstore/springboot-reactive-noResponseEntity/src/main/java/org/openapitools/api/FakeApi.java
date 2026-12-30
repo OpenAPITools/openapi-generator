@@ -617,7 +617,13 @@ public interface FakeApi {
         tags = { "fake" },
         responses = {
             @ApiResponse(responseCode = "200", description = "Success", content = {
-                @Content(mediaType = "application/json", schema = @Schema(implementation = Integer.class))
+                @Content(mediaType = "application/json", schema = @Schema(implementation = Integer.class), examples = {
+                    @ExampleObject(
+                        name = "default",
+                        value = "42"
+                    )
+                })
+
             })
         }
     )
