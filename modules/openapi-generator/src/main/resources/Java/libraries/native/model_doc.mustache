@@ -6,7 +6,12 @@
 {{/isEnum}}
 {{^isEnum}}
 {{^oneOf.isEmpty}}
+{{#vendorExtensions.x-is-one-of-interface}}
+{{>pojo_doc}}
+{{/vendorExtensions.x-is-one-of-interface}}
+{{^vendorExtensions.x-is-one-of-interface}}
 {{>model_oneof_doc}}
+{{/vendorExtensions.x-is-one-of-interface}}
 
 {{/oneOf.isEmpty}}
 {{^anyOf.isEmpty}}

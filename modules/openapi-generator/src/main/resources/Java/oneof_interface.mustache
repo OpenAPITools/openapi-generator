@@ -23,7 +23,7 @@ public interface {{classname}} {{#vendorExtensions.x-implements}}{{#-first}}exte
 }
 {{/vendorExtensions.x-feign-tagged-oneof}}
 {{^vendorExtensions.x-feign-tagged-oneof}}
-{{>additionalOneOfTypeAnnotations}}{{>generatedAnnotation}}{{#discriminator}}{{>typeInfoAnnotation}}{{/discriminator}}{{^discriminator}}{{^useDeductionForOneOfInterfaces}}{{>typeInfoAnnotation}}{{/useDeductionForOneOfInterfaces}}{{/discriminator}}{{>deductionAnnotation}}{{>xmlAnnotation}}
+{{>additionalOneOfTypeAnnotations}}{{>generatedAnnotation}}{{#discriminator}}{{>typeInfoAnnotation}}{{/discriminator}}{{^discriminator}}{{^useDeductionForOneOfInterfaces}}{{^omitImplicitOneOfDiscriminator}}{{>typeInfoAnnotation}}{{/omitImplicitOneOfDiscriminator}}{{/useDeductionForOneOfInterfaces}}{{/discriminator}}{{>deductionAnnotation}}{{>xmlAnnotation}}
 {{#vendorExtensions.x-class-extra-annotation}}
 {{{.}}}
 {{/vendorExtensions.x-class-extra-annotation}}
@@ -31,5 +31,9 @@ public {{>sealed}}interface {{classname}} {{#vendorExtensions.x-implements}}{{#-
     {{#discriminator}}
     public {{propertyType}} {{propertyGetter}}();
     {{/discriminator}}
+    {{#oneOfInterfaceUrlQuery}}
+    String toUrlQueryString();
+    String toUrlQueryString(String prefix);
+    {{/oneOfInterfaceUrlQuery}}
 }
 {{/vendorExtensions.x-feign-tagged-oneof}}

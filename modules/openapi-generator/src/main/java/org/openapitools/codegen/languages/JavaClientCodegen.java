@@ -575,6 +575,12 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             additionalProperties.put(SUPPORT_URL_QUERY, Boolean.parseBoolean(additionalProperties.get(SUPPORT_URL_QUERY).toString()));
         }
 
+        if (useOneOfInterfaces && (libNative || libJersey2 || libJersey3)) {
+            // An untagged oneOf must not acquire Jackson's implicit "@type" property.
+            additionalProperties.put("omitImplicitOneOfDiscriminator", true);
+            additionalProperties.put("oneOfInterfaceUrlQuery", libNative && Boolean.TRUE.equals(additionalProperties.get(SUPPORT_URL_QUERY)));
+        }
+
         if (!additionalProperties.containsKey(GENERATE_INSECURE_TLS_HOOK)) {
             additionalProperties.put(GENERATE_INSECURE_TLS_HOOK, true);
         } else {
@@ -1619,6 +1625,26 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    protected boolean canGenerateOneOfInterface(CodegenModel model) {
+        if (!(isLibrary(OKHTTP_GSON) || isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE))) {
+            return super.canGenerateOneOfInterface(model);
+        }
+        // Only generated object models can implement the interface. In particular, a
+        // mixed oneOf must keep its wrapper even for the alternatives that are objects.
+        if (model.interfaceModels == null) {
+            return false;
+        }
+        Set<String> implementors = new HashSet<>();
+        for (CodegenModel variant : model.interfaceModels) {
+            // Objects with named properties and additionalProperties are also marked as maps.
+            if (!variant.isEnum && !variant.isAlias && !variant.isArray && (!variant.isMap || variant.hasVars)) {
+                implementors.add(variant.classname);
+            }
+        }
+        return implementors.containsAll(model.oneOf);
+    }
+
+    @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
         taggedOneOfVariants.clear();
@@ -1627,7 +1653,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
         if ((isLibrary(NATIVE) || isLibrary(OKHTTP)) && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
             for (CodegenModel model : getAllModels(objs).values()) {
-                if (model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
+                if (Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))
+                        || model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
                     continue;
                 }
                 List<CodegenProperty> variants = model.getComposedSchemas().getOneOf();
@@ -1687,7 +1714,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             Map<String, CodegenModel> allModels = getAllModels(objs);
             nullRejectingWrapperNames.clear();
             for (CodegenModel model : allModels.values()) {
-                if (!model.isNullable && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
+                if (!model.isNullable && !Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))
+                        && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
                     nullRejectingWrapperNames.add(model.classname);
                 }
             }

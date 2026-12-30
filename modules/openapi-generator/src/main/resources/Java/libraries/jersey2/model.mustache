@@ -52,6 +52,10 @@ import {{invokerPackage}}.JSON;
 
 {{#models}}
 {{#model}}
+{{#vendorExtensions.x-is-one-of-interface}}
+{{>oneof_interface}}
+{{/vendorExtensions.x-is-one-of-interface}}
+{{^vendorExtensions.x-is-one-of-interface}}
 {{#oneOf}}
 {{#-first}}
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -59,5 +63,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 {{/oneOf}}
 
 {{#isEnum}}{{>modelEnum}}{{/isEnum}}{{^isEnum}}{{#oneOf}}{{#-first}}{{>oneof_model}}{{/-first}}{{/oneOf}}{{^oneOf}}{{#anyOf}}{{#-first}}{{>anyof_model}}{{/-first}}{{/anyOf}}{{^anyOf}}{{#vendorExtensions.x-is-record}}{{>record}}{{/vendorExtensions.x-is-record}}{{^vendorExtensions.x-is-record}}{{>pojo}}{{/vendorExtensions.x-is-record}}{{/anyOf}}{{/oneOf}}{{/isEnum}}
+{{/vendorExtensions.x-is-one-of-interface}}
 {{/model}}
 {{/models}}
