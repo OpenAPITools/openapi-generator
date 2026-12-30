@@ -1,0 +1,25 @@
+openapi: 3.1.0
+info:
+  title: Places API
+  version: 1.0.0
+paths:
+  /places:
+    get:
+      operationId: getPlaces
+      parameters:
+        - name: ids
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: label
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "null"
+      responses:
+        '200':
+          description: OK

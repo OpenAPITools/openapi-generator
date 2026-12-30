@@ -28,6 +28,7 @@ import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
@@ -94,6 +95,52 @@ import static org.openapitools.codegen.languages.features.DocumentationProviderF
 import static org.testng.Assert.*;
 
 public class SpringCodegenTest {
+
+    @DataProvider
+    public Object[][] bundledQueryDefaults() {
+        return new Object[][]{
+                {0, "ids", null},
+                {1, "label", "null"}
+        };
+    }
+
+    @Test(dataProvider = "bundledQueryDefaults")
+    public void testBundledQueryDefaults(int parameterIndex, String parameterName, String expectedDefault) throws IOException {
+        Path output = Files.createTempDirectory("bundled-query-defaults");
+        CodegenConfigurator bundleConfig = new CodegenConfigurator()
+                .setGeneratorName("openapi-yaml")
+                .setInputSpec("src/test/resources/3_1/issue25463-query-defaults.yaml")
+                .setOutputDir(output.resolve("bundle").toString());
+        new DefaultGenerator().opts(bundleConfig.toClientOptInput()).generate();
+
+        Path bundle = output.resolve("bundle/openapi/openapi.yaml");
+        CodegenConfigurator springConfig = new CodegenConfigurator()
+                .setGeneratorName("spring")
+                .setLibrary(SPRING_HTTP_INTERFACE)
+                .setInputSpec(bundle.toString())
+                .setOutputDir(output.resolve("spring").toString())
+                .addAdditionalProperty("useSpringBoot4", true)
+                .addAdditionalProperty("useJackson3", true)
+                .addAdditionalProperty("useJspecify", true)
+                .addAdditionalProperty("interfaceOnly", true)
+                .addAdditionalProperty("useBeanValidation", true)
+                .addAdditionalProperty("openApiNullable", false);
+        new DefaultGenerator().opts(springConfig.toClientOptInput()).generate();
+
+        var parameter = Yaml.mapper().readTree(bundle.toFile())
+                .at("/paths/~1places/get/parameters/" + parameterIndex);
+        assertThat(parameter.path("name").asText()).isEqualTo(parameterName);
+        var defaultNode = parameter.path("schema").path("default");
+        String annotation = "@RequestParam(value = \"" + parameterName + "\", required = false";
+        if (expectedDefault == null) {
+            assertThat(defaultNode.isMissingNode()).as("bundled schema omits default for %s", parameterName).isTrue();
+        } else {
+            assertThat(defaultNode.textValue()).isEqualTo(expectedDefault);
+            annotation += ", defaultValue = \"" + expectedDefault + "\"";
+        }
+        assertThat(output.resolve("spring/src/main/java/org/openapitools/api/PlacesApi.java"))
+                .content().contains(annotation + ")");
+    }
 
     @Test
     public void clientOptsUnicity() {
