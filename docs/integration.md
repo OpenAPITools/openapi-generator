@@ -56,6 +56,18 @@ To use openapi-generator as part of Github workflows, the blog post ["Autogenera
 
 For an OpenAPI 3.1.0 multi-language SDK generation workflow (`typescript-fetch` and `python`) with schema validation in GitHub Actions, see the [AllSwap OpenAPI GitHub Actions Demo](https://github.com/1138014573/allswap-openapi-github-actions-demo).
 
+### AI coding agents
+
+AI coding agents can drive the OpenAPI Generator CLI as part of a workflow: generate a client from a spec, then read the generated code, build it, and wire it into your project.
+
+[Nodecode](https://nodecode.ai) is an open-source (MIT) agent for the terminal. With the CLI on the PATH, ask it to generate a client - for example a Go client for `petstore.yaml`:
+
+```sh
+java -jar openapi-generator-cli.jar generate -i petstore.yaml -g go -o sdk/go
+```
+
+The generated SDK is plain source under `sdk/go`, which the agent can open, test and call from your code. Nodecode reads the output of the command it runs, so a failed generation or a build error in the generated code comes back to it in the same turn.
+
 ### CI/CD
 
 Some generators also generate CI/CD configuration files (.travis.yml) so that the output will be ready to be tested by the CI (e.g. Travis)
