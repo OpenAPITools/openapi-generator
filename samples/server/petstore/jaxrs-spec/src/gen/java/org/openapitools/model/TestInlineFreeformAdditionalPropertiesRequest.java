@@ -20,6 +20,7 @@ import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 
@@ -50,6 +51,13 @@ public class TestInlineFreeformAdditionalPropertiesRequest extends HashMap<Strin
   @JsonProperty("someProperty")
   public void setSomeProperty(String someProperty) {
     this.someProperty = someProperty;
+  }
+
+  // Keep Jackson from exposing the map's isEmpty() as an "empty" property.
+  @Override
+  @JsonIgnore
+  public boolean isEmpty() {
+    return super.isEmpty();
   }
 
   /**

@@ -16,6 +16,9 @@ import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonFormat;
+{{#parent}}
+import com.fasterxml.jackson.annotation.JsonIgnore;
+{{/parent}}
 {{/additionalProperties}}
 {{/jackson}}
 {{#jsonb}}

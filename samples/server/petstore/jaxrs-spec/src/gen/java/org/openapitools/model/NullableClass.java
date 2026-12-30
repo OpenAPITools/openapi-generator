@@ -26,6 +26,7 @@ import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 
@@ -374,6 +375,13 @@ public class NullableClass extends HashMap<String, Object> implements Serializab
 
     return this;
   }
+  // Keep Jackson from exposing the map's isEmpty() as an "empty" property.
+  @Override
+  @JsonIgnore
+  public boolean isEmpty() {
+    return super.isEmpty();
+  }
+
   /**
    * Set the additional (undeclared) property with the specified name and value.
    * Creates the property if it does not already exist, otherwise replaces it.

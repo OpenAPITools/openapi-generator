@@ -1,4 +1,15 @@
 {{#additionalProperties}}
+  {{#jackson}}
+  {{#parent}}
+  // Keep Jackson from exposing the map's isEmpty() as an "empty" property.
+  @Override
+  @JsonIgnore
+  public boolean isEmpty() {
+    return super.isEmpty();
+  }
+
+  {{/parent}}
+  {{/jackson}}
   /**
    * Set the additional (undeclared) property with the specified name and value.
    * Creates the property if it does not already exist, otherwise replaces it.

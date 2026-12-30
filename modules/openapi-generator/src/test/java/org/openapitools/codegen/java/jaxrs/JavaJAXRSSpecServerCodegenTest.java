@@ -1,5 +1,9 @@
 package org.openapitools.codegen.java.jaxrs;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -21,6 +25,7 @@ import org.testng.annotations.Test;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -32,6 +37,7 @@ import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.CodegenConstants.INTERFACE_ONLY;
 import static org.openapitools.codegen.TestUtils.*;
+import static org.openapitools.codegen.java.jaxrs.JavaJAXRSSpecCompileSupport.*;
 import static org.openapitools.codegen.languages.AbstractJavaCodegen.DISABLE_DISCRIMINATOR_JSON_IGNORE_PROPERTIES;
 import static org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen.*;
 import static org.openapitools.codegen.languages.features.GzipFeatures.USE_GZIP_FEATURE;
@@ -2821,12 +2827,48 @@ public class JavaJAXRSSpecServerCodegenTest extends JavaJaxrsBaseTest {
     }
 
     @Test
+    public void testJacksonAdditionalPropertiesRoundTrip() throws Exception {
+        requireJdk(17);
+        Path output = generate(SPEC_DIR + "additional-properties.yaml",
+                Map.of("useSwaggerAnnotations", false, "useBeanValidation", false, "openApiNullable", false));
+        Path classes = compileModels(output, classpath(JsonProperty.class));
+        try (URLClassLoader loader = loader(classes)) {
+            Class<?> account = loader.loadClass(MODEL_PACKAGE + ".Account");
+            ObjectMapper mapper = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
+            for (String json : List.of(
+                    "{\"displayName\":\"Ada\"}",
+                    "{\"displayName\":\"Ada\",\"extra\":42}",
+                    "{\"displayName\":\"Ada\",\"empty\":\"provided\"}")) {
+                JsonNode expected = mapper.readTree(json);
+                Map<?, ?> model = (Map<?, ?>) mapper.readValue(json, account);
+                Assert.assertEquals(account.getMethod("getDisplayName").invoke(model), "Ada");
+                Assert.assertEquals(model.isEmpty(), expected.size() == 1);
+                String serialized = mapper.writeValueAsString(model);
+                assertTrue(expected.equals(mapper.readTree(serialized)), "Expected " + json + " but got " + serialized);
+                Assert.assertEquals(mapper.readValue(serialized, account), model);
+            }
+        }
+    }
+
+    @Test
+    public void testAdditionalPropertiesWithoutJackson() throws Exception {
+        List<Map<String, Object>> configurations = List.of(
+                Map.of(JACKSON, false),
+                Map.of(CodegenConstants.SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JSONB));
+        for (Map<String, Object> options : configurations) {
+            Path output = generate(SPEC_DIR + "additional-properties.yaml", options);
+            Path account = modelDir(output).resolve("Account.java");
+            assertFileNotContains(account, "com.fasterxml.jackson.annotation", "boolean isEmpty()");
+        }
+    }
+
+    @Test
     public void testSerializationLibraryDefaultsToJackson() throws Exception {
         Path output = generateWithSerializationLibrary(new HashMap<>());
 
         Path pet = output.resolve("src/gen/java/org/openapitools/model/Pet.java");
         assertFileContains(pet, "import com.fasterxml.jackson.annotation.JsonProperty;", "@JsonProperty(\"id\")");
-        assertFileNotContains(pet, "Jsonb");
+        assertFileNotContains(pet, "Jsonb", "boolean isEmpty()");
         assertFileNotContains(output.resolve("pom.xml"), "json.bind-api");
     }
 
