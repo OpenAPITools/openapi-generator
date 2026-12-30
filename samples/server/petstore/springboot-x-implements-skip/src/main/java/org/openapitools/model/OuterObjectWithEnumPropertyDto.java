@@ -48,7 +48,7 @@ public class OuterObjectWithEnumPropertyDto {
    * @return value
    */
   @NotNull @Valid 
-  @Schema(name = "value", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "value", requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true)
   @JsonProperty("value")
   public OuterEnumIntegerDto getValue() {
     return value;

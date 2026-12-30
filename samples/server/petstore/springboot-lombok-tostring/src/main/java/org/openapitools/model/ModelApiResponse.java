@@ -29,19 +29,19 @@ import org.springframework.lang.Nullable;
 public class ModelApiResponse {
 
   
-  @Schema(name = "code", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(name = "code", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("code")
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable Integer code;
 
   
-  @Schema(name = "type", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(name = "type", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("type")
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String type;
 
   
-  @Schema(name = "message", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(name = "message", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("message")
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String message;

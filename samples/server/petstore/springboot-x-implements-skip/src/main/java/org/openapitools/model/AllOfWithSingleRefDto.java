@@ -61,7 +61,7 @@ public class AllOfWithSingleRefDto {
    * @return singleRefType
    */
   @Valid 
-  @Schema(name = "SingleRefType", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "SingleRefType", requiredMode = Schema.RequiredMode.NOT_REQUIRED, enumAsRef = true)
   @JsonProperty("SingleRefType")
   public @Nullable SingleRefTypeDto getSingleRefType() {
     return singleRefType;

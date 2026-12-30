@@ -73,7 +73,7 @@ public class Apple implements Fruit {
    * @return fruitType
    */
   @Valid 
-  @Schema(name = "fruitType", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "fruitType", requiredMode = Schema.RequiredMode.REQUIRED, enumAsRef = true)
   @JsonProperty("fruitType")
   public FruitType getFruitType() {
     return fruitType;

@@ -8486,7 +8486,7 @@ public class SpringCodegenTest {
             // SPRING_HTTP_INTERFACE does not support @Schema generation (yet)
             JavaFileAssert.assertThat(files.get("RequiredAndNullable.java"))
                     .fileContains(
-                            "@Schema(name = \"str\", requiredMode = Schema.RequiredMode.REQUIRED, nullable = true)");
+                        "@Schema(name = \"str\", requiredMode = Schema.RequiredMode.REQUIRED, nullable = true)");
         }
         JavaFileAssert.assertThat(files.get("FileContent.java"))
                 .fileContains("VirusScanEnum getVirusScan()");
@@ -13558,5 +13558,43 @@ public class SpringCodegenTest {
 
         assertSource(files, "Pet.java").contains("public sealed interface Pet permits Cat, Dog, Plain {", "String petType();");
         assertSource(files, "Cat.java").contains("public record Cat(", ") implements Pet, PetPick {", "public Cat.Builder lives(Integer lives) {");
+    }
+
+    @Test
+    public void shouldSetMinimumMaximumMaxLengthMinLengthPatternAttributesInSchemaAnnotation() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/max-min-pattern-attrs-in-schema.yaml", SPRING_BOOT);
+        File generated = files.get("MaxMinPatternRequestBody.java");
+        JavaFileAssert.assertThat(generated)
+            .assertMethod("getIntField")
+            .assertMethodAnnotations()
+            .containsWithNameAndAttributes("Schema", Map.of(
+                "name", "\"intField\"",
+                "requiredMode", "Schema.RequiredMode.NOT_REQUIRED",
+                "nullable", "true",
+                "minimum", "\"1\"",
+                "exclusiveMinimum", "true",
+                "maximum", "\"6\"",
+                "exclusiveMaximum", "true"));
+        JavaFileAssert.assertThat(generated)
+            .assertMethod("getStringField")
+            .assertMethodAnnotations()
+            .containsWithNameAndAttributes("Pattern", Map.of("regexp", "\"[a-zA-Z0-9]\""))
+            .containsWithNameAndAttributes("Size", Map.of("min", "5", "max", "10"))
+            .containsWithNameAndAttributes("Schema", Map.of(
+                "name", "\"stringField\"",
+                "requiredMode", "Schema.RequiredMode.NOT_REQUIRED",
+                "maxLength", "10",
+                "minLength", "5",
+                "pattern", "\"[a-zA-Z0-9]\""))
+            .containsWithName("Nullable");
+        JavaFileAssert.assertThat(generated)
+            .assertMethod("getReferencedEnumField")
+            .hasReturnType("MaxMinPatternRequestBodyReferencedEnum")
+            .assertMethodAnnotations()
+            .containsWithNameAndAttributes("Schema", Map.of(
+                "name", "\"referencedEnumField\"",
+                "requiredMode", "Schema.RequiredMode.NOT_REQUIRED",
+                "enumAsRef", "true"))
+            .containsWithName("Nullable");
     }
 }
