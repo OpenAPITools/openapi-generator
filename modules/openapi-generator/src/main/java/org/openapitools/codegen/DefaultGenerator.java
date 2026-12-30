@@ -446,8 +446,9 @@ public class DefaultGenerator implements Generator {
             return;
         }
 
-        // store all processed models
-        Map<String, ModelsMap> allProcessedModels = new TreeMap<>((o1, o2) -> ObjectUtils.compare(config.toModelName(o1), config.toModelName(o2)));
+        // Different schema keys compare equal when the generator gives them the same model name.
+        NavigableMap<String, ModelsMap> modelsByName = new TreeMap<>(
+                (o1, o2) -> ObjectUtils.compare(config.toModelName(o1), config.toModelName(o2)));
 
         Boolean skipFormModel = GlobalSettings.getProperty(CodegenConstants.SKIP_FORM_MODEL) != null ?
                 Boolean.valueOf(GlobalSettings.getProperty(CodegenConstants.SKIP_FORM_MODEL)) :
@@ -502,16 +503,24 @@ public class DefaultGenerator implements Generator {
                 Map<String, Schema> schemaMap = new HashMap<>();
                 schemaMap.put(name, schema);
                 ModelsMap models = processModels(config, schemaMap);
-                models.put("classname", config.toModelName(name));
+                String modelName = config.toModelName(name);
+                models.put("classname", modelName);
                 models.putAll(config.additionalProperties());
-                allProcessedModels.put(name, models);
+                if (modelsByName.put(name, models) != null) {
+                    // TreeMap retains the first schema key when replacing its value.
+                    String firstSchema = modelsByName.floorKey(name);
+                    LOGGER.warn("MODEL_NAME_COLLISION: The '{}' generator maps schemas '{}' and '{}' to the same model name '{}'. " +
+                                    "Only one definition is kept. Rename one schema or use modelNameMappings " +
+                                    "(--model-name-mappings) if supported.",
+                            config.getName(), firstSchema, name, modelName);
+                }
             } catch (Exception e) {
                 throw new RuntimeException("Could not process model '" + name + "'" + ".Please make sure that your schema is correct!", e);
             }
         }
 
         // loop through all models to update children models, isSelfReference, isCircularReference, etc
-        allProcessedModels = config.updateAllModels(allProcessedModels);
+        Map<String, ModelsMap> allProcessedModels = config.updateAllModels(modelsByName);
 
         // post process all processed models
         allProcessedModels = config.postProcessAllModels(allProcessedModels);
