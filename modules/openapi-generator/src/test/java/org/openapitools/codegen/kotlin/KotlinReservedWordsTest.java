@@ -161,9 +161,9 @@ public class KotlinReservedWordsTest {
         File resultSourcePath = new File(output, "src/main/kotlin");
 
         assertFileContains(Paths.get(resultSourcePath.getAbsolutePath() + baseApiPackage + "DefaultApi.kt"),
-                "fun test(`value`: kotlin.String) : Unit {",
-                "fun testWithHttpInfo(`value`: kotlin.String) : ApiResponse<Unit?> {",
-                "fun testRequestConfig(`value`: kotlin.String) : RequestConfig<Unit> {"
+                "fun test(`value`: kotlin.String) {",
+                "fun testWithHttpInfo(`value`: kotlin.String): ApiResponse<Unit?> {",
+                "fun testRequestConfig(`value`: kotlin.String): RequestConfig<Unit> {"
         );
 
         assertFileNotContains(Paths.get(resultSourcePath.getAbsolutePath() + baseApiPackage + "DefaultApi.kt"),

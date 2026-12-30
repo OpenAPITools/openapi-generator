@@ -8,36 +8,36 @@ interface Response
 
 abstract class ApiResponse<T>(val responseType: ResponseType): Response {
     abstract val statusCode: Int
-    abstract val headers: Map<String,List<String>>
+    abstract val headers: Map<String, List<String>>
 }
 
 class Success<T>(
     val data: T,
     override val statusCode: Int = -1,
-    override val headers: Map<String, List<String>> = mapOf()
-): ApiResponse<T>(ResponseType.Success)
+    override val headers: Map<String, List<String>> = emptyMap()
+) : ApiResponse<T>(ResponseType.Success)
 
 class Informational<T>(
     val statusText: String,
     override val statusCode: Int = -1,
-    override val headers: Map<String, List<String>> = mapOf()
+    override val headers: Map<String, List<String>> = emptyMap()
 ) : ApiResponse<T>(ResponseType.Informational)
 
 class Redirection<T>(
     override val statusCode: Int = -1,
-    override val headers: Map<String, List<String>> = mapOf()
+    override val headers: Map<String, List<String>> = emptyMap()
 ) : ApiResponse<T>(ResponseType.Redirection)
 
 class ClientError<T>(
     val message: String? = null,
     val body: Any? = null,
     override val statusCode: Int = -1,
-    override val headers: Map<String, List<String>> = mapOf()
+    override val headers: Map<String, List<String>> = emptyMap()
 ) : ApiResponse<T>(ResponseType.ClientError)
 
 class ServerError<T>(
     val message: String? = null,
     val body: Any? = null,
     override val statusCode: Int = -1,
-    override val headers: Map<String, List<String>> = mapOf()
-): ApiResponse<T>(ResponseType.ServerError)
+    override val headers: Map<String, List<String>> = emptyMap()
+) : ApiResponse<T>(ResponseType.ServerError)

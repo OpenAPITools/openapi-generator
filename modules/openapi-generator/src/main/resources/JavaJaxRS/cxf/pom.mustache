@@ -260,14 +260,23 @@ for this project used jakarta.validation-api -->
     <junit-version>5.14.4</junit-version>
     <logback-version>1.5.35</logback-version>
 {{#useBeanValidation}}
+    {{#useJakartaEe}}
+    <beanvalidation-version>3.1.1</beanvalidation-version>
+    {{/useJakartaEe}}
+    {{^useJakartaEe}}
     <beanvalidation-version>2.0.2</beanvalidation-version>
+    {{/useJakartaEe}}
 {{/useBeanValidation}}
-    {{#useJackson3}}
+    {{#useCxf4}}
     <cxf-version>4.2.0</cxf-version>
+    {{/useCxf4}}
+    {{^useCxf4}}
+    <cxf-version>3.5.9</cxf-version>
+    {{/useCxf4}}
+    {{#useJackson3}}
     <jackson-jaxrs-version>3.1.2</jackson-jaxrs-version>
     {{/useJackson3}}
     {{^useJackson3}}
-    <cxf-version>3.5.9</cxf-version>
     <jackson-jaxrs-version>2.18.11</jackson-jaxrs-version>
     {{/useJackson3}}
     {{#useJakartaEe}}

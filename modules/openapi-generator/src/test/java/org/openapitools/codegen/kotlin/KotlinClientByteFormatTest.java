@@ -53,7 +53,16 @@ public class KotlinClientByteFormatTest {
         assertFileContains(client.resolve("models/Document.kt"),
                 "@Contextual @SerialName(value = \"content\")",
                 "@Contextual @SerialName(value = \"thumbnail\")",
-                "kotlin.collections.List<@Contextual kotlin.ByteArray>");
+                "val pages: kotlin.collections.List<@Contextual kotlin.ByteArray>",
+                "val chapters: kotlin.collections.List<kotlin.collections.List<@Contextual kotlin.ByteArray>>",
+                "val attachments: kotlin.collections.Map<kotlin.String, @Contextual kotlin.ByteArray>");
+    }
+
+    @Test
+    public void ktorHasNoAdapterForKotlinxSerialization() throws IOException {
+        Path client = generate(Map.of("library", "jvm-ktor", "serializationLibrary", "kotlinx_serialization"));
+
+        assertFileNotContains(client.resolve("models/Document.kt"), "@Contextual kotlin.ByteArray");
     }
 
     private static Path generate(Map<String, Object> properties) throws IOException {

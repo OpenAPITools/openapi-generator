@@ -769,7 +769,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public addPet(body: Pet, options?: RawAxiosRequestConfig) {
+    public addPet(body: Pet, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return PetApiFp(this.configuration).addPet(body, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -781,7 +781,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public deletePet(petId: number, apiKey?: string, options?: RawAxiosRequestConfig) {
+    public deletePet(petId: number, apiKey?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return PetApiFp(this.configuration).deletePet(petId, apiKey, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -792,7 +792,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public findPetsByStatus(status: Array<FindPetsByStatusStatusEnum>, options?: RawAxiosRequestConfig) {
+    public findPetsByStatus(status: Array<FindPetsByStatusStatusEnum>, options?: RawAxiosRequestConfig): AxiosPromise<Array<Pet>> {
         return PetApiFp(this.configuration).findPetsByStatus(status, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -804,7 +804,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @deprecated
      * @throws {RequiredError}
      */
-    public findPetsByTags(tags: Array<string>, options?: RawAxiosRequestConfig) {
+    public findPetsByTags(tags: Array<string>, options?: RawAxiosRequestConfig): AxiosPromise<Array<Pet>> {
         return PetApiFp(this.configuration).findPetsByTags(tags, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -815,7 +815,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getPetById(petId: number, options?: RawAxiosRequestConfig) {
+    public getPetById(petId: number, options?: RawAxiosRequestConfig): AxiosPromise<Pet> {
         return PetApiFp(this.configuration).getPetById(petId, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -826,7 +826,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public updatePet(body: Pet, options?: RawAxiosRequestConfig) {
+    public updatePet(body: Pet, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return PetApiFp(this.configuration).updatePet(body, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -839,7 +839,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public updatePetWithForm(petId: number, name?: string, status?: string, options?: RawAxiosRequestConfig) {
+    public updatePetWithForm(petId: number, name?: string, status?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return PetApiFp(this.configuration).updatePetWithForm(petId, name, status, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -852,7 +852,7 @@ export class PetApi extends BaseAPI implements PetApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public uploadFile(petId: number, additionalMetadata?: string, file?: File, options?: RawAxiosRequestConfig) {
+    public uploadFile(petId: number, additionalMetadata?: string, file?: File, options?: RawAxiosRequestConfig): AxiosPromise<ApiResponse> {
         return PetApiFp(this.configuration).uploadFile(petId, additionalMetadata, file, options).then((request) => request(this.axios, this.basePath));
     }
 }
@@ -1174,7 +1174,7 @@ export class StoreApi extends BaseAPI implements StoreApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public deleteOrder(orderId: string, options?: RawAxiosRequestConfig) {
+    public deleteOrder(orderId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return StoreApiFp(this.configuration).deleteOrder(orderId, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1184,7 +1184,7 @@ export class StoreApi extends BaseAPI implements StoreApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getInventory(options?: RawAxiosRequestConfig) {
+    public getInventory(options?: RawAxiosRequestConfig): AxiosPromise<{ [key: string]: number; }> {
         return StoreApiFp(this.configuration).getInventory(options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1195,7 +1195,7 @@ export class StoreApi extends BaseAPI implements StoreApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getOrderById(orderId: number, options?: RawAxiosRequestConfig) {
+    public getOrderById(orderId: number, options?: RawAxiosRequestConfig): AxiosPromise<Order> {
         return StoreApiFp(this.configuration).getOrderById(orderId, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1206,7 +1206,7 @@ export class StoreApi extends BaseAPI implements StoreApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public placeOrder(body: Order, options?: RawAxiosRequestConfig) {
+    public placeOrder(body: Order, options?: RawAxiosRequestConfig): AxiosPromise<Order> {
         return StoreApiFp(this.configuration).placeOrder(body, options).then((request) => request(this.axios, this.basePath));
     }
 }
@@ -1801,7 +1801,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public createUser(body: User, options?: RawAxiosRequestConfig) {
+    public createUser(body: User, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).createUser(body, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1812,7 +1812,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public createUsersWithArrayInput(body: Array<User>, options?: RawAxiosRequestConfig) {
+    public createUsersWithArrayInput(body: Array<User>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).createUsersWithArrayInput(body, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1823,7 +1823,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public createUsersWithListInput(body: Array<User>, options?: RawAxiosRequestConfig) {
+    public createUsersWithListInput(body: Array<User>, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).createUsersWithListInput(body, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1834,7 +1834,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public deleteUser(username: string, options?: RawAxiosRequestConfig) {
+    public deleteUser(username: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).deleteUser(username, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1845,7 +1845,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public getUserByName(username: string, options?: RawAxiosRequestConfig) {
+    public getUserByName(username: string, options?: RawAxiosRequestConfig): AxiosPromise<User> {
         return UserApiFp(this.configuration).getUserByName(username, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1857,7 +1857,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public loginUser(username: string, password: string, options?: RawAxiosRequestConfig) {
+    public loginUser(username: string, password: string, options?: RawAxiosRequestConfig): AxiosPromise<string> {
         return UserApiFp(this.configuration).loginUser(username, password, options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1867,7 +1867,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public logoutUser(options?: RawAxiosRequestConfig) {
+    public logoutUser(options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).logoutUser(options).then((request) => request(this.axios, this.basePath));
     }
 
@@ -1879,7 +1879,7 @@ export class UserApi extends BaseAPI implements UserApiInterface {
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public updateUser(username: string, body: User, options?: RawAxiosRequestConfig) {
+    public updateUser(username: string, body: User, options?: RawAxiosRequestConfig): AxiosPromise<void> {
         return UserApiFp(this.configuration).updateUser(username, body, options).then((request) => request(this.axios, this.basePath));
     }
 }

@@ -65,12 +65,12 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testAuthHttpBasic() : kotlin.String {
+    fun testAuthHttpBasic(): kotlin.String {
         val localVarResponse = testAuthHttpBasicWithHttpInfo()
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testAuthHttpBasic requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testAuthHttpBasic requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -94,7 +94,7 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testAuthHttpBasicWithHttpInfo() : ApiResponse<kotlin.String?> {
+    fun testAuthHttpBasicWithHttpInfo(): ApiResponse<kotlin.String?> {
         val localVariableConfig = testAuthHttpBasicRequestConfig()
 
         return request<Unit, kotlin.String>(
@@ -107,7 +107,7 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      *
      * @return RequestConfig
      */
-    fun testAuthHttpBasicRequestConfig() : RequestConfig<Unit> {
+    fun testAuthHttpBasicRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -119,6 +119,7 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("http_auth"),
             body = localVariableBody
         )
     }
@@ -136,12 +137,12 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    fun testAuthHttpBearer() : kotlin.String {
+    fun testAuthHttpBearer(): kotlin.String {
         val localVarResponse = testAuthHttpBearerWithHttpInfo()
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.String?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testAuthHttpBearer requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation testAuthHttpBearer requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -165,7 +166,7 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    fun testAuthHttpBearerWithHttpInfo() : ApiResponse<kotlin.String?> {
+    fun testAuthHttpBearerWithHttpInfo(): ApiResponse<kotlin.String?> {
         val localVariableConfig = testAuthHttpBearerRequestConfig()
 
         return request<Unit, kotlin.String>(
@@ -178,7 +179,7 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
      *
      * @return RequestConfig
      */
-    fun testAuthHttpBearerRequestConfig() : RequestConfig<Unit> {
+    fun testAuthHttpBearerRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -190,11 +191,16 @@ open class AuthApi(basePath: kotlin.String = defaultBasePath, client: Call.Facto
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("http_bearer_auth"),
             body = localVariableBody
         )
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

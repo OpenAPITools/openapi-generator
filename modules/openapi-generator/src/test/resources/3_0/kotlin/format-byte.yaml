@@ -14,3 +14,5 @@ components:
         content: {type: string, format: byte}
         thumbnail: {type: string, format: byte}
         pages: {type: array, items: {type: string, format: byte}}
+        chapters: {type: array, items: {type: array, items: {type: string, format: byte}}}
+        attachments: {type: object, additionalProperties: {type: string, format: byte}}

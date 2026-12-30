@@ -18,6 +18,7 @@ src/main/kotlin/org/openapitools/client/auth/OAuth.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiAbstractions.kt
 src/main/kotlin/org/openapitools/client/infrastructure/ApiClient.kt
 src/main/kotlin/org/openapitools/client/infrastructure/HttpResponse.kt
+src/main/kotlin/org/openapitools/client/infrastructure/NumericEnumAdapterFactory.kt
 src/main/kotlin/org/openapitools/client/infrastructure/RequestConfig.kt
 src/main/kotlin/org/openapitools/client/infrastructure/RequestMethod.kt
 src/main/kotlin/org/openapitools/client/infrastructure/SerializeNull.kt
