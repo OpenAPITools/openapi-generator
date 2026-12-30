@@ -44,6 +44,77 @@ export class DefaultService {
     }
 
     /**
+     * Arrays with unique items in the query, in a header and in a form
+     * 
+     * @param ids 
+     * @param xScopes 
+     * @param labels 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [addLabelsOpts.config] Override http request option.
+     */
+    public addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/labels`;
+
+        let queryParameters = new URLSearchParams();
+        if (ids) {
+            queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));
+        }
+
+        let headers = {...this.defaultHeaders};
+        if (xScopes) {
+            headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);
+        }
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/x-www-form-urlencoded'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
+            formParams = new FormData();
+        } else {
+            formParams = new URLSearchParams();
+        }
+
+        if (labels) {
+            formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));
+        }
+
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    formParams,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...addLabelsOpts?.config,
+                        headers: {...headers, ...addLabelsOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
      * A JSON body
      * 
      * @param item 
