@@ -225,6 +225,13 @@ public class {{classname}} {
         if (localVarContentType != null) {
             localVarHeaderParams.put("Content-Type", localVarContentType);
         }
+        {{#bodyParam}}
+        {{#isEnumRef}}
+        if (localVarPostBody != null && !localVarApiClient.isJsonMime(localVarContentType)) {
+            localVarPostBody = localVarPostBody.toString();
+        }
+        {{/isEnumRef}}
+        {{/bodyParam}}
         {{^dynamicOperations}}
         {{#headerParams}}
 

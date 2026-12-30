@@ -1,0 +1,46 @@
+openapi: 3.1.0
+info:
+  title: String request bodies
+  version: 1.0.0
+paths:
+  /send:
+    post:
+      operationId: send
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Letter'
+      responses:
+        '204':
+          description: Sent
+  /send-text:
+    post:
+      operationId: sendText
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlainText'
+      responses:
+        '204':
+          description: Sent
+  /send-inline:
+    post:
+      operationId: sendInline
+      requestBody:
+        content:
+          text/plain:
+            schema:
+              type: string
+              enum: [X, Y]
+      responses:
+        '204':
+          description: Sent
+components:
+  schemas:
+    Letter:
+      type: string
+      enum: [A, B]
+    PlainText:
+      type: string
