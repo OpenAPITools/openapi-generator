@@ -644,6 +644,33 @@ public class KotlinClientCodegenApiTest {
         assertFileNotContains(api.toPath(), "map { value }");
     }
 
+    /**
+     * Path parameter values must be percent-encoded as a single path segment
+     * when substituted into the path template. Previously the raw value was
+     * substituted and ApiClient then split the whole path on '/' and encoded
+     * each piece with encodeURLQueryComponent(), which leaves '?' and '#'
+     * unencoded (so "what?.zip" was sent as path "/files/what" plus query
+     * ".zip") and turns a '/' inside a value into a path separator instead
+     * of %2F. ApiClient must also preserve the resulting %XX triplets instead
+     * of encoding them a second time.
+     */
+    @Test
+    public void testMultiplatformPathParamsAreEncodedAsPathSegment() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/echo_api.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.MULTIPLATFORM);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+        generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+        List<File> files = generator.opts(createClientOptInput(openAPI, codegen)).generate();
+        File api = files.stream().filter(f -> f.getName().equals("PathApi.kt")).findAny().orElseThrow();
+        assertFileContains(api.toPath(),
+                "import io.ktor.http.encodeURLPathPart",
+                "\"$pathString\".encodeURLPathPart()");
+        File apiClient = files.stream().filter(f -> f.getName().equals("ApiClient.kt")).findAny().orElseThrow();
+        assertFileContains(apiClient.toPath(), "encodeURLPathPart()");
+        assertFileNotContains(apiClient.toPath(), "encodeURLQueryComponent()");
+    }
+
     @DataProvider(name = "librariesWithDeepObjectWireKeys")
     public static Object[][] librariesWithDeepObjectWireKeys() {
         return new Object[][]{

@@ -35,6 +35,7 @@ import io.ktor.http.ParametersBuilder
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -72,7 +73,7 @@ open class StoreApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
-            "/store/order/{orderId}".replace("{" + "orderId" + "}", "$orderId"),
+            "/store/order/{orderId}".replace("{" + "orderId" + "}", "$orderId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
@@ -146,7 +147,7 @@ open class StoreApi : ApiClient {
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
-            "/store/order/{orderId}".replace("{" + "orderId" + "}", "$orderId"),
+            "/store/order/{orderId}".replace("{" + "orderId" + "}", "$orderId".encodeURLPathPart()),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
