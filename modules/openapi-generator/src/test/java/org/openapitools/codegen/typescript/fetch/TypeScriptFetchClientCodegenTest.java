@@ -1972,6 +1972,19 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(model, "value.every(item => item !== null && typeof item === 'object')");
     }
 
+    @Test(description = "Issue #21520: use the file reader when the selected response is binary")
+    public void testBinaryResponseSelection() throws IOException {
+        File output = generate(Collections.emptyMap(), "src/test/resources/3_0/javascript/binary-responses.yaml");
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+
+        assertThat(rawMethod(api, "defaultBinary"))
+                .contains("return new runtime.BlobApiResponse(response);")
+                .contains("Promise<runtime.ApiResponse<runtime.HttpFile>>");
+        assertThat(rawMethod(api, "jsonWithBinaryDefault")).contains("return new runtime.JSONApiResponse(");
+        // The 200 JSON response takes precedence over the 206 binary response.
+        assertThat(rawMethod(api, "mixedResponse")).contains("return new runtime.JSONApiResponse(");
+    }
+
     @Test(description = "Plain text numbers use the numeric reader, including split response variants")
     public void testPlainTextNumbers() throws IOException {
         File output = Files.createTempDirectory("test").toFile();

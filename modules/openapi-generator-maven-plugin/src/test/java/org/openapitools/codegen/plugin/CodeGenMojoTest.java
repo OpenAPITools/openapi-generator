@@ -16,6 +16,10 @@
 
 package org.openapitools.codegen.plugin;
 
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
@@ -41,6 +45,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -48,6 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class CodeGenMojoTest extends BaseTestCase {
+    private final Properties userProperties = new Properties();
+
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -70,7 +77,26 @@ public class CodeGenMojoTest extends BaseTestCase {
     }
 
     public void testCommonConfigurationWithRemoteInputSpec() throws Exception {
-        testCommonConfiguration("remote");
+        try (MockWebServer server = serveSpec(Path.of("src/test/resources/petstore-on-classpath.yaml"))) {
+            userProperties.setProperty("remoteSpecUrl", server.url("/petstore.yaml").toString());
+            testCommonConfiguration("remote");
+        }
+    }
+
+    /**
+     * Serves the spec from the local machine, so that the test does not fail when GitHub is slow or limits the requests.
+     */
+    private static MockWebServer serveSpec(Path specFile) throws IOException {
+        String spec = Files.readString(specFile);
+        MockWebServer server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setBody(spec);
+            }
+        });
+        server.start();
+        return server;
     }
 
     @SuppressWarnings("unchecked")
@@ -364,6 +390,7 @@ public class CodeGenMojoTest extends BaseTestCase {
         if (profile != null) {
             request.addActiveProfile(profile);
         }
+        request.setUserProperties(userProperties);
         ProjectBuildingRequest configuration = request.getProjectBuildingRequest()
                 .setRepositorySession(session)
                 .setResolveDependencies(true);

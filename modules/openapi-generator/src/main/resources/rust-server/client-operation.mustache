@@ -199,7 +199,7 @@
                 let response_{{{name}}} = match header.headers.get(HeaderName::from_static("{{{nameInLowerCase}}}")) {
                     Some(response_{{{name}}}) => {
                         let response_{{{name}}} = response_{{{name}}}.clone();
-                        let response_{{{name}}} = match TryInto::<header::IntoHeaderValue<{{{dataType}}}>>::try_into(response_{{{name}}}) {
+                        let response_{{{name}}} = match TryInto::<header::IntoHeaderValue<{{{exts.x-rust-response-header-type}}}>>::try_into(response_{{{name}}}) {
                             Ok(value) => value,
                             Err(e) => {
                                 return Err(ApiError(format!("Invalid response header {{baseName}} for response {{code}} - {e}")));
