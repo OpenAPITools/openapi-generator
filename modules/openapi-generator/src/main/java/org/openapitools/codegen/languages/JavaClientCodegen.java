@@ -1160,6 +1160,20 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
 
+        if (isLibrary(NATIVE)) {
+            for (CodegenOperation op : objs.getOperations().getOperation()) {
+                if (!op.getHasFormParams()) {
+                    continue;
+                }
+                if (op.isMultipart) {
+                    objs.put("hasMultipartFormParams", true);
+                    additionalProperties.put("hasMultipartFormParamsInSpec", true);
+                } else {
+                    objs.put("hasUrlEncodedFormParams", true);
+                }
+            }
+        }
+
         if (isLibrary(FEIGN) && jackson && objs.getOperations() != null) {
             for (CodegenOperation operation : objs.getOperations().getOperation()) {
                 if (operation.allParams.stream().anyMatch(p -> p.isHeaderParam && p.headerIsJsonMimeType)) {
@@ -1388,6 +1402,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public void processOpenAPI(OpenAPI openAPI) {
         super.processOpenAPI(openAPI);
+        additionalProperties.remove("hasMultipartFormParamsInSpec");
         additionalProperties.remove("hasFeignJsonHeader");
         additionalProperties.remove("hasFeignJsonHeaderArrays");
     }

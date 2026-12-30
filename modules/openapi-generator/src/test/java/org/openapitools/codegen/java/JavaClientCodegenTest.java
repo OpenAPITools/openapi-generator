@@ -188,6 +188,43 @@ public class JavaClientCodegenTest {
         }
     }
 
+    @Test(dataProvider = "nativeContentOptions")
+    public void testNativeUrlEncodedFormWithoutHttpComponents(boolean jackson3, boolean gzip) {
+        Path output = newTempFolder();
+        List<File> files = new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .addAdditionalProperty("useJackson3", jackson3)
+                .addAdditionalProperty("useGzipFeature", gzip)
+                .setInputSpec("src/test/resources/3_0/kotlin/kotlin-form-it-param.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+        assertThat(output.resolve("src/main/java/org/openapitools/client/api/DefaultApi.java")).content()
+                .doesNotContain("org.apache.http", "UrlEncodedFormEntity", "NameValuePair")
+                .contains("application/x-www-form-urlencoded; charset=UTF-8", "URLEncoder.encode(",
+                        "encodeFormField(\"name\", name)", "encodeFormField(\"tags\", localVarFormValue)",
+                        gzip ? "ApiClient.gzipRequestBody(" : "HttpRequest.BodyPublishers.ofByteArray(");
+        for (String file : Arrays.asList("pom.xml", "build.gradle")) {
+            assertThat(output.resolve(file)).content().doesNotContain("org.apache.httpcomponents", "httpmime");
+        }
+    }
+
+    @Test
+    public void testNativeMultipartDependencyAndImports() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .setInputSpec("src/test/resources/3_0/echo_api.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        Path apis = output.resolve("src/main/java/org/openapitools/client/api");
+        assertThat(apis.resolve("FormApi.java")).content()
+                .contains("MultipartEntityBuilder.create()", "URLEncoder.encode(")
+                .doesNotContain("UrlEncodedFormEntity", "NameValuePair");
+        assertThat(apis.resolve("QueryApi.java")).content().doesNotContain("org.apache.http");
+        for (String file : Arrays.asList("pom.xml", "build.gradle")) {
+            assertThat(output.resolve(file)).content().contains("httpmime");
+        }
+    }
+
     @Test
     public void testFeignJacksonBinaryBody() {
         final Path output = newTempFolder();
