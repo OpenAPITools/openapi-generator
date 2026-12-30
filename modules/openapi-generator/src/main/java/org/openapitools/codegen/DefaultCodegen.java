@@ -3351,8 +3351,19 @@ public class DefaultCodegen implements CodegenConfig {
             newProperties.forEach((key, value) ->
                     existingProperties.put(key, ModelUtils.cloneSchema(value, specVersionGreaterThanOrEqualTo310(openAPI)))
             );
-            if (existingType != null && newType != null && isEnumSchema(newType)) {
-                mergeEnum(existingType, newType, EnumMergeOperation.UNION);
+            Schema resolvedNewType = ModelUtils.getReferencedSchemaChain(openAPI, newType);
+            if (existingType != null && resolvedNewType != null && isEnumSchema(resolvedNewType)) {
+                Schema resolvedExistingType = ModelUtils.getReferencedSchemaChain(openAPI, existingType);
+                Schema mergedType = resolvedExistingType == existingType ? existingType
+                        : ModelUtils.cloneSchema(resolvedExistingType, specVersionGreaterThanOrEqualTo310(openAPI));
+                if (mergeEnum(mergedType, resolvedNewType, EnumMergeOperation.UNION)) {
+                    if (resolvedExistingType != existingType && mergedType.getEnum().equals(resolvedExistingType.getEnum())) {
+                        mergedType = existingType;
+                    } else if (resolvedNewType != newType && mergedType.equals(resolvedNewType)) {
+                        mergedType = ModelUtils.cloneSchema(newType, specVersionGreaterThanOrEqualTo310(openAPI));
+                    }
+                    existingType = mergedType;
+                }
                 existingProperties.put("type", existingType);
             }
         }
