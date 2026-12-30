@@ -25,6 +25,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
 import io.swagger.parser.OpenAPIParser;
@@ -7343,6 +7344,30 @@ public class SpringCodegenTest {
                 .assertMethod("findPetsByStatus")
                 .assertMethodAnnotations()
                 .recursivelyContainsWithName("ExampleObject");
+    }
+
+    @DataProvider
+    public Object[][] responseExamples() {
+        return new Object[][] {
+                {"QuotedApi.java", Map.of("name", "InvalidPath", "description", "Check the path C:\\dogs",
+                        "value", "{\"message\":\"Invalid path \\\"C:\\\\dogs\\\"\"}")},
+                {"SingleApi.java", Map.of("name", "default", "value", "{\"message\":\"From the media type\"}")},
+                {"FallbackApi.java", Map.of("name", "default", "value", "{\"message\":\"From the schema\"}")},
+                {"InlineApi.java", Map.of("name", "bad \"age\"", "summary", "Invalid age",
+                        "description", "Check \"age\".\nUse a non-negative number.", "value", "{\"message\":\"Negative age\"}")}
+        };
+    }
+
+    @Test(dataProvider = "responseExamples")
+    public void responseExamplesPreserveJsonAndMetadata(String api, Map<String, String> expected) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/api-response-examples_issue21178.yaml", SPRING_BOOT);
+        List<NormalAnnotationExpr> examples = StaticJavaParser.parse(files.get(api))
+                .findAll(NormalAnnotationExpr.class, annotation -> annotation.getNameAsString().equals("ExampleObject"));
+
+        assertThat(examples).hasSize(1);
+        Map<String, String> attributes = examples.get(0).getPairs().stream()
+                .collect(Collectors.toMap(pair -> pair.getNameAsString(), pair -> pair.getValue().asStringLiteralExpr().asString()));
+        assertThat(attributes).isEqualTo(expected);
     }
 
     @Test

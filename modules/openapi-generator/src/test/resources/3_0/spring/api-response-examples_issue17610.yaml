@@ -52,11 +52,6 @@ components:
           format: int32
           minimum: 0
           example: 5
-    # NOTE: not picked up by the generator
-    # TODO: consider adding support for this
-    #      example:
-    #        name: 'Rex'
-    #        age: 5
     Error:
       type: object
       properties:
