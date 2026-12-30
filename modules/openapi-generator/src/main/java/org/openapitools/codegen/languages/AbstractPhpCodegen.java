@@ -826,8 +826,8 @@ public abstract class AbstractPhpCodegen extends DefaultCodegen implements Codeg
         } else if ("object".equals(type)) {
             example = "new \\stdClass";
         } else if (!languageSpecificPrimitives.contains(type)) {
-            // type is a model class, e.g. User
-            example = "new " + getTypeDeclaration(type) + "()";
+            // type is a model class, e.g. User, or already fully qualified, e.g. \OpenAPI\Client\Model\User
+            example = "new " + (StringUtils.startsWith(type, "\\") ? type : getTypeDeclaration(type)) + "()";
         } else if (!"mixed".equals(type)) {
             LOGGER.warn("Type {} not handled properly in setParameterExampleValue", type);
         }

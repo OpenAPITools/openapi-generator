@@ -41,7 +41,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     new GuzzleHttp\Client()
 );
 $enum_nonref_string_query = 'enum_nonref_string_query_example'; // string
-$enum_ref_string_query = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\StringEnumRef(); // \OpenAPI\Client\Model\StringEnumRef
+$enum_ref_string_query = new \OpenAPI\Client\Model\StringEnumRef(); // \OpenAPI\Client\Model\StringEnumRef
 
 try {
     $result = $apiInstance->testEnumRefString($enum_nonref_string_query, $enum_ref_string_query);
@@ -218,7 +218,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$query_object = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
+$query_object = new \OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
 
 try {
     $result = $apiInstance->testQueryStyleDeepObjectExplodeTrueObject($query_object);
@@ -274,7 +274,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$query_object = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter(); // \OpenAPI\Client\Model\TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter
+$query_object = new \OpenAPI\Client\Model\TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter(); // \OpenAPI\Client\Model\TestQueryStyleDeepObjectExplodeTrueObjectAllOfQueryObjectParameter
 
 try {
     $result = $apiInstance->testQueryStyleDeepObjectExplodeTrueObjectAllOf($query_object);
@@ -442,7 +442,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$query_object = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter(); // \OpenAPI\Client\Model\TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter
+$query_object = new \OpenAPI\Client\Model\TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter(); // \OpenAPI\Client\Model\TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter
 
 try {
     $result = $apiInstance->testQueryStyleFormExplodeTrueArrayString($query_object);
@@ -498,7 +498,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$query_object = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
+$query_object = new \OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
 
 try {
     $result = $apiInstance->testQueryStyleFormExplodeTrueObject($query_object);
@@ -554,7 +554,7 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$query_object = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\DataQuery(); // \OpenAPI\Client\Model\DataQuery
+$query_object = new \OpenAPI\Client\Model\DataQuery(); // \OpenAPI\Client\Model\DataQuery
 
 try {
     $result = $apiInstance->testQueryStyleFormExplodeTrueObjectAllOf($query_object);
@@ -610,8 +610,8 @@ $apiInstance = new OpenAPI\Client\Api\QueryApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$json_serialized_object_ref_string_query = new \OpenAPI\Client\Model\\OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
-$json_serialized_object_array_ref_string_query = array(new \OpenAPI\Client\Model\\OpenAPI\Client\Model\Pet()); // \OpenAPI\Client\Model\Pet[]
+$json_serialized_object_ref_string_query = new \OpenAPI\Client\Model\Pet(); // \OpenAPI\Client\Model\Pet
+$json_serialized_object_array_ref_string_query = array(new \OpenAPI\Client\Model\Pet()); // \OpenAPI\Client\Model\Pet[]
 
 try {
     $result = $apiInstance->testQueryStyleJsonSerializationObject($json_serialized_object_ref_string_query, $json_serialized_object_array_ref_string_query);

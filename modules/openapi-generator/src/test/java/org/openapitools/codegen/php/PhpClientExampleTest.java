@@ -17,14 +17,22 @@
 
 package org.openapitools.codegen.php;
 
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.MapSchema;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import org.openapitools.codegen.CodegenParameter;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.languages.AbstractPhpCodegen;
 import org.openapitools.codegen.languages.PhpClientCodegen;
+import org.openapitools.codegen.languages.PhpNextgenClientCodegen;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.util.HashSet;
 import java.util.List;
 
 public class PhpClientExampleTest {
@@ -66,5 +74,32 @@ public class PhpClientExampleTest {
         Assert.assertEquals(p.example, expectedExample);
         Assert.assertFalse(messages.contains("Type mixed not handled properly in setParameterExampleValue"),
                 messages.toString());
+    }
+
+    @DataProvider
+    public Object[][] modelExamples() {
+        Schema<?> pet = new Schema<>().$ref("#/components/schemas/Pet");
+        Schema<?> pets = new ArraySchema().items(pet);
+        Schema<?> petMap = new MapSchema().additionalProperties(pet);
+        return new Object[][] {
+            {new PhpClientCodegen(), pet, "new \\OpenAPI\\Client\\Model\\Pet()"},
+            {new PhpClientCodegen(), pets, "array(new \\OpenAPI\\Client\\Model\\Pet())"},
+            {new PhpClientCodegen(), petMap, "array('key' => new \\OpenAPI\\Client\\Model\\Pet())"},
+            {new PhpNextgenClientCodegen(), pet, "new \\OpenAPI\\Client\\Model\\Pet()"},
+            {new PhpNextgenClientCodegen(), pets, "array(new \\OpenAPI\\Client\\Model\\Pet())"},
+            {new PhpNextgenClientCodegen(), petMap, "array('key' => new \\OpenAPI\\Client\\Model\\Pet())"},
+        };
+    }
+
+    @Test(dataProvider = "modelExamples")
+    public void modelExampleContainsNamespaceOnce(AbstractPhpCodegen codegen, Schema<?> schema, String expectedExample) {
+        codegen.setOpenAPI(TestUtils.createOpenAPIWithOneSchema("Pet",
+                new ObjectSchema().addProperty("name", new StringSchema())));
+        codegen.processOpts();
+
+        CodegenParameter p = codegen.fromParameter(
+                new Parameter().name("pet").in("query").schema(schema), new HashSet<>());
+
+        Assert.assertEquals(p.example, expectedExample);
     }
 }
