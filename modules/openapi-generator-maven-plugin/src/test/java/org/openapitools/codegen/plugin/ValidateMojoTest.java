@@ -81,6 +81,7 @@ public class ValidateMojoTest extends BaseTestCase {
     // GIVEN
     final Path tempDir = newTempFolder();
     ValidateMojo mojo = loadMojo(tempDir, "default");
+    setVariableValueToObject(mojo, "recommend", Boolean.TRUE);
 
     mojo.inputSpec = new String[]{
         tempDir.resolve("broken_syntax_api.yaml").toString(),
@@ -106,6 +107,7 @@ public class ValidateMojoTest extends BaseTestCase {
     // Scenario A: strictSpec is false -> Warnings should be logged, but build passes
     ValidateMojo softMojo = loadMojo(tempDir, "default");
     setVariableValueToObject(softMojo, "strictSpec", Boolean.FALSE);
+    setVariableValueToObject(softMojo, "recommend", Boolean.TRUE);
     softMojo.inputSpec = new String[]{ tempDir.resolve("unused_model_api.yaml").toString() };
 
     softMojo.execute();
@@ -115,10 +117,28 @@ public class ValidateMojoTest extends BaseTestCase {
     // Scenario B: strictSpec is true -> Same warnings must result in a hard build crash
     ValidateMojo strictMojo = loadMojo(tempDir, "default");
     setVariableValueToObject(strictMojo, "strictSpec", Boolean.TRUE);
+    setVariableValueToObject(strictMojo, "recommend", Boolean.TRUE);
     strictMojo.inputSpec = new String[]{ tempDir.resolve("unused_model_api.yaml").toString() };
 
     assertThrows(MojoExecutionException.class, strictMojo::execute,
         "Strict compliance configuration must fail build if specs contain recommendations.");
+  }
+
+  /**
+   * Recommendations are off by default, like the CLI without --recommend, so an
+   * unused model alone neither warns nor fails a strict build.
+   */
+  public void testExecute_WithUnusedModelAndRecommendOff_ShouldNotWarn() throws Exception {
+    // GIVEN
+    final Path tempDir = newTempFolder();
+    ValidateMojo mojo = loadMojo(tempDir, "default");
+    setVariableValueToObject(mojo, "strictSpec", Boolean.TRUE);
+    mojo.inputSpec = new String[]{ tempDir.resolve("unused_model_api.yaml").toString() };
+
+    // WHEN & THEN (Expect no exception)
+    mojo.execute();
+    assertFalse("Unused models are recommendations, off by default", mojo.hasWarning);
+    assertFalse("Should not mark hard error state", mojo.hasError);
   }
 
   /**
@@ -149,6 +169,8 @@ public class ValidateMojoTest extends BaseTestCase {
     // GIVEN
     final Path tempDir = newTempFolder();
     ValidateMojo mojo = loadMojo(tempDir, "default");
+
+    setVariableValueToObject(mojo, "recommend", Boolean.TRUE);
 
     // Pass a single string containing comma-separated paths mirroring direct terminal arguments
     String path1 = tempDir.resolve("valid_api.yaml").toString();
