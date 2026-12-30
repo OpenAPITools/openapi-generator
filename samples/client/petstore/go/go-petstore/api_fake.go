@@ -1273,11 +1273,14 @@ func (a *FakeAPIService) TestEndpointParametersExecute(r ApiTestEndpointParamete
 	binaryLocalVarFile := r.binary
 
 	if binaryLocalVarFile != nil {
-		fbs, _ := io.ReadAll(binaryLocalVarFile)
+		fbs, err := io.ReadAll(binaryLocalVarFile)
+		binaryLocalVarFile.Close()
+		if err != nil {
+			return nil, err
+		}
 
 		binaryLocalVarFileBytes = fbs
 		binaryLocalVarFileName = binaryLocalVarFile.Name()
-		binaryLocalVarFile.Close()
 		formFiles = append(formFiles, formFile{fileBytes: binaryLocalVarFileBytes, fileName: binaryLocalVarFileName, formFileName: binaryLocalVarFormFileName})
 	}
 	if r.date != nil {

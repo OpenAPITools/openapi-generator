@@ -292,11 +292,14 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 	if {{paramName}}LocalVarFile != nil {
 		// loop through the array to prepare multiple files upload
 		for _, {{paramName}}LocalVarFileValue := range {{paramName}}LocalVarFile {
-			fbs, _ := io.ReadAll({{paramName}}LocalVarFileValue)
+			fbs, err := io.ReadAll({{paramName}}LocalVarFileValue)
+			{{paramName}}LocalVarFileValue.Close()
+			if err != nil {
+				return {{#returnType}}localVarReturnValue, {{/returnType}}nil, err
+			}
 
 			{{paramName}}LocalVarFileBytes = fbs
 			{{paramName}}LocalVarFileName = {{paramName}}LocalVarFileValue.Name()
-			{{paramName}}LocalVarFileValue.Close()
 			formFiles = append(formFiles, formFile{fileBytes: {{paramName}}LocalVarFileBytes, fileName: {{paramName}}LocalVarFileName, formFileName: {{paramName}}LocalVarFormFileName})
 		}
 	}
@@ -310,11 +313,14 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 	{{paramName}}LocalVarFile := r.{{paramName}}
 
 	if {{paramName}}LocalVarFile != nil {
-		fbs, _ := io.ReadAll({{paramName}}LocalVarFile)
+		fbs, err := io.ReadAll({{paramName}}LocalVarFile)
+		{{paramName}}LocalVarFile.Close()
+		if err != nil {
+			return {{#returnType}}localVarReturnValue, {{/returnType}}nil, err
+		}
 
 		{{paramName}}LocalVarFileBytes = fbs
 		{{paramName}}LocalVarFileName = {{paramName}}LocalVarFile.Name()
-		{{paramName}}LocalVarFile.Close()
 		formFiles = append(formFiles, formFile{fileBytes: {{paramName}}LocalVarFileBytes, fileName: {{paramName}}LocalVarFileName, formFileName: {{paramName}}LocalVarFormFileName})
 	}
 {{/isArray}}

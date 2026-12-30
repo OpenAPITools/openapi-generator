@@ -906,4 +906,58 @@ public class GoClientCodegenTest {
                 "validator.Validate",
                 "gopkg.in/validator.v2");
     }
+
+    @Test(description = "an upload must return the error when a file cannot be read, instead of sending the request without the file (#15928)")
+    public void testFileReadErrorIsReturned() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/form-multipart-binary-array.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path api = Paths.get(output + "/api_multipart.go");
+        TestUtils.assertFileNotContains(api, "fbs, _ :=");
+        // single file
+        TestUtils.assertFileContains(api,
+                "fbs, err := io.ReadAll(fileLocalVarFile)\n"
+                        + "\t\tfileLocalVarFile.Close()\n"
+                        + "\t\tif err != nil {\n"
+                        + "\t\t\treturn nil, err\n"
+                        + "\t\t}\n");
+        // array of files
+        TestUtils.assertFileContains(api,
+                "fbs, err := io.ReadAll(filesLocalVarFileValue)\n"
+                        + "\t\t\tfilesLocalVarFileValue.Close()\n"
+                        + "\t\t\tif err != nil {\n"
+                        + "\t\t\t\treturn nil, err\n"
+                        + "\t\t\t}\n");
+    }
+
+    @Test(description = "the file read error is returned together with the empty return value (#15928)")
+    public void testFileReadErrorIsReturnedWithReturnType() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(Paths.get(output + "/api_pet.go"),
+                "fbs, err := io.ReadAll(fileLocalVarFile)\n"
+                        + "\t\tfileLocalVarFile.Close()\n"
+                        + "\t\tif err != nil {\n"
+                        + "\t\t\treturn localVarReturnValue, nil, err\n"
+                        + "\t\t}\n");
+    }
 }
