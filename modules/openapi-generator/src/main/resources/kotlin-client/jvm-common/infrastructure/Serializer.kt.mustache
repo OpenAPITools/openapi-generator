@@ -179,6 +179,7 @@ import java.util.concurrent.atomic.AtomicLong
 {{#useJackson3}}
     @JvmStatic
     val jacksonObjectMapper: JsonMapper = jsonMapper {
+        findAndAddModules()
         addModule(kotlinModule())
         changeDefaultPropertyInclusion { it.withValueInclusion(JsonInclude.Include.NON_ABSENT) }
         {{#enumUnknownDefaultCase}}
