@@ -26,6 +26,7 @@ import java.util.*;
 import okio.ByteString;
 import org.junit.jupiter.api.*;
 import org.openapitools.client.model.Order;
+import org.openapitools.jackson.nullable.JsonNullable;
 
 import org.openapitools.client.model.*;
 
@@ -826,11 +827,35 @@ public class JSONTest {
     }
 
     @Test
+    public void testOptionalNullableRoundTrip() {
+        assertTrue(new User().getAnyTypeProp_JsonNullable().isUndefined());
+        NullableClass body = new NullableClass();
+        assertTrue(body.getStringProp_JsonNullable().isUndefined());
+        assertFalse(json.getGson().toJsonTree(body).getAsJsonObject().has("string_prop"));
+
+        body.setStringProp_JsonNullable(JsonNullable.ofNull());
+        JsonObject payload = JsonParser.parseString(json.serialize(body)).getAsJsonObject();
+        assertTrue(payload.get("string_prop").isJsonNull());
+        assertFalse(payload.has("date_prop"));
+        NullableClass copy = json.deserialize(payload.toString(), NullableClass.class);
+        assertTrue(copy.getStringProp_JsonNullable().isNull());
+        assertNull(copy.getStringProp());
+
+        copy.stringProp("work").dateProp(LocalDate.of(2026, 1, 2));
+        NullableClass populated = json.deserialize(json.serialize(copy), NullableClass.class);
+        assertTrue(populated.getStringProp_JsonNullable().isNonNull());
+        assertEquals("work", populated.getStringProp());
+        assertEquals(copy.getDateProp(), populated.getDateProp());
+        populated.setStringProp_JsonNullable(JsonNullable.undefined());
+        assertFalse(JsonParser.parseString(json.serialize(populated)).getAsJsonObject().has("string_prop"));
+    }
+
+    @Test
     public void testRequiredNullableBody() throws Exception {
         final String json1 = "{\"integer_prop\":null,\"number_prop\":null,\"boolean_prop\":null,\"string_prop\":null,\"date_prop\":null,\"datetime_prop\":null,\"array_nullable_prop\":null,\"array_and_items_nullable_prop\":null,\"array_items_nullable\":[],\"object_nullable_prop\":null,\"object_and_items_nullable_prop\":null,\"object_items_nullable\":{},\"custom_ref_enum\":null,\"custom_enum\":null}";
         final RequiredNullableBody body = new RequiredNullableBody();
 
-        assertEquals("{\"array_items_nullable\":[],\"object_items_nullable\":{}}", json.serialize(body));
+        assertEquals(JsonParser.parseString(json1), JsonParser.parseString(json.serialize(body)));
         assertEquals(json.deserialize(json1, RequiredNullableBody.class), body);
     }
 

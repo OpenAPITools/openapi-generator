@@ -355,8 +355,7 @@ public class MapTest implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<MapTest>() {
            @Override
            public void write(JsonWriter out, MapTest value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

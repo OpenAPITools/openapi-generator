@@ -165,8 +165,7 @@ public class TestFormObjectMultipartRequestMarker {
        return (TypeAdapter<T>) new TypeAdapter<TestFormObjectMultipartRequestMarker>() {
            @Override
            public void write(JsonWriter out, TestFormObjectMultipartRequestMarker value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

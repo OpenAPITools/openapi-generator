@@ -217,8 +217,7 @@ public class FileSchemaTestClass {
        return (TypeAdapter<T>) new TypeAdapter<FileSchemaTestClass>() {
            @Override
            public void write(JsonWriter out, FileSchemaTestClass value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

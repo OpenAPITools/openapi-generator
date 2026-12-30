@@ -58,8 +58,8 @@ import org.openapitools.client.JSON;
 public class PetWithRequiredNullableCases1 {
   public static final String SERIALIZED_NAME_ID = "id";
   @SerializedName(SERIALIZED_NAME_ID)
-  @javax.annotation.Nullable
-  private Long id;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Long> id = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_CATEGORY = "category";
   @SerializedName(SERIALIZED_NAME_CATEGORY)
@@ -68,18 +68,20 @@ public class PetWithRequiredNullableCases1 {
 
   public static final String SERIALIZED_NAME_NAME = "name";
   @SerializedName(SERIALIZED_NAME_NAME)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private String name;
 
   public static final String SERIALIZED_NAME_PHOTO_URLS = "photoUrls";
   @SerializedName(SERIALIZED_NAME_PHOTO_URLS)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private List<String> photoUrls;
 
   public static final String SERIALIZED_NAME_TAGS = "tags";
   @SerializedName(SERIALIZED_NAME_TAGS)
-  @javax.annotation.Nullable
-  private List<Tag> tags;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<List<Tag>> tags = JsonNullable.undefined();
 
   /**
    * pet status in the store
@@ -138,14 +140,14 @@ public class PetWithRequiredNullableCases1 {
   public static final String SERIALIZED_NAME_STATUS = "status";
   @Deprecated
   @SerializedName(SERIALIZED_NAME_STATUS)
-  @javax.annotation.Nullable
-  private StatusEnum status;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<StatusEnum> status = JsonNullable.undefined();
 
   public PetWithRequiredNullableCases1() {
   }
 
   public PetWithRequiredNullableCases1 id(@javax.annotation.Nullable Long id) {
-    this.id = id;
+    this.id = JsonNullable.of(id);
     return this;
   }
 
@@ -155,11 +157,19 @@ public class PetWithRequiredNullableCases1 {
    */
   @javax.annotation.Nullable
   public Long getId() {
+    return id.orElse(null);
+  }
+
+  public JsonNullable<Long> getId_JsonNullable() {
     return id;
   }
 
+  public void setId_JsonNullable(JsonNullable<Long> id) {
+    this.id = Objects.requireNonNull(id);
+  }
+
   public void setId(@javax.annotation.Nullable Long id) {
-    this.id = id;
+    this.id = JsonNullable.of(id);
   }
 
 
@@ -229,15 +239,15 @@ public class PetWithRequiredNullableCases1 {
 
 
   public PetWithRequiredNullableCases1 tags(@javax.annotation.Nullable List<Tag> tags) {
-    this.tags = tags;
+    this.tags = JsonNullable.of(tags);
     return this;
   }
 
   public PetWithRequiredNullableCases1 addTagsItem(Tag tagsItem) {
-    if (this.tags == null) {
-      this.tags = new ArrayList<>();
+    if (!this.tags.isNonNull()) {
+      this.tags = JsonNullable.of(new ArrayList<>());
     }
-    this.tags.add(tagsItem);
+    this.tags.get().add(tagsItem);
     return this;
   }
 
@@ -247,17 +257,25 @@ public class PetWithRequiredNullableCases1 {
    */
   @javax.annotation.Nullable
   public List<Tag> getTags() {
+    return tags.orElse(null);
+  }
+
+  public JsonNullable<List<Tag>> getTags_JsonNullable() {
     return tags;
   }
 
+  public void setTags_JsonNullable(JsonNullable<List<Tag>> tags) {
+    this.tags = Objects.requireNonNull(tags);
+  }
+
   public void setTags(@javax.annotation.Nullable List<Tag> tags) {
-    this.tags = tags;
+    this.tags = JsonNullable.of(tags);
   }
 
 
   @Deprecated
   public PetWithRequiredNullableCases1 status(@javax.annotation.Nullable StatusEnum status) {
-    this.status = status;
+    this.status = JsonNullable.of(status);
     return this;
   }
 
@@ -269,12 +287,20 @@ public class PetWithRequiredNullableCases1 {
   @Deprecated
   @javax.annotation.Nullable
   public StatusEnum getStatus() {
+    return status.orElse(null);
+  }
+
+  public JsonNullable<StatusEnum> getStatus_JsonNullable() {
     return status;
+  }
+
+  public void setStatus_JsonNullable(JsonNullable<StatusEnum> status) {
+    this.status = Objects.requireNonNull(status);
   }
 
   @Deprecated
   public void setStatus(@javax.annotation.Nullable StatusEnum status) {
-    this.status = status;
+    this.status = JsonNullable.of(status);
   }
 
   /**
@@ -332,29 +358,26 @@ public class PetWithRequiredNullableCases1 {
       return false;
     }
     PetWithRequiredNullableCases1 petWithRequiredNullableCases1 = (PetWithRequiredNullableCases1) o;
-    return Objects.equals(this.id, petWithRequiredNullableCases1.id) &&
+    return equalsNullable(this.id, petWithRequiredNullableCases1.id) &&
         Objects.equals(this.category, petWithRequiredNullableCases1.category) &&
         Objects.equals(this.name, petWithRequiredNullableCases1.name) &&
         Objects.equals(this.photoUrls, petWithRequiredNullableCases1.photoUrls) &&
-        Objects.equals(this.tags, petWithRequiredNullableCases1.tags) &&
-        Objects.equals(this.status, petWithRequiredNullableCases1.status)&&
+        equalsNullable(this.tags, petWithRequiredNullableCases1.tags) &&
+        equalsNullable(this.status, petWithRequiredNullableCases1.status)&&
         Objects.equals(this.additionalProperties, petWithRequiredNullableCases1.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, category, name, photoUrls, tags, status, additionalProperties);
+    return Objects.hash(hashCodeNullable(id), category, name, photoUrls, hashCodeNullable(tags), hashCodeNullable(status), additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -462,32 +485,7 @@ public class PetWithRequiredNullableCases1 {
        return (TypeAdapter<T>) new TypeAdapter<PetWithRequiredNullableCases1>() {
            @Override
            public void write(JsonWriter out, PetWithRequiredNullableCases1 value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

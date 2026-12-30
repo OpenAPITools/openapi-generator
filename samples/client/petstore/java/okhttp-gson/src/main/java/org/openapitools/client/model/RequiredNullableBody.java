@@ -61,41 +61,49 @@ import org.openapitools.client.JSON;
 public class RequiredNullableBody {
   public static final String SERIALIZED_NAME_INTEGER_PROP = "integer_prop";
   @SerializedName(SERIALIZED_NAME_INTEGER_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private Integer integerProp;
 
   public static final String SERIALIZED_NAME_NUMBER_PROP = "number_prop";
   @SerializedName(SERIALIZED_NAME_NUMBER_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private BigDecimal numberProp;
 
   public static final String SERIALIZED_NAME_BOOLEAN_PROP = "boolean_prop";
   @SerializedName(SERIALIZED_NAME_BOOLEAN_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private Boolean booleanProp;
 
   public static final String SERIALIZED_NAME_STRING_PROP = "string_prop";
   @SerializedName(SERIALIZED_NAME_STRING_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private String stringProp;
 
   public static final String SERIALIZED_NAME_DATE_PROP = "date_prop";
   @SerializedName(SERIALIZED_NAME_DATE_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private LocalDate dateProp;
 
   public static final String SERIALIZED_NAME_DATETIME_PROP = "datetime_prop";
   @SerializedName(SERIALIZED_NAME_DATETIME_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private OffsetDateTime datetimeProp;
 
   public static final String SERIALIZED_NAME_ARRAY_NULLABLE_PROP = "array_nullable_prop";
   @SerializedName(SERIALIZED_NAME_ARRAY_NULLABLE_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private List<Object> arrayNullableProp;
 
   public static final String SERIALIZED_NAME_ARRAY_AND_ITEMS_NULLABLE_PROP = "array_and_items_nullable_prop";
   @SerializedName(SERIALIZED_NAME_ARRAY_AND_ITEMS_NULLABLE_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private List<Object> arrayAndItemsNullableProp;
 
@@ -106,11 +114,13 @@ public class RequiredNullableBody {
 
   public static final String SERIALIZED_NAME_OBJECT_NULLABLE_PROP = "object_nullable_prop";
   @SerializedName(SERIALIZED_NAME_OBJECT_NULLABLE_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private Map<String, Object> objectNullableProp;
 
   public static final String SERIALIZED_NAME_OBJECT_AND_ITEMS_NULLABLE_PROP = "object_and_items_nullable_prop";
   @SerializedName(SERIALIZED_NAME_OBJECT_AND_ITEMS_NULLABLE_PROP)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private Map<String, Object> objectAndItemsNullableProp;
 
@@ -121,6 +131,7 @@ public class RequiredNullableBody {
 
   public static final String SERIALIZED_NAME_CUSTOM_REF_ENUM = "custom_ref_enum";
   @SerializedName(SERIALIZED_NAME_CUSTOM_REF_ENUM)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private NullableEnum customRefEnum;
 
@@ -176,6 +187,7 @@ public class RequiredNullableBody {
 
   public static final String SERIALIZED_NAME_CUSTOM_ENUM = "custom_enum";
   @SerializedName(SERIALIZED_NAME_CUSTOM_ENUM)
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
   @javax.annotation.Nullable
   private CustomEnumEnum customEnum;
 
@@ -683,32 +695,7 @@ public class RequiredNullableBody {
        return (TypeAdapter<T>) new TypeAdapter<RequiredNullableBody>() {
            @Override
            public void write(JsonWriter out, RequiredNullableBody value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

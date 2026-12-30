@@ -198,8 +198,7 @@ public class AppleReq {
        return (TypeAdapter<T>) new TypeAdapter<AppleReq>() {
            @Override
            public void write(JsonWriter out, AppleReq value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

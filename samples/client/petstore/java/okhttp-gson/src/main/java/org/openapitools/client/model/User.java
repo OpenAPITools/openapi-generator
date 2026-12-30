@@ -99,18 +99,18 @@ public class User {
 
   public static final String SERIALIZED_NAME_OBJECT_WITH_NO_DECLARED_PROPS_NULLABLE = "objectWithNoDeclaredPropsNullable";
   @SerializedName(SERIALIZED_NAME_OBJECT_WITH_NO_DECLARED_PROPS_NULLABLE)
-  @javax.annotation.Nullable
-  private Object objectWithNoDeclaredPropsNullable;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Object> objectWithNoDeclaredPropsNullable = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_ANY_TYPE_PROP = "anyTypeProp";
   @SerializedName(SERIALIZED_NAME_ANY_TYPE_PROP)
-  @javax.annotation.Nullable
-  private Object anyTypeProp = null;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Object> anyTypeProp = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_ANY_TYPE_PROP_NULLABLE = "anyTypePropNullable";
   @SerializedName(SERIALIZED_NAME_ANY_TYPE_PROP_NULLABLE)
-  @javax.annotation.Nullable
-  private Object anyTypePropNullable = null;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Object> anyTypePropNullable = JsonNullable.undefined();
 
   public User() {
   }
@@ -287,7 +287,7 @@ public class User {
 
 
   public User objectWithNoDeclaredPropsNullable(@javax.annotation.Nullable Object objectWithNoDeclaredPropsNullable) {
-    this.objectWithNoDeclaredPropsNullable = objectWithNoDeclaredPropsNullable;
+    this.objectWithNoDeclaredPropsNullable = JsonNullable.of(objectWithNoDeclaredPropsNullable);
     return this;
   }
 
@@ -297,16 +297,24 @@ public class User {
    */
   @javax.annotation.Nullable
   public Object getObjectWithNoDeclaredPropsNullable() {
+    return objectWithNoDeclaredPropsNullable.orElse(null);
+  }
+
+  public JsonNullable<Object> getObjectWithNoDeclaredPropsNullable_JsonNullable() {
     return objectWithNoDeclaredPropsNullable;
   }
 
+  public void setObjectWithNoDeclaredPropsNullable_JsonNullable(JsonNullable<Object> objectWithNoDeclaredPropsNullable) {
+    this.objectWithNoDeclaredPropsNullable = Objects.requireNonNull(objectWithNoDeclaredPropsNullable);
+  }
+
   public void setObjectWithNoDeclaredPropsNullable(@javax.annotation.Nullable Object objectWithNoDeclaredPropsNullable) {
-    this.objectWithNoDeclaredPropsNullable = objectWithNoDeclaredPropsNullable;
+    this.objectWithNoDeclaredPropsNullable = JsonNullable.of(objectWithNoDeclaredPropsNullable);
   }
 
 
   public User anyTypeProp(@javax.annotation.Nullable Object anyTypeProp) {
-    this.anyTypeProp = anyTypeProp;
+    this.anyTypeProp = JsonNullable.of(anyTypeProp);
     return this;
   }
 
@@ -316,16 +324,24 @@ public class User {
    */
   @javax.annotation.Nullable
   public Object getAnyTypeProp() {
+    return anyTypeProp.orElse(null);
+  }
+
+  public JsonNullable<Object> getAnyTypeProp_JsonNullable() {
     return anyTypeProp;
   }
 
+  public void setAnyTypeProp_JsonNullable(JsonNullable<Object> anyTypeProp) {
+    this.anyTypeProp = Objects.requireNonNull(anyTypeProp);
+  }
+
   public void setAnyTypeProp(@javax.annotation.Nullable Object anyTypeProp) {
-    this.anyTypeProp = anyTypeProp;
+    this.anyTypeProp = JsonNullable.of(anyTypeProp);
   }
 
 
   public User anyTypePropNullable(@javax.annotation.Nullable Object anyTypePropNullable) {
-    this.anyTypePropNullable = anyTypePropNullable;
+    this.anyTypePropNullable = JsonNullable.of(anyTypePropNullable);
     return this;
   }
 
@@ -335,11 +351,19 @@ public class User {
    */
   @javax.annotation.Nullable
   public Object getAnyTypePropNullable() {
+    return anyTypePropNullable.orElse(null);
+  }
+
+  public JsonNullable<Object> getAnyTypePropNullable_JsonNullable() {
     return anyTypePropNullable;
   }
 
+  public void setAnyTypePropNullable_JsonNullable(JsonNullable<Object> anyTypePropNullable) {
+    this.anyTypePropNullable = Objects.requireNonNull(anyTypePropNullable);
+  }
+
   public void setAnyTypePropNullable(@javax.annotation.Nullable Object anyTypePropNullable) {
-    this.anyTypePropNullable = anyTypePropNullable;
+    this.anyTypePropNullable = JsonNullable.of(anyTypePropNullable);
   }
 
   /**
@@ -406,26 +430,23 @@ public class User {
         Objects.equals(this.phone, user.phone) &&
         Objects.equals(this.userStatus, user.userStatus) &&
         Objects.equals(this.objectWithNoDeclaredProps, user.objectWithNoDeclaredProps) &&
-        Objects.equals(this.objectWithNoDeclaredPropsNullable, user.objectWithNoDeclaredPropsNullable) &&
-        Objects.equals(this.anyTypeProp, user.anyTypeProp) &&
-        Objects.equals(this.anyTypePropNullable, user.anyTypePropNullable)&&
+        equalsNullable(this.objectWithNoDeclaredPropsNullable, user.objectWithNoDeclaredPropsNullable) &&
+        equalsNullable(this.anyTypeProp, user.anyTypeProp) &&
+        equalsNullable(this.anyTypePropNullable, user.anyTypePropNullable)&&
         Objects.equals(this.additionalProperties, user.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, username, firstName, lastName, email, password, phone, userStatus, objectWithNoDeclaredProps, objectWithNoDeclaredPropsNullable, anyTypeProp, anyTypePropNullable, additionalProperties);
+    return Objects.hash(id, username, firstName, lastName, email, password, phone, userStatus, objectWithNoDeclaredProps, hashCodeNullable(objectWithNoDeclaredPropsNullable), hashCodeNullable(anyTypeProp), hashCodeNullable(anyTypePropNullable), additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -516,32 +537,7 @@ public class User {
        return (TypeAdapter<T>) new TypeAdapter<User>() {
            @Override
            public void write(JsonWriter out, User value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

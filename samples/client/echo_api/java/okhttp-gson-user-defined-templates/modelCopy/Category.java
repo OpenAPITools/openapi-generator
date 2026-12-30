@@ -111,8 +111,7 @@ public class Category {
        return (TypeAdapter<T>) new TypeAdapter<Category>() {
            @Override
            public void write(JsonWriter out, Category value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

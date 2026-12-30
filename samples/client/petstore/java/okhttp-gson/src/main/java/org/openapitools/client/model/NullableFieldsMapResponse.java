@@ -87,14 +87,12 @@ public class NullableFieldsMapResponse extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `NullableFieldsMapSuccess`
                     if (value.getActualInstance() instanceof NullableFieldsMapSuccess) {
-                        JsonElement element = adapterNullableFieldsMapSuccess.toJsonTree((NullableFieldsMapSuccess)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterNullableFieldsMapSuccess.write(out, (NullableFieldsMapSuccess)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `NullableFieldsMapError`
                     if (value.getActualInstance() instanceof NullableFieldsMapError) {
-                        JsonElement element = adapterNullableFieldsMapError.toJsonTree((NullableFieldsMapError)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterNullableFieldsMapError.write(out, (NullableFieldsMapError)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match anyOf schemas: NullableFieldsMapError, NullableFieldsMapSuccess");

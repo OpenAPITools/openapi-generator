@@ -85,14 +85,12 @@ public class FruitReq extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `AppleReq`
                     if (value.getActualInstance() instanceof AppleReq) {
-                        JsonElement element = adapterAppleReq.toJsonTree((AppleReq)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterAppleReq.write(out, (AppleReq)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `BananaReq`
                     if (value.getActualInstance() instanceof BananaReq) {
-                        JsonElement element = adapterBananaReq.toJsonTree((BananaReq)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterBananaReq.write(out, (BananaReq)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: AppleReq, BananaReq");

@@ -247,8 +247,7 @@ public class ModelApiResponse implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<ModelApiResponse>() {
            @Override
            public void write(JsonWriter out, ModelApiResponse value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

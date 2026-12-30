@@ -65,13 +65,13 @@ public class Drawing {
 
   public static final String SERIALIZED_NAME_SHAPE_OR_NULL = "shapeOrNull";
   @SerializedName(SERIALIZED_NAME_SHAPE_OR_NULL)
-  @javax.annotation.Nullable
-  private ShapeOrNull shapeOrNull;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<ShapeOrNull> shapeOrNull = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_NULLABLE_SHAPE = "nullableShape";
   @SerializedName(SERIALIZED_NAME_NULLABLE_SHAPE)
-  @javax.annotation.Nullable
-  private NullableShape nullableShape;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<NullableShape> nullableShape = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_SHAPES = "shapes";
   @SerializedName(SERIALIZED_NAME_SHAPES)
@@ -101,7 +101,7 @@ public class Drawing {
 
 
   public Drawing shapeOrNull(@javax.annotation.Nullable ShapeOrNull shapeOrNull) {
-    this.shapeOrNull = shapeOrNull;
+    this.shapeOrNull = JsonNullable.of(shapeOrNull);
     return this;
   }
 
@@ -111,16 +111,24 @@ public class Drawing {
    */
   @javax.annotation.Nullable
   public ShapeOrNull getShapeOrNull() {
+    return shapeOrNull.orElse(null);
+  }
+
+  public JsonNullable<ShapeOrNull> getShapeOrNull_JsonNullable() {
     return shapeOrNull;
   }
 
+  public void setShapeOrNull_JsonNullable(JsonNullable<ShapeOrNull> shapeOrNull) {
+    this.shapeOrNull = Objects.requireNonNull(shapeOrNull);
+  }
+
   public void setShapeOrNull(@javax.annotation.Nullable ShapeOrNull shapeOrNull) {
-    this.shapeOrNull = shapeOrNull;
+    this.shapeOrNull = JsonNullable.of(shapeOrNull);
   }
 
 
   public Drawing nullableShape(@javax.annotation.Nullable NullableShape nullableShape) {
-    this.nullableShape = nullableShape;
+    this.nullableShape = JsonNullable.of(nullableShape);
     return this;
   }
 
@@ -130,11 +138,19 @@ public class Drawing {
    */
   @javax.annotation.Nullable
   public NullableShape getNullableShape() {
+    return nullableShape.orElse(null);
+  }
+
+  public JsonNullable<NullableShape> getNullableShape_JsonNullable() {
     return nullableShape;
   }
 
+  public void setNullableShape_JsonNullable(JsonNullable<NullableShape> nullableShape) {
+    this.nullableShape = Objects.requireNonNull(nullableShape);
+  }
+
   public void setNullableShape(@javax.annotation.Nullable NullableShape nullableShape) {
-    this.nullableShape = nullableShape;
+    this.nullableShape = JsonNullable.of(nullableShape);
   }
 
 
@@ -220,26 +236,23 @@ public class Drawing {
     }
     Drawing drawing = (Drawing) o;
     return Objects.equals(this.mainShape, drawing.mainShape) &&
-        Objects.equals(this.shapeOrNull, drawing.shapeOrNull) &&
-        Objects.equals(this.nullableShape, drawing.nullableShape) &&
+        equalsNullable(this.shapeOrNull, drawing.shapeOrNull) &&
+        equalsNullable(this.nullableShape, drawing.nullableShape) &&
         Objects.equals(this.shapes, drawing.shapes)&&
         Objects.equals(this.additionalProperties, drawing.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(mainShape, shapeOrNull, nullableShape, shapes, additionalProperties);
+    return Objects.hash(mainShape, hashCodeNullable(shapeOrNull), hashCodeNullable(nullableShape), shapes, additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -330,32 +343,7 @@ public class Drawing {
        return (TypeAdapter<T>) new TypeAdapter<Drawing>() {
            @Override
            public void write(JsonWriter out, Drawing value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

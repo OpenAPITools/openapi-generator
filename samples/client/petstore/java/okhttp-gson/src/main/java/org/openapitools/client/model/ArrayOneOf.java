@@ -78,14 +78,12 @@ public class ArrayOneOf extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `Integer`
                     if (value.getActualInstance() instanceof Integer) {
-                        JsonPrimitive primitive = adapterInteger.toJsonTree((Integer)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterInteger.write(out, (Integer)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `List<String>`
                     if (value.getActualInstance() instanceof List<?>) {
-                        JsonArray array = adapterListString.toJsonTree((List<String>)value.getActualInstance()).getAsJsonArray();
-                        elementAdapter.write(out, array);
+                        adapterListString.write(out, (List<String>)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: Integer, List<String>");

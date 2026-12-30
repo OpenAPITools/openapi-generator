@@ -60,8 +60,8 @@ public class PetWithTypesObjectNullAndRef {
 
   public static final String SERIALIZED_NAME_SECOND_PROPERTY = "second_property";
   @SerializedName(SERIALIZED_NAME_SECOND_PROPERTY)
-  @javax.annotation.Nullable
-  private Object secondProperty = null;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Object> secondProperty = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_THIRD_PROPERTY = "third_property";
   @SerializedName(SERIALIZED_NAME_THIRD_PROPERTY)
@@ -91,7 +91,7 @@ public class PetWithTypesObjectNullAndRef {
 
 
   public PetWithTypesObjectNullAndRef secondProperty(@javax.annotation.Nullable Object secondProperty) {
-    this.secondProperty = secondProperty;
+    this.secondProperty = JsonNullable.of(secondProperty);
     return this;
   }
 
@@ -101,11 +101,19 @@ public class PetWithTypesObjectNullAndRef {
    */
   @javax.annotation.Nullable
   public Object getSecondProperty() {
+    return secondProperty.orElse(null);
+  }
+
+  public JsonNullable<Object> getSecondProperty_JsonNullable() {
     return secondProperty;
   }
 
+  public void setSecondProperty_JsonNullable(JsonNullable<Object> secondProperty) {
+    this.secondProperty = Objects.requireNonNull(secondProperty);
+  }
+
   public void setSecondProperty(@javax.annotation.Nullable Object secondProperty) {
-    this.secondProperty = secondProperty;
+    this.secondProperty = JsonNullable.of(secondProperty);
   }
 
 
@@ -183,25 +191,22 @@ public class PetWithTypesObjectNullAndRef {
     }
     PetWithTypesObjectNullAndRef petWithTypesObjectNullAndRef = (PetWithTypesObjectNullAndRef) o;
     return Objects.equals(this.firstProperty, petWithTypesObjectNullAndRef.firstProperty) &&
-        Objects.equals(this.secondProperty, petWithTypesObjectNullAndRef.secondProperty) &&
+        equalsNullable(this.secondProperty, petWithTypesObjectNullAndRef.secondProperty) &&
         Objects.equals(this.thirdProperty, petWithTypesObjectNullAndRef.thirdProperty)&&
         Objects.equals(this.additionalProperties, petWithTypesObjectNullAndRef.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(firstProperty, secondProperty, thirdProperty, additionalProperties);
+    return Objects.hash(firstProperty, hashCodeNullable(secondProperty), thirdProperty, additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -269,32 +274,7 @@ public class PetWithTypesObjectNullAndRef {
        return (TypeAdapter<T>) new TypeAdapter<PetWithTypesObjectNullAndRef>() {
            @Override
            public void write(JsonWriter out, PetWithTypesObjectNullAndRef value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

@@ -86,20 +86,17 @@ public class Mammal extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `Whale`
                     if (value.getActualInstance() instanceof Whale) {
-                        JsonElement element = adapterWhale.toJsonTree((Whale)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterWhale.write(out, (Whale)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Zebra`
                     if (value.getActualInstance() instanceof Zebra) {
-                        JsonElement element = adapterZebra.toJsonTree((Zebra)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterZebra.write(out, (Zebra)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Pig`
                     if (value.getActualInstance() instanceof Pig) {
-                        JsonElement element = adapterPig.toJsonTree((Pig)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterPig.write(out, (Pig)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: Pig, Whale, Zebra");

@@ -409,8 +409,7 @@ public class Pet {
        return (TypeAdapter<T>) new TypeAdapter<Pet>() {
            @Override
            public void write(JsonWriter out, Pet value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

@@ -191,8 +191,7 @@ public class Tag {
        return (TypeAdapter<T>) new TypeAdapter<Tag>() {
            @Override
            public void write(JsonWriter out, Tag value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

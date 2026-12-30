@@ -245,8 +245,7 @@ public class OuterComposite implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<OuterComposite>() {
            @Override
            public void write(JsonWriter out, OuterComposite value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

@@ -89,14 +89,12 @@ public class AllOfModelArrayAnyOfAllOfAttributesC extends AbstractOpenApiSchema 
 
                     // check if the actual instance is of the type `Pet`
                     if (value.getActualInstance() instanceof Pet) {
-                        JsonElement element = adapterPet.toJsonTree((Pet)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterPet.write(out, (Pet)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Order`
                     if (value.getActualInstance() instanceof Order) {
-                        JsonElement element = adapterOrder.toJsonTree((Order)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterOrder.write(out, (Order)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: Order, Pet");

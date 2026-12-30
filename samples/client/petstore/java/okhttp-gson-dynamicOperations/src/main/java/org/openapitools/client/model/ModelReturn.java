@@ -162,8 +162,7 @@ public class ModelReturn {
        return (TypeAdapter<T>) new TypeAdapter<ModelReturn>() {
            @Override
            public void write(JsonWriter out, ModelReturn value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

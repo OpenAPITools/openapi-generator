@@ -185,8 +185,7 @@ public class SpecialModelName implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<SpecialModelName>() {
            @Override
            public void write(JsonWriter out, SpecialModelName value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

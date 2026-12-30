@@ -75,14 +75,12 @@ public class SelfReferenceOneOf extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `String`
                     if (value.getActualInstance() instanceof String) {
-                        JsonPrimitive primitive = adapterString.toJsonTree((String)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterString.write(out, (String)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Boolean`
                     if (value.getActualInstance() instanceof Boolean) {
-                        JsonPrimitive primitive = adapterBoolean.toJsonTree((Boolean)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterBoolean.write(out, (Boolean)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: Boolean, String");

@@ -79,26 +79,22 @@ public class ScalarAnyOf extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `UUID`
                     if (value.getActualInstance() instanceof UUID) {
-                        JsonElement element = adapterUUID.toJsonTree((UUID)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterUUID.write(out, (UUID)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `String`
                     if (value.getActualInstance() instanceof String) {
-                        JsonPrimitive primitive = adapterString.toJsonTree((String)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterString.write(out, (String)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `BigDecimal`
                     if (value.getActualInstance() instanceof BigDecimal) {
-                        JsonElement element = adapterBigDecimal.toJsonTree((BigDecimal)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterBigDecimal.write(out, (BigDecimal)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Boolean`
                     if (value.getActualInstance() instanceof Boolean) {
-                        JsonPrimitive primitive = adapterBoolean.toJsonTree((Boolean)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterBoolean.write(out, (Boolean)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match anyOf schemas: BigDecimal, Boolean, String, UUID");

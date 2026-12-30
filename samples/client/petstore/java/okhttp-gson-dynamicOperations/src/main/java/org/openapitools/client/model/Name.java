@@ -243,8 +243,7 @@ public class Name {
        return (TypeAdapter<T>) new TypeAdapter<Name>() {
            @Override
            public void write(JsonWriter out, Name value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override
