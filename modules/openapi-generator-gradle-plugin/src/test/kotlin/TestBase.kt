@@ -27,9 +27,9 @@ abstract class TestBase {
     
     protected fun getCompatibleGradleVersions(): Array<String> =
     when (Runtime.version().feature()) {
-        11 -> arrayOf("8.14.4", "8.5", "8.14.8")
-        17, 21 -> arrayOf("9.9.3", "8.14.4", "8.5", "8.14.8")
-        else -> arrayOf("9.9.3") // JDK 22 and above (so incl. JDK25)
+        11 -> arrayOf("8.14.4", "8.5", "8.14.9")
+        17, 21 -> arrayOf("9.9.3", "8.14.4", "8.5", "8.14.9")
+        else -> arrayOf("9.9.9") // JDK 22 and above (so incl. JDK25)
     }
 
     @AfterMethod

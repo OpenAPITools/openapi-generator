@@ -17,7 +17,7 @@
 
     <properties>
         <skipNexusStagingDeployMojo>true</skipNexusStagingDeployMojo>
-        <gradleVersion>8.14.8</gradleVersion>
+        <gradleVersion>8.14.9</gradleVersion>
         <gradle-tooling.version>8.14.6</gradle-tooling.version>
     </properties>
 

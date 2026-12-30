@@ -83,7 +83,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: 8.14.8
+          gradle-version: 8.14.9
       - name: Build
         working-directory: ${{ matrix.sample }}
         run: /bin/sh gradlew build -x test
