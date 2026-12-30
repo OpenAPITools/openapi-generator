@@ -68,6 +68,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
     public static final String USE_DEFAULT_VALUES_FOR_REQUIRED_VARS = "useDefaultValuesForRequiredVars";
     public static final String USE_HTTP_HEADER_SET = "useHttpHeaderSet";
     public static final String IMPORT_VALIDATOR = "importValidator";
+    private static final String HAS_NULLABLE_FILE = "hasNullableFile";
     @Setter protected String goImportAlias = "openapiclient";
     protected boolean isGoSubmodule = false;
     @Setter protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
@@ -554,6 +555,10 @@ public class GoClientCodegen extends AbstractGoCodegen {
                     // it's marked as nullable in the spec.
                     //    typeMapping.put("DateTime", "NullableTime");
                     param.dataType = "NullableTime";
+                } else if ("*os.File".equals(param.dataType)) {
+                    // Not NullableFile, which is what a model named File gets.
+                    param.dataType = "NullableOsFile";
+                    additionalProperties.put(HAS_NULLABLE_FILE, true);
                 } else {
                     param.dataType = "Nullable" + Character.toUpperCase(param.dataType.charAt(0))
                             + param.dataType.substring(1);

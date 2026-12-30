@@ -394,7 +394,8 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
             } else {
                 typDecl = "interface{}";
             }
-            if (inner != null && Boolean.TRUE.equals(inner.getNullable())) {
+            // when nullable and the type isn't a pointer already (*os.File): make it a pointer
+            if (inner != null && Boolean.TRUE.equals(inner.getNullable()) && !typDecl.startsWith("*")) {
                 typDecl = "*" + typDecl;
             }
             return "[]" + typDecl;
@@ -410,8 +411,8 @@ public abstract class AbstractGoCodegen extends DefaultCodegen implements Codege
                 typDecl = "interface{}";
             }
 
-            // when nullable and the type of the map isn't nullable already (maps, slices, ...): make it a pointer
-            if (inner != null && Boolean.TRUE.equals(inner.getNullable()) && !typDecl.startsWith("map") && !typDecl.startsWith("[]")) {
+            // when nullable and the type of the map isn't nullable already (maps, slices, pointers, ...): make it a pointer
+            if (inner != null && Boolean.TRUE.equals(inner.getNullable()) && !typDecl.startsWith("map") && !typDecl.startsWith("[]") && !typDecl.startsWith("*")) {
                 typDecl = "*" + typDecl;
             }
 
