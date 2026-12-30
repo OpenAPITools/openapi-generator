@@ -67,7 +67,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @throws ServerException If the API returns a server error response
      */
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun deleteOrder(orderId: kotlin.String) : Unit {
+    public fun deleteOrder(orderId: kotlin.String) {
         val localVarResponse = deleteOrderWithHttpInfo(orderId = orderId)
 
         return when (localVarResponse.responseType) {
@@ -95,7 +95,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @throws IOException Rethrows the OkHttp execute method exception
      */
     @Throws(IllegalStateException::class, IOException::class)
-    public fun deleteOrderWithHttpInfo(orderId: kotlin.String) : ApiResponse<Unit?> {
+    public fun deleteOrderWithHttpInfo(orderId: kotlin.String): ApiResponse<Unit?> {
         val localVariableConfig = deleteOrderRequestConfig(orderId = orderId)
 
         return request<Unit, Unit>(
@@ -109,7 +109,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param orderId ID of the order that needs to be deleted
      * @return RequestConfig
      */
-    public fun deleteOrderRequestConfig(orderId: kotlin.String) : RequestConfig<Unit> {
+    public fun deleteOrderRequestConfig(orderId: kotlin.String): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -138,12 +138,12 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun getInventory() : kotlin.collections.Map<kotlin.String, kotlin.Int> {
+    public fun getInventory(): kotlin.collections.Map<kotlin.String, kotlin.Int> {
         val localVarResponse = getInventoryWithHttpInfo()
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as kotlin.collections.Map<kotlin.String, kotlin.Int>?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getInventory requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getInventory requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -167,7 +167,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun getInventoryWithHttpInfo() : ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> {
+    public fun getInventoryWithHttpInfo(): ApiResponse<kotlin.collections.Map<kotlin.String, kotlin.Int>?> {
         val localVariableConfig = getInventoryRequestConfig()
 
         return request<Unit, kotlin.collections.Map<kotlin.String, kotlin.Int>>(
@@ -180,7 +180,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      *
      * @return RequestConfig
      */
-    public fun getInventoryRequestConfig() : RequestConfig<Unit> {
+    public fun getInventoryRequestConfig(): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -192,6 +192,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
+            authNames = setOf("api_key"),
             body = localVariableBody
         )
     }
@@ -210,12 +211,12 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun getOrderById(orderId: kotlin.Long) : Order {
+    public fun getOrderById(orderId: kotlin.Long): Order {
         val localVarResponse = getOrderByIdWithHttpInfo(orderId = orderId)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as Order?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getOrderById requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation getOrderById requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -240,7 +241,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun getOrderByIdWithHttpInfo(orderId: kotlin.Long) : ApiResponse<Order?> {
+    public fun getOrderByIdWithHttpInfo(orderId: kotlin.Long): ApiResponse<Order?> {
         val localVariableConfig = getOrderByIdRequestConfig(orderId = orderId)
 
         return request<Unit, Order>(
@@ -254,7 +255,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param orderId ID of pet that needs to be fetched
      * @return RequestConfig
      */
-    public fun getOrderByIdRequestConfig(orderId: kotlin.Long) : RequestConfig<Unit> {
+    public fun getOrderByIdRequestConfig(orderId: kotlin.Long): RequestConfig<Unit> {
         val localVariableBody = null
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -284,12 +285,12 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class, UnsupportedOperationException::class, ClientException::class, ServerException::class)
-    public fun placeOrder(body: Order) : Order {
+    public fun placeOrder(body: Order): Order {
         val localVarResponse = placeOrderWithHttpInfo(body = body)
 
         return when (localVarResponse.responseType) {
             ResponseType.Success -> (localVarResponse as Success<*>).data as Order?
-                ?: throw IllegalStateException("The API returned no content with status code ${localVarResponse.statusCode}, but the operation placeOrder requires it.")
+                ?: kotlin.error("The API returned no content with status code ${localVarResponse.statusCode}, but the operation placeOrder requires it.")
             ResponseType.Informational -> throw UnsupportedOperationException("Client does not support Informational responses.")
             ResponseType.Redirection -> throw UnsupportedOperationException("Client does not support Redirection responses.")
             ResponseType.ClientError -> {
@@ -314,7 +315,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      */
     @Suppress("UNCHECKED_CAST")
     @Throws(IllegalStateException::class, IOException::class)
-    public fun placeOrderWithHttpInfo(body: Order) : ApiResponse<Order?> {
+    public fun placeOrderWithHttpInfo(body: Order): ApiResponse<Order?> {
         val localVariableConfig = placeOrderRequestConfig(body = body)
 
         return request<Order, Order>(
@@ -328,7 +329,7 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
      * @param body order placed for purchasing the pet
      * @return RequestConfig
      */
-    public fun placeOrderRequestConfig(body: Order) : RequestConfig<Order> {
+    public fun placeOrderRequestConfig(body: Order): RequestConfig<Order> {
         val localVariableBody = body
         val localVariableQuery: MultiValueMap = mutableMapOf()
         val localVariableHeaders: MutableMap<String, String> = mutableMapOf()
@@ -345,6 +346,10 @@ public open class StoreApi(basePath: kotlin.String = defaultBasePath, client: Ca
     }
 
 
-    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String =
-        HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+    private fun encodeURIComponent(uriComponent: kotlin.String): kotlin.String {
+        val encoded = HttpUrl.Builder().scheme("http").host("localhost").addPathSegment(uriComponent).build().encodedPathSegments[0]
+        // "", "." and ".." vanish from the path, so the request would reach a different operation
+        check(encoded.isNotEmpty()) { "A path parameter must not be empty, \".\" or \"..\"" }
+        return encoded
+    }
 }

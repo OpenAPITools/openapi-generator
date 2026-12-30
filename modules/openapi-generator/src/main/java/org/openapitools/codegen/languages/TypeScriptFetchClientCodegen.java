@@ -1191,7 +1191,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // typed JSON methods.
         cm.oneOfPrimitives = oneOfsList.stream()
                 .filter(CodegenProperty::getIsPrimitiveType)
-                .collect(Collectors.toCollection(HashSet::new));
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
         cm.oneOfHasFreeFormMember = oneOfsList.stream().anyMatch(this::isFreeFormOneOfMember);
 
@@ -1446,6 +1446,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     entry.isArray = variant.isArray;
                     entry.isMap = variant.isMap;
                     entry.returnTypeIsSet = isSetReturnType(variant.returnType);
+                    entry.returnProperty = variant.returnProperty;
+                    entry.returnHasDates = hasDatesToConvert(variant.returnProperty);
                     entry.produces = variant.produces;
                 });
     }
@@ -1491,6 +1493,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // response axis
         public boolean isResponseFile, returnTypeIsPrimitive, returnSimpleType, isArray, isMap, returnTypeIsSet;
         public String returnType, returnBaseType;
+        public CodegenProperty returnProperty;
+        public boolean returnHasDates;
 
         public boolean isNumberResponse() {
             return "number".equals(returnType);
@@ -2124,6 +2128,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public List<CodegenParameter> contentTypeMergedEnumParams;
         /** The method returns a {@code Set}: the response body has to be wrapped into one. */
         public boolean returnTypeIsSet;
+        /** A JSON response body holds dates to convert. */
+        public boolean returnHasDates;
 
         public boolean isNumberResponse() {
             return "number".equals(returnType);
@@ -2153,7 +2159,9 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.path = o.path;
             this.operationId = o.operationId;
             this.returnType = o.returnType;
+            this.returnProperty = o.returnProperty;
             this.returnTypeIsSet = isSetReturnType(o.returnType);
+            this.returnHasDates = hasDatesToConvert(o.returnProperty);
             this.returnFormat = o.returnFormat;
             this.httpMethod = o.httpMethod;
             this.returnBaseType = o.returnBaseType;
@@ -2250,7 +2258,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         @Getter @Setter
         public Set<String> oneOfArrays = new TreeSet<>();
         @Getter @Setter
-        public Set<CodegenProperty> oneOfPrimitives = new HashSet<>();
+        public Set<CodegenProperty> oneOfPrimitives = new LinkedHashSet<>();
         // true when a oneOf member cannot be checked at runtime, so unmatched values must be passed through
         @Getter @Setter
         public boolean oneOfHasFreeFormMember;
@@ -2446,6 +2454,20 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         return p.isArray
                 ? "(" + expr + " as Array<any>).map(" + convertItem + ")"
                 : "mapValues(" + expr + ", " + convertItem + ")";
+    }
+
+    // The core flags dates, and containers of dates, as primitive, so the api template would return the JSON
+    // strings as they are. Says whether apisDateConversion.mustache has dates to convert, and marks the Sets it
+    // has to wrap, which it cannot read from the data type.
+    private boolean hasDatesToConvert(CodegenProperty p) {
+        if (p == null || DATE_LIBRARY_STRING.equals(dateLibrary)) {
+            return false;
+        }
+        if (p.isArray || p.isMap) {
+            p.vendorExtensions.put("x-is-set-type", isSetReturnType(p.dataType));
+            return hasDatesToConvert(p.items);
+        }
+        return p.isDate && isDateType(p.dataType) || p.isDateTime && isDateTimeType(p.dataType);
     }
 
     private static boolean isDateType(String dataType) {

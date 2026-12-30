@@ -1,5 +1,9 @@
 package org.openapitools.codegen.java.jaxrs;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.github.javaparser.StaticJavaParser;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.servers.Server;
@@ -8,6 +12,7 @@ import org.assertj.core.api.Assertions;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
+import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.java.assertions.JavaFileAssert;
 import org.openapitools.codegen.languages.AbstractJavaCodegen;
 import org.openapitools.codegen.languages.AbstractJavaJAXRSServerCodegen;
@@ -16,12 +21,19 @@ import org.openapitools.codegen.languages.JavaCXFExtServerCodegen;
 import org.openapitools.codegen.languages.features.*;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.OffsetDateTime;
+import java.util.Date;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNull;
@@ -414,6 +426,43 @@ public class JavaJAXRSCXFExtServerCodegenTest extends JavaJaxrsBaseTest {
                 .exists();
         Assertions.assertThat(Paths.get(outputPath + "/test-data-control.json"))
                 .exists();
+    }
+
+    @DataProvider
+    public Object[][] dateTimeValues() {
+        OffsetDateTime afternoon = OffsetDateTime.parse("2024-08-20T14:30:00.123Z");
+        return new Object[][] {
+                {"legacy", Date.from(afternoon.toInstant())},
+                {"java8", afternoon}
+        };
+    }
+
+    @Test(dataProvider = "dateTimeValues")
+    public void testDateTimePatternPreservesAfternoonHour(String dateLibrary, Object value) throws IOException {
+        Path output = TestUtils.newTempFolder();
+        codegen.setOutputDir(output.toString());
+        codegen.setDateLibrary(dateLibrary);
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/petstore.yaml", null, new ParseOptions()).getOpenAPI();
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+        generator.opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+
+        var shipDate = StaticJavaParser.parse(output.resolve("src/gen/java/org/openapitools/model/Order.java"))
+                .getClassByName("Order").orElseThrow()
+                .getFieldByName("shipDate").orElseThrow();
+        assertEquals(shipDate.getElementType().asString(), value.getClass().getSimpleName());
+        String pattern = shipDate.getAnnotationByClass(JsonFormat.class).orElseThrow()
+                .asNormalAnnotationExpr().getPairs().stream()
+                .filter(pair -> pair.getNameAsString().equals("pattern"))
+                .findFirst().orElseThrow().getValue().asStringLiteralExpr().asString();
+
+        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule())
+                .setLocale(Locale.ROOT).setTimeZone(TimeZone.getTimeZone("UTC"));
+        mapper.configOverride(value.getClass()).setFormat(JsonFormat.Value.forPattern(pattern));
+        String json = mapper.writeValueAsString(value);
+        assertEquals(json, "\"2024-08-20T14:30:00.123Z\"");
+        assertEquals(mapper.readValue(json, value.getClass()), value);
     }
 
     @Test

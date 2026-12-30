@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface AnotherFakeApi {
   /**
@@ -35,7 +34,7 @@ public interface AnotherFakeApi {
     "Content-Type:application/json"
   })
   @PATCH("another-fake/dummy")
-  CompletionStage<Response<Client>> call123testSpecialTags(
+  CompletionStage<retrofit2.Response<Client>> call123testSpecialTags(
     @retrofit2.http.Header("uuid_test") UUID uuidTest, @retrofit2.http.Body Client body
   );
 

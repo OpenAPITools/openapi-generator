@@ -510,15 +510,15 @@ public abstract class FakeService implements HttpService {
         BigDecimal number = testEndpointParametersOp.number(request, formParams, validator);
 
         validator.require("number", number);
-        validator.validateMin("number", number, "32.1", true);
-        validator.validateMax("number", number, "543.2", true);
+        validator.validateMin("number", number, "32.1", false);
+        validator.validateMax("number", number, "543.2", false);
 
         // Parameter: double
         Double _double = testEndpointParametersOp._double(request, formParams, validator);
 
         validator.require("_double", _double);
-        validator.validateMin("_double", _double, 67.8d, true);
-        validator.validateMax("_double", _double, 123.4d, true);
+        validator.validateMin("_double", _double, 67.8d, false);
+        validator.validateMax("_double", _double, 123.4d, false);
 
         // Parameter: pattern_without_delimiter
         String patternWithoutDelimiter = testEndpointParametersOp.patternWithoutDelimiter(request, formParams, validator);
@@ -533,14 +533,14 @@ public abstract class FakeService implements HttpService {
         // Parameter: integer
         Optional<Integer> integer = testEndpointParametersOp.integer(request, formParams, validator);
 
-        validator.validateMin("integer", integer, 10, true);
-        validator.validateMax("integer", integer, 100, true);
+        validator.validateMin("integer", integer, 10, false);
+        validator.validateMax("integer", integer, 100, false);
 
         // Parameter: int32
         Optional<Integer> int32 = testEndpointParametersOp.int32(request, formParams, validator);
 
-        validator.validateMin("int32", int32, 20, true);
-        validator.validateMax("int32", int32, 200, true);
+        validator.validateMin("int32", int32, 20, false);
+        validator.validateMax("int32", int32, 200, false);
 
         // Parameter: int64
         Optional<Long> int64 = testEndpointParametersOp.int64(request, formParams, validator);
@@ -549,7 +549,7 @@ public abstract class FakeService implements HttpService {
         // Parameter: float
         Optional<Float> _float = testEndpointParametersOp._float(request, formParams, validator);
 
-        validator.validateMax("_float", _float, 987.6f, true);
+        validator.validateMax("_float", _float, 987.6f, false);
 
         // Parameter: string
         Optional<String> string = testEndpointParametersOp.string(request, formParams, validator);
