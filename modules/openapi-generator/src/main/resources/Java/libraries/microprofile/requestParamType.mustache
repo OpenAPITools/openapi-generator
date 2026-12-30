@@ -1,0 +1,1 @@
+{{^isFormParam}}{{{dataType}}}{{/isFormParam}}{{#isFormParam}}{{^isFile}}{{{dataType}}}{{/isFile}}{{#isFile}}{{^isArray}}File{{/isArray}}{{#isArray}}List<File>{{/isArray}}{{/isFile}}{{/isFormParam}}

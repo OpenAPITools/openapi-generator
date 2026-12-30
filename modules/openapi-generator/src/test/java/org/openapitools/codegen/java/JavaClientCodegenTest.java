@@ -7111,6 +7111,19 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testMicroprofileSingleRequestParameterMultipartGetters() {
+        // Multipart file arrays use List<File> even when other arrays use a custom type.
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/form-multipart-binary-array.yaml",
+                MICROPROFILE, Map.of(USE_SINGLE_REQUEST_PARAMETER, "true", USE_JSPECIFY, true),
+                configurator -> configurator.addTypeMapping("array", "java.util.Collection"));
+
+        assertFileContains(files.get("MultipartApi.java").toPath(),
+                "public @Nullable List<File> getFilesDetail() { return filesDetail; }",
+                "public File getFileDetail() { return _fileDetail; }",
+                "public java.util.@Nullable Collection<MultipartMixedStatus> getStatusArray() { return statusArray; }");
+    }
+
+    @Test
     public void testMicroprofileNullableRequiredContainers_issue24776() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
