@@ -116,6 +116,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public static final String VERTX = "vertx";
     public static final String MICROPROFILE = "microprofile";
     public static final String APACHE = "apache-httpclient";
+    public static final String JSONB_VERSION = "jsonbVersion";
     public static final String MICROPROFILE_REST_CLIENT_VERSION = "microprofileRestClientVersion";
     public static final String MICROPROFILE_REST_CLIENT_DEFAULT_VERSION = "2.0";
     public static final String MICROPROFILE_REST_CLIENT_DEFAULT_ROOT_PACKAGE = "javax";
@@ -156,6 +157,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Setter protected boolean usePlayWS = false;
     @Setter protected String microprofileFramework = MICROPROFILE_DEFAULT;
     @Setter protected String microprofileRestClientVersion = MICROPROFILE_REST_CLIENT_DEFAULT_VERSION;
+    @Setter protected String jsonbVersion;
     @Setter protected boolean microprofileMutiny = false;
     @Setter protected boolean microProfileGlobalExceptionMapper = true;
     @Setter protected boolean microProfileRegisterExceptionMapper = true;
@@ -305,6 +307,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newString(CONFIG_KEY_FROM_CLASS_NAME, "If true, set tag as key in @RegisterRestClient. Default to false. Only `microprofile` supports this option."));
         cliOptions.add(CliOption.newBoolean(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP_DESC + " Only jersey2, jersey3, native, okhttp-gson support this option."));
         cliOptions.add(CliOption.newString(MICROPROFILE_REST_CLIENT_VERSION, "Version of MicroProfile Rest Client API."));
+        cliOptions.add(CliOption.newString(JSONB_VERSION, "JSON-B major version for the generated models and Maven POM. "
+                        + "Requires `library=microprofile`, `microprofileRestClientVersion=3.0` and JSON-B serialization.", "3")
+                .addEnum("2", "JSON-B 2.0 (Jakarta EE 9.1). Discriminators are ordinary JSON properties without automatic subtype selection.")
+                .addEnum("3", "JSON-B 3.0 (Jakarta EE 10+). Generate polymorphism annotations for discriminators."));
         cliOptions.add(CliOption.newString(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, "Setting this property to \"true\" will generate functions with a single argument containing all API endpoint parameters instead of one argument per parameter. ONLY native, jersey2, jersey3, okhttp-gson, microprofile, Spring RestClient, Spring WebClient support this option. Setting this property to \"static\" does the same as \"true\", but also makes the generated arguments class static with single parameter instantiation.").defaultValue("false"));
         cliOptions.add(CliOption.newBoolean(WEBCLIENT_BLOCKING_OPERATIONS, "Making all WebClient operations blocking(sync). Note that if on operation 'x-webclient-blocking: false' then such operation won't be sync", this.webclientBlockingOperations));
         cliOptions.add(CliOption.newBoolean(GENERATE_CLIENT_AS_BEAN, "For resttemplate, restclient and webclient, configure whether to create `ApiClient.java` and Apis clients as bean (with `@Component` annotation).", this.generateClientAsBean));
@@ -335,7 +341,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         supportedLibraries.put(GOOGLE_API_CLIENT, "HTTP client: Google API client 2.2.0. JSON processing: Jackson 2.18.9");
         supportedLibraries.put(REST_ASSURED, "HTTP client: rest-assured 5.3.2 (6.x if `useJackson3=true`). JSON processing: Gson 2.10.1 or Jackson 2.18.9 (3.x if `useJackson3=true`, requires Java 17+). Only for Java 8 (Java 17+ if `useJackson3=true`)");
         supportedLibraries.put(NATIVE, "HTTP client: Java native HttpClient. JSON processing: Jackson 2.18.9 (3.x if `useJackson3=true`). Only for Java11+");
-        supportedLibraries.put(MICROPROFILE, "HTTP client: Microprofile client " + MICROPROFILE_REST_CLIENT_DEFAULT_VERSION + " (default, set desired version via `" + MICROPROFILE_REST_CLIENT_VERSION + "=x.x.x`). JSON processing: JSON-B 1.0.2 or Jackson 2.18.9 (3.x if `useJackson3=true`, requires `" + MICROPROFILE_REST_CLIENT_VERSION + "=3.0`)");
+        supportedLibraries.put(MICROPROFILE, "HTTP client: Microprofile client " + MICROPROFILE_REST_CLIENT_DEFAULT_VERSION + " (default, set desired version via `" + MICROPROFILE_REST_CLIENT_VERSION + "=x.x.x`). JSON processing: JSON-B 1.0.2 (3.0 with REST Client 3.0, or 2.0 if `jsonbVersion=2`) or Jackson 2.18.9 (3.x if `useJackson3=true`, requires `" + MICROPROFILE_REST_CLIENT_VERSION + "=3.0`)");
         supportedLibraries.put(APACHE, "HTTP client: Apache httpclient 5.2.1. JSON processing: Jackson 2.18.9 (3.x if `useJackson3=true`)");
 
         CliOption libraryOption = new CliOption(CodegenConstants.LIBRARY, "library template (sub-template) to use");
@@ -647,6 +653,8 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         }
 
         convertPropertyToStringAndWriteBack(CodegenConstants.SERIALIZATION_LIBRARY, this::setSerializationLibrary);
+        convertPropertyToStringAndWriteBack(JSONB_VERSION, this::setJsonbVersion);
+        validateJsonbVersion();
         validateUseRecords();
 
         //TODO: add auto-generated doc to feign
@@ -862,7 +870,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             if ("3.0".equals(microprofileRestClientVersion)) {
                 additionalProperties.put("microprofile3", true);
                 if (getSerializationLibrary().equals(SERIALIZATION_LIBRARY_JSONB)) {
-                    additionalProperties.put("jsonbPolymorphism", true);
+                    boolean jsonb2 = "2".equals(jsonbVersion);
+                    additionalProperties.put("jsonb2", jsonb2);
+                    additionalProperties.put("jsonbPolymorphism", !jsonb2);
                 }
             }
 
@@ -1024,6 +1034,21 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     protected boolean isRecordsSupported() {
         return isLibrary(RESTCLIENT) || isLibrary(WEBCLIENT) || isLibrary(RESTTEMPLATE)
                 || isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(APACHE);
+    }
+
+    private void validateJsonbVersion() {
+        if (jsonbVersion == null) {
+            return;
+        }
+        if (!"2".equals(jsonbVersion) && !"3".equals(jsonbVersion)) {
+            throw new IllegalArgumentException("Invalid jsonbVersion '" + jsonbVersion + "'. Supported versions are 2 and 3.");
+        }
+        if (!isLibrary(MICROPROFILE) || !"3.0".equals(microprofileRestClientVersion)) {
+            throw new IllegalArgumentException("jsonbVersion requires library=microprofile and microprofileRestClientVersion=3.0");
+        }
+        if (useJackson3 || (serializationLibrary != null && !SERIALIZATION_LIBRARY_JSONB.equals(serializationLibrary))) {
+            throw new IllegalArgumentException("jsonbVersion requires serializationLibrary=jsonb and cannot be combined with useJackson3");
+        }
     }
 
     private void validateUseRecords() {
