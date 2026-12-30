@@ -62,7 +62,7 @@ public interface TaggedApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> createTagged(
-        @Parameter(name = "Tagged", description = "") @Valid @RequestBody(required = false) @Nullable Tagged tagged
+        @RequestBody(required = false) @Parameter(name = "Tagged", description = "") @Valid @Nullable Tagged tagged
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 

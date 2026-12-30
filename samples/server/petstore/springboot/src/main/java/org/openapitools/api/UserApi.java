@@ -66,7 +66,7 @@ public interface UserApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> createUser(
-        @Parameter(name = "UserDto", description = "Created user object", required = true) @Valid @RequestBody UserDto userDto
+        @RequestBody @Parameter(name = "UserDto", description = "Created user object", required = true) @Valid UserDto userDto
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -96,7 +96,7 @@ public interface UserApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> createUsersWithArrayInput(
-        @Parameter(name = "UserDto", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid UserDto> userDto
+        @RequestBody @Parameter(name = "UserDto", description = "List of user object", required = true) @NotNull List<@Valid UserDto> userDto
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -126,7 +126,7 @@ public interface UserApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> createUsersWithListInput(
-        @Parameter(name = "UserDto", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid UserDto> userDto
+        @RequestBody @Parameter(name = "UserDto", description = "List of user object", required = true) @NotNull List<@Valid UserDto> userDto
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -157,7 +157,7 @@ public interface UserApi {
         value = UserApi.PATH_DELETE_USER
     )
     default ResponseEntity<Void> deleteUser(
-        @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) String username
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -194,7 +194,7 @@ public interface UserApi {
         produces = { "application/xml", "application/json" }
     )
     default ResponseEntity<UserDto> getUserByName(
-        @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) String username
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -244,8 +244,8 @@ public interface UserApi {
         produces = { "application/xml", "application/json" }
     )
     default ResponseEntity<String> loginUser(
-        @NotNull @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "username", required = true) String username,
-        @NotNull @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @NotNull @Valid String username,
+        @RequestParam(value = "password", required = true) @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @NotNull @Valid String password
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -306,8 +306,8 @@ public interface UserApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Void> updateUser(
-        @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username,
-        @Parameter(name = "UserDto", description = "Updated user object", required = true) @Valid @RequestBody UserDto userDto
+        @PathVariable("username") @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) String username,
+        @RequestBody @Parameter(name = "UserDto", description = "Updated user object", required = true) @Valid UserDto userDto
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 

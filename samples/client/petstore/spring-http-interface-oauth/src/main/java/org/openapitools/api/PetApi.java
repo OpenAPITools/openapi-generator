@@ -39,7 +39,7 @@ public interface PetApi {
         contentType = "application/json"
     )
     ResponseEntity<PetDto> addPet(
-         @RequestBody PetDto petDto
+        @RequestBody PetDto petDto
     );
 
 }

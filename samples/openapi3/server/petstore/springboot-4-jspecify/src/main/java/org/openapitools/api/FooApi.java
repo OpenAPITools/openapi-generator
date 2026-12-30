@@ -70,10 +70,10 @@ public interface FooApi {
         produces = { "application/json" }
     )
     default ResponseEntity<Foo> fooDtParamGet(
-        @Parameter(name = "dtParam", description = "", in = ParameterIn.PATH) @PathVariable("dtParam") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.@Nullable Instant dtParam,
-        @Parameter(name = "dtQuery", description = "", in = ParameterIn.QUERY) @Valid @RequestParam(value = "dtQuery", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.@Nullable Instant dtQuery,
-        @Parameter(name = "dtCookie", description = "", in = ParameterIn.COOKIE) @CookieValue(name = "dtCookie", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.@Nullable Instant dtCookie,
-        @Parameter(name = "color", description = "", in = ParameterIn.QUERY) @Valid @RequestParam(value = "color", required = false, defaultValue = "red") String color
+        @PathVariable("dtParam") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Parameter(name = "dtParam", description = "", in = ParameterIn.PATH) java.time.@Nullable Instant dtParam,
+        @RequestParam(value = "dtQuery", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Parameter(name = "dtQuery", description = "", in = ParameterIn.QUERY) @Valid java.time.@Nullable Instant dtQuery,
+        @CookieValue(name = "dtCookie", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Parameter(name = "dtCookie", description = "", in = ParameterIn.COOKIE) java.time.@Nullable Instant dtCookie,
+        @RequestParam(value = "color", required = false, defaultValue = "red") @Parameter(name = "color", description = "", in = ParameterIn.QUERY) @Valid String color
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

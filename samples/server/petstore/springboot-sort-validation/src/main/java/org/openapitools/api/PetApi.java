@@ -48,10 +48,10 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsAutoDetectedWithSort(
-         @Valid @RequestParam(value = "status", required = false) @Nullable String status,
-         @Valid @RequestParam(value = "page", required = false, defaultValue = "0") Integer page,
-         @Valid @RequestParam(value = "size", required = false, defaultValue = "20") Integer size,
-         @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
+        @RequestParam(value = "status", required = false) @Valid @Nullable String status,
+        @RequestParam(value = "page", required = false, defaultValue = "0") @Valid Integer page,
+        @RequestParam(value = "size", required = false, defaultValue = "20") @Valid Integer size,
+        @RequestParam(value = "sort", required = false) @Valid @Nullable String sort
     );
 
 
@@ -68,7 +68,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsNonPaginatedWithSortEnum(
-         @Valid @RequestParam(value = "sort", required = false) @Nullable String sort
+        @RequestParam(value = "sort", required = false) @Valid @Nullable String sort
     );
 
 
@@ -84,7 +84,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithAllDefaults(
-        @PageableDefault(page = 0, size = 10) @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC), @SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)})  final Pageable pageable
+        @PageableDefault(page = 0, size = 10) @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC), @SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)}) final Pageable pageable
     );
 
 
@@ -100,7 +100,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithArraySortBounds(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, minItems = 1, maxItems = 2) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, minItems = 1, maxItems = 2) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -116,7 +116,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithArraySortEnum(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -132,7 +132,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithArraySortRefEnum(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -148,7 +148,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithDefaultFromAllOfRef(
-         final Pageable pageable
+        final Pageable pageable
     );
 
 
@@ -164,7 +164,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithExternalParamRefArraySort(
-        @ValidSort(allowedValues = {"name,asc", "name,desc", "id,asc", "id,desc"}) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"name,asc", "name,desc", "id,asc", "id,desc"}) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -180,7 +180,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithMinSizeConstraintFromAllOfRef(
-        @ValidPageable(minSize = 5)  final Pageable pageable
+        @ValidPageable(minSize = 5) final Pageable pageable
     );
 
 
@@ -196,7 +196,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithMinSortBounds(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, minItems = 2) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, minItems = 2) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -212,7 +212,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithMixedSortDefaults(
-        @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC), @SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)})  final Pageable pageable
+        @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC), @SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)}) final Pageable pageable
     );
 
 
@@ -228,7 +228,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithNonExplodedExternalParamRefArraySort(
-        @ValidSort(allowedValues = {"name,asc", "name,desc", "id,asc", "id,desc"}) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"name,asc", "name,desc", "id,asc", "id,desc"}) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -244,7 +244,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithPageAndSizeConstraint(
-        @ValidPageable(maxSize = 50, maxPage = 999)  final Pageable pageable
+        @ValidPageable(maxSize = 50, maxPage = 999) final Pageable pageable
     );
 
 
@@ -260,7 +260,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithPageSizeDefaultsOnly(
-        @PageableDefault(page = 0, size = 25)  final Pageable pageable
+        @PageableDefault(page = 0, size = 25) final Pageable pageable
     );
 
 
@@ -276,7 +276,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithRefSort(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}, maxItems = 1) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}, maxItems = 1) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -292,7 +292,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithRefSortBounds(
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}, minItems = 1, maxItems = 3) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "createdAt,asc", "createdAt,desc"}, minItems = 1, maxItems = 3) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -308,7 +308,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithSizeConstraint(
-        @ValidPageable(maxSize = 100)  final Pageable pageable
+        @ValidPageable(maxSize = 100) final Pageable pageable
     );
 
 
@@ -324,7 +324,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithSizeConstraintFromAllOfRef(
-        @ValidPageable(maxSize = 75)  final Pageable pageable
+        @ValidPageable(maxSize = 75) final Pageable pageable
     );
 
 
@@ -340,7 +340,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithSortDefaultAsc(
-        @SortDefault.SortDefaults({@SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)})  final Pageable pageable
+        @SortDefault.SortDefaults({@SortDefault(sort = {"id"}, direction = Sort.Direction.ASC)}) final Pageable pageable
     );
 
 
@@ -356,7 +356,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithSortDefaultOnly(
-        @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC)})  final Pageable pageable
+        @SortDefault.SortDefaults({@SortDefault(sort = {"name"}, direction = Sort.Direction.DESC)}) final Pageable pageable
     );
 
 
@@ -373,8 +373,8 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithSortEnum(
-         @Valid @RequestParam(value = "status", required = false) @Nullable String status,
-        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, maxItems = 1) @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @RequestParam(value = "status", required = false) @Valid @Nullable String status,
+        @ValidSort(allowedValues = {"id,asc", "id,desc", "name,asc", "name,desc"}, maxItems = 1) @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 
@@ -390,7 +390,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<List<Pet>> findPetsWithoutSortEnum(
-        @PageableDefault(page = 0, size = 20)  final Pageable pageable
+        @PageableDefault(page = 0, size = 20) final Pageable pageable
     );
 
 }

@@ -37,7 +37,7 @@ public interface AnotherFakeApi {
         contentType = "application/json"
     )
     ClientDto call123testSpecialTags(
-         @RequestBody ClientDto clientDto
+        @RequestBody ClientDto clientDto
     );
 
 }

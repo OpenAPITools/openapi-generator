@@ -40,7 +40,7 @@ public interface FakeClassnameTags123Api {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Client>> testClassname(
-         @RequestBody Mono<Client> client
+        @RequestBody Mono<Client> client
     );
 
 }

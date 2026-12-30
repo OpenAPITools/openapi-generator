@@ -71,7 +71,7 @@ public interface PetApi {
         produces = { "application/json" }
     )
     ResponseEntity<SearchResult> searchPets(
-         @Valid @RequestParam(value = "q", required = false) @Nullable String q
+        @RequestParam(value = "q", required = false) @Valid @Nullable String q
     );
 
 }

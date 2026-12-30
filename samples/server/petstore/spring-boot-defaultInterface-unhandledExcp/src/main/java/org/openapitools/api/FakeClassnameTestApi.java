@@ -64,7 +64,7 @@ public interface FakeClassnameTestApi {
         consumes = { "application/json" }
     )
     ResponseEntity<Client> testClassname(
-        @Parameter(name = "Client", description = "client model", required = true) @Valid @RequestBody Client client
+        @RequestBody @Parameter(name = "Client", description = "client model", required = true) @Valid Client client
     ) throws Exception;
 
 }

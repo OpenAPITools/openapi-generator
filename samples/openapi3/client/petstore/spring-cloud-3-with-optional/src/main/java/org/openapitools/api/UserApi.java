@@ -37,7 +37,7 @@ public interface UserApi {
         consumes = "application/json"
     )
     ResponseEntity<Void> createUser(
-         @Valid @RequestBody User user
+        @RequestBody @Valid User user
     );
 
 
@@ -55,7 +55,7 @@ public interface UserApi {
         consumes = "application/json"
     )
     ResponseEntity<Void> createUsersWithArrayInput(
-         @NotNull @RequestBody List<@Valid User> user
+        @RequestBody @NotNull List<@Valid User> user
     );
 
 
@@ -73,7 +73,7 @@ public interface UserApi {
         consumes = "application/json"
     )
     ResponseEntity<Void> createUsersWithListInput(
-         @NotNull @RequestBody List<@Valid User> user
+        @RequestBody @NotNull List<@Valid User> user
     );
 
 
@@ -91,7 +91,7 @@ public interface UserApi {
         value = UserApi.PATH_DELETE_USER
     )
     ResponseEntity<Void> deleteUser(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -111,7 +111,7 @@ public interface UserApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<User> getUserByName(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -131,8 +131,8 @@ public interface UserApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<String> loginUser(
-        @NotNull @Pattern(regexp = "^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+$")  @Valid @RequestParam(value = "username", required = true) String username,
-        @NotNull  @Valid @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) @NotNull @Pattern(regexp = "^[a-zA-Z0-9]+[a-zA-Z0-9\\.\\-_]*[a-zA-Z0-9]+$") @Valid String username,
+        @RequestParam(value = "password", required = true) @NotNull @Valid String password
     );
 
 
@@ -168,8 +168,8 @@ public interface UserApi {
         consumes = "application/json"
     )
     ResponseEntity<Void> updateUser(
-         @PathVariable("username") String username,
-         @Valid @RequestBody User user
+        @PathVariable("username") String username,
+        @RequestBody @Valid User user
     );
 
 }

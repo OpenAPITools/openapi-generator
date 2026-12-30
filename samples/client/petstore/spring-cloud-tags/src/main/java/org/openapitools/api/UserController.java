@@ -58,7 +58,7 @@ public interface UserController {
         value = UserController.PATH_CREATE_USER
     )
     ResponseEntity<Void> createUser(
-        @Parameter(name = "body", description = "Created user object", required = true) @Valid @RequestBody User body
+        @RequestBody @Parameter(name = "body", description = "Created user object", required = true) @Valid User body
     );
 
 
@@ -82,7 +82,7 @@ public interface UserController {
         value = UserController.PATH_CREATE_USERS_WITH_ARRAY_INPUT
     )
     ResponseEntity<Void> createUsersWithArrayInput(
-        @Parameter(name = "body", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid User> body
+        @RequestBody @Parameter(name = "body", description = "List of user object", required = true) @NotNull List<@Valid User> body
     );
 
 
@@ -106,7 +106,7 @@ public interface UserController {
         value = UserController.PATH_CREATE_USERS_WITH_LIST_INPUT
     )
     ResponseEntity<Void> createUsersWithListInput(
-        @Parameter(name = "body", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid User> body
+        @RequestBody @Parameter(name = "body", description = "List of user object", required = true) @NotNull List<@Valid User> body
     );
 
 
@@ -134,7 +134,7 @@ public interface UserController {
         value = UserController.PATH_DELETE_USER
     )
     ResponseEntity<Void> deleteUser(
-        @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) String username
     );
 
 
@@ -166,7 +166,7 @@ public interface UserController {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<User> getUserByName(
-        @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) String username
     );
 
 
@@ -197,8 +197,8 @@ public interface UserController {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<String> loginUser(
-        @NotNull @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "username", required = true) String username,
-        @NotNull @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @NotNull @Valid String username,
+        @RequestParam(value = "password", required = true) @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @NotNull @Valid String password
     );
 
 
@@ -273,8 +273,8 @@ public interface UserController {
         value = UserController.PATH_UPDATE_USER
     )
     ResponseEntity<Void> updateUser(
-        @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username,
-        @Parameter(name = "body", description = "Updated user object", required = true) @Valid @RequestBody User body
+        @PathVariable("username") @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) String username,
+        @RequestBody @Parameter(name = "body", description = "Updated user object", required = true) @Valid User body
     );
 
 }

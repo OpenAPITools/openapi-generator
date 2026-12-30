@@ -37,7 +37,7 @@ public interface NullableApi {
         consumes = { "application/json" }
     )
     ResponseEntity<Void> checkAllPresent(
-         @Valid @RequestBody NullableModel nullableModel
+        @RequestBody @Valid NullableModel nullableModel
     );
 
 
@@ -55,7 +55,7 @@ public interface NullableApi {
         consumes = { "application/json" }
     )
     ResponseEntity<Void> checkOptionalNullableNull(
-         @Valid @RequestBody NullableModel nullableModel
+        @RequestBody @Valid NullableModel nullableModel
     );
 
 
@@ -73,7 +73,7 @@ public interface NullableApi {
         consumes = { "application/json" }
     )
     ResponseEntity<Void> checkRequiredOnly(
-         @Valid @RequestBody NullableModel nullableModel
+        @RequestBody @Valid NullableModel nullableModel
     );
 
 }

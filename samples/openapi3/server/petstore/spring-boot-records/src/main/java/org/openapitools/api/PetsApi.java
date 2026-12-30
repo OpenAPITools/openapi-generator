@@ -66,7 +66,7 @@ public interface PetsApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Pet> addPet(
-        @Parameter(name = "Pet", description = "", required = true) @Valid @RequestBody Pet pet
+        @RequestBody @Parameter(name = "Pet", description = "", required = true) @Valid Pet pet
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

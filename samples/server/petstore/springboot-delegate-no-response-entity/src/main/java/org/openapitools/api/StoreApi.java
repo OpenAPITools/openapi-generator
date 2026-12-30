@@ -64,7 +64,7 @@ public interface StoreApi {
     )
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     default void deleteOrder(
-        @Parameter(name = "orderId", description = "ID of the order that needs to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("orderId") String orderId
+        @PathVariable("orderId") @Parameter(name = "orderId", description = "ID of the order that needs to be deleted", required = true, in = ParameterIn.PATH) String orderId
     ) {
         getDelegate().deleteOrder(orderId);
     }
@@ -135,7 +135,7 @@ public interface StoreApi {
     )
     @ResponseStatus(HttpStatus.OK)
     default @Valid Order getOrderById(
-        @Min(value = 1L) @Max(value = 5L) @Parameter(name = "orderId", description = "ID of pet that needs to be fetched", required = true, in = ParameterIn.PATH) @PathVariable("orderId") Long orderId
+        @PathVariable("orderId") @Parameter(name = "orderId", description = "ID of pet that needs to be fetched", required = true, in = ParameterIn.PATH) @Min(value = 1L) @Max(value = 5L) Long orderId
     ) {
         return getDelegate().getOrderById(orderId);
     }
@@ -171,7 +171,7 @@ public interface StoreApi {
     )
     @ResponseStatus(HttpStatus.OK)
     default @Valid Order placeOrder(
-        @Parameter(name = "Order", description = "order placed for purchasing the pet", required = true) @Valid @RequestBody Order order
+        @RequestBody @Parameter(name = "Order", description = "order placed for purchasing the pet", required = true) @Valid Order order
     ) {
         return getDelegate().placeOrder(order);
     }

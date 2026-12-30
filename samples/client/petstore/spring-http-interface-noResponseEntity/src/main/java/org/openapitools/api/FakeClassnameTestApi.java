@@ -37,7 +37,7 @@ public interface FakeClassnameTestApi {
         contentType = "application/json"
     )
     ClientDto testClassname(
-         @RequestBody ClientDto clientDto
+        @RequestBody ClientDto clientDto
     );
 
 }

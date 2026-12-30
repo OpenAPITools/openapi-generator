@@ -38,7 +38,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     void createUser(
-         @RequestBody UserDto userDto
+        @RequestBody UserDto userDto
     );
 
 
@@ -58,7 +58,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     void createUsersWithArrayInput(
-         @RequestBody List<UserDto> userDto
+        @RequestBody List<UserDto> userDto
     );
 
 
@@ -78,7 +78,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     void createUsersWithListInput(
-         @RequestBody List<UserDto> userDto
+        @RequestBody List<UserDto> userDto
     );
 
 
@@ -98,7 +98,7 @@ public interface UserApi {
         accept = { "application/json" }
     )
     void deleteUser(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -119,7 +119,7 @@ public interface UserApi {
         accept = { "application/json", "application/xml" }
     )
     UserDto getUserByName(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -140,8 +140,8 @@ public interface UserApi {
         accept = { "application/json", "application/xml" }
     )
     String loginUser(
-         @RequestParam(value = "username", required = true) String username,
-         @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) String username,
+        @RequestParam(value = "password", required = true) String password
     );
 
 
@@ -181,8 +181,8 @@ public interface UserApi {
         contentType = "application/json"
     )
     void updateUser(
-         @PathVariable("username") String username,
-         @RequestBody UserDto userDto
+        @PathVariable("username") String username,
+        @RequestBody UserDto userDto
     );
 
 }

@@ -60,7 +60,7 @@ public interface StoreApi {
         value = StoreApi.PATH_DELETE_ORDER
     )
     ResponseEntity<Void> deleteOrder(
-        @Parameter(name = "order_id", description = "ID of the order that needs to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("order_id") String orderId
+        @PathVariable("order_id") @Parameter(name = "order_id", description = "ID of the order that needs to be deleted", required = true, in = ParameterIn.PATH) String orderId
     );
 
 
@@ -125,7 +125,7 @@ public interface StoreApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<Order> getOrderById(
-        @Min(value = 1L) @Max(value = 5L) @Parameter(name = "order_id", description = "ID of pet that needs to be fetched", required = true, in = ParameterIn.PATH) @PathVariable("order_id") Long orderId
+        @PathVariable("order_id") @Parameter(name = "order_id", description = "ID of pet that needs to be fetched", required = true, in = ParameterIn.PATH) @Min(value = 1L) @Max(value = 5L) Long orderId
     );
 
 
@@ -158,7 +158,7 @@ public interface StoreApi {
         consumes = "application/json"
     )
     ResponseEntity<Order> placeOrder(
-        @Parameter(name = "Order", description = "order placed for purchasing the pet", required = true) @Valid @RequestBody Order order
+        @RequestBody @Parameter(name = "Order", description = "order placed for purchasing the pet", required = true) @Valid Order order
     );
 
 }

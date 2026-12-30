@@ -78,7 +78,7 @@ public interface FakeApi {
         consumes = { "application/xml", "application/xml; charset=utf-8", "application/xml; charset=utf-16", "text/xml", "text/xml; charset=utf-8", "text/xml; charset=utf-16" }
     )
     default Mono<ResponseEntity<Void>> createXmlItem(
-        @Parameter(name = "XmlItem", description = "XmlItem Body", required = true) @Valid @RequestBody Mono<XmlItem> xmlItem,
+        @RequestBody @Parameter(name = "XmlItem", description = "XmlItem Body", required = true) @Valid Mono<XmlItem> xmlItem,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().createXmlItem(xmlItem, exchange);
@@ -110,7 +110,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Boolean>> fakeOuterBooleanSerialize(
-        @Parameter(name = "body", description = "Input boolean as post body") @Valid @RequestBody(required = false) Mono<Boolean> body,
+        @RequestBody(required = false) @Parameter(name = "body", description = "Input boolean as post body") @Valid Mono<Boolean> body,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().fakeOuterBooleanSerialize(body, exchange);
@@ -142,7 +142,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<OuterComposite>> fakeOuterCompositeSerialize(
-        @Parameter(name = "OuterComposite", description = "Input composite as post body") @Valid @RequestBody(required = false) Mono<OuterComposite> outerComposite,
+        @RequestBody(required = false) @Parameter(name = "OuterComposite", description = "Input composite as post body") @Valid Mono<OuterComposite> outerComposite,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().fakeOuterCompositeSerialize(outerComposite, exchange);
@@ -174,7 +174,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<BigDecimal>> fakeOuterNumberSerialize(
-        @Parameter(name = "body", description = "Input number as post body") @Valid @RequestBody(required = false) Mono<BigDecimal> body,
+        @RequestBody(required = false) @Parameter(name = "body", description = "Input number as post body") @Valid Mono<BigDecimal> body,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().fakeOuterNumberSerialize(body, exchange);
@@ -206,7 +206,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<String>> fakeOuterStringSerialize(
-        @Parameter(name = "body", description = "Input string as post body") @Valid @RequestBody(required = false) Mono<String> body,
+        @RequestBody(required = false) @Parameter(name = "body", description = "Input string as post body") @Valid Mono<String> body,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().fakeOuterStringSerialize(body, exchange);
@@ -235,7 +235,7 @@ public interface FakeApi {
         produces = { "application/json" }
     )
     default Mono<ResponseEntity<ResponseObjectWithDifferentFieldNames>> responseObjectDifferentNames(
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId,
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().responseObjectDifferentNames(petId, exchange);
@@ -264,7 +264,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Void>> testBodyWithFileSchema(
-        @Parameter(name = "FileSchemaTestClass", description = "", required = true) @Valid @RequestBody Mono<FileSchemaTestClass> fileSchemaTestClass,
+        @RequestBody @Parameter(name = "FileSchemaTestClass", description = "", required = true) @Valid Mono<FileSchemaTestClass> fileSchemaTestClass,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testBodyWithFileSchema(fileSchemaTestClass, exchange);
@@ -292,8 +292,8 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Void>> testBodyWithQueryParams(
-        @NotNull @Parameter(name = "query", description = "", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "query", required = true) String query,
-        @Parameter(name = "User", description = "", required = true) @Valid @RequestBody Mono<User> user,
+        @RequestParam(value = "query", required = true) @Parameter(name = "query", description = "", required = true, in = ParameterIn.QUERY) @NotNull @Valid String query,
+        @RequestBody @Parameter(name = "User", description = "", required = true) @Valid Mono<User> user,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testBodyWithQueryParams(query, user, exchange);
@@ -326,7 +326,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Client>> testClientModel(
-        @Parameter(name = "Client", description = "client model", required = true) @Valid @RequestBody Mono<Client> client,
+        @RequestBody @Parameter(name = "Client", description = "client model", required = true) @Valid Mono<Client> client,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testClientModel(client, exchange);
@@ -374,20 +374,20 @@ public interface FakeApi {
         consumes = { "application/x-www-form-urlencoded" }
     )
     default Mono<ResponseEntity<Void>> testEndpointParameters(
-        @Parameter(name = "number", description = "None", required = true) @DecimalMin(value = "32.1") @DecimalMax(value = "543.2") @Valid @RequestPart(value = "number", required = true) BigDecimal number,
-        @Parameter(name = "double", description = "None", required = true) @DecimalMin(value = "67.8") @DecimalMax(value = "123.4") @Valid @RequestPart(value = "double", required = true) Double _double,
-        @Parameter(name = "pattern_without_delimiter", description = "None", required = true) @Pattern(regexp = "^[A-Z].*") @Valid @RequestPart(value = "pattern_without_delimiter", required = true) String patternWithoutDelimiter,
-        @Parameter(name = "byte", description = "None", required = true) @Valid @RequestPart(value = "byte", required = true) byte[] _byte,
-        @Parameter(name = "integer", description = "None") @Min(value = 10) @Max(value = 100) @Valid @RequestPart(value = "integer", required = false) Integer integer,
-        @Parameter(name = "int32", description = "None") @Min(value = 20) @Max(value = 200) @Valid @RequestPart(value = "int32", required = false) Integer int32,
-        @Parameter(name = "int64", description = "None") @Valid @RequestPart(value = "int64", required = false) Long int64,
-        @Parameter(name = "float", description = "None") @DecimalMax(value = "987.6") @Valid @RequestPart(value = "float", required = false) Float _float,
-        @Parameter(name = "string", description = "None") @Pattern(regexp = "[a-zA-Z]") @Valid @RequestPart(value = "string", required = false) String string,
-        @Parameter(name = "binary", description = "None") @RequestPart(value = "binary", required = false) Part binary,
-        @Parameter(name = "date", description = "None") @Valid @RequestPart(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-        @Parameter(name = "dateTime", description = "None") @Valid @RequestPart(value = "dateTime", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime dateTime,
-        @Parameter(name = "password", description = "None") @Size(min = 10, max = 64) @Valid @RequestPart(value = "password", required = false) String password,
-        @Parameter(name = "callback", description = "None") @Valid @RequestPart(value = "callback", required = false) String paramCallback,
+        @RequestPart(value = "number", required = true) @Parameter(name = "number", description = "None", required = true) @DecimalMin(value = "32.1") @DecimalMax(value = "543.2") @Valid BigDecimal number,
+        @RequestPart(value = "double", required = true) @Parameter(name = "double", description = "None", required = true) @DecimalMin(value = "67.8") @DecimalMax(value = "123.4") @Valid Double _double,
+        @RequestPart(value = "pattern_without_delimiter", required = true) @Parameter(name = "pattern_without_delimiter", description = "None", required = true) @Pattern(regexp = "^[A-Z].*") @Valid String patternWithoutDelimiter,
+        @RequestPart(value = "byte", required = true) @Parameter(name = "byte", description = "None", required = true) @Valid byte[] _byte,
+        @RequestPart(value = "integer", required = false) @Parameter(name = "integer", description = "None") @Min(value = 10) @Max(value = 100) @Valid Integer integer,
+        @RequestPart(value = "int32", required = false) @Parameter(name = "int32", description = "None") @Min(value = 20) @Max(value = 200) @Valid Integer int32,
+        @RequestPart(value = "int64", required = false) @Parameter(name = "int64", description = "None") @Valid Long int64,
+        @RequestPart(value = "float", required = false) @Parameter(name = "float", description = "None") @DecimalMax(value = "987.6") @Valid Float _float,
+        @RequestPart(value = "string", required = false) @Parameter(name = "string", description = "None") @Pattern(regexp = "[a-zA-Z]") @Valid String string,
+        @RequestPart(value = "binary", required = false) @Parameter(name = "binary", description = "None") Part binary,
+        @RequestPart(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Parameter(name = "date", description = "None") @Valid LocalDate date,
+        @RequestPart(value = "dateTime", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Parameter(name = "dateTime", description = "None") @Valid OffsetDateTime dateTime,
+        @RequestPart(value = "password", required = false) @Parameter(name = "password", description = "None") @Size(min = 10, max = 64) @Valid String password,
+        @RequestPart(value = "callback", required = false) @Parameter(name = "callback", description = "None") @Valid String paramCallback,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testEndpointParameters(number, _double, patternWithoutDelimiter, _byte, integer, int32, int64, _float, string, binary, date, dateTime, password, paramCallback, exchange);
@@ -426,14 +426,14 @@ public interface FakeApi {
         consumes = { "application/x-www-form-urlencoded" }
     )
     default Mono<ResponseEntity<Void>> testEnumParameters(
-        @Parameter(name = "enum_header_string_array", description = "Header parameter enum test (string array)", in = ParameterIn.HEADER) @RequestHeader(value = "enum_header_string_array", required = false) @Nullable List<String> enumHeaderStringArray,
-        @Parameter(name = "enum_header_string", description = "Header parameter enum test (string)", in = ParameterIn.HEADER) @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") String enumHeaderString,
-        @Parameter(name = "enum_query_string_array", description = "Query parameter enum test (string array)", in = ParameterIn.QUERY) @RequestParam(value = "enum_query_string_array", required = false) @Nullable List<String> enumQueryStringArray,
-        @Parameter(name = "enum_query_string", description = "Query parameter enum test (string)", in = ParameterIn.QUERY) @Valid @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") String enumQueryString,
-        @Parameter(name = "enum_query_integer", description = "Query parameter enum test (double)", in = ParameterIn.QUERY) @Valid @RequestParam(value = "enum_query_integer", required = false) @Nullable Integer enumQueryInteger,
-        @Parameter(name = "enum_query_double", description = "Query parameter enum test (double)", in = ParameterIn.QUERY) @Valid @RequestParam(value = "enum_query_double", required = false) @Nullable Double enumQueryDouble,
-        @Parameter(name = "enum_form_string_array", description = "Form parameter enum test (string array)") @RequestParam(value = "enum_form_string_array", required = false) List<String> enumFormStringArray,
-        @Parameter(name = "enum_form_string", description = "Form parameter enum test (string)") @Valid @RequestPart(value = "enum_form_string", required = false) String enumFormString,
+        @RequestHeader(value = "enum_header_string_array", required = false) @Parameter(name = "enum_header_string_array", description = "Header parameter enum test (string array)", in = ParameterIn.HEADER) @Nullable List<String> enumHeaderStringArray,
+        @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") @Parameter(name = "enum_header_string", description = "Header parameter enum test (string)", in = ParameterIn.HEADER) String enumHeaderString,
+        @RequestParam(value = "enum_query_string_array", required = false) @Parameter(name = "enum_query_string_array", description = "Query parameter enum test (string array)", in = ParameterIn.QUERY) @Nullable List<String> enumQueryStringArray,
+        @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") @Parameter(name = "enum_query_string", description = "Query parameter enum test (string)", in = ParameterIn.QUERY) @Valid String enumQueryString,
+        @RequestParam(value = "enum_query_integer", required = false) @Parameter(name = "enum_query_integer", description = "Query parameter enum test (double)", in = ParameterIn.QUERY) @Valid @Nullable Integer enumQueryInteger,
+        @RequestParam(value = "enum_query_double", required = false) @Parameter(name = "enum_query_double", description = "Query parameter enum test (double)", in = ParameterIn.QUERY) @Valid @Nullable Double enumQueryDouble,
+        @RequestParam(value = "enum_form_string_array", required = false) @Parameter(name = "enum_form_string_array", description = "Form parameter enum test (string array)") List<String> enumFormStringArray,
+        @RequestPart(value = "enum_form_string", required = false) @Parameter(name = "enum_form_string", description = "Form parameter enum test (string)") @Valid String enumFormString,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testEnumParameters(enumHeaderStringArray, enumHeaderString, enumQueryStringArray, enumQueryString, enumQueryInteger, enumQueryDouble, enumFormStringArray, enumFormString, exchange);
@@ -467,12 +467,12 @@ public interface FakeApi {
         value = FakeApi.PATH_TEST_GROUP_PARAMETERS
     )
     default Mono<ResponseEntity<Void>> testGroupParameters(
-        @NotNull @Parameter(name = "required_string_group", description = "Required String in group parameters", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "required_string_group", required = true) Integer requiredStringGroup,
-        @NotNull @Parameter(name = "required_boolean_group", description = "Required Boolean in group parameters", required = true, in = ParameterIn.HEADER) @RequestHeader(value = "required_boolean_group", required = true) Boolean requiredBooleanGroup,
-        @NotNull @Parameter(name = "required_int64_group", description = "Required Integer in group parameters", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "required_int64_group", required = true) Long requiredInt64Group,
-        @Parameter(name = "string_group", description = "String in group parameters", in = ParameterIn.QUERY) @Valid @RequestParam(value = "string_group", required = false) @Nullable Integer stringGroup,
-        @Parameter(name = "boolean_group", description = "Boolean in group parameters", in = ParameterIn.HEADER) @RequestHeader(value = "boolean_group", required = false) @Nullable Boolean booleanGroup,
-        @Parameter(name = "int64_group", description = "Integer in group parameters", in = ParameterIn.QUERY) @Valid @RequestParam(value = "int64_group", required = false) @Nullable Long int64Group,
+        @RequestParam(value = "required_string_group", required = true) @Parameter(name = "required_string_group", description = "Required String in group parameters", required = true, in = ParameterIn.QUERY) @NotNull @Valid Integer requiredStringGroup,
+        @RequestHeader(value = "required_boolean_group", required = true) @Parameter(name = "required_boolean_group", description = "Required Boolean in group parameters", required = true, in = ParameterIn.HEADER) @NotNull Boolean requiredBooleanGroup,
+        @RequestParam(value = "required_int64_group", required = true) @Parameter(name = "required_int64_group", description = "Required Integer in group parameters", required = true, in = ParameterIn.QUERY) @NotNull @Valid Long requiredInt64Group,
+        @RequestParam(value = "string_group", required = false) @Parameter(name = "string_group", description = "String in group parameters", in = ParameterIn.QUERY) @Valid @Nullable Integer stringGroup,
+        @RequestHeader(value = "boolean_group", required = false) @Parameter(name = "boolean_group", description = "Boolean in group parameters", in = ParameterIn.HEADER) @Nullable Boolean booleanGroup,
+        @RequestParam(value = "int64_group", required = false) @Parameter(name = "int64_group", description = "Integer in group parameters", in = ParameterIn.QUERY) @Valid @Nullable Long int64Group,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testGroupParameters(requiredStringGroup, requiredBooleanGroup, requiredInt64Group, stringGroup, booleanGroup, int64Group, exchange);
@@ -502,7 +502,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Void>> testInlineAdditionalProperties(
-        @Parameter(name = "request_body", description = "request body", required = true) @Valid @RequestBody Mono<Map<String, String>> requestBody,
+        @RequestBody @Parameter(name = "request_body", description = "request body", required = true) @Valid Mono<Map<String, String>> requestBody,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testInlineAdditionalProperties(requestBody, exchange);
@@ -533,8 +533,8 @@ public interface FakeApi {
         consumes = { "application/x-www-form-urlencoded" }
     )
     default Mono<ResponseEntity<Void>> testJsonFormData(
-        @Parameter(name = "param", description = "field1", required = true) @Valid @RequestPart(value = "param", required = true) String param,
-        @Parameter(name = "param2", description = "field2", required = true) @Valid @RequestPart(value = "param2", required = true) String param2,
+        @RequestPart(value = "param", required = true) @Parameter(name = "param", description = "field1", required = true) @Valid String param,
+        @RequestPart(value = "param2", required = true) @Parameter(name = "param2", description = "field2", required = true) @Valid String param2,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testJsonFormData(param, param2, exchange);
@@ -564,7 +564,7 @@ public interface FakeApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Void>> testNullable(
-        @Parameter(name = "ChildWithNullable", description = "request body", required = true) @Valid @RequestBody Mono<ChildWithNullable> childWithNullable,
+        @RequestBody @Parameter(name = "ChildWithNullable", description = "request body", required = true) @Valid Mono<ChildWithNullable> childWithNullable,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testNullable(childWithNullable, exchange);
@@ -595,10 +595,10 @@ public interface FakeApi {
         value = FakeApi.PATH_TEST_QUERY_PARAMETER_COLLECTION_FORMAT
     )
     default Mono<ResponseEntity<Void>> testQueryParameterCollectionFormat(
-        @NotNull @Parameter(name = "pipe", description = "", required = true, in = ParameterIn.QUERY) @RequestParam(value = "pipe", required = true) List<String> pipe,
-        @NotNull @Parameter(name = "http", description = "", required = true, in = ParameterIn.QUERY) @RequestParam(value = "http", required = true) List<String> http,
-        @NotNull @Parameter(name = "url", description = "", required = true, in = ParameterIn.QUERY) @RequestParam(value = "url", required = true) List<String> url,
-        @NotNull @Parameter(name = "context", description = "", required = true, in = ParameterIn.QUERY) @RequestParam(value = "context", required = true) List<String> context,
+        @RequestParam(value = "pipe", required = true) @Parameter(name = "pipe", description = "", required = true, in = ParameterIn.QUERY) @NotNull List<String> pipe,
+        @RequestParam(value = "http", required = true) @Parameter(name = "http", description = "", required = true, in = ParameterIn.QUERY) @NotNull List<String> http,
+        @RequestParam(value = "url", required = true) @Parameter(name = "url", description = "", required = true, in = ParameterIn.QUERY) @NotNull List<String> url,
+        @RequestParam(value = "context", required = true) @Parameter(name = "context", description = "", required = true, in = ParameterIn.QUERY) @NotNull List<String> context,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testQueryParameterCollectionFormat(pipe, http, url, context, exchange);
@@ -665,9 +665,9 @@ public interface FakeApi {
         consumes = { "multipart/form-data" }
     )
     default Mono<ResponseEntity<ModelApiResponse>> uploadFileWithRequiredFile(
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId,
-        @Parameter(name = "requiredFile", description = "file to upload", required = true) @RequestPart(value = "requiredFile", required = true) Part requiredFile,
-        @Parameter(name = "additionalMetadata", description = "Additional data to pass to server") @Valid @RequestPart(value = "additionalMetadata", required = false) String additionalMetadata,
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId,
+        @RequestPart(value = "requiredFile", required = true) @Parameter(name = "requiredFile", description = "file to upload", required = true) Part requiredFile,
+        @RequestPart(value = "additionalMetadata", required = false) @Parameter(name = "additionalMetadata", description = "Additional data to pass to server") @Valid String additionalMetadata,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().uploadFileWithRequiredFile(petId, requiredFile, additionalMetadata, exchange);

@@ -65,7 +65,7 @@ public interface RequiredAndNullableApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<RequiredAndNullable> requiredAndNullablePost(
-        @Parameter(name = "RequiredAndNullable", description = "bodyWithRequiredAndNullableAttributes", required = true) @Valid @RequestBody RequiredAndNullable requiredAndNullable
+        @RequestBody @Parameter(name = "RequiredAndNullable", description = "bodyWithRequiredAndNullableAttributes", required = true) @Valid RequiredAndNullable requiredAndNullable
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

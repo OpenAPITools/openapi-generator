@@ -64,7 +64,7 @@ public interface VehiclesApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Vehicle> addVehicle(
-        @Parameter(name = "Vehicle", description = "", required = true) @Valid @RequestBody Vehicle vehicle
+        @RequestBody @Parameter(name = "Vehicle", description = "", required = true) @Valid Vehicle vehicle
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

@@ -62,7 +62,7 @@ public interface UploadApi {
         consumes = { "multipart/form-data" }
     )
     default ResponseEntity<Void> uploadPost(
-        @Parameter(name = "file", description = "") @RequestPart(value = "file", required = false) MultipartFile file
+        @RequestPart(value = "file", required = false) @Parameter(name = "file", description = "") MultipartFile file
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 

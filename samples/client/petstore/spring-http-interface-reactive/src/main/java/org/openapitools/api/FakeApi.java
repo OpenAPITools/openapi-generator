@@ -51,7 +51,7 @@ public interface FakeApi {
         contentType = "application/xml"
     )
     Mono<ResponseEntity<Void>> createXmlItem(
-         @RequestBody Mono<XmlItem> xmlItem
+        @RequestBody Mono<XmlItem> xmlItem
     );
 
 
@@ -70,7 +70,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Boolean>> fakeOuterBooleanSerialize(
-         @RequestBody(required = false) Mono<Boolean> body
+        @RequestBody(required = false) Mono<Boolean> body
     );
 
 
@@ -89,7 +89,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<OuterComposite>> fakeOuterCompositeSerialize(
-         @RequestBody(required = false) Mono<OuterComposite> outerComposite
+        @RequestBody(required = false) Mono<OuterComposite> outerComposite
     );
 
 
@@ -108,7 +108,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<BigDecimal>> fakeOuterNumberSerialize(
-         @RequestBody(required = false) Mono<BigDecimal> body
+        @RequestBody(required = false) Mono<BigDecimal> body
     );
 
 
@@ -127,7 +127,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<String>> fakeOuterStringSerialize(
-         @RequestBody(required = false) Mono<String> body
+        @RequestBody(required = false) Mono<String> body
     );
 
 
@@ -146,7 +146,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Void>> testBodyWithFileSchema(
-         @RequestBody Mono<FileSchemaTestClass> fileSchemaTestClass
+        @RequestBody Mono<FileSchemaTestClass> fileSchemaTestClass
     );
 
 
@@ -165,8 +165,8 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Void>> testBodyWithQueryParams(
-         @RequestParam(value = "query", required = true) String query,
-         @RequestBody Mono<User> user
+        @RequestParam(value = "query", required = true) String query,
+        @RequestBody Mono<User> user
     );
 
 
@@ -185,7 +185,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Client>> testClientModel(
-         @RequestBody Mono<Client> client
+        @RequestBody Mono<Client> client
     );
 
 
@@ -218,20 +218,20 @@ public interface FakeApi {
         contentType = "application/x-www-form-urlencoded"
     )
     Mono<ResponseEntity<Void>> testEndpointParameters(
-         @RequestPart(value = "number", required = true) BigDecimal number,
-         @RequestPart(value = "double", required = true) Double _double,
-         @RequestPart(value = "pattern_without_delimiter", required = true) String patternWithoutDelimiter,
-         @RequestPart(value = "byte", required = true) byte[] _byte,
-         @RequestPart(value = "integer", required = false) Integer integer,
-         @RequestPart(value = "int32", required = false) Integer int32,
-         @RequestPart(value = "int64", required = false) Long int64,
-         @RequestPart(value = "float", required = false) Float _float,
-         @RequestPart(value = "string", required = false) String string,
-         @RequestPart(value = "binary", required = false) Part binary,
-         @RequestPart(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-         @RequestPart(value = "dateTime", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime dateTime,
-         @RequestPart(value = "password", required = false) String password,
-         @RequestPart(value = "callback", required = false) String paramCallback
+        @RequestPart(value = "number", required = true) BigDecimal number,
+        @RequestPart(value = "double", required = true) Double _double,
+        @RequestPart(value = "pattern_without_delimiter", required = true) String patternWithoutDelimiter,
+        @RequestPart(value = "byte", required = true) byte[] _byte,
+        @RequestPart(value = "integer", required = false) Integer integer,
+        @RequestPart(value = "int32", required = false) Integer int32,
+        @RequestPart(value = "int64", required = false) Long int64,
+        @RequestPart(value = "float", required = false) Float _float,
+        @RequestPart(value = "string", required = false) String string,
+        @RequestPart(value = "binary", required = false) Part binary,
+        @RequestPart(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+        @RequestPart(value = "dateTime", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime dateTime,
+        @RequestPart(value = "password", required = false) String password,
+        @RequestPart(value = "callback", required = false) String paramCallback
     );
 
 
@@ -258,14 +258,14 @@ public interface FakeApi {
         contentType = "application/x-www-form-urlencoded"
     )
     Mono<ResponseEntity<Void>> testEnumParameters(
-         @RequestHeader(value = "enum_header_string_array", required = false) @Nullable List<String> enumHeaderStringArray,
-         @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") String enumHeaderString,
-         @RequestParam(value = "enum_query_string_array", required = false) @Nullable List<String> enumQueryStringArray,
-         @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") String enumQueryString,
-         @RequestParam(value = "enum_query_integer", required = false) @Nullable Integer enumQueryInteger,
-         @RequestParam(value = "enum_query_double", required = false) @Nullable Double enumQueryDouble,
-         @RequestParam(value = "enum_form_string_array", required = false) List<String> enumFormStringArray,
-         @RequestPart(value = "enum_form_string", required = false) String enumFormString
+        @RequestHeader(value = "enum_header_string_array", required = false) @Nullable List<String> enumHeaderStringArray,
+        @RequestHeader(value = "enum_header_string", required = false, defaultValue = "-efg") String enumHeaderString,
+        @RequestParam(value = "enum_query_string_array", required = false) @Nullable List<String> enumQueryStringArray,
+        @RequestParam(value = "enum_query_string", required = false, defaultValue = "-efg") String enumQueryString,
+        @RequestParam(value = "enum_query_integer", required = false) @Nullable Integer enumQueryInteger,
+        @RequestParam(value = "enum_query_double", required = false) @Nullable Double enumQueryDouble,
+        @RequestParam(value = "enum_form_string_array", required = false) List<String> enumFormStringArray,
+        @RequestPart(value = "enum_form_string", required = false) String enumFormString
     );
 
 
@@ -288,12 +288,12 @@ public interface FakeApi {
         accept = { "application/json" }
     )
     Mono<ResponseEntity<Void>> testGroupParameters(
-         @RequestParam(value = "required_string_group", required = true) Integer requiredStringGroup,
-         @RequestHeader(value = "required_boolean_group", required = true) Boolean requiredBooleanGroup,
-         @RequestParam(value = "required_int64_group", required = true) Long requiredInt64Group,
-         @RequestParam(value = "string_group", required = false) @Nullable Integer stringGroup,
-         @RequestHeader(value = "boolean_group", required = false) @Nullable Boolean booleanGroup,
-         @RequestParam(value = "int64_group", required = false) @Nullable Long int64Group
+        @RequestParam(value = "required_string_group", required = true) Integer requiredStringGroup,
+        @RequestHeader(value = "required_boolean_group", required = true) Boolean requiredBooleanGroup,
+        @RequestParam(value = "required_int64_group", required = true) Long requiredInt64Group,
+        @RequestParam(value = "string_group", required = false) @Nullable Integer stringGroup,
+        @RequestHeader(value = "boolean_group", required = false) @Nullable Boolean booleanGroup,
+        @RequestParam(value = "int64_group", required = false) @Nullable Long int64Group
     );
 
 
@@ -312,7 +312,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Void>> testInlineAdditionalProperties(
-         @RequestBody Mono<Map<String, String>> requestBody
+        @RequestBody Mono<Map<String, String>> requestBody
     );
 
 
@@ -332,8 +332,8 @@ public interface FakeApi {
         contentType = "application/x-www-form-urlencoded"
     )
     Mono<ResponseEntity<Void>> testJsonFormData(
-         @RequestPart(value = "param", required = true) String param,
-         @RequestPart(value = "param2", required = true) String param2
+        @RequestPart(value = "param", required = true) String param,
+        @RequestPart(value = "param2", required = true) String param2
     );
 
 
@@ -352,7 +352,7 @@ public interface FakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Void>> testNullable(
-         @RequestBody Mono<ChildWithNullable> childWithNullable
+        @RequestBody Mono<ChildWithNullable> childWithNullable
     );
 
 
@@ -373,10 +373,10 @@ public interface FakeApi {
         accept = { "application/json" }
     )
     Mono<ResponseEntity<Void>> testQueryParameterCollectionFormat(
-         @RequestParam(value = "pipe", required = true) List<String> pipe,
-         @RequestParam(value = "http", required = true) List<String> http,
-         @RequestParam(value = "url", required = true) List<String> url,
-         @RequestParam(value = "context", required = true) List<String> context
+        @RequestParam(value = "pipe", required = true) List<String> pipe,
+        @RequestParam(value = "http", required = true) List<String> http,
+        @RequestParam(value = "url", required = true) List<String> url,
+        @RequestParam(value = "context", required = true) List<String> context
     );
 
 

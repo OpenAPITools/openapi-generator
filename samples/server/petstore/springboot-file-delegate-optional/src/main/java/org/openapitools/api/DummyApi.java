@@ -60,7 +60,7 @@ public interface DummyApi {
         consumes = { "application/octet-stream" }
     )
     default ResponseEntity<Void> uploadFile(
-        @Parameter(name = "body", description = "") @Valid @RequestBody(required = false) Optional<org.springframework.core.io.Resource> body
+        @RequestBody(required = false) @Parameter(name = "body", description = "") @Valid Optional<org.springframework.core.io.Resource> body
     ) {
         return getDelegate().uploadFile(body);
     }
