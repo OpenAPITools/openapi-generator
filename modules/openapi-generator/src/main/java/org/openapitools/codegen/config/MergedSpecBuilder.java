@@ -334,7 +334,8 @@ public class MergedSpecBuilder {
 
         for (SpecWithPaths specWithPaths : allPaths) {
             for (String path : specWithPaths.paths) {
-                String encodedPath = path.replace("/", "~1");
+                // Path template braces must be percent-encoded in the $ref URI fragment only.
+                String encodedPath = path.replace("/", "~1").replace("{", "%7B").replace("}", "%7D");
                 paths.put(path, ImmutableMap.of("$ref", "./" + specWithPaths.specRelatedPath.replace('\\', '/') + "#/paths/" + encodedPath));
             }
         }

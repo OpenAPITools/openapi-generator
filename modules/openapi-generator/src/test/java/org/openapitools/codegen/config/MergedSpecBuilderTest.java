@@ -1,12 +1,18 @@
 package org.openapitools.codegen.config;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.parser.core.models.ParseOptions;
+import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import org.apache.commons.io.file.PathUtils;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.java.assertions.JavaFileAssert;
@@ -14,16 +20,19 @@ import org.openapitools.codegen.languages.SpringCodegen;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -109,6 +118,44 @@ public class MergedSpecBuilderTest {
 
         JavaFileAssert.assertThat(files.get("Spec2Model.java"))
                 .assertMethod("getSpec2Field").hasReturnType("BigDecimal");
+    }
+
+    @DataProvider
+    public Object[][] openApiVersions() {
+        return new Object[][]{{"3.0.0"}, {"3.1.0"}};
+    }
+
+    @Test(dataProvider = "openApiVersions")
+    public void shouldEncodePathParameterBracesInMergedRefs(String version) throws IOException {
+        Path dir = Files.createTempDirectory("merged-path-refs");
+        try {
+            Path fixture = Path.of("src/test/resources/bugs/mergerTest/spec1.yaml");
+            ObjectNode spec = Yaml.mapper().readValue(Files.readString(fixture), ObjectNode.class);
+            spec.put("openapi", version);
+            Files.writeString(dir.resolve("spec1.yaml"), Yaml.pretty(spec));
+
+            String mergedSpec = new MergedSpecBuilder(dir.toString(), "_merged").buildMergedSpec();
+            String path = "/spec1/complex/{param1}/path";
+            ParseOptions options = new ParseOptions();
+            options.setResolve(true);
+            SwaggerParseResult result = new OpenAPIParser().readLocation(mergedSpec, null, options);
+            assertTrue(result.getMessages().isEmpty(), result.getMessages().toString());
+            assertEquals(result.getOpenAPI().getOpenapi(), version);
+
+            String ref = Yaml.mapper().readTree(Files.readString(Path.of(mergedSpec)))
+                    .path("paths").path(path).path("$ref").asText();
+            assertEquals(ref, "./spec1.yaml#/paths/~1spec1~1complex~1%7Bparam1%7D~1path");
+
+            Operation operation = result.getOpenAPI().getPaths().get(path).getGet();
+            assertEquals(operation.getOperationId(), "spec1OperationComplex");
+            Parameter parameter = operation.getParameters().get(0);
+            assertEquals(parameter.getName(), "param1");
+            assertEquals(parameter.getIn(), "path");
+            assertTrue(parameter.getRequired());
+            assertEquals(parameter.getSchema().getTypes(), Set.of("string"));
+        } finally {
+            PathUtils.deleteDirectory(dir);
+        }
     }
 
     // ---- Path-collision tests ----
