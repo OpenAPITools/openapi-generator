@@ -30,8 +30,8 @@ import {
 } from '../models/ReportPatch';
 
 export type CreateReportRequest = runtime.ExclusiveUnion<
-    | { contentType?: 'application/json'; report?: Report; }
-    | { contentType: 'application/merge-patch+json'; reportPatch?: ReportPatch; }
+    | { contentType?: 'application/json'; report?: Report | undefined; }
+    | { contentType: 'application/merge-patch+json'; reportPatch?: ReportPatch | undefined; }
 >;
 
 export type GetReportRequest = 
@@ -86,7 +86,7 @@ export class ReportApi extends runtime.BaseAPI {
         const requestOptions = await this.createReportRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
         if (responseContentType === 'application/pdf') {
             return new runtime.BlobApiResponse(response) as any;
         } else {
@@ -140,7 +140,7 @@ export class ReportApi extends runtime.BaseAPI {
         const requestOptions = await this.getReportRequestOpts(requestParameters);
         const response = await this.request(requestOptions, initOverrides);
 
-        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+        const responseContentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
         if (responseContentType === 'application/directlog') {
             return new runtime.BlobApiResponse(response) as any;
         } else {

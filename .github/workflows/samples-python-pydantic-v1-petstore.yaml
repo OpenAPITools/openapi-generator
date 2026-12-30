@@ -25,7 +25,7 @@ jobs:
           - samples/openapi3/client/petstore/python-pydantic-v1
     services:
       petstore-api:
-        image: swaggerapi/petstore
+        image: swaggerapi/petstore:1.0.7
         ports:
           - 80:8080
         env:

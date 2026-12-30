@@ -67,6 +67,9 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
       {{/isDateTime}}
     {{/isXmlAttribute}}
   {{/withXml}}
+  {{#deprecated}}
+  @Deprecated
+  {{/deprecated}}
   {{#gson}}
   @SerializedName(SERIALIZED_NAME_{{nameInSnakeCase}})
   {{/gson}}
@@ -145,6 +148,9 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
 
 {{#vars}}
   {{^isReadOnly}}
+  {{#deprecated}}
+  @Deprecated
+  {{/deprecated}}
   public {{classname}} {{name}}({{>nullable_var_annotations}} {{{datatypeWithEnum}}} {{name}}) {
     {{#vendorExtensions.x-is-jackson-optional-nullable}}this.{{name}} = JsonNullable.<{{{datatypeWithEnum}}}>of({{name}});{{/vendorExtensions.x-is-jackson-optional-nullable}}
     {{^vendorExtensions.x-is-jackson-optional-nullable}}this.{{name}} = {{name}};{{/vendorExtensions.x-is-jackson-optional-nullable}}
@@ -272,6 +278,9 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   {{/vendorExtensions.x-is-jackson-optional-nullable}}
 
   {{^isReadOnly}}
+  {{#deprecated}}
+  @Deprecated
+  {{/deprecated}}
 {{#vendorExtensions.x-setter-extra-annotation}}  {{{vendorExtensions.x-setter-extra-annotation}}}
 {{/vendorExtensions.x-setter-extra-annotation}}{{#jackson}}{{^vendorExtensions.x-is-jackson-optional-nullable}}{{> jackson_annotations}}{{/vendorExtensions.x-is-jackson-optional-nullable}}{{/jackson}}  public void {{setter}}({{>nullable_var_annotations}} {{{datatypeWithEnum}}} {{name}}) {
     {{#vendorExtensions.x-is-jackson-optional-nullable}}
@@ -289,6 +298,9 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
   {{#parent}}
   {{#readWriteVars}}
   {{#isOverridden}}
+  {{#deprecated}}
+  @Deprecated
+  {{/deprecated}}
   @Override
   public {{classname}} {{name}}({{>nullable_var_annotations}} {{{datatypeWithEnum}}} {{name}}) {
     {{#vendorExtensions.x-is-jackson-optional-nullable}}
@@ -366,198 +378,7 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 {{#supportUrlQuery}}
-
-  /**
-   * Convert the instance into URL query string.
-   *
-   * @return URL query string
-   */
-  public String toUrlQueryString() {
-    return toUrlQueryString(null);
-  }
-
-  /**
-   * Convert the instance into URL query string.
-   *
-   * @param prefix prefix of the query string
-   * @return URL query string
-   */
-  public String toUrlQueryString(String prefix) {
-    String suffix = "";
-    String containerSuffix = "";
-    String containerPrefix = "";
-    if (prefix == null) {
-      // style=form, explode=true, e.g. /pet?name=cat&type=manx
-      prefix = "";
-    } else {
-      // deepObject style e.g. /pet?id[name]=cat&id[type]=manx
-      prefix = prefix + "[";
-      suffix = "]";
-      containerSuffix = "]";
-      containerPrefix = "[";
-    }
-
-    StringJoiner joiner = new StringJoiner("&");
-
-    {{#allVars}}
-    // add `{{baseName}}` to the URL query string
-    {{#isArray}}
-    {{#items.isPrimitiveType}}
-    {{#uniqueItems}}
-    if ({{getter}}() != null) {
-      int i = 0;
-      for ({{{items.datatypeWithEnum}}} _item : {{getter}}()) {
-        try {
-          joiner.add(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s=%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix),
-              URLEncoder.encode(String.valueOf(_item), "UTF-8").replaceAll("\\+", "%20")));
-        } catch (UnsupportedEncodingException e) {
-          // Should never happen, UTF-8 is always supported
-          throw new RuntimeException(e);
-        }
-      }
-      i++;
-    }
-    {{/uniqueItems}}
-    {{^uniqueItems}}
-    if ({{getter}}() != null) {
-      for (int i = 0; i < {{getter}}().size(); i++) {
-        try {
-          joiner.add(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s=%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix),
-              URLEncoder.encode(String.valueOf({{getter}}().get(i)), "UTF-8").replaceAll("\\+", "%20")));
-        } catch (UnsupportedEncodingException e) {
-          // Should never happen, UTF-8 is always supported
-          throw new RuntimeException(e);
-        }
-      }
-    }
-    {{/uniqueItems}}
-    {{/items.isPrimitiveType}}
-    {{^items.isPrimitiveType}}
-    {{#items.isModel}}
-    {{#uniqueItems}}
-    if ({{getter}}() != null) {
-      int i = 0;
-      for ({{{items.dataType}}} _item : {{getter}}()) {
-        if (_item != null) {
-          joiner.add(_item.toUrlQueryString(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix))));
-        }
-      }
-      i++;
-    }
-    {{/uniqueItems}}
-    {{^uniqueItems}}
-    if ({{getter}}() != null) {
-      for (int i = 0; i < {{getter}}().size(); i++) {
-        if ({{getter}}().get(i) != null) {
-          joiner.add({{getter}}().get(i).toUrlQueryString(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix))));
-        }
-      }
-    }
-    {{/uniqueItems}}
-    {{/items.isModel}}
-    {{^items.isModel}}
-    {{#uniqueItems}}
-    if ({{getter}}() != null) {
-      int i = 0;
-      for ({{{items.dataType}}} _item : {{getter}}()) {
-        if (_item != null) {
-          try {
-            joiner.add(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s=%s", prefix, suffix,
-                "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix),
-                URLEncoder.encode(String.valueOf(_item), "UTF-8").replaceAll("\\+", "%20")));
-          } catch (UnsupportedEncodingException e) {
-            // Should never happen, UTF-8 is always supported
-            throw new RuntimeException(e);
-          }
-        }
-        i++;
-      }
-    }
-    {{/uniqueItems}}
-    {{^uniqueItems}}
-    if ({{getter}}() != null) {
-      for (int i = 0; i < {{getter}}().size(); i++) {
-        if ({{getter}}().get(i) != null) {
-          try {
-            joiner.add(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s=%s", prefix, suffix,
-                "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, i, containerSuffix),
-                URLEncoder.encode(String.valueOf({{getter}}().get(i)), "UTF-8").replaceAll("\\+", "%20")));
-          } catch (UnsupportedEncodingException e) {
-            // Should never happen, UTF-8 is always supported
-            throw new RuntimeException(e);
-          }
-        }
-      }
-    }
-    {{/uniqueItems}}
-    {{/items.isModel}}
-    {{/items.isPrimitiveType}}
-    {{/isArray}}
-    {{^isArray}}
-    {{#isMap}}
-    {{^items.isModel}}
-    if ({{getter}}() != null) {
-      for (String _key : {{getter}}().keySet()) {
-        try {
-          joiner.add(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s=%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix),
-              {{getter}}().get(_key), URLEncoder.encode(String.valueOf({{getter}}().get(_key)), "UTF-8").replaceAll("\\+", "%20")));
-        } catch (UnsupportedEncodingException e) {
-          // Should never happen, UTF-8 is always supported
-          throw new RuntimeException(e);
-        }
-      }
-    }
-    {{/items.isModel}}
-    {{#items.isModel}}
-    if ({{getter}}() != null) {
-      for (String _key : {{getter}}().keySet()) {
-        if ({{getter}}().get(_key) != null) {
-          joiner.add({{getter}}().get(_key).toUrlQueryString(String.format(java.util.Locale.ROOT, "%s{{baseName}}%s%s", prefix, suffix,
-              "".equals(suffix) ? "" : String.format(java.util.Locale.ROOT, "%s%d%s", containerPrefix, _key, containerSuffix))));
-        }
-      }
-    }
-    {{/items.isModel}}
-    {{/isMap}}
-    {{^isMap}}
-    {{#isPrimitiveType}}
-    if ({{getter}}() != null) {
-      try {
-        joiner.add(String.format(java.util.Locale.ROOT, "%s{{{baseName}}}%s=%s", prefix, suffix, URLEncoder.encode(String.valueOf({{{getter}}}()), "UTF-8").replaceAll("\\+", "%20")));
-      } catch (UnsupportedEncodingException e) {
-        // Should never happen, UTF-8 is always supported
-        throw new RuntimeException(e);
-      }
-    }
-    {{/isPrimitiveType}}
-    {{^isPrimitiveType}}
-    {{#isModel}}
-    if ({{getter}}() != null) {
-      joiner.add({{getter}}().toUrlQueryString(prefix + "{{{baseName}}}" + suffix));
-    }
-    {{/isModel}}
-    {{^isModel}}
-    if ({{getter}}() != null) {
-      try {
-        joiner.add(String.format(java.util.Locale.ROOT, "%s{{{baseName}}}%s=%s", prefix, suffix, URLEncoder.encode(String.valueOf({{{getter}}}()), "UTF-8").replaceAll("\\+", "%20")));
-      } catch (UnsupportedEncodingException e) {
-        // Should never happen, UTF-8 is always supported
-        throw new RuntimeException(e);
-      }
-    }
-    {{/isModel}}
-    {{/isPrimitiveType}}
-    {{/isMap}}
-    {{/isArray}}
-
-    {{/allVars}}
-    return joiner.toString();
-  }
+{{>url_query_string}}
 {{/supportUrlQuery}}
 {{#parcelableModel}}
 

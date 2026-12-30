@@ -2,24 +2,15 @@
 import { parseDate, parseDateTime, serializeDate, serializeDateTime } from '../runtime{{importFileExtension}}';
 {{/isDateLibraryString}}
 {{#hasImports}}
-{{#oneOfArrays}}
-import type { {{{.}}} } from './{{.}}{{importFileExtension}}';
+{{#oneOfImports}}
+import type { {{{classname}}} } from './{{filename}}{{importFileExtension}}';
 import {
-    instanceOf{{{.}}},
-    {{{.}}}FromJSON,
-    {{{.}}}FromJSONTyped,
-    {{{.}}}ToJSON,
-} from './{{.}}{{importFileExtension}}';
-{{/oneOfArrays}}
-{{#oneOfModels}}
-import type { {{{.}}} } from './{{.}}{{importFileExtension}}';
-import {
-    instanceOf{{{.}}},
-    {{{.}}}FromJSON,
-    {{{.}}}FromJSONTyped,
-    {{{.}}}ToJSON,
-} from './{{.}}{{importFileExtension}}';
-{{/oneOfModels}}
+    instanceOf{{{classname}}},
+    {{{classname}}}FromJSON,
+    {{{classname}}}FromJSONTyped,
+    {{{classname}}}ToJSON,
+} from './{{filename}}{{importFileExtension}}';
+{{/oneOfImports}}
 
 {{/hasImports}}
 {{>modelOneOfInterfaces}}
@@ -44,20 +35,44 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
     }
 {{/discriminator}}
 {{^discriminator}}
-    {{#oneOfModels}}
+    {{#oneOfObjectModels}}
     {{#-first}}
-    if (typeof json !== 'object') {
-        return json;
-    }
+    if (typeof json === 'object') {
+    {{#isAnyOfUnion}}
+        // anyOf: a value may match several members, so combine all of them instead of keeping the first match
+        let anyOfResult: any = {};
+        let anyOfMatched = false;
+    {{/isAnyOfUnion}}
     {{/-first}}
+    {{#isAnyOfUnion}}
+        if (instanceOf{{{.}}}(json)) {
+            anyOfResult = { ...anyOfResult, ...{{{.}}}FromJSONTyped(json, true) };
+            anyOfMatched = true;
+        }
+    {{/isAnyOfUnion}}
+    {{^isAnyOfUnion}}
+        if (instanceOf{{{.}}}(json)) {
+            return {{{.}}}FromJSONTyped(json, true);
+        }
+    {{/isAnyOfUnion}}
+    {{#-last}}
+    {{#isAnyOfUnion}}
+        if (anyOfMatched) {
+            return anyOfResult;
+        }
+    {{/isAnyOfUnion}}
+    }
+    {{/-last}}
+    {{/oneOfObjectModels}}
+    {{#oneOfEnumModels}}
     if (instanceOf{{{.}}}(json)) {
         return {{{.}}}FromJSONTyped(json, true);
     }
-    {{/oneOfModels}}
+    {{/oneOfEnumModels}}
     {{#oneOfArrays}}
     {{#-first}}
     if (Array.isArray(json)) {
-        if (json.every(item => typeof item === 'object')) {
+        if (json.every(item => item !== null && typeof item === 'object')) {
     {{/-first}}
             if (json.every(item => instanceOf{{{.}}}(item))) {
                 return json.map(value => {{{.}}}FromJSONTyped(value, true));
@@ -112,13 +127,13 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
         }
     }
     {{/isBoolean}}
-    {{#isString}}
+    {{#isStringType}}
     if (Array.isArray(json)) {
         if (json.every(item => typeof item === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
             return json;
         }
     }
-    {{/isString}}
+    {{/isStringType}}
     {{/items}}
     {{/isArray}}
     {{/oneOfPrimitives}}
@@ -167,19 +182,19 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
         return json;
     }
     {{/isBoolean}}
-    {{#isString}}
+    {{#isStringType}}
     if (typeof json === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}json === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
         return json;
     }
-    {{/isString}}
+    {{/isStringType}}
     {{/isArray}}
     {{/oneOfPrimitives}}
-    return {} as any;
+    return {{#oneOfHasFreeFormMember}}json{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{} as any{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }
 
-export function {{classname}}ToJSON(json: any): any {
-    return {{classname}}ToJSONTyped(json, false);
+export function {{classname}}ToJSON(value?: {{classname}} | null): any {
+    return {{classname}}ToJSONTyped(value, false);
 }
 
 export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDiscriminator: boolean = false): any {
@@ -197,20 +212,44 @@ export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDis
     }
 {{/discriminator}}
 {{^discriminator}}
-    {{#oneOfModels}}
+    {{#oneOfObjectModels}}
     {{#-first}}
-    if (typeof value !== 'object') {
-        return value;
-    }
+    if (typeof value === 'object') {
+    {{#isAnyOfUnion}}
+        // anyOf: a value may match several members, so combine all of them instead of keeping the first match
+        let anyOfResult: any = {};
+        let anyOfMatched = false;
+    {{/isAnyOfUnion}}
     {{/-first}}
+    {{#isAnyOfUnion}}
+        if (instanceOf{{{.}}}(value)) {
+            anyOfResult = { ...anyOfResult, ...{{{.}}}ToJSON(value as {{{.}}}) };
+            anyOfMatched = true;
+        }
+    {{/isAnyOfUnion}}
+    {{^isAnyOfUnion}}
+        if (instanceOf{{{.}}}(value)) {
+            return {{{.}}}ToJSON(value as {{{.}}});
+        }
+    {{/isAnyOfUnion}}
+    {{#-last}}
+    {{#isAnyOfUnion}}
+        if (anyOfMatched) {
+            return anyOfResult;
+        }
+    {{/isAnyOfUnion}}
+    }
+    {{/-last}}
+    {{/oneOfObjectModels}}
+    {{#oneOfEnumModels}}
     if (instanceOf{{{.}}}(value)) {
         return {{{.}}}ToJSON(value as {{{.}}});
     }
-    {{/oneOfModels}}
+    {{/oneOfEnumModels}}
     {{#oneOfArrays}}
     {{#-first}}
     if (Array.isArray(value)) {
-        if (value.every(item => typeof item === 'object')) {
+        if (value.every(item => item !== null && typeof item === 'object')) {
     {{/-first}}
             if (value.every(item => instanceOf{{{.}}}(item))) {
                 return value.map(value => {{{.}}}ToJSON(value as {{{.}}}));
@@ -265,13 +304,13 @@ export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDis
         }
     }
     {{/isBoolean}}
-    {{#isString}}
+    {{#isStringType}}
     if (Array.isArray(value)) {
         if (value.every(item => typeof item === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}item === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}})) {
             return value;
         }
     }
-    {{/isString}}
+    {{/isStringType}}
     {{/items}}
     {{/isArray}}
     {{/oneOfPrimitives}}
@@ -318,13 +357,13 @@ export function {{classname}}ToJSONTyped(value?: {{classname}} | null, ignoreDis
         return value;
     }
     {{/isBoolean}}
-    {{#isString}}
+    {{#isStringType}}
     if (typeof value === 'string'{{#isEnum}} && ({{#allowableValues}}{{#values}}value === '{{.}}'{{^-last}} || {{/-last}}{{/values}}{{/allowableValues}}){{/isEnum}}) {
         return value;
     }
-    {{/isString}}
+    {{/isStringType}}
     {{/isArray}}
     {{/oneOfPrimitives}}
-    return {};
+    return {{#oneOfHasFreeFormMember}}value{{/oneOfHasFreeFormMember}}{{^oneOfHasFreeFormMember}}{}{{/oneOfHasFreeFormMember}};
 {{/discriminator}}
 }

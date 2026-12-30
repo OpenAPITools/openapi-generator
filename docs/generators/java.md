@@ -96,7 +96,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |supportVertxFuture|Also generate api methods that return a vertx Future instead of taking a callback. Only `vertx` supports this option. Requires vertx 4 or greater.| |false|
 |testOutput|Set output folder for models and APIs tests| |${project.build.directory}/generated-test-sources/openapi|
 |typeInfoDefaultImpls|Map of schema name to default Jackson deserialization class for @JsonTypeInfo(defaultImpl=...). Applies to both deduction-based and discriminator-based oneOf interfaces. Overrides x-jackson-default-impl when both are set for the same schema. Example: yaml `typeInfoDefaultImpls: {PostRegistrationRequest: PostRegistrationBasicRequest}`| |empty map|
-|useAbstractionForFiles|Use alternative types instead of java.io.File to allow passing bytes without a file on disk. Available on resttemplate, webclient, restclient, libraries| |false|
+|useAbstractionForFiles|Use Spring's `Resource` in place of `java.io.File` for file parameters and responses with `resttemplate`, `webclient` or `restclient`. See [how to upload a stream or byte array](https://openapi-generator.tech/docs/faq-generators/#how-can-i-upload-a-file-without-writing-it-to-disk).| |false|
 |useBeanValidation|Use BeanValidation API annotations| |false|
 |useDeductionForOneOfInterfaces|Annotate discriminator-free oneOf interfaces with Jackson's @JsonTypeInfo(use = Id.DEDUCTION) and @JsonSubTypes so the concrete subtype is resolved from the JSON field set rather than a type-tag property. Has no effect when a discriminator is present (name-based resolution is used instead). Requires subtypes to have structurally distinct sets of properties.| |false|
 |useEnumCaseInsensitive|Use `equalsIgnoreCase` when String for enum comparison| |false|
@@ -107,6 +107,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |useOneOfDiscriminatorLookup|Use the discriminator's mapping in oneOf to speed up the model lookup. IMPORTANT: Validation (e.g. one and only one match in oneOf's schemas) will be skipped. Only jersey2, jersey3, native, okhttp-gson support this option.| |false|
 |useOneOfInterfaces|whether to use a java interface to describe a set of oneOf options, where each option is a class that implements the interface| |false|
 |usePlayWS|Use Play! Async HTTP client (Play WS API)| |false|
+|useRecords|Generate eligible models as Java records with component accessors. Supported by the restclient, webclient, resttemplate, native, jersey2, jersey3 and apache-httpclient libraries (Jackson) only. Models with inheritance or unsupported components stay classes and the reason is logged. Records with additionalProperties require Jackson 2.18 or later. Not supported with withXml, Lombok annotations in additionalModelTypeAnnotations, useReflectionEqualsHashCode, parcelableModel, supportUrlQuery outside the native and apache-httpclient libraries, generateBuilders, or a serializationLibrary other than jackson.| |false|
 |useReflectionEqualsHashCode|Use org.apache.commons.lang3.builder for equals and hashCode in the models. WARNING: This will fail under a security manager, unless the appropriate permissions are set up correctly and also there's potential performance impact.| |false|
 |useRuntimeException|Use RuntimeException instead of Exception. Only jersey2, jersey3, okhttp-gson, vertx, microprofile support this option.| |false|
 |useRxJava2|Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated.| |false|
@@ -143,6 +144,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |Array|java.util.List|
 |ArrayList|java.util.ArrayList|
 |BigDecimal|java.math.BigDecimal|
+|BigInteger|java.math.BigInteger|
 |Date|java.util.Date|
 |DateTime|org.joda.time.*|
 |File|java.io.File|

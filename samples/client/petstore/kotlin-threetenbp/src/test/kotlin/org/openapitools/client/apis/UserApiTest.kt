@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.apis
@@ -29,22 +37,22 @@ class UserApiTest : ShouldSpec() {
         // to test createUser
         should("test createUser") {
             // uncomment below to test createUser
-            //val body : User =  // User | Created user object
-            //apiInstance.createUser(body)
+            //val user : User =  // User | Created user object
+            //apiInstance.createUser(user)
         }
 
         // to test createUsersWithArrayInput
         should("test createUsersWithArrayInput") {
             // uncomment below to test createUsersWithArrayInput
-            //val body : kotlin.collections.List<User> =  // kotlin.collections.List<User> | List of user object
-            //apiInstance.createUsersWithArrayInput(body)
+            //val user : kotlin.collections.List<User> =  // kotlin.collections.List<User> | List of user object
+            //apiInstance.createUsersWithArrayInput(user)
         }
 
         // to test createUsersWithListInput
         should("test createUsersWithListInput") {
             // uncomment below to test createUsersWithListInput
-            //val body : kotlin.collections.List<User> =  // kotlin.collections.List<User> | List of user object
-            //apiInstance.createUsersWithListInput(body)
+            //val user : kotlin.collections.List<User> =  // kotlin.collections.List<User> | List of user object
+            //apiInstance.createUsersWithListInput(user)
         }
 
         // to test deleteUser
@@ -81,8 +89,8 @@ class UserApiTest : ShouldSpec() {
         should("test updateUser") {
             // uncomment below to test updateUser
             //val username : kotlin.String = username_example // kotlin.String | name that need to be deleted
-            //val body : User =  // User | Updated user object
-            //apiInstance.updateUser(username, body)
+            //val user : User =  // User | Updated user object
+            //apiInstance.updateUser(username, user)
         }
 
     }

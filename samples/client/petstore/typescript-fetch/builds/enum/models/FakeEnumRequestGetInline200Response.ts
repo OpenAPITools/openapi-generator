@@ -22,19 +22,19 @@ export interface FakeEnumRequestGetInline200Response {
     /**
      * 
      */
-    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum;
+    stringEnum?: FakeEnumRequestGetInline200ResponseStringEnumEnum | undefined;
     /**
      * 
      */
-    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum;
+    nullableStringEnum?: FakeEnumRequestGetInline200ResponseNullableStringEnumEnum | null | undefined;
     /**
      * 
      */
-    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum;
+    numberEnum?: FakeEnumRequestGetInline200ResponseNumberEnumEnum | undefined;
     /**
      * 
      */
-    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum;
+    nullableNumberEnum?: FakeEnumRequestGetInline200ResponseNullableNumberEnumEnum | null | undefined;
 }
 
 
@@ -97,14 +97,14 @@ export function FakeEnumRequestGetInline200ResponseFromJSONTyped(json: any, igno
     return {
         
         'stringEnum': json['string-enum'] == null ? undefined : json['string-enum'],
-        'nullableStringEnum': json['nullable-string-enum'] == null ? undefined : json['nullable-string-enum'],
+        'nullableStringEnum': json['nullable-string-enum'] === undefined ? undefined : json['nullable-string-enum'] === null ? null : json['nullable-string-enum'],
         'numberEnum': json['number-enum'] == null ? undefined : json['number-enum'],
-        'nullableNumberEnum': json['nullable-number-enum'] == null ? undefined : json['nullable-number-enum'],
+        'nullableNumberEnum': json['nullable-number-enum'] === undefined ? undefined : json['nullable-number-enum'] === null ? null : json['nullable-number-enum'],
     };
 }
 
-export function FakeEnumRequestGetInline200ResponseToJSON(json: any): FakeEnumRequestGetInline200Response {
-    return FakeEnumRequestGetInline200ResponseToJSONTyped(json, false);
+export function FakeEnumRequestGetInline200ResponseToJSON(value?: FakeEnumRequestGetInline200Response | null): any {
+    return FakeEnumRequestGetInline200ResponseToJSONTyped(value, false);
 }
 
 export function FakeEnumRequestGetInline200ResponseToJSONTyped(value?: FakeEnumRequestGetInline200Response | null, ignoreDiscriminator: boolean = false): any {

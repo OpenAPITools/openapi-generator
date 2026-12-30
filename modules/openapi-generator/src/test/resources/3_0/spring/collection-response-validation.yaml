@@ -111,6 +111,18 @@ paths:
       responses:
         '204':
           description: No content
+  /bytes:
+    get:
+      operationId: getBytes
+      tags: [collection]
+      responses:
+        '200':
+          description: Bytes
+          content:
+            application/json:
+              schema:
+                type: string
+                format: byte
 components:
   schemas:
     Pet:

@@ -30,11 +30,11 @@ export interface AllOfWithSingleRef {
     /**
      * 
      */
-    username?: string;
+    username?: string | undefined;
     /**
      * 
      */
-    singleRefType?: SingleRefType;
+    singleRefType?: SingleRefType | undefined;
 }
 
 
@@ -61,8 +61,8 @@ export function AllOfWithSingleRefFromJSONTyped(json: any, ignoreDiscriminator: 
     };
 }
 
-export function AllOfWithSingleRefToJSON(json: any): AllOfWithSingleRef {
-    return AllOfWithSingleRefToJSONTyped(json, false);
+export function AllOfWithSingleRefToJSON(value?: AllOfWithSingleRef | null): any {
+    return AllOfWithSingleRefToJSONTyped(value, false);
 }
 
 export function AllOfWithSingleRefToJSONTyped(value?: AllOfWithSingleRef | null, ignoreDiscriminator: boolean = false): any {

@@ -138,7 +138,23 @@ components:
 
     Filter:
       type: object
+      required:
+        - requiredNumber
+        - requiredString
       properties:
+        optionalNumber:
+          type: number
+          default: 10
+        requiredNumber:
+          type: number
+          default: 71
+        optionalString:
+          type: string
+          default: sample
+        requiredString:
+          type: string
+        optionalInteger:
+          type: integer
         name:
           type: string
           description: The name

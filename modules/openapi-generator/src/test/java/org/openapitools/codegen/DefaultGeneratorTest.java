@@ -15,6 +15,7 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -26,11 +27,68 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.stream.Collectors;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 public class DefaultGeneratorTest {
+
+    private CodegenConfigurator inlineModelNameCollision(Path output) {
+        return new CodegenConfigurator()
+                .setGeneratorName("java")
+                .setInputSpec("src/test/resources/3_0/inline-model-name-collision.yaml")
+                .setOutputDir(output.toString())
+                .addGlobalProperty(CodegenConstants.MODELS, "");
+    }
+
+    @Test
+    public void testModelNameCollisionWarnsOnDryRun() {
+        ClientOptInput input = inlineModelNameCollision(TestUtils.newTempFolder()).toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator(true).opts(input).generate());
+
+        List<String> collisions = messages.stream()
+                .filter(message -> message.contains("MODEL_NAME_COLLISION"))
+                .collect(Collectors.toList());
+        Assert.assertEquals(collisions.size(), 1, messages.toString());
+        String warning = collisions.get(0);
+        Assert.assertTrue(warning.contains("'java'"), warning);
+        Assert.assertTrue(warning.contains("'MarginPrice' and 'Margin_price'"), warning);
+        Assert.assertTrue(warning.contains("model name 'MarginPrice'"), warning);
+        Assert.assertTrue(warning.contains("--model-name-mappings"), warning);
+    }
+
+    @Test
+    public void testModelNameMappingResolvesInlineCollision() {
+        Path output = TestUtils.newTempFolder();
+        ClientOptInput input = inlineModelNameCollision(output)
+                .addModelNameMapping("Margin_price", "MarginPriceChoice")
+                .toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator().opts(input).generate());
+
+        Assert.assertTrue(messages.stream().noneMatch(message -> message.contains("MODEL_NAME_COLLISION")), messages.toString());
+        Path models = output.resolve("src/main/java/org/openapitools/client/model");
+        TestUtils.assertFileContains(models.resolve("MarginPrice.java"), "getValue()");
+        TestUtils.assertFileContains(models.resolve("MarginPriceChoice.java"), "MarginPrice.validateJsonElement(");
+    }
+
+    @Test
+    public void testModelNameCollisionIgnoresUnselectedModels() {
+        ClientOptInput input = inlineModelNameCollision(TestUtils.newTempFolder())
+                .addGlobalProperty(CodegenConstants.MODELS, "MarginPrice")
+                .toClientOptInput();
+        List<String> messages = TestUtils.captureLogMessages(DefaultGenerator.class,
+                () -> new DefaultGenerator(true).opts(input).generate());
+
+        Assert.assertTrue(messages.stream().noneMatch(message -> message.contains("MODEL_NAME_COLLISION")), messages.toString());
+    }
 
     @Test
     public void testQuietModeRunsPostProcess() throws IOException {
@@ -74,6 +132,57 @@ public class DefaultGeneratorTest {
             generator.opts(clientOptInput).generate();
 
             verify(configSpy).postProcess();
+        } finally {
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testPostProcessFileReceivesFileTypes() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/petstore.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setEnablePostProcessFile(true)
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            doNothing().when(configSpy).postProcessFile(any(), any());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator();
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("Pet.java")), eq("model"));
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("PetApi.java")), eq("api"));
+            verify(configSpy).postProcessFile(argThat(f -> f.getName().equals("pom.xml")), eq("supporting-file"));
+        } finally {
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testPostProcessFileIsNotCalledOnDryRun() throws IOException {
+        Path target = Files.createTempDirectory("test");
+        File output = target.toFile();
+        try {
+            ClientOptInput clientOptInput = new CodegenConfigurator()
+                    .setGeneratorName("java")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setEnablePostProcessFile(true)
+                    .toClientOptInput();
+
+            CodegenConfig configSpy = spy(clientOptInput.getConfig());
+            clientOptInput.config(configSpy);
+
+            DefaultGenerator generator = new DefaultGenerator(true);
+            generator.opts(clientOptInput).generate();
+
+            verify(configSpy, never()).postProcessFile(any(), any());
         } finally {
             output.deleteOnExit();
         }
@@ -420,6 +529,127 @@ public class DefaultGeneratorTest {
     }
 
     @Test
+    public void operationTagNameAndDescriptionReachApiGroupWhenTagNameIsSanitized() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/tag-sanitized-name.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<String> filteredSchemas = ModelUtils.getSchemasUsedOnlyInFormParam(openAPI);
+        List<ModelMap> allModels = new ArrayList<>();
+        List<ModelMap> aliasModels = new ArrayList<>();
+        generator.generateModels(files, allModels, filteredSchemas, aliasModels);
+        List<OperationsMap> allOperations = new ArrayList<>();
+        generator.generateApis(files, allOperations, allModels);
+
+        Assert.assertEquals(allOperations.size(), 1);
+        OperationsMap operations = allOperations.get(0);
+        Assert.assertEquals(operations.get("baseName"), "PetStore");
+        Assert.assertEquals(operations.get("operationTagName"), "pet-store");
+        Assert.assertEquals(operations.get("operationTagDescription"), "Everything about pets");
+    }
+
+    @Test
+    public void operationTagNameAndDescriptionReachWebhookGroupWhenTagNameIsSanitized() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/tag-sanitized-name.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<WebhooksMap> allWebhooks = new ArrayList<>();
+        generator.generateWebhooks(files, allWebhooks, new ArrayList<>());
+
+        Assert.assertEquals(allWebhooks.size(), 1);
+        WebhooksMap webhooks = allWebhooks.get(0);
+        Assert.assertEquals(webhooks.get("baseName"), "PetStore");
+        Assert.assertEquals(webhooks.get("operationTagName"), "pet-store");
+        Assert.assertEquals(webhooks.get("operationTagDescription"), "Everything about pets");
+    }
+
+    @Test
+    public void operationTagMetadataKeepsLegacySelectionWhenDeclaredNameMatchesIgnoringCase() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/tag-sanitized-name-legacy-match.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<String> filteredSchemas = ModelUtils.getSchemasUsedOnlyInFormParam(openAPI);
+        List<ModelMap> allModels = new ArrayList<>();
+        List<ModelMap> aliasModels = new ArrayList<>();
+        generator.generateModels(files, allModels, filteredSchemas, aliasModels);
+        List<OperationsMap> allOperations = new ArrayList<>();
+        generator.generateApis(files, allOperations, allModels);
+
+        Assert.assertEquals(allOperations.size(), 3);
+        Map<String, OperationsMap> byBaseName = new HashMap<>();
+        for (OperationsMap operations : allOperations) {
+            byBaseName.put((String) operations.get("baseName"), operations);
+        }
+
+        // declared "pet" (no description) and "Pet" (with one): the name comes from the first
+        // declared tag matching the group key ignoring case ("pet"), the description from the
+        // first such tag that has one ("Pet") — for both the pet- and Pet-tagged operations
+        OperationsMap petGroup = byBaseName.get("Pet");
+        Assert.assertNotNull(petGroup);
+        Assert.assertEquals(petGroup.get("operationTagName"), "pet");
+        Assert.assertEquals(petGroup.get("operationTagDescription"), "Pet description");
+
+        // declared "pet-store" and "PetStore" both sanitize to the group key "PetStore"; the
+        // case-insensitive name match resolves "PetStore" and its description
+        OperationsMap petStoreGroup = byBaseName.get("PetStore");
+        Assert.assertNotNull(petStoreGroup);
+        Assert.assertEquals(petStoreGroup.get("operationTagName"), "PetStore");
+        Assert.assertEquals(petStoreGroup.get("operationTagDescription"), "PetStore description");
+
+        // the untagged operation is grouped under the synthetic "default" tag
+        OperationsMap defaultGroup = byBaseName.get("Default");
+        Assert.assertNotNull(defaultGroup);
+        Assert.assertEquals(defaultGroup.get("operationTagName"), "default");
+        Assert.assertEquals(defaultGroup.get("operationTagDescription"), "Default description");
+    }
+
+    @Test
+    public void operationTagMetadataKeepsLegacySelectionInWebhookGroup() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/tag-sanitized-name-legacy-match.yaml");
+        ClientOptInput opts = new ClientOptInput();
+        opts.openAPI(openAPI);
+        DefaultCodegen config = new DefaultCodegen();
+        config.setStrictSpecBehavior(false);
+        opts.config(config);
+        final DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(opts);
+        generator.configureGeneratorProperties();
+
+        List<File> files = new ArrayList<>();
+        List<WebhooksMap> allWebhooks = new ArrayList<>();
+        generator.generateWebhooks(files, allWebhooks, new ArrayList<>());
+
+        Assert.assertEquals(allWebhooks.size(), 1);
+        WebhooksMap webhooks = allWebhooks.get(0);
+        Assert.assertEquals(webhooks.get("baseName"), "Pet");
+        Assert.assertEquals(webhooks.get("operationTagName"), "pet");
+        Assert.assertEquals(webhooks.get("operationTagDescription"), "Pet description");
+    }
+
+    @Test
     public void testProcessPaths() throws Exception {
         OpenAPI openAPI = TestUtils.createOpenAPI();
         openAPI.setPaths(new Paths());
@@ -516,7 +746,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 29);
 
             // Generator should report a library templated file as a generated file
             TestUtils.ensureContainsFile(files, output, "src/main/kotlin/org/openapitools/client/infrastructure/Errors.kt");
@@ -558,7 +788,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 29);
 
             // Generator should report README.md as a generated file
             TestUtils.ensureContainsFile(files, output, "README.md");
@@ -623,7 +853,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 29);
 
             // Generator should report a library templated file as a generated file
             TestUtils.ensureContainsFile(files, output, "src/main/kotlin/org/openapitools/client/infrastructure/Errors.kt");
@@ -677,7 +907,7 @@ public class DefaultGeneratorTest {
 
             List<File> files = generator.opts(clientOptInput).generate();
 
-            Assert.assertEquals(files.size(), 27);
+            Assert.assertEquals(files.size(), 29);
 
             // Generator should report README.md as a generated file
             TestUtils.ensureContainsFile(files, output, "README.md");
@@ -1083,6 +1313,54 @@ public class DefaultGeneratorTest {
                 String filename = "src/main/java/org/openapitools/client/model/" + modelFile + ".java";
                 TestUtils.ensureContainsFile(files, output, filename);
             }
+        } finally {
+            GlobalSettings.reset();
+            output.deleteOnExit();
+        }
+    }
+
+    @Test
+    public void testSupportingFilesDoNotCreateEmptyDirectories() throws IOException {
+        Path target = Files.createTempDirectory("test-supporting-files-empty-dirs");
+        File output = target.toFile();
+        try {
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("spring")
+                    .setInputSpec("src/test/resources/3_0/pingSomeObj.yaml")
+                    .setOutputDir(target.toAbsolutePath().toString())
+                    .setApiPackage("com.example.api")
+                    .setInvokerPackage("com.example.invoker")
+                    .setModelPackage("com.example.model")
+                    .addAdditionalProperty("delegatePattern", true)
+                    .addAdditionalProperty("library", "spring-boot")
+                    .addAdditionalProperty("openApiNullable", false)
+                    .addAdditionalProperty("reactive", true)
+                    .addAdditionalProperty("useSpringBoot3", true);
+
+            final ClientOptInput clientOptInput = configurator.toClientOptInput();
+            DefaultGenerator generator = new DefaultGenerator(false);
+
+            generator.setGeneratorPropertyDefault(CodegenConstants.MODELS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
+            generator.setGeneratorPropertyDefault(CodegenConstants.SUPPORTING_FILES, "true");
+
+            GlobalSettings.setProperty(CodegenConstants.SUPPORTING_FILES, "ApiUtil.java");
+
+            List<File> files = generator.opts(clientOptInput).generate();
+
+            TestUtils.ensureContainsFile(files, output, "src/main/java/com/example/api/ApiUtil.java");
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools/configuration").toFile().exists(),
+                    "Empty org.openapitools.configuration directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/java/org/openapitools").toFile().exists(),
+                    "Empty org.openapitools directory should not be created when its supporting files are not selected"
+            );
+            Assert.assertFalse(
+                    target.resolve("src/main/resources").toFile().exists(),
+                    "Empty resources directory should not be created when its supporting files are not selected"
+            );
         } finally {
             GlobalSettings.reset();
             output.deleteOnExit();

@@ -1,4 +1,5 @@
 import os
+import ssl
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -73,3 +74,41 @@ class TestMultipleResponseTypes(unittest.IsolatedAsyncioTestCase):
 
         assert type(data_count) is str
         assert type(data_object) is str
+
+
+class TestAssertHostname(unittest.TestCase):
+    def test_assert_hostname_false_disables_hostname_check(self):
+        config = petstore_api.Configuration()
+        config.assert_hostname = False
+
+        client = petstore_api.rest.RESTClientObject(config)
+
+        self.assertFalse(client.ssl_context.check_hostname)
+        self.assertEqual(ssl.CERT_REQUIRED, client.ssl_context.verify_mode)
+
+    def test_assert_hostname_does_not_reenable_verification(self):
+        config = petstore_api.Configuration()
+        config.verify_ssl = False
+        config.assert_hostname = True
+
+        client = petstore_api.rest.RESTClientObject(config)
+
+        self.assertFalse(client.ssl_context.check_hostname)
+        self.assertEqual(ssl.CERT_NONE, client.ssl_context.verify_mode)
+
+
+class TestRESTResponse(unittest.IsolatedAsyncioTestCase):
+    async def test_read_caches_response_body(self):
+        for body in (b"", b'{"message":"ok"}'):
+            with self.subTest(body=body):
+                raw = Mock(status_code=200, reason_phrase="OK",
+                           headers={"Content-Type": "application/json"})
+                raw.aread = AsyncMock(return_value=body)
+                response = petstore_api.rest.RESTResponse(raw)
+                self.assertIsNone(response.data)
+                self.assertEqual(await response.read(), body)
+                self.assertEqual(await response.read(), body)
+                raw.aread.assert_awaited_once()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.reason, "OK")
+                self.assertEqual(response.headers, raw.headers)

@@ -69,14 +69,11 @@ RSpec.describe DatePolymorphism::Polymorphism do
       expect(DatePolymorphism::Models::DateOrTime.build('2026-05-06T10:00:00Z')).to be_a(Time)
     end
 
-    # Pre-existing behavior, tracked in openapi-generator#25768: the Time
-    # branch (Time.parse) also accepts a date-only string, so a date-only
-    # payload still matches both candidates and stays ambiguous. Not
-    # introduced by the Date branch; the Date candidate alone no longer
-    # matches non-dates.
-    it 'leaves a date-only string ambiguous' do
-      expect { DatePolymorphism::Models::DateOrTime.build('2026-05-06') }
-        .to raise_error(ArgumentError, /ambiguous oneOf .* 2 candidates matched/)
+    # The Time branch parses RFC 3339 date-times only (openapi-generator#25787),
+    # so a date-only string no longer matches both candidates: it resolves to
+    # the Date arm.
+    it 'resolves a date-only string to a Date' do
+      expect(DatePolymorphism::Models::DateOrTime.build('2026-05-06')).to eq(Date.new(2026, 5, 6))
     end
   end
 

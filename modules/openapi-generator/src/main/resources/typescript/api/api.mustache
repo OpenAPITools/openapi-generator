@@ -4,7 +4,7 @@ import {Configuration} from '../configuration{{importFileExtension}}';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http{{importFileExtension}}';
 {{#platforms}}
 {{#node}}
-import {{^supportsES6}}* as{{/supportsES6}} FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 {{/node}}
 {{/platforms}}
@@ -125,7 +125,21 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         if ({{paramName}}) {
         {{#isCollectionFormatMulti}}
             {{paramName}}.forEach((element) => {
+                {{^isFile}}
                 localVarFormParams.append('{{baseName}}', element as any);
+                {{/isFile}}
+                {{#isFile}}
+                if (localVarFormParams instanceof FormData) {
+                    {{#platforms}}
+                    {{#node}}
+                    localVarFormParams.append('{{baseName}}', new Blob([element.data]), element.name);
+                    {{/node}}
+                    {{^node}}
+                    localVarFormParams.append('{{baseName}}', element, element.name);
+                    {{/node}}
+                    {{/platforms}}
+                }
+                {{/isFile}}
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}
@@ -144,7 +158,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
              if (localVarFormParams instanceof FormData) {
                  {{#platforms}}
                  {{#node}}
-                 localVarFormParams.append('{{baseName}}', {{paramName}}.data, {{paramName}}.name);
+                 localVarFormParams.append('{{baseName}}', new Blob([{{paramName}}.data]), {{paramName}}.name);
                  {{/node}}
                  {{^node}}
                  localVarFormParams.append('{{baseName}}', {{paramName}}, {{paramName}}.name);
@@ -169,6 +183,20 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         {{#bodyParam}}
 
         // Body Params
+        {{#isFile}}
+        {{#consumes.0}}
+        requestContext.setHeaderParam("Content-Type", "{{{mediaType}}}");
+        {{/consumes.0}}
+        {{#platforms}}
+        {{#node}}
+        requestContext.setBody({{paramName}}{{^required}}?{{/required}}.data);
+        {{/node}}
+        {{^node}}
+        requestContext.setBody({{paramName}});
+        {{/node}}
+        {{/platforms}}
+        {{/isFile}}
+        {{^isFile}}
         const contentType = ObjectSerializer.getPreferredMediaType([{{#consumes}}
             "{{{mediaType}}}"{{^-last}},{{/-last}}
         {{/consumes}}]);
@@ -178,6 +206,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
             contentType
         );
         requestContext.setBody(serializedBody);
+        {{/isFile}}
         {{/bodyParam}}
 
         {{#hasAuthMethods}}

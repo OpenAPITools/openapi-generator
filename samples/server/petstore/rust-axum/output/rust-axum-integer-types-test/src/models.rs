@@ -108,6 +108,57 @@ pub struct GetIntegersQueryParams {
     #[serde(rename = "small_positive")]
     #[validate(range(min = 0u8, max = 255u8))]
     pub small_positive: u8,
+    #[serde(rename = "level")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<models::Level>,
+}
+
+/// Enumeration of values.
+/// The values are integers, `serde_repr` takes them from the discriminants.
+#[allow(non_camel_case_types, clippy::large_enum_variant)]
+#[repr(u64)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde_repr::Serialize_repr,
+    serde_repr::Deserialize_repr,
+)]
+#[cfg_attr(feature = "conversion", derive(frunk_enum_derive::LabelledGenericEnum))]
+pub enum BigEnum {
+    Variant1 = 1,
+    Variant9007199254740993 = 9007199254740993,
+}
+
+impl validator::Validate for BigEnum {
+    fn validate(&self) -> std::result::Result<(), validator::ValidationErrors> {
+        std::result::Result::Ok(())
+    }
+}
+
+impl std::fmt::Display for BigEnum {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            BigEnum::Variant1 => write!(f, "1"),
+            BigEnum::Variant9007199254740993 => write!(f, "9007199254740993"),
+        }
+    }
+}
+
+impl std::str::FromStr for BigEnum {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s {
+            "1" => std::result::Result::Ok(BigEnum::Variant1),
+            "9007199254740993" => std::result::Result::Ok(BigEnum::Variant9007199254740993),
+            _ => std::result::Result::Err(format!(r#"Value not valid: {s}"#)),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, validator::Validate)]
@@ -130,6 +181,16 @@ pub struct IntegerTypes {
     #[serde(rename = "small_positive")]
     #[validate(range(min = 0u8, max = 255u8))]
     pub small_positive: u8,
+
+    #[serde(rename = "level")]
+    #[validate(nested)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<models::Level>,
+
+    #[serde(rename = "big_enum")]
+    #[validate(nested)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub big_enum: Option<models::BigEnum>,
 }
 
 impl IntegerTypes {
@@ -147,6 +208,8 @@ impl IntegerTypes {
             positive_int32,
             positive_int64,
             small_positive,
+            level: None,
+            big_enum: None,
         }
     }
 }
@@ -167,6 +230,9 @@ impl std::fmt::Display for IntegerTypes {
             Some(self.positive_int64.to_string()),
             Some("small_positive".to_string()),
             Some(self.small_positive.to_string()),
+            // Skipping level in query parameter serialization
+
+            // Skipping big_enum in query parameter serialization
         ];
 
         write!(
@@ -193,6 +259,8 @@ impl std::str::FromStr for IntegerTypes {
             pub positive_int32: Vec<u32>,
             pub positive_int64: Vec<u64>,
             pub small_positive: Vec<u8>,
+            pub level: Vec<models::Level>,
+            pub big_enum: Vec<models::BigEnum>,
         }
 
         let mut intermediate_rep = IntermediateRep::default();
@@ -216,24 +284,39 @@ impl std::str::FromStr for IntegerTypes {
                 match key {
                     #[allow(clippy::redundant_clone)]
                     "legacy_uint32" => intermediate_rep.legacy_uint32.push(
-                        <u32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "legacy_uint64" => intermediate_rep.legacy_uint64.push(
-                        <u64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "positive_int32" => intermediate_rep.positive_int32.push(
-                        <u32 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u32 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "positive_int64" => intermediate_rep.positive_int64.push(
-                        <u64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <u64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
-                    "small_positive" => intermediate_rep
-                        .small_positive
-                        .push(<u8 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?),
+                    "small_positive" => intermediate_rep.small_positive.push(
+                        <u8 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
+                    #[allow(clippy::redundant_clone)]
+                    "level" => intermediate_rep.level.push(
+                        <models::Level as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
+                    #[allow(clippy::redundant_clone)]
+                    "big_enum" => intermediate_rep.big_enum.push(
+                        <models::BigEnum as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
+                    ),
                     _ => {
                         return std::result::Result::Err(
                             "Unexpected key while parsing IntegerTypes".to_string(),
@@ -273,6 +356,8 @@ impl std::str::FromStr for IntegerTypes {
                 .into_iter()
                 .next()
                 .ok_or_else(|| "small_positive missing in IntegerTypes".to_string())?,
+            level: intermediate_rep.level.into_iter().next(),
+            big_enum: intermediate_rep.big_enum.into_iter().next(),
         })
     }
 }
@@ -315,6 +400,57 @@ impl std::convert::TryFrom<HeaderValue> for header::IntoHeaderValue<IntegerTypes
             std::result::Result::Err(e) => std::result::Result::Err(format!(
                 r#"Unable to convert header: {hdr_value:?} to string: {e}"#
             )),
+        }
+    }
+}
+
+/// Enumeration of values.
+/// The values are integers, `serde_repr` takes them from the discriminants.
+#[allow(non_camel_case_types, clippy::large_enum_variant)]
+#[repr(i8)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    serde_repr::Serialize_repr,
+    serde_repr::Deserialize_repr,
+)]
+#[cfg_attr(feature = "conversion", derive(frunk_enum_derive::LabelledGenericEnum))]
+pub enum Level {
+    Low = -1,
+    Normal = 0,
+    High = 1,
+}
+
+impl validator::Validate for Level {
+    fn validate(&self) -> std::result::Result<(), validator::ValidationErrors> {
+        std::result::Result::Ok(())
+    }
+}
+
+impl std::fmt::Display for Level {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            Level::Low => write!(f, "-1"),
+            Level::Normal => write!(f, "0"),
+            Level::High => write!(f, "1"),
+        }
+    }
+}
+
+impl std::str::FromStr for Level {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s {
+            "-1" => std::result::Result::Ok(Level::Low),
+            "0" => std::result::Result::Ok(Level::Normal),
+            "1" => std::result::Result::Ok(Level::High),
+            _ => std::result::Result::Err(format!(r#"Value not valid: {s}"#)),
         }
     }
 }

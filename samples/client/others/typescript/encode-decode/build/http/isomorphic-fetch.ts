@@ -22,7 +22,7 @@ export class IsomorphicFetchHttpLibrary implements HttpLibrary {
 
             const body = {
               text: () => resp.text(),
-              binary: () => resp.buffer(),
+              binary: () => resp.arrayBuffer().then((data: ArrayBuffer) => Buffer.from(data)),
               stream: () => resp.body
             };
             return new ResponseContext(resp.status, headers, body);

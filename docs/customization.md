@@ -454,6 +454,13 @@ java -jar modules/openapi-generator-cli/target/openapi-generator-cli.jar generat
 ```
 will rename the `Tag` schema to `Label` instead.
 
+Two distinct schemas in a valid OpenAPI document can map to the same model name.
+For example, the Java generator converts both `MarginPrice` and an inline schema named `Margin_price` to `MarginPrice`.
+When this happens, the generator logs a `MODEL_NAME_COLLISION` warning and keeps only one definition.
+To check for collisions before writing files, run `generate` with your usual options and `--dry-run`.
+The `validate` command checks the specification independently of the generator.
+In this example, `--model-name-mappings Margin_price=MarginPriceChoice` gives the inline model a distinct name.
+
 To map enum names, use `enumNameMappings` option, e.g.
 ```sh
 java -jar modules/openapi-generator-cli/target/openapi-generator-cli.jar generate -g java -i modules/openapi-generator/src/test/resources/3_0/petstore.yaml  -o /tmp/java/ --enum-name-mappings sold=UNAVAILABLE

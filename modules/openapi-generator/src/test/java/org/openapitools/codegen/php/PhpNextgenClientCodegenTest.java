@@ -40,6 +40,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethod;
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethodLines;
+
 public class PhpNextgenClientCodegenTest {
 
     protected PhpNextgenClientCodegen codegen;
@@ -145,6 +148,9 @@ public class PhpNextgenClientCodegenTest {
 
         Assert.assertListContains(modelContent, a -> a.equals("$color = self::COLOR_UNKNOWN_DEFAULT_OPEN_API;"), "");
         Assert.assertListNotContains(modelContent, a -> a.equals("\"Invalid value '%s' for 'color', must be one of '%s'\","), "");
+        Assert.assertListContains(modelContent, a -> a.equals("fn($value) => in_array($value, $allowedValues, true) ? $value : self::COLORS_UNKNOWN_DEFAULT_OPEN_API,"),
+                "Enum array setters must map unknown items to the unknown default case");
+        Assert.assertListNotContains(modelContent, a -> a.equals("\"Invalid value for 'colors', must be one of '%s'\","), "");
 
         List<String> objectSerializerContent = Files
                 .readAllLines(files.get("ObjectSerializer.php").toPath())
@@ -222,6 +228,8 @@ public class PhpNextgenClientCodegenTest {
 
         Assert.assertListNotContains(modelContent, a -> a.equals("$color = self::COLOR_UNKNOWN_DEFAULT_OPEN_API;"), "");
         Assert.assertListContains(modelContent, a -> a.equalsIgnoreCase("\"Invalid value '%s' for 'color', must be one of '%s'\","), "");
+        Assert.assertListNotContains(modelContent, a -> a.startsWith("fn($value) => in_array("), "");
+        Assert.assertListContains(modelContent, a -> a.equals("\"Invalid value for 'colors', must be one of '%s'\","), "");
 
         List<String> objectSerializerContent = Files
                 .readAllLines(files.get("ObjectSerializer.php").toPath())
@@ -736,20 +744,6 @@ public class PhpNextgenClientCodegenTest {
                 "Form-only operation must not have an elseif (no body branch precedes it)");
     }
 
-    /**
-     * Extracts the source of a single PHP method (from its declaration up to, but not
-     * including, the next method declaration) so per-operation assertions don't leak
-     * across operations sharing the same generated file.
-     */
-    private static String extractMethod(String content, String methodName) {
-        int start = content.indexOf("function " + methodName + "(");
-        Assert.assertTrue(start >= 0, "Expected to find method " + methodName + " in generated API");
-        int next = content.indexOf("\n    public function ", start + 1);
-        if (next < 0) {
-            next = content.indexOf("\n    protected function ", start + 1);
-        }
-        return next < 0 ? content.substring(start) : content.substring(start, next);
-    }
     @Test
     public void testDateTimeLengthValidationIsNotGenerated() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
@@ -819,77 +813,44 @@ public class PhpNextgenClientCodegenTest {
                 "ObjectSerializer must only fall back to the default configuration if no configuration is given");
     }
 
-    @Test(description = "Issue #24732: digit-leading names must stay valid PHP class names")
-    public void testToModelNameNeverProducesADigitLeadingName() {
-        codegen.processOpts();
-
-        // The inline-model resolver guards digit-leading names with a leading
-        // underscore ("3d-position" + "_position" -> "_3d_position_position"),
-        // but camelize strips that underscore, re-exposing the digit.
-        Assert.assertEquals(codegen.toModelName("_3d_position_position"), "_3dPositionPosition");
-        Assert.assertEquals(codegen.toModelName("3d-position"), "Model3dPosition");
-    }
-
-    @Test(description = "Issue #24732: digit-leading inline schemas generate a valid PHP class")
-    public void testDigitLeadingInlineModelGeneratesValidClassName() throws Exception {
-        File output = Files.createTempDirectory("test").toFile();
+    @Test
+    public void testQueryParametersAreAppendedToQueryStringInPath() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
+
         OpenAPI openAPI = new OpenAPIParser()
-                .readLocation("src/test/resources/3_0/php-nextgen/number-leading-model.yaml", null, new ParseOptions())
-                .getOpenAPI();
+                .readLocation("src/test/resources/3_0/php/query-string-in-path.yaml", null, new ParseOptions()).getOpenAPI();
 
         codegen.setOutputDir(output.getAbsolutePath());
+
         ClientOptInput input = new ClientOptInput()
                 .openAPI(openAPI)
                 .config(codegen);
 
         DefaultGenerator generator = new DefaultGenerator();
-        generator.opts(input).generate();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
 
-        java.nio.file.Path modelDir = output.toPath().resolve("src/Model");
-        java.nio.file.Path inlineModel = modelDir.resolve("_3dPositionPosition.php");
-        TestUtils.assertFileExists(inlineModel);
-        TestUtils.assertFileContains(inlineModel, "class _3dPositionPosition ");
-        // the type reference in the parent model resolves to the same class
-        TestUtils.assertFileContains(modelDir.resolve("Model3dPosition.php"),
-                "public function getPosition(): ?\\OpenAPI\\Client\\Model\\_3dPositionPosition");
-        Assert.assertFalse(Files.exists(modelDir.resolve("3dPositionPosition.php")),
-                "Digit-leading class file must not be generated");
-    }
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
 
-    @Test(description = "PR #25788: the re-guard must not take the class name of another schema")
-    public void testUnderscoreGuardedNameStaysDistinctFromModelPrefixedName() {
-        codegen.processOpts();
+        // "/index.php?action=listResources" already has a query string, so further parameters must be appended with "&"
+        Map<String, String> resourcePathByRequestMethod = Map.of(
+                "listResourcesRequest", "/index.php?action=listResources",
+                "getResourcesRequest", "/resources");
+        for (Map.Entry<String, String> entry : resourcePathByRequestMethod.entrySet()) {
+            String requestMethod = entry.getKey();
+            String resourcePath = entry.getValue();
+            List<String> requestLines = extractMethodLines(apiContent, requestMethod);
 
-        // toGenericName prefixes "3d_position" with "model_" -> Model3dPosition
-        Assert.assertEquals(codegen.toModelName("3d_position"), "Model3dPosition");
-        // "_3d_position" is only digit-leading once camelize drops the underscore.
-        // Re-guarding it with "Model" would give both schemas the same class.
-        Assert.assertEquals(codegen.toModelName("_3d_position"), "_3dPosition");
-    }
-
-    @Test(description = "PR #25788: schemas \"3d_position\" and \"_3d_position\" must get two distinct models")
-    public void testDigitLeadingModelsWithAndWithoutUnderscoreDoNotCollapse() throws Exception {
-        File output = Files.createTempDirectory("test").toFile();
-        output.deleteOnExit();
-        OpenAPI openAPI = new OpenAPIParser()
-                .readLocation("src/test/resources/3_0/php-nextgen/digit-leading-model-collision.yaml", null, new ParseOptions())
-                .getOpenAPI();
-
-        codegen.setOutputDir(output.getAbsolutePath());
-        ClientOptInput input = new ClientOptInput()
-                .openAPI(openAPI)
-                .config(codegen);
-
-        DefaultGenerator generator = new DefaultGenerator();
-        generator.opts(input).generate();
-
-        java.nio.file.Path modelDir = output.toPath().resolve("src/Model");
-        TestUtils.assertFileContains(modelDir.resolve("Model3dPosition.php"), "class Model3dPosition ");
-        TestUtils.assertFileContains(modelDir.resolve("_3dPosition.php"), "class _3dPosition ");
-        TestUtils.assertFileContains(modelDir.resolve("Holder.php"),
-                "public function getX(): ?\\OpenAPI\\Client\\Model\\Model3dPosition");
-        TestUtils.assertFileContains(modelDir.resolve("Holder.php"),
-                "public function getY(): ?\\OpenAPI\\Client\\Model\\_3dPosition");
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$resourcePath = '" + resourcePath + "';"),
+                    requestMethod + " must keep the resource path " + resourcePath);
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$querySeparator = str_contains($resourcePath, '?') ? '&' : '?';"),
+                    requestMethod + " must append query parameters with \"&\" if the path already contains a query string");
+            Assert.assertListContains(requestLines,
+                    a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
+                    requestMethod + " must use the query separator to build the URI");
+        }
     }
 }

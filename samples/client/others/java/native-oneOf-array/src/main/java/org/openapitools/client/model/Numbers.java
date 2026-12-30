@@ -34,7 +34,6 @@ import java.util.HashSet;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
@@ -48,7 +47,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.JSON;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 @JsonDeserialize(using = Numbers.NumbersDeserializer.class)
 @JsonSerialize(using = Numbers.NumbersSerializer.class)
 public class Numbers extends AbstractOpenApiSchema {
@@ -82,14 +81,11 @@ public class Numbers extends AbstractOpenApiSchema {
         public Numbers deserialize(JsonParser jp, DeserializationContext ctxt) throws IOException, JsonProcessingException {
             JsonNode tree = ctxt.readTree(jp);
             Object deserialized = null;
-            boolean typeCoercion = ctxt.isEnabled(MapperFeature.ALLOW_COERCION_OF_SCALARS);
             int match = 0;
             JsonToken token = tree.traverse(jp.getCodec()).nextToken();
             // deserialize List<BigDecimal>
             try {
-                boolean attemptParsing = true;
-                attemptParsing = (token == JsonToken.START_ARRAY);
-                if (attemptParsing) {
+                if (token == JsonToken.START_ARRAY) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<List<BigDecimal>>() {});
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
@@ -104,9 +100,7 @@ public class Numbers extends AbstractOpenApiSchema {
 
             // deserialize List<Integer>
             try {
-                boolean attemptParsing = true;
-                attemptParsing = (token == JsonToken.START_ARRAY);
-                if (attemptParsing) {
+                if (token == JsonToken.START_ARRAY) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<List<Integer>>() {});
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
@@ -124,7 +118,7 @@ public class Numbers extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Numbers: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for Numbers: %d classes match result, expected 1", match));
         }
 
         /**

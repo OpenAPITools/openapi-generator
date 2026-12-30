@@ -1,56 +1,37 @@
 # petstore-android-volley
 
-## Requirements
+## Build with Gradle
 
-Building the API client library requires [Maven](https://maven.apache.org/) to be installed.
+Use the included Gradle wrapper to build this Volley client. The Android Gradle plugin handles Volley's Android Archive (AAR) dependency automatically.
+
+1. Set `JAVA_HOME` to a JDK 17 installation.
+2. Install the Android SDK platform and Build Tools specified in `build.gradle`. Set `ANDROID_HOME` to the SDK directory or set `sdk.dir` in `local.properties`.
+
+Run the following command from the client directory. On Windows, use `.\gradlew.bat` in place of `sh gradlew`.
+
+```shell
+sh gradlew assembleRelease
+```
+
+The release AAR is in `build/outputs/aar/`.
 
 ## Installation
 
-To install the API client library to your local Maven repository, simply execute:
+To use the client in a local Android app, publish the release and its dependency metadata to your local Maven repository with Gradle.
 
 ```shell
-mvn install
+sh gradlew publishToMavenLocal
 ```
 
-To deploy it to a remote Maven repository instead, configure the settings of the repository and execute:
+In your app's `settings.gradle`, add `mavenLocal()` alongside `google()` and `mavenCentral()` in `dependencyResolutionManagement.repositories`.
 
-```shell
-mvn deploy
-```
-
-Refer to the [official documentation](https://maven.apache.org/plugins/maven-deploy-plugin/usage.html) for more information.
-
-### Maven users
-
-Add this dependency to your project's POM:
-
-```xml
-<dependency>
-    <groupId>org.openapitools</groupId>
-    <artifactId>petstore-android-volley</artifactId>
-    <version>1.0.0</version>
-    <scope>compile</scope>
-</dependency>
-```
-
-### Gradle users
-
-Add this dependency to your project's build file:
+Add the client dependency to the app module's `build.gradle`.
 
 ```groovy
-compile "org.openapitools:petstore-android-volley:1.0.0"
+dependencies {
+    implementation "org.openapitools:petstore-android-volley:1.0.0"
+}
 ```
-
-### Others
-
-At first generate the JAR by executing:
-
-    mvn package
-
-Then manually install the following JARs:
-
-- target/petstore-android-volley-1.0.0.jar
-- target/lib/*.jar
 
 ## Getting Started
 

@@ -32,9 +32,14 @@
     "@nestjs/common": "^{{nestVersion}}",
     "@nestjs/core": "^{{nestVersion}}",
     "@nestjs/platform-express": "^{{nestVersion}}",
+    {{#useNestHttpClient}}
+    "@nestjs/http-client": "^1.0.0",
+    {{/useNestHttpClient}}
+    {{^useNestHttpClient}}
     {{#useAxiosHttpModule}}
     "@nestjs/axios": "^2.0.0",
     {{/useAxiosHttpModule}}
+    {{/useNestHttpClient}}
     "reflect-metadata": "^0.1.13",
     "rimraf": "^2.6.3",
     "rxjs": "^7.1.0"

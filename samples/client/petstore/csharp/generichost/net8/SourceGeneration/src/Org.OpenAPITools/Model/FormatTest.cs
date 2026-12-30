@@ -773,16 +773,16 @@ namespace Org.OpenAPITools.Model
                             int64 = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());
                             break;
                         case "int64Negative":
-                            int64Negative = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (int?)null : utf8JsonReader.GetInt32());
+                            int64Negative = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());
                             break;
                         case "int64NegativeExclusive":
-                            int64NegativeExclusive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (int?)null : utf8JsonReader.GetInt32());
+                            int64NegativeExclusive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());
                             break;
                         case "int64Positive":
-                            int64Positive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (int?)null : utf8JsonReader.GetInt32());
+                            int64Positive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());
                             break;
                         case "int64PositiveExclusive":
-                            int64PositiveExclusive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (int?)null : utf8JsonReader.GetInt32());
+                            int64PositiveExclusive = new Option<long?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (long?)null : utf8JsonReader.GetInt64());
                             break;
                         case "integer":
                             integer = new Option<int?>(utf8JsonReader.TokenType == JsonTokenType.Null ? (int?)null : utf8JsonReader.GetInt32());
@@ -1013,9 +1013,9 @@ namespace Org.OpenAPITools.Model
             writer.WritePropertyName("byte");
             JsonSerializer.Serialize(writer, formatTest.Byte, jsonSerializerOptions);
             {
-                        writer.WritePropertyName("date");
-                            JsonSerializer.Serialize(writer, formatTest.Date, jsonSerializerOptions);
-                        }
+                writer.WritePropertyName("date");
+                JsonSerializer.Serialize(writer, formatTest.Date, jsonSerializerOptions);
+            }
 
             writer.WriteNumber("number", formatTest.Number);
 
@@ -1029,10 +1029,10 @@ namespace Org.OpenAPITools.Model
                 JsonSerializer.Serialize(writer, formatTest.Binary, jsonSerializerOptions);
             }
             if (formatTest.DateTimeOption.IsSet)
-                {
-                            writer.WritePropertyName("dateTime");
-                                JsonSerializer.Serialize(writer, formatTest.DateTimeOption.Value!.Value, jsonSerializerOptions);
-                            }
+            {
+                writer.WritePropertyName("dateTime");
+                JsonSerializer.Serialize(writer, formatTest.DateTimeOption.Value!.Value, jsonSerializerOptions);
+            }
 
             if (formatTest.DecimalOption.IsSet)
             {

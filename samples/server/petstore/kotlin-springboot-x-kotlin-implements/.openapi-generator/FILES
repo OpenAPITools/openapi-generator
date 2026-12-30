@@ -1,5 +1,6 @@
 README.md
 build.gradle.kts
+gradle.properties
 gradle/wrapper/gradle-wrapper.jar
 gradle/wrapper/gradle-wrapper.properties
 gradlew
@@ -19,5 +20,6 @@ src/main/kotlin/org/openapitools/model/Dog.kt
 src/main/kotlin/org/openapitools/model/ModelApiResponse.kt
 src/main/kotlin/org/openapitools/model/Order.kt
 src/main/kotlin/org/openapitools/model/Pet.kt
+src/main/kotlin/org/openapitools/model/SealedResponseInterfaces.kt
 src/main/kotlin/org/openapitools/model/Tag.kt
 src/main/kotlin/org/openapitools/model/User.kt

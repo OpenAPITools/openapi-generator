@@ -67,6 +67,7 @@ paths:
   "/pets/{petId}/adopt":
     post:
       operationId: adoptPet
+      x-request-body-limit: 12345678
       parameters:
         - name: petId
           in: path

@@ -2,16 +2,10 @@
 /* eslint-disable */
 {{>licenseInfo}}
 
-{{#withSeparateModelsAndApi}}{{#hasAllOf}}{{#allOf}}
+{{#withSeparateModelsAndApi}}{{#imports}}
 // May contain unused imports in some cases
 // @ts-ignore
-import type { {{class}} } from './{{filename}}{{importFileExtension}}';{{/allOf}}{{/hasAllOf}}{{#hasOneOf}}{{#oneOf}}
-// May contain unused imports in some cases
-// @ts-ignore
-import type { {{class}} } from './{{filename}}{{importFileExtension}}';{{/oneOf}}{{/hasOneOf}}{{^hasAllOf}}{{^hasOneOf}}{{#imports}}
-// May contain unused imports in some cases
-// @ts-ignore
-import type { {{class}} } from './{{filename}}{{importFileExtension}}';{{/imports}}{{/hasOneOf}}{{/hasAllOf}}{{/withSeparateModelsAndApi}}
+import type { {{class}} } from './{{filename}}{{importFileExtension}}';{{/imports}}{{/withSeparateModelsAndApi}}
 {{#models}}{{#model}}
-{{#isEnum}}{{>modelEnum}}{{/isEnum}}{{#oneOf}}{{#-first}}{{>modelOneOf}}{{/-first}}{{/oneOf}}{{#allOf}}{{#-first}}{{>modelAllOf}}{{/-first}}{{/allOf}}{{^isEnum}}{{^oneOf}}{{^allOf}}{{>modelGeneric}}{{/allOf}}{{/oneOf}}{{/isEnum}}
+{{#isEnum}}{{>modelEnum}}{{/isEnum}}{{#hasOneOf}}{{>modelOneOf}}{{/hasOneOf}}{{^hasOneOf}}{{#hasAllOf}}{{>modelAllOf}}{{/hasAllOf}}{{^isEnum}}{{^hasAllOf}}{{>modelGeneric}}{{/hasAllOf}}{{/isEnum}}{{/hasOneOf}}
 {{/model}}{{/models}}

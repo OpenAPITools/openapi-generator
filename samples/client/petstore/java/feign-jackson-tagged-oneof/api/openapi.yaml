@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Feign Jackson oneOf and JSON header
+  version: 1.0.0
+servers:
+- url: /
+paths:
+  /metadata:
+    get:
+      operationId: getMetadata
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Metadata"
+          description: metadata
+      x-accepts:
+      - application/json
+components:
+  schemas:
+    FileTag:
+      enum:
+      - file
+      type: string
+    Metadata:
+      oneOf:
+      - $ref: "#/components/schemas/File"
+      - $ref: "#/components/schemas/Folder"
+    File:
+      allOf:
+      - properties:
+          ".tag":
+            $ref: "#/components/schemas/FileTag"
+        required:
+        - .tag
+      - properties:
+          name:
+            type: string
+          size:
+            type: integer
+      example:
+        ".tag": file
+        name: name
+        size: 0
+    Folder:
+      allOf:
+      - properties:
+          ".tag":
+            enum:
+            - folder
+            type: string
+        required:
+        - .tag
+      - properties:
+          name:
+            type: string
+    OpenMetadata:
+      oneOf:
+      - $ref: "#/components/schemas/File"
+      - $ref: "#/components/schemas/Folder"
+      - $ref: "#/components/schemas/Other"
+    Other:
+      properties:
+        ".tag":
+          not:
+            enum:
+            - file
+            - folder
+          type: string
+        name:
+          type: string
+      required:
+      - .tag
+    class:
+      oneOf:
+      - $ref: "#/components/schemas/File"
+      - $ref: "#/components/schemas/Folder"
+      x-class-extra-annotation: '@Deprecated'
+      x-implements:
+      - java.io.Serializable
+
