@@ -87,7 +87,7 @@ The functions leave the raw headers and response body unchanged. Ordinary schema
 Status | Header | Function | Value type | Required | Nullable
 ------------- | ------------- | ------------- | ------------- | ------------- | -------------
 {{/-first}}
-`{{status}}` | `{{headerName}}` | `{{functionName}}(response)` | `*{{{dataType}}}` | {{required}} | {{nullable}}
+`{{status}}` | `{{headerName}}` | `{{functionName}}(response)` | `*{{{dataType}}}`{{#nullOnly}} (JSON `null` only){{/nullOnly}} | {{required}} | {{nullable}}
 {{#-last}}
 
 {{/-last}}
