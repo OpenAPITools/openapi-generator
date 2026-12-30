@@ -23,7 +23,9 @@ import io.swagger.v3.oas.models.media.*;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.openapitools.codegen.utils.EnumUtils;
 import org.openapitools.codegen.utils.ModelUtils;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import javax.tools.JavaCompiler;
@@ -38,6 +40,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static org.openapitools.codegen.CodegenConstants.X_ENUM_DEPRECATED;
 import static org.openapitools.codegen.CodegenConstants.X_ENUM_DESCRIPTIONS;
 import static org.testng.Assert.*;
 
@@ -304,6 +307,116 @@ public class OpenAPINormalizerTest {
         assertNull(anyOfParam2.getSchema().getOneOf());
         assertNull(anyOfParam2.getSchema().getEnum());
 
+    }
+
+    private static StringSchema stringEnum(String... values) {
+        StringSchema schema = new StringSchema();
+        schema.setEnum(Arrays.asList(values));
+        return schema;
+    }
+
+    @DataProvider
+    public Object[][] overlappingEnums() {
+        return new Object[][]{
+                {List.of(stringEnum("A", "B"), stringEnum("B", "C")), List.of("A", "C")},
+                {List.of(stringEnum("A", "B", "T"), stringEnum("B", "C", "T"), stringEnum("D", "T")),
+                        List.of("A", "C", "D")},
+                {List.of(stringEnum("A", "B"), stringEnum("A", "B"), stringEnum("C")), List.of("C")},
+                {List.of(stringEnum("B", "B", "A"), stringEnum("A", "C")), List.of("B", "C")}
+        };
+    }
+
+    @Test(dataProvider = "overlappingEnums")
+    public void testOneOfKeepsValuesInExactlyOneBranch(List<Schema> branches, List<String> expected) {
+        Schema<?> schema = new ComposedSchema().type("string").oneOf(branches);
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Status", schema);
+        new OpenAPINormalizer(openAPI, Collections.emptyMap()).normalize();
+
+        Schema<?> result = ModelUtils.getSchema(openAPI, "Status");
+        assertNull(result.getOneOf());
+        assertEquals(result.getEnum(), expected);
+    }
+
+    @Test
+    public void testAnyOfKeepsSharedEnumValues() {
+        Schema<?> schema = new ComposedSchema().anyOf(List.of(stringEnum("A", "B"), stringEnum("B", "C")));
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Status", schema);
+        new OpenAPINormalizer(openAPI, Collections.emptyMap()).normalize();
+
+        Schema<?> result = ModelUtils.getSchema(openAPI, "Status");
+        assertNull(result.getAnyOf());
+        assertEquals(result.getEnum(), List.of("A", "B", "C"));
+    }
+
+    @Test
+    public void testOneOfEnumSimplificationDisabled() {
+        List<Schema> branches = List.of(stringEnum("A", "B"), stringEnum("B", "C"));
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Status", new ComposedSchema().oneOf(branches));
+        new OpenAPINormalizer(openAPI, Map.of(SIMPLIFY_ONEOF_ANYOF_ENUM, "false")).normalize();
+
+        Schema<?> result = ModelUtils.getSchema(openAPI, "Status");
+        assertEquals(result.getOneOf(), branches);
+        assertNull(result.getEnum());
+    }
+
+    @DataProvider
+    public Object[][] unsatisfiableEnumBranches() {
+        return new Object[][]{
+                {List.of(stringEnum("A", "B"), stringEnum("A", "B"))},
+                {List.of(new Schema<>().$ref("#/components/schemas/Base"), new Schema<>().$ref("#/components/schemas/Base"))},
+                {List.of(stringEnum("A", "B"), stringEnum("B", "C"), stringEnum("A", "C"))}
+        };
+    }
+
+    @Test(dataProvider = "unsatisfiableEnumBranches")
+    public void testUnsatisfiableEnumPreservesOneOfAndWarns(List<Schema> branches) {
+        Schema<?> schema = new ComposedSchema().type("string").oneOf(new ArrayList<>(branches));
+        OpenAPI openAPI = TestUtils.createOpenAPIWithOneSchema("Status", schema);
+        openAPI.getComponents().addSchemas("Base", stringEnum("A", "B"));
+        OpenAPINormalizer normalizer = new OpenAPINormalizer(openAPI, Collections.emptyMap());
+        List<String> logs = TestUtils.captureLogMessages(EnumUtils.class, normalizer::normalize);
+
+        Schema<?> result = ModelUtils.getSchema(openAPI, "Status");
+        assertEquals(result.getOneOf(), branches);
+        assertNull(result.getEnum());
+        assertTrue(logs.stream().anyMatch(message -> message.contains("no enum value matches exactly one branch")),
+                logs.toString());
+    }
+
+    @DataProvider
+    public Object[][] enumReferenceOrder() {
+        return new Object[][]{{"3_0", false}, {"3_0", true}, {"3_1", false}, {"3_1", true}};
+    }
+
+    @Test(dataProvider = "enumReferenceOrder")
+    public void testOneOfOverlappingEnumRefs(String version, boolean enumsFirst) {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/" + version + "/simplifyOneOfAnyOf_test.yaml");
+        String parent = "ParentWithPluralOneOfProperty";
+        Map<String, Schema> schemas = openAPI.getComponents().getSchemas();
+        if (enumsFirst) {
+            schemas.put(parent, schemas.remove(parent));
+        }
+        Map<String, String> options = version.equals("3_1") ? Map.of("NORMALIZE_31SPEC", "true") : Collections.emptyMap();
+        new OpenAPINormalizer(openAPI, options).normalize();
+
+        Schema<?> number = (Schema<?>) schemas.get(parent).getProperties().get("number");
+        assertNull(number.getOneOf());
+        assertEquals(number.getEnum(), List.of("three"));
+        assertEquals(schemas.get("Number").getEnum(), List.of("one", "two", "three"));
+        assertEquals(schemas.get("Number2").getEnum(), List.of("one", "two"));
+    }
+
+    @Test
+    public void testOneOfSharedConstKeepsMetadataAligned() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/simplifyOneOfAnyOf_test.yaml");
+        Schema<?> schema = ModelUtils.getSchema(openAPI, "TypeIntegerWithOneOf");
+        schema.addOneOfItem(new JsonSchema()._const(2).title("Another B"));
+        new OpenAPINormalizer(openAPI, Collections.emptyMap()).normalize();
+
+        assertEquals(schema.getEnum(), List.of(1, 4));
+        assertEquals(schema.getExtensions().get(X_ENUM_DESCRIPTIONS),
+                List.of("ITEM A - This permission is for item A.", "ITEM C - This permission is for item C."));
+        assertEquals(schema.getExtensions().get(X_ENUM_DEPRECATED), List.of(true, false));
     }
 
     @Test

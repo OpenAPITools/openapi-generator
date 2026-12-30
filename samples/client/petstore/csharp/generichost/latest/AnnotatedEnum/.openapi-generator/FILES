@@ -14,7 +14,6 @@ docs/models/OneOfNullableTest.md
 docs/models/Parent.md
 docs/models/ParentWithOneOfProperty.md
 docs/models/ParentWithPluralOneOfProperty.md
-docs/models/ParentWithPluralOneOfPropertyNumber.md
 docs/models/PropertiesWithAnyOf.md
 docs/models/SingleAnyOfTest.md
 docs/models/TypeIntegerWithOneOf.md
@@ -56,7 +55,6 @@ src/Org.OpenAPITools/Model/OneOfNullableTest.cs
 src/Org.OpenAPITools/Model/Parent.cs
 src/Org.OpenAPITools/Model/ParentWithOneOfProperty.cs
 src/Org.OpenAPITools/Model/ParentWithPluralOneOfProperty.cs
-src/Org.OpenAPITools/Model/ParentWithPluralOneOfPropertyNumber.cs
 src/Org.OpenAPITools/Model/PropertiesWithAnyOf.cs
 src/Org.OpenAPITools/Model/SingleAnyOfTest.cs
 src/Org.OpenAPITools/Model/TypeIntegerWithOneOf.cs
