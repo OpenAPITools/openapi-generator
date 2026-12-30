@@ -305,6 +305,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     Serializer.moshi.adapter(T::class.java).toJson(content)
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
+            content == null -> EMPTY_REQUEST
             mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
             mediaType.startsWith("text/") -> {
                 val textualContent = when (content) {
