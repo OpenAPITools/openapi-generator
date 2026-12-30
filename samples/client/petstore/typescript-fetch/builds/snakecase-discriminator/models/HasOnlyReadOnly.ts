@@ -22,11 +22,11 @@ export interface HasOnlyReadOnly {
     /**
      * 
      */
-    readonly bar?: string;
+    readonly bar?: string | undefined;
     /**
      * 
      */
-    readonly foo?: string;
+    readonly foo?: string | undefined;
 }
 
 /**
@@ -51,8 +51,8 @@ export function HasOnlyReadOnlyFromJSONTyped(json: any, ignoreDiscriminator: boo
     };
 }
 
-export function HasOnlyReadOnlyToJSON(json: any): HasOnlyReadOnly {
-    return HasOnlyReadOnlyToJSONTyped(json, false);
+export function HasOnlyReadOnlyToJSON(value?: Omit<HasOnlyReadOnly, 'bar'|'foo'> | null): any {
+    return HasOnlyReadOnlyToJSONTyped(value, false);
 }
 
 export function HasOnlyReadOnlyToJSONTyped(value?: Omit<HasOnlyReadOnly, 'bar'|'foo'> | null, ignoreDiscriminator: boolean = false): any {

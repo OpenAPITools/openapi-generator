@@ -48,7 +48,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.JSON;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.28.0-SNAPSHOT")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 @JsonDeserialize(using = ProjectsRequestProjects.ProjectsRequestProjectsDeserializer.class)
 @JsonSerialize(using = ProjectsRequestProjects.ProjectsRequestProjectsSerializer.class)
 public class ProjectsRequestProjects extends AbstractOpenApiSchema {
@@ -87,9 +87,7 @@ public class ProjectsRequestProjects extends AbstractOpenApiSchema {
             JsonToken token = tree.traverse(jp.getCodec()).nextToken();
             // deserialize List<String>
             try {
-                boolean attemptParsing = true;
-                attemptParsing = (token == JsonToken.START_ARRAY);
-                if (attemptParsing) {
+                if (token == JsonToken.START_ARRAY) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(new TypeReference<List<String>>() {});
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
@@ -104,18 +102,7 @@ public class ProjectsRequestProjects extends AbstractOpenApiSchema {
 
             // deserialize String
             try {
-                boolean attemptParsing = true;
-                // ensure that we respect type coercion as set on the client ObjectMapper
-                if (String.class.equals(Integer.class) || String.class.equals(Long.class) || String.class.equals(Float.class) || String.class.equals(Double.class) || String.class.equals(Boolean.class) || String.class.equals(String.class)) {
-                    attemptParsing = typeCoercion;
-                    if (!attemptParsing) {
-                        attemptParsing |= ((String.class.equals(Integer.class) || String.class.equals(Long.class)) && token == JsonToken.VALUE_NUMBER_INT);
-                        attemptParsing |= ((String.class.equals(Float.class) || String.class.equals(Double.class)) && token == JsonToken.VALUE_NUMBER_FLOAT);
-                        attemptParsing |= (String.class.equals(Boolean.class) && (token == JsonToken.VALUE_FALSE || token == JsonToken.VALUE_TRUE));
-                        attemptParsing |= (String.class.equals(String.class) && token == JsonToken.VALUE_STRING);
-                    }
-                }
-                if (attemptParsing) {
+                if (typeCoercion || token == JsonToken.VALUE_STRING) {
                     deserialized = tree.traverse(jp.getCodec()).readValueAs(String.class);
                     // TODO: there is no validation against JSON schema constraints
                     // (min, max, enum, pattern...), this does not perform a strict JSON
@@ -133,7 +120,7 @@ public class ProjectsRequestProjects extends AbstractOpenApiSchema {
                 ret.setActualInstance(deserialized);
                 return ret;
             }
-            throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for ProjectsRequestProjects: %d classes match result, expected 1", match));
+            throw JsonMappingException.from(jp, String.format(java.util.Locale.ROOT, "Failed deserialization for ProjectsRequestProjects: %d classes match result, expected 1", match));
         }
 
         /**

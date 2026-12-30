@@ -176,7 +176,8 @@ impl std::str::FromStr for Amount {
                     "currency" => intermediate_rep.currency.push(val.to_string()),
                     #[allow(clippy::redundant_clone)]
                     "value" => intermediate_rep.value.push(
-                        <i64 as std::str::FromStr>::from_str(val).map_err(|x| x.to_string())?,
+                        <i64 as std::str::FromStr>::from_str(val)
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     _ => {
                         return std::result::Result::Err(
@@ -506,12 +507,12 @@ impl std::str::FromStr for Payment {
                     #[allow(clippy::redundant_clone)]
                     "paymentMethod" => intermediate_rep.payment_method.push(
                         <models::PaymentMethod as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     #[allow(clippy::redundant_clone)]
                     "amount" => intermediate_rep.amount.push(
                         <models::Amount as std::str::FromStr>::from_str(val)
-                            .map_err(|x| x.to_string())?,
+                            .map_err(|_| String::from("can not parse data"))?,
                     ),
                     "merchantAccount" => intermediate_rep.merchant_account.push(val.to_string()),
                     "reference" => intermediate_rep.reference.push(val.to_string()),

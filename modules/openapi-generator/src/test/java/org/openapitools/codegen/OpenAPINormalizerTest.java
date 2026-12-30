@@ -1466,6 +1466,22 @@ public class OpenAPINormalizerTest {
     }
 
     @Test
+    public void testOpenAPINormalizerSimplifyOneOfAnyOfWithOnlyNullSubSchemas31SpecForIssue22826() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/issue_22826.yaml");
+
+        OpenAPINormalizer openAPINormalizer = new OpenAPINormalizer(openAPI, new HashMap<>());
+        openAPINormalizer.normalize();
+
+        Schema schema = openAPI.getComponents().getSchemas().get("Item");
+        for (String name : List.of("anyOfAnyTypeOrNull", "oneOfAnyTypeOrNull", "anyOfNull")) {
+            Schema property = (Schema) schema.getProperties().get(name);
+            assertNull(property.getAnyOf(), name);
+            assertNull(property.getOneOf(), name);
+            assertEquals(property.getNullable(), Boolean.TRUE, name);
+        }
+    }
+
+    @Test
     public void testOpenAPINormalizerProcessingArraySchema31Spec() {
         // to test array schema processing in 3.1 spec
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/issue_18291.yaml");
@@ -1947,6 +1963,40 @@ public class OpenAPINormalizerTest {
                 () -> OpenAPINormalizer.createNormalizer(openAPI, inputRules));
         assertTrue(e.getMessage().contains("org.openapitools.codegen.DoesNotExistNormalizer"));
         assertTrue(e.getMessage().contains("classpath"));
+    }
+
+    private static volatile boolean nonNormalizerStaticInitExecuted = false;
+    private static volatile boolean nonNormalizerConstructorExecuted = false;
+
+    public static class NonNormalizerFixture {
+        static {
+            nonNormalizerStaticInitExecuted = true;
+        }
+
+        public NonNormalizerFixture(OpenAPI openAPI, Map<String, String> inputRules) {
+            nonNormalizerConstructorExecuted = true;
+        }
+    }
+
+    @Test
+    public void testNormalizerClassRejectsNonSubclassWithoutStaticInitialization() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/required-properties.yaml");
+        Map<String, String> inputRules = Map.of(
+                "NORMALIZER_CLASS", NonNormalizerFixture.class.getName()
+        );
+        IllegalArgumentException e = expectThrows(IllegalArgumentException.class,
+                () -> OpenAPINormalizer.createNormalizer(openAPI, inputRules));
+        assertTrue(e.getMessage().contains(OpenAPINormalizer.class.getName()));
+        assertFalse(nonNormalizerStaticInitExecuted, "Static initializer must not run for non-OpenAPINormalizer class");
+        assertFalse(nonNormalizerConstructorExecuted, "Constructor must not run for non-OpenAPINormalizer class");
+    }
+
+    @Test
+    public void testNormalizerClassRejectsBlankClassName() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/required-properties.yaml");
+        Map<String, String> inputRules = Map.of("NORMALIZER_CLASS", "   ");
+        expectThrows(IllegalArgumentException.class,
+                () -> OpenAPINormalizer.createNormalizer(openAPI, inputRules));
     }
 
     /**

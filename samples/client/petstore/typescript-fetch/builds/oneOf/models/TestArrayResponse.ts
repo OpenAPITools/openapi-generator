@@ -44,7 +44,7 @@ export function TestArrayResponseFromJSONTyped(json: any, ignoreDiscriminator: b
         return json;
     }
     if (Array.isArray(json)) {
-        if (json.every(item => typeof item === 'object')) {
+        if (json.every(item => item !== null && typeof item === 'object')) {
             if (json.every(item => instanceOfTestA(item))) {
                 return json.map(value => TestAFromJSONTyped(value, true));
             }
@@ -64,8 +64,8 @@ export function TestArrayResponseFromJSONTyped(json: any, ignoreDiscriminator: b
     return {} as any;
 }
 
-export function TestArrayResponseToJSON(json: any): any {
-    return TestArrayResponseToJSONTyped(json, false);
+export function TestArrayResponseToJSON(value?: TestArrayResponse | null): any {
+    return TestArrayResponseToJSONTyped(value, false);
 }
 
 export function TestArrayResponseToJSONTyped(value?: TestArrayResponse | null, ignoreDiscriminator: boolean = false): any {
@@ -73,7 +73,7 @@ export function TestArrayResponseToJSONTyped(value?: TestArrayResponse | null, i
         return value;
     }
     if (Array.isArray(value)) {
-        if (value.every(item => typeof item === 'object')) {
+        if (value.every(item => item !== null && typeof item === 'object')) {
             if (value.every(item => instanceOfTestA(item))) {
                 return value.map(value => TestAToJSON(value as TestA));
             }

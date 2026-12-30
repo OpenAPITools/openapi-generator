@@ -18,9 +18,14 @@
 package org.openapitools.codegen.php;
 
 import org.openapitools.codegen.CodegenParameter;
+import org.openapitools.codegen.TestUtils;
+import org.openapitools.codegen.languages.AbstractPhpCodegen;
 import org.openapitools.codegen.languages.PhpClientCodegen;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+
+import java.util.List;
 
 public class PhpClientExampleTest {
     @Test(description = "sets example value")
@@ -31,5 +36,35 @@ public class PhpClientExampleTest {
 
         clientCodegen.setParameterExampleValue(p);
         Assert.assertEquals(p.example, "new \\stdClass");
+    }
+
+    @DataProvider
+    public Object[][] mixedExamples() {
+        return new Object[][] {
+            {null, null, false, false, "NULL"},
+            {"42", null, false, false, "42"},
+            {"42", "7", false, false, "7"},
+            {"42", null, true, false, "array(42)"},
+            {"42", null, false, true, "array('key' => 42)"},
+        };
+    }
+
+    @Test(dataProvider = "mixedExamples")
+    public void mixedExampleDoesNotWarn(String example, String defaultValue, boolean isArray, boolean isMap,
+                                         String expectedExample) {
+        PhpClientCodegen clientCodegen = new PhpClientCodegen();
+        CodegenParameter p = new CodegenParameter();
+        p.baseType = "mixed";
+        p.example = example;
+        p.defaultValue = defaultValue;
+        p.isArray = isArray;
+        p.isMap = isMap;
+
+        List<String> messages = TestUtils.captureLogMessages(AbstractPhpCodegen.class,
+                () -> clientCodegen.setParameterExampleValue(p));
+
+        Assert.assertEquals(p.example, expectedExample);
+        Assert.assertFalse(messages.contains("Type mixed not handled properly in setParameterExampleValue"),
+                messages.toString());
     }
 }

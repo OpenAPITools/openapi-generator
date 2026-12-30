@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: Required properties that may be null
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths: {}
+components:
+  schemas:
+    Pet:
+      type: object
+      required: [name, owner]
+      properties:
+        name: {type: string}
+        owner: {type: string, nullable: true}
+        nickname: {type: string, nullable: true}

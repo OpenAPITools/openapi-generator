@@ -37,11 +37,11 @@ export interface Pet {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
-    category?: Category;
+    category?: Category | undefined;
     /**
      * 
      */
@@ -53,11 +53,11 @@ export interface Pet {
     /**
      * 
      */
-    tags?: Array<Tag>;
+    tags?: Array<Tag> | undefined;
     /**
      * pet status in the store
      */
-    status?: PetStatusEnum;
+    status?: PetStatusEnum | undefined;
 }
 
 
@@ -100,8 +100,8 @@ export function PetFromJSONTyped(json: any, ignoreDiscriminator: boolean): Pet {
     };
 }
 
-export function PetToJSON(json: any): Pet {
-    return PetToJSONTyped(json, false);
+export function PetToJSON(value?: Pet | null): any {
+    return PetToJSONTyped(value, false);
 }
 
 export function PetToJSONTyped(value?: Pet | null, ignoreDiscriminator: boolean = false): any {

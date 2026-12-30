@@ -80,7 +80,6 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
 
     private static final String xmlMimeType = "application/xml";
     private static final String textXmlMimeType = "text/xml";
-    private static final String octetMimeType = "application/octet-stream";
     private static final String plainTextMimeType = "text/plain";
     private static final String jsonMimeType = "application/json";
 
@@ -429,10 +428,6 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
         return mimetype.toLowerCase(Locale.ROOT).startsWith("multipart/form-data");
     }
 
-    private boolean isMimetypeOctetStream(String mimetype) {
-        return mimetype.toLowerCase(Locale.ROOT).startsWith(octetMimeType);
-    }
-
     private boolean isMimetypeMultipartRelated(String mimetype) {
         return mimetype.toLowerCase(Locale.ROOT).startsWith("multipart/related");
     }
@@ -733,6 +728,7 @@ public class RustServerCodegen extends AbstractRustCodegen implements CodegenCon
             }
 
             for (CodegenProperty header : rsp.headers) {
+                header.vendorExtensions.put("x-rust-response-header-type", getResponseHeaderType(rsp, header));
                 if (uuidType.equals(header.dataType)) {
                     additionalProperties.put("apiUsesUuid", true);
                 }

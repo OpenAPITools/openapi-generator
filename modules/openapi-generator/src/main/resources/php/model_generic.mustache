@@ -425,6 +425,13 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
         }
         {{/isContainer}}
         {{#isContainer}}
+        {{#enumUnknownDefaultCase}}
+        ${{name}} = {{#isNullable}}is_null(${{name}}) ? null : {{/isNullable}}array_map(
+            fn($value) => in_array($value, $allowedValues, true) ? $value : {{#allowableValues}}{{#enumVars}}{{#-last}}self::{{enumName}}_{{{name}}}{{/-last}}{{/enumVars}}{{/allowableValues}},
+            ${{name}}
+        );
+        {{/enumUnknownDefaultCase}}
+        {{^enumUnknownDefaultCase}}
         if ({{#isNullable}}!is_null(${{name}}) && {{/isNullable}}array_diff(${{{name}}}, $allowedValues)) {
             throw new \InvalidArgumentException(
                 sprintf(
@@ -433,6 +440,7 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
                 )
             );
         }
+        {{/enumUnknownDefaultCase}}
         {{/isContainer}}
         {{/isEnum}}
         {{#hasValidation}}

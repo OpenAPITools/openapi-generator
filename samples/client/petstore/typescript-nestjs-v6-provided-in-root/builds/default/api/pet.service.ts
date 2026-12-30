@@ -14,8 +14,8 @@
 import { HttpService, Injectable, Optional } from '@nestjs/common';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
-import { ApiResponse } from '../model/apiResponse';
-import { Pet } from '../model/pet';
+import type { ApiResponse } from '../model/apiResponse';
+import type { Pet } from '../model/pet';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 
@@ -57,6 +57,8 @@ export class PetService {
             throw new Error('Required parameter pet was null or undefined when calling addPet.');
         }
 
+        const localVarPath = `/pet`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -88,15 +90,15 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<Pet>(`${this.basePath}/pet`,
+                return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`,
                     pet,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...addPetOpts?.config,
                         headers: {...headers, ...addPetOpts?.config?.headers},
                     }
@@ -118,6 +120,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling deletePet.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
         if (apiKey !== undefined && apiKey !== null) {
@@ -145,14 +150,14 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deletePetOpts?.config,
                         headers: {...headers, ...deletePetOpts?.config?.headers},
                     }
@@ -173,6 +178,8 @@ export class PetService {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling findPetsByStatus.');
         }
+
+        const localVarPath = `/pet/findByStatus`;
 
         let queryParameters = new URLSearchParams();
         if (status) {
@@ -204,15 +211,15 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...findPetsByStatusOpts?.config,
                         headers: {...headers, ...findPetsByStatusOpts?.config?.headers},
                     }
@@ -233,6 +240,8 @@ export class PetService {
         if (tags === null || tags === undefined) {
             throw new Error('Required parameter tags was null or undefined when calling findPetsByTags.');
         }
+
+        const localVarPath = `/pet/findByTags`;
 
         let queryParameters = new URLSearchParams();
         if (tags) {
@@ -264,15 +273,15 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...findPetsByTagsOpts?.config,
                         headers: {...headers, ...findPetsByTagsOpts?.config?.headers},
                     }
@@ -293,6 +302,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling getPetById.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -317,14 +329,14 @@ export class PetService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
+                return this.httpClient.get<Pet>(`${this.basePath}${localVarPath}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getPetByIdOpts?.config,
                         headers: {...headers, ...getPetByIdOpts?.config?.headers},
                     }
@@ -345,6 +357,8 @@ export class PetService {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling updatePet.');
         }
+
+        const localVarPath = `/pet`;
 
         let headers = {...this.defaultHeaders};
 
@@ -377,15 +391,15 @@ export class PetService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.put<Pet>(`${this.basePath}/pet`,
+                return this.httpClient.put<Pet>(`${this.basePath}${localVarPath}`,
                     pet,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...updatePetOpts?.config,
                         headers: {...headers, ...updatePetOpts?.config?.headers},
                     }
@@ -408,6 +422,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling updatePetWithForm.');
         }
+
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -436,32 +453,31 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (name !== undefined) {
-            formParams!.append('name', <any>name);
+            formParams.append('name', <any>name);
         }
 
         if (status !== undefined) {
-            formParams!.append('status', <any>status);
+            formParams.append('status', <any>status);
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
-                    convertFormParamsToString ? formParams!.toString() : formParams!,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    formParams,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...updatePetWithFormOpts?.config,
                         headers: {...headers, ...updatePetWithFormOpts?.config?.headers},
                     }
@@ -484,6 +500,9 @@ export class PetService {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling uploadFile.');
         }
+
+        const localVarPath = `/pet/{petId}/uploadImage`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -513,36 +532,31 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-
-        // use FormData to transmit files using content-type "multipart/form-data"
-        // see https://stackoverflow.com/questions/4007969/application-x-www-form-urlencoded-or-multipart-form-data
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (additionalMetadata !== undefined) {
-            formParams!.append('additionalMetadata', <any>additionalMetadata);
+            formParams.append('additionalMetadata', <any>additionalMetadata);
         }
 
         if (file !== undefined) {
-            formParams!.append('file', <any>file);
+            formParams.append('file', <any>file);
         }
 
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,
-                    convertFormParamsToString ? formParams!.toString() : formParams!,
+                return this.httpClient.post<ApiResponse>(`${this.basePath}${localVarPath}`,
+                    formParams,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...uploadFileOpts?.config,
                         headers: {...headers, ...uploadFileOpts?.config?.headers},
                     }

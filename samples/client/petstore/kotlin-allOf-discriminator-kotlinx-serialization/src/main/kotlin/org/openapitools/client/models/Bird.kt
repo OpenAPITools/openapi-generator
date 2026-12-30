@@ -28,6 +28,7 @@ import org.openapitools.client.models.Animal
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializer
 import kotlinx.serialization.builtins.serializer
@@ -52,12 +53,15 @@ data class Bird (
     @SerialName(value = "featherType")
     val featherType: kotlin.String,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Contextual @SerialName(value = "optional_property")
     override val optionalProperty: java.math.BigDecimal? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "stringSet")
     override val stringSet: kotlin.collections.Set<kotlin.String>? = null,
 
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName(value = "stringArray")
     override val stringArray: kotlin.collections.List<kotlin.String>? = null
 

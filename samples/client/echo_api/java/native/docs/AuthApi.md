@@ -27,7 +27,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -95,7 +95,7 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -165,7 +165,7 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {
@@ -232,7 +232,7 @@ import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
 import org.openapitools.client.auth.*;
-import org.openapitools.client.models.*;
+import java.util.*;
 import org.openapitools.client.api.AuthApi;
 
 public class Example {

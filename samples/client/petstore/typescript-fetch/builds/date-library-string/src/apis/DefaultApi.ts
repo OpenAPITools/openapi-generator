@@ -27,7 +27,7 @@ export interface CreateEventRequest {
     /**
      * 
      */
-    createdAt?: string;
+    createdAt?: string | undefined;
 }
 
 export interface ListEventsRequest {
@@ -38,11 +38,11 @@ export interface ListEventsRequest {
     /**
      * 
      */
-    from?: string;
+    from?: string | undefined;
     /**
      * 
      */
-    updatedSince?: string;
+    updatedSince?: string | undefined;
 }
 
 /**
@@ -68,12 +68,10 @@ export class DefaultApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
@@ -112,6 +110,154 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async createEvent(requestParameters: CreateEventRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Event> {
         const response = await this.createEventRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getLastUpdate without sending the request
+     */
+    async getLastUpdateRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/lastUpdate`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async getLastUpdateRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.getLastUpdateRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     */
+    async getLastUpdate(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.getLastUpdateRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getNextEventDate without sending the request
+     */
+    async getNextEventDateRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/nextDate`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async getNextEventDateRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<string>> {
+        const requestOptions = await this.getNextEventDateRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<string>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     */
+    async getNextEventDate(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+        const response = await this.getNextEventDateRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for listBlackoutDates without sending the request
+     */
+    async listBlackoutDatesRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/blackoutDates`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async listBlackoutDatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<string>>> {
+        const requestOptions = await this.listBlackoutDatesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue));
+    }
+
+    /**
+     */
+    async listBlackoutDates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Set<string>> {
+        const response = await this.listBlackoutDatesRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for listEventDates without sending the request
+     */
+    async listEventDatesRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/dates`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async listEventDatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<string>>> {
+        const requestOptions = await this.listEventDatesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     */
+    async listEventDates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<string>> {
+        const response = await this.listEventDatesRaw(initOverrides);
         return await response.value();
     }
 
@@ -163,6 +309,41 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async listEvents(requestParameters: ListEventsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Array<Event>> {
         const response = await this.listEventsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for listUpdatesByVenue without sending the request
+     */
+    async listUpdatesByVenueRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/events/updatesByVenue`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     */
+    async listUpdatesByVenueRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: Set<string>; }>> {
+        const requestOptions = await this.listUpdatesByVenueRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     */
+    async listUpdatesByVenue(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: Set<string>; }> {
+        const response = await this.listUpdatesByVenueRaw(initOverrides);
         return await response.value();
     }
 

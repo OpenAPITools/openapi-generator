@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: Binary request body
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /files:
+    post:
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: no content
+  /images:
+    put:
+      operationId: uploadImage
+      requestBody:
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: no content

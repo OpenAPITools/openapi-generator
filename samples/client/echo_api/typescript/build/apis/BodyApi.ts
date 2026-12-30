@@ -2,7 +2,7 @@
 import {BaseAPIRequestFactory, RequiredError, COLLECTION_FORMATS} from './baseapi';
 import {Configuration} from '../configuration';
 import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http';
-import * as FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 import {ObjectSerializer} from '../models/ObjectSerializer';
 import {ApiException} from './exception';
@@ -61,15 +61,8 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
 
 
         // Body Params
-        const contentType = ObjectSerializer.getPreferredMediaType([
-            "application/octet-stream"
-        ]);
-        requestContext.setHeaderParam("Content-Type", contentType);
-        const serializedBody = ObjectSerializer.stringify(
-            ObjectSerializer.serialize(body, "HttpFile", ""),
-            contentType
-        );
-        requestContext.setBody(serializedBody);
+        requestContext.setHeaderParam("Content-Type", "application/octet-stream");
+        requestContext.setBody(body?.data);
 
         
         const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default
@@ -114,8 +107,11 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
         }
 
         if (files) {
-            // TODO: replace .append with .set
-            localVarFormParams.append('files', files.join(COLLECTION_FORMATS["csv"]));
+            files.forEach((element) => {
+                if (localVarFormParams instanceof FormData) {
+                    localVarFormParams.append('files', new Blob([element.data]), element.name);
+                }
+            })
         }
 
         requestContext.setBody(localVarFormParams);
@@ -167,7 +163,7 @@ export class BodyApiRequestFactory extends BaseAPIRequestFactory {
         if (myFile !== undefined) {
              // TODO: replace .append with .set
              if (localVarFormParams instanceof FormData) {
-                 localVarFormParams.append('my-file', myFile.data, myFile.name);
+                 localVarFormParams.append('my-file', new Blob([myFile.data]), myFile.name);
              }
         }
 

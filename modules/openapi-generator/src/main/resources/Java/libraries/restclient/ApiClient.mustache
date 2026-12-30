@@ -50,6 +50,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
+{{^useJackson3}}
+{{#openApiNullable}}
+import org.springframework.http.converter.FormHttpMessageConverter;
+{{/openApiNullable}}
+{{/useJackson3}}
 import org.springframework.http.converter.HttpMessageConverter;
 {{#generateClientAsBean}}
 import org.springframework.stereotype.Component;
@@ -291,6 +296,27 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
             {{#withXml}}
             converters.add(0, new MappingJackson2XmlHttpMessageConverter(xmlMapper));
             {{/withXml}}
+            {{#openApiNullable}}
+            // Multipart parts are written by the form converter's own part converters.
+            for (HttpMessageConverter<?> converter : converters) {
+                if (converter instanceof FormHttpMessageConverter) {
+                    FormHttpMessageConverter formConverter = (FormHttpMessageConverter) converter;
+                    List<HttpMessageConverter<?>> partConverters = new ArrayList<>(formConverter.getPartConverters());
+                    partConverters.replaceAll(part -> {
+                        if (part instanceof MappingJackson2HttpMessageConverter) {
+                            return new MappingJackson2HttpMessageConverter(mapper);
+                        }
+                        {{#withXml}}
+                        if (part instanceof MappingJackson2XmlHttpMessageConverter) {
+                            return new MappingJackson2XmlHttpMessageConverter(xmlMapper);
+                        }
+                        {{/withXml}}
+                        return part;
+                    });
+                    formConverter.setPartConverters(partConverters);
+                }
+            }
+            {{/openApiNullable}}
         };
 
         return RestClient.builder().messageConverters(messageConverters);

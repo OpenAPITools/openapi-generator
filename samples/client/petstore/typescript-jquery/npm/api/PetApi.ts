@@ -606,7 +606,9 @@ export class PetApi {
             formParams.append('additionalMetadata', <any>additionalMetadata);
         }
         reqHasFile = true;
-        formParams.append("file", file);
+        if (file !== null && file !== undefined) {
+            formParams.append("file", file);
+        }
         // to determine the Content-Type header
         let consumes: string[] = [
             'multipart/form-data'

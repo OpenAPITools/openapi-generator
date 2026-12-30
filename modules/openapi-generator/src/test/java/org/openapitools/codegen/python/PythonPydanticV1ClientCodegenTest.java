@@ -598,4 +598,19 @@ public class PythonPydanticV1ClientCodegenTest {
                 "filter : ,",
                 "x_json_arg : ,");
     }
+
+    @Test(description = "https://github.com/OpenAPITools/openapi-generator/issues/18398")
+    public void testUnderscoreOnlyNames() {
+        final PythonPydanticV1ClientCodegen codegen = new PythonPydanticV1ClientCodegen();
+
+        Assert.assertEquals(codegen.toVarName("_"), "underscore");
+        Assert.assertEquals(codegen.toVarName("__"), "underscore_underscore");
+        Assert.assertEquals(codegen.toParamName("_"), "underscore");
+        Assert.assertEquals(codegen.toParamName("__"), "underscore_underscore");
+        // leading underscores are still removed when other characters follow
+        Assert.assertEquals(codegen.toVarName("_ok"), "ok");
+
+        codegen.nameMapping().put("_", "mapped_name");
+        Assert.assertEquals(codegen.toVarName("_"), "mapped_name");
+    }
 }

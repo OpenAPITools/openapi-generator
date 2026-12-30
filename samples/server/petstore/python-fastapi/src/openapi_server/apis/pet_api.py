@@ -114,6 +114,7 @@ async def find_pets_by_status(
     },
     tags=["pet"],
     summary="Finds Pets by tags",
+    deprecated=True,
     response_model_by_alias=True,
 )
 async def find_pets_by_tags(

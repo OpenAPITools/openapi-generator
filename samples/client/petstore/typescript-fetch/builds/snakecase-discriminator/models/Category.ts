@@ -22,7 +22,7 @@ export interface Category {
     /**
      * 
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
      */
@@ -52,8 +52,8 @@ export function CategoryFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     };
 }
 
-export function CategoryToJSON(json: any): Category {
-    return CategoryToJSONTyped(json, false);
+export function CategoryToJSON(value?: Category | null): any {
+    return CategoryToJSONTyped(value, false);
 }
 
 export function CategoryToJSONTyped(value?: Category | null, ignoreDiscriminator: boolean = false): any {

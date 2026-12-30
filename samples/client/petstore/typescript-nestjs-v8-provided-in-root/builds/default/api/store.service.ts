@@ -15,7 +15,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Observable, from, of, switchMap } from 'rxjs';
-import { Order } from '../model/order';
+import type { Order } from '../model/order';
 import { Configuration } from '../configuration';
 import { COLLECTION_FORMATS } from '../variables';
 
@@ -57,6 +57,9 @@ export class StoreService {
             throw new Error('Required parameter orderId was null or undefined when calling deleteOrder.');
         }
 
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -73,14 +76,14 @@ export class StoreService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...deleteOrderOpts?.config,
                         headers: {...headers, ...deleteOrderOpts?.config?.headers},
                     }
@@ -97,6 +100,8 @@ export class StoreService {
      */
     public getInventory(getInventoryOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<{ [key: string]: number; }>>;
     public getInventory(getInventoryOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/store/inventory`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -119,14 +124,14 @@ export class StoreService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}/store/inventory`,
+                return this.httpClient.get<{ [key: string]: number; }>(`${this.basePath}${localVarPath}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getInventoryOpts?.config,
                         headers: {...headers, ...getInventoryOpts?.config?.headers},
                     }
@@ -148,6 +153,9 @@ export class StoreService {
             throw new Error('Required parameter orderId was null or undefined when calling getOrderById.');
         }
 
+        const localVarPath = `/store/order/{orderId}`
+            .replace('{orderId}', encodeURIComponent(String(orderId)));
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -166,14 +174,14 @@ export class StoreService {
         const consumes: string[] = [
         ];
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Order>(`${this.basePath}/store/order/${encodeURIComponent(String(orderId))}`,
+                return this.httpClient.get<Order>(`${this.basePath}${localVarPath}`,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getOrderByIdOpts?.config,
                         headers: {...headers, ...getOrderByIdOpts?.config?.headers},
                     }
@@ -194,6 +202,8 @@ export class StoreService {
         if (order === null || order === undefined) {
             throw new Error('Required parameter order was null or undefined when calling placeOrder.');
         }
+
+        const localVarPath = `/store/order`;
 
         let headers = {...this.defaultHeaders};
 
@@ -218,15 +228,15 @@ export class StoreService {
             headers['Content-Type'] = httpContentTypeSelected;
         }
         return accessTokenObservable.pipe(
-            switchMap((accessToken) => {
-                if (accessToken) {
-                    headers['Authorization'] = `Bearer ${accessToken}`;
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<Order>(`${this.basePath}/store/order`,
+                return this.httpClient.post<Order>(`${this.basePath}${localVarPath}`,
                     order,
                     {
-                        withCredentials: this.configuration.withCredentials,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...placeOrderOpts?.config,
                         headers: {...headers, ...placeOrderOpts?.config?.headers},
                     }

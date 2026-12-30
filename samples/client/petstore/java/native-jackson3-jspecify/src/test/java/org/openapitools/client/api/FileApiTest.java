@@ -14,6 +14,7 @@
 package org.openapitools.client.api;
 
 import org.openapitools.client.ApiException;
+import org.openapitools.client.model.FileContent;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ public class FileApiTest {
     @Test
     public void fileIdGetTest() throws ApiException {
         String id = null;
-        
+        FileContent response = 
         api.fileIdGet(id);
         
         // TODO: test validations

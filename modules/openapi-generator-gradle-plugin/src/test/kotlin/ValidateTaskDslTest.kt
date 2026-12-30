@@ -472,7 +472,7 @@ paths:
     @Test(dataProvider = "gradle_version_only_provider")
     fun `openApiValidate should support Kotlin DSL set String syntax for remote spec`(gradleVersion: String?) {
         // Build script using remote URL with .set(String) syntax
-        val specUrl = "https://raw.githubusercontent.com/OpenAPITools/openapi-generator/b6b8c0db872fb4a418ae496e89c7e656e14be165/modules/openapi-generator-gradle-plugin/src/test/resources/specs/petstore-v3.0.yaml"
+        val specUrl = serveSpec("petstore-v3.0.yaml")
         val buildContents = """
             plugins {
                 id("org.openapi.generator")

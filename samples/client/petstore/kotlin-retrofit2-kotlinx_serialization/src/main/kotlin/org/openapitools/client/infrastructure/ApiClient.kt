@@ -5,7 +5,6 @@ import org.apache.oltu.oauth2.client.request.OAuthClientRequest.TokenRequestBuil
 import org.openapitools.client.auth.OAuth
 import org.openapitools.client.auth.OAuth.AccessTokenListener
 import org.openapitools.client.auth.OAuthFlow
-import org.openapitools.client.auth.ApiKeyAuth
 
 import okhttp3.Call
 import okhttp3.Interceptor
@@ -74,8 +73,6 @@ class ApiClient(
         authNames.forEach { authName ->
             val auth: Interceptor? = when (authName) { 
                 "petstore_auth" -> OAuth(OAuthFlow.implicit, "http://petstore.swagger.io/api/oauth/dialog", "", "write:pets, read:pets")
-                
-                "api_key" -> ApiKeyAuth("header", "api_key")
                 
                 else -> throw RuntimeException("auth name $authName not found in available auth names")
             }

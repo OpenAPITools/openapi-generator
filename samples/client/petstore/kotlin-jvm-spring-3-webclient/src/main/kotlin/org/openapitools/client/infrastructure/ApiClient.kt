@@ -4,11 +4,13 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.web.reactive.function.BodyInserters
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.http.ResponseEntity
 import org.springframework.http.client.MultipartBodyBuilder
 import org.springframework.util.LinkedMultiValueMap
 import reactor.core.publisher.Mono
+import java.time.temporal.TemporalAccessor
 
 open class ApiClient(protected val client: WebClient) {
 
@@ -61,10 +63,34 @@ open class ApiClient(protected val client: WebClient) {
                 }
                 return apply { bodyValue(builder.build()) }
             }
+            requestConfig.headers[HttpHeaders.CONTENT_TYPE] == MediaType.APPLICATION_FORM_URLENCODED_VALUE -> {
+                return apply { body(BodyInserters.fromFormData(formValues(requestConfig.body))) }
+            }
             else -> {
                 return apply { if (requestConfig.body != null) bodyValue(requestConfig.body) }
             }
         }
+    }
+
+    private fun formValues(body: Any?): LinkedMultiValueMap<String, String> {
+        val form = LinkedMultiValueMap<String, String>()
+        @Suppress("UNCHECKED_CAST")
+        (body as Map<String, PartConfig<*>>).forEach { (name, part) ->
+            when (val value = part.body) {
+                null -> Unit
+                // style form, explode true: the default for arrays in a form
+                is Iterable<*> -> value.forEach { form.add(name, formValue(it)) }
+                is Array<*> -> value.forEach { form.add(name, formValue(it)) }
+                else -> form.add(name, formValue(value))
+            }
+        }
+        return form
+    }
+
+    private fun formValue(value: Any?): String = when (value) {
+        null -> ""
+        is TemporalAccessor -> parseDateToQueryString(value)
+        else -> value.toString()
     }
 }
 

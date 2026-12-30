@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Date and date-time default values
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /days:
+    get:
+      operationId: listDays
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date, default: '2026-01-02'}}
+      responses:
+        '204':
+          description: ok
+components:
+  schemas:
+    Appointment:
+      type: object
+      properties:
+        day: {type: string, format: date, default: '2026-01-02'}
+        moment: {type: string, format: date-time, default: '2026-01-02T10:00:00+02:00'}
+        days: {type: array, items: {type: string, format: date}, default: ['2026-01-02', '2026-01-03']}
+        other: {type: string, format: date}

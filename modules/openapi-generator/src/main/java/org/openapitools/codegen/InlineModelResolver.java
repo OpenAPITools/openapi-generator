@@ -206,6 +206,7 @@ public class InlineModelResolver {
         flattenWebhooks();
         flattenComponents();
         flattenComponentResponses();
+        flattenComponentHeaders();
         deduplicateComponents();
     }
 
@@ -416,12 +417,8 @@ public class InlineModelResolver {
                         continue;
                     }
 
-                    String schemaName = resolveModelName(prop.getTitle(), modelPrefix + "_" + propName);
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels(prop, schemaName);
-                    if (isModelNeeded(prop)) {
-                        // If this schema should be split into its own model, do so
-                        Schema refSchema = this.makeSchemaInComponents(schemaName, prop);
+                    Schema refSchema = extractInlineModel(prop, prop.getTitle(), modelPrefix + "_" + propName);
+                    if (refSchema != null) {
                         props.put(propName, refSchema);
                     } else if (ModelUtils.isComposedSchema(prop)) {
                         if (prop.getAllOf() != null && prop.getAllOf().size() == 1 &&
@@ -429,7 +426,11 @@ public class InlineModelResolver {
                                         "object".equals(((Schema) prop.getAllOf().get(0)).getType()))) {
                             // allOf with only 1 type (non-model)
                             LOGGER.info("allOf schema used by the property `{}` replaced by its only item (a type)", propName);
-                            props.put(propName, (Schema) prop.getAllOf().get(0));
+                            Schema item = (Schema) prop.getAllOf().get(0);
+                            if (prop.getNullable() != null && item.getNullable() == null) {
+                                item.setNullable(prop.getNullable());
+                            }
+                            props.put(propName, item);
                         }
                     }
                 }
@@ -439,12 +440,8 @@ public class InlineModelResolver {
                 if (schema.getAdditionalProperties() instanceof Schema) {
                     Schema inner = (Schema) schema.getAdditionalProperties();
                     if (inner != null) {
-                        String schemaName = resolveModelName(inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
-                        // Recurse to create $refs for inner models
-                        gatherInlineModels(inner, schemaName);
-                        if (isModelNeeded(inner)) {
-                            // If this schema should be split into its own model, do so
-                            Schema refSchema = this.makeSchemaInComponents(schemaName, inner);
+                        Schema refSchema = extractInlineModel(inner, inner.getTitle(), modelPrefix + this.inlineSchemaOptions.get("MAP_ITEM_SUFFIX"));
+                        if (refSchema != null) {
                             schema.setAdditionalProperties(refSchema);
                         }
                     }
@@ -476,14 +473,9 @@ public class InlineModelResolver {
                 LOGGER.debug("prefixItems in array schema is not supported at the moment: {}", schema.toString());
                 return;
             }
-            String schemaName = resolveModelName(items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
-
-            // Recurse to create $refs for inner models
-            gatherInlineModels(items, schemaName);
-
-            if (isModelNeeded(items)) {
-                // If this schema should be split into its own model, do so
-                schema.setItems(this.makeSchemaInComponents(schemaName, items));
+            Schema refSchema = extractInlineModel(items, items.getTitle(), modelPrefix + this.inlineSchemaOptions.get("ARRAY_ITEM_SUFFIX"));
+            if (refSchema != null) {
+                schema.setItems(refSchema);
             }
         }
         // Check allOf, anyOf, oneOf for inline models
@@ -529,14 +521,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    String schemaName = resolveModelName(((Schema) inner).getTitle(), modelPrefix + "_anyOf");
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels((Schema) inner, schemaName);
-                    if (isModelNeeded((Schema) inner)) {
-                        newAnyOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
-                    } else {
-                        newAnyOf.add((Schema) inner);
-                    }
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_anyOf");
+                    newAnyOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setAnyOf(newAnyOf);
             }
@@ -546,14 +532,8 @@ public class InlineModelResolver {
                     if (inner == null) {
                         continue;
                     }
-                    String schemaName = resolveModelName(((Schema) inner).getTitle(), modelPrefix + "_oneOf");
-                    // Recurse to create $refs for inner models
-                    gatherInlineModels((Schema) inner, schemaName);
-                    if (isModelNeeded((Schema) inner)) {
-                        newOneOf.add(this.makeSchemaInComponents(schemaName, (Schema) inner)); // replace with ref
-                    } else {
-                        newOneOf.add((Schema) inner);
-                    }
+                    Schema refSchema = extractInlineModel((Schema) inner, ((Schema) inner).getTitle(), modelPrefix + "_oneOf");
+                    newOneOf.add(refSchema != null ? refSchema : (Schema) inner); // replace with ref when extracted
                 }
                 schema.setOneOf(newOneOf);
             }
@@ -562,15 +542,29 @@ public class InlineModelResolver {
         if (schema.getNot() != null) {
             Schema not = schema.getNot();
             if (not != null) {
-                String schemaName = resolveModelName(schema.getTitle(), modelPrefix + "_not");
-                // Recurse to create $refs for inner models
-                gatherInlineModels(not, schemaName);
-                if (isModelNeeded(not)) {
-                    Schema refSchema = this.makeSchemaInComponents(schemaName, not);
+                Schema refSchema = extractInlineModel(not, schema.getTitle(), modelPrefix + "_not");
+                if (refSchema != null) {
                     schema.setNot(refSchema);
                 }
             }
         }
+    }
+
+    /**
+     * Names an inline schema, flattens the inline models inside it, and moves it to the
+     * components when it needs a model of its own.
+     *
+     * @param schema       the inline schema
+     * @param title        the title to name the model after
+     * @param fallbackName the name {@link #resolveModelName(String, String)} falls back to
+     *                     when the title is unusable
+     * @return the $ref schema that replaces {@code schema}, or null when it stays inline
+     */
+    private Schema extractInlineModel(Schema schema, String title, String fallbackName) {
+        String schemaName = resolveModelName(title, fallbackName);
+        // Recurse to create $refs for inner models
+        gatherInlineModels(schema, schemaName);
+        return isModelNeeded(schema) ? this.makeSchemaInComponents(schemaName, schema) : null;
     }
 
     /**
@@ -593,13 +587,9 @@ public class InlineModelResolver {
             if (schema == null) {
                 continue;
             }
-            String schemaName = resolveModelName(schema.getTitle(), name); // name example: testPost_request
-            // Recursively gather/make inline models within this schema if any
-            gatherInlineModels(schema, schemaName);
-            if (isModelNeeded(schema)) {
-                // If this schema should be split into its own model, do so
-                //Schema refSchema = this.makeSchema(schemaName, schema);
-                mediaType.setSchema(this.makeSchemaInComponents(schemaName, schema));
+            Schema refSchema = extractInlineModel(schema, schema.getTitle(), name); // name example: testPost_request
+            if (refSchema != null) {
+                mediaType.setSchema(refSchema);
             }
         }
     }
@@ -657,13 +647,36 @@ public class InlineModelResolver {
             if (parameterSchema == null) {
                 continue;
             }
-            String schemaName = resolveModelName(parameterSchema.getTitle(),
+            Schema refSchema = extractInlineModel(parameterSchema, parameterSchema.getTitle(),
                     (operationId == null ? modelName : operationId) + "_" + parameter.getName() + "_parameter");
-            // Recursively gather/make inline models within this schema if any
-            gatherInlineModels(parameterSchema, schemaName);
-            if (isModelNeeded(parameterSchema)) {
-                // If this schema should be split into its own model, do so
-                parameter.setSchema(this.makeSchemaInComponents(schemaName, parameterSchema));
+            if (refSchema != null) {
+                parameter.setSchema(refSchema);
+            }
+        }
+    }
+
+    /**
+     * Flatten inline models in headers (e.g. response headers)
+     *
+     * @param headers    target headers
+     * @param namePrefix model name prefix
+     */
+    private void flattenHeaders(Map<String, Header> headers, String namePrefix) {
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            // $ref headers point to components/headers, which are flattened separately.
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    namePrefix + "_" + entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
             }
         }
     }
@@ -683,9 +696,10 @@ public class InlineModelResolver {
         for (Map.Entry<String, ApiResponse> responsesEntry : responses.entrySet()) {
             String key = responsesEntry.getKey();
             ApiResponse response = responsesEntry.getValue();
+            String name = (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response";
 
-            flattenContent(response.getContent(),
-                    (operation.getOperationId() == null ? modelName : operation.getOperationId()) + "_" + key + "_response");
+            flattenContent(response.getContent(), name);
+            flattenHeaders(response.getHeaders(), name);
         }
     }
 
@@ -700,6 +714,30 @@ public class InlineModelResolver {
 
         for (Map.Entry<String, ApiResponse> entry : apiResponses.entrySet()) {
             flattenContent(entry.getValue().getContent(), null);
+            flattenHeaders(entry.getValue().getHeaders(), entry.getKey() + "_response");
+        }
+    }
+
+    /**
+     * Flatten inline models in the headers section in the components.
+     */
+    private void flattenComponentHeaders() {
+        Map<String, Header> headers = openAPI.getComponents().getHeaders();
+        if (headers == null) {
+            return;
+        }
+
+        for (Map.Entry<String, Header> entry : headers.entrySet()) {
+            Header header = entry.getValue();
+            if (header == null || StringUtils.isNotEmpty(header.get$ref()) || header.getSchema() == null) {
+                continue;
+            }
+            Schema headerSchema = header.getSchema();
+            Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(),
+                    entry.getKey() + "_header");
+            if (refSchema != null) {
+                header.setSchema(refSchema);
+            }
         }
     }
 
@@ -804,29 +842,6 @@ public class InlineModelResolver {
                 gatherInlineModels(model, modelName);
             }
         }
-    }
-
-    /**
-     * This function fix models that are string (mostly enum). Before this fix, the
-     * example would look something like that in the doc: "\"example from def\""
-     *
-     * @param m Schema implementation
-     */
-    private void fixStringModel(Schema m) {
-        if (schemaIsOfType(m, "string") && schemaContainsExample(m)) {
-            String example = m.getExample().toString();
-            if (example.startsWith("\"") && example.endsWith("\"")) {
-                m.setExample(example.substring(1, example.length() - 1));
-            }
-        }
-    }
-
-    private boolean schemaIsOfType(Schema m, String type) {
-        return m.getType() != null && m.getType().equals(type);
-    }
-
-    private boolean schemaContainsExample(Schema m) {
-        return m.getExample() != null && m.getExample() != "";
     }
 
     /**
@@ -1141,19 +1156,6 @@ public class InlineModelResolver {
         this.copyVendorExtensions(schema, refSchema);
 
         return refSchema;
-    }
-
-    /**
-     * Make a Schema
-     *
-     * @param ref      new property name
-     * @param property Schema
-     * @return {@link Schema} A constructed OpenAPI property
-     */
-    private Schema makeSchema(String ref, Schema property) {
-        Schema newProperty = new Schema().$ref(ref);
-        this.copyVendorExtensions(property, newProperty);
-        return newProperty;
     }
 
     /**

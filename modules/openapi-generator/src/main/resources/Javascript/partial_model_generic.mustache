@@ -105,6 +105,11 @@ class {{classname}} {{#parent}}{{^parentModel}}{{#vendorExtensions.x-is-array}}e
         {{/items.isModel}}
         {{/isArray}}
         {{^isContainer}}
+        {{#isEnum}}
+        if (data['{{{baseName}}}'] !== undefined{{#isNullable}} && data['{{{baseName}}}'] !== null{{/isNullable}} && ![{{#allowableValues}}{{#enumVars}}{{{value}}}{{^-last}}, {{/-last}}{{/enumVars}}{{/allowableValues}}].includes({{#isString}}data['{{{baseName}}}'] instanceof String ? data['{{{baseName}}}'].valueOf() : {{/isString}}data['{{{baseName}}}'])) {
+            throw new Error("Invalid enum value for field `{{{baseName}}}`: " + data['{{{baseName}}}']);
+        }
+        {{/isEnum}}
         {{#isString}}
         // ensure the json data is a string
         if ({{^isRequired}}data['{{{baseName}}}']{{/isRequired}} && !(typeof data['{{{baseName}}}'] === 'string' || data['{{{baseName}}}'] instanceof String)) {

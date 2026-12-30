@@ -16,7 +16,7 @@ Method | HTTP request | Description
 
 # **createUser**
 ```swift
-    open class func createUser(body: User) -> Observable<Void>
+    open class func createUser(body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Create user
@@ -27,10 +27,16 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Created user object
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Create user
+let disposable = UserAPI.createUser(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -56,7 +62,7 @@ No authorization required
 
 # **createUsersWithArrayInput**
 ```swift
-    open class func createUsersWithArrayInput(body: [User]) -> Observable<Void>
+    open class func createUsersWithArrayInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Creates list of users with given input array
@@ -65,10 +71,16 @@ Creates list of users with given input array
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = [User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Creates list of users with given input array
+let disposable = UserAPI.createUsersWithArrayInput(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -94,7 +106,7 @@ No authorization required
 
 # **createUsersWithListInput**
 ```swift
-    open class func createUsersWithListInput(body: [User]) -> Observable<Void>
+    open class func createUsersWithListInput(body: [User], apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Creates list of users with given input array
@@ -103,10 +115,16 @@ Creates list of users with given input array
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let body = [User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123)] // [User] | List of user object
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Creates list of users with given input array
+let disposable = UserAPI.createUsersWithListInput(body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -132,7 +150,7 @@ No authorization required
 
 # **deleteUser**
 ```swift
-    open class func deleteUser(username: String) -> Observable<Void>
+    open class func deleteUser(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Delete user
@@ -143,10 +161,16 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let username = "username_example" // String | The name that needs to be deleted
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Delete user
+let disposable = UserAPI.deleteUser(username: username)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -172,7 +196,7 @@ No authorization required
 
 # **getUserByName**
 ```swift
-    open class func getUserByName(username: String) -> Observable<User>
+    open class func getUserByName(username: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<User>
 ```
 
 Get user by user name
@@ -181,10 +205,17 @@ Get user by user name
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let username = "username_example" // String | The name that needs to be fetched. Use user1 for testing.
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Get user by user name
+let disposable = UserAPI.getUserByName(username: username)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -210,7 +241,7 @@ No authorization required
 
 # **loginUser**
 ```swift
-    open class func loginUser(username: String, password: String) -> Observable<String>
+    open class func loginUser(username: String, password: String, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<String>
 ```
 
 Logs user into the system
@@ -219,11 +250,18 @@ Logs user into the system
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let username = "username_example" // String | The user name for login
 let password = "password_example" // String | The password for login in clear text
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Logs user into the system
+let disposable = UserAPI.loginUser(username: username, password: password)
+    .subscribe(onNext: { response in
+        dump(response)
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -250,7 +288,7 @@ No authorization required
 
 # **logoutUser**
 ```swift
-    open class func logoutUser() -> Observable<Void>
+    open class func logoutUser(apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Logs out current logged in user session
@@ -259,9 +297,15 @@ Logs out current logged in user session
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Logs out current logged in user session
+let disposable = UserAPI.logoutUser()
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters
@@ -284,7 +328,7 @@ No authorization required
 
 # **updateUser**
 ```swift
-    open class func updateUser(username: String, body: User) -> Observable<Void>
+    open class func updateUser(username: String, body: User, apiConfiguration: PetstoreClientAPIConfiguration = PetstoreClientAPIConfiguration.shared) -> Observable<Void>
 ```
 
 Updated user
@@ -295,11 +339,17 @@ This can only be done by the logged in user.
 ```swift
 // The following code samples are still beta. For any issue, please report via http://github.com/OpenAPITools/openapi-generator/issues/new
 import PetstoreClient
+import RxSwift
 
 let username = "username_example" // String | name that need to be deleted
 let body = User(id: 123, username: "username_example", firstName: "firstName_example", lastName: "lastName_example", email: "email_example", password: "password_example", phone: "phone_example", userStatus: 123) // User | Updated user object
 
-// TODO RxSwift sample code not yet implemented. To contribute, please open a ticket via http://github.com/OpenAPITools/openapi-generator/issues/new
+// Updated user
+let disposable = UserAPI.updateUser(username: username, body: body)
+    .subscribe(onNext: { _ in
+    }, onError: { error in
+        print(error)
+    })
 ```
 
 ### Parameters

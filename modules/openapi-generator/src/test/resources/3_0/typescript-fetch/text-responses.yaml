@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Plain text responses
+  version: '1'
+paths:
+  /items:
+    post:
+      operationId: createItem
+      responses:
+        '200':
+          description: Item ID
+          content:
+            text/plain:
+              schema: {type: integer, format: int32}
+  /code:
+    get:
+      operationId: getCode
+      responses:
+        '200':
+          description: Code with leading zeros
+          content:
+            text/plain:
+              schema: {type: string}
+  /price:
+    get:
+      operationId: getPrice
+      responses:
+        '200':
+          description: Numeric price or formatted label
+          content:
+            application/json:
+              schema: {type: string}
+            text/plain:
+              schema: {type: number, format: double}

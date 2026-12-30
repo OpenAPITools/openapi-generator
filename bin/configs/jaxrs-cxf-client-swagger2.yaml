@@ -1,6 +1,6 @@
 generatorName: jaxrs-cxf-client
 outputDir: samples/client/petstore/jaxrs-cxf-client-swagger2
-inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore.yaml
+inputSpec: modules/openapi-generator/src/test/resources/3_0/petstore-addpet-only.yaml
 templateDir: modules/openapi-generator/src/main/resources/JavaJaxRS/cxf
 additionalProperties:
   artifactId: jaxrs-cxf-petstore-swagger2

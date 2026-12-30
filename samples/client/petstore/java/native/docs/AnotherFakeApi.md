@@ -24,7 +24,8 @@ To test special tags and operation ID starting with number
 import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Client;
+import java.util.*;
 import org.openapitools.client.api.AnotherFakeApi;
 
 public class Example {
@@ -90,7 +91,8 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.models.*;
+import org.openapitools.client.model.Client;
+import java.util.*;
 import org.openapitools.client.api.AnotherFakeApi;
 
 public class Example {

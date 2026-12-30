@@ -132,6 +132,17 @@ class ApiClient {
         return param.toString();
     }
 
+    {{#x-js-has-json-header}}
+    // JSON header values must remain valid JSON while fitting ASCII-only HTTP transports.
+    paramToJsonHeader(param) {
+        if (param === undefined || param === null) {
+            return param;
+        }
+        return JSON.stringify(param).replace(/[\u007f-\uffff]/g,
+            char => '\\u' + ('0000' + char.charCodeAt(0).toString(16)).slice(-4));
+    }
+
+    {{/x-js-has-json-header}}
     {{#emitJSDoc}}/**
     * Returns a boolean indicating if the parameter could be JSON.stringified
     * @param param The actual parameter

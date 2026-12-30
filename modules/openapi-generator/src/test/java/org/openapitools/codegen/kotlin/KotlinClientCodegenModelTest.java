@@ -313,7 +313,7 @@ public class KotlinClientCodegenModelTest {
 
         TestUtils.assertFileContains(boardModel,
             "val column: kotlin.collections.List<Note?>",
-            "val grid: kotlin.collections.List<@Contextual kotlin.collections.List<Note?>>"
+            "val grid: kotlin.collections.List<kotlin.collections.List<Note?>>"
         );
     }
 
@@ -406,7 +406,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 31);
+        Assert.assertEquals(files.size(), 33);
         TestUtils.assertFileContains(Paths.get(output + "/src/main/kotlin/xyz/abcdef/api/DefaultApi.kt"),
                 "fun getSomeValue(@Query(\"since\") since: kotlin.String? = null, @Query(\"sinceBuild\") sinceBuild: kotlin.String? = null, @Query(\"maxBuilds\") maxBuilds: kotlin.Int? = null, @Query(\"maxWaitSecs\") maxWaitSecs: kotlin.Int? = null)"
         );
@@ -649,7 +649,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 36);
+        Assert.assertEquals(files.size(), 38);
 
         final Path carFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Car.kt");
         final Path vehicleFile = Paths.get(output + "/src/main/kotlin/org/openapitools/client/models/Vehicle.kt");
@@ -679,7 +679,7 @@ public class KotlinClientCodegenModelTest {
         DefaultGenerator generator = new DefaultGenerator();
         List<File> files = generator.opts(clientOptInput).generate();
 
-        Assert.assertEquals(files.size(), 36);
+        Assert.assertEquals(files.size(), 37); // including AnyAdapter.kt
 
         final Path animalKt = Paths.get(output + "/src/main/kotlin/xyz/abcdef/model/Animal.kt");
         // base doesn't contain discriminator
@@ -1424,7 +1424,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(apiPath, "MappingJackson2HttpMessageConverter");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"");
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"");
         TestUtils.assertFileContains(buildGradlePath, "tools.jackson.module:jackson-module-kotlin");
     }
 
@@ -1482,7 +1482,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(serializerPath, "tools.jackson");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"");
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"");
         TestUtils.assertFileContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin");
         TestUtils.assertFileNotContains(buildGradlePath, "tools.jackson.module:jackson-module-kotlin");
     }
@@ -1555,7 +1555,7 @@ public class KotlinClientCodegenModelTest {
         TestUtils.assertFileNotContains(serializerPath, "com.fasterxml.jackson.databind");
 
         Path buildGradlePath = Paths.get(output.getAbsolutePath() + "/build.gradle");
-        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.1.0\"",
+        TestUtils.assertFileContains(buildGradlePath, "spring_boot_version = \"4.2.1\"",
                 "tools.jackson.module:jackson-module-kotlin", "JavaLanguageVersion.of(17)");
         TestUtils.assertFileNotContains(buildGradlePath, "com.fasterxml.jackson.module:jackson-module-kotlin");
     }
@@ -1733,7 +1733,7 @@ public class KotlinClientCodegenModelTest {
         Assert.assertEquals(option.getEnum().keySet(), Set.of("true", "false"));
     }
 
-    @Test(description = "Issue #25452: unformatted number in kotlinx_serialization oneOf/anyOf wrappers is encoded and decoded without a BigDecimal serializer")
+    @Test(description = "Issues #25452 and #25587: number and integer branches in kotlinx_serialization oneOf/anyOf wrappers are written as JSON numbers, also when mapped to kotlin.Double and kotlin.Long")
     public void oneOfAnyOfKotlinxSerializationUnformattedNumber() throws IOException {
         File output = Files.createTempDirectory("test").toFile();
         output.deleteOnExit();
@@ -1759,6 +1759,61 @@ public class KotlinClientCodegenModelTest {
             TestUtils.assertFileContains(modelPath(output, model),
                     "if (jsonElement is JsonPrimitive && !jsonElement.isString) { try { return " + model
                             + ".BigDecimalValue(jsonElement.content.toBigDecimal())");
+        }
+
+        File mappedOutput = Files.createTempDirectory("test").toFile();
+        mappedOutput.deleteOnExit();
+
+        new DefaultGenerator()
+                .opts(new CodegenConfigurator()
+                        .setGeneratorName(KOTLIN_GENERATOR)
+                        .setLibrary("jvm-retrofit2")
+                        .addAdditionalProperty(CodegenConstants.SERIALIZATION_LIBRARY, "kotlinx_serialization")
+                        .addAdditionalProperty(GENERATE_ONEOF_ANYOF_WRAPPERS, true)
+                        .addTypeMapping("integer", "kotlin.Long")
+                        .addTypeMapping("number", "kotlin.Double")
+                        .setInputSpec("src/test/resources/3_0/kotlin/issue25452-anyof-oneof-number.yaml")
+                        .setOutputDir(mappedOutput.getAbsolutePath().replace("\\", "/"))
+                        .toClientOptInput())
+                .generate();
+
+        for (String model : new String[]{"AnyOfValue", "OneOfValue"}) {
+            TestUtils.assertFileContains(modelPath(mappedOutput, model),
+                    "is " + model + ".DoubleValue -> jsonEncoder.encodeJsonElement(JsonPrimitive(value.value))");
+        }
+        for (String model : new String[]{"AnyOfInteger", "OneOfInteger"}) {
+            TestUtils.assertFileContains(modelPath(mappedOutput, model),
+                    "is " + model + ".LongValue -> jsonEncoder.encodeJsonElement(JsonPrimitive(value.value))");
+            TestUtils.assertFileNotContains(modelPath(mappedOutput, model),
+                    "is " + model + ".StringValue -> jsonEncoder.encodeJsonElement");
+        }
+
+        File multiplatformOutput = Files.createTempDirectory("test").toFile();
+        multiplatformOutput.deleteOnExit();
+
+        new DefaultGenerator()
+                .opts(new CodegenConfigurator()
+                        .setGeneratorName(KOTLIN_GENERATOR)
+                        .setLibrary("multiplatform")
+                        .addAdditionalProperty(CodegenConstants.SERIALIZATION_LIBRARY, "kotlinx_serialization")
+                        .addAdditionalProperty(GENERATE_ONEOF_ANYOF_WRAPPERS, true)
+                        .addAdditionalProperty("dateLibrary", "kotlinx-datetime")
+                        .addTypeMapping("integer", "kotlin.Long")
+                        .setInputSpec("src/test/resources/3_0/kotlin/issue25452-anyof-oneof-number.yaml")
+                        .setOutputDir(multiplatformOutput.getAbsolutePath().replace("\\", "/"))
+                        .toClientOptInput())
+                .generate();
+
+        Path multiplatformModels = Paths.get(multiplatformOutput + "/src/commonMain/kotlin/org/openapitools/client/models");
+        for (String model : new String[]{"AnyOfValue", "OneOfValue"}) {
+            TestUtils.assertFileContains(multiplatformModels.resolve(model + ".kt"),
+                    "is kotlin.Double -> jsonEncoder.encodeJsonElement(JsonPrimitive(instance))");
+        }
+        for (String model : new String[]{"AnyOfInteger", "OneOfInteger"}) {
+            TestUtils.assertFileContains(multiplatformModels.resolve(model + ".kt"),
+                    "is kotlin.Long -> jsonEncoder.encodeJsonElement(JsonPrimitive(instance))");
+            TestUtils.assertFileNotContains(multiplatformModels.resolve(model + ".kt"),
+                    "is kotlin.String -> jsonEncoder.encodeJsonElement");
         }
     }
 
@@ -1850,5 +1905,72 @@ public class KotlinClientCodegenModelTest {
                 "enum class Plays(val value: kotlin.Int)");
         // String enums stay on their @SerialName values.
         TestUtils.assertFileNotContains(recordingKt, "ModeSerializer");
+    }
+
+    private Path generateMultiplatformEnumUnknownDefaultCaseModels(boolean enumUnknownDefaultCase) throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(KOTLIN_GENERATOR)
+                .setLibrary("multiplatform")
+                .addAdditionalProperty("dateLibrary", "kotlinx-datetime")
+                .addAdditionalProperty(ENUM_UNKNOWN_DEFAULT_CASE, enumUnknownDefaultCase)
+                .setInputSpec("src/test/resources/3_0/kotlin/multiplatform-enum-unknown-default-case.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        generator.opts(configurator.toClientOptInput()).generate();
+
+        return Paths.get(output.getAbsolutePath(), "src/commonMain/kotlin/org/openapitools/client/models");
+    }
+
+    @Test(description = "Issue #12970: multiplatform decodes unrecognized enum values to unknown_default_open_api")
+    public void testMultiplatformEnumUnknownDefaultCaseUsesFallbackSerializer() throws IOException {
+        Path models = generateMultiplatformEnumUnknownDefaultCaseModels(true);
+        Path petKt = models.resolve("Pet.kt");
+        Path colorKt = models.resolve("Color.kt");
+
+        // top-level string enum
+        TestUtils.assertFileContains(colorKt,
+                "@Serializable(with = ColorSerializer::class)",
+                "internal object ColorSerializer : KSerializer<Color>",
+                "decoder.decodeSerializableValue(kotlin.String.serializer())",
+                "?: Color.unknown_default_open_api",
+                "encoder.encodeSerializableValue(kotlin.String.serializer(), value.value)");
+        // inline string enum
+        TestUtils.assertFileContains(petKt,
+                "import kotlinx.serialization.builtins.serializer",
+                "@Serializable(with = StatusSerializer::class)",
+                "internal object StatusSerializer : KSerializer<Status>",
+                "?: Status.unknown_default_open_api");
+        // inline non-string enums also fall back, as they do with kotlinx_serialization
+        TestUtils.assertFileContains(petKt,
+                "@Serializable(with = PropertySizeSerializer::class)",
+                "?: PropertySize.unknown_default_open_api");
+        // container enums are serialized with the item type, not the container type
+        TestUtils.assertFileContains(petKt,
+                "internal object CodesSerializer : KSerializer<Codes>",
+                "override val descriptor = kotlin.Int.serializer().descriptor",
+                "?: Codes.unknown_default_open_api");
+        // top-level non-string enums keep rejecting unrecognized values, as they do with kotlinx_serialization
+        TestUtils.assertFileContains(models.resolve("Priority.kt"),
+                "@Serializable(with = PrioritySerializer::class)",
+                "?: throw IllegalArgumentException(\"Unknown enum value: $value\")");
+        TestUtils.assertFileNotContains(models.resolve("Priority.kt"), "?: Priority.unknown_default_open_api");
+    }
+
+    @Test
+    public void testMultiplatformEnumWithoutUnknownDefaultCaseHasNoFallbackSerializer() throws IOException {
+        Path models = generateMultiplatformEnumUnknownDefaultCaseModels(false);
+        Path petKt = models.resolve("Pet.kt");
+        Path colorKt = models.resolve("Color.kt");
+
+        TestUtils.assertFileContains(colorKt, "@Serializable\nenum class Color(val value: kotlin.String)");
+        TestUtils.assertFileNotContains(colorKt, "ColorSerializer", "unknown_default_open_api");
+        TestUtils.assertFileNotContains(petKt,
+                "Serializer",
+                "import kotlinx.serialization.builtins.serializer",
+                "unknown_default_open_api");
     }
 }

@@ -22,7 +22,7 @@ repositories {
 ext {
     rest_assured_version = "6.0.1"
     junit_version = "5.10.3"
-    jackson3_version = "3.1.6"
+    jackson3_version = "3.1.7"
     jackson_annotations_version = "2.21"
     jackson_databind_nullable_version = "0.2.13"
     okio_version = "3.6.0"

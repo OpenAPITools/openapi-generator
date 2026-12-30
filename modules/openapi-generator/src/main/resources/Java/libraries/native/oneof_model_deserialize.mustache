@@ -1,0 +1,14 @@
+            // deserialize {{{dataType}}}
+            try {
+{{#vendorExtensions.x-jackson-oneof-guard}}
+                if ({{{.}}}) {
+                    {{#lambda.indented}}{{#lambda.trim}}{{>oneof_model_read}}{{/lambda.trim}}{{/lambda.indented}}
+                }
+{{/vendorExtensions.x-jackson-oneof-guard}}
+{{^vendorExtensions.x-jackson-oneof-guard}}
+{{>oneof_model_read}}
+{{/vendorExtensions.x-jackson-oneof-guard}}
+            } catch (Exception e) {
+                // deserialization failed, continue
+                log.log(Level.FINER, "Input data does not match schema '{{{dataType}}}'", e);
+            }

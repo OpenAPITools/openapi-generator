@@ -29,6 +29,8 @@ module {{moduleName}}
     end
 
     def self.cast_raw(type_name, data)
+      return nil if data.nil?
+
       case type_name
       when 'Boolean'
         [true, false].include?(data) ? data : NO_MATCH
@@ -47,7 +49,7 @@ module {{moduleName}}
       when HASH_TYPE
         cast_hash(Regexp.last_match[:sub_type], data)
       else
-        data.nil? ? nil : cast_model(type_name, data)
+        cast_model(type_name, data)
       end
     end
     private_class_method :cast_raw
@@ -55,7 +57,12 @@ module {{moduleName}}
     def self.cast_time(data)
       return NO_MATCH unless data.is_a?(String)
 
-      Time.parse(data)
+      # ISO 8601 date-times only: `Time.iso8601` rejects bare numbers, month
+      # names and date-only strings that lenient `Time.parse` would accept, so
+      # the `Time` candidate of an anyOf/oneOf cannot swallow values that
+      # belong to its sibling candidates. A missing offset means local time,
+      # as it did with `Time.parse`.
+      Time.iso8601(data)
     rescue ArgumentError, TypeError
       NO_MATCH
     end
@@ -135,8 +142,10 @@ module {{moduleName}}
     def self.coerce_time(data)
       return data unless data.is_a?(String)
 
+      # Same strictness as `cast_time`: anything that is not an ISO 8601
+      # date-time stays a String instead of silently becoming a `Time`.
       begin
-        Time.parse(data)
+        Time.iso8601(data)
       rescue ArgumentError, TypeError
         data
       end

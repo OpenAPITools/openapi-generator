@@ -62,6 +62,7 @@ data class Pet(
     @get:JsonProperty("tags") val tags: kotlin.collections.List<@Valid Tag>? = null,
 
     @ApiModelProperty(value = "pet status in the store")
+    @Deprecated(message = "")
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     @field:JsonSetter(nulls = Nulls.SKIP)
     @param:JsonProperty("status")
@@ -82,7 +83,7 @@ data class Pet(
             @JvmStatic
             @JsonCreator
             fun forValue(value: kotlin.String): Status {
-                return values().firstOrNull{ it.value == value }
+                return entries.firstOrNull{ it.value == value }
                     ?: throw IllegalArgumentException("Unexpected value '$value' for enum 'Status'")
             }
         }

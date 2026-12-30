@@ -33,49 +33,49 @@ DefaultValue <- R6::R6Class(
     #' @description
     #' Initialize a new DefaultValue class.
     #'
-    #' @param array_string_enum_ref_default array_string_enum_ref_default. Default to ["success","failure"].
-    #' @param array_string_enum_default array_string_enum_default. Default to ["success","failure"].
-    #' @param array_string_default array_string_default. Default to ["failure","skipped"].
-    #' @param array_integer_default array_integer_default. Default to [1,3].
+    #' @param array_string_enum_ref_default array_string_enum_ref_default. Default to list(StringEnumRef$new("success"), StringEnumRef$new("failure")).
+    #' @param array_string_enum_default array_string_enum_default. Default to list("success", "failure").
+    #' @param array_string_default array_string_default. Default to list("failure", "skipped").
+    #' @param array_integer_default array_integer_default. Default to list(1, 3).
     #' @param array_string array_string
     #' @param array_string_nullable array_string_nullable
     #' @param array_string_extension_nullable array_string_extension_nullable
     #' @param string_nullable string_nullable
     #' @param ... Other optional arguments.
-    initialize = function(`array_string_enum_ref_default` = ["success","failure"], `array_string_enum_default` = ["success","failure"], `array_string_default` = ["failure","skipped"], `array_integer_default` = [1,3], `array_string` = NULL, `array_string_nullable` = NULL, `array_string_extension_nullable` = NULL, `string_nullable` = NULL, ...) {
+    initialize = function(`array_string_enum_ref_default` = list(StringEnumRef$new("success"), StringEnumRef$new("failure")), `array_string_enum_default` = list("success", "failure"), `array_string_default` = list("failure", "skipped"), `array_integer_default` = list(1, 3), `array_string` = NULL, `array_string_nullable` = NULL, `array_string_extension_nullable` = NULL, `string_nullable` = NULL, ...) {
       if (!is.null(`array_string_enum_ref_default`)) {
-        stopifnot(is.vector(`array_string_enum_ref_default`), length(`array_string_enum_ref_default`) != 0)
-        sapply(`array_string_enum_ref_default`, function(x) stopifnot(R6::is.R6(x)))
+        stopifnot(is.vector(`array_string_enum_ref_default`))
+        sapply(`array_string_enum_ref_default`, function(x) stopifnot(R6::is.R6(x), inherits(x, "StringEnumRef")))
         self$`array_string_enum_ref_default` <- `array_string_enum_ref_default`
       }
       if (!is.null(`array_string_enum_default`)) {
-        stopifnot(is.vector(`array_string_enum_default`), length(`array_string_enum_default`) != 0)
-        sapply(`array_string_enum_default`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_string_enum_default`))
+        sapply(`array_string_enum_default`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`array_string_enum_default` <- `array_string_enum_default`
       }
       if (!is.null(`array_string_default`)) {
-        stopifnot(is.vector(`array_string_default`), length(`array_string_default`) != 0)
-        sapply(`array_string_default`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_string_default`))
+        sapply(`array_string_default`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`array_string_default` <- `array_string_default`
       }
       if (!is.null(`array_integer_default`)) {
-        stopifnot(is.vector(`array_integer_default`), length(`array_integer_default`) != 0)
-        sapply(`array_integer_default`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_integer_default`))
+        sapply(`array_integer_default`, function(x) stopifnot(is.numeric(x), length(x) == 1, is.finite(x), x == trunc(x)))
         self$`array_integer_default` <- `array_integer_default`
       }
       if (!is.null(`array_string`)) {
-        stopifnot(is.vector(`array_string`), length(`array_string`) != 0)
-        sapply(`array_string`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_string`))
+        sapply(`array_string`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`array_string` <- `array_string`
       }
       if (!is.null(`array_string_nullable`)) {
-        stopifnot(is.vector(`array_string_nullable`), length(`array_string_nullable`) != 0)
-        sapply(`array_string_nullable`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_string_nullable`))
+        sapply(`array_string_nullable`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`array_string_nullable` <- `array_string_nullable`
       }
       if (!is.null(`array_string_extension_nullable`)) {
-        stopifnot(is.vector(`array_string_extension_nullable`), length(`array_string_extension_nullable`) != 0)
-        sapply(`array_string_extension_nullable`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`array_string_extension_nullable`))
+        sapply(`array_string_extension_nullable`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`array_string_extension_nullable` <- `array_string_extension_nullable`
       }
       if (!is.null(`string_nullable`)) {
