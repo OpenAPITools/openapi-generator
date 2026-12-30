@@ -1,0 +1,40 @@
+openapi: 3.0.3
+info: {title: enum form params, version: 1.0.0}
+paths:
+  /test:
+    post:
+      operationId: test
+      parameters:
+        - {name: mode, in: query, schema: {type: string, enum: [fast, slow]}}
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [scope]
+              properties:
+                scope: {type: string, enum: [scope1, scope2]}
+                scopes:
+                  type: array
+                  items: {type: string, enum: [a, b]}
+                groups:
+                  type: array
+                  items: {$ref: '#/components/schemas/Group'}
+                sizes:
+                  type: array
+                  items: {type: string, nullable: true, enum: [s, m, null]}
+                labels:
+                  type: object
+                  additionalProperties: {type: string, enum: [l, m]}
+                level: {type: integer, enum: [1, 2]}
+                color: {$ref: '#/components/schemas/Color'}
+                day: {type: string, format: date, enum: ['2020-01-01']}
+                note: {type: string}
+      responses:
+        '200': {description: ok}
+components:
+  schemas:
+    Group:
+      type: array
+      items: {type: string, enum: [x, y]}
+    Color: {type: string, enum: [red, green]}

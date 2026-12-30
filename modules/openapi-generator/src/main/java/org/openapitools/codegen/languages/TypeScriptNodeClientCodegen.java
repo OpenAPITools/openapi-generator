@@ -35,7 +35,9 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.*;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
@@ -45,6 +47,8 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
  */
 public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen {
     private static final Pattern IDENTIFIER = Pattern.compile("^[A-Za-z_$][A-Za-z0-9_$]*$");
+    // the type of an enum value, but not the key type of a map
+    private static final Pattern ENUM_BASE_TYPE = Pattern.compile("(?<!\\[key: )\\b(string|number)\\b");
     private static final String X_AUTH_ACCESSOR = "x-auth-accessor";
     private static final String X_AUTH_ENUM_MEMBER = "x-auth-enum-member";
     private final Logger LOGGER = LoggerFactory.getLogger(TypeScriptNodeClientCodegen.class);
@@ -115,6 +119,33 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
             return "Buffer";
         }
         return super.getTypeDeclaration(p);
+    }
+
+    @Override
+    public CodegenParameter fromFormProperty(String name, Schema propertySchema, Set<String> imports) {
+        CodegenParameter parameter = super.fromFormProperty(name, propertySchema, imports);
+        if (parameter.isEnum && parameter.allowableValues != null) {
+            // the api template does not declare enums, so use a literal union as for the other parameters
+            parameter.dataType = toLiteralUnion(parameter.dataType, (List<?>) parameter.allowableValues.get("values"));
+        }
+        return parameter;
+    }
+
+    /**
+     * Replaces the innermost string or number of a type by the enum values, e.g. Array&lt;string&gt; by Array&lt;'a' | 'b'&gt;.
+     */
+    private String toLiteralUnion(String dataType, List<?> values) {
+        Matcher matcher = ENUM_BASE_TYPE.matcher(dataType);
+        // the values of a date or uuid enum can be parsed already, their string form is not the one of the spec
+        if (!matcher.find() || values == null
+                || !values.stream().allMatch(value -> value == null || value instanceof String || value instanceof Number)) {
+            return dataType;
+        }
+        String union = values.stream()
+                .filter(Objects::nonNull)
+                .map(value -> toEnumValue(value.toString(), matcher.group()))
+                .collect(Collectors.joining(" | "));
+        return union.isEmpty() ? dataType : matcher.replaceFirst(Matcher.quoteReplacement(union));
     }
 
     @Override

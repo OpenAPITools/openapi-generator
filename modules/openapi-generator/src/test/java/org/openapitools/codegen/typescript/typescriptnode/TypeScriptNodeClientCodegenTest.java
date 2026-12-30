@@ -399,6 +399,28 @@ public class TypeScriptNodeClientCodegenTest {
         TestUtils.assertFileNotContains(api, "authentications.bearer.token");
     }
 
+    @Test(description = "Issue #3782")
+    public void testEnumFormParams() throws IOException {
+        File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-node")
+                .setInputSpec("src/test/resources/3_0/typescript-node/issue_3782.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        java.nio.file.Path api = Paths.get(output + "/api/defaultApi.ts");
+        // form params get a union of the enum values like the query param mode
+        TestUtils.assertFileContains(api, "test (scope: 'scope1' | 'scope2', mode?: 'fast' | 'slow', scopes?: Array<'a' | 'b'>, "
+                + "groups?: Array<Array<'x' | 'y'>>, sizes?: Array<'s' | 'm' | null>, labels?: { [key: string]: 'l' | 'm'; }, level?: 1 | 2, "
+                + "color?: Color, day?: string, note?: string, options:");
+        TestUtils.assertFileContains(api, "localVarFormParams['scope'] = ObjectSerializer.serialize(scope, \"'scope1' | 'scope2'\");");
+        TestUtils.assertFileContains(api, "localVarFormParams['scopes'] = ObjectSerializer.serialize(scopes, \"Array<'a' | 'b'>\");");
+    }
+
     private OperationsMap createPostProcessOperationsMapWithImportName(String importName) {
         OperationMap operations = new OperationMap();
         operations.setClassname("Pet");
