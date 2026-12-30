@@ -353,7 +353,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             null
         }
 
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -369,7 +369,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -417,7 +417,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
     }
 
 
-    protected inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+    protected inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
         val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
         val url = httpUrl.newBuilder()
