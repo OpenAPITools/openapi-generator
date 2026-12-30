@@ -142,6 +142,37 @@ public class Example {
 {{/-first}}{{/operation}}{{/operations}}{{/-first}}{{/apis}}{{/apiInfo}}
 ```
 
+{{#openApiNullable}}
+## Nullable properties
+
+When regenerating an older client, review PATCH calls that pass null. With the default
+`openApiNullable=true`, calling `setPhone(null)` now sends `"phone":null` and may clear
+a saved phone number. Set `openApiNullable=false` when generating the client to keep the
+previous Gson behavior.
+
+For an optional nullable string property named `phone` with no default, a new request
+omits the property. Given a request named `request`, you can change or inspect it as follows.
+
+```java
+import org.openapitools.jackson.nullable.JsonNullable;
+
+// Inside a method
+request.setPhone("555");       // Send "phone":"555"
+request.setPhone(null);        // Send "phone":null
+boolean cleared = request.getPhone_JsonNullable().isNull();
+request.setPhone_JsonNullable(JsonNullable.undefined()); // Omit phone
+```
+
+`getPhone()` returns null for both an omitted property and an explicit null.
+Use `getPhone_JsonNullable()` with `isUndefined()`, `isNull()` or `isNonNull()` to distinguish
+the three states. A non-null default is sent unless you change it or reset the wrapper to
+undefined. A missing key on read preserves that default.
+
+Required nullable properties keep their ordinary Java type and are always sent, even when
+null. A custom field-level `@JsonAdapter` takes precedence and controls its own null handling.
+If you pin dependencies, use `org.openapitools:jackson-databind-nullable` 0.2.13 or later.
+
+{{/openApiNullable}}
 ## Documentation for API Endpoints
 
 All URIs are relative to *{{basePath}}*

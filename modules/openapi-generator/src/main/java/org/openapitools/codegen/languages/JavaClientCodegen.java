@@ -269,6 +269,13 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         updateOption(CodegenConstants.API_PACKAGE, apiPackage);
         updateOption(CodegenConstants.MODEL_PACKAGE, modelPackage);
 
+        cliOptions.stream().filter(option -> OPENAPI_NULLABLE.equals(option.getOpt())).findFirst()
+                .ifPresent(option -> option.setDescription("Enable JsonNullable for optional nullable properties. "
+                        + "With okhttp-gson, setting an optional nullable property to null sends an explicit null and required nullable "
+                        + "properties are always included. Set to false to retain the previous Gson behavior. "
+                        + "Requires jackson-databind-nullable 0.2.13 or later for okhttp-gson. "
+                        + "Not supported by the microprofile or okhttp libraries."));
+
         modelTestTemplateFiles.put("model_test.mustache", ".java");
 
         cliOptions.add(CliOption.newBoolean(USE_RX_JAVA2, "Whether to use the RxJava2 adapter with the retrofit2 library. IMPORTANT: This option has been deprecated."));
