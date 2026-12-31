@@ -967,6 +967,10 @@ public class InlineModelResolver {
         for (Map.Entry<String, Schema> propertiesEntry : properties.entrySet()) {
             String key = propertiesEntry.getKey();
             Schema property = propertiesEntry.getValue();
+            // A $ref can still be an ObjectSchema after normalization clears its sibling type.
+            if (property == null || property.get$ref() != null) {
+                continue;
+            }
             if (ModelUtils.isObjectSchema(property)) {
                 Schema op = property;
                 String modelName = resolveModelName(op.getTitle(), path + "_" + key);

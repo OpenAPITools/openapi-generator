@@ -7492,6 +7492,15 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void testReferencedObjectPropertyInAllOf() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/issue_24710.yaml", SPRING_HTTP_INTERFACE,
+                Map.of(USE_SPRING_BOOT4, true, USE_JSPECIFY, true, SpringCodegen.OPENAPI_NULLABLE, false));
+
+        JavaFileAssert.assertThat(files.get("BankAccount.java"))
+                .fileContains("private @Nullable LifeCycle lifeCycle;", "public @Nullable LifeCycle getLifeCycle()");
+    }
+
+    @Test
     public void testAllOfClassWithAnnotations() throws IOException {
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/allOf-with-annotations.yaml", SPRING_BOOT);
         JavaFileAssert.assertThat(files.get("Cat.java"))

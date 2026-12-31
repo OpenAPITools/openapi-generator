@@ -1,0 +1,24 @@
+openapi: 3.0.2
+info:
+  title: Referenced and inline properties inside allOf
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BankAccount:
+      allOf:
+        - type: object
+          properties:
+            lifeCycle:
+              type: object
+              $ref: '#/components/schemas/LifeCycle'
+            details:
+              type: object
+              properties:
+                currency:
+                  type: string
+    LifeCycle:
+      type: object
+      properties:
+        cancelled:
+          type: boolean

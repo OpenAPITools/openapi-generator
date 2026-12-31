@@ -1348,6 +1348,24 @@ public class InlineModelResolverTest {
     }
 
     @Test
+    public void preserveReferencedObjectPropertyInAllOf() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/issue_24710.yaml");
+        Schema<?> bankAccount = openAPI.getComponents().getSchemas().get("BankAccount");
+        bankAccount.addAllOfItem(new ObjectSchema().addProperty("id", new StringSchema()));
+
+        new OpenAPINormalizer(openAPI, Map.of()).normalize();
+        new InlineModelResolver().flatten(openAPI);
+
+        Schema<?> accountFields = bankAccount.getAllOf().get(0);
+        assertEquals("#/components/schemas/LifeCycle", accountFields.getProperties().get("lifeCycle").get$ref());
+        assertFalse(openAPI.getComponents().getSchemas().containsKey("BankAccount_allOf_lifeCycle"));
+
+        Schema<?> details = accountFields.getProperties().get("details");
+        assertNotNull(details.get$ref());
+        assertTrue(ModelUtils.getReferencedSchema(openAPI, details).getProperties().containsKey("currency"));
+    }
+
+    @Test
     public void testInlineSchemaAllOfPropertyOfOneOf() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/inline_model_allof_propertyof_oneof.yaml");
         InlineModelResolver resolver = new InlineModelResolver();
