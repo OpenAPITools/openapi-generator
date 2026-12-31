@@ -22,7 +22,7 @@ import java.util.Map;
 
 /** Render a scalar default only when the generated Java type can hold that alternative. */
 final class JavaUnionDefaultValueRenderer {
-    private static final Logger LOGGER = LoggerFactory.getLogger(JavaUnionDefaultValueRenderer.class);
+    private final Logger LOGGER = LoggerFactory.getLogger(JavaUnionDefaultValueRenderer.class);
     private final JavaClientCodegen config;
     private final OpenAPI openAPI;
     private final JavaDefaultValueRenderer renderer;
