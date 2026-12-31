@@ -209,6 +209,11 @@ public class TypeScriptFetchClientCodegenTest {
         runJsonHeaderTest(withoutRuntimeChecks, "response-headers/typed-response-headers.yaml", "json-response-header.cjs");
     }
 
+    @Test(dataProvider = "runtimeCheckOptions")
+    public void testInlineJsonResponseHeaderRuntime(boolean withoutRuntimeChecks) throws IOException, InterruptedException {
+        runJsonHeaderTest(withoutRuntimeChecks, "response-headers/inline-content.yaml", "inline-response-header.cjs");
+    }
+
     private void runJsonHeaderTest(boolean withoutRuntimeChecks, String spec, String script) throws IOException, InterruptedException {
         try {
             if (new ProcessBuilder("node", "-e", "if (typeof Headers === 'undefined') process.exit(1)").start().waitFor() != 0

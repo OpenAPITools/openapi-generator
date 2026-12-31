@@ -156,7 +156,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
 
         this.addExtraReservedWords();
 
+        // A null-only schema uses the TypeScript literal, with no model import.
+        typeMapping.put("null", "null");
         languageSpecificPrimitives.addAll(Arrays.asList(
+                "null",
                 TS_TEMPORAL_INSTANT_TYPE,
                 TS_TEMPORAL_PLAIN_DATE_TYPE
         ));
@@ -1013,14 +1016,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         CodegenResponse result = super.fromResponse(responseCode, response);
         for (CodegenProperty header : result.headers) {
             var source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
-            var content = source.getContent();
-            if ("Content-Type".equalsIgnoreCase(header.baseName) || content == null || content.size() != 1) {
-                continue;
-            }
-            var media = content.entrySet().iterator().next();
-            String mime = media.getKey().split(";", 2)[0].trim();
-            Schema<?> schema = media.getValue().getSchema();
-            if (schema == null || !(isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json"))) {
+            Schema<?> schema = getJsonResponseHeaderSchema(header.baseName, source);
+            if (schema == null) {
                 continue;
             }
             Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
