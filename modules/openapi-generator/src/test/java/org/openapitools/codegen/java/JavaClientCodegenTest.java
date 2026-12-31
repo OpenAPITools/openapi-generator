@@ -17,6 +17,7 @@
 
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.databind.BeanDescription;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
@@ -83,6 +84,7 @@ import javax.tools.ToolProvider;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.InstanceOfAssertFactories.FILE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -1327,6 +1329,91 @@ public class JavaClientCodegenTest {
                 "import java.net.http.HttpClient;",
                 "import java.net.http.HttpRequest;"
         );
+    }
+
+    private static final String JACKSON_DESCRIPTIONS_SPEC = "src/test/resources/3_0/java/jackson-descriptions.yaml";
+
+    @Test
+    public void testJacksonDescriptionsAtRuntime() throws Exception {
+        Map<String, File> files = generateFromContract(JACKSON_DESCRIPTIONS_SPEC, MICROPROFILE,
+                Map.of(SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON, USE_JACKSON_DESCRIPTIONS, "true"));
+        Path classes = newTempFolder();
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
+                "-classpath", System.getProperty("java.class.path"), "-d", classes.toString(),
+                files.get("Payment.java").getPath(), files.get("Status.java").getPath());
+        Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
+
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{classes.toUri().toURL()}, getClass().getClassLoader())) {
+            ObjectMapper mapper = new ObjectMapper();
+            Class<?> payment = loader.loadClass("org.openapitools.client.model.Payment");
+            BeanDescription bean = mapper.getSerializationConfig().introspect(mapper.constructType(payment));
+            assertThat(bean.findClassDescription()).isEqualTo("A \"card\" payment.");
+            assertThat(bean.findProperties()).extracting(p -> p.getName(), p -> p.getMetadata().getDescription())
+                    .containsExactlyInAnyOrder(
+                            tuple("amount", "Amount in cents.\nUse 0 for a free item."),
+                            tuple("reference", "Reference in the form a\\b."),
+                            tuple("currency", null));
+            Class<?> status = loader.loadClass("org.openapitools.client.model.Status");
+            assertThat(mapper.getSerializationConfig().introspect(mapper.constructType(status)).findClassDescription())
+                    .isEqualTo("Payment status.");
+            String json = "{\"amount\":125,\"reference\":\"abc\",\"currency\":\"CZK\"}";
+            assertThat(mapper.writeValueAsString(mapper.readValue(json, payment))).isEqualTo(json);
+        }
+    }
+
+    @Test
+    public void testJacksonDescriptionsOnNullableGetter() {
+        Map<String, File> files = generateFromContract(JACKSON_DESCRIPTIONS_SPEC, RESTCLIENT,
+                Map.of(USE_JACKSON_DESCRIPTIONS, true, JavaClientCodegen.OPENAPI_NULLABLE, true,
+                        "annotationLibrary", "swagger2"));
+        JavaFileAssert payment = JavaFileAssert.assertThat(files.get("Payment.java"));
+        payment.assertTypeAnnotations().containsWithName("Schema").containsWithName("JsonClassDescription");
+        payment.assertMethod("getReference_JsonNullable").assertMethodAnnotations()
+                .containsWithName("JsonProperty").containsWithName("JsonPropertyDescription");
+        payment.assertMethod("getReference").assertMethodAnnotations()
+                .containsWithName("JsonIgnore").doesNotContainWithName("JsonPropertyDescription");
+    }
+
+    @Test
+    public void testJacksonDescriptionsOnOneOfInterface() {
+        Map<String, File> files = generateFromContract(JACKSON_DESCRIPTIONS_SPEC, RESTCLIENT,
+                Map.of(USE_JACKSON_DESCRIPTIONS, true, USE_ONE_OF_INTERFACES, true));
+        JavaFileAssert.assertThat(files.get("PaymentMethod.java")).isInterface()
+                .hasNoImports("com.fasterxml.jackson.annotation.JsonPropertyDescription")
+                .assertTypeAnnotations().containsWithName("JsonClassDescription");
+        assertThat(files.get("Transfer.java")).content().doesNotContain("JsonClassDescription", "JsonPropertyDescription");
+    }
+
+    @Test
+    public void testJacksonDescriptionsOnRecord() {
+        Map<String, File> files = generateFromContract(JACKSON_DESCRIPTIONS_SPEC, NATIVE,
+                Map.of(USE_JACKSON_DESCRIPTIONS, true, USE_JACKSON_3, true, USE_RECORDS, true));
+        assertThat(files.get("Payment.java")).content()
+                .contains("import com.fasterxml.jackson.annotation.JsonClassDescription;",
+                        "import com.fasterxml.jackson.annotation.JsonPropertyDescription;")
+                .containsSubsequence("@JsonClassDescription(\"A \\\"card\\\" payment.\")", "public record Payment(",
+                        "@JsonPropertyDescription(\"Amount in cents.\\nUse 0 for a free item.\")", "Integer amount");
+        // The field's custom annotation and the generated getter annotation cannot share a record component.
+        assertThat(files.get("Card.java")).content().contains("public class Card", "@JsonPropertyDescription(\"Card number.\")");
+    }
+
+    @DataProvider
+    public Object[][] withoutJacksonDescriptions() {
+        return new Object[][]{
+                {RESTCLIENT, Map.of()},
+                {RESTCLIENT, Map.of(USE_JACKSON_DESCRIPTIONS, "false")},
+                {OKHTTP_GSON, Map.of(USE_JACKSON_DESCRIPTIONS, true)},
+                {OKHTTP, Map.of(USE_JACKSON_DESCRIPTIONS, true, SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JSONB)},
+                {MICROPROFILE, Map.of(USE_JACKSON_DESCRIPTIONS, true)},
+        };
+    }
+
+    @Test(dataProvider = "withoutJacksonDescriptions")
+    public void testJacksonDescriptionsRequireOptInAndJackson(String library, Map<String, Object> options) {
+        Map<String, File> files = generateFromContract(JACKSON_DESCRIPTIONS_SPEC, library, options);
+        assertThat(files.get("Payment.java")).content().doesNotContain("JsonClassDescription", "JsonPropertyDescription");
+        assertThat(files.get("Status.java")).content().doesNotContain("JsonClassDescription");
     }
 
     @Test

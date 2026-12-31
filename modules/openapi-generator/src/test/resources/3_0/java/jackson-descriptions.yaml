@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: Jackson descriptions
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Payment:
+      type: object
+      description: 'A "card" payment.'
+      properties:
+        amount:
+          type: integer
+          description: |-
+            Amount in cents.
+            Use 0 for a free item.
+        reference:
+          type: string
+          nullable: true
+          description: 'Reference in the form a\b.'
+        currency:
+          type: string
+    Status:
+      type: string
+      description: Payment status.
+      enum: [pending, paid]
+    PaymentMethod:
+      description: How the payment was made.
+      oneOf:
+        - $ref: '#/components/schemas/Card'
+        - $ref: '#/components/schemas/Transfer'
+    Card:
+      type: object
+      properties:
+        number:
+          type: string
+          description: Card number.
+          x-field-extra-annotation: '@com.fasterxml.jackson.annotation.JsonPropertyDescription("Custom field description")'
+    Transfer:
+      type: object
+      properties:
+        account:
+          type: string
