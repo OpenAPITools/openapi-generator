@@ -84,6 +84,9 @@ public class ModelUtils {
 
     private static final String freeFormExplicit = "x-is-free-form";
 
+    // Internal metadata for validation after a nullable enum composition is simplified.
+    public static final String X_ENUM_NULL_FROM_COMPOSITION = "x-enum-null-from-composition";
+
     private static final ObjectMapper JSON_MAPPER;
     private static final ObjectMapper YAML_MAPPER;
 
@@ -2788,6 +2791,18 @@ public class ModelUtils {
      */
     public static Schema simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(OpenAPI openAPI, Schema schema, List<Schema> subSchemas) {
         boolean openapi31 = openAPI != null && SpecVersion.V31.equals(openAPI.getSpecVersion());
+        Set<String> parentTypes = getTypes(schema);
+        boolean hasExplicitNullAlternative = openapi31 && subSchemas.size() == 2
+                // Sibling type constraints still apply to the composition as a whole.
+                && (parentTypes.isEmpty() || parentTypes.contains("null"))
+                && schema.getEnum() == null && schema.getConst() == null && schema.getNot() == null
+                && !hasAllOf(schema) && (schema.getOneOf() == null || schema.getAnyOf() == null)
+                && subSchemas.stream().filter(Objects::nonNull)
+                .map(subSchema -> getReferencedSchema(openAPI, subSchema))
+                .anyMatch(subSchema -> Set.of("null").equals(getTypes(subSchema))
+                        && isNullTypeSchema(openAPI, subSchema)
+                        && (subSchema.getEnum() == null || subSchema.getEnum().contains(null))
+                        && subSchema.getConst() == null && subSchema.getNot() == null);
         boolean nullSubSchemaRemoved = subSchemas.removeIf(subSchema -> isNullTypeSchema(openAPI, subSchema));
         if (nullSubSchemaRemoved) {
             schema.setNullable(true);
@@ -2825,6 +2840,11 @@ public class ModelUtils {
             }
             if (Boolean.TRUE.equals(schema.getNullable())) { // retain nullable setting
                 subSchema.setNullable(true);
+            }
+            if (hasExplicitNullAlternative && nullSubSchemaRemoved && isStringSchema(subSchema)
+                    && subSchema.getEnum() != null) {
+                // Unlike a nullable type, an independent null branch bypasses the string enum.
+                subSchema.addExtension(X_ENUM_NULL_FROM_COMPOSITION, true);
             }
             if (Boolean.TRUE.equals(schema.getReadOnly())) {
                 subSchema.setReadOnly(true);

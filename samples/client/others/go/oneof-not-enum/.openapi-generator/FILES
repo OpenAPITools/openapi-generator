@@ -5,6 +5,8 @@ api/openapi.yaml
 client.go
 configuration.go
 docs/AnyOther.md
+docs/ComposedNullableEnum.md
+docs/ComposedNullableEnumUnion.md
 docs/EnumNullUnion.md
 docs/ExcludedKinds.md
 docs/Known.md
@@ -24,6 +26,8 @@ git_push.sh
 go.mod
 go.sum
 model_any_other.go
+model_composed_nullable_enum.go
+model_composed_nullable_enum_union.go
 model_enum_null_union.go
 model_excluded_kinds.go
 model_known.go

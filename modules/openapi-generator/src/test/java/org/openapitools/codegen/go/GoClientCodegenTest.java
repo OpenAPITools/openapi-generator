@@ -345,6 +345,13 @@ public class GoClientCodegenTest {
                 "if err := o.validateStringEnumValues(data); err != nil");
         TestUtils.assertFileNotContains(Paths.get(output.getAbsolutePath(), "model_nullable_enum_without_null_value.go"),
                 "validateStringEnumValues");
+        TestUtils.assertFileContains(Paths.get(output.getAbsolutePath(), "model_composed_nullable_enum.go"),
+                "if raw := fields.Kind; raw != nil",
+                "if raw := fields.OtherKind; raw != nil",
+                "if string(raw) != \"null\" && (value != \"public\" && value != \"restricted\")",
+                "if raw := fields.StrictKind; raw != nil {\n\t\tif string(raw) == \"null\" {",
+                "if raw := fields.OneOfStringParent; raw != nil {\n\t\tif string(raw) == \"null\" {",
+                "if raw := fields.AnyOfStringParent; raw != nil {\n\t\tif string(raw) == \"null\" {");
         TestUtils.assertFileNotContains(Paths.get(output.getAbsolutePath(), "model_ordinary_enum.go"),
                 "validateStringEnumValues", "func (o *OrdinaryEnum) UnmarshalJSON");
         TestUtils.assertFileNotContains(Paths.get(output.getAbsolutePath(), "model_optional_enum_parent.go"),

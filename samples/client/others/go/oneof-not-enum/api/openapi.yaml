@@ -82,6 +82,54 @@ components:
       oneOf:
       - $ref: "#/components/schemas/NullableEnum"
       - $ref: "#/components/schemas/NullableExcludedEnum"
+    ComposedNullableEnum:
+      properties:
+        kind:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+          x-enum-null-from-composition: true
+        otherKind:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+          x-enum-null-from-composition: true
+        strictKind:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+        oneOfStringParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+        anyOfStringParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+        nullableTypeParent:
+          enum:
+          - public
+          - restricted
+          nullable: true
+          type: string
+          x-enum-null-from-composition: true
+    ComposedNullableEnumUnion:
+      oneOf:
+      - type: string
+      - items:
+          $ref: "#/components/schemas/ComposedNullableEnum"
+        type: array
+        default: null
     OptionalEnumParent:
       discriminator:
         mapping:
