@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: array and delimited query params
+  version: 1.0.0
+paths:
+  /items:
+    get:
+      operationId: listItems
+      parameters:
+        # ---- arrays ----
+        # `form` with the default `explode: true`: `?color=blue&color=black&color=brown`.
+        - name: kinds
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        # the same, spelled out and required: the report in issue 10689.
+        - name: tags
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        # `explode: false`: `?color=blue,black,brown`.
+        - name: legacy
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        # "Space separated" and "Pipe separated": `%20` and `%7C` in the style examples.
+        - name: spaced
+          in: query
+          style: spaceDelimited
+          schema:
+            type: array
+            items:
+              type: string
+        - name: piped
+          in: query
+          style: pipeDelimited
+          schema:
+            type: array
+            items:
+              type: string
+        # items that are objects or maps have no `Display`, so `serde_json` writes them.
+        - name: filters
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Filter'
+        - name: scopes
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: object
+              additionalProperties:
+                type: string
+        # a required array that is nullable reaches the same arms through the `Option`.
+        - name: optionalTags
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: [array, 'null']
+            items:
+              type: string
+        # ---- objects with the delimited styles ----
+        # the style examples print "object properties and values" for these styles too.
+        - name: scope
+          in: query
+          style: pipeDelimited
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        - name: spread
+          in: query
+          style: spaceDelimited
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # `deepObject` with `explode: true`: `?color[R]=100`, not bare `R=100`.
+        - name: filter
+          in: query
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    Filter:
+      type: object
+      properties:
+        role:
+          type: string
+        age:
+          type: integer

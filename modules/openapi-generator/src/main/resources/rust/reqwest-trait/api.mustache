@@ -172,126 +172,28 @@ impl {{classname}} for {{classname}}Client {
     }}, Error<{{{operationIdCamelCase}}}Error>> {
     {{/vendorExtensions.x-group-parameters}}
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}{{{path}}}", local_var_configuration.base_path{{#pathParams}}, {{{baseName}}}={{#isString}}crate::apis::urlencode({{/isString}}{{{paramName}}}{{^required}}.unwrap(){{/required}}{{#required}}{{#isNullable}}.unwrap(){{/isNullable}}{{/required}}{{#isArray}}.join(",").as_ref(){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^isString}}{{^isUuid}}{{^isPrimitiveType}}{{^isContainer}}.to_string(){{/isContainer}}{{/isPrimitiveType}}{{/isUuid}}{{/isString}}{{#isString}}){{/isString}}{{/pathParams}});
-        let mut local_var_req_builder = local_var_client.request(reqwest::Method::{{{httpMethod}}}, local_var_uri_str.as_str());
-
+        let {{#queryParams}}{{#-first}}mut {{/-first}}{{/queryParams}}local_var_uri_str = format!("{}{{{path}}}", local_var_configuration.base_path{{#pathParams}}, {{{baseName}}}={{#isString}}crate::apis::urlencode({{/isString}}{{{paramName}}}{{^required}}.unwrap(){{/required}}{{#required}}{{#isNullable}}.unwrap(){{/isNullable}}{{/required}}{{#isArray}}.join(",").as_ref(){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^isString}}{{^isUuid}}{{^isPrimitiveType}}{{^isContainer}}.to_string(){{/isContainer}}{{/isPrimitiveType}}{{/isUuid}}{{/isString}}{{#isString}}){{/isString}}{{/pathParams}});
         {{#queryParams}}
+        {{#-first}}
+        let mut local_var_query = Vec::new();
+        {{/-first}}
         {{#required}}
-        {{#isArray}}
-        local_var_req_builder = match "{{collectionFormat}}" {
-            "multi" => local_var_req_builder.query(&{{{paramName}}}.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => local_var_req_builder.query(&[("{{{baseName}}}", &{{{paramName}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-        {{/isArray}}
-        {{^isArray}}
-        {{^isNullable}}
-        {{#isMap}}
-        local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(&{{{paramName}}})?)]);
-        {{/isMap}}
-        {{^isMap}}
-        local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &{{{paramName}}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-        {{/isMap}}
-        {{/isNullable}}
-        {{#isNullable}}
-        {{#isDeepObject}}
-        {{^isExplode}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-            local_var_req_builder = local_var_req_builder.query(&params);
-        }
-        {{/isExplode}}
-        {{#isExplode}}
-        {{#isModel}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            local_var_req_builder = local_var_req_builder.query(&param_value);
-        }
-        {{/isModel}}
-        {{#isMap}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-            local_var_req_builder = local_var_req_builder.query(&params);
-        }
-        {{/isMap}}
-        {{/isExplode}}
-        {{/isDeepObject}}
-        {{^isDeepObject}}
-        {{#isObject}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_value(param_value)?)]);
-        };
-        {{/isObject}}
-        {{#isModel}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_value(param_value)?)]);
-        };
-        {{/isModel}}
-        {{^isObject}}
-        {{^isModel}}
-        {{#isMap}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-        };
-        {{/isMap}}
-        {{^isMap}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &param_value{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-        };
-        {{/isMap}}
-        {{/isModel}}
-        {{/isObject}}
-        {{/isDeepObject}}
-        {{/isNullable}}
-        {{/isArray}}
+        local_var_query.extend(crate::apis::query_encode("{{{baseName}}}", &{{{paramName}}}, "{{{style}}}", {{isExplode}}));
         {{/required}}
         {{^required}}
-        if let Some(ref param_value) = {{{paramName}}} {
-            {{#isArray}}
-            local_var_req_builder = match "{{collectionFormat}}" {
-                "multi" => local_var_req_builder.query(&param_value.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-                _ => local_var_req_builder.query(&[("{{{baseName}}}", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-            };
-            {{/isArray}}
-            {{^isArray}}
-            {{#isDeepObject}}
-            {{^isExplode}}
-            let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-            local_var_req_builder = local_var_req_builder.query(&params);
-            {{/isExplode}}
-            {{#isExplode}}
-            {{#isModel}}
-            local_var_req_builder = local_var_req_builder.query(&param_value);
-            {{/isModel}}
-            {{#isMap}}
-            let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-            local_var_req_builder = local_var_req_builder.query(&params);
-            {{/isMap}}
-            {{/isExplode}}
-            {{/isDeepObject}}
-            {{^isDeepObject}}
-            {{#isObject}}
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_value(param_value)?)]);
-            {{/isObject}}
-            {{#isModel}}
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_value(param_value)?)]);
-            {{/isModel}}
-            {{^isObject}}
-            {{^isModel}}
-            {{#isMap}}
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-            {{/isMap}}
-            {{^isMap}}
-            local_var_req_builder = local_var_req_builder.query(&[("{{{baseName}}}", &param_value{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-            {{/isMap}}
-            {{/isModel}}
-            {{/isObject}}
-            {{/isDeepObject}}
-            {{/isArray}}
+        if let Some(param_value) = {{{paramName}}} {
+            local_var_query.extend(crate::apis::query_encode("{{{baseName}}}", &param_value, "{{{style}}}", {{isExplode}}));
         }
         {{/required}}
+        {{#-last}}
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
+        {{/-last}}
         {{/queryParams}}
+        let mut local_var_req_builder = local_var_client.request(reqwest::Method::{{{httpMethod}}}, local_var_uri_str.as_str());
+
         {{#hasAuthMethods}}
         {{#authMethods}}
         {{#isApiKey}}

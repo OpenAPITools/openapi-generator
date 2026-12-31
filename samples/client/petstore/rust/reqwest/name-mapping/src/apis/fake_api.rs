@@ -31,11 +31,15 @@ pub fn get_parameter_name_mapping(configuration: &configuration::Configuration, 
     let p_header_dash_type = dash_type;
     let p_query_http_debug_option = http_debug_option;
 
-    let uri_str = format!("{}/fake/parameter-name-mapping", configuration.base_path);
+    let mut uri_str = format!("{}/fake/parameter-name-mapping", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    local_var_query.extend(crate::apis::query_encode("type", &p_query_type, "form", true));
+    local_var_query.extend(crate::apis::query_encode("http_debug_option", &p_query_http_debug_option, "form", true));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = req_builder.query(&[("type", &p_query_type.to_string())]);
-    req_builder = req_builder.query(&[("http_debug_option", &p_query_http_debug_option.to_string())]);
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

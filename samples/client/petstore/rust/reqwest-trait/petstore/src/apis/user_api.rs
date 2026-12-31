@@ -71,9 +71,7 @@ impl UserApi for UserApiClient {
     /// This can only be done by the logged in user.
     async fn create_user<'user>(&self, user: models::User) -> Result<(), Error<CreateUserError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -108,9 +106,7 @@ impl UserApi for UserApiClient {
     /// 
     async fn create_users_with_array_input<'user>(&self, user: Vec<models::User>) -> Result<(), Error<CreateUsersWithArrayInputError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/createWithArray", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -145,9 +141,7 @@ impl UserApi for UserApiClient {
     /// 
     async fn create_users_with_list_input<'user>(&self, user: Vec<models::User>) -> Result<(), Error<CreateUsersWithListInputError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/createWithList", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -182,9 +176,7 @@ impl UserApi for UserApiClient {
     /// This can only be done by the logged in user.
     async fn delete_user<'username>(&self, username: &'username str) -> Result<(), Error<DeleteUserError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/{username}", local_var_configuration.base_path, username=crate::apis::urlencode(username));
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
 
@@ -218,9 +210,7 @@ impl UserApi for UserApiClient {
     /// 
     async fn get_user_by_name<'username>(&self, username: &'username str) -> Result<models::User, Error<GetUserByNameError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/{username}", local_var_configuration.base_path, username=crate::apis::urlencode(username));
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -256,14 +246,16 @@ impl UserApi for UserApiClient {
     /// 
     async fn login_user<'username, 'password>(&self, username: &'username str, password: &'password str) -> Result<String, Error<LoginUserError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/user/login", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/user/login", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        local_var_query.extend(crate::apis::query_encode("username", &username, "form", true));
+        local_var_query.extend(crate::apis::query_encode("password", &password, "form", true));
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
-        local_var_req_builder = local_var_req_builder.query(&[("username", &username.to_string())]);
-        local_var_req_builder = local_var_req_builder.query(&[("password", &password.to_string())]);
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -296,9 +288,7 @@ impl UserApi for UserApiClient {
     /// 
     async fn logout_user<>(&self, ) -> Result<(), Error<LogoutUserError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/logout", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -332,9 +322,7 @@ impl UserApi for UserApiClient {
     /// This can only be done by the logged in user.
     async fn update_user<'username, 'user>(&self, username: &'username str, user: models::User) -> Result<(), Error<UpdateUserError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/user/{username}", local_var_configuration.base_path, username=crate::apis::urlencode(username));
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::PUT, local_var_uri_str.as_str());
 

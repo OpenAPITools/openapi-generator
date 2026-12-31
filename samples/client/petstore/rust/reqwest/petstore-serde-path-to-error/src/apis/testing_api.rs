@@ -116,12 +116,16 @@ pub async fn tests_inline_enum_boxing_get(configuration: &configuration::Configu
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_status = status;
 
-    let uri_str = format!("{}/tests/inlineEnumBoxing", configuration.base_path);
+    let mut uri_str = format!("{}/tests/inlineEnumBoxing", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_status {
+        local_var_query.extend(crate::apis::query_encode("status", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_status {
-        req_builder = req_builder.query(&[("status", &param_value.to_string())]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

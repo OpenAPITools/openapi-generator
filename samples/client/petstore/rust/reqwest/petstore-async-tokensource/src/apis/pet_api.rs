@@ -328,19 +328,17 @@ pub async fn delete_pet(configuration: &configuration::Configuration, params: De
 /// Multiple status values can be provided with comma separated strings. This is also a multi-line description to test rust doc comments 
 pub async fn find_pets_by_status(configuration: &configuration::Configuration, params: FindPetsByStatusParams) -> Result<ResponseContent<FindPetsByStatusSuccess>, Error<FindPetsByStatusError>> {
 
-    let uri_str = format!("{}/pet/findByStatus", configuration.base_path);
+    let mut uri_str = format!("{}/pet/findByStatus", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    local_var_query.extend(crate::apis::query_encode("status", &params.status, "form", false));
+    if let Some(param_value) = params.r#type {
+        local_var_query.extend(crate::apis::query_encode("type", &param_value, "form", false));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = match "csv" {
-        "multi" => req_builder.query(&params.status.into_iter().map(|p| ("status".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-        _ => req_builder.query(&[("status", &params.status.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-    };
-    if let Some(ref param_value) = params.r#type {
-        req_builder = match "csv" {
-            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("type".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => req_builder.query(&[("type", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -370,13 +368,14 @@ pub async fn find_pets_by_status(configuration: &configuration::Configuration, p
 #[deprecated]
 pub async fn find_pets_by_tags(configuration: &configuration::Configuration, params: FindPetsByTagsParams) -> Result<ResponseContent<FindPetsByTagsSuccess>, Error<FindPetsByTagsError>> {
 
-    let uri_str = format!("{}/pet/findByTags", configuration.base_path);
+    let mut uri_str = format!("{}/pet/findByTags", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    local_var_query.extend(crate::apis::query_encode("tags", &params.tags, "form", false));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = match "csv" {
-        "multi" => req_builder.query(&params.tags.into_iter().map(|p| ("tags".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-        _ => req_builder.query(&[("tags", &params.tags.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-    };
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -436,12 +435,16 @@ pub async fn get_pet_by_id(configuration: &configuration::Configuration, params:
 /// Returns a list of pets
 pub async fn pets_explode_post(configuration: &configuration::Configuration, params: PetsExplodePostParams) -> Result<ResponseContent<PetsExplodePostSuccess>, Error<PetsExplodePostError>> {
 
-    let uri_str = format!("{}/pets/explode", configuration.base_path);
+    let mut uri_str = format!("{}/pets/explode", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = params.page_explode {
+        local_var_query.extend(crate::apis::query_encode("pageExplode", &param_value, "deepObject", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = params.page_explode {
-        req_builder = req_builder.query(&param_value);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -465,12 +468,16 @@ pub async fn pets_explode_post(configuration: &configuration::Configuration, par
 /// Returns a list of pets
 pub async fn pets_post(configuration: &configuration::Configuration, params: PetsPostParams) -> Result<ResponseContent<PetsPostSuccess>, Error<PetsPostError>> {
 
-    let uri_str = format!("{}/pets", configuration.base_path);
+    let mut uri_str = format!("{}/pets", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = params.page {
+        local_var_query.extend(crate::apis::query_encode("page", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = params.page {
-        req_builder = req_builder.query(&[("page", &serde_json::to_string(param_value)?)]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

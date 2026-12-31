@@ -98,43 +98,9 @@ impl <T> From<std::io::Error> for Error<T> {
     }
 }
 
-/// Encode everything in path param, except unreserved characters.
-/// RFC3986 refers (src: https://www.rfc-editor.org/info/rfc3986/#section-2.3).
-const PATH_ENCODING_SET: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
-    .remove(b'-').remove(b'.').remove(b'_').remove(b'~');
+mod encoder;
 
-pub fn urlencode<T: AsRef<str>>(s: T) -> String {
-    percent_encoding::utf8_percent_encode(s.as_ref(), PATH_ENCODING_SET).to_string()
-}
-
-pub fn parse_deep_object(prefix: &str, value: &serde_json::Value) -> Vec<(String, String)> {
-    if let serde_json::Value::Object(object) = value {
-        let mut params = vec![];
-
-        for (key, value) in object {
-            match value {
-                serde_json::Value::Object(_) => params.append(&mut parse_deep_object(
-                    &format!("{}[{}]", prefix, key),
-                    value,
-                )),
-                serde_json::Value::Array(array) => {
-                    for (i, value) in array.iter().enumerate() {
-                        params.append(&mut parse_deep_object(
-                            &format!("{}[{}][{}]", prefix, key, i),
-                            value,
-                        ));
-                    }
-                },
-                serde_json::Value::String(s) => params.push((format!("{}[{}]", prefix, key), s.clone())),
-                _ => params.push((format!("{}[{}]", prefix, key), value.to_string())),
-            }
-        }
-
-        return params;
-    }
-
-    unimplemented!("Only objects are supported with style=deepObject")
-}
+pub use self::encoder::{parse_deep_object, query_encode, urlencode};
 
 /// Internal use only
 /// A content type supported by this client.

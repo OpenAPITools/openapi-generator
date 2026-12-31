@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: object query params
+  version: 1.0.0
+paths:
+  /items:
+    get:
+      operationId: listItems
+      parameters:
+        # `in: query` is `form`, and `form` explodes: `?R=100&G=200&B=150`.
+        - name: filter
+          in: query
+          schema:
+            $ref: '#/components/schemas/Filter'
+        # map, both omitted: same defaults, spread.
+        - name: labels
+          in: query
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # free-form object: also spread.
+        - name: anything
+          in: query
+          schema:
+            type: object
+        # map with an explicit `style: form`, `explode: true`: spread.
+        - name: scope
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: integer
+        # required and not nullable: spread through the owned parameter.
+        - name: metaObj
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+        # `explode: false`: `?color=R,100,G,200,B,150`, "properties and values" under the name.
+        - name: flat
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # `pipeDelimited`: "Pipe separated array values or object properties and values."
+        - name: joined
+          in: query
+          style: pipeDelimited
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # the same with `explode: true`, which `pipeDelimited` marks _n/a_ in the style examples.
+        - name: joinedExploded
+          in: query
+          style: pipeDelimited
+          explode: true
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # `deepObject` with its own `explode: false` default, a combination the spec leaves undefined.
+        - name: deep
+          in: query
+          style: deepObject
+          schema:
+            type: object
+            additionalProperties:
+              type: string
+        # a primitive: "For other types of parameters this field has no effect."
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    Filter:
+      type: object
+      properties:
+        role:
+          type: string
+        age:
+          type: integer

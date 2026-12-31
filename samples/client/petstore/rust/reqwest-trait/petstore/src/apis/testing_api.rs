@@ -65,9 +65,7 @@ impl TestingApiClient {
 impl TestingApi for TestingApiClient {
     async fn tests_all_of_with_one_model_get<'person>(&self, person: models::Person) -> Result<String, Error<TestsAllOfWithOneModelGetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/tests/allOfWithOneModel", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -103,9 +101,7 @@ impl TestingApi for TestingApiClient {
 
     async fn tests_file_response_get<>(&self, ) -> Result<std::path::PathBuf, Error<TestsFileResponseGetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/tests/fileResponse", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -141,15 +137,17 @@ impl TestingApi for TestingApiClient {
     /// Tests inline enum query parameters
     async fn tests_inline_enum_boxing_get<'status>(&self, status: Option<&'status str>) -> Result<Vec<models::ModelWithInlineEnum>, Error<TestsInlineEnumBoxingGetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/tests/inlineEnumBoxing", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/tests/inlineEnumBoxing", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        if let Some(param_value) = status {
+            local_var_query.extend(crate::apis::query_encode("status", &param_value, "form", true));
+        }
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
-        if let Some(ref param_value) = status {
-            local_var_req_builder = local_var_req_builder.query(&[("status", &param_value.to_string())]);
-        }
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -182,9 +180,7 @@ impl TestingApi for TestingApiClient {
     /// Regression test to ensure inline enum fields are not wrapped in Box::new() in model constructors
     async fn tests_inline_enum_boxing_post<'model_with_inline_enum>(&self, model_with_inline_enum: models::ModelWithInlineEnum) -> Result<models::ModelWithInlineEnum, Error<TestsInlineEnumBoxingPostError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/tests/inlineEnumBoxing", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -220,9 +216,7 @@ impl TestingApi for TestingApiClient {
 
     async fn tests_type_testing_get<>(&self, ) -> Result<models::TypeTesting, Error<TestsTypeTestingGetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/tests/typeTesting", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
