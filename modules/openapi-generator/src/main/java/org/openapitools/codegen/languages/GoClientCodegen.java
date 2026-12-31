@@ -21,11 +21,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.common.collect.Iterables;
 import com.samskivert.mustache.Mustache;
-import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.headers.Header;
-import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -92,7 +90,6 @@ public class GoClientCodegen extends AbstractGoCodegen {
     }
 
     private final Map<String, List<ResponseHeaderParser>> responseHeaderParsers = new TreeMap<>();
-    private final Map<Header, Content> responseHeaderContents = new IdentityHashMap<>();
     private final Set<String> responseHeaderNames = new HashSet<>();
 
     public GoClientCodegen() {
@@ -383,7 +380,9 @@ public class GoClientCodegen extends AbstractGoCodegen {
         supportingFiles.add(new SupportingFile(".travis.yml", "", ".travis.yml"));
         supportingFiles.add(new SupportingFile("utils.mustache", "", "utils.go"));
 
-        prepareResponseHeaders();
+        if (Boolean.parseBoolean(openapiNormalizer().get("DISABLE_ALL"))) {
+            prepareResponseHeaders();
+        }
     }
 
     public boolean getUseOneOfDiscriminatorLookup() {
@@ -870,8 +869,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
     }
 
-    // Both the normalizer and the inline resolver visit Header.schema, but skip Header.content.
-    // Let them handle JSON unions before models are generated, retaining the original media type.
+    // Preserve Go header types when the shared normalization step is explicitly disabled.
     private void prepareResponseHeaders() {
         if (openAPI == null || openAPI.getPaths() == null) {
             return;
@@ -893,7 +891,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
     }
 
     private void prepareResponseHeader(String name, Header header) {
-        Schema<?> schema = jsonResponseHeaderSchema(name, header);
+        Schema<?> schema = getJsonResponseHeaderSchema(name, header);
         if (schema == null || schema.get$ref() != null || header.getSchema() != null) {
             return;
         }
@@ -912,30 +910,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
             copy.getTypes().remove("null");
             copy.setNullable(true);
         }
-        responseHeaderContents.put(header, header.getContent());
-        header.setSchema(copy);
-        header.setContent(null);
-    }
-
-    @Override
-    public void preprocessOpenAPI(OpenAPI openAPI) {
-        responseHeaderContents.forEach((header, content) -> {
-            content.values().iterator().next().setSchema(header.getSchema());
-            header.setSchema(null);
-            header.setContent(content);
-        });
-        responseHeaderContents.clear();
-        super.preprocessOpenAPI(openAPI);
-    }
-
-    private Schema<?> jsonResponseHeaderSchema(String name, Header header) {
-        if ("Content-Type".equalsIgnoreCase(name) || header.getContent() == null || header.getContent().size() != 1) {
-            return null;
-        }
-        var entry = header.getContent().entrySet().iterator().next();
-        String mediaType = StringUtils.substringBefore(entry.getKey(), ";").trim();
-        return isJsonMimeType(mediaType) || StringUtils.endsWithIgnoreCase(mediaType, "+json")
-                ? entry.getValue().getSchema() : null;
+        header.getContent().values().iterator().next().setSchema(copy);
     }
 
     @Override
@@ -943,7 +918,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
         CodegenResponse result = super.fromResponse(responseCode, response);
         for (CodegenProperty property : result.headers) {
             Header header = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(property.baseName));
-            Schema<?> schema = jsonResponseHeaderSchema(property.baseName, header);
+            Schema<?> schema = getJsonResponseHeaderSchema(property.baseName, header);
             if (schema != null) {
                 Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
                 Set<String> types = ModelUtils.getTypes(resolved);
