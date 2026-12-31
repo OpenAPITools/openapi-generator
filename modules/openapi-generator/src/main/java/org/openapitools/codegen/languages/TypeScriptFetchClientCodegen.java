@@ -1009,6 +1009,98 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     }
 
     @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        CodegenResponse result = super.fromResponse(responseCode, response);
+        for (CodegenProperty header : result.headers) {
+            var source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+            var content = source.getContent();
+            if ("Content-Type".equalsIgnoreCase(header.baseName) || content == null || content.size() != 1) {
+                continue;
+            }
+            var media = content.entrySet().iterator().next();
+            String mime = media.getKey().split(";", 2)[0].trim();
+            Schema<?> schema = media.getValue().getSchema();
+            if (schema == null || !(isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json"))) {
+                continue;
+            }
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            Set<String> types = ModelUtils.getTypes(resolved);
+            header.isNull = types.size() == 1 && types.contains("null");
+            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
+                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
+            if (header.isNull) {
+                header.dataType = "null";
+            } else if (schema.get$ref() == null && (ModelUtils.hasAnyOf(schema) || ModelUtils.hasOneOf(schema))
+                    && header.isNullable) {
+                header.dataType = "unknown";
+            }
+            header.vendorExtensions.put("x-typescript-json-response-header", TextNode.valueOf(header.baseName).toString());
+        }
+        return result;
+    }
+
+    private void addJsonResponseHeaders(OperationsMap objs) {
+        List<CodegenOperation> operations = objs.getOperations().getOperation();
+        Set<String> models = objs.getImports().stream().map(i -> i.get("className")).collect(Collectors.toSet());
+        Set<String> names = new HashSet<>();
+        for (CodegenOperation op : operations) {
+            names.add(op.nickname);
+            names.add(op.nickname + "Raw");
+        }
+        for (CodegenOperation op : operations) {
+            // Prefer the same response and wire name regardless of declaration order.
+            List<CodegenResponse> responses = new ArrayList<>(op.responses);
+            responses.sort(Comparator.comparing(r -> r.isDefault ? "default" : r.code));
+            for (CodegenResponse response : responses) {
+                List<CodegenProperty> headers = new ArrayList<>(response.headers);
+                headers.sort(Comparator.comparing(h -> h.baseName));
+                for (CodegenProperty header : headers) {
+                    if (!header.vendorExtensions.containsKey("x-typescript-json-response-header")) {
+                        continue;
+                    }
+                    String stem = "parse" + camelize(op.operationId) + camelize(header.name);
+                    String name = stem + "Header";
+                    if (!names.add(name)) {
+                        String status = response.isDefault ? "Default" : response.code;
+                        String base = stem + status + "Header";
+                        name = base;
+                        for (int i = 2; !names.add(name); i++) {
+                            name = base + i;
+                        }
+                    }
+                    header.vendorExtensions.put("x-typescript-parser-name", name);
+                    header.vendorExtensions.put("x-typescript-parser-status", responseStatusCondition(response, op.responses));
+                    CodegenProperty value = header.isContainer ? header.items : header;
+                    if (hasDatesToConvert(header)) {
+                        header.vendorExtensions.put("x-typescript-header-dates", true);
+                    } else if (!withoutRuntimeChecks && value != null && models.contains(value.dataType)) {
+                        header.vendorExtensions.put("x-typescript-header-model", value.dataType);
+                    }
+                }
+            }
+        }
+    }
+
+    // More specific responses take precedence even if they do not declare this header.
+    private String responseStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
+        List<String> conditions = new ArrayList<>();
+        if (!response.isDefault) {
+            conditions.add(response.isRange() ? "Math.floor(response.status / 100) === " + response.code.charAt(0)
+                    : "response.status === " + response.code);
+        }
+        if (response.isDefault || response.isRange()) {
+            for (CodegenResponse other : responses) {
+                if (!other.isDefault && !other.isRange()) {
+                    conditions.add("response.status !== " + other.code);
+                } else if (response.isDefault && other.isRange()) {
+                    conditions.add("Math.floor(response.status / 100) !== " + other.code.charAt(0));
+                }
+            }
+        }
+        return conditions.isEmpty() ? null : String.join(" && ", conditions);
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap operations, List<ModelMap> allModels) {
         // Add supporting file only if we plan to generate files in /apis
         if (!operations.isEmpty() && !addedApiIndex) {
@@ -1040,6 +1132,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // updateOperationParameterForEnum, for one, is what prefixes an enum parameter's type name with the
         // operation's, and a variant it never visited would be left referencing a type nobody declares.
         this.mergeContentTypeVariants(operations);
+        addJsonResponseHeaders(operations);
 
         return operations;
     }

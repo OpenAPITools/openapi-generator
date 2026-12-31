@@ -69,6 +69,13 @@ export interface {{#prefixParameterInterfaces}}{{classname}}{{/prefixParameterIn
  */
 export interface {{classname}}Interface {
 {{#operation}}
+{{#responses}}
+{{#headers}}
+{{#vendorExtensions.x-typescript-json-response-header}}
+    {{vendorExtensions.x-typescript-parser-name}}(response: Response): {{{dataType}}}{{^isNull}}{{#isNullable}} | null{{/isNullable}}{{/isNull}}{{^required}} | undefined{{/required}};
+{{/vendorExtensions.x-typescript-json-response-header}}
+{{/headers}}
+{{/responses}}
     {{#withRequestOptsInInterface}}
     /**
      * Creates request options for {{nickname}} without sending the request
@@ -150,6 +157,7 @@ export class {{classname}} extends runtime.BaseAPI {
 {{/withInterfaces}}
 
     {{#operation}}
+{{>responseHeader}}
     /**
      * Creates request options for {{nickname}} without sending the request
      {{#isDeprecated}}
