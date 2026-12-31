@@ -3100,6 +3100,11 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // interfaces (schemas defined in allOf, anyOf, oneOf)
+        final boolean isOneOfOnly = composed.getOneOf() != null && !composed.getOneOf().isEmpty()
+                && (composed.getAllOf() == null || composed.getAllOf().isEmpty())
+                && (composed.getAnyOf() == null || composed.getAnyOf().isEmpty());
+        Set<String> oneOfCommonRequired = null;
+        Set<String> oneOfCommonAllRequired = null;
         List<Schema> interfaces = ModelUtils.getInterfaces(composed);
         if (!interfaces.isEmpty()) {
             // m.interfaces is for backward compatibility
@@ -3154,16 +3159,37 @@ public class DefaultCodegen implements CodegenConfig {
                 if (allDefinitions != null && refSchema != null) {
                     if (allParents.contains(ref) && supportsMultipleInheritance) {
                         // multiple inheritance
-                        addProperties(allProperties, allRequired, refSchema, new HashSet<>());
+                        List<String> branchAllRequired = new ArrayList<>();
+                        addProperties(allProperties, branchAllRequired, refSchema, new HashSet<>());
+                        if (isOneOfOnly) {
+                            oneOfCommonAllRequired = intersectRequired(oneOfCommonAllRequired, branchAllRequired);
+                        } else {
+                            allRequired.addAll(branchAllRequired);
+                        }
                     } else if (parentName != null && parentName.equals(ref) && supportsInheritance) {
                         // single inheritance
-                        addProperties(allProperties, allRequired, refSchema, new HashSet<>());
+                        List<String> branchAllRequired = new ArrayList<>();
+                        addProperties(allProperties, branchAllRequired, refSchema, new HashSet<>());
+                        if (isOneOfOnly) {
+                            oneOfCommonAllRequired = intersectRequired(oneOfCommonAllRequired, branchAllRequired);
+                        } else {
+                            allRequired.addAll(branchAllRequired);
+                        }
                     } else {
                         // composition
                         Map<String, Schema> newProperties = new LinkedHashMap<>();
-                        addProperties(newProperties, required, refSchema, new HashSet<>());
+                        List<String> branchRequired = new ArrayList<>();
+                        addProperties(newProperties, branchRequired, refSchema, new HashSet<>());
                         mergeProperties(properties, newProperties);
-                        addProperties(allProperties, allRequired, refSchema, new HashSet<>());
+                        List<String> branchAllRequired = new ArrayList<>();
+                        addProperties(allProperties, branchAllRequired, refSchema, new HashSet<>());
+                        if (isOneOfOnly) {
+                            oneOfCommonRequired = intersectRequired(oneOfCommonRequired, branchRequired);
+                            oneOfCommonAllRequired = intersectRequired(oneOfCommonAllRequired, branchAllRequired);
+                        } else {
+                            required.addAll(branchRequired);
+                            allRequired.addAll(branchAllRequired);
+                        }
                     }
                 }
 
@@ -3203,13 +3229,32 @@ public class DefaultCodegen implements CodegenConfig {
             if (component.get$ref() == null) {
                 if (component != null) {
                     // component is the child schema
-                    addProperties(properties, required, component, new HashSet<>());
+                    List<String> branchRequired = new ArrayList<>();
+                    addProperties(properties, branchRequired, component, new HashSet<>());
 
                     // includes child's properties (all, required) in allProperties, allRequired
-                    addProperties(allProperties, allRequired, component, new HashSet<>());
+                    List<String> branchAllRequired = new ArrayList<>();
+                    addProperties(allProperties, branchAllRequired, component, new HashSet<>());
+
+                    if (isOneOfOnly) {
+                        oneOfCommonRequired = intersectRequired(oneOfCommonRequired, branchRequired);
+                        oneOfCommonAllRequired = intersectRequired(oneOfCommonAllRequired, branchAllRequired);
+                    } else {
+                        required.addAll(branchRequired);
+                        allRequired.addAll(branchAllRequired);
+                    }
                 }
                 // in 7.0.0 release, we comment out below to allow more than 1 child schemas in allOf
                 //break; // at most one child only
+            }
+        }
+
+        if (isOneOfOnly) {
+            if (oneOfCommonRequired != null) {
+                required.addAll(oneOfCommonRequired);
+            }
+            if (oneOfCommonAllRequired != null) {
+                allRequired.addAll(oneOfCommonAllRequired);
             }
         }
 
@@ -3987,6 +4032,14 @@ public class DefaultCodegen implements CodegenConfig {
      * @param schema         schema in which the properties will be added to the lists
      * @param visitedSchemas circuit-breaker - the schemas with which the method was called before for recursive structures
      */
+    private static Set<String> intersectRequired(Set<String> commonRequired, List<String> branchRequired) {
+        if (commonRequired == null) {
+            return new LinkedHashSet<>(branchRequired);
+        }
+        commonRequired.retainAll(branchRequired);
+        return commonRequired;
+    }
+
     protected void addProperties(Map<String, Schema> properties, List<String> required, Schema schema, Set<Schema> visitedSchemas) {
         if (schema == null) {
             return;
