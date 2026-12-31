@@ -17,6 +17,8 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
@@ -25,6 +27,7 @@ import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.Type;
 import com.samskivert.mustache.Mustache;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -62,6 +65,10 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.net.URL;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
@@ -1433,21 +1440,70 @@ public class SpringCodegen extends AbstractJavaCodegen
 
     @Override
     public void setParameterExampleValue(CodegenParameter codegenParameter, io.swagger.v3.oas.models.parameters.Parameter parameter) {
-        String rawExample = null;
-        if (parameter.getExample() != null) {
-            rawExample = parameter.getExample().toString();
-        } else if (parameter.getExamples() != null && !parameter.getExamples().isEmpty()) {
-            Example example = parameter.getExamples().values().iterator().next();
-            if (example != null && example.getValue() != null) {
-                rawExample = example.getValue().toString();
-            }
-        } else if (parameter.getSchema() != null && parameter.getSchema().getExample() != null) {
-            rawExample = parameter.getSchema().getExample().toString();
-        }
+        Object rawExample = resolveParameterExample(parameter);
         if (rawExample != null) {
-            codegenParameter.vendorExtensions.put("x-spring-parameter-example", escapeText(rawExample));
+            codegenParameter.vendorExtensions.put("x-spring-parameter-example", StringEscapeUtils.escapeJava(formatParameterExample(rawExample)));
         }
         super.setParameterExampleValue(codegenParameter, parameter);
+    }
+
+    private Object resolveParameterExample(io.swagger.v3.oas.models.parameters.Parameter parameter) {
+        if (parameter.getExample() != null) {
+            return parameter.getExample();
+        }
+        if (parameter.getExamples() != null && !parameter.getExamples().isEmpty()) {
+            for (Example example : parameter.getExamples().values()) {
+                Example resolved = resolveReferencedExample(example);
+                if (resolved != null && resolved.getValue() != null) {
+                    return resolved.getValue();
+                }
+            }
+        }
+        if (parameter.getSchema() != null) {
+            Schema<?> schema = ModelUtils.getReferencedSchema(openAPI, parameter.getSchema());
+            if (schema != null && schema.getExample() != null) {
+                return schema.getExample();
+            }
+        }
+        return null;
+    }
+
+    private Example resolveReferencedExample(Example example) {
+        Example current = example;
+        Set<String> visitedRefs = new HashSet<>();
+        while (current != null && current.get$ref() != null && openAPI != null
+                && openAPI.getComponents() != null && openAPI.getComponents().getExamples() != null) {
+            String ref = current.get$ref();
+            if (!visitedRefs.add(ref)) {
+                return null;
+            }
+            String simpleRef = ModelUtils.getSimpleRef(ref);
+            current = openAPI.getComponents().getExamples().get(simpleRef);
+        }
+        return current;
+    }
+
+    private String formatParameterExample(Object value) {
+        if (value instanceof Date) {
+            Date date = (Date) value;
+            return DateTimeFormatter.ISO_LOCAL_DATE.format(ZonedDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC));
+        }
+        if (value instanceof OffsetDateTime) {
+            OffsetDateTime dateTime = (OffsetDateTime) value;
+            if (dateTime.getSecond() == 0 && dateTime.getNano() == 0) {
+                return dateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+            }
+            return dateTime.toString();
+        }
+        if (value instanceof Collection<?> || value instanceof Map<?, ?>
+                || (value instanceof JsonNode && ((JsonNode) value).isContainerNode())) {
+            try {
+                return Json.mapper().writeValueAsString(value);
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("Unable to serialize parameter example as JSON", e);
+            }
+        }
+        return value.toString();
     }
 
     @Override
