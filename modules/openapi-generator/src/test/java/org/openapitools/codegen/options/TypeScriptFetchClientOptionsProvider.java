@@ -18,8 +18,10 @@
 package org.openapitools.codegen.options;
 
 import com.google.common.collect.ImmutableMap;
+import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.languages.TypeScriptFetchClientCodegen;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.openapitools.codegen.languages.TypeScriptFetchClientCodegen.PASCAL_CASE;
@@ -42,8 +44,11 @@ public class TypeScriptFetchClientOptionsProvider implements TypeScriptSharedCli
 
     @Override
     public Map<String, String> createOptions() {
+        // typescript-fetch does not offer supportsES6
+        Map<String, String> sharedOptions = new HashMap<>(TypeScriptSharedClientOptionsProvider.super.createOptions());
+        sharedOptions.remove(CodegenConstants.SUPPORTS_ES6);
         return ImmutableMap.<String, String>builder()
-                .putAll(TypeScriptSharedClientOptionsProvider.super.createOptions())
+                .putAll(sharedOptions)
                 .put(TypeScriptFetchClientCodegen.NPM_REPOSITORY, NPM_REPOSITORY)
                 .put(TypeScriptFetchClientCodegen.WITH_INTERFACES, Boolean.FALSE.toString())
                 .put(TypeScriptFetchClientCodegen.USE_SINGLE_REQUEST_PARAMETER, Boolean.FALSE.toString())

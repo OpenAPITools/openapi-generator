@@ -37,6 +37,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiPredicate;
@@ -1010,12 +1011,24 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
         varName = varName.replaceFirst("_$", "");
 
         varName = getNameUsingEnumPropertyNaming(varName);
+        if (varName.isEmpty()) {
+            // only symbols like "*/*" or " ", spell them out as an empty name does not compile
+            varName = getNameUsingEnumPropertyNaming(spellOutSymbols(name));
+        }
 
         if (varName.matches("\\d.*")) { // starts with number
             return "_" + varName;
         } else {
             return varName;
         }
+    }
+
+    private String spellOutSymbols(String value) {
+        String symbolNames = value.codePoints()
+                .mapToObj(symbol -> Character.isWhitespace(symbol) ? "Space" : getSymbolName(Character.toString(symbol)))
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining("_"));
+        return symbolNames.isEmpty() ? "Symbol" : symbolNames;
     }
 
     @Override

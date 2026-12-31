@@ -183,6 +183,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         this.cliOptions.add(new CliOption(USE_SQUARE_BRACKETS_IN_ARRAY_NAMES, "Setting this property to true will add brackets to array attribute names, e.g. my_values[].", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         this.cliOptions.add(new CliOption(VALIDATION_ATTRIBUTES, "Setting this property to true will generate the validation attributes of model properties.", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.FALSE.toString()));
         this.cliOptions.add(new CliOption(WITH_REQUEST_OPTS_IN_INTERFACE, "Setting this property to true will include *RequestOpts methods in the API interface declarations. Set to false to keep them only on the class.", SchemaTypeUtil.BOOLEAN_TYPE).defaultValue(Boolean.TRUE.toString()));
+        // ES6 output is always generated and no template reads supportsES6, so hide the inherited option
+        removeOption(CodegenConstants.SUPPORTS_ES6);
     }
 
     @Override
@@ -2150,7 +2152,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             this.isArray = o.isArray;
             this.isMultipart = o.isMultipart;
             this.isResponseBinary = o.isResponseBinary;
-            this.isResponseFile = o.isResponseFile;
+            // Use the selected response, including default when there is no 2xx response.
+            this.isResponseFile = o.returnProperty != null && o.returnProperty.isFile;
             this.isResponseOptional = o.isResponseOptional;
             this.hasReference = o.hasReference;
             this.isDeprecated = o.isDeprecated;

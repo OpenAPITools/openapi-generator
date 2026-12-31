@@ -7,7 +7,6 @@ additionalProperties:
   npmName: '@openapitools/typescript-fetch-petstore'
   npmRepository: https://skimdb.npmjs.com/registry
   useSingleRequestParameter: false
-  supportsES6: true
   sagasAndRecords: true
   detectPassthroughModelsWithSuffixAndField: 'Response.data'
   inferUniqueIdFromNameSuffix: true

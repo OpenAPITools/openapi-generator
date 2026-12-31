@@ -49,8 +49,8 @@ Pet <- R6::R6Class(
         self$`name` <- `name`
       }
       if (!missing(`photoUrls`)) {
-        stopifnot(is.vector(`photoUrls`), length(`photoUrls`) != 0)
-        sapply(`photoUrls`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.vector(`photoUrls`))
+        sapply(`photoUrls`, function(x) stopifnot(is.character(x), length(x) == 1))
         self$`photoUrls` <- `photoUrls`
       }
       if (!is.null(`id`)) {
@@ -64,8 +64,8 @@ Pet <- R6::R6Class(
         self$`category` <- `category`
       }
       if (!is.null(`tags`)) {
-        stopifnot(is.vector(`tags`), length(`tags`) != 0)
-        sapply(`tags`, function(x) stopifnot(R6::is.R6(x)))
+        stopifnot(is.vector(`tags`))
+        sapply(`tags`, function(x) stopifnot(R6::is.R6(x), inherits(x, "Tag")))
         self$`tags` <- `tags`
       }
       if (!is.null(`status`)) {
@@ -254,7 +254,7 @@ Pet <- R6::R6Class(
     #'
     #' @param input the JSON input
     validateJSON = function(input) {
-      input_json <- jsonlite::fromJSON(input)
+      input_json <- jsonlite::fromJSON(input, simplifyVector = FALSE)
       # check the required field `name`
       if (!is.null(input_json$`name`)) {
         if (!(is.character(input_json$`name`) && length(input_json$`name`) == 1)) {
@@ -265,8 +265,8 @@ Pet <- R6::R6Class(
       }
       # check the required field `photoUrls`
       if (!is.null(input_json$`photoUrls`)) {
-        stopifnot(is.vector(input_json$`photoUrls`), length(input_json$`photoUrls`) != 0)
-        tmp <- sapply(input_json$`photoUrls`, function(x) stopifnot(is.character(x)))
+        stopifnot(is.list(input_json$`photoUrls`), is.null(names(input_json$`photoUrls`)))
+        tmp <- sapply(input_json$`photoUrls`, function(x) stopifnot(is.character(x), length(x) == 1))
       } else {
         stop(paste("The JSON input `", input, "` is invalid for Pet: the required field `photoUrls` is missing."))
       }
