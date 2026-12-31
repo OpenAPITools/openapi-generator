@@ -16,7 +16,6 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.MultipartBody;
 import org.openapitools.client.Pair;
 
 import java.io.File;
@@ -489,11 +488,11 @@ public class BodyApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (files != null) {
-      for (File localVarFormValue : files) {
+      for (var localVarFormValue : files) {
         if (localVarFormValue != null) {
-          multiPartBuilder.addFile("files", localVarFormValue.toPath());
+          multiPartBuilder.addFile("files", localVarFormValue);
         }
       }
     }
@@ -606,9 +605,9 @@ public class BodyApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (myFile != null) {
-      multiPartBuilder.addFile("my-file", myFile.toPath());
+      multiPartBuilder.addFile("my-file", myFile);
     }
     localVarRequestBuilder
         .header("Content-Type", multiPartBuilder.contentType())

@@ -16,7 +16,6 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.MultipartBody;
 import org.openapitools.client.Pair;
 
 import java.io.File;
@@ -1126,12 +1125,12 @@ public class PetApi {
 
     localVarRequestBuilder.header("Accept", "application/json");
 
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (additionalMetadata != null) {
       multiPartBuilder.addText("additionalMetadata", additionalMetadata.toString());
     }
     if (_file != null) {
-      multiPartBuilder.addFile("file", _file.toPath());
+      multiPartBuilder.addFile("file", _file);
     }
     localVarRequestBuilder
         .header("Content-Type", multiPartBuilder.contentType())
@@ -1265,12 +1264,12 @@ public class PetApi {
 
     localVarRequestBuilder.header("Accept", "application/json");
 
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (additionalMetadata != null) {
       multiPartBuilder.addText("additionalMetadata", additionalMetadata.toString());
     }
     if (requiredFile != null) {
-      multiPartBuilder.addFile("requiredFile", requiredFile.toPath());
+      multiPartBuilder.addFile("requiredFile", requiredFile);
     }
     localVarRequestBuilder
         .header("Content-Type", multiPartBuilder.contentType())

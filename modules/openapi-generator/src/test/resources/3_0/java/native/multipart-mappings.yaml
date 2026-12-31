@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: Native multipart uploads
+  version: 1.0.0
+paths:
+  /upload:
+    post:
+      operationId: upload
+      parameters:
+        - in: query
+          name: localVarFormValue2
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                attachment:
+                  type: string
+                  format: binary
+                local-var-form-value:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MultipartBody'
+  /form:
+    post:
+      operationId: submit
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                local-var-form-value:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '204':
+          description: Submitted
+components:
+  schemas:
+    MultipartBody:
+      type: object
+      properties:
+        name:
+          type: string

@@ -14,6 +14,7 @@
 package org.openapitools.client;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpRequest;
@@ -27,12 +28,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Flow;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Builds a replayable multipart/form-data request without buffering file contents. */
+/** Builds a multipart/form-data request without buffering file or stream contents. */
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public final class MultipartBody {
   private final String boundary = UUID.randomUUID().toString();
   private final List<Part> parts = new ArrayList<>();
+  private AtomicBoolean streamsClaimed;
   private long length;
 
   public String contentType() {
@@ -52,20 +55,58 @@ public final class MultipartBody {
     addBytes(disposition(name) + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + value + "\r\n");
   }
 
+  public void addFile(String name, File file) throws ApiException {
+    addFile(name, file.toPath());
+  }
+
   public void addFile(String name, Path file) throws ApiException {
+    long size = -1;
     try {
       BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
-      if (!attributes.isRegularFile()) {
-        length = -1;
-      } else if (length >= 0) {
-        length += attributes.size();
+      if (attributes.isRegularFile()) {
+        size = attributes.size();
       }
     } catch (IOException e) {
       throw new ApiException(e);
     }
-    addBytes(disposition(name) + "; filename=" + quote(file.getFileName().toString())
-        + "\r\nContent-Type: application/octet-stream\r\n\r\n");
-    parts.add(() -> Files.newInputStream(file));
+    addBinary(name, file.getFileName().toString(), size, () -> Files.newInputStream(file));
+  }
+
+  public void addFile(String name, byte[] bytes) {
+    addBinary(name, null, bytes.length, () -> new ByteArrayInputStream(bytes));
+  }
+
+  /**
+   * Adds a single-use stream. The first subscription takes ownership of all supplied
+   * streams and closes them even if the request fails or is cancelled before reading them.
+   */
+  public void addFile(String name, InputStream stream) {
+    if (streamsClaimed == null) {
+      streamsClaimed = new AtomicBoolean();
+    }
+    addBinary(name, null, -1, new Part() {
+      @Override
+      public InputStream open() {
+        return stream;
+      }
+
+      @Override
+      public void closeIfUnused() {
+        closeQuietly(stream);
+      }
+    });
+  }
+
+  private void addBinary(String name, String filename, long size, Part content) {
+    String disposition = disposition(name);
+    if (filename != null) {
+      disposition += "; filename=" + quote(filename);
+    }
+    addBytes(disposition + "\r\nContent-Type: application/octet-stream\r\n\r\n");
+    parts.add(content);
+    if (length >= 0) {
+      length = size < 0 ? -1 : length + size;
+    }
     addBytes("\r\n");
   }
 
@@ -84,11 +125,32 @@ public final class MultipartBody {
     if (length >= 0) {
       return HttpRequest.BodyPublishers.fromPublisher(publisher(body), length + end.length);
     }
-    return HttpRequest.BodyPublishers.fromPublisher(publisher(body));
+    Flow.Publisher<ByteBuffer> publisher = publisher(body);
+    return HttpRequest.BodyPublishers.fromPublisher(streamsClaimed == null
+        ? publisher : singleUse(publisher, streamsClaimed));
+  }
+
+  private static Flow.Publisher<ByteBuffer> singleUse(Flow.Publisher<ByteBuffer> publisher, AtomicBoolean claimed) {
+    return subscriber -> {
+      if (claimed.compareAndSet(false, true)) {
+        publisher.subscribe(subscriber);
+        return;
+      }
+      // Signal the failure before emitting any part, without touching the first subscription.
+      subscriber.onSubscribe(new Flow.Subscription() {
+        public void request(long n) {}
+        public void cancel() {}
+      });
+      subscriber.onError(new IOException("Cannot replay a multipart request containing an InputStream"));
+    };
   }
 
   interface Part {
     InputStream open() throws IOException;
+
+    default void closeIfUnused() {
+      // Files and byte arrays are opened lazily.
+    }
   }
 
   static Flow.Publisher<ByteBuffer> publisher(List<Part> body) {
@@ -144,7 +206,13 @@ public final class MultipartBody {
     @Override
     public synchronized void close() throws IOException {
       closed = true;
-      closePart();
+      try {
+        closePart();
+      } finally {
+        while (parts.hasNext()) {
+          parts.next().closeIfUnused();
+        }
+      }
     }
   }
 
@@ -193,7 +261,7 @@ public final class MultipartBody {
         }
         stream.close();
       } catch (IOException | RuntimeException e) {
-        closeQuietly(stream);
+        closeStreams();
         failure = e;
       }
       synchronized (this) {
@@ -213,16 +281,20 @@ public final class MultipartBody {
     public synchronized void cancel() {
       if (!done) {
         done = true;
-        closeQuietly(stream);
+        closeStreams();
       }
     }
 
-    private static void closeQuietly(InputStream stream) {
-      try {
-        stream.close();
-      } catch (IOException ignored) {
-        // The subscription was cancelled or already has a failure to report.
-      }
+    private void closeStreams() {
+      closeQuietly(stream);
+    }
+  }
+
+  private static void closeQuietly(InputStream stream) {
+    try {
+      stream.close();
+    } catch (IOException | RuntimeException ignored) {
+      // Continue closing unread streams without masking the original failure.
     }
   }
 }

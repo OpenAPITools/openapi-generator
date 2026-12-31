@@ -16,7 +16,6 @@ import org.openapitools.client.ApiClient;
 import org.openapitools.client.ApiException;
 import org.openapitools.client.ApiResponse;
 import org.openapitools.client.Configuration;
-import org.openapitools.client.MultipartBody;
 import org.openapitools.client.Pair;
 
 import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
@@ -396,7 +395,7 @@ public class FormApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (marker != null) {
       multiPartBuilder.addText("marker", marker.toString());
     }

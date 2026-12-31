@@ -216,6 +216,11 @@ public class ApiClient {
     return HttpClient.newBuilder();
   }
 
+  /** Creates a multipart body with a fresh boundary for this request. */
+  public static MultipartBody newMultipartBody() {
+    return new MultipartBody();
+  }
+
   public final void updateBaseUri(String baseUri) {
     URI uri = URI.create(baseUri);
     scheme = uri.getScheme();

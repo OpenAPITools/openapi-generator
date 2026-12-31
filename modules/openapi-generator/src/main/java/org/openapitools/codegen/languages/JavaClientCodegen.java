@@ -1158,6 +1158,19 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         return StringUtils.defaultIfEmpty(cp.defaultValue, null);
     }
 
+    private static String nativeFormValueName(CodegenOperation operation) {
+        Set<String> names = new HashSet<>();
+        for (CodegenParameter param : operation.allParams) {
+            names.add(param.paramName);
+        }
+        String baseName = "localVarFormValue";
+        String name = baseName;
+        for (int suffix = 2; names.contains(name); suffix++) {
+            name = baseName + suffix;
+        }
+        return name;
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
@@ -1168,13 +1181,18 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                     continue;
                 }
                 if (op.isMultipart) {
-                    objs.put("hasMultipartFormParams", true);
                     additionalProperties.put("hasMultipartFormParamsInSpec", true);
-                    for (CodegenParameter param : op.formParams) {
-                        param.vendorExtensions.put("x-java-multipart-name", StringEscapeUtils.escapeJava(param.baseName));
-                    }
                 } else {
                     objs.put("hasUrlEncodedFormParams", true);
+                }
+                String formValueName = nativeFormValueName(op);
+                for (CodegenParameter param : op.formParams) {
+                    if (op.isMultipart) {
+                        param.vendorExtensions.put("x-java-multipart-name", StringEscapeUtils.escapeJava(param.baseName));
+                    }
+                    if (param.isArray) {
+                        param.vendorExtensions.put("x-java-form-value", formValueName);
+                    }
                 }
             }
         }

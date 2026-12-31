@@ -231,18 +231,71 @@ public class JavaClientCodegenTest {
         assertThat(client.resolve("MultipartBody.java")).content()
                 .contains("package example.client;", gzip ? "ApiClient.gzipStream(" : "HttpRequest.BodyPublishers.fromPublisher(")
                 .doesNotContain("org.apache.http", "Pipe.open()", "new Thread(");
+        assertThat(client.resolve("ApiClient.java")).content().contains("public static MultipartBody newMultipartBody()");
         for (String api : Arrays.asList("FormApi.java", "BodyApi.java")) {
             assertThat(apis.resolve(api)).content()
-                    .contains("import example.client.MultipartBody;", "new MultipartBody()", "multiPartBuilder.build()")
-                    .doesNotContain("org.apache.http", "MultipartEntityBuilder", "Pipe.open()", "new Thread(");
+                    .contains("var multiPartBuilder = ApiClient.newMultipartBody();", "multiPartBuilder.build()")
+                    .doesNotContain("import example.client.MultipartBody;", "org.apache.http", "MultipartEntityBuilder", "Pipe.open()", "new Thread(");
         }
         assertThat(apis.resolve("FormApi.java")).content().contains("URLEncoder.encode(", "multiPartBuilder.addText(");
         assertThat(apis.resolve("BodyApi.java")).content()
-                .contains("multiPartBuilder.addFile(\"my-file\"", "multiPartBuilder.addText(\"quoted\\\"tags\"");
+                .contains("multiPartBuilder.addFile(\"my-file\"", "multiPartBuilder.addFile(\"files\", localVarFormValue)",
+                        "multiPartBuilder.addText(\"quoted\\\"tags\"");
         assertThat(apis.resolve("QueryApi.java")).content().doesNotContain("MultipartBody", "org.apache.http");
         for (String file : Arrays.asList("pom.xml", "build.gradle")) {
             assertThat(output.resolve(file)).content().doesNotContain("org.apache.httpcomponents", "httpmime");
         }
+    }
+
+    @DataProvider
+    public Object[][] nativeMultipartMappings() {
+        return new Object[][]{
+                {"File", false}, {"byte[]", false}, {"InputStream", false}, {"InputStream", true}
+        };
+    }
+
+    @Test(dataProvider = "nativeMultipartMappings")
+    public void testNativeMultipartCompilation(String fileType, boolean gzip) throws IOException {
+        Path output = newTempFolder();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .setInputSpec("src/test/resources/3_0/java/native/multipart-mappings.yaml")
+                .setOutputDir(output.toString())
+                .addAdditionalProperty("openApiNullable", false)
+                .addAdditionalProperty("asyncNative", gzip)
+                .addAdditionalProperty("useGzipFeature", gzip);
+        if (!"File".equals(fileType)) {
+            config.addTypeMapping("file", fileType);
+        }
+        if ("InputStream".equals(fileType)) {
+            config.addImportMapping(fileType, "java.io.InputStream");
+        }
+        List<File> files = new DefaultGenerator().opts(config.toClientOptInput()).generate();
+        Path source = output.resolve("src/main/java");
+        Path client = source.resolve("org/openapitools/client");
+        assertThat(client.resolve("MultipartBody.java")).exists();
+        assertThat(client.resolve("model/MultipartBody.java")).exists();
+
+        // JDK 11 removed javax.annotation.Generated from the JDK.
+        Path generated = Files.writeString(output.resolve("Generated.java"),
+                "package javax.annotation; public @interface Generated { String[] value(); "
+                        + "String date() default \"\"; String comments() default \"\"; }");
+        List<String> args = new ArrayList<>(Arrays.asList("--release", "11", "-proc:none",
+                "-classpath", System.getProperty("java.class.path"), "-d", output.toString(), generated.toString()));
+        for (File file : files) {
+            if (file.toPath().startsWith(source) && file.getName().endsWith(".java")) {
+                args.add(file.getPath());
+            }
+        }
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics, args.toArray(new String[0]));
+        Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
+        assertThat(client.resolve("api/DefaultApi.java")).content()
+                .contains(fileType + " attachment", "List<" + fileType + "> localVarFormValue",
+                        "String localVarFormValue2", "localVarFormValue3 : localVarFormValue",
+                        "addFile(\"local-var-form-value\", localVarFormValue3)",
+                        "encodeFormField(\"local-var-form-value\", localVarFormValue2)")
+                .doesNotContain("import org.openapitools.client.MultipartBody;");
     }
 
     @DataProvider
@@ -265,6 +318,9 @@ public class JavaClientCodegenTest {
                 .setOutputDir(output.toString()).toClientOptInput()).generate();
         Path client = output.resolve("src/main/java/org/openapitools/client");
         assertThat(client.resolve("ApiClient.java")).exists();
+        if ("Query".equals(apis)) {
+            assertThat(client.resolve("ApiClient.java")).content().doesNotContain("MultipartBody");
+        }
         for (String api : apis.split(",")) {
             assertThat(client.resolve("api/" + api + "Api.java")).exists();
         }

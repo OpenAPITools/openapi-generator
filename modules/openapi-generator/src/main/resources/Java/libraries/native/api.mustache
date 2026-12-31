@@ -5,9 +5,6 @@ import {{invokerPackage}}.ApiClient;
 import {{invokerPackage}}.ApiException;
 import {{invokerPackage}}.ApiResponse;
 import {{invokerPackage}}.Configuration;
-{{#hasMultipartFormParams}}
-import {{invokerPackage}}.MultipartBody;
-{{/hasMultipartFormParams}}
 import {{invokerPackage}}.Pair;
 
 {{#imports}}
@@ -805,24 +802,24 @@ public class {{classname}} {
     {{^bodyParam}}
     {{#hasFormParams}}
     {{#isMultipart}}
-    MultipartBody multiPartBuilder = new MultipartBody();
+    var multiPartBuilder = ApiClient.newMultipartBody();
     {{#formParams}}
     if ({{paramName}} != null) {
     {{#isArray}}
-      for ({{#isFile}}File{{/isFile}}{{^isFile}}Object{{/isFile}} localVarFormValue : {{paramName}}) {
-        if (localVarFormValue != null) {
+      for (var {{vendorExtensions.x-java-form-value}} : {{paramName}}) {
+        if ({{vendorExtensions.x-java-form-value}} != null) {
           {{#isFile}}
-          multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", localVarFormValue.toPath());
+          multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", {{vendorExtensions.x-java-form-value}});
           {{/isFile}}
           {{^isFile}}
-          multiPartBuilder.addText("{{{vendorExtensions.x-java-multipart-name}}}", localVarFormValue.toString());
+          multiPartBuilder.addText("{{{vendorExtensions.x-java-multipart-name}}}", {{vendorExtensions.x-java-form-value}}.toString());
           {{/isFile}}
         }
       }
     {{/isArray}}
     {{^isArray}}
       {{#isFile}}
-      multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", {{paramName}}.toPath());
+      multiPartBuilder.addFile("{{{vendorExtensions.x-java-multipart-name}}}", {{paramName}});
       {{/isFile}}
       {{^isFile}}
       multiPartBuilder.addText("{{{vendorExtensions.x-java-multipart-name}}}", {{paramName}}.toString());
@@ -842,9 +839,9 @@ public class {{classname}} {
     {{#formParams}}
     if ({{paramName}} != null) {
     {{#isArray}}
-      for (Object localVarFormValue : {{paramName}}) {
-        if (localVarFormValue != null) {
-          formValues.add(encodeFormField("{{{baseName}}}", localVarFormValue));
+      for (Object {{vendorExtensions.x-java-form-value}} : {{paramName}}) {
+        if ({{vendorExtensions.x-java-form-value}} != null) {
+          formValues.add(encodeFormField("{{{baseName}}}", {{vendorExtensions.x-java-form-value}}));
         }
       }
     {{/isArray}}

@@ -256,6 +256,13 @@ public class ApiClient {
     return HttpClient.newBuilder();
   }
 
+{{#hasMultipartFormParamsInSpec}}
+  /** Creates a multipart body with a fresh boundary for this request. */
+  public static MultipartBody newMultipartBody() {
+    return new MultipartBody();
+  }
+
+{{/hasMultipartFormParamsInSpec}}
   public final void updateBaseUri(String baseUri) {
     URI uri = URI.create(baseUri);
     scheme = uri.getScheme();
