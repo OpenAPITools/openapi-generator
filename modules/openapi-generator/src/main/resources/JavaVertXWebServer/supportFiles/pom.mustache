@@ -17,10 +17,15 @@
         <maven-surefire-plugin.version>2.22.2</maven-surefire-plugin.version>
         <exec-maven-plugin.version>1.5.0</exec-maven-plugin.version>
 
-        <vertx.version>4.2.4</vertx.version>
+        <vertx-version>{{#useVertx5}}5.2.0{{/useVertx5}}{{^useVertx5}}4.5.34{{/useVertx5}}</vertx-version>
         <junit-jupiter.version>5.10.0</junit-jupiter.version>
         <slf4j.version>1.7.30</slf4j.version>
-        <jackson.version>2.18.11</jackson.version>
+        {{#useJackson3}}
+          <jackson-version>3.1.5</jackson-version>
+        {{/useJackson3}}
+        {{^useJackson3}}
+          <jackson-version>2.21.8</jackson-version>
+        {{/useJackson3}}
 
 {{^interfaceOnly}}
         <main.verticle>{{invokerPackage}}.HttpServerVerticle</main.verticle>
@@ -52,11 +57,31 @@
         <dependency>
             <groupId>io.vertx</groupId>
             <artifactId>vertx-web-openapi</artifactId>
+        </dependency>{{#useDataObject}}
+        <dependency>
+          <groupId>io.vertx</groupId>
+          <artifactId>vertx-codegen</artifactId>
+          <scope>provided</scope>
+        </dependency>
+        <dependency>
+          <groupId>io.vertx</groupId>
+          <artifactId>vertx-codegen-json</artifactId>
+          <scope>provided</scope>
+        </dependency>{{/useDataObject}}
+        <dependency>
+          <groupId>{{jacksonPackage}}.core</groupId>
+          <artifactId>jackson-databind</artifactId>
+          <version>${jackson-version}</version>
         </dependency>
         <dependency>
           <groupId>com.fasterxml.jackson.core</groupId>
+          <artifactId>jackson-annotations</artifactId>
+          <version>${jackson-annotations-version}</version>
+        </dependency>
+        <dependency>
+          <groupId>{{jacksonPackage}}.core</groupId>
           <artifactId>jackson-databind</artifactId>
-          <version>${jackson.version}</version>
+          <version>${jackson-version}</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -84,8 +109,20 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${maven-compiler-plugin.version}</version>
                 <configuration>
-                    <source>1.8</source>
-                    <target>1.8</target>
+                  <source>{{#useVertx5}}{{#useJackson3}}17{{/useJackson3}}{{^useJackson3}}11{{/useJackson3}}{{/useVertx5}}{{^useVertx5}}1.8{{/useVertx5}}</source>
+                  <target>{{#useVertx5}}{{#useJackson3}}17{{/useJackson3}}{{^useJackson3}}11{{/useJackson3}}{{/useVertx5}}{{^useVertx5}}1.8{{/useVertx5}}</target>{{#useDataObject}}
+                    <annotationProcessorPaths>
+                      <path>
+                        <groupId>io.vertx</groupId>
+                        <artifactId>vertx-codegen</artifactId>
+                        <version>${vertx-version}</version>
+                      </path>
+                      <path>
+                        <groupId>io.vertx</groupId>
+                        <artifactId>vertx-codegen-json</artifactId>
+                        <version>${vertx-version}</version>
+                      </path>
+                    </annotationProcessorPaths>{{/useDataObject}}
                 </configuration>
             </plugin>
 {{^interfaceOnly}}
