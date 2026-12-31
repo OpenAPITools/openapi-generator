@@ -1,0 +1,7 @@
+generatorName: kotlin-server
+outputDir: samples/server/others/kotlin-server/number-default-ktor2
+library: ktor2
+inputSpec: modules/openapi-generator/src/test/resources/3_0/kotlin/kotlin-server-number-default.yaml
+templateDir: modules/openapi-generator/src/main/resources/kotlin-server
+additionalProperties:
+  hideGenerationTimestamp: "true"
