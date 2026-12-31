@@ -72,6 +72,34 @@ paths:
             X-When:
               schema:
                 $ref: '#/components/schemas/HeaderTime'
+  /read:
+    get:
+      operationId: read
+      responses:
+        '204':
+          description: No header
+        '200':
+          description: Exact success
+          headers:
+            X-Value:
+              required: true
+              content:
+                application/json:
+                  schema: {type: string}
+        '2XX':
+          description: Other success
+          headers:
+            X-Value:
+              content:
+                application/problem+json:
+                  schema: {type: [integer, 'null']}
+        default:
+          description: All other statuses
+          headers:
+            X-Value:
+              content:
+                application/json:
+                  schema: {type: boolean}
 components:
   headers:
     JsonResult:

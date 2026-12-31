@@ -21,6 +21,18 @@ async function test() {
         const response = new Response(null, { headers: { 'X-Json-Result': invalid } });
         assert.throws(() => api.parseDownloadFileXJsonResultHeader(response));
     }
+    const result = (status, value) => new Response(null, { status, headers: { 'x-value': value } });
+    assert.equal(api.parseReadXValue200Header(result(200, '"ok"')), 'ok');
+    assert.throws(() => api.parseReadXValue200Header(new Response()));
+    assert.equal(api.parseReadXValue2XXHeader(result(201, 'null')), null);
+    assert.equal(api.parseReadXValue2XXHeader(result(201, '3')), 3);
+    for (const status of [200, 204]) {
+        assert.throws(() => api.parseReadXValue2XXHeader(result(status, '3')));
+    }
+    for (const status of [200, 201, 204]) {
+        assert.throws(() => api.parseReadXValueDefaultHeader(result(status, 'true')));
+    }
+    assert.equal(api.parseReadXValueDefaultHeader(result(404, 'true')), true);
 }
 
 test().catch(error => {

@@ -1015,16 +1015,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
         CodegenResponse result = super.fromResponse(responseCode, response);
         for (CodegenProperty header : result.headers) {
-            var source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
-            Schema<?> schema = getJsonResponseHeaderSchema(header.baseName, source);
+            Schema<?> schema = prepareJsonResponseHeader(response, header);
             if (schema == null) {
                 continue;
             }
-            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
-            Set<String> types = ModelUtils.getTypes(resolved);
-            header.isNull = types.size() == 1 && types.contains("null");
-            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
-                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
             if (header.isNull) {
                 header.dataType = "null";
             } else if (schema.get$ref() == null && (ModelUtils.hasAnyOf(schema) || ModelUtils.hasOneOf(schema))
@@ -1045,6 +1039,8 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
             names.add(op.nickname + "Raw");
         }
         for (CodegenOperation op : operations) {
+            Set<String> ambiguous = getAmbiguousResponseHeaderNames(op, h ->
+                    h.vendorExtensions.containsKey("x-typescript-json-response-header") ? camelize(h.name) : null);
             // Prefer the same response and wire name regardless of declaration order.
             List<CodegenResponse> responses = new ArrayList<>(op.responses);
             responses.sort(Comparator.comparing(r -> r.isDefault ? "default" : r.code));
@@ -1055,15 +1051,13 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     if (!header.vendorExtensions.containsKey("x-typescript-json-response-header")) {
                         continue;
                     }
-                    String stem = "parse" + camelize(op.operationId) + camelize(header.name);
-                    String name = stem + "Header";
-                    if (!names.add(name)) {
-                        String status = response.isDefault ? "Default" : response.code;
-                        String base = stem + status + "Header";
-                        name = base;
-                        for (int i = 2; !names.add(name); i++) {
-                            name = base + i;
-                        }
+                    String status = response.isDefault ? "Default" : response.code;
+                    String field = camelize(header.name);
+                    String base = "parse" + camelize(op.operationId) + field
+                            + (ambiguous.contains(field) ? status : "") + "Header";
+                    String name = base;
+                    for (int i = 2; !names.add(name); i++) {
+                        name = base + i;
                     }
                     header.vendorExtensions.put("x-typescript-parser-name", name);
                     header.vendorExtensions.put("x-typescript-parser-status", responseStatusCondition(response, op.responses));
@@ -1078,21 +1072,15 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         }
     }
 
-    // More specific responses take precedence even if they do not declare this header.
     private String responseStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
         List<String> conditions = new ArrayList<>();
         if (!response.isDefault) {
             conditions.add(response.isRange() ? "Math.floor(response.status / 100) === " + response.code.charAt(0)
                     : "response.status === " + response.code);
         }
-        if (response.isDefault || response.isRange()) {
-            for (CodegenResponse other : responses) {
-                if (!other.isDefault && !other.isRange()) {
-                    conditions.add("response.status !== " + other.code);
-                } else if (response.isDefault && other.isRange()) {
-                    conditions.add("Math.floor(response.status / 100) !== " + other.code.charAt(0));
-                }
-            }
+        for (CodegenResponse other : getMoreSpecificResponses(response, responses)) {
+            conditions.add(other.isRange() ? "Math.floor(response.status / 100) !== " + other.code.charAt(0)
+                    : "response.status !== " + other.code);
         }
         return conditions.isEmpty() ? null : String.join(" && ", conditions);
     }
