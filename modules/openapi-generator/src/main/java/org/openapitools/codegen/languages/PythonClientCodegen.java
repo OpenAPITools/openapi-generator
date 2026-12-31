@@ -630,16 +630,9 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
         CodegenResponse result = super.fromResponse(responseCode, response);
         for (CodegenProperty header : result.headers) {
-            var source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
-            Schema<?> schema = getJsonResponseHeaderSchema(header.baseName, source);
-            if (schema == null) {
+            if (prepareJsonResponseHeader(response, header) == null) {
                 continue;
             }
-            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
-            Set<String> types = ModelUtils.getTypes(resolved);
-            header.isNull = types.size() == 1 && types.contains("null");
-            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
-                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
             header.vendorExtensions.put("x-python-json-response-header", TextNode.valueOf(header.baseName).toString());
         }
         return result;
@@ -651,6 +644,8 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             names.addAll(generatedOperationMembers(op.operationId));
         }
         for (CodegenOperation op : operations) {
+            Set<String> ambiguous = getAmbiguousResponseHeaderNames(op, h ->
+                    h.vendorExtensions.containsKey("x-python-json-response-header") ? h.name : null);
             // Prefer the same response and wire name regardless of declaration order.
             List<CodegenResponse> responses = new ArrayList<>(op.responses);
             responses.sort(Comparator.comparing(r -> r.isDefault ? "default" : r.code));
@@ -661,15 +656,12 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
                     if (!header.vendorExtensions.containsKey("x-python-json-response-header")) {
                         continue;
                     }
-                    String stem = "parse_" + op.operationId + "_" + header.name;
-                    String name = stem + "_header";
-                    if (!names.add(name)) {
-                        String status = response.isDefault ? "default" : response.code.toLowerCase(Locale.ROOT);
-                        String base = stem + "_" + status + "_header";
-                        name = base;
-                        for (int i = 2; !names.add(name); i++) {
-                            name = base + "_" + i;
-                        }
+                    String status = response.isDefault ? "default" : response.code.toLowerCase(Locale.ROOT);
+                    String base = "parse_" + op.operationId + "_" + header.name
+                            + (ambiguous.contains(header.name) ? "_" + status : "") + "_header";
+                    String name = base;
+                    for (int i = 2; !names.add(name); i++) {
+                        name = base + "_" + i;
                     }
                     header.vendorExtensions.put("x-python-parser-name", name);
                     header.vendorExtensions.put("x-python-parser-status", responseStatusCondition(response, op.responses));
@@ -678,21 +670,15 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         }
     }
 
-    // More specific responses take precedence even if they do not declare this header.
     private String responseStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
         List<String> conditions = new ArrayList<>();
         if (!response.isDefault) {
             conditions.add(response.isRange() ? "status // 100 == " + response.code.charAt(0)
                     : "status == " + response.code);
         }
-        if (response.isDefault || response.isRange()) {
-            for (CodegenResponse other : responses) {
-                if (!other.isDefault && !other.isRange()) {
-                    conditions.add("status != " + other.code);
-                } else if (response.isDefault && other.isRange()) {
-                    conditions.add("status // 100 != " + other.code.charAt(0));
-                }
-            }
+        for (CodegenResponse other : getMoreSpecificResponses(response, responses)) {
+            conditions.add(other.isRange() ? "status // 100 != " + other.code.charAt(0)
+                    : "status != " + other.code);
         }
         return conditions.isEmpty() ? null : String.join(" and ", conditions);
     }

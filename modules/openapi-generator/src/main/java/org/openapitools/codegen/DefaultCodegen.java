@@ -6273,6 +6273,46 @@ public class DefaultCodegen implements CodegenConfig {
     }
 
     /**
+     * Set nullability on the response's own property, keeping the declared schema for language-specific types.
+     */
+    protected Schema<?> prepareJsonResponseHeader(ApiResponse response, CodegenProperty header) {
+        Header source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+        Schema<?> schema = getJsonResponseHeaderSchema(header.baseName, source);
+        if (schema != null) {
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            Set<String> types = ModelUtils.getTypes(resolved);
+            header.isNull = types.size() == 1 && types.contains("null");
+            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
+                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
+        }
+        return schema;
+    }
+
+    // Qualify all occurrences across statuses. Collisions within a single response use the language's suffixes.
+    protected static Set<String> getAmbiguousResponseHeaderNames(CodegenOperation op, Function<CodegenProperty, String> name) {
+        Map<String, CodegenResponse> first = new HashMap<>();
+        Set<String> ambiguous = new HashSet<>();
+        for (CodegenResponse response : op.responses) {
+            for (CodegenProperty header : response.headers) {
+                String key = name.apply(header);
+                if (key != null && first.computeIfAbsent(key, k -> response) != response) {
+                    ambiguous.add(key);
+                }
+            }
+        }
+        return ambiguous;
+    }
+
+    // A more specific response wins even when it does not declare this header.
+    protected static List<CodegenResponse> getMoreSpecificResponses(CodegenResponse response, List<CodegenResponse> responses) {
+        if (!response.isDefault && !response.isRange()) {
+            return Collections.emptyList();
+        }
+        return responses.stream().filter(r -> !r.isDefault && (response.isDefault
+                || (!r.isRange() && r.code.charAt(0) == response.code.charAt(0)))).collect(Collectors.toList());
+    }
+
+    /**
      * Add headers to codegen property
      *
      * @param response   API response

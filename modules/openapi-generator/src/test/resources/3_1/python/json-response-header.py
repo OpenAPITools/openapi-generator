@@ -27,3 +27,26 @@ for headers in ({"X-Json-Result": "null"}, {"X-Json-Result": "{"},
     response.headers = headers
     with check.assertRaises(ValueError):
         api.parse_download_file_x_json_result_header(response)
+
+response.status_code = 200
+response.headers = {"x-value": '"ok"'}
+check.assertEqual(api.parse_read_x_value_200_header(response), "ok")
+response.headers = {}
+with check.assertRaises(ValueError):
+    api.parse_read_x_value_200_header(response)
+response.status_code = 201
+response.headers = {"X-Value": "null"}
+check.assertIsNone(api.parse_read_x_value_2xx_header(response))
+response.headers = {"X-Value": "3"}
+check.assertEqual(api.parse_read_x_value_2xx_header(response), 3)
+for status in (200, 204):
+    response.status_code = status
+    with check.assertRaises(ValueError):
+        api.parse_read_x_value_2xx_header(response)
+response.headers = {"X-Value": "true"}
+for status in (200, 201, 204):
+    response.status_code = status
+    with check.assertRaises(ValueError):
+        api.parse_read_x_value_default_header(response)
+response.status_code = 404
+check.assertIs(api.parse_read_x_value_default_header(response), True)
