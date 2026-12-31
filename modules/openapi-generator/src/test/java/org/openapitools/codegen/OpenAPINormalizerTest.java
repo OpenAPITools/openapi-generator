@@ -23,6 +23,8 @@ import io.swagger.v3.oas.models.media.*;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.parser.core.models.ParseOptions;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.annotations.Test;
 
@@ -2313,5 +2315,30 @@ public class OpenAPINormalizerTest {
         assertNotNull(errorsValue.getItems());
     }
 
-}
+    @Test
+    public void testSimplifyNullableOneOfDoesNotLeakIntoSharedSimpleSchema() {
+        // same parse options as CodegenConfigurator, which is where the parser shares equal schemas
+        ParseOptions parseOptions = new ParseOptions();
+        parseOptions.setResolve(true);
+        parseOptions.setResolveResponses(true);
+        OpenAPI openAPI = new OpenAPIParser().readLocation(
+                "src/test/resources/3_1/shared-simple-schema-nullable.json", null, parseOptions).getOpenAPI();
+        Schema plain2 = openAPI.getComponents().getSchemas().get("Plain2");
 
+        new OpenAPINormalizer(openAPI, Map.of()).normalize();
+
+        Schema uP = (Schema) openAPI.getComponents().getSchemas().get("U").getProperties().get("p");
+        assertTrue(uP.getTypes().contains("string"));
+        assertTrue(uP.getNullable());
+        assertEquals(uP.getDescription(), "only U");
+        assertTrue(uP.getReadOnly());
+        for (String name : new String[]{"p", "q"}) {
+            Schema property = (Schema) plain2.getProperties().get(name);
+            assertNull(property.getNullable(), "Plain2." + name + " must not become nullable");
+            assertNull(property.getDescription());
+            assertNull(property.getReadOnly());
+            assertNull(property.getWriteOnly());
+        }
+    }
+
+}

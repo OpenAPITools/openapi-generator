@@ -669,6 +669,33 @@ public class ModelUtilsTest {
     }
 
     @Test
+    public void simplifyOneOfAnyOfDoesNotMutateSharedInlineSubSchema() {
+        OpenAPI openAPI = new OpenAPI().specVersion(SpecVersion.V31);
+        for (boolean oneOf : new boolean[]{true, false}) {
+            Schema sharedString = new StringSchema();
+            List<Schema> subSchemas = new ArrayList<>(Arrays.asList(new Schema<>().type("null"), sharedString));
+            Schema parent = new ComposedSchema().description("parent").readOnly(true).writeOnly(true);
+            if (oneOf) {
+                parent.setOneOf(subSchemas);
+            } else {
+                parent.setAnyOf(subSchemas);
+            }
+
+            Schema simplified = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, parent, subSchemas);
+
+            assertEquals(simplified.getType(), "string");
+            assertTrue(simplified.getNullable());
+            assertEquals(simplified.getDescription(), "parent");
+            assertTrue(simplified.getReadOnly());
+            assertTrue(simplified.getWriteOnly());
+            assertNull(sharedString.getNullable(), "shared sub-schema must stay untouched");
+            assertNull(sharedString.getDescription(), "shared sub-schema must stay untouched");
+            assertNull(sharedString.getReadOnly(), "shared sub-schema must stay untouched");
+            assertNull(sharedString.getWriteOnly(), "shared sub-schema must stay untouched");
+        }
+    }
+
+    @Test
     public void simplifyAnyOfWithOnlyOneNonNullSubSchemaKeepsReadOnlyWriteOnlyAttribute() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/simplifyOneOfAnyOf_test.yaml");
         Schema schema;
