@@ -1,0 +1,54 @@
+openapi: 3.0.1
+info:
+  title: oneOf primitive array validation
+  version: 1.0.0
+paths:
+  /book:
+    get:
+      operationId: getBook
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        author:
+          $ref: '#/components/schemas/Author'
+        flags:
+          $ref: '#/components/schemas/Flags'
+        code:
+          $ref: '#/components/schemas/Code'
+        scores:
+          $ref: '#/components/schemas/Scores'
+    Author:
+      oneOf:
+        - type: integer
+        - type: array
+          items:
+            type: string
+            minLength: 2
+            maxLength: 10
+    Flags:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            type: boolean
+    Code:
+      oneOf:
+        - type: integer
+        - type: string
+          minLength: 2
+          maxLength: 4
+    Scores:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            type: number

@@ -99,6 +99,22 @@ public class JavascriptClientCodegenTest {
     }
 
     @Test
+    public void testOneOfPrimitiveArrayItemsAreValidated() throws java.io.IOException {
+        JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+        java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-oneof-primitive-arrays");
+        codegen.setOutputDir(output.toString());
+        new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/oneof-primitive-arrays.yaml"))).generate();
+        java.nio.file.Path models = output.resolve("src/model");
+        TestUtils.assertFileContains(models.resolve("Author.js"),
+                "if (!(typeof item === 'string')) {",
+                "if (item.length > 10 || item.length < 2) {");
+        TestUtils.assertFileContains(models.resolve("Flags.js"), "if (!(typeof item === 'boolean')) {");
+        TestUtils.assertFileContains(models.resolve("Scores.js"), "if (!(typeof item === 'number' && item % 1 != 0)) {");
+        TestUtils.assertFileContains(models.resolve("Code.js"), "if (instance.length > 4 || instance.length < 2) {");
+    }
+
+    @Test
     public void testBinaryResponsesUseBlobTransport() throws java.io.IOException {
         JavascriptClientCodegen codegen = new JavascriptClientCodegen();
         java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-binary");
