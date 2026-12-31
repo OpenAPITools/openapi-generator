@@ -5083,6 +5083,7 @@ public class DefaultCodegen implements CodegenConfig {
                         String headerName = entry.getKey();
                         Header header = ModelUtils.getReferencedHeader(this.openAPI, entry.getValue());
                         CodegenParameter responseHeader = headerToCodegenParameter(header, headerName, imports, String.format(Locale.ROOT, "%sResponseParameter", r.code));
+                        responseHeader.headerIsJsonMimeType = getJsonResponseHeaderSchema(headerName, header) != null;
                         responseHeaders.add(responseHeader);
                     }
                     r.setResponseHeaders(responseHeaders);
@@ -6255,6 +6256,20 @@ public class DefaultCodegen implements CodegenConfig {
             output.add(kv);
         }
         return output;
+    }
+
+    /**
+     * Returns the schema for a JSON response header, including structured +json media types.
+     * OpenAPI ignores Content-Type in response headers and permits a single content entry.
+     */
+    protected static Schema<?> getJsonResponseHeaderSchema(String name, Header header) {
+        if ("Content-Type".equalsIgnoreCase(name) || header.getContent() == null || header.getContent().size() != 1) {
+            return null;
+        }
+        var entry = header.getContent().entrySet().iterator().next();
+        String mime = StringUtils.substringBefore(entry.getKey(), ";").trim();
+        return isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json")
+                ? entry.getValue().getSchema() : null;
     }
 
     /**
