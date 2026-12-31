@@ -186,8 +186,8 @@ public interface {{classname}} {
         responses = {
             {{#responses}}
             @ApiResponse(responseCode = {{#isDefault}}"default"{{/isDefault}}{{^isDefault}}"{{{code}}}"{{/isDefault}}, description = "{{{message}}}"{{#baseType}}, content = {
-                {{#produces}}
-                @Content(mediaType = "{{{mediaType}}}", {{#isArray}}array = @ArraySchema({{/isArray}}schema = @Schema(implementation = {{{baseType}}}.class){{#isArray}}){{/isArray}}{{^isJson}}){{^-last}},{{/-last}}{{/isJson}}{{#isJson}}{{^examples.0}}){{^-last}},{{/-last}}{{/examples.0}}{{#examples.0}}, examples = {
+                {{#vendorExtensions.x-response-produces}}
+                @Content(mediaType = "{{{mediaType}}}", {{#isArray}}array = @ArraySchema({{/isArray}}schema = @Schema(implementation = {{{baseType}}}.class){{#isArray}}){{/isArray}}{{^showExamples}}){{^-last}},{{/-last}}{{/showExamples}}{{#showExamples}}, examples = {
                 {{#examples}}
                     @ExampleObject(
                         name = "{{{exampleName}}}",
@@ -199,8 +199,8 @@ public interface {{classname}} {
                 {{/-last}}
                 {{^-last}}
                 }),
-                {{/-last}}{{/examples.0}}{{/isJson}}
-                {{/produces}}
+                {{/-last}}{{/showExamples}}
+                {{/vendorExtensions.x-response-produces}}
             }{{/baseType}}){{^-last}},{{/-last}}
             {{/responses}}
         }{{#hasAuthMethods}},
