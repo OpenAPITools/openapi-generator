@@ -1,0 +1,23 @@
+openapi: 3.0.1
+info:
+  title: Paths that contain quotes and backslashes
+  version: 1.0.0
+paths:
+  "/items/{id}/it's":
+    get:
+      operationId: getQuoted
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+  "/x',null);globalThis.pwned=true;('":
+    get:
+      operationId: getInjected
+      responses:
+        '200':
+          description: OK
