@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: Defaults of inline enum parameters
+  version: 1.0.0
+paths:
+  /shirts/{size}:
+    post:
+      operationId: orderShirt
+      parameters:
+        - name: size
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [small, big]
+            default: small
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - color
+                - print
+              properties:
+                color:
+                  type: string
+                  enum: [red, dark blue]
+                  default: dark blue
+                amount:
+                  type: integer
+                  enum: [1, 2]
+                  default: 2
+                print:
+                  type: string
+                  enum: [front, back]
+                fabric:
+                  type: string
+                  enum: [cotton, linen]
+                note:
+                  type: string
+                  default: none
+      responses:
+        '204':
+          description: Ordered

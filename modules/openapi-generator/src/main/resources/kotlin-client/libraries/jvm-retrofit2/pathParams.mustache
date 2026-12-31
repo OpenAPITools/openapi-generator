@@ -1,1 +1,1 @@
-{{#isPathParam}}@Path("{{baseName}}") {{{paramName}}}: {{{dataType}}}{{>param_default_suffix}}{{/isPathParam}}
+{{#isPathParam}}@Path("{{baseName}}") {{{paramName}}}: {{{dataType}}}{{#isEnum}}{{^isContainer}}{{>enum_param_default_suffix}}{{/isContainer}}{{#isContainer}}{{>param_default_suffix}}{{/isContainer}}{{/isEnum}}{{^isEnum}}{{>param_default_suffix}}{{/isEnum}}{{/isPathParam}}
