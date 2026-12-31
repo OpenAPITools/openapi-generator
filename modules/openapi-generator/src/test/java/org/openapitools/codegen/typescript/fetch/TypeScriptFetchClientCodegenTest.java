@@ -1656,6 +1656,57 @@ public class TypeScriptFetchClientCodegenTest {
         TestUtils.assertFileContains(runtime, "export function serializeDateTime(");
     }
 
+    @Test(description = "Verify date responses, and containers of dates, are converted to the type the method returns")
+    public void testDateResponsesAreConverted() throws IOException {
+        for (String library : Arrays.asList("date", "temporal")) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(TypeScriptFetchClientCodegen.DATE_LIBRARY, library);
+            Path api = generate(properties, DATE_HANDLING_SPEC).toPath().resolve("apis/DefaultApi.ts");
+
+            String date = "date".equals(library) ? "Date" : "Temporal.PlainDate";
+            String dateTime = "date".equals(library) ? "Date" : "Temporal.Instant";
+            TestUtils.assertFileContains(api,
+                    "new runtime.JSONApiResponse<" + date + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue));",
+                    "new runtime.JSONApiResponse<" + dateTime + ">(response, (jsonValue) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue));",
+                    "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue)));",
+                    "new runtime.JSONApiResponse(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue))));",
+                    "new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                            + "runtime.mapValues(jsonValue, (jsonValue: any) => jsonValue == null ? jsonValue : "
+                            + "new Set(jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDateTime(jsonValue)))));");
+        }
+    }
+
+    @Test(description = "Verify date responses are converted per content-type when the operation is split")
+    public void testDateResponseVariantsAreConverted() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(DATE_HANDLING_SPEC)
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        TestUtils.assertFileContains(output.toPath().resolve("apis/DefaultApi.ts"),
+                "return new runtime.JSONApiResponse<any>(response, (jsonValue) => jsonValue == null ? jsonValue : "
+                        + "jsonValue.map((jsonValue: any) => jsonValue == null ? jsonValue : runtime.parseDate(jsonValue))) as any;",
+                "return new runtime.JSONApiResponse<string>(response) as any;");
+    }
+
+    @Test(description = "Verify date responses are returned as they are when dates are mapped to strings")
+    public void testDateResponsesAreNotConvertedToStrings() throws IOException {
+        for (String option : Arrays.asList(TypeScriptFetchClientCodegen.DATE_LIBRARY, TypeScriptFetchClientCodegen.WITHOUT_RUNTIME_CHECKS)) {
+            Map<String, Object> properties = new HashMap<>();
+            properties.put(option, TypeScriptFetchClientCodegen.DATE_LIBRARY.equals(option) ? "string" : "true");
+            Path api = generate(properties, DATE_HANDLING_SPEC).toPath().resolve("apis/DefaultApi.ts");
+
+            TestUtils.assertFileContains(api, "new runtime.JSONApiResponse<string>(response);", "new runtime.JSONApiResponse<any>(response);");
+            TestUtils.assertFileNotContains(api, "parseDate");
+        }
+    }
+
     @Test(description = "Verify oneOf date and date-time branches use their mapped runtime type, for scalars and arrays")
     public void testOneOfDateStrings() throws IOException {
         for (String library : Arrays.asList("string", "date", "temporal")) {
@@ -1683,6 +1734,27 @@ public class TypeScriptFetchClientCodegenTest {
                     TestUtils.assertFileNotContains(path, "typeof value === 'string'", "typeof item === 'string'");
                 }
             }
+        }
+    }
+
+    @Test(description = "Primitive oneOf and anyOf checks retain their schema order")
+    public void testPrimitiveUnionCheckOrder() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put(TypeScriptFetchClientCodegen.DATE_LIBRARY, TypeScriptFetchClientCodegen.DATE_LIBRARY_DATE);
+        properties.put(TypeScriptFetchClientCodegen.GENERATE_ANY_OF_AS_UNION, true);
+        File output = generate(properties, "src/test/resources/3_0/typescript-fetch/oneof-date-strings.yaml");
+
+        for (String model : Arrays.asList("DateArrayChoice", "NumberFirstArrayChoice",
+                "DateFirstAnyOfArray", "NumberFirstAnyOfArray")) {
+            String content = Files.readString(output.toPath().resolve("models/" + model + ".ts"));
+            boolean dateFirst = model.startsWith("Date");
+            String dateCheck = "json.every(item => !(isNaN(parseDate(item).getTime())))";
+            String numberCheck = "json.every(item => typeof item === 'number')";
+            String dateToJsonCheck = "value.every(item => item instanceof Date)";
+            String numberToJsonCheck = "value.every(item => typeof item === 'number')";
+            assertThat(content).contains(dateCheck, numberCheck, dateToJsonCheck, numberToJsonCheck);
+            assertThat(content.indexOf(dateCheck) < content.indexOf(numberCheck)).isEqualTo(dateFirst);
+            assertThat(content.indexOf(dateToJsonCheck) < content.indexOf(numberToJsonCheck)).isEqualTo(dateFirst);
         }
     }
 
@@ -1898,6 +1970,19 @@ public class TypeScriptFetchClientCodegenTest {
         // null items must not reach instanceOfDog
         TestUtils.assertFileContains(model, "json.every(item => item !== null && typeof item === 'object')");
         TestUtils.assertFileContains(model, "value.every(item => item !== null && typeof item === 'object')");
+    }
+
+    @Test(description = "Issue #21520: use the file reader when the selected response is binary")
+    public void testBinaryResponseSelection() throws IOException {
+        File output = generate(Collections.emptyMap(), "src/test/resources/3_0/javascript/binary-responses.yaml");
+        String api = Files.readString(output.toPath().resolve("apis/DefaultApi.ts"));
+
+        assertThat(rawMethod(api, "defaultBinary"))
+                .contains("return new runtime.BlobApiResponse(response);")
+                .contains("Promise<runtime.ApiResponse<runtime.HttpFile>>");
+        assertThat(rawMethod(api, "jsonWithBinaryDefault")).contains("return new runtime.JSONApiResponse(");
+        // The 200 JSON response takes precedence over the 206 binary response.
+        assertThat(rawMethod(api, "mixedResponse")).contains("return new runtime.JSONApiResponse(");
     }
 
     @Test(description = "Plain text numbers use the numeric reader, including split response variants")

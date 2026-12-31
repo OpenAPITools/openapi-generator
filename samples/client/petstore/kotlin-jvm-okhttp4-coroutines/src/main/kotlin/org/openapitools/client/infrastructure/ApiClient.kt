@@ -131,12 +131,12 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The guessed Content-Type
      */
     protected fun guessContentTypeFromByteArray(byteArray: ByteArray): String {
-        val contentType = try {
+        val contentType: String? = try {
             URLConnection.guessContentTypeFromStream(byteArray.inputStream())
         } catch (_: IOException) {
-            "application/octet-stream"
+            null
         }
-        return contentType
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -147,7 +147,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      */
     protected fun guessContentTypeFromFile(file: File): String {
         val contentType = URLConnection.guessContentTypeFromName(file.name)
-        return contentType ?: "application/octet-stream"
+        return contentType ?: OCTET_MEDIA_TYPE
     }
 
     /**
@@ -162,12 +162,21 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      */
     protected fun buildPartHeaders(name: String, headers: Map<String, String>, filename: String? = null): Headers {
         val disposition = if (filename != null) {
-            "form-data; name=\"$name\"; filename=\"$filename\""
+            "form-data; name=\"${escapeQuotedValue(name)}\"; filename=\"${escapeQuotedValue(filename)}\""
         } else {
-            "form-data; name=\"$name\""
+            "form-data; name=\"${escapeQuotedValue(name)}\""
         }
-        return (headers.filterKeys { it != "Content-Type" } + ("Content-Disposition" to disposition)).toHeaders()
+        return headers.filterKeys { it != "Content-Type" && it != "Content-Disposition" }.toHeaders().newBuilder()
+            // field and file names are sent as UTF-8, as browsers do
+            .addUnsafeNonAscii("Content-Disposition", disposition)
+            .build()
     }
+
+    /**
+     * Escapes a field or file name for a quoted Content-Disposition parameter, as defined for forms by the HTML standard.
+     */
+    private fun escapeQuotedValue(value: String): String =
+        value.replace("\n", "%0A").replace("\r", "%0D").replace("\"", "%22")
 
     /**
      * Adds a File to a MultipartBody.Builder
@@ -232,10 +241,28 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         )
     }
 
+    /**
+     * Tells whether a multipart body has at least one part, given the Map<String, PartConfig<*>> it is built from.
+     */
+    protected fun hasParts(content: Any?): Boolean =
+        (content as Map<*, *>).values.any { part ->
+            val body = (part as PartConfig<*>).body
+            body != null && (body as? List<*>)?.isEmpty() != true
+        }
+
+    /**
+     * Builds a multipart body without parts, as browsers do for an empty form. [MultipartBody] requires at least one part.
+     */
+    protected fun emptyMultipartBody(): RequestBody {
+        val boundary = java.util.UUID.randomUUID().toString()
+        return "--$boundary--\r\n".toRequestBody("$FORM_DATA_MEDIA_TYPE; boundary=$boundary".toMediaTypeOrNull())
+    }
+
     protected inline fun <reified T> requestBody(content: T, mediaType: String?): RequestBody =
         when {
             content is ByteArray -> content.toRequestBody((mediaType ?: guessContentTypeFromByteArray(content)).toMediaTypeOrNull())
             content is File -> content.asRequestBody((mediaType ?: guessContentTypeFromFile(content)).toMediaTypeOrNull())
+            mediaType == FORM_DATA_MEDIA_TYPE && !hasParts(content) -> emptyMultipartBody()
             mediaType == FORM_DATA_MEDIA_TYPE ->
                 MultipartBody.Builder()
                     .setType(MultipartBody.FORM)
@@ -244,6 +271,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                         @Suppress("UNCHECKED_CAST")
                         (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
                             when (part.body) {
+                                null -> Unit // the caller did not pass this field
                                 is File -> addPartToMultiPart(name, part.headers, part.body)
                                 is List<*> -> {
                                     part.body.forEach {
@@ -263,17 +291,24 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                     // content's type *must* be Map<String, PartConfig<*>>
                     @Suppress("UNCHECKED_CAST")
                     (content as Map<String, PartConfig<*>>).forEach { (name, part) ->
-                        add(name, parameterToString(part.body))
+                        when (part.body) {
+                            null -> Unit // the caller did not pass this field
+                            // style form, explode true: the default for arrays in a form
+                            is Iterable<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            is Array<*> -> part.body.forEach { add(name, parameterToString(it)) }
+                            else -> add(name, parameterToString(part.body))
+                        }
                     }
                 }.build()
             }
-            mediaType == null || mediaType.startsWith("application/") && mediaType.endsWith("json") ->
+            mediaType == null || (mediaType.startsWith("application/") && mediaType.endsWith("json")) ->
                 if (content == null) {
                     EMPTY_REQUEST
                 } else {
                     Serializer.gson.toJson(content, T::class.java)
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
+            content == null -> EMPTY_REQUEST
             mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
             mediaType.startsWith("text/") -> {
                 val textualContent = when (content) {
@@ -296,16 +331,16 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
      * @return The file name or null if the header has none
      */
     protected fun fileNameFromContentDisposition(contentDisposition: String): String? {
-        val extended = Regex("filename\\*\\s*=\\s*([\\w-]+)'[^']*'([^;\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val extended = Regex("""filename\*\s*=\s*([\w-]+)'[^']*'([^;\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.destructured
             ?.let { (charset, encoded) -> decodeFileName(encoded, charset) }
-        val quoted = Regex("filename\\s*=\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOption.IGNORE_CASE).find(contentDisposition)
+        val quoted = Regex("""filename\s*=\s*"((?:\\.|[^"\\])*)"""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
-            ?.replace(Regex("\\\\([\"\\\\])"), "$1")
-        val unquoted = Regex("filename\\s*=\\s*'?([^\"';\\s]+)", RegexOption.IGNORE_CASE).find(contentDisposition)
+            ?.replace(Regex("""\\(["\\])"""), "$1")
+        val unquoted = Regex("""filename\s*=\s*'?([^"';\s]+)""", RegexOption.IGNORE_CASE).find(contentDisposition)
             ?.groupValues?.get(1)
         return (extended ?: quoted ?: unquoted)
-            ?.replace(Regex(".*[/\\\\]"), "")
+            ?.replace(Regex(""".*[/\\]"""), "")
             ?.takeIf { it.isNotBlank() }
     }
 
@@ -319,7 +354,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             null
         }
 
-    protected inline fun <reified T: Any?> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
+    protected inline fun <reified T> responseBody(response: Response, mediaType: String? = JSON_MEDIA_TYPE): T? {
         // OkHttp 4 allows a null body, while OkHttp 5 always provides one.
         @Suppress("USELESS_ELVIS")
         val body: ResponseBody = response.body ?: return null
@@ -335,7 +370,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             // Get filename from the Content-Disposition header.
             val fileName = contentDisposition?.let { fileNameFromContentDisposition(it) }
 
-            var prefix: String?
+            var prefix: String
             val suffix: String?
             if (fileName == null) {
                 prefix = "download"
@@ -378,26 +413,34 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             mediaType == TEXT_MEDIA_TYPE -> body.string() as? T
             // other text types, such as text/csv, are only readable as plain text
             mediaType.startsWith("text/") && T::class.java == String::class.java -> body.string() as T
-            else ->  throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
+            else -> throw UnsupportedOperationException("responseBody currently only supports JSON body, text body and byte body.")
         }
     }
 
+    /**
+     * Without names, the credentials of all configured security schemes are sent.
+     */
+    private fun RequestConfig<*>.usesScheme(name: String): Boolean = authNames?.contains(name) ?: true
+
     protected fun <T> updateAuthParams(requestConfig: RequestConfig<T>) {
-        if (requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
+        if (requestConfig.usesScheme("petstore_auth") && requestConfig.headers[AUTHORIZATION].isNullOrEmpty()) {
             accessTokenProvider()?.let { token ->
                 requestConfig.headers[AUTHORIZATION] = "Bearer $token "
             }
         }
     }
 
-    protected suspend inline fun <reified I, reified T: Any?> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
-        val httpUrl = baseUrl.toHttpUrlOrNull() ?: throw IllegalStateException("baseUrl is invalid.")
+    protected suspend inline fun <reified I, reified T> request(requestConfig: RequestConfig<I>): ApiResponse<T?> {
+        val httpUrl = baseUrl.toHttpUrlOrNull() ?: error("baseUrl is invalid.")
 
-        // take authMethod from operation
-        updateAuthParams(requestConfig)
+        // operations without a security requirement must not receive any credentials
+        if (requestConfig.requiresAuthentication) {
+            updateAuthParams(requestConfig)
+        }
 
         val url = httpUrl.newBuilder()
-            .addEncodedPathSegments(requestConfig.path.trimStart('/'))
+            // OkHttp keeps square brackets, although they are not allowed in a path
+            .addEncodedPathSegments(requestConfig.path.trimStart('/').replace("[", "%5B").replace("]", "%5D"))
             .apply {
                 requestConfig.query.forEach { query ->
                     query.value.forEach { queryValue ->
@@ -419,12 +462,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             throw kotlin.IllegalStateException("Missing ACCEPT header. This is required.")
         }
 
-        val contentType = if (headers[CONTENT_TYPE] != null) {
-            // TODO: support multiple contentType options here.
-            (headers[CONTENT_TYPE] as String).substringBefore(";").lowercase()
-        } else {
-            null
-        }
+        val contentType = headers[CONTENT_TYPE]?.substringBefore(";")?.lowercase()
 
         val request = when (requestConfig.method) {
             RequestMethod.DELETE -> Request.Builder().url(url).delete(requestBody(requestConfig.body, contentType))
@@ -457,11 +495,11 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
         val accept = response.header(CONTENT_TYPE)?.substringBefore(";")?.lowercase()
 
-        // TODO: handle specific mapping types. e.g. Map<int, Class<?>>
         @Suppress("UNNECESSARY_SAFE_CALL")
         return response.use {
             when {
-                it.isRedirect -> Redirection(
+                // OkHttp's own isRedirect is false for some 3xx codes, such as 304 Not Modified
+                it.code in 300..399 -> Redirection(
                     it.code,
                     it.headers.toMultimap()
                 )
@@ -493,8 +531,8 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
     protected fun parameterToString(value: Any?): String = when (value) {
         null -> ""
-        is Array<*> -> toMultiValue(value, "csv").toString()
-        is Iterable<*> -> toMultiValue(value, "csv").toString()
+        is Array<*> -> value.joinToString(",") { parameterToString(it) }
+        is Iterable<*> -> value.joinToString(",") { parameterToString(it) }
         is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)
         is OffsetTime -> parseDateToQueryString<OffsetTime>(value)
         is LocalDateTime -> parseDateToQueryString<LocalDateTime>(value)

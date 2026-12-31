@@ -11,10 +11,12 @@ $ pytest
 from collections import namedtuple
 import json
 import os
+import tempfile
 import time
 import unittest
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 import pytest as pytest
 
@@ -401,3 +403,38 @@ class DeserializationTests(unittest.TestCase):
         with self.assertRaises(petstore_api.ApiException) as cm:
             deserialized = self.deserialize(response, "Dict[str, str]", 'application/<+json')
 
+    def deserialize_file_name(self, content_disposition):
+        """ save a file with this header and return its name in the temp folder """
+        response = mock.Mock(status=200, data=b'data', headers={'Content-Disposition': content_disposition})
+        api_client = petstore_api.ApiClient(petstore_api.Configuration())
+        with tempfile.TemporaryDirectory() as folder:
+            api_client.configuration.temp_folder_path = folder
+            path = api_client.response_deserialize(response, {'200': 'file'}).data
+            self.assertEqual(os.listdir(folder), [os.path.basename(path)])
+            with open(path, 'rb') as f:
+                self.assertEqual(f.read(), b'data')
+            return os.path.basename(path)
+
+    def test_deserialize_file_name_with_spaces(self):
+        self.assertEqual(self.deserialize_file_name('attachment; filename="my report.pdf"'), 'my report.pdf')
+        self.assertEqual(self.deserialize_file_name("attachment; filename='my report.pdf'"), 'my report.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename="it\'s.pdf"'), "it's.pdf")
+        self.assertEqual(self.deserialize_file_name('attachment; filename="../../my report.pdf"'), 'my report.pdf')
+
+    def test_deserialize_file_name_without_spaces(self):
+        for header in ('filename="report.pdf"', "filename='report.pdf'", 'filename=report.pdf', 'filename="report.pdf'):
+            self.assertEqual(self.deserialize_file_name('attachment; ' + header), 'report.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename="a;b.pdf"'), 'a;b.pdf')
+        self.assertEqual(self.deserialize_file_name('attachment; filename=a;b.pdf'), 'a;b.pdf')
+
+    def test_deserialize_file_name_before_another_parameter(self):
+        header = "attachment; filename=report.pdf; filename*=UTF-8''report.pdf"
+        self.assertEqual(self.deserialize_file_name(header), 'report.pdf')
+
+    def test_deserialize_file_without_file_name(self):
+        for header in ('inline', 'attachment', 'attachment; filename=""', "attachment; filename*=UTF-8''report.pdf"):
+            self.assertTrue(self.deserialize_file_name(header).startswith('tmp'))
+
+    def test_deserialize_file_name_windows_does_not_allow(self):
+        name = self.deserialize_file_name('attachment; filename="what is new at 10:30?.pdf"')
+        self.assertEqual(name, 'what is new at 10_30_.pdf' if os.name == 'nt' else 'what is new at 10:30?.pdf')

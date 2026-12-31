@@ -376,119 +376,11 @@ fileprivate class URLSessionRequestBuilderConfiguration: @unchecked Sendable {
         return httpHeaders
     }
 
-    fileprivate func getFileName(fromContentDisposition contentDisposition: String?) -> String? {
-
-        guard let contentDisposition = contentDisposition else {
-            return nil
-        }
-
-        var items: [String] = []
-        var item = ""
-        var isQuoted = false
-        var isEscaped = false
-
-        for character in contentDisposition {
-            if isEscaped {
-                isEscaped = false
-            } else if isQuoted && character == "\\" {
-                isEscaped = true
-            } else if character == "\"" {
-                isQuoted.toggle()
-            } else if character == ";" && !isQuoted {
-                items.append(item)
-                item = ""
-                continue
-            }
-            item.append(character)
-        }
-        items.append(item)
-
-        var parameters: [String: String] = [:]
-
-        for item in items {
-            guard let separator = item.firstIndex(of: "=") else {
-                continue
-            }
-
-            let name = item[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            var value = item[item.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
-
-            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
-                var unescapedValue = ""
-                var isEscapedCharacter = false
-                for character in value.dropFirst().dropLast() {
-                    if !isEscapedCharacter && character == "\\" {
-                        isEscapedCharacter = true
-                    } else {
-                        unescapedValue.append(character)
-                        isEscapedCharacter = false
-                    }
-                }
-                value = unescapedValue
-            } else if value.hasPrefix("\"") {
-                value.removeFirst()
-            }
-
-            if parameters[name] == nil {
-                parameters[name] = value
-            }
-        }
-
-        var filenames: [String] = []
-
-        if let extendedValue = parameters["filename*"] {
-            let parts = extendedValue.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
-            if parts.count == 3, parts[0].lowercased() == "utf-8", let decodedValue = String(parts[2]).removingPercentEncoding {
-                filenames.append(decodedValue)
-            }
-        }
-
-        if let filename = parameters["filename"] {
-            filenames.append(filename)
-        }
-
-        for filename in filenames {
-            let lastPathComponent = (filename.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
-            if !lastPathComponent.isEmpty, lastPathComponent != ".", lastPathComponent != "..", lastPathComponent != "/" {
-                return lastPathComponent
-            }
-        }
-
-        return nil
-
-    }
-
-    fileprivate func getPath(from url: URL) throws -> String {
-
-        guard var path = URLComponents(url: url, resolvingAgainstBaseURL: true)?.path else {
-            throw DownloadException.requestMissingPath
-        }
-
-        if path.hasPrefix("/") {
-            path.remove(at: path.startIndex)
-        }
-
-        return path
-
-    }
-
-    fileprivate func getURL(from urlRequest: URLRequest) throws -> URL {
-
-        guard let url = urlRequest.url else {
-            throw DownloadException.requestMissingURL
-        }
-
-        return url
-    }
+{{> downloadHelpers}}
 
 }
 
-private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
-    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
-        return nil
-    }
-    return try? codableHelper.decode(String.self, from: data).get()
-}
+{{> decodedJSONString}}
 
 {{#nonPublicApi}}internal{{/nonPublicApi}}{{^nonPublicApi}}open{{/nonPublicApi}} class URLSessionDecodableRequestBuilder<T: Decodable & Sendable>: URLSessionRequestBuilder<T>, @unchecked Sendable {
     override fileprivate var supportsResponseType: Bool {
@@ -831,13 +723,7 @@ private class FormDataEncoding: ParameterEncoding {
 
 }
 
-private func escapedMultipartHeaderValue(_ value: String) -> String {
-    value
-        .replacingOccurrences(of: "\\", with: "%5C")
-        .replacingOccurrences(of: "\"", with: "%22")
-        .replacingOccurrences(of: "\r", with: "%0D")
-        .replacingOccurrences(of: "\n", with: "%0A")
-}
+{{> escapedMultipartHeaderValue}}
 
 private class FormURLEncoding: ParameterEncoding {
     func encode(request: URLRequest, with parameters: [String: any Sendable]?) throws -> URLRequest {

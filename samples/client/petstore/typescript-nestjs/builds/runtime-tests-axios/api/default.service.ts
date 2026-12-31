@@ -44,6 +44,77 @@ export class DefaultService {
     }
 
     /**
+     * Arrays with unique items in the query, in a header and in a form
+     * 
+     * @param ids 
+     * @param xScopes 
+     * @param labels 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [addLabelsOpts.config] Override http request option.
+     */
+    public addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public addLabels(ids?: Set<string>, xScopes?: Set<string>, labels?: Set<string>, addLabelsOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/labels`;
+
+        let queryParameters = new URLSearchParams();
+        if (ids) {
+            queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));
+        }
+
+        let headers = {...this.defaultHeaders};
+        if (xScopes) {
+            headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);
+        }
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/x-www-form-urlencoded'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
+            formParams = new FormData();
+        } else {
+            formParams = new URLSearchParams();
+        }
+
+        if (labels) {
+            formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));
+        }
+
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    formParams,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...addLabelsOpts?.config,
+                        headers: {...headers, ...addLabelsOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
      * A JSON body
      * 
      * @param item 
@@ -56,6 +127,8 @@ export class DefaultService {
         if (item === null || item === undefined) {
             throw new Error('Required parameter item was null or undefined when calling createItem.');
         }
+
+        const localVarPath = `/items`;
 
         let headers = {...this.defaultHeaders};
 
@@ -84,12 +157,67 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<Item>(`${this.basePath}/items`,
+                return this.httpClient.post<Item>(`${this.basePath}${localVarPath}`,
                     item,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...createItemOpts?.config,
                         headers: {...headers, ...createItemOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
+     * Date-time parameters in the path and in the query
+     * 
+     * @param start 
+     * @param end 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [getEventsOpts.config] Override http request option.
+     */
+    public getEvents(start: string, end?: string, getEventsOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public getEvents(start: string, end?: string, getEventsOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        if (start === null || start === undefined) {
+            throw new Error('Required parameter start was null or undefined when calling getEvents.');
+        }
+
+        const localVarPath = `/events/{start}`
+            .replace('{start}', encodeURIComponent(String((<any>start) instanceof Date ? (<any>start).toISOString() : start)));
+
+        let queryParameters = new URLSearchParams();
+        if (end !== undefined && end !== null) {
+            queryParameters.append('end', (<any>end) instanceof Date ? (<any>end).toISOString() : <any>end);
+        }
+
+        let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...getEventsOpts?.config,
+                        headers: {...headers, ...getEventsOpts?.config?.headers},
                     }
                 );
             })
@@ -111,6 +239,9 @@ export class DefaultService {
         if (itemId === null || itemId === undefined) {
             throw new Error('Required parameter itemId was null or undefined when calling getItem.');
         }
+
+        const localVarPath = `/items/{itemId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
 
         let queryParameters = new URLSearchParams();
         if (filter !== undefined && filter !== null) {
@@ -147,12 +278,66 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<Item>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`,
+                return this.httpClient.get<Item>(`${this.basePath}${localVarPath}`,
                     {
                         params: queryParameters,
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getItemOpts?.config,
                         headers: {...headers, ...getItemOpts?.config?.headers},
+                    }
+                );
+            })
+        );
+    }
+    /**
+     * Two path parameters
+     * 
+     * @param itemId 
+     * @param partId 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param {*} [getItemPartOpts.config] Override http request option.
+     */
+    public getItemPart(itemId: string, partId: string, getItemPartOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public getItemPart(itemId: string, partId: string, getItemPartOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        if (itemId === null || itemId === undefined) {
+            throw new Error('Required parameter itemId was null or undefined when calling getItemPart.');
+        }
+
+        if (partId === null || partId === undefined) {
+            throw new Error('Required parameter partId was null or undefined when calling getItemPart.');
+        }
+
+        const localVarPath = `/items/{itemId}/parts/{partId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)))
+            .replace('{partId}', encodeURIComponent(String(partId)));
+
+        let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers['Accept'] = httpHeaderAcceptSelected;
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...getItemPartOpts?.config,
+                        headers: {...headers, ...getItemPartOpts?.config?.headers},
                     }
                 );
             })
@@ -167,6 +352,8 @@ export class DefaultService {
      */
     public getWithApiKey(getWithApiKeyOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
     public getWithApiKey(getWithApiKeyOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/auth/api-key`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -193,7 +380,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<any>(`${this.basePath}/auth/api-key`,
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getWithApiKeyOpts?.config,
@@ -212,6 +399,8 @@ export class DefaultService {
      */
     public getWithBasic(getWithBasicOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
     public getWithBasic(getWithBasicOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/auth/basic`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -238,7 +427,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<any>(`${this.basePath}/auth/basic`,
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getWithBasicOpts?.config,
@@ -257,6 +446,8 @@ export class DefaultService {
      */
     public getWithBearer(getWithBearerOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
     public getWithBearer(getWithBearerOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/auth/bearer`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -284,7 +475,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<any>(`${this.basePath}/auth/bearer`,
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getWithBearerOpts?.config,
@@ -303,6 +494,8 @@ export class DefaultService {
      */
     public getWithBearerAndBasic(getWithBearerAndBasicOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
     public getWithBearerAndBasic(getWithBearerAndBasicOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/auth/bearer-and-basic`;
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -335,7 +528,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.get<any>(`${this.basePath}/auth/bearer-and-basic`,
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...getWithBearerAndBasicOpts?.config,
@@ -359,6 +552,9 @@ export class DefaultService {
             throw new Error('Required parameter accessToken was null or undefined when calling revokeToken.');
         }
 
+        const localVarPath = `/tokens/{access_token}`
+            .replace('{access_token}', encodeURIComponent(String(accessToken)));
+
         let headers = {...this.defaultHeaders};
 
         let accessTokenObservable: Observable<any> = of(null);
@@ -386,7 +582,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.delete<any>(`${this.basePath}/tokens/${encodeURIComponent(String(accessToken))}`,
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
                         ...revokeTokenOpts?.config,
@@ -411,6 +607,9 @@ export class DefaultService {
         if (itemId === null || itemId === undefined) {
             throw new Error('Required parameter itemId was null or undefined when calling updateItemWithForm.');
         }
+
+        const localVarPath = `/items/{itemId}`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -453,7 +652,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -479,6 +678,9 @@ export class DefaultService {
         if (itemId === null || itemId === undefined) {
             throw new Error('Required parameter itemId was null or undefined when calling updateItemWithMultipartForm.');
         }
+
+        const localVarPath = `/items/{itemId}/multipart`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -521,7 +723,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/multipart`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
@@ -546,6 +748,9 @@ export class DefaultService {
         if (itemId === null || itemId === undefined) {
             throw new Error('Required parameter itemId was null or undefined when calling uploadItemFile.');
         }
+
+        const localVarPath = `/items/{itemId}/file`
+            .replace('{itemId}', encodeURIComponent(String(itemId)));
 
         let headers = {...this.defaultHeaders};
 
@@ -584,7 +789,7 @@ export class DefaultService {
                     headers['Authorization'] = `Bearer ${localVarAccessToken}`;
                 }
 
-                return this.httpClient.post<any>(`${this.basePath}/items/${encodeURIComponent(String(itemId))}/file`,
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
                     formParams,
                     {
                         ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),

@@ -1,14 +1,19 @@
 package org.openapitools.generator.gradle.plugin
 
+import com.sun.net.httpserver.HttpServer
 import org.gradle.testkit.runner.GradleRunner
 import org.testng.annotations.AfterMethod
 import org.testng.annotations.BeforeMethod
 import java.io.File
 import java.io.InputStream
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.nio.file.Files.createTempDirectory
 
 abstract class TestBase {
     protected open lateinit var temp: File
+
+    private val specServers = mutableListOf<HttpServer>()
 
     @BeforeMethod
     protected open fun before() {
@@ -22,7 +27,28 @@ abstract class TestBase {
 
     @AfterMethod
     protected fun after() {
+        specServers.forEach { it.stop(0) }
+        specServers.clear()
         temp.deleteRecursively()
+    }
+
+    /**
+     * Serves a file of `src/test/resources/specs` via HTTP until the end of the test,
+     * so that tests of remote specs do not fail when GitHub is slow or limits the requests.
+     *
+     * @return the URL of the spec
+     */
+    protected fun serveSpec(fileName: String): String {
+        val spec = checkNotNull(javaClass.classLoader.getResource("specs/$fileName")).readBytes()
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        server.createContext("/$fileName") { exchange ->
+            exchange.sendResponseHeaders(200, spec.size.toLong())
+            exchange.responseBody.write(spec)
+            exchange.close()
+        }
+        server.start()
+        specServers += server
+        return "http://${server.address.hostString}:${server.address.port}/$fileName"
     }
 
     protected fun withProject(

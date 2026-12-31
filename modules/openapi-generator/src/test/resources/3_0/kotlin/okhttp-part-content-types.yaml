@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Multipart fields with a declared content type
+  version: 1.0.0
+paths:
+  /notes:
+    post:
+      operationId: addNote
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                quoted:
+                  type: string
+            encoding:
+              text:
+                contentType: text/plain
+              tags:
+                contentType: text/plain
+              quoted:
+                contentType: application/json
+      responses:
+        '204':
+          description: ok

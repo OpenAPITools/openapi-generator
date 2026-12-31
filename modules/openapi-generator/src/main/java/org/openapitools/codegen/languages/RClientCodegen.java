@@ -17,8 +17,10 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
@@ -619,6 +621,8 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                 var.vendorExtensions.put("x-r-doc-type", constructRdocType(var));
             }
 
+            // Preserve item types and distinguish arrays from scalars during JSON validation.
+            cm.vendorExtensions.put("x-r-has-required-array", cm.requiredVars.stream().anyMatch(var -> var.isArray));
             // create extension x-r-has-non-primitive-field to indicate whether generated models need special handling for complex types
             cm.vendorExtensions.put("x-r-has-non-primitive-field", needsExtractSimpleType);
 
@@ -635,6 +639,35 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
             }
         }
         return postProcessModelsEnum(objs);
+    }
+
+    @Override
+    protected void updatePropertyForArray(CodegenProperty property, CodegenProperty innerProperty) {
+        super.updatePropertyForArray(property, innerProperty);
+        if (innerProperty != null) {
+            property.vendorExtensions.put("x-r-json-item-check", arrayItemCheck(property));
+        }
+    }
+
+    // Primitive items have the same representation in constructors and decoded JSON.
+    // R6 instances, however, are represented by their underlying enum value or JSON object.
+    private String arrayItemCheck(CodegenProperty array) {
+        CodegenProperty item = array.items;
+        Schema<?> enumSchema = item.isEnumRef
+                ? ModelUtils.getSchema(openAPI, ModelUtils.getSimpleRef(item.getRef())) : null;
+        if (!array.isPrimitiveType && enumSchema == null) {
+            return "is.list(x), !is.null(names(x))";
+        }
+        if (item.isInteger || item.isLong || ModelUtils.isIntegerSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x), x == trunc(x)";
+        }
+        if (item.isNumeric || item.isDecimal || ModelUtils.isNumberSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x)";
+        }
+        if (item.isBoolean || ModelUtils.isBooleanSchema(enumSchema)) {
+            return "is.logical(x), length(x) == 1";
+        }
+        return "is.character(x), length(x) == 1";
     }
 
     @Override
@@ -866,13 +899,39 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                 else
                     return "\"" + ((String.valueOf(p.getDefault()))).replaceAll("\"", "\\\"") + "\"";
             }
-        } else if (ModelUtils.isArraySchema(p)) {
-            if (p.getDefault() != null) {
-                return p.getDefault().toString();
-            }
+        } else if (ModelUtils.isArraySchema(p) && p.getDefault() != null) {
+            return toArrayDefaultValue(p);
         }
 
         return null;
+    }
+
+    private String toArrayDefaultValue(Schema<?> schema) {
+        // The parser supplies either a JSON array or a Java list (e.g. through allOf).
+        JsonNode values = Json.mapper().valueToTree(schema.getDefault());
+        if (!values.isArray()) {
+            return null;
+        }
+
+        Schema<?> items = ModelUtils.getSchemaItems(schema);
+        Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, items);
+        String enumType = items != resolved && ModelUtils.isEnumSchema(resolved) ? getTypeDeclaration(items) : null;
+        // A list preserves empty and single-element arrays with jsonlite's auto_unbox.
+        StringJoiner result = new StringJoiner(", ", "list(", ")");
+        for (JsonNode value : values) {
+            String literal;
+            if (value.isTextual() || value.isNumber()) {
+                // JSON string literals already quote and escape the text for R.
+                literal = value.toString();
+            } else if (value.isBoolean()) {
+                literal = value.booleanValue() ? "TRUE" : "FALSE";
+            } else {
+                LOGGER.warn("Unsupported array default for property {}. Omitting the default.", schema.getName());
+                return null;
+            }
+            result.add(enumType == null ? literal : enumType + "$new(" + literal + ")");
+        }
+        return result.toString();
     }
 
     @Override

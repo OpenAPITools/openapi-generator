@@ -11,19 +11,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.openapitools.codegen.CodegenOperation;
-import org.openapitools.codegen.CodegenParameter;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.TypeScriptNestjsClientCodegen;
-import org.openapitools.codegen.model.OperationMap;
-import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.typescript.TypeScriptGroups;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -150,31 +145,30 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
-    public void testPathPropertyName() {
-        TypeScriptNestjsClientCodegen codegen = new TypeScriptNestjsClientCodegen();
+    public void testPathPropertyName() throws IOException {
+        String inputSpec = "src/test/resources/3_0/typescript-nestjs/runtime-tests.yaml";
+        // the placeholder has the name from the spec, the value is read from the sanitized parameter name
+        String[] expected = {
+                "const localVarPath = `/tokens/{access_token}`",
+                ".replace('{access_token}', encodeURIComponent(String(accessToken)));"};
 
-        CodegenOperation codegenOperation = new CodegenOperation();
+        TestUtils.assertFileContains(generate("nestjs-path-axios", inputSpec).resolve("api/default.service.ts"), expected);
+        TestUtils.assertFileContains(generate("nestjs-path-http-client", inputSpec,
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST).resolve("api/default.service.ts"), expected);
+    }
 
-        CodegenParameter pathParam1 = createPathParam("pathParam1", "path_param1");
-        CodegenParameter pathParam2 = createPathParam("pathParam2", "pathParam2");
+    @Test
+    public void testUniqueItemsArraysAreJoined() throws IOException {
+        String inputSpec = "src/test/resources/3_0/typescript-nestjs/runtime-tests.yaml";
+        // an array with uniqueItems is a Set, and a Set has no join()
+        String[] expected = {
+                "queryParameters.append('ids', Array.from(ids).join(COLLECTION_FORMATS['csv']));",
+                "headers['X-Scopes'] = Array.from(xScopes).join(COLLECTION_FORMATS['csv']);",
+                "formParams.append('labels', Array.from(labels).join(COLLECTION_FORMATS['csv']));"};
 
-        codegenOperation.httpMethod = "GET";
-        codegenOperation.path = "test/{path_param1}/{pathParam2}";
-        codegenOperation.allParams.addAll(Arrays.asList(pathParam1, pathParam2));
-        codegenOperation.pathParams.addAll(Arrays.asList(pathParam1, pathParam2));
-
-        OperationMap operations = new OperationMap();
-        operations.setOperation(codegenOperation);
-        operations.setClassname("TestService");
-
-        OperationsMap objs = new OperationsMap();
-        objs.setOperation(operations);
-        objs.setImports(List.of());
-
-        var res = codegen.postProcessOperationsWithModels(objs, Collections.emptyList());
-
-        Assert.assertEquals(res.getOperations().getOperation().get(0).path,
-            "test/${encodeURIComponent(String(pathParam1))}/${encodeURIComponent(String(pathParam2))}");
+        TestUtils.assertFileContains(generate("nestjs-unique-items-axios", inputSpec).resolve("api/default.service.ts"), expected);
+        TestUtils.assertFileContains(generate("nestjs-unique-items-http-client", inputSpec,
+                TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST).resolve("api/default.service.ts"), expected);
     }
 
     @Test
@@ -323,6 +317,33 @@ public class TypeScriptNestjsClientCodegenTest {
     }
 
     @Test
+    public void testOneOfModelImportsItsMembersByFile() throws IOException {
+        // the model directory has no index file, so every member is imported from its own file
+        for (String extension : new String[]{"", ".js"}) {
+            Path root = generate("nestjs-one-of", "src/test/resources/3_0/typescript-nestjs/one-of.yaml",
+                    TypeScriptNestjsClientCodegen.IMPORT_FILE_EXTENSION_SWITCH, extension);
+
+            TestUtils.assertFileContains(root.resolve("model/pet.ts"),
+                    "import type { Cat } from './cat" + extension + "';",
+                    "import type { Dog } from './dog" + extension + "';",
+                    "export type Pet = Cat | Dog;");
+            // an enum is imported like any other model
+            TestUtils.assertFileContains(root.resolve("model/petSize.ts"),
+                    "import type { Size } from './size" + extension + "';",
+                    "export type PetSize = Size | number;");
+            // primitive types need no import
+            TestUtils.assertFileContains(root.resolve("model/petId.ts"),
+                    "export type PetId = number | string;");
+            TestUtils.assertFileNotContains(root.resolve("model/petId.ts"),
+                    "import ");
+
+            for (String file : new String[]{"model/pet.ts", "model/petSize.ts", "model/petId.ts"}) {
+                TestUtils.assertFileNotContains(root.resolve(file), "from './'");
+            }
+        }
+    }
+
+    @Test
     public void testHttpClientOption() throws IOException {
         Path root = generate("nestjs-http-client", "src/test/resources/3_0/petstore.yaml",
                 TypeScriptNestjsClientCodegen.HTTP_CLIENT, TypeScriptNestjsClientCodegen.HTTP_CLIENT_NEST,
@@ -340,7 +361,9 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import type { HttpHeadersInit as NestHttpHeadersInit, HttpRequestOptions as NestHttpRequestOptions, HttpResponse as NestHttpResponse } from '@nestjs/http-client';",
                 "constructor(httpClient: NestHttpClient, @Optional() configuration: Configuration) {",
                 "public async getPetById(petId: number, getPetByIdOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<Pet>> {",
-                "return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`, {",
+                "const localVarPath = `/pet/{petId}`",
+                ".replace('{petId}', encodeURIComponent(String(petId)));",
+                "return this.httpClient.get<Pet>(`${this.basePath}${localVarPath}`, {",
                 // an operation without a response schema
                 "public async deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<void>> {",
                 "return this.httpClient.delete<void>(",
@@ -382,7 +405,7 @@ public class TypeScriptNestjsClientCodegenTest {
         String fileSignature = "testBinaryGif(testBinaryGifOpts?: { config?: Omit<NestHttpRequestOptions, 'responseType'> }): Promise<NestHttpResponse<ArrayBuffer>>";
         TestUtils.assertFileContains(root.resolve("api/body.service.ts"),
                 "public async " + fileSignature + " {",
-                "return this.httpClient.post(`${this.basePath}/binary/gif`, {\n"
+                "return this.httpClient.post(`${this.basePath}${localVarPath}`, {\n"
                         + "            ...testBinaryGifOpts?.config,\n"
                         + "            responseType: 'arrayBuffer',\n");
         TestUtils.assertFileContains(root.resolve("api/body.serviceInterface.ts"),
@@ -390,7 +413,7 @@ public class TypeScriptNestjsClientCodegenTest {
 
         // a model is always serialized by the client, a binary body is sent as it is unless the content type is JSON
         TestUtils.assertFileContains(root.resolve("api/body.service.ts"),
-                "return this.httpClient.post<Pet>(`${this.basePath}/echo/body/Pet`, {\n"
+                "return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`, {\n"
                         + "            json: pet,\n",
                 "? { body: <any>body }\n"
                         + "                : { json: body }),");
@@ -413,7 +436,7 @@ public class TypeScriptNestjsClientCodegenTest {
         TestUtils.assertFileContains(root.resolve("api/fakeClassnameTags123.service.ts"),
                 "const queryParameters = new URLSearchParams();",
                 "queryParameters.append('api_key_query', this.configuration.apiKeys[\"api_key_query\"]);",
-                "return this.httpClient.patch<Client>(`${this.basePath}/fake_classname_test`, {\n"
+                "return this.httpClient.patch<Client>(`${this.basePath}${localVarPath}`, {\n"
                         + "            query: queryParameters,\n");
     }
 
@@ -434,7 +457,7 @@ public class TypeScriptNestjsClientCodegenTest {
                 "import type { HttpRequestOptions } from '../model/httpRequestOptions';",
                 "import type { HttpResponse } from '../model/httpResponse';",
                 "public async " + signature + " {",
-                "return this.httpClient.delete<HttpResponse>(`${this.basePath}/items`, {\n"
+                "return this.httpClient.delete<HttpResponse>(`${this.basePath}${localVarPath}`, {\n"
                         + "            json: requestBody,\n");
         TestUtils.assertFileNotContains(root.resolve("api/items.service.ts"),
                 ", HttpResponse } from '@nestjs/http-client';");
@@ -524,15 +547,6 @@ public class TypeScriptNestjsClientCodegenTest {
         }
         new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
         return output.toPath();
-    }
-
-    private CodegenParameter createPathParam(String paramName, String baseName) {
-        CodegenParameter codegenParameter = new CodegenParameter();
-        codegenParameter.paramName = paramName;
-        codegenParameter.baseName = baseName;
-        codegenParameter.dataType = "String";
-        codegenParameter.isPathParam = true;
-        return codegenParameter;
     }
 
     @Test(description = "Issue #18506 - multipart file arrays must use repeated form fields")
