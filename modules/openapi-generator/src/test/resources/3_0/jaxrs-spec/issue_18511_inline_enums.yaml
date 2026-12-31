@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Inline enums whose values are not literals
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Holder:
+      type: object
+      properties:
+        amount:
+          type: number
+          enum: [0, 1, 2.5]
+        amounts:
+          type: array
+          items:
+            type: number
+            enum: [0, 1]
+        decimalText:
+          type: string
+          format: decimal
+          enum: ['1.5', '2.5']
+        counter:
+          type: integer
+          format: uint64
+          enum: [1, 2]
+        link:
+          type: string
+          format: uri
+          enum: ['https://example.com/a', 'https://example.com/b']
+        id:
+          type: string
+          format: uuid
+          enum: [c8b2ac5e-0bd4-4ba5-9d9d-2d3f8b1a6d10]
+        ratio:
+          type: number
+          format: double
+          enum: [1, 2.5]
+        size:
+          type: integer
+          enum: [1, 2]
+        name:
+          type: string
+          enum: [a, b]
