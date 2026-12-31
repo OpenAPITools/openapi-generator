@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info: {title: Scalar union defaults, version: '1'}
+paths: {}
+components:
+  schemas:
+    LogsGroupBy:
+      type: object
+      required: [total]
+      properties:
+        total:
+          $ref: '#/components/schemas/LogsGroupByTotal'
+        idValue:
+          oneOf:
+            - type: string
+            - type: integer
+          default: 'string'
+        flag:
+          oneOf:
+            - type: boolean
+            - type: string
+          default: 'false'
+        amount:
+          anyOf:
+            - type: string
+            - type: number
+              format: double
+          default: 1.25
+        count:
+          nullable: true
+          anyOf:
+            - type: integer
+              format: int64
+            - type: string
+          default: 7
+        price:
+          oneOf:
+            - type: boolean
+            - type: number
+          default: 12.50
+        ambiguous:
+          oneOf:
+            - type: integer
+            - {type: number, format: double}
+          default: 42
+        first:
+          anyOf:
+            - {type: number, format: double}
+            - type: integer
+          default: 42
+        escaped:
+          oneOf:
+            - type: string
+            - type: boolean
+          default: "a\t\"b\"\n\\c"
+        invalid:
+          oneOf:
+            - type: boolean
+            - type: string
+          default: 54
+        tooLarge:
+          oneOf:
+            - type: integer
+            - type: string
+          default: 2147483648
+        enabled:
+          type: boolean
+          default: false
+    LogsGroupByTotal:
+      default: false
+      oneOf:
+        - $ref: '#/components/schemas/FlagValue'
+        - $ref: '#/components/schemas/TextValue'
+        - $ref: '#/components/schemas/NumericValue'
+    FlagValue:
+      type: boolean
+    TextValue:
+      type: string
+    NumericValue:
+      type: number
+      format: double
