@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**Kind** | Pointer to **NullableString** |  | [optional] 
+**Kind** | Pointer to **NullableString** |  | [optional] [default to "known"]
 
 ## Methods
 

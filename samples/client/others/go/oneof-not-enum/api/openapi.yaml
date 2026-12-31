@@ -57,6 +57,7 @@ components:
     NullableEnum:
       properties:
         kind:
+          default: known
           enum:
           - known
           - null
