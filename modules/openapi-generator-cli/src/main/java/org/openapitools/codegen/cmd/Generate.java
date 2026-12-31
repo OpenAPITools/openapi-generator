@@ -77,7 +77,7 @@ public class Generate extends OpenApiGeneratorCommand {
     private String mergeMode;
 
     @Option(name = "--input-spec-files", title = "Explicit spec files",
-            description = "Ordered list of spec files to merge (repeat the flag for each file). " +
+            description = "Ordered list of spec files to merge, in the format of file1,file2 (or repeat the flag for each file). " +
                     "Alternative to --input-spec-root-directory; takes precedence when set.")
     private List<String> inputSpecFiles;
 
@@ -395,6 +395,21 @@ public class Generate extends OpenApiGeneratorCommand {
         }
     }
 
+    /**
+     * Splits each value at its commas. A value that is the path of an existing file is kept as it is.
+     */
+    static List<String> splitSpecFiles(List<String> values) {
+        List<String> files = new ArrayList<>();
+        for (String value : values) {
+            if (new File(value).isFile()) {
+                files.add(value);
+            } else {
+                Stream.of(value.split(",")).map(String::trim).filter(StringUtils::isNotEmpty).forEach(files::add);
+            }
+        }
+        return files;
+    }
+
     @Override
     public void execute() {
         if (inputSpecFiles != null && !inputSpecFiles.isEmpty()) {
@@ -404,7 +419,7 @@ public class Generate extends OpenApiGeneratorCommand {
             }
 
             MergedSpecBuilder builder = new MergedSpecBuilder(
-                    inputSpecFiles,
+                    splitSpecFiles(inputSpecFiles),
                     mergedFileOutputDir,
                     StringUtils.isBlank(mergedFileName) ? "_merged_spec" : mergedFileName,
                     "merged spec", "merged spec", "1.0.0", auth
