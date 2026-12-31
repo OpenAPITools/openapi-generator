@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Inline header content
+  version: 1.0.0
+paths:
+  /read:
+    get:
+      operationId: read
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Choice:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - type: string
+                      - type: integer
+            X-Problem:
+              content:
+                'application/problem+json; charset=utf-8':
+                  schema:
+                    type: string
+            X-Other:
+              content:
+                application/vnd.nojson:
+                  schema:
+                    type: string
+            Content-Type:
+              content:
+                application/json:
+                  schema:
+                    type: string
+            X-Only:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: 'null'
+            X-Shared:
+              $ref: '#/components/headers/Shared'
+components:
+  headers:
+    Shared:
+      content:
+        application/vnd.example+json:
+          schema:
+            anyOf:
+              - type: boolean
+              - type: integer
+              - type: 'null'
