@@ -76,6 +76,20 @@ public class JavascriptClientCodegenTest {
     }
 
     @Test
+    public void testDefaultValuesAreEscapedInJSDoc() throws java.io.IOException {
+        for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
+            JavascriptClientCodegen codegen = new JavascriptClientCodegen();
+            codegen.setLibrary(library);
+            java.nio.file.Path output = java.nio.file.Files.createTempDirectory("javascript-jsdoc-default");
+            codegen.setOutputDir(output.toString());
+            new DefaultGenerator().opts(new ClientOptInput().config(codegen).openAPI(
+                    TestUtils.parseFlattenSpec("src/test/resources/3_0/javascript/jsdoc-default-values.yaml"))).generate();
+            TestUtils.assertFileContains(output.resolve("src/api/DefaultApi.js"), "[accept = '*&#47;*']");
+            TestUtils.assertFileContains(output.resolve("src/model/Pattern.js"), "@default 'src/**&#47;*.js'");
+        }
+    }
+
+    @Test
     public void testSelectedBinaryResponseAndLibraryScope() throws java.io.IOException {
         for (String library : new String[]{JavascriptClientCodegen.LIBRARY_JAVASCRIPT, JavascriptClientCodegen.LIBRARY_APOLLO}) {
             JavascriptClientCodegen codegen = new JavascriptClientCodegen();

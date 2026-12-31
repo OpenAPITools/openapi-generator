@@ -1,0 +1,30 @@
+openapi: 3.0.1
+info:
+  title: JSDoc default values
+  version: 1.0.0
+paths:
+  /ping:
+    get:
+      operationId: ping
+      parameters:
+        - name: Accept
+          in: header
+          required: false
+          schema:
+            type: string
+            default: "*/*"
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pattern'
+components:
+  schemas:
+    Pattern:
+      type: object
+      properties:
+        glob:
+          type: string
+          default: "src/**/*.js"
