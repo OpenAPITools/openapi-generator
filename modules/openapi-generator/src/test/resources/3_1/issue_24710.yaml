@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info:
+  title: Properties alongside a reference inside allOf
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BankAccount:
+      allOf:
+        - type: object
+          properties:
+            lifeCycle:
+              $ref: '#/components/schemas/LifeCycle'
+              properties:
+                extra:
+                  type: string
+    LifeCycle:
+      type: object
+      properties:
+        cancelled:
+          type: boolean

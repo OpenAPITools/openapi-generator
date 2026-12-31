@@ -1366,6 +1366,21 @@ public class InlineModelResolverTest {
     }
 
     @Test
+    public void preserveOas31RefAndSiblingPropertiesInAllOf() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/issue_24710.yaml");
+        new OpenAPINormalizer(openAPI, Map.of("NORMALIZE_31SPEC", "true")).normalize();
+        new InlineModelResolver().flatten(openAPI);
+
+        Schema<?> bankAccount = openAPI.getComponents().getSchemas().get("BankAccount");
+        Schema<?> accountFields = bankAccount.getAllOf().get(0);
+        Schema<?> lifeCycle = ModelUtils.getReferencedSchema(openAPI, accountFields.getProperties().get("lifeCycle"));
+        assertNotNull(lifeCycle.getAllOf());
+        assertEquals("#/components/schemas/LifeCycle", lifeCycle.getAllOf().get(0).get$ref());
+        assertTrue(lifeCycle.getProperties().containsKey("extra"));
+        assertFalse(openAPI.getComponents().getSchemas().get("LifeCycle").getProperties().containsKey("extra"));
+    }
+
+    @Test
     public void testInlineSchemaAllOfPropertyOfOneOf() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/inline_model_allof_propertyof_oneof.yaml");
         InlineModelResolver resolver = new InlineModelResolver();
