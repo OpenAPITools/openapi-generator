@@ -106,6 +106,21 @@ import java.util.concurrent.atomic.AtomicLong
         {{/model}}
         {{/models}}
         {{^moshiCodeGen}}
+        {{#models}}
+        {{#model}}
+        {{^isEnum}}
+        {{^isAlias}}
+        {{#isMap}}
+        {{#hasVars}}
+        .add(AdditionalPropertiesAdapterFactory({{modelPackage}}.{{classname}}::class.java, setOf({{#allVars}}"{{{vendorExtensions.x-base-name-literal}}}"{{^-last}}, {{/-last}}{{/allVars}})))
+        {{/hasVars}}
+        {{/isMap}}
+        {{/isAlias}}
+        {{/isEnum}}
+        {{/model}}
+        {{/models}}
+        {{/moshiCodeGen}}
+        {{^moshiCodeGen}}
         .add(KotlinJsonAdapterFactory())
         {{/moshiCodeGen}}
         .add(BigDecimalAdapter())
