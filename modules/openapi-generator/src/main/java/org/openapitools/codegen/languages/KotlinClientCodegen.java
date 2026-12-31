@@ -869,6 +869,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         switch (getSerializationLibrary()) {
             case moshi:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AdditionalPropertiesAdapterFactory.kt.mustache", infrastructureFolder, "AdditionalPropertiesAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/DiscriminatorAdapterFactory.kt.mustache", infrastructureFolder, "DiscriminatorAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 if (enumUnknownDefaultCase) {
@@ -886,6 +887,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
 
             case gson:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AdditionalPropertiesAdapterFactory.kt.mustache", infrastructureFolder, "AdditionalPropertiesAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/DiscriminatorAdapterFactory.kt.mustache", infrastructureFolder, "DiscriminatorAdapterFactory.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/ByteArrayAdapter.kt.mustache", infrastructureFolder, "ByteArrayAdapter.kt"));
@@ -946,6 +948,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
         if (this.serializationLibrary == SERIALIZATION_LIBRARY_TYPE.gson) {
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/SerializeNull.kt.mustache", infrastructureFolder, "SerializeNull.kt"));
+            supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AdditionalPropertiesAdapterFactory.kt.mustache", infrastructureFolder, "AdditionalPropertiesAdapterFactory.kt"));
             supportingFiles.add(new SupportingFile("jvm-common/infrastructure/NumericEnumAdapterFactory.kt.mustache", infrastructureFolder, "NumericEnumAdapterFactory.kt"));
         }
 
@@ -1179,6 +1182,11 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         for (ModelMap mo : objects.getModels()) {
             CodegenModel cm = mo.getModel();
             if (getGenerateRoomModels() || getGenerateOneOfAnyOfWrappers() || getCompanionObject()) {
+                cm.vendorExtensions.put("x-has-data-class-body", true);
+            }
+            // Jackson writes a map without its declared properties unless told to treat it as an object
+            if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.jackson && cm.isMap && cm.hasVars) {
+                cm.vendorExtensions.put("x-kotlin-jackson-map-value-type", cm.getAdditionalProperties().dataType);
                 cm.vendorExtensions.put("x-has-data-class-body", true);
             }
 

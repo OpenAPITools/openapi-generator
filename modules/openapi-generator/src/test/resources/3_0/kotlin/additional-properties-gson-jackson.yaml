@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: Declared and additional properties
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Labels:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+        note:
+          type: string
+      additionalProperties:
+        type: integer
+    Plain:
+      type: object
+      properties:
+        id:
+          type: integer

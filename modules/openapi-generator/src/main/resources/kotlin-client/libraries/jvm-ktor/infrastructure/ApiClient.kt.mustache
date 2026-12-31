@@ -86,6 +86,7 @@ import {{packageName}}.auth.*
         {{#gson}}
           {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}val JSON_DEFAULT : GsonBuilder.() -> Unit = {
             setDateFormat(DateFormat.LONG)
+{{>gson_additional_properties}}
             setPrettyPrinting()
           }
         {{/gson}}
