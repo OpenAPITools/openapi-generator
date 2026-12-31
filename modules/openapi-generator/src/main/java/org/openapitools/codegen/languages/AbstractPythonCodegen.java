@@ -1461,6 +1461,21 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                 );
             }
 
+            for (CodegenResponse response : operation.responses) {
+                for (CodegenProperty header : response.headers) {
+                    if (header.vendorExtensions.containsKey("x-python-json-response-header")) {
+                        String type = header.isNull ? "None" : getPydanticType(header, modelImports, exampleImports,
+                                postponedModelImports, postponedExampleImports, moduleImports, null).asTypeConstraint(moduleImports);
+                        if (header.isNull || "Any".equals(type)) {
+                            header.dataType = "object";
+                        } else if (!header.required || header.isNullable) {
+                            type = "Optional[" + type + "]";
+                        }
+                        header.vendorExtensions.put(X_PY_TYPING, type);
+                    }
+                }
+            }
+
             // update typing import for operation responses type
             // only python-fastapi needs this at the moment
             if (this instanceof PythonFastAPIServerCodegen) {

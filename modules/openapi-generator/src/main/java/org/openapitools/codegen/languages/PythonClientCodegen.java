@@ -17,7 +17,9 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Setter;
 import org.apache.commons.lang3.Strings;
@@ -37,6 +39,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -624,9 +627,87 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        CodegenResponse result = super.fromResponse(responseCode, response);
+        for (CodegenProperty header : result.headers) {
+            var source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+            var content = source.getContent();
+            if ("Content-Type".equalsIgnoreCase(header.baseName) || content == null || content.size() != 1) {
+                continue;
+            }
+            var media = content.entrySet().iterator().next();
+            String mime = media.getKey().split(";", 2)[0].trim();
+            Schema<?> schema = media.getValue().getSchema();
+            if (schema == null || !(isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json"))) {
+                continue;
+            }
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            Set<String> types = ModelUtils.getTypes(resolved);
+            header.isNull = types.size() == 1 && types.contains("null");
+            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
+                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
+            header.vendorExtensions.put("x-python-json-response-header", TextNode.valueOf(header.baseName).toString());
+        }
+        return result;
+    }
+
+    private void addJsonResponseHeaders(List<CodegenOperation> operations) {
+        Set<String> names = new HashSet<>();
+        for (CodegenOperation op : operations) {
+            names.addAll(generatedOperationMembers(op.operationId));
+        }
+        for (CodegenOperation op : operations) {
+            // Prefer the same response and wire name regardless of declaration order.
+            List<CodegenResponse> responses = new ArrayList<>(op.responses);
+            responses.sort(Comparator.comparing(r -> r.isDefault ? "default" : r.code));
+            for (CodegenResponse response : responses) {
+                List<CodegenProperty> headers = new ArrayList<>(response.headers);
+                headers.sort(Comparator.comparing(h -> h.baseName));
+                for (CodegenProperty header : headers) {
+                    if (!header.vendorExtensions.containsKey("x-python-json-response-header")) {
+                        continue;
+                    }
+                    String stem = "parse_" + op.operationId + "_" + header.name;
+                    String name = stem + "_header";
+                    if (!names.add(name)) {
+                        String status = response.isDefault ? "default" : response.code.toLowerCase(Locale.ROOT);
+                        String base = stem + "_" + status + "_header";
+                        name = base;
+                        for (int i = 2; !names.add(name); i++) {
+                            name = base + "_" + i;
+                        }
+                    }
+                    header.vendorExtensions.put("x-python-parser-name", name);
+                    header.vendorExtensions.put("x-python-parser-status", responseStatusCondition(response, op.responses));
+                }
+            }
+        }
+    }
+
+    // More specific responses take precedence even if they do not declare this header.
+    private String responseStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
+        List<String> conditions = new ArrayList<>();
+        if (!response.isDefault) {
+            conditions.add(response.isRange() ? "status // 100 == " + response.code.charAt(0)
+                    : "status == " + response.code);
+        }
+        if (response.isDefault || response.isRange()) {
+            for (CodegenResponse other : responses) {
+                if (!other.isDefault && !other.isRange()) {
+                    conditions.add("status != " + other.code);
+                } else if (response.isDefault && other.isRange()) {
+                    conditions.add("status // 100 != " + other.code.charAt(0));
+                }
+            }
+        }
+        return conditions.isEmpty() ? null : String.join(" and ", conditions);
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(
             OperationsMap objs, List<ModelMap> allModels) {
         postProcessClientOperations(objs, objs.getOperations().getOperation());
+        addJsonResponseHeaders(objs.getOperations().getOperation());
         return super.postProcessOperationsWithModels(objs, allModels);
     }
 

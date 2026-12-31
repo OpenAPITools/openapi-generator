@@ -1,0 +1,40 @@
+{{#responses}}
+{{#headers}}
+{{#vendorExtensions.x-python-json-response-header}}
+
+    def {{vendorExtensions.x-python-parser-name}}(self, response: {{#compatibleWithPythonLegacyApi}}Tuple[Any, int, Any]{{/compatibleWithPythonLegacyApi}}{{^compatibleWithPythonLegacyApi}}ApiResponse[Any]{{/compatibleWithPythonLegacyApi}}) -> {{{vendorExtensions.x-py-typing}}}:
+        """Decode {{baseName}} from {{operationId}}_with_http_info without reading the body."""
+        name = {{{.}}}
+{{#compatibleWithPythonLegacyApi}}
+        _, status, headers = response
+{{/compatibleWithPythonLegacyApi}}
+{{^compatibleWithPythonLegacyApi}}
+        status, headers = response.status_code, response.headers
+{{/compatibleWithPythonLegacyApi}}
+{{#vendorExtensions.x-python-parser-status}}
+        if not ({{{.}}}):
+            raise ValueError(f"Unexpected response status {status} for {name}")
+{{/vendorExtensions.x-python-parser-status}}
+        values = [value for key, value in (headers or {}).items() if key.lower() == name.lower()]
+        if not values:
+{{#required}}
+            raise ValueError(f"Required response header {name} is missing")
+{{/required}}
+{{^required}}
+            return None
+{{/required}}
+        if len(values) != 1 or not values[0].strip():
+            raise ValueError(f"Expected a single JSON value for {name}")
+        value = self.api_client.deserialize(values[0], "{{{dataType}}}", "application/json")
+{{^isNullable}}
+        if value is None:
+            raise ValueError(f"Response header {name} must not be null")
+{{/isNullable}}
+{{#isNull}}
+        if value is not None:
+            raise ValueError(f"Response header {name} must be null")
+{{/isNull}}
+        return value
+{{/vendorExtensions.x-python-json-response-header}}
+{{/headers}}
+{{/responses}}

@@ -60,6 +60,14 @@ Name | Type | Description  | Notes
 
 {{#returnType}}{{#returnTypeIsPrimitive}}**{{{returnType}}}**{{/returnTypeIsPrimitive}}{{^returnTypeIsPrimitive}}[**{{{returnType}}}**]({{returnBaseType}}.md){{/returnTypeIsPrimitive}}{{/returnType}}{{^returnType}}void (empty response body){{/returnType}}
 
+{{#responses}}
+{{#headers}}
+{{#vendorExtensions.x-python-json-response-header}}
+* HTTP {{#isDefault}}default{{/isDefault}}{{^isDefault}}{{code}}{{/isDefault}} `{{baseName}}` — `api_instance.{{vendorExtensions.x-python-parser-name}}(response)` returns `{{{vendorExtensions.x-py-typing}}}`. Pass the result of `{{operationId}}_with_http_info`.{{^required}} A missing header returns `None`.{{/required}}
+
+{{/vendorExtensions.x-python-json-response-header}}
+{{/headers}}
+{{/responses}}
 ### Authorization
 
 {{^authMethods}}No authorization required{{/authMethods}}{{#authMethods}}[{{{name}}}](../README.md#{{{name}}}){{^-last}}, {{/-last}}{{/authMethods}}
