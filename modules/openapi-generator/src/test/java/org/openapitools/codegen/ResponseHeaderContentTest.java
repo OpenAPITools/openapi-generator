@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,6 +33,41 @@ import java.util.regex.Pattern;
 import static org.testng.Assert.*;
 
 public class ResponseHeaderContentTest {
+    @Test
+    public void testInlineResponseHeaderContent() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
+        new OpenAPINormalizer(api, Map.of("NORMALIZE_31SPEC", "true")).normalize();
+        new InlineModelResolver().flatten(api);
+
+        var headers = api.getPaths().get("/read").getGet().getResponses().get("200").getHeaders();
+        var choice = headers.get("X-Choice").getContent().get("application/json").getSchema();
+        assertEquals(choice.get$ref(), "#/components/schemas/read_200_response_X_Choice_header");
+        assertEquals(api.getComponents().getSchemas().get("read_200_response_X_Choice_header").getOneOf().size(), 2);
+        assertEquals(headers.get("X-Shared").get$ref(), "#/components/headers/Shared");
+        var shared = api.getComponents().getHeaders().get("Shared").getContent().get("application/vnd.example+json").getSchema();
+        assertEquals(shared.get$ref(), "#/components/schemas/Shared_header");
+        var model = api.getComponents().getSchemas().get("Shared_header");
+        assertTrue(model.getNullable());
+        assertEquals(model.getAnyOf().size(), 2);
+        var only = headers.get("X-Only").getContent().get("application/json").getSchema();
+        assertEquals(only.getTypes(), Set.of("null"));
+    }
+
+    @Test
+    public void testJsonResponseHeaderMediaTypes() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        CodegenOperation op = codegen.fromOperation("/read", "GET", api.getPaths().get("/read").getGet(), null);
+        Set<String> jsonHeaders = new HashSet<>();
+        for (CodegenParameter header : op.responses.get(0).getResponseHeaders()) {
+            if (header.headerIsJsonMimeType) {
+                jsonHeaders.add(header.baseName);
+            }
+        }
+        assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only"));
+    }
+
     @DataProvider
     public Object[][] generators() {
         return new Object[][] {{"go", "HeaderResult"}, {"python", "HeaderResult"},

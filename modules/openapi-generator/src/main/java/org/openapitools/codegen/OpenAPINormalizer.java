@@ -658,6 +658,7 @@ public class OpenAPINormalizer {
 
         for (String headerKey : headers.keySet()) {
             Header h = headers.get(headerKey);
+            normalizeContent(h.getContent());
             if (h.getSchema() != null) { // not a $ref header
                 // example of header class
                 //    description: null
