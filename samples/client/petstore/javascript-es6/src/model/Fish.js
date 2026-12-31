@@ -64,6 +64,9 @@ class Fish {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 Salmon.validateJSON(instance); // throw an exception if no match
                 // create Salmon from JS object
@@ -80,6 +83,9 @@ class Fish {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 Tuna.validateJSON(instance); // throw an exception if no match
                 // create Tuna from JS object

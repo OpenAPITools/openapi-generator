@@ -64,6 +64,9 @@ class Bird {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 Parrot.validateJSON(instance); // throw an exception if no match
                 // create Parrot from JS object
@@ -80,6 +83,9 @@ class Bird {
                 this.actualInstance = instance;
             } else {
                 // plain JS object
+                if (Array.isArray(instance)) {
+                    throw new Error("Invalid data type. Expecting object. Input: " + JSON.stringify(instance));
+                }
                 // validate the object
                 Finch.validateJSON(instance); // throw an exception if no match
                 // create Finch from JS object
