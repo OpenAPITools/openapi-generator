@@ -3707,6 +3707,38 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void shouldUseEqualsNullableForRequiredNullableByteArray_issue17935() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_17935.yaml", SPRING_BOOT);
+
+        JavaFileAssert.assertThat(files.get("Foo.java"))
+                .hasImports("java.util.Arrays")
+                .assertProperty("bar").withType("JsonNullable<byte[]>")
+                .toType()
+                .assertMethod("equals")
+                .bodyContainsLines("return equalsNullable(this.bar, foo.bar) &&", "Objects.equals(this.name, foo.name);")
+                .toFileAssert()
+                .assertMethod("equalsNullable", "JsonNullable<T>", "JsonNullable<T>")
+                .toFileAssert()
+                .assertMethod("hashCode")
+                .bodyContainsLines("return Objects.hash(hashCodeNullable(bar), name);")
+                .toFileAssert()
+                .assertMethod("hashCodeNullable", "JsonNullable<T>");
+    }
+
+    @Test
+    public void shouldUseEqualsNullableForRequiredNullableByteArrayInJavaCamel_issue17935() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_17935.yaml", null, new HashMap<>(),
+                configurator -> configurator.setGeneratorName("java-camel"));
+
+        JavaFileAssert.assertThat(files.get("Foo.java"))
+                .assertMethod("equals")
+                .bodyContainsLines("return equalsNullable(this.bar, foo.bar) &&", "Objects.equals(this.name, foo.name);")
+                .toFileAssert()
+                .assertMethod("hashCode")
+                .bodyContainsLines("return Objects.hash(hashCodeNullable(bar), name);");
+    }
+
+    @Test
     public void useBeanValidationGenerateAnnotationsForRequestBody_issue13932() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
