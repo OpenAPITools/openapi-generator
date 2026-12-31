@@ -22,8 +22,6 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.common.collect.Iterables;
 import com.samskivert.mustache.Mustache;
 import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.SpecVersion;
-import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -379,10 +377,6 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
         supportingFiles.add(new SupportingFile(".travis.yml", "", ".travis.yml"));
         supportingFiles.add(new SupportingFile("utils.mustache", "", "utils.go"));
-
-        if (Boolean.parseBoolean(openapiNormalizer().get("DISABLE_ALL"))) {
-            prepareResponseHeaders();
-        }
     }
 
     public boolean getUseOneOfDiscriminatorLookup() {
@@ -869,62 +863,36 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
     }
 
-    // Preserve Go header types when the shared normalization step is explicitly disabled.
-    private void prepareResponseHeaders() {
-        if (openAPI == null || openAPI.getPaths() == null) {
-            return;
-        }
-        for (var path : openAPI.getPaths().values()) {
-            for (Operation operation : path.readOperations()) {
-                if (operation.getResponses() == null) {
-                    continue;
-                }
-                for (ApiResponse response : operation.getResponses().values()) {
-                    ApiResponse resolved = ModelUtils.getReferencedApiResponse(openAPI, response);
-                    if (resolved.getHeaders() != null) {
-                        resolved.getHeaders().forEach((name, header) ->
-                                prepareResponseHeader(name, ModelUtils.getReferencedHeader(openAPI, header)));
-                    }
-                }
-            }
-        }
-    }
-
-    private void prepareResponseHeader(String name, Header header) {
-        Schema<?> schema = getJsonResponseHeaderSchema(name, header);
-        if (schema == null || schema.get$ref() != null || header.getSchema() != null) {
-            return;
-        }
-        if (!hasOneOf(schema) && !hasAnyOf(schema) && ModelUtils.getTypes(schema).size() < 2) {
-            return;
-        }
-        // The parser can share a schema with a non-nullable header.
-        Schema<?> copy = ModelUtils.cloneSchema(schema, openAPI.getSpecVersion() == SpecVersion.V31);
-        if (hasOneOf(copy) || hasAnyOf(copy)) {
-            List<Schema> choices = hasOneOf(copy) ? copy.getOneOf() : copy.getAnyOf();
-            copy = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, copy, choices);
-            if (choices.isEmpty()) {
-                ModelUtils.setType(copy, "null");
-            }
-        } else if (ModelUtils.isNullType(copy) && copy.getTypes().size() == 2) {
-            copy.getTypes().remove("null");
-            copy.setNullable(true);
-        }
-        header.getContent().values().iterator().next().setSchema(copy);
-    }
-
     @Override
     public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
         CodegenResponse result = super.fromResponse(responseCode, response);
         for (CodegenProperty header : result.headers) {
             Schema<?> schema = prepareJsonResponseHeader(response, header);
-            if (schema != null) {
-                Set<String> types = ModelUtils.getTypes(ModelUtils.getReferencedSchemaChain(openAPI, schema));
-                if (types.remove("null") && types.size() != 1) {
-                    header.dataType = "interface{}";
-                }
-                header.vendorExtensions.put("x-go-json-response-header", true);
+            if (schema == null) {
+                continue;
             }
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            if (Boolean.parseBoolean(openapiNormalizer().get("DISABLE_ALL")) && (hasOneOf(resolved) || hasAnyOf(resolved))) {
+                // Select the non-null branch for the parser without rewriting the source schema.
+                List<Schema> choices = new ArrayList<>(ModelUtils.getInterfaces(resolved));
+                if (choices.removeIf(choice -> ModelUtils.isNullTypeSchema(openAPI, choice))) {
+                    header.isNullable = true;
+                    header.isNull = choices.isEmpty();
+                    if (choices.size() == 1) {
+                        header.dataType = getTypeDeclaration(unaliasSchema(choices.get(0)));
+                    }
+                }
+            }
+            Set<String> types = ModelUtils.getTypes(resolved);
+            if (header.isNull || (types.contains("null") && types.size() != 2)) {
+                header.dataType = "interface{}";
+            } else if (ModelUtils.isNullType(resolved)) {
+                // With normalization disabled, the first type in a nullable pair can be null.
+                Schema<?> value = ModelUtils.cloneSchema(resolved, true);
+                value.getTypes().remove("null");
+                header.dataType = getTypeDeclaration(value);
+            }
+            header.vendorExtensions.put("x-go-json-response-header", true);
         }
         return result;
     }

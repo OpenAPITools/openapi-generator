@@ -39,6 +39,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -267,6 +268,27 @@ public class GoClientCodegenTest {
                 .directory(output).redirectErrorStream(true).start();
         String goOutput = new String(goTest.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         Assert.assertEquals(goTest.waitFor(), 0, goOutput);
+    }
+
+    @Test
+    public void testJsonResponseHeadersWithoutNormalizer() throws IOException, InterruptedException {
+        Path output = Files.createTempDirectory("go-response-header-disabled");
+        try {
+            ClientOptInput input = new CodegenConfigurator().setGeneratorName("go")
+                    .setInputSpec("src/test/resources/3_1/go/response-header-nullable.yaml")
+                    .addOpenapiNormalizer("DISABLE_ALL", "true")
+                    .setOutputDir(output.toString()).toClientOptInput();
+            var text = input.getOpenAPI().getComponents().getSchemas().get("Text");
+            text.setTypes(new LinkedHashSet<>(List.of("null", "string")));
+            new DefaultGenerator().opts(input).generate();
+            TestUtils.assertFileContains(output.resolve("api_default.go"),
+                    "func ParseReadXAliasHeader(response *http.Response) (*string, bool, error)",
+                    "func ParseReadXTypesHeader(response *http.Response) (*string, bool, error)");
+            Assert.assertEquals(new ArrayList<>(text.getTypes()), List.of("null", "string"));
+            runResponseHeaderTests(output.toFile());
+        } finally {
+            FileUtils.deleteDirectory(output.toFile());
+        }
     }
 
     @Test
