@@ -21,9 +21,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.common.collect.Iterables;
 import com.samskivert.mustache.Mustache;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -90,6 +92,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
     }
 
     private final Map<String, List<ResponseHeaderParser>> responseHeaderParsers = new TreeMap<>();
+    private final Map<Header, Content> responseHeaderContents = new IdentityHashMap<>();
     private final Set<String> responseHeaderNames = new HashSet<>();
 
     public GoClientCodegen() {
@@ -379,6 +382,8 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
         supportingFiles.add(new SupportingFile(".travis.yml", "", ".travis.yml"));
         supportingFiles.add(new SupportingFile("utils.mustache", "", "utils.go"));
+
+        prepareResponseHeaders();
     }
 
     public boolean getUseOneOfDiscriminatorLookup() {
@@ -865,61 +870,93 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
     }
 
+    // Both the normalizer and the inline resolver visit Header.schema, but skip Header.content.
+    // Let them handle JSON unions before models are generated, retaining the original media type.
+    private void prepareResponseHeaders() {
+        if (openAPI == null || openAPI.getPaths() == null) {
+            return;
+        }
+        for (var path : openAPI.getPaths().values()) {
+            for (Operation operation : path.readOperations()) {
+                if (operation.getResponses() == null) {
+                    continue;
+                }
+                for (ApiResponse response : operation.getResponses().values()) {
+                    ApiResponse resolved = ModelUtils.getReferencedApiResponse(openAPI, response);
+                    if (resolved.getHeaders() != null) {
+                        resolved.getHeaders().forEach((name, header) ->
+                                prepareResponseHeader(name, ModelUtils.getReferencedHeader(openAPI, header)));
+                    }
+                }
+            }
+        }
+    }
+
+    private void prepareResponseHeader(String name, Header header) {
+        Schema<?> schema = jsonResponseHeaderSchema(name, header);
+        if (schema == null || schema.get$ref() != null || header.getSchema() != null) {
+            return;
+        }
+        if (!hasOneOf(schema) && !hasAnyOf(schema) && ModelUtils.getTypes(schema).size() < 2) {
+            return;
+        }
+        // The parser can share a schema with a non-nullable header.
+        Schema<?> copy = ModelUtils.cloneSchema(schema, openAPI.getSpecVersion() == SpecVersion.V31);
+        if (hasOneOf(copy) || hasAnyOf(copy)) {
+            List<Schema> choices = hasOneOf(copy) ? copy.getOneOf() : copy.getAnyOf();
+            copy = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, copy, choices);
+            if (choices.isEmpty()) {
+                ModelUtils.setType(copy, "null");
+            }
+        } else if (ModelUtils.isNullType(copy) && copy.getTypes().size() == 2) {
+            copy.getTypes().remove("null");
+            copy.setNullable(true);
+        }
+        responseHeaderContents.put(header, header.getContent());
+        header.setSchema(copy);
+        header.setContent(null);
+    }
+
+    @Override
+    public void preprocessOpenAPI(OpenAPI openAPI) {
+        responseHeaderContents.forEach((header, content) -> {
+            content.values().iterator().next().setSchema(header.getSchema());
+            header.setSchema(null);
+            header.setContent(content);
+        });
+        responseHeaderContents.clear();
+        super.preprocessOpenAPI(openAPI);
+    }
+
+    private Schema<?> jsonResponseHeaderSchema(String name, Header header) {
+        if ("Content-Type".equalsIgnoreCase(name) || header.getContent() == null || header.getContent().size() != 1) {
+            return null;
+        }
+        var entry = header.getContent().entrySet().iterator().next();
+        String mediaType = StringUtils.substringBefore(entry.getKey(), ";").trim();
+        return isJsonMimeType(mediaType) || StringUtils.endsWithIgnoreCase(mediaType, "+json")
+                ? entry.getValue().getSchema() : null;
+    }
+
     @Override
     public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
         CodegenResponse result = super.fromResponse(responseCode, response);
-        result.headers.replaceAll(property -> {
-            if ("Content-Type".equalsIgnoreCase(property.baseName)) {
-                return property;
-            }
+        for (CodegenProperty property : result.headers) {
             Header header = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(property.baseName));
-            if (header.getContent() == null || header.getContent().size() != 1) {
-                return property;
+            Schema<?> schema = jsonResponseHeaderSchema(property.baseName, header);
+            if (schema != null) {
+                Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+                Set<String> types = ModelUtils.getTypes(resolved);
+                boolean hasNull = types.remove("null");
+                property.isNull = hasNull && types.isEmpty();
+                if (hasNull && types.size() != 1) {
+                    property.dataType = "interface{}";
+                }
+                property.vendorExtensions.put("x-go-json-response-header-nullable",
+                        hasNull || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved));
             }
-            var entry = header.getContent().entrySet().iterator().next();
-            String mediaType = StringUtils.substringBefore(entry.getKey(), ";").trim();
-            Schema<?> schema = entry.getValue().getSchema();
-            if (schema == null || !(isJsonMimeType(mediaType) || StringUtils.endsWithIgnoreCase(mediaType, "+json"))) {
-                return property;
-            }
-            return jsonResponseHeaderProperty(property, schema);
-        });
+        }
         return result;
-    }
-
-    private CodegenProperty jsonResponseHeaderProperty(CodegenProperty property, Schema<?> schema) {
-        // Header content bypasses schema normalization. Simplify inline unions on a copy, leaving shared models intact.
-        if (hasOneOf(schema) || hasAnyOf(schema)) {
-            Schema<?> copy = ModelUtils.cloneSchema(schema, openAPI.getSpecVersion() == SpecVersion.V31);
-            List<Schema> alternatives = hasOneOf(copy) ? copy.getOneOf() : copy.getAnyOf();
-            schema = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(openAPI, copy, alternatives);
-            if (alternatives.isEmpty()) {
-                // All alternatives were null.
-                ModelUtils.setType(copy, "null");
-            } else if (schema != copy) {
-                property = fromProperty(property.baseName, schema, property.required).clone();
-            } else {
-                // There is no named Go model for an inline union with multiple value types.
-                property.dataType = "interface{}";
-            }
-        }
-
-        Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
-        Set<String> types = ModelUtils.getTypes(resolved);
-        boolean hasNull = types.remove("null");
-        if (hasNull && types.size() == 1 && property.isNull) {
-            // A type array may list null first. Go needs the non-null type regardless of order.
-            Schema<?> value = ModelUtils.cloneSchema(resolved, true);
-            ModelUtils.setType(value, types.iterator().next());
-            property = fromProperty(property.baseName, value, property.required).clone();
-        }
-        property.isNull = hasNull && types.isEmpty();
-        if (hasNull && types.size() != 1) {
-            property.dataType = "interface{}";
-        }
-        property.vendorExtensions.put("x-go-json-response-header-nullable",
-                hasNull || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved));
-        return property;
     }
 
     @Override
@@ -1059,7 +1096,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
 
         String pkg = importMapping.getOrDefault(type,
                 "time.Time".equals(type) ? "time" : "*os.File".equals(type) ? "os" : null);
-        if (pkg != null && imports.stream().noneMatch(i -> pkg.equals(i.get("import")))) {
+        if (pkg != null) {
             imports.add(createMapping("import", pkg));
         }
         // Keep the Go slice, map and pointer prefixes when replacing the element type.

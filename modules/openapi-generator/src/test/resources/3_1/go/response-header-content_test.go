@@ -96,6 +96,19 @@ func TestJSONResponseHeaderOptionalAndNullable(t *testing.T) {
 	}
 }
 
+func TestJSONResponseHeaderOneOf(t *testing.T) {
+	response := &http.Response{StatusCode: 200, Header: http.Header{"X-Choice": {"42"}}}
+	if v, ok, err := ParseDownloadFileXChoiceHeader(response); err != nil || !ok || v == nil || v.Int32 == nil || *v.Int32 != 42 {
+		t.Fatalf("oneOf integer: %v, %v, %v", v, ok, err)
+	}
+	for _, invalid := range []string{"true", "null"} {
+		response.Header.Set("X-Choice", invalid)
+		if _, ok, err := ParseDownloadFileXChoiceHeader(response); !ok || err == nil {
+			t.Fatalf("oneOf must reject %s", invalid)
+		}
+	}
+}
+
 func TestJSONResponseHeaderStatus(t *testing.T) {
 	response := &http.Response{StatusCode: 404, Header: http.Header{"X-Json-Result": {`"missing"`}}}
 	value, present, err := ParseDownloadFileXJsonResult404Header(response)

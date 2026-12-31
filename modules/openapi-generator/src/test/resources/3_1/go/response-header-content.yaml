@@ -31,6 +31,13 @@ paths:
                 application/json:
                   schema:
                     type: [string, 'null']
+            X-Choice:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - type: string
+                      - type: integer
             X-When:
               content:
                 application/json:
