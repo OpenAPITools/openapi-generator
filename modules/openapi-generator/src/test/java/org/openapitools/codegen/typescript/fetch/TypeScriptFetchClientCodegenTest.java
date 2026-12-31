@@ -2311,6 +2311,81 @@ public class TypeScriptFetchClientCodegenTest {
         return content.substring(start, content.indexOf("\n    }", start));
     }
 
+    @Test
+    public void testToJsonPreservesNullForOptionalNullableCollections() throws IOException {
+        Path spec = Files.createTempFile("ts-fetch-nullable-collections", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec,
+                "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Nullable Collections\n" +
+                "  version: 1.0.0\n" +
+                "paths: {}\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    Child:\n" +
+                "      type: object\n" +
+                "      properties:\n" +
+                "        id:\n" +
+                "          type: string\n" +
+                "    Parent:\n" +
+                "      type: object\n" +
+                "      required:\n" +
+                "        - required_nullable_items\n" +
+                "      properties:\n" +
+                "        optional_nullable_items:\n" +
+                "          type: array\n" +
+                "          nullable: true\n" +
+                "          items:\n" +
+                "            $ref: '#/components/schemas/Child'\n" +
+                "        optional_non_nullable_items:\n" +
+                "          type: array\n" +
+                "          items:\n" +
+                "            $ref: '#/components/schemas/Child'\n" +
+                "        required_nullable_items:\n" +
+                "          type: array\n" +
+                "          nullable: true\n" +
+                "          items:\n" +
+                "            $ref: '#/components/schemas/Child'\n" +
+                "        optional_nullable_map:\n" +
+                "          type: object\n" +
+                "          nullable: true\n" +
+                "          additionalProperties:\n" +
+                "            $ref: '#/components/schemas/Child'\n" +
+                "        optional_nullable_nested:\n" +
+                "          type: array\n" +
+                "          nullable: true\n" +
+                "          items:\n" +
+                "            type: array\n" +
+                "            items:\n" +
+                "              $ref: '#/components/schemas/Child'\n" +
+                "        optional_nullable_primitive_set:\n" +
+                "          type: array\n" +
+                "          nullable: true\n" +
+                "          uniqueItems: true\n" +
+                "          items:\n" +
+                "            type: string\n" +
+                "        optional_nullable_model_set:\n" +
+                "          type: array\n" +
+                "          nullable: true\n" +
+                "          uniqueItems: true\n" +
+                "          items:\n" +
+                "            $ref: '#/components/schemas/Child'\n",
+                StandardCharsets.UTF_8);
+
+        File output = generate(Collections.emptyMap(), spec.toAbsolutePath().toString());
+        Path model = output.toPath().resolve("models/Parent.ts");
+
+        TestUtils.assertFileContains(model,
+                "'optional_nullable_items': value['optionalNullableItems'] == null ? value['optionalNullableItems'] : ((value['optionalNullableItems'] as Array<any>).map(ChildToJSON)),",
+                "'optional_non_nullable_items': value['optionalNonNullableItems'] == null ? undefined : ((value['optionalNonNullableItems'] as Array<any>).map(ChildToJSON)),",
+                "'required_nullable_items': (value['requiredNullableItems'] == null ? null : (value['requiredNullableItems'] as Array<any>).map(ChildToJSON)),",
+                "'optional_nullable_map': value['optionalNullableMap'] == null ? value['optionalNullableMap'] : (mapValues(value['optionalNullableMap'], ChildToJSON)),",
+                "'optional_nullable_nested': value['optionalNullableNested'] == null ? value['optionalNullableNested'] : ((value['optionalNullableNested'] as Array<any>).map((v0: any) => v0 == null ? v0 : (v0 as Array<any>).map(ChildToJSON))),",
+                "'optional_nullable_primitive_set': value['optionalNullablePrimitiveSet'] == null ? value['optionalNullablePrimitiveSet'] : Array.from(value['optionalNullablePrimitiveSet'] as Set<any>),",
+                "'optional_nullable_model_set': value['optionalNullableModelSet'] == null ? value['optionalNullableModelSet'] : (Array.from(value['optionalNullableModelSet'] as Set<any>).map(ChildToJSON)),");
+    }
+
     private static File generate(
         Map<String, Object> properties,
         String inputSpec
