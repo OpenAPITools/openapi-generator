@@ -26,6 +26,8 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.*;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 @Test(groups = {TypeScriptGroups.TYPESCRIPT, TypeScriptGroups.TYPESCRIPT_NODE})
 public class TypeScriptNodeClientCodegenTest {
 
@@ -400,25 +402,34 @@ public class TypeScriptNodeClientCodegenTest {
     }
 
     @Test(description = "Issue #3782")
-    public void testEnumFormParams() throws IOException {
+    public void testGenerateFormEnumsAsUnion() throws IOException {
+        // off by default
+        assertThat(generateFormEnumsApi(Map.of())).contains("test (scope: string, mode?: 'fast' | 'slow', "
+                + "scopes?: Array<string>, groups?: Array<Array<string>>, matrix?: Array<Array<number | null>>, "
+                + "sizes?: Array<string | null>, labels?: { [key: string]: string; }, state?: string, level?: number, "
+                + "color?: Color, colors?: Array<Color>, day?: string, time?: Date, id?: string, note?: string, options:");
+
+        // Color is a model, and the values of day, time and id are not strings after parsing
+        assertThat(generateFormEnumsApi(Map.of("generateFormEnumsAsUnion", true)))
+                .contains("test (scope: 'scope1' | 'it\\'s', mode?: 'fast' | 'slow', "
+                        + "scopes?: Array<'a' | 'b'>, groups?: Array<Array<'x' | 'y'>>, matrix?: Array<Array<1 | 2 | null>>, "
+                        + "sizes?: Array<'s' | 'm' | null>, labels?: { [key: string]: 'l' | 'm'; }, state?: 'on' | 'off', level?: 1 | 2, "
+                        + "color?: Color, colors?: Array<Color>, day?: string, time?: Date, id?: string, note?: string, options:")
+                .contains("localVarFormParams['scopes'] = ObjectSerializer.serialize(scopes, \"Array<'a' | 'b'>\");");
+    }
+
+    private String generateFormEnumsApi(Map<String, Object> properties) throws IOException {
         File output = Files.createTempDirectory("typescriptnodeclient_").toFile();
         output.deleteOnExit();
 
         final CodegenConfigurator configurator = new CodegenConfigurator()
                 .setGeneratorName("typescript-node")
-                .setInputSpec("src/test/resources/3_0/typescript-node/issue_3782.yaml")
+                .setInputSpec("src/test/resources/3_0/typescript-node/form-enums.yaml")
+                .setAdditionalProperties(properties)
                 .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
 
-        List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
-        files.forEach(File::deleteOnExit);
-
-        java.nio.file.Path api = Paths.get(output + "/api/defaultApi.ts");
-        // form params get a union of the enum values like the query param mode
-        TestUtils.assertFileContains(api, "test (scope: 'scope1' | 'scope2', mode?: 'fast' | 'slow', scopes?: Array<'a' | 'b'>, "
-                + "groups?: Array<Array<'x' | 'y'>>, sizes?: Array<'s' | 'm' | null>, labels?: { [key: string]: 'l' | 'm'; }, level?: 1 | 2, "
-                + "color?: Color, day?: string, note?: string, options:");
-        TestUtils.assertFileContains(api, "localVarFormParams['scope'] = ObjectSerializer.serialize(scope, \"'scope1' | 'scope2'\");");
-        TestUtils.assertFileContains(api, "localVarFormParams['scopes'] = ObjectSerializer.serialize(scopes, \"Array<'a' | 'b'>\");");
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        return Files.readString(Paths.get(output + "/api/defaultApi.ts"));
     }
 
     private OperationsMap createPostProcessOperationsMapWithImportName(String importName) {

@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: enum form params, version: 1.0.0}
+info: {title: enums of form params, version: 1.0.0}
 paths:
   /test:
     post:
@@ -13,22 +13,33 @@ paths:
               type: object
               required: [scope]
               properties:
-                scope: {type: string, enum: [scope1, scope2]}
+                scope: {type: string, enum: [scope1, "it's"]}
                 scopes:
                   type: array
                   items: {type: string, enum: [a, b]}
                 groups:
                   type: array
                   items: {$ref: '#/components/schemas/Group'}
+                matrix:
+                  type: array
+                  items:
+                    type: array
+                    items: {type: integer, nullable: true, enum: [1, 2, null]}
                 sizes:
                   type: array
                   items: {type: string, nullable: true, enum: [s, m, null]}
                 labels:
                   type: object
                   additionalProperties: {type: string, enum: [l, m]}
+                state: {type: string, nullable: true, enum: ['on', 'off', null]}
                 level: {type: integer, enum: [1, 2]}
                 color: {$ref: '#/components/schemas/Color'}
+                colors:
+                  type: array
+                  items: {$ref: '#/components/schemas/Color'}
                 day: {type: string, format: date, enum: ['2020-01-01']}
+                time: {type: string, format: date-time, enum: ['2020-01-01T00:00:00Z']}
+                id: {type: string, format: uuid, enum: [ee1a4a4a-1111-4222-8333-444455556666]}
                 note: {type: string}
       responses:
         '200': {description: ok}

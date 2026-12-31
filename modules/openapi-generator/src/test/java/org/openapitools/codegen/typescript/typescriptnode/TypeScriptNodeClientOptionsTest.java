@@ -49,5 +49,6 @@ public class TypeScriptNodeClientOptionsTest extends AbstractOptionsTest {
         verify(clientCodegen).setSupportsES6(Boolean.valueOf(TypeScriptNodeClientOptionsProvider.SUPPORTS_ES6_VALUE));
         verify(clientCodegen).setPrependFormOrBodyParameters(Boolean.valueOf(TypeScriptNodeClientOptionsProvider.PREPEND_FORM_OR_BODY_PARAMETERS_VALUE));
         verify(clientCodegen).setEnumUnknownDefaultCase(Boolean.parseBoolean(TypeScriptNodeClientOptionsProvider.ENUM_UNKNOWN_DEFAULT_CASE_VALUE));
+        verify(clientCodegen).setGenerateFormEnumsAsUnion(Boolean.parseBoolean(TypeScriptNodeClientOptionsProvider.GENERATE_FORM_ENUMS_AS_UNION_VALUE));
     }
 }

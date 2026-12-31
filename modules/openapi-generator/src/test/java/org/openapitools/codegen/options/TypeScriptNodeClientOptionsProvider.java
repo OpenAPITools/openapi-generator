@@ -25,6 +25,7 @@ import java.util.Map;
 
 public class TypeScriptNodeClientOptionsProvider implements TypeScriptSharedClientOptionsProvider {
     private static final String NPM_REPOSITORY = "https://registry.npmjs.org";
+    public static final String GENERATE_FORM_ENUMS_AS_UNION_VALUE = "true";
 
     @Override
     public String getLanguage() {
@@ -36,6 +37,7 @@ public class TypeScriptNodeClientOptionsProvider implements TypeScriptSharedClie
         return ImmutableMap.<String, String>builder()
                 .putAll(TypeScriptSharedClientOptionsProvider.super.createOptions())
                 .put(TypeScriptNodeClientCodegen.NPM_REPOSITORY, NPM_REPOSITORY)
+                .put(TypeScriptNodeClientCodegen.GENERATE_FORM_ENUMS_AS_UNION, GENERATE_FORM_ENUMS_AS_UNION_VALUE)
                 .build();
     }
 }
