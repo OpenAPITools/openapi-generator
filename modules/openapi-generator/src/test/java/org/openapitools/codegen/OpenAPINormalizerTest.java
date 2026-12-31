@@ -1477,6 +1477,7 @@ public class OpenAPINormalizerTest {
             Schema property = (Schema) schema.getProperties().get(name);
             assertNull(property.getAnyOf(), name);
             assertNull(property.getOneOf(), name);
+            assertNull(property.getTypes(), name);
             assertEquals(property.getNullable(), Boolean.TRUE, name);
         }
     }

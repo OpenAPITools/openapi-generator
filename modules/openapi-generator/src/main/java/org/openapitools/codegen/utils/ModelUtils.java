@@ -2788,7 +2788,6 @@ public class ModelUtils {
      */
     public static Schema simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(OpenAPI openAPI, Schema schema, List<Schema> subSchemas) {
         boolean openapi31 = openAPI != null && SpecVersion.V31.equals(openAPI.getSpecVersion());
-        Schema single = subSchemas.size() == 1 ? subSchemas.get(0) : null;
         boolean nullSubSchemaRemoved = subSchemas.removeIf(subSchema -> isNullTypeSchema(openAPI, subSchema));
         if (nullSubSchemaRemoved) {
             schema.setNullable(true);
@@ -2796,10 +2795,6 @@ public class ModelUtils {
 
         // nothing left to compose, an empty list would still be treated as a composed schema
         if (subSchemas.isEmpty()) {
-            // A single explicit null branch permits only null, unlike a union of {} and null.
-            if (openapi31 && single != null && isNullType(getReferencedSchema(openAPI, single))) {
-                setType(schema, "null");
-            }
             if (schema.getOneOf() != null && schema.getOneOf().isEmpty()) {
                 schema.setOneOf(null);
             }
