@@ -50,8 +50,7 @@ public abstract class AbstractRustCodegen extends DefaultCodegen implements Code
      */
     protected String getResponseHeaderType(CodegenResponse response, CodegenProperty header) {
         boolean hasContent = response.getResponseHeaders().stream().anyMatch(parameter ->
-                header.baseName.equals(parameter.baseName) && parameter.getContent() != null
-                        && !parameter.getContent().isEmpty());
+                header.baseName.equals(parameter.baseName) && ModelUtils.hasContent(parameter.getContent()));
         return hasContent ? "String" : header.dataType;
     }
 

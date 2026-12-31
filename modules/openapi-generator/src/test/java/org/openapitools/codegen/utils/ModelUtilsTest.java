@@ -43,6 +43,20 @@ import static org.testng.Assert.*;
 public class ModelUtilsTest {
 
     @Test
+    public void testHasContent() {
+        assertFalse(ModelUtils.hasContent(null));
+        Content content = new Content();
+        assertFalse(ModelUtils.hasContent(content));
+        content.addMediaType("application/json", new MediaType());
+        assertTrue(ModelUtils.hasContent(content));
+
+        Map<String, Object> generatedContent = new LinkedHashMap<>();
+        assertFalse(ModelUtils.hasContent(generatedContent));
+        generatedContent.put("application/json", null);
+        assertTrue(ModelUtils.hasContent(generatedContent));
+    }
+
+    @Test
     public void testGetAllUsedSchemas() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/unusedSchemas.yaml");
         List<String> allUsedSchemas = ModelUtils.getAllUsedSchemas(openAPI);
