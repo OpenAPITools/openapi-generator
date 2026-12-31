@@ -125,6 +125,14 @@ public class AbstractJavaCodegenTest {
     }
 
     @Test
+    public void literalsShouldBeEscapedInNames() {
+        for (String literal : List.of("true", "false", "null")) {
+            Assert.assertEquals(codegen.toVarName(literal), "_" + literal);
+            Assert.assertEquals(codegen.toParamName(literal), "_" + literal);
+        }
+    }
+
+    @Test
     public void toVarNameShouldAvoidOverloadingGetClassMethod() {
         Assert.assertEquals(codegen.toVarName("class"), "propertyClass");
         Assert.assertEquals(codegen.toVarName("_class"), "propertyClass");

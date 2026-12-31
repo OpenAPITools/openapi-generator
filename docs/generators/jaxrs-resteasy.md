@@ -167,6 +167,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <li>else</li>
 <li>enum</li>
 <li>extends</li>
+<li>false</li>
 <li>file</li>
 <li>final</li>
 <li>finally</li>
@@ -217,6 +218,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 <li>throw</li>
 <li>throws</li>
 <li>transient</li>
+<li>true</li>
 <li>try</li>
 <li>void</li>
 <li>volatile</li>
