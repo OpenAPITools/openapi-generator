@@ -3432,6 +3432,7 @@ public class JavaClientCodegenTest {
     }
 
     private static final String EQUALS_PROPERTY_SPEC = "src/test/resources/3_0/java/equals-property.yaml";
+    private static final String WAIT_PROPERTY_SPEC = "src/test/resources/3_0/java/wait-property.yaml";
 
     @Test
     public void warnsAboutEqualsSetterOnlyForConflictingSignatures() {
@@ -3469,6 +3470,34 @@ public class JavaClientCodegenTest {
         List<String> records = captureLogMessages(JavaClientCodegen.class, () ->
                 generateFromContract(EQUALS_PROPERTY_SPEC, RESTCLIENT, Map.of("useRecords", true)));
         assertThat(records).noneMatch(message -> message.contains("java.lang.Object.equals(Object)"));
+    }
+
+    @Test
+    public void warnsAboutWaitSetterOnlyForPrimitiveLong() {
+        List<String> boxed = captureLogMessages(JavaClientCodegen.class, () -> {
+            Map<String, File> files = generateFromContract(WAIT_PROPERTY_SPEC, RESTCLIENT);
+            JavaFileAssert.assertThat(files.get("WaitEntry.java")).assertMethod("wait", "Long");
+        });
+        assertThat(boxed).noneMatch(message -> message.contains("java.lang.Object.wait"));
+
+        List<String> primitive = captureLogMessages(JavaClientCodegen.class, () -> {
+            Map<String, File> files = generateFromContract(WAIT_PROPERTY_SPEC, RESTCLIENT, Map.of(),
+                    config -> config.addTypeMapping("long", "long"));
+            JavaFileAssert.assertThat(files.get("WaitEntry.java")).assertMethod("wait", "long");
+        });
+        assertThat(primitive).filteredOn(message -> message.contains("java.lang.Object.wait(long)"))
+                .singleElement().asString().contains("WaitEntry", "--name-mappings wait=wait_");
+    }
+
+    @Test
+    public void mappedWaitSetterAvoidsCollision() {
+        List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
+            Map<String, File> files = generateFromContract(WAIT_PROPERTY_SPEC, RESTCLIENT, Map.of(),
+                    config -> config.addTypeMapping("long", "long").addNameMapping("wait", "wait_"));
+            JavaFileAssert.assertThat(files.get("WaitEntry.java")).assertMethod("wait_", "long");
+            assertThat(files.get("WaitEntry.java")).content().contains("JSON_PROPERTY_WAIT = \"wait\";");
+        });
+        assertThat(messages).noneMatch(message -> message.contains("java.lang.Object.wait"));
     }
 
     @Test

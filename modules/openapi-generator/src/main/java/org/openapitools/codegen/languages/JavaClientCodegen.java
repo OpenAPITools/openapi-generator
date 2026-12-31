@@ -1697,27 +1697,34 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
             markRecordModels(allModels);
         }
-        allModels.values().forEach(this::warnAboutEqualsSetter);
+        allModels.values().forEach(this::warnAboutFluentSetterCollisions);
         return objs;
     }
 
-    private void warnAboutEqualsSetter(CodegenModel model) {
+    private void warnAboutFluentSetterCollisions(CodegenModel model) {
         String mappedType = typeMapping.get(model.schemaName);
         if (model.isAlias || (mappedType != null && importMapping.containsKey(mappedType)) || !rendersAsPojo(model)) {
             return;
         }
         // Check the declaring model once, even when children override the fluent setter.
         for (CodegenProperty property : model.vars) {
-            if (!"equals".equals(property.name)
-                    || !("Object".equals(property.datatypeWithEnum) || "java.lang.Object".equals(property.datatypeWithEnum))) {
+            String objectMethod;
+            if ("equals".equals(property.name)
+                    && ("Object".equals(property.datatypeWithEnum) || "java.lang.Object".equals(property.datatypeWithEnum))) {
+                objectMethod = "equals(Object)";
+            } else if ("wait".equals(property.name) && "long".equals(property.datatypeWithEnum)) {
+                // Object.wait(long) is final. A setter taking boxed Long is a legal overload.
+                objectMethod = "wait(long)";
+            } else {
                 continue;
             }
             if (property.isReadOnly && !rendersBuilder()) {
                 continue;
             }
-            LOGGER.warn("The fluent setter for property '{}' in '{}' conflicts with java.lang.Object.equals(Object) "
-                            + "and will not compile. Use nameMappings to rename the Java property (e.g. --name-mappings {}=equals_).",
-                    property.baseName, property.isReadOnly ? model.classname + ".Builder" : model.classname, property.baseName);
+            LOGGER.warn("The fluent setter for property '{}' in '{}' conflicts with java.lang.Object.{} "
+                            + "and will not compile. Use nameMappings to rename the Java property (e.g. --name-mappings {}={}_).",
+                    property.baseName, property.isReadOnly ? model.classname + ".Builder" : model.classname,
+                    objectMethod, property.baseName, property.name);
         }
     }
 
