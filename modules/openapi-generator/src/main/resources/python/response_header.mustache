@@ -15,6 +15,10 @@
         if not ({{{.}}}):
             raise ValueError(f"Unexpected response status {status} for {name}")
 {{/vendorExtensions.x-python-parser-status}}
+{{^compatibleWithPythonLegacyApi}}
+        if name.lower() in response._duplicate_headers:
+            raise ValueError(f"Expected a single JSON value for {name}")
+{{/compatibleWithPythonLegacyApi}}
         values = [value for key, value in (headers or {}).items() if key.lower() == name.lower()]
         if not values:
 {{#required}}

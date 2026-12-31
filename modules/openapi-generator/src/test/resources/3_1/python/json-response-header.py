@@ -1,6 +1,8 @@
 from unittest import TestCase
 from unittest.mock import Mock
 
+from urllib3 import HTTPHeaderDict
+
 from openapi_client.api.default_api import DefaultApi
 from openapi_client.models.header_result import HeaderResult
 
@@ -50,3 +52,12 @@ for status in (200, 201, 204):
         api.parse_read_x_value_default_header(response)
 response.status_code = 404
 check.assertIs(api.parse_read_x_value_default_header(response), True)
+
+# Exercise the transport mapping before Pydantic converts it to a dict.
+headers = HTTPHeaderDict({"X-Json-Result": raw, "X-Vendor-Json-Result": raw})
+headers.add("x-json-result", '{"path":"/other","size":3}')
+api.api_client.call_api.return_value.headers = headers
+response = api.download_file_with_http_info()
+check.assertEqual(api.parse_download_file_x_vendor_json_result_header(response), metadata)
+with check.assertRaises(ValueError):
+    api.parse_download_file_x_json_result_header(response)

@@ -497,12 +497,30 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
                     data=return_data,
                 )
 
+{{#x-python-has-json-response-header}}
+        response = ApiResponse(
+{{/x-python-has-json-response-header}}
+{{^x-python-has-json-response-header}}
         return ApiResponse(
+{{/x-python-has-json-response-header}}
             status_code = response_data.status,
             data = return_data,
             headers = response_data.headers,
             raw_data = response_data.data
         )
+{{#x-python-has-json-response-header}}
+        # Pydantic collapses repeated fields when converting transport headers to a mapping.
+        headers = response_data.headers
+        if headers is not None:
+            items = headers.multi_items() if hasattr(headers, "multi_items") else headers.items()
+            seen: set[str] = set()
+            for key, _ in items:
+                name = key.lower()
+                if name in seen:
+                    response._duplicate_headers.add(name)
+                seen.add(name)
+        return response
+{{/x-python-has-json-response-header}}
 
     def sanitize_for_serialization(self, obj):
         """Builds a JSON POST object.

@@ -282,6 +282,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         this.setLegacyDiscriminatorBehavior(false);
 
         super.processOpts();
+        additionalProperties.remove("x-python-has-json-response-header");
         if (additionalProperties.containsKey(POETRY1_FALLBACK)) {
             convertPropertyToBooleanAndWriteBack(POETRY1_FALLBACK);
         }
@@ -632,6 +633,9 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         for (CodegenProperty header : result.headers) {
             if (prepareJsonResponseHeader(response, header) == null) {
                 continue;
+            }
+            if (!usesLegacyApiCompatibility()) {
+                additionalProperties.put("x-python-has-json-response-header", true);
             }
             header.vendorExtensions.put("x-python-json-response-header", TextNode.valueOf(header.baseName).toString());
         }
