@@ -1,0 +1,26 @@
+openapi: 3.0.1
+info: {title: Regions, version: "1"}
+paths: {}
+components:
+  schemas:
+    Base:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string}
+      discriminator: {propertyName: kind}
+      oneOf:
+        - {$ref: '#/components/schemas/East'}
+        - {$ref: '#/components/schemas/West'}
+    East:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            other: {type: string}
+    West:
+      allOf:
+        - {$ref: '#/components/schemas/Base'}
+        - type: object
+          properties:
+            region: {type: string, enum: [A, B]}
