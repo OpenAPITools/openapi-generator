@@ -1,0 +1,27 @@
+openapi: 3.0.0
+info:
+  title: "test for x-generate-alias-as-model on map schemas"
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Holder:
+      type: object
+      properties:
+        refMap:
+          $ref: '#/components/schemas/RefMap'
+        refAliasMap:
+          $ref: '#/components/schemas/RefAliasMap'
+        inlineMap:
+          type: object
+          additionalProperties:
+            type: string
+    RefMap:
+      type: object
+      additionalProperties:
+        type: string
+    RefAliasMap:
+      type: object
+      x-generate-alias-as-model: true
+      additionalProperties:
+        type: string
