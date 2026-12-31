@@ -1,0 +1,42 @@
+openapi: 3.0.1
+info:
+  title: Required properties of a model with inline oneOf members
+  version: 1.0.0
+paths:
+  /person/{id}:
+    get:
+      operationId: getPerson
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonDTO'
+components:
+  schemas:
+    PersonDTO:
+      type: object
+      required:
+        - id
+      oneOf:
+        - required: [dob]
+        - required: [lastName, fullName]
+      properties:
+        id:
+          type: integer
+          format: int64
+        dob:
+          type: string
+          format: date
+        lastName:
+          type: string
+        fullName:
+          type: string

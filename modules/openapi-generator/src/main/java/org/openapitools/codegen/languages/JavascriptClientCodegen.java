@@ -1091,6 +1091,14 @@ public class JavascriptClientCodegen extends DefaultCodegen implements CodegenCo
                         allRequired.add(var);
                     }
                 }
+                // allVars can be empty (e.g. a schema with inline oneOf members), but initialize()
+                // assigns every required property in vars, so each of them must be a parameter too.
+                for (CodegenProperty var : cm.vars) {
+                    if (Boolean.TRUE.equals(var.required)
+                            && allRequired.stream().noneMatch(p -> p.baseName.equals(var.baseName))) {
+                        allRequired.add(var);
+                    }
+                }
             }
 
             // set vendor-extension: x-codegen-hasMoreRequired
