@@ -3431,6 +3431,46 @@ public class JavaClientCodegenTest {
         return name;
     }
 
+    private static final String EQUALS_PROPERTY_SPEC = "src/test/resources/3_0/java/equals-property.yaml";
+
+    @Test
+    public void warnsAboutEqualsSetterOnlyForConflictingSignatures() {
+        List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
+            Map<String, File> files = generateFromContract(EQUALS_PROPERTY_SPEC, RESTCLIENT);
+            assertThat(files.get("LookupEntry.java")).content()
+                    .contains("public LookupEntry equals(", "public boolean equals(Object o)");
+            assertThat(files.get("TextEntry.java")).content().contains("public TextEntry equals(");
+            assertThat(files.get("ReadOnlyEntry.java")).content().doesNotContain("public ReadOnlyEntry equals(");
+        });
+        assertThat(messages).filteredOn(message -> message.contains("java.lang.Object.equals(Object)"))
+                .singleElement().asString().contains("LookupEntry", "--name-mappings equals=equals_");
+    }
+
+    @Test
+    public void warnsAboutEqualsSetterAfterNameMappings() {
+        List<String> messages = captureLogMessages(JavaClientCodegen.class, () -> {
+            Map<String, File> files = generateFromContract(EQUALS_PROPERTY_SPEC, NATIVE, Map.of(),
+                    config -> config.addNameMapping("equals", "equals_").addNameMapping("comparison", "equals"));
+            assertThat(files.get("LookupEntry.java")).content()
+                    .contains("public LookupEntry equals_(", "JSON_PROPERTY_EQUALS = \"equals\";");
+            assertThat(files.get("ObjectEntry.java")).content().contains("public ObjectEntry equals(");
+        });
+        assertThat(messages).filteredOn(message -> message.contains("java.lang.Object.equals(Object)"))
+                .singleElement().asString().contains("ObjectEntry", "--name-mappings comparison=equals_");
+    }
+
+    @Test
+    public void warnsAboutEqualsSetterForBuildersButNotRecords() {
+        List<String> builders = captureLogMessages(JavaClientCodegen.class, () ->
+                generateFromContract(EQUALS_PROPERTY_SPEC, RESTCLIENT, Map.of("generateBuilders", true)));
+        assertThat(builders).filteredOn(message -> message.contains("java.lang.Object.equals(Object)"))
+                .hasSize(2).anyMatch(message -> message.contains("ReadOnlyEntry.Builder"));
+
+        List<String> records = captureLogMessages(JavaClientCodegen.class, () ->
+                generateFromContract(EQUALS_PROPERTY_SPEC, RESTCLIENT, Map.of("useRecords", true)));
+        assertThat(records).noneMatch(message -> message.contains("java.lang.Object.equals(Object)"));
+    }
+
     @Test
     public void testForJavaApacheHttpClientJsonSubtype() {
         final Path output = newTempFolder();
