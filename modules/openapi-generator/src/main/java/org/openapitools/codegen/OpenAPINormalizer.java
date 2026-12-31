@@ -658,6 +658,16 @@ public class OpenAPINormalizer {
 
         for (String headerKey : headers.keySet()) {
             Header h = headers.get(headerKey);
+            // Preserve a null-only JSON header before simplification turns it into an untyped nullable schema.
+            Schema<?> json = DefaultCodegen.getJsonResponseHeaderSchema(headerKey, h);
+            if (getRule(NORMALIZE_31SPEC) && getRule(SIMPLIFY_ONEOF_ANYOF) && (isOneOf(json) || isAnyOf(json))) {
+                List<Schema> choices = getInterfaces(json);
+                if (choices.size() == 1 && getTypes(getReferencedSchema(openAPI, choices.get(0))).equals(Set.of("null"))) {
+                    Schema<?> copy = cloneSchema(json, true);
+                    setType(copy, "null");
+                    h.getContent().values().iterator().next().setSchema(copy);
+                }
+            }
             normalizeContent(h.getContent());
             if (h.getSchema() != null) { // not a $ref header
                 // example of header class
