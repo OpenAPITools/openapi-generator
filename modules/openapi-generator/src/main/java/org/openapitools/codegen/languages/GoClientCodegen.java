@@ -916,19 +916,14 @@ public class GoClientCodegen extends AbstractGoCodegen {
     @Override
     public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
         CodegenResponse result = super.fromResponse(responseCode, response);
-        for (CodegenProperty property : result.headers) {
-            Header header = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(property.baseName));
-            Schema<?> schema = getJsonResponseHeaderSchema(property.baseName, header);
+        for (CodegenProperty header : result.headers) {
+            Schema<?> schema = prepareJsonResponseHeader(response, header);
             if (schema != null) {
-                Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
-                Set<String> types = ModelUtils.getTypes(resolved);
-                boolean hasNull = types.remove("null");
-                property.isNull = hasNull && types.isEmpty();
-                if (hasNull && types.size() != 1) {
-                    property.dataType = "interface{}";
+                Set<String> types = ModelUtils.getTypes(ModelUtils.getReferencedSchemaChain(openAPI, schema));
+                if (types.remove("null") && types.size() != 1) {
+                    header.dataType = "interface{}";
                 }
-                property.vendorExtensions.put("x-go-json-response-header-nullable",
-                        hasNull || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved));
+                header.vendorExtensions.put("x-go-json-response-header", true);
             }
         }
         return result;
@@ -943,24 +938,19 @@ public class GoClientCodegen extends AbstractGoCodegen {
         if (generateInterfaces) {
             responseHeaderNames.add(toApiName(tag));
         }
-        Map<String, List<ResponseHeaderParser>> byHeader = new HashMap<>();
+        Set<String> ambiguous = getAmbiguousResponseHeaderNames(op, h ->
+                h.vendorExtensions.containsKey("x-go-json-response-header") ? h.nameInPascalCase : null);
         for (CodegenResponse response : op.responses) {
             for (CodegenProperty header : response.headers) {
-                if (header.vendorExtensions.containsKey("x-go-json-response-header-nullable")) {
+                if (header.vendorExtensions.containsKey("x-go-json-response-header")) {
                     String status = response.isDefault ? "Default" : response.code;
-                    byHeader.computeIfAbsent(header.nameInPascalCase, k -> new ArrayList<>())
+                    String name = header.nameInPascalCase;
+                    String stem = operationName + name + (ambiguous.contains(name) ? status : "");
+                    responseHeaderParsers.computeIfAbsent(stem, k -> new ArrayList<>())
                             .add(new ResponseHeaderParser(op, status, header));
                 }
             }
         }
-        // Qualify by status only when a normalized name occurs on different responses.
-        byHeader.forEach((name, parsers) -> {
-            boolean qualify = parsers.stream().map(p -> p.status).distinct().count() > 1;
-            for (ResponseHeaderParser parser : parsers) {
-                String stem = operationName + name + (qualify ? parser.status : "");
-                responseHeaderParsers.computeIfAbsent(stem, k -> new ArrayList<>()).add(parser);
-            }
-        });
     }
 
     // All operations have been grouped when the first API is processed. Allocate the whole package
@@ -1021,7 +1011,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
                 List<CodegenProperty> headers = new ArrayList<>(response.headers);
                 headers.sort(Comparator.comparing(h -> h.baseName));
                 for (CodegenProperty header : headers) {
-                    if (!header.vendorExtensions.containsKey("x-go-json-response-header-nullable")) {
+                    if (!header.vendorExtensions.containsKey("x-go-json-response-header")) {
                         continue;
                     }
                     Map<String, Object> jsonHeader = new HashMap<>();
@@ -1031,7 +1021,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
                     jsonHeader.put("dataType", responseHeaderDataType(header, imports));
                     jsonHeader.put("required", header.required);
                     jsonHeader.put("nullOnly", header.isNull);
-                    jsonHeader.put("nullable", header.vendorExtensions.get("x-go-json-response-header-nullable"));
+                    jsonHeader.put("nullable", header.isNullable);
                     jsonHeader.put("statusCondition", responseHeaderStatusCondition(response, op.responses));
                     jsonHeaders.add(jsonHeader);
                 }
@@ -1083,14 +1073,9 @@ public class GoClientCodegen extends AbstractGoCodegen {
         String condition = response.isDefault ? "true" : response.isRange()
                 ? "response.StatusCode / 100 == " + response.code.charAt(0)
                 : "response.StatusCode == " + response.code;
-        if (response.isDefault || response.isRange()) {
-            for (CodegenResponse other : responses) {
-                if (!other.isDefault && !other.isRange()) {
-                    condition += " && response.StatusCode != " + other.code;
-                } else if (response.isDefault && other.isRange()) {
-                    condition += " && response.StatusCode / 100 != " + other.code.charAt(0);
-                }
-            }
+        for (CodegenResponse other : getMoreSpecificResponses(response, responses)) {
+            condition += other.isRange() ? " && response.StatusCode / 100 != " + other.code.charAt(0)
+                    : " && response.StatusCode != " + other.code;
         }
         return condition;
     }
