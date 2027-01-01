@@ -102,7 +102,8 @@ public class PythonClientCodegenTest {
             throw new SkipException("Requires Python 3");
         }
         ProcessBuilder test = new ProcessBuilder("python3", "src/test/resources/3_1/python/json-response-header.py");
-        test.environment().put("PYTHONPATH", generateJsonResponseHeaders().toString());
+        test.environment().merge("PYTHONPATH", generateJsonResponseHeaders().toString(),
+                (existing, generated) -> generated + File.pathSeparator + existing);
         Process process = test.redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         Assert.assertEquals(process.waitFor(), 0, output);
