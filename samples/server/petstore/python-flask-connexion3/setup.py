@@ -21,6 +21,7 @@ REQUIRES = [
 setup(
     name=NAME,
     version=VERSION,
+    zip_safe=False,  # Connexion opens openapi.yaml from the filesystem.
     description="OpenAPI Petstore",
     author_email="",
     url="",

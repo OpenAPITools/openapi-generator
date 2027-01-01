@@ -57,6 +57,14 @@ public class PythonFlaskConnexionServerCodegenTest {
     }
 
 
+    @Test(description = "Connexion needs a filesystem path to the installed OpenAPI document (#4433)")
+    public void testInstalledSpecification() throws IOException {
+        final String outputPath = generateFiles(new PythonFlaskConnexionServerCodegen(),
+                "src/test/resources/3_0/python-flask/petstore.yaml");
+
+        assertFileContains(Paths.get(outputPath, "setup.py"), "zip_safe=False");
+    }
+
     @Test(description = "UUID model properties require the standard-library UUID import (issue #23897)")
     public void testUuidModelImport() throws IOException {
         final DefaultCodegen codegen = new PythonFlaskConnexionServerCodegen();
