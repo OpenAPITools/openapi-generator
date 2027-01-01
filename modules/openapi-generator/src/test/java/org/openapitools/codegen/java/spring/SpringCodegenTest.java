@@ -2438,6 +2438,42 @@ public class SpringCodegenTest {
         testConfigFileCommon(SPRINGDOC, SPRINGDOC_DESTINATIONFILE, SPRINGDOC_TEMPLATEFILE);
     }
 
+    @DataProvider
+    public Object[][] sourceDocumentationJacksonVersions() {
+        return new Object[][] {
+                {Map.of(USE_SPRING_BOOT3, false), JACKSON2_PACKAGE},
+                {Map.of(USE_SPRING_BOOT3, true, USE_SWAGGER_UI, false), JACKSON2_PACKAGE},
+                {Map.of(USE_SPRING_BOOT4, true, USE_JACKSON_3, false), JACKSON2_PACKAGE},
+                {Map.of(USE_SPRING_BOOT4, true, USE_JACKSON_3, true), JACKSON3_PACKAGE}
+        };
+    }
+
+    @Test(dataProvider = "sourceDocumentationJacksonVersions")
+    public void sourceDocumentationIncludesYamlMapperDependency(Map<String, Object> options, String jacksonPackage) throws IOException {
+        Map<String, Object> properties = new HashMap<>(options);
+        properties.put(DOCUMENTATION_PROVIDER, "source");
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", SPRING_BOOT, properties);
+
+        assertSource(files, "HomeController.java").contains("import " + jacksonPackage + ".dataformat.yaml.YAMLMapper;");
+        assertSource(files, "pom.xml")
+                .containsOnlyOnce("<artifactId>jackson-dataformat-yaml</artifactId>")
+                .containsPattern(Pattern.quote("<groupId>" + jacksonPackage + ".dataformat</groupId>")
+                        + "\\s*<artifactId>jackson-dataformat-yaml</artifactId>");
+    }
+
+    @Test
+    public void omitYamlDependencyWithoutSourceDocumentationController() throws IOException {
+        String spec = "src/test/resources/3_0/petstore.yaml";
+        Map<String, File> springdoc = generateFromContract(spec, SPRING_BOOT, Map.of(DOCUMENTATION_PROVIDER, SPRINGDOC));
+        assertSource(springdoc, "HomeController.java").doesNotContain("YAMLMapper");
+        assertSource(springdoc, "pom.xml").doesNotContain("jackson-dataformat-yaml");
+
+        Map<String, File> interfaces = generateFromContract(spec, SPRING_BOOT,
+                Map.of(DOCUMENTATION_PROVIDER, "source", INTERFACE_ONLY, true));
+        assertThat(interfaces).doesNotContainKey("HomeController.java");
+        assertSource(interfaces, "pom.xml").doesNotContain("jackson-dataformat-yaml");
+    }
+
     private void testConfigFileCommon(String documentationProvider, String destinationFile, String templateFileName) {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.additionalProperties().put(DOCUMENTATION_PROVIDER, documentationProvider);
