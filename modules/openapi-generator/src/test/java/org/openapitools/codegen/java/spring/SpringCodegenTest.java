@@ -1142,6 +1142,49 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void temporalTypesSkipStringConstraints_issue20037() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20037.yaml", SPRING_BOOT);
+
+        JavaFileAssert model = JavaFileAssert.assertThat(files.get("Schedule.java"));
+        model.assertMethod("getDay").hasReturnType("LocalDate").hasAnnotation("NotNull")
+                .doesNotHaveAnnotation("Pattern").doesNotHaveAnnotation("Size");
+        model.assertMethod("getTimestamp").hasReturnType("OffsetDateTime")
+                .doesNotHaveAnnotation("Pattern").doesNotHaveAnnotation("Size");
+        model.assertProperty("timestamp").hasAnnotation("PastOrPresent");
+        model.assertMethod("getLocalTimestamp").hasReturnType("LocalDateTime").doesNotHaveAnnotation("Size");
+        model.assertMethod("getStartTime").hasReturnType("LocalTime").doesNotHaveAnnotation("Size");
+        model.assertMethod("getDays").hasReturnType("List<LocalDate>").hasAnnotation("Size", Map.of("min", "2", "max", "7"));
+        model.assertMethod("getTimes").hasReturnType("Set<LocalTime>");
+        model.assertMethod("getDaysById").hasReturnType("Map<String, LocalDate>");
+        model.assertMethod("getTitle").hasAnnotation("Size", Map.of("max", "20"));
+
+        JavaFileAssert.assertThat(files.get("SchedulesApi.java"))
+                .assertMethod("findSchedule", "LocalDate").assertParameter("day").assertParameterAnnotations()
+                .containsWithName("NotNull").containsWithName("DateTimeFormat")
+                .doesNotContainWithName("Pattern").doesNotContainWithName("Size");
+    }
+
+    @Test
+    public void datesMappedToStringKeepConstraints_issue20037() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_20037.yaml", SPRING_BOOT,
+                Map.of(), config -> config.addTypeMapping("string+date", "String"));
+
+        JavaFileAssert model = JavaFileAssert.assertThat(files.get("Schedule.java"));
+        model.assertMethod("getDay").hasReturnType("String")
+                .hasAnnotation("Pattern", Map.of("regexp", "\"^[0-9-]+$\""))
+                .hasAnnotation("Size", Map.of("min", "10", "max", "10"));
+        String day = "@Pattern(regexp = \"^[0-9-]+$\") @Size(min = 10, max = 10) String";
+        model.assertMethod("getDays").hasReturnType("List<" + day + ">");
+        model.assertMethod("getDaysById").hasReturnType("Map<String, " + day + ">");
+        model.assertMethod("getTimestamp").hasReturnType("OffsetDateTime")
+                .doesNotHaveAnnotation("Pattern").doesNotHaveAnnotation("Size");
+
+        JavaFileAssert.assertThat(files.get("SchedulesApi.java"))
+                .assertMethod("findSchedule", "String").assertParameter("day").assertParameterAnnotations()
+                .containsWithName("Pattern").containsWithName("Size");
+    }
+
+    @Test
     public void beanValidationOnContainerTypeArgument_issue23614() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setUseBeanValidation(true);

@@ -1458,8 +1458,20 @@ public class SpringCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+        if (isJavaTemporalType(parameter.dataType)) {
+            parameter.vendorExtensions.put("x-is-java-temporal", true);
+        }
+    }
+
+    @Override
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
+
+        if (isJavaTemporalType(property.dataType)) {
+            property.vendorExtensions.put("x-is-java-temporal", true);
+        }
 
         // add org.springframework.format.annotation.DateTimeFormat when needed
         if (property.isDate || property.isDateTime) {
