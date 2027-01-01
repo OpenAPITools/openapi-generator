@@ -1681,6 +1681,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         }
         if (isLibrary(OKHTTP)) {
+            if (getTag() == CodegenType.CLIENT && SERIALIZATION_LIBRARY_JSONB.equals(getSerializationLibrary())) {
+                configureOkHttpJsonbMappings(objs);
+            }
             pruneUnusedOkHttpModelImports(objs);
         }
         if (useRecords) {
@@ -1694,6 +1697,41 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             markRecordModels(allModels);
         }
         return objs;
+    }
+
+    private void configureOkHttpJsonbMappings(Map<String, ModelsMap> models) {
+        Map<String, CodegenModel> byClassname = getAllModels(models);
+        for (ModelsMap group : models.values()) {
+            for (ModelMap item : group.getModels()) {
+                CodegenModel model = item.getModel();
+                if (!model.hasChildren || !rendersAsPojo(model) || model.discriminator == null
+                        || model.discriminator.getMappedModels() == null) {
+                    continue;
+                }
+
+                // An intermediate class inherits mappings for ancestors and siblings that its
+                // deserializer cannot return. Keep the shared discriminator intact for the root.
+                List<CodegenDiscriminator.MappedModel> mappings = new ArrayList<>();
+                for (CodegenDiscriminator.MappedModel mapping : model.discriminator.getMappedModels()) {
+                    CodegenModel target = byClassname.getOrDefault(mapping.getModelName(), mapping.getModel());
+                    // External types have no generated hierarchy to check.
+                    if (target == null || isAssignableTo(target, model)) {
+                        mappings.add(mapping);
+                    }
+                }
+                item.put("jsonbMappedModels", mappings);
+            }
+        }
+    }
+
+    private static boolean isAssignableTo(CodegenModel target, CodegenModel declared) {
+        // Composed wrappers extend AbstractOpenApiSchema instead of their schema parent.
+        for (CodegenModel type = target; type != null && rendersAsPojo(type); type = type.getParentModel()) {
+            if (declared.classname.equals(type.classname)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
