@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: Models whose name differs from the name of their schema
+  version: 1.0.0
+paths:
+  /record:
+    get:
+      operationId: getRecord
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Record'
+  /scan:
+    get:
+      operationId: getScan
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/3DScan'
+  /shelf:
+    get:
+      operationId: getShelf
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shelf'
+components:
+  schemas:
+    # Record is a TypeScript utility type, the model is named ModelRecord
+    Record:
+      type: object
+      properties:
+        title:
+          type: string
+        scan:
+          $ref: '#/components/schemas/3DScan'
+        shelf:
+          $ref: '#/components/schemas/Shelf'
+    # an identifier can't start with a digit, the model is named Model3DScan
+    3DScan:
+      type: object
+      properties:
+        url:
+          type: string
+    # renamed to Rack with modelNameMappings in one test
+    Shelf:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/Record'
