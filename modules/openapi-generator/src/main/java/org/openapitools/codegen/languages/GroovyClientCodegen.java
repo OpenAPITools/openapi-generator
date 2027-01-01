@@ -35,6 +35,11 @@ import static org.openapitools.codegen.utils.StringUtils.camelize;
  */
 public class GroovyClientCodegen extends AbstractJavaCodegen {
 
+    @Override
+    protected boolean supportsModelFieldDefaults() {
+        return false;
+    }
+
     public GroovyClientCodegen() {
         super();
 

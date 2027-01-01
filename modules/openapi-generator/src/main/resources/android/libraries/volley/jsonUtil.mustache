@@ -17,6 +17,9 @@ import {{modelPackage}}.*;
 
 public class JsonUtil {
   public static GsonBuilder gsonBuilder;
+{{^applySchemaDefaultsToModelFields}}
+{{>omitNull}}
+{{/applySchemaDefaultsToModelFields}}
 
   static {
     gsonBuilder = new GsonBuilder();

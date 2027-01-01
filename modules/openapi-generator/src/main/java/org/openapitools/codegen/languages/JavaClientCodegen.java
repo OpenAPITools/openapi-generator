@@ -1398,6 +1398,16 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
 
+        if (property.isMap && (!property.required || property.vendorExtensions.containsKey(JavaModelDefaults.SUPPRESSED_DEFAULT))) {
+            property.vendorExtensions.put("x-java-check-map-null", true);
+        }
+        if (property.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            // Jackson favors the getter over OkHttp's field annotation, so keep both policies in sync.
+            boolean includeNull = isLibrary(OKHTTP) && additionalProperties.containsKey("includeIfNull")
+                    && convertPropertyToBoolean("includeIfNull");
+            property.vendorExtensions.put("x-java-json-include", includeNull ? "ALWAYS" : "NON_NULL");
+        }
+
         if ((OKHTTP_GSON.equals(getLibrary()) || OKHTTP.equals(getLibrary()))
                 && property.getComposedSchemas() != null
                 && property.getComposedSchemas().getNot() != null) {
@@ -1619,14 +1629,31 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    boolean deferDefaultValue(CodegenProperty property, Schema<?> resolvedSchema) {
+        return getTag() == CodegenType.CLIENT && property != null && !property.getIsEnumOrRef()
+                && JavaUnionDefaultValueRenderer.scalarDefault(resolvedSchema) != null;
+    }
+
+    private boolean usesUnionWrappers() {
+        return isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP);
+    }
+
+    // Of the libraries with wrapper templates, only okhttp selects oneof_interface before oneof_model.
+    boolean rendersUnionWrapper(CodegenModel model) {
+        return usesUnionWrappers() && !model.isEnum && (hasOneOf(model) || hasAnyOf(model))
+                && !(isLibrary(OKHTTP) && Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE)));
+    }
+
+    @Override
     public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
         objs = super.postProcessAllModels(objs);
         taggedOneOfVariants.clear();
         if ((isLibrary(FEIGN) || isLibrary(RESTTEMPLATE)) && jackson && !useOneOfInterfaces) {
             configureJacksonTaggedOneOf(objs);
         }
+        Map<String, CodegenModel> allModels = getAllModels(objs);
         if ((isLibrary(NATIVE) || isLibrary(OKHTTP)) && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
-            for (CodegenModel model : getAllModels(objs).values()) {
+            for (CodegenModel model : allModels.values()) {
                 if (model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
                     continue;
                 }
@@ -1656,7 +1683,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             // bag (it records the properties the matched schema did not consume), so there the walk
             // continues through it like through any other ancestor
             final boolean composedParentHasNoBag = isLibrary(OKHTTP_GSON);
-            for (CodegenModel cm : getAllModels(objs).values()) {
+            for (CodegenModel cm : allModels.values()) {
                 if (cm.getComposedSchemas() != null && cm.getComposedSchemas().getOneOf() != null
                         && cm.getComposedSchemas().getOneOf().size() > GSON_ONEOF_FIELD_THRESHOLD) {
                     cm.vendorExtensions.put("x-gson-large-oneof", true);
@@ -1680,11 +1707,14 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 }
             }
         }
+        // Resolve union initializers after interface selection and before records copy the expressions.
+        if (generatesClientModels() && isApplySchemaDefaultsToModelFields()) {
+            new JavaUnionDefaultValueRenderer(this, openAPI).apply(allModels);
+        }
         if (isLibrary(OKHTTP)) {
             pruneUnusedOkHttpModelImports(objs);
         }
         if (useRecords) {
-            Map<String, CodegenModel> allModels = getAllModels(objs);
             nullRejectingWrapperNames.clear();
             for (CodegenModel model : allModels.values()) {
                 if (!model.isNullable && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
@@ -1942,7 +1972,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             CodegenModel cm = mo.getModel();
 
             cm.getVendorExtensions().putIfAbsent(X_IMPLEMENTS, new ArrayList<String>());
-            if (isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP)) {
+            if (usesUnionWrappers()) {
                 if (hasOneOf(cm) && cm.oneOf.contains("ModelNull")) {
                     // if oneOf contains "null" type
                     cm.isNullable = true;

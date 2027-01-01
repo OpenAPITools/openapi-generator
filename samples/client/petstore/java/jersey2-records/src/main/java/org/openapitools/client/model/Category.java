@@ -52,11 +52,5 @@ public record Category(
 ) {
   public static final String JSON_PROPERTY_ID = "id";
   public static final String JSON_PROPERTY_NAME = "name";
-
-  public Category {
-    if (name == null) {
-      name = "default-name";
-    }
-  }
 }
 

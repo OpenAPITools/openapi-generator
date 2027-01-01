@@ -83,7 +83,7 @@ public class Order {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   @JsonSetter(nulls = Nulls.SKIP)
-  private Boolean complete = false;
+  private Boolean complete;
 
   public Order id(Long id) {
     this.id = id;

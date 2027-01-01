@@ -88,6 +88,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.openapitools.codegen.CodegenConstants.*;
 import static org.openapitools.codegen.TestUtils.*;
+import static org.openapitools.codegen.languages.AbstractJavaCodegen.APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS;
 import static org.openapitools.codegen.languages.AbstractJavaCodegen.USE_ONE_OF_INTERFACES;
 import static org.openapitools.codegen.languages.JavaClientCodegen.*;
 import static org.testng.Assert.*;
@@ -365,7 +366,8 @@ public class JavaClientCodegenTest {
 
     @Test(dataProvider = "unsignedIntegerLibraries")
     public void testUnsignedIntegerFormatsGenerateCompilableCode(String library) {
-        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/unsigned-integer-formats.yaml", library);
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/unsigned-integer-formats.yaml", library,
+                Map.of(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true));
 
         JavaFileAssert.assertThat(files.get("Thing.java"))
                 .fileContains(
@@ -911,6 +913,7 @@ public class JavaClientCodegenTest {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
                 .setGeneratorName(JAVA_GENERATOR)
+                .addAdditionalProperty(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true)
                 .setLibrary(JavaClientCodegen.RESTTEMPLATE)
                 .setInputSpec("src/test/resources/bugs/issue_24993.yaml")
                 .setOutputDir(output.toString().replace("\\", "/"));
@@ -941,7 +944,7 @@ public class JavaClientCodegenTest {
     public void testNestedArrayDefaultDoesNotSeedAddItemWithDefault() {
         final Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/java/petstore-with-fake-endpoints-models-for-testing-okhttp-gson.yaml",
-                JavaClientCodegen.OKHTTP_GSON);
+                JavaClientCodegen.OKHTTP_GSON, Map.of(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true));
 
         assertThat(files.get("NestedArrayWithDefaultValues.java").toPath()).content()
                 .containsPattern("private\\s+List\\s*<\\s*List\\s*<\\s*String\\s*>\\s*>\\s+nestedArray\\s*=\\s*"
@@ -957,7 +960,7 @@ public class JavaClientCodegenTest {
     public void testNestedArrayDefaultDoesNotSeedAddItemWithDefaultOkHttp() {
         final Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/java/petstore-with-fake-endpoints-models-for-testing-okhttp-gson.yaml",
-                JavaClientCodegen.OKHTTP);
+                JavaClientCodegen.OKHTTP, Map.of(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true));
 
         assertThat(files.get("NestedArrayWithDefaultValues.java").toPath()).content()
                 .containsPattern("private\\s+List\\s*<\\s*List\\s*<\\s*String\\s*>\\s*>\\s+nestedArray\\s*=\\s*"
@@ -974,7 +977,7 @@ public class JavaClientCodegenTest {
         final Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/spring/petstore-with-fake-endpoints-models-for-testing.yaml",
                 "jersey3",
-                Map.of(JavaClientCodegen.OPENAPI_NULLABLE, true));
+                Map.of(JavaClientCodegen.OPENAPI_NULLABLE, true, APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true));
 
         validateJavaSourceFiles(List.copyOf(files.values()));
         assertThat(files.get("ContainerDefaultValue.java").toPath()).content()
@@ -2682,7 +2685,8 @@ public class JavaClientCodegenTest {
     public void testJavaClientDefaultValues_issueNoNumber() {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
-                .setAdditionalProperties(Map.of(JavaClientCodegen.MICROPROFILE_REST_CLIENT_VERSION, "3.0"))
+                .setAdditionalProperties(Map.of(JavaClientCodegen.MICROPROFILE_REST_CLIENT_VERSION, "3.0",
+                        APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true))
                 .setGeneratorName(JAVA_GENERATOR)
                 .setLibrary(JavaClientCodegen.WEBCLIENT)
                 .setOutputDir(output.toString().replace("\\", "/"))
@@ -2707,6 +2711,7 @@ public class JavaClientCodegenTest {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()
                 .setGeneratorName(JAVA_GENERATOR)
+                .addAdditionalProperty(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true)
                 .setInputSpec("src/test/resources/bugs/issue_24298.yaml")
                 .setOutputDir(output.toString().replace("\\", "/"));
 
@@ -2724,7 +2729,7 @@ public class JavaClientCodegenTest {
     @Test
     public void testDiscriminatorPropertyRefToEnumDoesNotEmitInvalidDefault_issue24874() {
         Map<String, File> files = generateFromContract("src/test/resources/bugs/issue_24874.yaml", OKHTTP_GSON,
-                Map.of(MODEL_NAME_PREFIX, "Stock"));
+                Map.of(MODEL_NAME_PREFIX, "Stock", APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true));
 
         // CategoryEvent.category is a discriminator property that is a `$ref` to another schema's
         // (CategorySource) inline enum property, not to a named enum schema and not an inline enum
@@ -5935,6 +5940,7 @@ public class JavaClientCodegenTest {
         output.deleteOnExit();
 
         Map<String, Object> properties = new HashMap<>();
+        properties.put(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true);
         properties.put(APIS, false);
         properties.put(API_DOCS, false);
         properties.put(API_TESTS, false);
@@ -7863,6 +7869,7 @@ public class JavaClientCodegenTest {
     @SuppressWarnings("unchecked")
     public void useRecordsOutputTable(String library) throws IOException {
         Map<String, Object> properties = new HashMap<>();
+        properties.put(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true);
         properties.put("useRecords", true);
         properties.put("openApiNullable", true);
         Map<String, File> files = generateFromContract(RECORDS_RESTCLIENT_SPEC, library, properties);

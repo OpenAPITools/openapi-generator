@@ -25,7 +25,7 @@ public class CategoryDto {
   private @Nullable Long id;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String name = "default-name";
+  private String name;
 
   public CategoryDto() {
     super();

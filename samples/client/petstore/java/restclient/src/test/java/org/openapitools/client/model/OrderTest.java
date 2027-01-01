@@ -18,7 +18,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
+import org.openapitools.client.ApiClient;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -82,7 +85,13 @@ class OrderTest {
      */
     @Test
     void completeTest() {
-        // TODO: test complete
+        ObjectMapper mapper = new ApiClient().getObjectMapper();
+        JsonNode unset = mapper.valueToTree(model);
+        Assertions.assertFalse(unset.has("complete"));
+
+        JsonNode explicit = mapper.valueToTree(model.complete(false));
+        Assertions.assertTrue(explicit.path("complete").isBoolean());
+        Assertions.assertFalse(explicit.get("complete").booleanValue());
     }
 
 }

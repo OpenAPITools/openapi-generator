@@ -26,30 +26,30 @@ import org.springframework.lang.Nullable;
 public class Pet {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String atType = "Pet";
+  private String atType;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Integer age = 4;
+  private @Nullable Integer age;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Boolean happy = true;
+  private @Nullable Boolean happy;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private BigDecimal price = new BigDecimal("32000000000");
+  private @Nullable BigDecimal price;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-  private OffsetDateTime lastFeed = OffsetDateTime.parse("1973-12-19T11:39:57Z[UTC]", java.time.format.DateTimeFormatter.ISO_ZONED_DATE_TIME.withZone(java.time.ZoneId.systemDefault()));
+  private @Nullable OffsetDateTime lastFeed;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-  private LocalDate dateOfBirth = LocalDate.parse("2021-01-01");
+  private @Nullable LocalDate dateOfBirth;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private LocalTime feedingTime = LocalTime.parse("10:15:30");
+  private @Nullable LocalTime feedingTime;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private LocalDateTime adoptionDate = LocalDateTime.parse("2007-12-03T10:15:30");
+  private @Nullable LocalDateTime adoptionDate;
 
   public Pet() {
     super();
@@ -83,7 +83,7 @@ public class Pet {
     this.atType = atType;
   }
 
-  public Pet age(Integer age) {
+  public Pet age(@Nullable Integer age) {
     this.age = age;
     return this;
   }
@@ -95,16 +95,16 @@ public class Pet {
   
   @Schema(name = "age", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("age")
-  public Integer getAge() {
+  public @Nullable Integer getAge() {
     return age;
   }
 
   @JsonProperty("age")
-  public void setAge(Integer age) {
+  public void setAge(@Nullable Integer age) {
     this.age = age;
   }
 
-  public Pet happy(Boolean happy) {
+  public Pet happy(@Nullable Boolean happy) {
     this.happy = happy;
     return this;
   }
@@ -116,16 +116,16 @@ public class Pet {
   
   @Schema(name = "happy", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("happy")
-  public Boolean getHappy() {
+  public @Nullable Boolean getHappy() {
     return happy;
   }
 
   @JsonProperty("happy")
-  public void setHappy(Boolean happy) {
+  public void setHappy(@Nullable Boolean happy) {
     this.happy = happy;
   }
 
-  public Pet price(BigDecimal price) {
+  public Pet price(@Nullable BigDecimal price) {
     this.price = price;
     return this;
   }
@@ -137,16 +137,16 @@ public class Pet {
   @Valid 
   @Schema(name = "price", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("price")
-  public BigDecimal getPrice() {
+  public @Nullable BigDecimal getPrice() {
     return price;
   }
 
   @JsonProperty("price")
-  public void setPrice(BigDecimal price) {
+  public void setPrice(@Nullable BigDecimal price) {
     this.price = price;
   }
 
-  public Pet lastFeed(OffsetDateTime lastFeed) {
+  public Pet lastFeed(@Nullable OffsetDateTime lastFeed) {
     this.lastFeed = lastFeed;
     return this;
   }
@@ -158,16 +158,16 @@ public class Pet {
   @Valid 
   @Schema(name = "lastFeed", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("lastFeed")
-  public OffsetDateTime getLastFeed() {
+  public @Nullable OffsetDateTime getLastFeed() {
     return lastFeed;
   }
 
   @JsonProperty("lastFeed")
-  public void setLastFeed(OffsetDateTime lastFeed) {
+  public void setLastFeed(@Nullable OffsetDateTime lastFeed) {
     this.lastFeed = lastFeed;
   }
 
-  public Pet dateOfBirth(LocalDate dateOfBirth) {
+  public Pet dateOfBirth(@Nullable LocalDate dateOfBirth) {
     this.dateOfBirth = dateOfBirth;
     return this;
   }
@@ -179,16 +179,16 @@ public class Pet {
   @Valid 
   @Schema(name = "dateOfBirth", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("dateOfBirth")
-  public LocalDate getDateOfBirth() {
+  public @Nullable LocalDate getDateOfBirth() {
     return dateOfBirth;
   }
 
   @JsonProperty("dateOfBirth")
-  public void setDateOfBirth(LocalDate dateOfBirth) {
+  public void setDateOfBirth(@Nullable LocalDate dateOfBirth) {
     this.dateOfBirth = dateOfBirth;
   }
 
-  public Pet feedingTime(LocalTime feedingTime) {
+  public Pet feedingTime(@Nullable LocalTime feedingTime) {
     this.feedingTime = feedingTime;
     return this;
   }
@@ -200,16 +200,16 @@ public class Pet {
   @Valid 
   @Schema(name = "feedingTime", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("feedingTime")
-  public LocalTime getFeedingTime() {
+  public @Nullable LocalTime getFeedingTime() {
     return feedingTime;
   }
 
   @JsonProperty("feedingTime")
-  public void setFeedingTime(LocalTime feedingTime) {
+  public void setFeedingTime(@Nullable LocalTime feedingTime) {
     this.feedingTime = feedingTime;
   }
 
-  public Pet adoptionDate(LocalDateTime adoptionDate) {
+  public Pet adoptionDate(@Nullable LocalDateTime adoptionDate) {
     this.adoptionDate = adoptionDate;
     return this;
   }
@@ -221,12 +221,12 @@ public class Pet {
   @Valid 
   @Schema(name = "adoptionDate", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("adoptionDate")
-  public LocalDateTime getAdoptionDate() {
+  public @Nullable LocalDateTime getAdoptionDate() {
     return adoptionDate;
   }
 
   @JsonProperty("adoptionDate")
-  public void setAdoptionDate(LocalDateTime adoptionDate) {
+  public void setAdoptionDate(@Nullable LocalDateTime adoptionDate) {
     this.adoptionDate = adoptionDate;
   }
 

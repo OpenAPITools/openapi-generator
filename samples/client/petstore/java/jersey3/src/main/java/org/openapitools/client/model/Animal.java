@@ -58,7 +58,7 @@ public class Animal {
 
   public static final String JSON_PROPERTY_COLOR = "color";
   @jakarta.annotation.Nullable
-  private String color = "red";
+  private String color;
 
   public Animal() { 
   }
@@ -101,7 +101,7 @@ public class Animal {
   @jakarta.annotation.Nullable
 
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
 
   public String getColor() {
     return color;
@@ -109,7 +109,7 @@ public class Animal {
 
 
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setColor(@jakarta.annotation.Nullable String color) {
     this.color = color;
   }

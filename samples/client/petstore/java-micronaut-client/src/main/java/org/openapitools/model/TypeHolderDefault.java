@@ -40,7 +40,7 @@ import javax.annotation.Generated;
 @Introspected
 public class TypeHolderDefault {
     public static final String JSON_PROPERTY_STRING_ITEM = "string_item";
-    private String stringItem = "what";
+    private String stringItem;
 
     public static final String JSON_PROPERTY_NUMBER_ITEM = "number_item";
     private BigDecimal numberItem;
@@ -49,7 +49,7 @@ public class TypeHolderDefault {
     private Integer integerItem;
 
     public static final String JSON_PROPERTY_BOOL_ITEM = "bool_item";
-    private Boolean boolItem = true;
+    private Boolean boolItem;
 
     public static final String JSON_PROPERTY_ARRAY_ITEM = "array_item";
     private List<Integer> arrayItem = new ArrayList<>();

@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info: {title: Model schema defaults, version: '1'}
+paths:
+  /orders:
+    post:
+      operationId: submit
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, default: 42}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Order'}
+      responses:
+        '204': {description: OK}
+components:
+  schemas:
+    Limit:
+      type: integer
+      default: 42
+    Order:
+      type: object
+      required: [priority]
+      properties:
+        priority: {type: integer, default: 7}
+        complete: {type: boolean, default: false}
+        limit: {$ref: '#/components/schemas/Limit'}
+        label: {type: string, default: ''}
+        note: {type: string}
+        detail: {type: string, nullable: true, default: 'initial'}
+        tags: {type: array, items: {type: string}, default: []}
+        codes: {type: array, uniqueItems: true, items: {type: integer}, default: [12]}
+        attributes: {type: object, additionalProperties: {type: string}, default: {key: value}}
+        ordinary: {type: array, items: {type: string}}
+    Selection:
+      type: object
+      properties:
+        state: {type: string, enum: [open, closed], default: open}
+        order:
+          allOf:
+            - $ref: '#/components/schemas/Order'
+          default: {priority: 3}
+        fallback: {type: string, nullable: true, default: null}

@@ -37,7 +37,7 @@ public class Animal {
   private String className;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String color = "red";
+  private @Nullable String color;
 
   public Animal() {
     super();
@@ -70,7 +70,7 @@ public class Animal {
     this.className = className;
   }
 
-  public Animal color(String color) {
+  public Animal color(@Nullable String color) {
     this.color = color;
     return this;
   }
@@ -81,12 +81,12 @@ public class Animal {
    */
   
   @JsonProperty("color")
-  public String getColor() {
+  public @Nullable String getColor() {
     return color;
   }
 
   @JsonProperty("color")
-  public void setColor(String color) {
+  public void setColor(@Nullable String color) {
     this.color = color;
   }
 

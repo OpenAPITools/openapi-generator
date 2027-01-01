@@ -119,6 +119,10 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String JAVAX_PACKAGE = "javaxPackage";
     public static final String USE_JAKARTA_EE = "useJakartaEe";
     public static final String USE_JSPECIFY = "useJspecify";
+    public static final String APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS = JavaModelDefaults.OPTION;
+    @Setter
+    private Boolean applySchemaDefaultsToModelFields;
+
     public static final String CONTAINER_DEFAULT_TO_NULL = "containerDefaultToNull";
     /**
      * Vendor extension set on array, set and map properties: the class their {@code add<Name>Item} and
@@ -400,6 +404,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         cliOptions.add(CliOption.newString(IMPLICIT_HEADERS_REGEX, "Skip header parameters that matches given regex in the generated API methods using @ApiImplicitParams annotation. The match is case insensitive, like HTTP header names. Note: this parameter is ignored when implicitHeaders=true"));
         cliOptions.add(CliOption.newBoolean(CAMEL_CASE_DOLLAR_SIGN, "Fix camelCase when starting with $ sign. when true : $Value when false : $value"));
         cliOptions.add(CliOption.newBoolean(USE_JAKARTA_EE, "whether to use Jakarta EE namespace instead of javax"));
+        if (supportsModelFieldDefaults()) {
+            cliOptions.add(JavaModelDefaults.option(getTag() != CodegenType.CLIENT));
+        }
         cliOptions.add(CliOption.newBoolean(CONTAINER_DEFAULT_TO_NULL, "Set containers (array, set, map) default to null"));
         cliOptions.add(CliOption.newBoolean(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, "whether to generate a constructor for all arguments").defaultValue(Boolean.FALSE.toString()));
         cliOptions.add(CliOption.newBoolean(GENERATE_BUILDERS, "Whether to generate builders for models").defaultValue(Boolean.FALSE.toString()));
@@ -506,6 +513,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             additionalProperties.put(ANNOTATION_LIBRARY, AnnotationLibrary.NONE);
         }
 
+        if (supportsModelFieldDefaults()) {
+            convertPropertyToBooleanAndWriteBack(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, this::setApplySchemaDefaultsToModelFields);
+        }
         convertPropertyToBooleanAndWriteBack(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, this::setGenerateConstructorWithAllArgs);
         convertPropertyToBooleanAndWriteBack(GENERATE_BUILDERS, this::setGenerateBuilders);
         if (useRecordsOptionOffered) {
@@ -2198,6 +2208,27 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
     }
 
+    protected boolean supportsModelFieldDefaults() {
+        return true;
+    }
+
+    protected boolean generatesClientModels() {
+        return getTag() == CodegenType.CLIENT;
+    }
+
+    public boolean isApplySchemaDefaultsToModelFields() {
+        // The Spring library can still change after construction.
+        return applySchemaDefaultsToModelFields != null ? applySchemaDefaultsToModelFields
+                : !supportsModelFieldDefaults() || !generatesClientModels();
+    }
+
+    @Override
+    protected CodegenProperty fromModelProperty(String name, Schema schema, boolean required) {
+        boolean suppress = !isApplySchemaDefaultsToModelFields() && hasSchemaDefault(schema);
+        CodegenProperty property = super.fromModelProperty(name, schema, required);
+        return suppress ? JavaModelDefaults.suppress(property, generatesClientModels()) : property;
+    }
+
     @Override
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
@@ -2256,6 +2287,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         Schema originalSchema = schema;
         Schema resolvedSchema = ModelUtils.getReferencedSchema(this.openAPI, schema);
         if (hasOptionalNullableExplicitNullDefault(cp, originalSchema, resolvedSchema)) {
+            return null;
+        }
+        if (deferDefaultValue(cp, resolvedSchema)) {
             return null;
         }
         String complexDefault = renderComplexDefaultValue(cp, originalSchema, resolvedSchema);
@@ -2414,7 +2448,16 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return super.toDefaultValue(schema);
     }
 
+    /** Some defaults depend on the representation selected during model post-processing. */
+    boolean deferDefaultValue(CodegenProperty property, Schema<?> resolvedSchema) {
+        return false;
+    }
+
     private String renderComplexDefaultValue(CodegenProperty property, Schema schema, Schema resolvedSchema) {
+        return defaultValueRenderer().render(property, schema, resolvedSchema);
+    }
+
+    JavaDefaultValueRenderer defaultValueRenderer() {
         JavaDefaultValueRenderer.Context context = new JavaDefaultValueRenderer.Context(
                 openAPI,
                 dateLibrary,
@@ -2425,7 +2468,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 this::fromProperty,
                 this::getDefaultCollectionType,
                 this::getComposedSchemaProperties);
-        return new JavaDefaultValueRenderer(context).render(property, schema, resolvedSchema);
+        return new JavaDefaultValueRenderer(context);
     }
 
     private boolean hasOptionalNullableExplicitNullDefault(CodegenProperty property, Schema originalSchema,

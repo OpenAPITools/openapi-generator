@@ -21,11 +21,12 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#serializable
   {{#vars}}{{#isEnum}}
   public enum {{datatypeWithEnum}} {
     {{#allowableValues}}{{#values}} {{.}}, {{/values}}{{/allowableValues}}
-  };
+  };{{/isEnum}}
+  {{#vendorExtensions.x-java-omit-if-unset}}
+  @com.google.gson.annotations.JsonAdapter(value = {{invokerPackage}}.JsonUtil.OmitNull.class, nullSafe = false)
+  {{/vendorExtensions.x-java-omit-if-unset}}
   @SerializedName("{{baseName}}")
-  private {{{datatypeWithEnum}}} {{name}} = {{{defaultValue}}};{{/isEnum}}{{^isEnum}}
-  @SerializedName("{{baseName}}")
-  private {{{dataType}}} {{name}} = {{{defaultValue}}};{{/isEnum}}{{/vars}}
+  private {{#isEnum}}{{{datatypeWithEnum}}}{{/isEnum}}{{^isEnum}}{{{dataType}}}{{/isEnum}} {{name}}{{^vendorExtensions.x-java-suppressed-default}} = {{{defaultValue}}}{{/vendorExtensions.x-java-suppressed-default}};{{/vars}}
 
   {{#vars}}
   /**{{#description}}

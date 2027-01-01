@@ -51,7 +51,7 @@ public class RequiredAndNullable  {
 
   public static final String JSON_PROPERTY_COLOR = "color";
   
-  protected @Nullable String color = "red";
+  protected @Nullable String color;
 
   public static final String JSON_PROPERTY_ONLY_REQUIRED = "onlyRequired";
   

@@ -41,7 +41,7 @@ import org.openapitools.client.ApiClient;
 public class Foo {
   public static final String JSON_PROPERTY_BAR = "bar";
   @javax.annotation.Nullable
-  private String bar = "bar";
+  private String bar;
 
   public Foo() { 
   }
@@ -57,14 +57,14 @@ public class Foo {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_BAR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public String getBar() {
     return bar;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_BAR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setBar(@javax.annotation.Nullable String bar) {
     this.bar = bar;
   }

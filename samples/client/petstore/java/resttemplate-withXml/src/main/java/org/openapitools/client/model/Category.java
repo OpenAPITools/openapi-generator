@@ -48,7 +48,7 @@ public class Category {
   public static final String JSON_PROPERTY_NAME = "name";
   @XmlElement(name = "name")
   @javax.annotation.Nonnull
-  private String name = "default-name";
+  private String name;
 
   public Category() {
   }

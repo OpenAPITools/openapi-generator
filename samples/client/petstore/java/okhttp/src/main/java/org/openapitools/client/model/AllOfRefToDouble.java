@@ -42,7 +42,7 @@ public class AllOfRefToDouble {
   public static final String SERIALIZED_NAME_HEIGHT = "height";
   @SerializedName(SERIALIZED_NAME_HEIGHT)
   @javax.annotation.Nullable
-  private Double height = 32.1d;
+  private Double height;
 
   public AllOfRefToDouble() {
   }

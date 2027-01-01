@@ -54,7 +54,7 @@ public class AllOfRefToLong {
   public static final String SERIALIZED_NAME_ID = "id";
   @SerializedName(SERIALIZED_NAME_ID)
   @javax.annotation.Nullable
-  private Long id = 10l;
+  private Long id;
 
   public AllOfRefToLong() {
   }

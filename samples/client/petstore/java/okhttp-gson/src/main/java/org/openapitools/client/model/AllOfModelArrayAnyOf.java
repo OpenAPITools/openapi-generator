@@ -61,7 +61,7 @@ public class AllOfModelArrayAnyOf {
   public static final String SERIALIZED_NAME_NAME = "name";
   @SerializedName(SERIALIZED_NAME_NAME)
   @javax.annotation.Nonnull
-  private String name = "default-name";
+  private String name;
 
   public static final String SERIALIZED_NAME_LINK_LIST_COLUMN1 = "linkListColumn1";
   @SerializedName(SERIALIZED_NAME_LINK_LIST_COLUMN1)

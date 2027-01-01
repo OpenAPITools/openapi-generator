@@ -23,6 +23,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |androidGradleVersion|gradleVersion version for use in the generated build.gradle| |null|
 |androidSdkVersion|compileSdkVersion version for use in the generated build.gradle| |null|
 |apiPackage|package for generated api classes| |null|
+|applySchemaDefaultsToModelFields|Initialize model fields from schema defaults where supported. When disabled, clients omit unset optional properties with defaults unless explicitly configured otherwise.| |false|
 |artifactId|artifactId for use in the generated build.gradle and pom.xml| |null|
 |artifactVersion|artifact version for use in the generated build.gradle and pom.xml| |null|
 |disallowAdditionalPropertiesIfNotPresent|If false, the 'additionalProperties' implementation (set to true by default) is compliant with the OAS and JSON schema specifications. If true (default), keep the old (incorrect) behaviour that 'additionalProperties' is set to false by default.|<dl><dt>**false**</dt><dd>The 'additionalProperties' implementation is compliant with the OAS and JSON schema specifications.</dd><dt>**true**</dt><dd>Keep the old (incorrect) behaviour that 'additionalProperties' is set to false by default.</dd></dl>|true|

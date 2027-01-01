@@ -36,18 +36,12 @@ import org.openapitools.client.JSON;
 
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record Foo(
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("bar")
     
     @jakarta.annotation.Nullable
     String bar
 ) {
   public static final String JSON_PROPERTY_BAR = "bar";
-
-  public Foo {
-    if (bar == null) {
-      bar = "bar";
-    }
-  }
 }
 

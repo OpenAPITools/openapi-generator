@@ -46,7 +46,7 @@ public final class JavaDefaultValueRenderer {
             return null;
         }
 
-        final JsonNode defaultNode = this.toJsonNode(defaultValue);
+        final JsonNode defaultNode = toJsonNode(defaultValue);
         if (defaultNode == null) {
             return null;
         }
@@ -159,7 +159,7 @@ public final class JavaDefaultValueRenderer {
         return expression.toString();
     }
 
-    private String renderDefaultScalar(CodegenProperty property, Schema schema, JsonNode value, String ownerType) {
+    String renderDefaultScalar(CodegenProperty property, Schema schema, JsonNode value, String ownerType) {
         if (ModelUtils.isByteArraySchema(schema)) {
             return "java.util.Base64.getDecoder().decode(\"" + this.context.escapeText().apply(value.asText()) + "\")";
         }
@@ -279,7 +279,7 @@ public final class JavaDefaultValueRenderer {
         return ModelUtils.isObjectSchema(schema) || ModelUtils.isComposedSchema(schema);
     }
 
-    private JsonNode toJsonNode(Object value) {
+    static JsonNode toJsonNode(Object value) {
         if (value instanceof JsonNode) {
             return (JsonNode) value;
         }

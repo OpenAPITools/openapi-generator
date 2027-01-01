@@ -50,7 +50,7 @@ public class Animal {
     protected String className;
 
     public static final String JSON_PROPERTY_COLOR = "color";
-    private String color = "red";
+    private String color;
 
     public Animal() {
     }
@@ -87,13 +87,13 @@ public class Animal {
      */
     @Nullable
     @JsonProperty(JSON_PROPERTY_COLOR)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     public String getColor() {
         return color;
     }
 
     @JsonProperty(JSON_PROPERTY_COLOR)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     public void setColor(String color) {
         this.color = color;
     }

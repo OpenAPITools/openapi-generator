@@ -205,6 +205,19 @@ public abstract class JavaMicronautAbstractCodegen extends AbstractJavaCodegen i
     }
 
     @Override
+    public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
+        super.postProcessModelProperty(model, property);
+        if (property.isContainer && (!property.required || property.vendorExtensions.containsKey(JavaModelDefaults.SUPPRESSED_DEFAULT))) {
+            property.vendorExtensions.put("x-java-check-container-null", true);
+        }
+        if (property.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            boolean optionalGetter = useOptional
+                    && !Boolean.TRUE.equals(property.vendorExtensions.get(CodegenConstants.X_IS_JACKSON_OPTIONAL_NULLABLE));
+            property.vendorExtensions.put("x-java-json-include", optionalGetter ? "NON_ABSENT" : "NON_NULL");
+        }
+    }
+
+    @Override
     public void processOpts() {
         super.processOpts();
 

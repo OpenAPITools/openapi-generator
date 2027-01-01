@@ -58,7 +58,8 @@ public enum StatusEnum {
   **/
   private StatusEnum status;
 
-  private Boolean complete = false;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Boolean complete;
 
  /**
    * Get id

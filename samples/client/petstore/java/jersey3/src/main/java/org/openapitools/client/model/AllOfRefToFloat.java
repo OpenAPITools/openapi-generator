@@ -40,7 +40,7 @@ import org.openapitools.client.JSON;
 public class AllOfRefToFloat {
   public static final String JSON_PROPERTY_WEIGHT = "weight";
   @jakarta.annotation.Nullable
-  private Float weight = 7.89f;
+  private Float weight;
 
   public AllOfRefToFloat() { 
   }
@@ -57,7 +57,7 @@ public class AllOfRefToFloat {
   @jakarta.annotation.Nullable
 
   @JsonProperty(value = JSON_PROPERTY_WEIGHT, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
 
   public Float getWeight() {
     return weight;
@@ -65,7 +65,7 @@ public class AllOfRefToFloat {
 
 
   @JsonProperty(value = JSON_PROPERTY_WEIGHT, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setWeight(@jakarta.annotation.Nullable Float weight) {
     this.weight = weight;
   }

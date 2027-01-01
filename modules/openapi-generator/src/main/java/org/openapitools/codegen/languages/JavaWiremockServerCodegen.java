@@ -33,6 +33,11 @@ public class JavaWiremockServerCodegen extends AbstractJavaCodegen implements Co
         return "Generates Java WireMock stubs, requests and responses samples.";
     }
 
+    @Override
+    protected boolean supportsModelFieldDefaults() {
+        return false;
+    }
+
     public JavaWiremockServerCodegen() {
         super();
 

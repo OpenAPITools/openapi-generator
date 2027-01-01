@@ -87,7 +87,7 @@ public class Order {
     private StatusEnum status;
 
     public static final String JSON_PROPERTY_COMPLETE = "complete";
-    private Boolean complete = false;
+    private Boolean complete;
 
     public Order() {
     }
@@ -214,13 +214,13 @@ public class Order {
      */
     @Nullable
     @JsonProperty(JSON_PROPERTY_COMPLETE)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     public Boolean getComplete() {
         return complete;
     }
 
     @JsonProperty(JSON_PROPERTY_COMPLETE)
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     public void setComplete(Boolean complete) {
         this.complete = complete;
     }

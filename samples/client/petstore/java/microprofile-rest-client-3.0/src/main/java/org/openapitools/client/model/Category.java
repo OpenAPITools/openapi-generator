@@ -38,7 +38,7 @@ public class Category  {
   protected Long id;
 
   @JsonbProperty("name")
-  protected String name = "default-name";
+  protected String name;
 
 
   /**

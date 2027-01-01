@@ -6802,6 +6802,7 @@ public class SpringCodegenTest {
                 .readLocation("src/test/resources/3_1/java/issue_18102.yaml", null, new ParseOptions()).getOpenAPI();
         SpringCodegen codegen = new SpringCodegen();
         codegen.setLibrary(SPRING_CLOUD_LIBRARY);
+        codegen.setApplySchemaDefaultsToModelFields(true);
         codegen.setOutputDir(output.getAbsolutePath());
         codegen.additionalProperties().put(CodegenConstants.MODEL_PACKAGE, "xyz.model");
         codegen.additionalProperties().put(CodegenConstants.API_NAME_SUFFIX, "Controller");
@@ -8413,16 +8414,18 @@ public class SpringCodegenTest {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
         boolean useJakarta = springBootVersion >2;
         final Map<String, File> files = generateFromContract("src/test/resources/3_0/java/jspecify.yaml", library,
-                Map.of(USE_JSPECIFY, true,
-                        CONTAINER_DEFAULT_TO_NULL, true,
-                        SpringCodegen.OPENAPI_NULLABLE, false,
-                        USE_BEANVALIDATION, true,
-                        GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, true,
-                        GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS, true,
-                        INTERFACE_ONLY, false,
-                        GENERATE_BUILDERS, true,
-                        springVersionProperty, springBootVersion > 2,
-                        USE_JAKARTA_EE, useJakarta
+                Map.ofEntries(
+                        Map.entry(USE_JSPECIFY, true),
+                        Map.entry(CONTAINER_DEFAULT_TO_NULL, true),
+                        Map.entry(SpringCodegen.OPENAPI_NULLABLE, false),
+                        Map.entry(USE_BEANVALIDATION, true),
+                        Map.entry(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, true),
+                        Map.entry(GENERATE_CONSTRUCTOR_WITH_REQUIRED_ARGS, true),
+                        Map.entry(INTERFACE_ONLY, false),
+                        Map.entry(GENERATE_BUILDERS, true),
+                        Map.entry(springVersionProperty, springBootVersion > 2),
+                        Map.entry(USE_JAKARTA_EE, useJakarta),
+                        Map.entry(SpringCodegen.APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true)
                 ),
                 codegenConfigurator ->
                         codegenConfigurator
@@ -8520,7 +8523,8 @@ public class SpringCodegenTest {
                         Map.entry(GENERATE_BUILDERS, true),
                         Map.entry(springVersionProperty, springBootVersion > 2),
                         Map.entry(USE_JAKARTA_EE, useJakarta),
-                        Map.entry(OPENAPI_NULLABLE_USE_PRESENT, true)
+                        Map.entry(OPENAPI_NULLABLE_USE_PRESENT, true),
+                        Map.entry(SpringCodegen.APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true)
                 ),
                 codegenConfigurator ->
                         codegenConfigurator

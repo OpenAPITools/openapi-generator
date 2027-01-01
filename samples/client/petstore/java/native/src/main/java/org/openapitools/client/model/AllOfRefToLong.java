@@ -41,7 +41,7 @@ import org.openapitools.client.ApiClient;
 public class AllOfRefToLong {
   public static final String JSON_PROPERTY_ID = "id";
   @javax.annotation.Nullable
-  private Long id = 10l;
+  private Long id;
 
   public AllOfRefToLong() { 
   }
@@ -57,14 +57,14 @@ public class AllOfRefToLong {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_ID, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public Long getId() {
     return id;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_ID, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setId(@javax.annotation.Nullable Long id) {
     this.id = id;
   }

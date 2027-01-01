@@ -37,6 +37,11 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
 {{#vendorExtensions.x-field-extra-annotation}}
 {{{.}}}
 {{/vendorExtensions.x-field-extra-annotation}}
+{{#jackson}}
+{{#vendorExtensions.x-java-omit-if-unset}}
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+{{/vendorExtensions.x-java-omit-if-unset}}
+{{/jackson}}
 {{#isContainer}}
   private {{{datatypeWithEnum}}} {{name}}{{#required}}{{#defaultValue}} = {{{.}}}{{/defaultValue}}{{^defaultValue}} = null{{/defaultValue}}{{/required}}{{^required}} = null{{/required}};
 {{/isContainer}}
@@ -115,6 +120,11 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
   {{#isArray}}
 
   public {{classname}} add{{nameInPascalCase}}Item({{{items.datatypeWithEnum}}} {{name}}Item) {
+    {{#vendorExtensions.x-java-suppressed-default}}
+    if (this.{{name}} == null) {
+      this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
+    }
+    {{/vendorExtensions.x-java-suppressed-default}}
     this.{{name}}.add({{name}}Item);
     return this;
   }
@@ -122,6 +132,11 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
   {{#isMap}}
 
   public {{classname}} put{{nameInPascalCase}}Item(String key, {{{items.datatypeWithEnum}}} {{name}}Item) {
+    {{#vendorExtensions.x-java-suppressed-default}}
+    if (this.{{name}} == null) {
+      this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
+    }
+    {{/vendorExtensions.x-java-suppressed-default}}
     this.{{name}}.put(key, {{name}}Item);
     return this;
   }

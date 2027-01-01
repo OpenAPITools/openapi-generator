@@ -36,7 +36,7 @@ public class Category {
     private Long id;
 
     public static final String JSON_PROPERTY_NAME = "name";
-    private String name = "default-name";
+    private String name;
 
     public Category() {
     }

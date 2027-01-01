@@ -185,11 +185,11 @@ public class {{classname}} {{#parent}}extends {{{.}}} {{/parent}}{{#vendorExtens
     return this;
     {{/vendorExtensions.x-is-jackson-optional-nullable}}
     {{^vendorExtensions.x-is-jackson-optional-nullable}}
-    {{^required}}
+    {{#vendorExtensions.x-java-check-map-null}}
     if (this.{{name}} == null) {
       this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
     }
-    {{/required}}
+    {{/vendorExtensions.x-java-check-map-null}}
     this.{{name}}.put(key, {{name}}Item);
     return this;
     {{/vendorExtensions.x-is-jackson-optional-nullable}}

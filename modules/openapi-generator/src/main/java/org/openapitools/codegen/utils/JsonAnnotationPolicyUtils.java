@@ -149,7 +149,17 @@ public final class JsonAnnotationPolicyUtils {
      * @param generateJsonSetterNullsAnnotations  the resolved {@code generateJsonSetterNullsAnnotations} state
      */
     public static void warnIfUnset(Logger logger, TriStateBoolean generateJsonIncludeAnnotations, TriStateBoolean generateJsonSetterNullsAnnotations) {
-        if (generateJsonIncludeAnnotations.isUnset()) {
+        warnIfUnset(logger, generateJsonIncludeAnnotations, generateJsonSetterNullsAnnotations, false);
+    }
+
+    /** Client models can have a narrower inclusion policy even with the general annotation option unset. */
+    public static void warnIfUnset(Logger logger, TriStateBoolean generateJsonIncludeAnnotations,
+                                   TriStateBoolean generateJsonSetterNullsAnnotations, boolean omitUnsetDefaults) {
+        if (generateJsonIncludeAnnotations.isUnset() && omitUnsetDefaults) {
+            logger.warn("'{}' is not set. Generating @JsonInclude for optional properties with schema defaults. "
+                    + "Set '{}=false' to delegate inclusion to the ObjectMapper.",
+                    CodegenConstants.GENERATE_JSON_INCLUDE_ANNOTATIONS, CodegenConstants.GENERATE_JSON_INCLUDE_ANNOTATIONS);
+        } else if (generateJsonIncludeAnnotations.isUnset()) {
             logger.warn("'{}' is not set. Defaulting to false: no @JsonInclude annotations are generated and property "
                     + "inclusion is governed entirely by the global ObjectMapper (7.23.0-equivalent output). "
                     + "Set '{}=false' to keep this behavior and silence this warning, or '{}=true' to emit spec-honest "

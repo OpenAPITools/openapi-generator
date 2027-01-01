@@ -120,11 +120,11 @@ Declare the class with extends and implements
         return this;
                 {{/vendorExtensions.x-is-jackson-optional-nullable}}
                 {{^vendorExtensions.x-is-jackson-optional-nullable}}
-                    {{^required}}
+                    {{#vendorExtensions.x-java-check-container-null}}
         if (this.{{name}} == null) {
             this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
         }
-                    {{/required}}
+                    {{/vendorExtensions.x-java-check-container-null}}
         this.{{name}}.add({{name}}Item);
         return this;
                 {{/vendorExtensions.x-is-jackson-optional-nullable}}
@@ -145,11 +145,11 @@ Declare the class with extends and implements
     return this;
                 {{/vendorExtensions.x-is-jackson-optional-nullable}}
                 {{^vendorExtensions.x-is-jackson-optional-nullable}}
-                    {{^required}}
+                    {{#vendorExtensions.x-java-check-container-null}}
         if (this.{{name}} == null) {
             this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
         }
-                    {{/required}}
+                    {{/vendorExtensions.x-java-check-container-null}}
         this.{{name}}.put(key, {{name}}Item);
         return this;
                 {{/vendorExtensions.x-is-jackson-optional-nullable}}
@@ -182,6 +182,11 @@ Declare the class with extends and implements
         {{#vendorExtensions.x-extra-annotation}}
     {{{vendorExtensions.x-extra-annotation}}}
         {{/vendorExtensions.x-extra-annotation}}
+        {{#micronaut_serde_jackson}}
+        {{#vendorExtensions.x-java-json-include}}
+    @JsonInclude(JsonInclude.Include.{{.}})
+        {{/vendorExtensions.x-java-json-include}}
+        {{/micronaut_serde_jackson}}
         {{#vendorExtensions.x-is-jackson-optional-nullable}}
 {{!unannotated, Jackson would pick this up automatically and add it *in addition* to the _JsonNullable getter field}}  @JsonIgnore
         {{/vendorExtensions.x-is-jackson-optional-nullable}}

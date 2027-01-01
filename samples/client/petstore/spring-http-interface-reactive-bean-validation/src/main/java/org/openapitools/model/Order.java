@@ -75,7 +75,7 @@ public class Order {
   private @Nullable StatusEnum status;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Boolean complete = false;
+  private @Nullable Boolean complete;
 
   public Order id(@Nullable Long id) {
     this.id = id;
@@ -177,7 +177,7 @@ public class Order {
     this.status = status;
   }
 
-  public Order complete(Boolean complete) {
+  public Order complete(@Nullable Boolean complete) {
     this.complete = complete;
     return this;
   }
@@ -188,12 +188,12 @@ public class Order {
    */
   
   @JsonProperty("complete")
-  public Boolean getComplete() {
+  public @Nullable Boolean getComplete() {
     return complete;
   }
 
   @JsonProperty("complete")
-  public void setComplete(Boolean complete) {
+  public void setComplete(@Nullable Boolean complete) {
     this.complete = complete;
   }
 

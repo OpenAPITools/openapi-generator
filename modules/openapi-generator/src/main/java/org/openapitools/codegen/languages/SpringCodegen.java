@@ -176,6 +176,7 @@ public class SpringCodegen extends AbstractJavaCodegen
     protected boolean useOptional = false;
     @Setter protected boolean useSealed = false;
     private ParameterObjects parameterObjects;
+    private boolean explicitOptionalInclusion;
     @Getter @Setter protected JsonIncludePolicy optionalNonNullPropertyJsonInclude = JsonIncludePolicy.NON_NULL;
     @Getter @Setter protected JsonAnnotationPolicyUtils.JsonSetterNullsMode optionalNonNullPropertyJsonSetterNulls = null;
     @Getter @Setter protected TriStateBoolean generateJsonIncludeAnnotations = TriStateBoolean.UNSET;
@@ -351,7 +352,9 @@ public class SpringCodegen extends AbstractJavaCodegen
         cliOptions.add(optionalNonNullPropertyJsonSetterNullsOpt);
 
         cliOptions.add(CliOption.newBoolean(CodegenConstants.GENERATE_JSON_INCLUDE_ANNOTATIONS,
-                JsonAnnotationPolicyUtils.GENERATE_JSON_INCLUDE_ANNOTATIONS_DESC, false));
+                JsonAnnotationPolicyUtils.GENERATE_JSON_INCLUDE_ANNOTATIONS_DESC
+                        + " On Spring clients with model defaults disabled, leaving this option unset still omits unset optional "
+                        + "properties with schema defaults. Set false explicitly to delegate inclusion to the mapper.", false));
         cliOptions.add(CliOption.newBoolean(CodegenConstants.GENERATE_JSON_SETTER_NULLS_ANNOTATIONS,
                 "Whether to generate @JsonSetter(nulls = ...) annotations on optional non-nullable model properties. "
                         + "When true, emits @JsonSetter so an explicit null in the payload does not overwrite the field. "
@@ -440,6 +443,10 @@ public class SpringCodegen extends AbstractJavaCodegen
                 "Spring-Cloud-Feign client with Spring-Boot auto-configured settings.");
         supportedLibraries.put(SPRING_HTTP_INTERFACE, "Spring 6 HTTP interfaces (testing). Requires Spring Boot 3 or 4.");
         setLibrary(SPRING_BOOT);
+        if ("spring".equals(getName())) {
+            cliOptions.stream().filter(option -> APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS.equals(option.getOpt()))
+                    .forEach(option -> option.setDefault("true (spring-boot), false (spring-cloud, spring-http-interface)"));
+        }
         final CliOption library = new CliOption(CodegenConstants.LIBRARY, CodegenConstants.LIBRARY_DESC)
                 .defaultValue(SPRING_BOOT);
         library.setEnum(supportedLibraries);
@@ -662,6 +669,7 @@ public class SpringCodegen extends AbstractJavaCodegen
                 value -> this.generateJsonIncludeAnnotations = TriStateBoolean.fromNullableBoolean(value));
         convertPropertyToBooleanAndWriteBack(CodegenConstants.GENERATE_JSON_SETTER_NULLS_ANNOTATIONS,
                 value -> this.generateJsonSetterNullsAnnotations = TriStateBoolean.fromNullableBoolean(value));
+        explicitOptionalInclusion = additionalProperties.containsKey(CodegenConstants.OPTIONAL_NON_NULL_PROPERTY_JSON_INCLUDE);
         this.optionalNonNullPropertyJsonInclude = JsonAnnotationPolicyUtils.resolveOptionalNonNullPropertyJsonInclude(
                 additionalProperties, optionalNonNullPropertyJsonInclude);
         additionalProperties.put(CodegenConstants.OPTIONAL_NON_NULL_PROPERTY_JSON_INCLUDE, optionalNonNullPropertyJsonInclude.name());
@@ -671,7 +679,8 @@ public class SpringCodegen extends AbstractJavaCodegen
             additionalProperties.put(CodegenConstants.OPTIONAL_NON_NULL_PROPERTY_JSON_SETTER_NULLS, optionalNonNullPropertyJsonSetterNulls.name());
         }
         if (jackson) {
-            JsonAnnotationPolicyUtils.warnIfUnset(LOGGER, generateJsonIncludeAnnotations, generateJsonSetterNullsAnnotations);
+            JsonAnnotationPolicyUtils.warnIfUnset(LOGGER, generateJsonIncludeAnnotations, generateJsonSetterNullsAnnotations,
+                    generatesClientModels() && !isApplySchemaDefaultsToModelFields());
             JsonAnnotationPolicyUtils.warnIfJsonSetterNullsDefaultRisky(LOGGER, generateJsonSetterNullsAnnotations,
                     optionalNonNullPropertyJsonSetterNulls, openApiNullable, false);
         }
@@ -1455,6 +1464,26 @@ public class SpringCodegen extends AbstractJavaCodegen
         } else {
             super.setParameterExampleValue(p);
         }
+    }
+
+    @Override
+    protected boolean generatesClientModels() {
+        return "spring".equals(getName()) && (isLibrary(SPRING_CLOUD_LIBRARY) || isLibrary(SPRING_HTTP_INTERFACE));
+    }
+
+    @Override
+    protected CodegenProperty fromModelProperty(String name, Schema schema, boolean required) {
+        CodegenProperty field = super.fromModelProperty(name, schema, required);
+        boolean explicitPolicy = generateJsonIncludeAnnotations.isTrue() && explicitOptionalInclusion && !field.isNullable;
+        if (generateJsonIncludeAnnotations != TriStateBoolean.FALSE && !explicitPolicy
+                && field.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            // Supply a fallback before the normal policy resolver processes overrides (including NONE).
+            // postProcessModelProperty may run twice, once for vars and again for allVars.
+            boolean optionalWrapper = useOptional && openApiNullable && !field.isNullable && !field.isContainer;
+            JsonIncludePolicy policy = optionalWrapper ? JsonIncludePolicy.NON_ABSENT : JsonIncludePolicy.NON_NULL;
+            field.vendorExtensions.putIfAbsent(VendorExtension.X_JACKSON_JSON_INCLUDE_POLICY.getName(), policy.name());
+        }
+        return field;
     }
 
     @Override

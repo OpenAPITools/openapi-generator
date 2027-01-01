@@ -74,8 +74,8 @@ public class Order {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private Optional<StatusEnum> status = Optional.empty();
 
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Optional<Boolean> complete = Optional.of(false);
+  @JsonInclude(JsonInclude.Include.NON_ABSENT)
+  private Optional<Boolean> complete = Optional.empty();
 
   public Order id(Long id) {
     this.id = Optional.ofNullable(id);

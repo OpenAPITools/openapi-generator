@@ -23,7 +23,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public class Foo  {
   
-  private String bar = "bar";
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String bar;
 
  /**
    * Get bar

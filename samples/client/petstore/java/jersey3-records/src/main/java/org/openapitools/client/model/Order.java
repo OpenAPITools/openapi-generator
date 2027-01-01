@@ -73,7 +73,7 @@ public record Order(
     @jakarta.annotation.Nullable
     StatusEnum status,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("complete")
     
     @jakarta.annotation.Nullable
@@ -122,11 +122,5 @@ public record Order(
   }
   public static final String JSON_PROPERTY_STATUS = "status";
   public static final String JSON_PROPERTY_COMPLETE = "complete";
-
-  public Order {
-    if (complete == null) {
-      complete = false;
-    }
-  }
 }
 
