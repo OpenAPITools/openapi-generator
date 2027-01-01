@@ -1141,6 +1141,166 @@ public class SpringCodegenTest {
                 .assertMethod("getAdditionalProperty", "String").hasReturnType("Integer");
     }
 
+    private static final String NESTED_CONSTRAINTS = "src/test/resources/3_0/spring/issue_19601.yaml";
+
+    @Test
+    public void nestedModelConstraintsAreRenderedAtEachLevel() throws IOException {
+        String batch = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT).get("Batch.java"));
+        String set = "Set<@Pattern(regexp = \"^[0-9]{10,15}$\", message = \"invalid \\\"code\\\"\") String>";
+        String codes = "List<@Size(max = 5, message = \"at most five codes\") " + set + ">";
+        String values = "List<@Min(value = 7, message = \"at least seven\") Integer>";
+        String readings = "Map<String, @Size(min = 2, max = 3, message = \"two or three readings\") " + values + ">";
+        assertThat(batch).contains("private " + codes + " codes", "@Size(max = 10)", codes + " getCodes()",
+                "setCodes(" + codes + " codes)", "addCodesItem(" + set + " codesItem)",
+                "private " + readings + " readings", readings + " getReadings()",
+                "putReadingsItem(String key, " + values + " readingsItem)",
+                "List<Map<String, @Valid Entry>> rows", "List<FlagsEnum> flags");
+    }
+
+    @Test
+    public void nestedTypesRespectMappingsAndDisabledValidation() throws IOException {
+        String mapped = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT, Map.of(),
+                c -> c.addSchemaMapping("Entry", "com.example.Entry")
+                        .addTypeMapping("set", "java.util.Set")).get("Batch.java"));
+        assertThat(mapped).contains("List<Map<String, com.example.@Valid Entry>> rows",
+                "List<java.util.@Size(max = 5, message = \"at most five codes\") Set<");
+
+        String plain = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_BEANVALIDATION, "false")).get("Batch.java"));
+        assertThat(plain).contains("List<Set<String>> codes", "Map<String, List<Integer>> readings",
+                "List<Map<String, Entry>> rows", "List<FlagsEnum> flags")
+                .doesNotContain("@Valid", "@Size", "@Pattern", "@Min");
+    }
+
+    @Test
+    public void itemValidationHasAnIndependentOverrideAndKeepsTheLegacyType() throws IOException {
+        Path templates = Files.createTempDirectory("spring-validation");
+        Path core = templates.resolve("beanValidationCore.mustache");
+        Files.writeString(core, "{{#pattern}}@OnGetter {{/pattern}}");
+        String propertyOnly = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT, Map.of(),
+                c -> c.setTemplateDir(templates.toString())).get("Batch.java"));
+        assertThat(propertyOnly).containsOnlyOnce("@OnGetter").contains("Set<@Pattern(", "List<@Size(");
+
+        Files.writeString(templates.resolve("beanValidationItem.mustache"),
+                "{{#pattern}}@OnElement {{/pattern}}{{^pattern}}{{>beanValidationConstraints}}{{/pattern}}");
+        String both = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT, Map.of(),
+                c -> c.setTemplateDir(templates.toString())).get("Batch.java"));
+        assertThat(both).containsOnlyOnce("@OnGetter").contains("Set<@OnElement String>", "List<@Size(")
+                .doesNotContain("@Pattern(");
+
+        Files.delete(core);
+        String itemOnly = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT, Map.of(),
+                c -> c.setTemplateDir(templates.toString())).get("Batch.java"));
+        assertThat(itemOnly).contains("Set<@OnElement String>", "@Pattern(regexp = \"^[A-Z]+$\")")
+                .doesNotContain("@OnGetter");
+
+        Files.writeString(templates.resolve("pojo.mustache"),
+                "{{#vars}}{{{dataType}}} | {{{datatypeWithEnum}}}\n{{/vars}}");
+        String legacy = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT, Map.of(),
+                c -> c.setTemplateDir(templates.toString())).get("Batch.java"));
+        assertThat(legacy).contains("List<String> | List<FlagsEnum>", "List<Set<@Pattern(")
+                .doesNotContain("@OnElement");
+    }
+
+    @Test
+    public void recursiveItemConstraintsAlsoApplyToRecordComponents() throws IOException {
+        String record = sourceOf(generateRecords(NESTED_CONSTRAINTS,
+                Map.of(USE_BEANVALIDATION, "true", GENERATE_BUILDERS, "true")).get("Batch.java"));
+        assertThat(record).contains("public record Batch(", "List<@Size(max = 5, message = \"at most five codes\") Set<@Pattern(",
+                "List<Map<String, @Valid Entry>> rows", "private List<Set<String>> codes;",
+                "Batch.Builder codes(List<Set<String>> codes)", "Batch.Builder readings(Map<String, List<Integer>> readings)");
+    }
+
+    @Test
+    public void nestedParameterConstraintsMatchTheDelegate() throws IOException {
+        Map<String, File> files = generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(DELEGATE_PATTERN, "true", USE_OPTIONAL, "true"));
+        String api = sourceOf(files.get("BatchesApi.java"));
+        String delegate = sourceOf(files.get("BatchesApiDelegate.java"));
+        for (String source : List.of(api, delegate)) {
+            assertThat(source).contains(
+                    "List<@Size(min = 2, message = \"short code\") String> codes",
+                    "Optional<Set<@Pattern(regexp = \"^[A-Z]+$\") String>> labels",
+                    "Optional<List<String>> flags",
+                    "Optional<@Min(value = 0) Integer> offset",
+                    "List<@Size(max = 5, message = \"at most five codes\") Set<@Pattern(regexp = \"^[0-9]{10,15}$\", message = \"invalid \\\"code\\\"\") String>> requestBody",
+                    "Map<String, @Size(min = 2) List<@Valid Entry>> requestBody",
+                    "Optional<List<@Size(max = 7, message = \"long label\") String>> labels")
+                    .doesNotContain("FlagsEnum", "@Valid @Valid");
+        }
+        assertThat(api).contains("@NotNull @RequestBody List<", "@NotNull @RequestBody Map<",
+                "@RequestHeader(value = \"labels\", required = false)", "@RequestParam(value = \"labels\", required = false)");
+    }
+
+    @Test
+    public void nestedParameterTypesRespectMappingsAndDisabledValidation() throws IOException {
+        String mapped = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_SPRING_BUILT_IN_VALIDATION, "true", USE_SPRING_BOOT3, "true"),
+                c -> c.addSchemaMapping("Entry", "com.example.Entry")
+                        .addTypeMapping("array", "java.util.List")).get("BatchesApi.java"));
+        assertThat(mapped).contains("@NotNull @RequestBody java.util.List<@Size(max = 5,",
+                "Map<String, java.util.@Size(min = 2) List<com.example.@Valid Entry>> requestBody")
+                .doesNotContain("@Validated");
+
+        String plain = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_BEANVALIDATION, "false")).get("BatchesApi.java"));
+        assertThat(plain).contains("List<Set<String>> requestBody", "Map<String, List<Entry>> requestBody",
+                "List<String> codes", "Set<String> labels").doesNotContain("@Valid", "@Size", "@Pattern", "@Min");
+    }
+
+    @Test
+    public void reactiveBodiesKeepOnePublisherAndTheCompleteNestedElement() throws IOException {
+        Map<String, File> files = generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(DELEGATE_PATTERN, "true", REACTIVE, "true"));
+        for (String file : List.of("BatchesApi.java", "BatchesApiDelegate.java")) {
+            assertThat(sourceOf(files.get(file))).contains("Flux<Set<@Pattern(",
+                    "Mono<Map<String, @Size(min = 2) List<@Valid Entry>>> requestBody")
+                    .doesNotContain("Flux<@Valid", "Flux<Set>", "Flux<List<Set", "Mono<Mono<");
+        }
+    }
+
+    @Test
+    public void nestedReturnConstraintsRespectResponseWrappers() throws IOException {
+        String readings = "Map<String, @Size(min = 2) List<@Min(value = 7, message = \"at least seven\") Integer>>";
+        String entries = "List<Map<String, @Valid Entry>>";
+        String raw = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_RESPONSE_ENTITY, "false")).get("BatchesApi.java"));
+        assertThat(raw).contains(readings + " submitBatches(", entries + " findBatches(", "void replaceBatches(")
+                .doesNotContain("@Valid List<", "@Valid Map<", "@Valid void");
+
+        String wrapped = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT).get("BatchesApi.java"));
+        assertThat(wrapped).contains("ResponseEntity<Map<String, List<Integer>>> submitBatches(",
+                "ResponseEntity<List<Map<String, Entry>>> findBatches(");
+        String async = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(VALIDATE_RESPONSE_ENTITY, "true", ASYNC, "true")).get("BatchesApi.java"));
+        assertThat(async).contains("CompletableFuture<@NotNull ResponseEntity<" + readings + ">> submitBatches(",
+                "CompletableFuture<@NotNull ResponseEntity<" + entries + ">> findBatches(");
+
+        String reactive = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(REACTIVE, "true")).get("BatchesApi.java"));
+        assertThat(reactive).contains("Mono<ResponseEntity<Flux<Map<String, Entry>>>> findBatches(",
+                "Mono<ResponseEntity<Map<String, List<Integer>>>> submitBatches(");
+        String generic = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(GENERATE_GENERIC_RESPONSE_ENTITY, "true")).get("BatchesApi.java"));
+        assertThat(generic).contains("ResponseEntity<?> findBatches(");
+    }
+
+    @Test
+    public void nestedReturnTypesUseMappedNamesAndItemOverrides() throws IOException {
+        Path templates = Files.createTempDirectory("spring-api-validation");
+        Files.writeString(templates.resolve("beanValidationItem.mustache"),
+                "{{#isContainer}}@CheckGroup {{/isContainer}}{{#isModel}}@Valid {{/isModel}}");
+        String api = sourceOf(generateFromContract(NESTED_CONSTRAINTS, SPRING_BOOT,
+                Map.of(USE_RESPONSE_ENTITY, "false"),
+                c -> c.setTemplateDir(templates.toString()).addSchemaMapping("Entry", "com.example.Entry")
+                        .addTypeMapping("array", "java.util.List")).get("BatchesApi.java"));
+        assertThat(api).contains("Map<String, java.util.@CheckGroup List<Integer>> submitBatches(",
+                "List<@CheckGroup Map<String, com.example.@Valid Entry>> findBatches(",
+                "Map<String, java.util.@CheckGroup List<com.example.@Valid Entry>> requestBody",
+                "java.util.List<@CheckGroup Set<String>> requestBody", "@Min(value = 0)")
+                .doesNotContain("@Size(", "@Pattern(");
+    }
+
     @Test
     public void beanValidationOnContainerTypeArgument_issue23614() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
@@ -11219,7 +11379,7 @@ public class SpringCodegenTest {
         JavaFileAssert.assertThat(files.get("SampleModel.java"))
                 .fileContains(
                         "private List<@NotNull @Size(max=50) String> listString",
-                        "private List<@Min(0)Integer> listInteger",
+                        "private List<@Min(0) Integer> listInteger",
                         "private List<@Size(max=10) String> listCode",
                         "private List<@NotEmpty @Valid Stubb> listRef",
                         "private List<@NotEmpty @Valid SampleModelListInlineInner>"
@@ -11237,7 +11397,7 @@ public class SpringCodegenTest {
                 "private List<@NotNull @Size(max=50) String> listString",
                 "private List<@Size(max=50) String> listStringNullable",
                 "private List<@NotNull @Valid Stubb> listSample",
-                "private List<@NotNull @Min(0)Integer> listInteger",
+                "private List<@NotNull @Min(0) Integer> listInteger",
                 "private List<@NotNull @Size(max=10) String> listCode",
                 "private List<@NotNull @NotEmpty @Valid Stubb> listRef",
                 "private List<@NotNull @NotEmpty @Valid SampleModelListInlineInner>");
@@ -12090,7 +12250,7 @@ public class SpringCodegenTest {
         assertSource(files, "SampleModel.java").contains(
                 "public record SampleModel(",
                 "List<@NotNull @Size(max=50) String> listString,",
-                "List<@Min(0)Integer> listInteger,",
+                "List<@Min(0) Integer> listInteger,",
                 "List<@Valid Stubb> listSample,",
                 "List<@Size(max=10) String> listCode,",
                 "List<@NotEmpty @Valid Stubb> listRef,",

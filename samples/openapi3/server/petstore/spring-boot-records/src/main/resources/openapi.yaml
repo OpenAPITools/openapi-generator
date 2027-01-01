@@ -331,9 +331,25 @@ components:
         type: integer
       example:
         id: id
+        groups:
+        - - "1234567890"
       properties:
         id:
           type: string
+        groups:
+          example:
+          - - "1234567890"
+          items:
+            items:
+              pattern: "^[0-9]{10,15}$"
+              type: string
+              x-pattern-message: invalid code
+            maxItems: 5
+            type: array
+            uniqueItems: true
+            x-size-message: at most five codes
+          maxItems: 10
+          type: array
       type: object
     Shape:
       oneOf:

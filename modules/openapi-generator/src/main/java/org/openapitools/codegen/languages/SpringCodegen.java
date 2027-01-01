@@ -962,6 +962,18 @@ public class SpringCodegen extends AbstractJavaCodegen
         additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
                 writer.write(applyBeanValidation(fragment.execute(), "@Valid ")));
 
+        additionalProperties.put("lambdaItemType", itemTypeLambda(true));
+        additionalProperties.put("lambdaParameterType", (Mustache.Lambda) (fragment, writer) -> {
+            CodegenParameter parameter = (CodegenParameter) fragment.context();
+            // baseType can be the element. Keep declarations supplied by a mapping intact.
+            if (parameter.isContainer && parameter.items != null && parameter.containerTypeMapped != null
+                    && parameter.dataType.startsWith(parameter.containerTypeMapped + "<")) {
+                writer.write(fragment.execute());
+            } else {
+                writer.write(parameter.dataType);
+            }
+        });
+
         // apiController: hide implementation behind undocumented flag to temporarily preserve code
         additionalProperties.put("_api_controller_impl_", false);
         // HEADS-UP: Do not add more template file after this block
@@ -1165,10 +1177,28 @@ public class SpringCodegen extends AbstractJavaCodegen
         }
     }
 
+    private Mustache.Lambda itemTypeLambda(boolean useEnumName) {
+        return (fragment, writer) -> {
+            IJsonSchemaValidationProperties container = (IJsonSchemaValidationProperties) fragment.context();
+            CodegenProperty item = container.getItems();
+            // Only qualify the current type. The partial renders its type arguments recursively.
+            String type = useEnumName ? item.datatypeWithEnum : item.dataType;
+            if (item.isContainer && item.items != null) {
+                type = item.baseType;
+            }
+            String extra = container.getIsArray() ? getExtraListAnnotation(item.isNullable, item.vendorExtensions) : "";
+            String constraints = fragment.execute(Collections.singletonMap("isTypeArgument", true)).trim();
+            String annotations = StringUtils.joinWith(" ", extra, constraints).trim();
+            writer.write(annotations.isEmpty() ? type : applyBeanValidation(type, annotations + " "));
+        };
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         final OperationMap operations = objs.getOperations();
         if (operations != null) {
+            // Inline enum classes are declared inside models only. API signatures use the wire type.
+            operations.put("lambdaItemType", itemTypeLambda(false));
             final List<CodegenOperation> ops = operations.getOperation();
             for (final CodegenOperation operation : ops) {
                 final List<CodegenResponse> responses = operation.responses;

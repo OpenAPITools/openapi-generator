@@ -1,11 +1,5 @@
 {{#useBeanValidation}}{{!
-  }}{{#returnProperty.items.isModel}}{{!
-    }}{{#lambdaValidateReturnType}}{{{returnType}}}{{/lambdaValidateReturnType}}{{!
-  }}{{/returnProperty.items.isModel}}{{!
-  }}{{^returnProperty.items.isModel}}{{!
-    }}{{{returnType}}}{{!
-  }}{{/returnProperty.items.isModel}}{{!
+  }}{{#returnProperty.hasItems}}{{#returnProperty}}{{>itemType}}{{/returnProperty}}{{/returnProperty.hasItems}}{{!
+  }}{{^returnProperty.hasItems}}{{{returnType}}}{{/returnProperty.hasItems}}{{!
 }}{{/useBeanValidation}}{{!
-}}{{^useBeanValidation}}{{!
-  }}{{{returnType}}}{{!
-}}{{/useBeanValidation}}
+}}{{^useBeanValidation}}{{{returnType}}}{{/useBeanValidation}}

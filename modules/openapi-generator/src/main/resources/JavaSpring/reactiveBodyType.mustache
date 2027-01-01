@@ -1,0 +1,2 @@
+{{^isArray}}Mono<{{>parameterType}}>{{/isArray}}{{!
+}}{{#isArray}}Flux<{{#items}}{{#isContainer}}{{>modelType}}{{/isContainer}}{{^isContainer}}{{{dataType}}}{{/isContainer}}{{/items}}{{^items}}{{{baseType}}}{{/items}}>{{/isArray}}

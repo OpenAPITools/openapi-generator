@@ -12,9 +12,13 @@ import jakarta.validation.constraints.*;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.springframework.lang.Nullable;
 
 /**
@@ -26,6 +30,9 @@ public final class Counters {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private @Nullable String id;
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<@Size(max = 5, message = "at most five codes") Set<@Pattern(regexp = "^[0-9]{10,15}$", message = "invalid code") String>> groups = new ArrayList<>();
 
   public Counters id(@Nullable String id) {
     this.id = id;
@@ -46,6 +53,35 @@ public final class Counters {
   @JsonProperty("id")
   public void setId(@Nullable String id) {
     this.id = id;
+  }
+
+  public Counters groups(List<@Size(max = 5, message = "at most five codes") Set<@Pattern(regexp = "^[0-9]{10,15}$", message = "invalid code") String>> groups) {
+    this.groups = groups;
+    return this;
+  }
+
+  public Counters addGroupsItem(Set<@Pattern(regexp = "^[0-9]{10,15}$", message = "invalid code") String> groupsItem) {
+    if (this.groups == null) {
+      this.groups = new ArrayList<>();
+    }
+    this.groups.add(groupsItem);
+    return this;
+  }
+
+  /**
+   * Get groups
+   * @return groups
+   */
+  @Size(max = 10) 
+  @Schema(name = "groups", example = "[[\"1234567890\"]]", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("groups")
+  public List<@Size(max = 5, message = "at most five codes") Set<@Pattern(regexp = "^[0-9]{10,15}$", message = "invalid code") String>> getGroups() {
+    return groups;
+  }
+
+  @JsonProperty("groups")
+  public void setGroups(List<@Size(max = 5, message = "at most five codes") Set<@Pattern(regexp = "^[0-9]{10,15}$", message = "invalid code") String>> groups) {
+    this.groups = groups;
   }
     /**
     * A container for additional, undeclared properties.
@@ -95,12 +131,13 @@ public final class Counters {
     }
     Counters counters = (Counters) o;
     return Objects.equals(this.id, counters.id) &&
+        Objects.equals(this.groups, counters.groups) &&
     Objects.equals(this.additionalProperties, counters.additionalProperties);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, additionalProperties);
+    return Objects.hash(id, groups, additionalProperties);
   }
 
   @Override
@@ -108,6 +145,7 @@ public final class Counters {
     StringBuilder sb = new StringBuilder();
     sb.append("class Counters {\n");
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    groups: ").append(toIndentedString(groups)).append("\n");
     
     sb.append("    additionalProperties: ").append(toIndentedString(additionalProperties)).append("\n");
     sb.append("}");
@@ -136,12 +174,18 @@ public final class Counters {
 
     protected Builder copyOf(Counters value) { 
       this.instance.setId(value.id);
+      this.instance.setGroups(value.groups);
       this.instance.additionalProperties = value.additionalProperties;
       return this;
     }
 
     public Counters.Builder id(String id) {
       this.instance.id(id);
+      return this;
+    }
+    
+    public Counters.Builder groups(List<Set<String>> groups) {
+      this.instance.groups(groups);
       return this;
     }
     

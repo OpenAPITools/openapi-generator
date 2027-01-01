@@ -9,6 +9,7 @@ import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -266,6 +267,29 @@ class RecordModelsTest {
         assertThat(written.has("toBuilder")).isFalse();
         assertThat(readPet(objectMapper.writeValueAsString(pet))).isEqualTo(pet);
         assertThat(Pet.class.getConstructors()).hasSize(1);
+    }
+
+    @Test
+    void nestedConstraintsOnTheFieldAndGetterAgree() {
+        Set<String> valid = Set.of("1234567890", "1234567891", "1234567892", "1234567893", "1234567894");
+        Counters counters = Counters.builder().groups(Collections.nCopies(10, valid)).build();
+        assertThat(validator.validate(counters)).isEmpty();
+
+        counters.setGroups(Collections.nCopies(11, valid));
+        assertThat(validator.validate(counters)).singleElement().satisfies(violation ->
+                assertThat(violation.getPropertyPath().toString()).isEqualTo("groups"));
+
+        counters.setGroups(List.of(Set.of("1234567890", "1234567891", "1234567892", "1234567893", "1234567894", "1234567895")));
+        assertThat(validator.validate(counters)).singleElement().satisfies(violation -> {
+            assertThat(violation.getPropertyPath().toString()).startsWith("groups[0]");
+            assertThat(violation.getMessage()).isEqualTo("at most five codes");
+        });
+
+        counters.setGroups(List.of(Set.of("bad")));
+        assertThat(validator.validate(counters)).singleElement().satisfies(violation -> {
+            assertThat(violation.getPropertyPath().toString()).startsWith("groups[0]");
+            assertThat(violation.getMessage()).isEqualTo("invalid code");
+        });
     }
 
     @Test

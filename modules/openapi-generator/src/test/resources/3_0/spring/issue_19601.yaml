@@ -1,0 +1,162 @@
+openapi: 3.0.3
+info:
+  title: Nested container constraints
+  version: 1.0.0
+paths:
+  /batches:
+    post:
+      operationId: submitBatches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: array
+                uniqueItems: true
+                maxItems: 5
+                x-size-message: at most five codes
+                items:
+                  type: string
+                  pattern: '^[0-9]{10,15}$'
+                  x-pattern-message: 'invalid "code"'
+      responses:
+        '200':
+          description: Readings by group
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  minItems: 2
+                  items:
+                    type: integer
+                    minimum: 7
+                    x-minimum-message: at least seven
+    get:
+      operationId: findBatches
+      parameters:
+        - name: codes
+          in: query
+          required: true
+          schema:
+            type: array
+            items:
+              type: string
+              minLength: 2
+              x-size-message: short code
+        - name: labels
+          in: header
+          schema:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+              pattern: '^[A-Z]+$'
+        - name: flags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [a, b]
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Entries by group
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/Entry'
+    put:
+      operationId: replaceBatches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: array
+                minItems: 2
+                items:
+                  $ref: '#/components/schemas/Entry'
+      responses:
+        '204':
+          description: Replaced
+  /batches/labels:
+    post:
+      operationId: submitLabels
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                labels:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 7
+                    x-size-message: long label
+      responses:
+        '204':
+          description: Submitted
+components:
+  schemas:
+    Batch:
+      type: object
+      properties:
+        codes:
+          type: array
+          maxItems: 10
+          items:
+            type: array
+            uniqueItems: true
+            maxItems: 5
+            x-size-message: at most five codes
+            items:
+              type: string
+              pattern: '^[0-9]{10,15}$'
+              x-pattern-message: 'invalid "code"'
+        readings:
+          type: object
+          additionalProperties:
+            type: array
+            minItems: 2
+            maxItems: 3
+            x-size-message: two or three readings
+            items:
+              type: integer
+              minimum: 7
+              x-minimum-message: at least seven
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              $ref: '#/components/schemas/Entry'
+        flags:
+          type: array
+          items:
+            type: string
+            enum: [a, b]
+        label:
+          type: string
+          pattern: '^[A-Z]+$'
+    Entry:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 2

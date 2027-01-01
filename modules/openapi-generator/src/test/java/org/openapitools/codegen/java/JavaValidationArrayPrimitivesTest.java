@@ -454,13 +454,13 @@ public class JavaValidationArrayPrimitivesTest {
         // type-argument @Valid / element constraints; the @Size list-size constraint stays on the parameter.
         JavaFileAssert.assertThat(files.get("ListOfPatternsApi.java"))
                 .fileContains("ResponseEntity<" + arrayMapping + "<String>>",
-                        arrayMapping + "<@Pattern(regexp = \"([a-z]+)\")String> requestBody")
+                        arrayMapping + "<@Pattern(regexp = \"([a-z]+)\") String> requestBody")
                 .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
 
         JavaFileAssert.assertThat(files.get("ListOfStringsApi.java"))
                 .fileContains(
                         "ResponseEntity<" + arrayMapping + "<String>>",
-                        arrayMapping + "<@Size(min = 2, max = 2)String> requestBody")
+                        arrayMapping + "<@Size(min = 2, max = 2) String> requestBody")
                 .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
 
         JavaFileAssert.assertThat(files.get("ListOfObjectsApi.java"))
