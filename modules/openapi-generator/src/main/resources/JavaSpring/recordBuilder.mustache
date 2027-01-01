@@ -5,7 +5,7 @@
   public static class Builder {
 {{#vars}}
 
-    private {{#openApiNullable}}{{#isNullable}}JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}>{{/isNullable}}{{^isNullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/isNullable}}{{/openApiNullable}}{{^openApiNullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/openApiNullable}} {{name}};
+    private {{#vendorExtensions.x-is-json-nullable}}JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}>{{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/vendorExtensions.x-is-json-nullable}} {{name}};
 {{/vars}}
 {{#additionalPropertiesType}}
 
@@ -30,18 +30,16 @@
     @Deprecated
     {{/deprecated}}
     public {{classname}}.Builder {{name}}({{>nullableArgument_builder}} {{name}}) {
-      this.{{name}} = {{#openApiNullable}}{{#isNullable}}JsonNullable.of({{name}}){{/isNullable}}{{^isNullable}}{{name}}{{/isNullable}}{{/openApiNullable}}{{^openApiNullable}}{{name}}{{/openApiNullable}};
+      this.{{name}} = {{#vendorExtensions.x-is-json-nullable}}JsonNullable.of({{name}}){{/vendorExtensions.x-is-json-nullable}}{{^vendorExtensions.x-is-json-nullable}}{{name}}{{/vendorExtensions.x-is-json-nullable}};
       return this;
     }
-    {{#openApiNullable}}
-    {{#isNullable}}
+    {{#vendorExtensions.x-is-json-nullable}}
 
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}> {{name}}) {
       this.{{name}} = {{name}};
       return this;
     }
-    {{/isNullable}}
-    {{/openApiNullable}}
+    {{/vendorExtensions.x-is-json-nullable}}
 {{/vars}}
 {{#additionalPropertiesType}}
 

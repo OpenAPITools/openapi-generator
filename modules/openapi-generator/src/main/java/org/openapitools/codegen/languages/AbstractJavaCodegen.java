@@ -112,6 +112,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public static final String ADDITIONAL_ENUM_TYPE_ANNOTATIONS = "additionalEnumTypeAnnotations";
     public static final String DISCRIMINATOR_CASE_SENSITIVE = "discriminatorCaseSensitive";
     public static final String OPENAPI_NULLABLE = CodegenConstants.OPENAPI_NULLABLE;
+    public static final String OPENAPI_NULLABLE_OPTIONAL = "optional";
+    public static final String OPENAPI_NULLABLE_OPTIONAL_MODE = "openApiNullableOptional";
     public static final String JACKSON = "jackson";
     public static final String TEST_OUTPUT = "testOutput";
     public static final String IMPLICIT_HEADERS = "implicitHeaders";
@@ -219,6 +221,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     @Setter protected boolean itemsNotNullByDefault;
     @Getter @Setter
     protected boolean openApiNullable = true;
+    /**
+     * {@code openApiNullable=optional}: wrap every optional property in {@code JsonNullable}, whether nullable or not,
+     * instead of every nullable one. Only takes effect where {@link #supportsOpenApiNullableOptional()}.
+     */
+    @Getter @Setter
+    protected boolean openApiNullableOptional = false;
     @Setter protected String outputTestFolder = "";
     protected DocumentationProvider documentationProvider;
     protected AnnotationLibrary annotationLibrary;
@@ -657,6 +665,15 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // a case-insensitive lookup.
         convertPropertyToBooleanAndWriteBack(DISCRIMINATOR_CASE_SENSITIVE, this::setDiscriminatorCaseSensitive);
         convertPropertyToBooleanAndWriteBack(WITH_XML, this::setWithXml);
+        if (OPENAPI_NULLABLE_OPTIONAL.equalsIgnoreCase(String.valueOf(additionalProperties.get(OPENAPI_NULLABLE)))) {
+            if (supportsOpenApiNullableOptional()) {
+                setOpenApiNullableOptional(true);
+                additionalProperties.put(OPENAPI_NULLABLE_OPTIONAL_MODE, true);
+            } else {
+                LOGGER.warn("'{}={}' is not supported by the {} generator, using '{}=true'.", OPENAPI_NULLABLE, OPENAPI_NULLABLE_OPTIONAL, getName(), OPENAPI_NULLABLE);
+            }
+            additionalProperties.put(OPENAPI_NULLABLE, true);
+        }
         convertPropertyToBooleanAndWriteBack(OPENAPI_NULLABLE, this::setOpenApiNullable);
         convertPropertyToStringAndWriteBack(CodegenConstants.PARENT_GROUP_ID, this::setParentGroupId);
         convertPropertyToStringAndWriteBack(CodegenConstants.PARENT_ARTIFACT_ID, this::setParentArtifactId);
@@ -1367,7 +1384,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 return "it has no property '" + discriminator.getPropertyBaseName()
                         + "', the discriminator of the oneOf interface " + oneOfInterface.classname;
             }
-            if (openApiNullable && component.isNullable) {
+            if (isJsonNullable(component)) {
                 // the component is a JsonNullable<T> while the interface declares T getX(): the class's getter
                 // returns a JsonNullable too and does not implement the interface either
                 return "its discriminator property '" + component.baseName + "' for the oneOf interface "
@@ -1562,8 +1579,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * field has no initialiser (the record then keeps whatever it is given). Mirrors the field declaration there.
      */
     protected String recordInitialValue(CodegenProperty cp) {
-        if (openApiNullable && cp.isNullable) {
-            return "JsonNullable.<" + cp.datatypeWithEnum + ">undefined()";
+        if (isJsonNullable(cp)) {
+            return "JsonNullable.<" + jsonNullableTypeArgument(cp) + ">undefined()";
         }
         if (!openApiNullable && !cp.isContainer && cp.isNullable) {
             return null;
@@ -2202,6 +2219,12 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     public CodegenProperty fromProperty(String name, Schema p, boolean required, boolean schemaIsFromAdditionalProperties) {
         CodegenProperty property = super.fromProperty(name, p, required, schemaIsFromAdditionalProperties);
         if (property != null) {
+            // the generator owns this extension: a value copied from the spec must not reach the templates
+            if (isJsonNullable(property)) {
+                property.vendorExtensions.put(X_IS_JSON_NULLABLE, true);
+            } else {
+                property.vendorExtensions.remove(X_IS_JSON_NULLABLE);
+            }
             String instantiationType = containerInstantiationType(property.containerType);
             if (instantiationType != null) {
                 property.vendorExtensions.put(X_JAVA_CONTAINER_INSTANTIATION_TYPE, instantiationType);
@@ -2993,7 +3016,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         } else if ("set".equals(property.containerType)) {
             model.imports.add("LinkedHashSet");
             model.imports.add("Arrays");
-            if ((!openApiNullable || !property.isNullable) && jackson) { // cannot be wrapped to nullable
+            if (!isJsonNullable(property) && jackson) { // cannot be wrapped to nullable
                 model.imports.add("JsonDeserialize");
                 property.vendorExtensions.put("x-setter-extra-annotation", "@JsonDeserialize(as = LinkedHashSet.class)");
             }
@@ -3012,7 +3035,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
 
         if (openApiNullable) {
-            if (Boolean.FALSE.equals(property.required) && Boolean.TRUE.equals(property.isNullable)) {
+            if (Boolean.FALSE.equals(property.required) && isJsonNullable(property)) {
                 model.imports.add("JsonNullable");
                 model.getVendorExtensions().put("x-jackson-optional-nullable-helpers", true);
             }
@@ -3832,10 +3855,40 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return extensions;
     }
 
+    /**
+     * Whether the templates wrap this property in {@code JsonNullable}: every nullable property, or with
+     * {@code openApiNullable=optional} every optional one. Exposed to the templates as {@code x-is-json-nullable}.
+     */
+    protected boolean isJsonNullable(CodegenProperty property) {
+        if (!openApiNullable || property == null) {
+            return false;
+        }
+        return openApiNullableOptional ? !property.required : property.isNullable;
+    }
+
+    /**
+     * The type argument of this property's {@code JsonNullable}, as {@code jsonNullableContentNullable.mustache} writes it.
+     */
+    private String jsonNullableTypeArgument(CodegenProperty property) {
+        String dataType = property.datatypeWithEnum;
+        if (!(useJspecify && openApiNullableOptional && property.isNullable)) {
+            return dataType;
+        }
+        int idx = getLastIndex(dataType);
+        return dataType.substring(0, idx + 1) + "@Nullable " + dataType.substring(idx + 1);
+    }
+
+    /**
+     * Whether this generator's templates honor {@code openApiNullable=optional}; others fall back to {@code true}.
+     */
+    protected boolean supportsOpenApiNullableOptional() {
+        return false;
+    }
+
     public boolean isAddNullableImports(CodegenModel cm, boolean addImports, CodegenProperty var) {
         if (this.openApiNullable) {
-            boolean isOptionalNullable = Boolean.FALSE.equals(var.required) && Boolean.TRUE.equals(var.isNullable);
-            // only add JsonNullable and related imports to optional and nullable values
+            boolean isOptionalNullable = Boolean.FALSE.equals(var.required) && isJsonNullable(var);
+            // only add JsonNullable and related imports to optional values wrapped in JsonNullable
             addImports |= isOptionalNullable;
             var.getVendorExtensions().put(X_IS_JACKSON_OPTIONAL_NULLABLE, isOptionalNullable);
             findByName(var.name, cm.readOnlyVars)

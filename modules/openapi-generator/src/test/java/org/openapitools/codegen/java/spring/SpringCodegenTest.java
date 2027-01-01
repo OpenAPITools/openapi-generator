@@ -8504,6 +8504,45 @@ public class SpringCodegenTest {
         }
     }
 
+    @Test
+    public void openApiNullableOptionalWrapsEveryOptionalProperty() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/required-and-nullable-properties.yaml", SPRING_BOOT,
+                Map.of(CodegenConstants.OPENAPI_NULLABLE, "optional", USE_BEANVALIDATION, true));
+
+        JavaFileAssert.assertThat(files.get("Pet.java"))
+                .assertProperty("nullableNotRequired").withType("JsonNullable<String>").toType()
+                .assertProperty("notNullableNotRequired").withType("JsonNullable<String>").toType()
+                .assertProperty("notNullableRequired").withType("String").toType()
+                .assertProperty("nullableRequired").withType("String").toType()
+                .assertMethod("getNotNullableRequired").assertMethodAnnotations().containsWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNotNullableNotRequired").assertMethodAnnotations().containsWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNullableNotRequired").assertMethodAnnotations().doesNotContainWithName("NotNull").toMethod().toFileAssert()
+                .assertMethod("getNullableRequired").assertMethodAnnotations().doesNotContainWithName("NotNull").doesNotContainWithName("Present");
+    }
+
+    @Test
+    public void openApiNullableOptionalFallsBackToTrueForJavaCamel() {
+        final JavaCamelServerCodegen codegen = new JavaCamelServerCodegen();
+        codegen.additionalProperties().put(CodegenConstants.OPENAPI_NULLABLE, "optional");
+
+        codegen.processOpts();
+
+        assertThat(codegen.isOpenApiNullable()).isTrue();
+        assertThat(codegen.isOpenApiNullableOptional()).isFalse();
+    }
+
+    @Test
+    public void ignoresXIsJsonNullableSetInTheSpec() throws IOException {
+        for (Object openApiNullable : List.of(true, false)) {
+            final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/json-nullable-extension-in-spec.yaml", SPRING_BOOT,
+                    Map.of(CodegenConstants.OPENAPI_NULLABLE, openApiNullable, GENERATE_BUILDERS, true));
+
+            JavaFileAssert.assertThat(files.get("Pet.java"))
+                    .fileDoesNotContain("JsonNullable")
+                    .assertProperty("name").withType("String");
+        }
+    }
+
     @Test(dataProvider = "jspecifyLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
@@ -11760,8 +11799,8 @@ public class SpringCodegenTest {
                 "useRecords: model 'RenamedModel' is generated as a class: property 'mySub" + differs,
                 "useRecords: model 'RenamedArray' is generated as a class: property 'myList" + differs,
                 "useRecords: model 'RenamedMap' is generated as a class: property 'myMap" + differs,
-                "useRecords: model 'NullableModel' is generated as a class: property 'inner' is a nullable model or container",
-                "useRecords: model 'NullableContainer' is generated as a class: property 'values' is a nullable model or container",
+                "useRecords: model 'NullableModel' is generated as a class: property 'inner' is a model or container wrapped in JsonNullable",
+                "useRecords: model 'NullableContainer' is generated as a class: property 'values' is a model or container wrapped in JsonNullable",
                 "useRecords: model 'BelowRenamedModel' is generated as a class: it is nested in 'RenamedModel', a parameter object that is a class",
                 "useRecords: model 'DeeperRenamedModel' is generated as a class: it is nested in 'RenamedModel', a parameter object that is a class",
                 "useRecords: model 'BelowRenamedArray' is generated as a class: it is nested in 'RenamedArray', a parameter object that is a class",

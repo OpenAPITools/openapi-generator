@@ -10,13 +10,13 @@ import java.util.Objects;
 {{#models}}
 {{#model}}
 {{#allVars}}
-{{#isNullable}}
+{{#vendorExtensions.x-is-json-nullable}}
 import org.openapitools.jackson.nullable.JsonNullable;
 {{#openApiNullableUsePresent}}{{#required}}
 import {{javaxPackage}}.validation.valueextraction.Unwrapping;
 import org.openapitools.jackson.nullable.{{javaxPackage}}.Present;
 {{/required}}{{/openApiNullableUsePresent}}
-{{/isNullable}}
+{{/vendorExtensions.x-is-json-nullable}}
 {{/allVars}}
 {{/model}}
 {{/models}}

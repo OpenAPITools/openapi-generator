@@ -29,12 +29,14 @@
       this.instance.{{name}}({{name}});
       return this;
     }
-    {{#openApiNullable}}{{#isNullable}}
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    
+    {{#vendorExtensions.x-is-json-nullable}}
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}> {{name}}) {
       this.instance.{{name}} = {{name}};
       return this;
     }
-    {{/isNullable}}{{/openApiNullable}}
+    
+    {{/vendorExtensions.x-is-json-nullable}}
 {{/vars}}
 {{#parentVars}}
     @Override
@@ -42,12 +44,14 @@
       this.instance.{{name}}({{name}});
       return this;
     }
-    {{#openApiNullable}}{{#isNullable}}
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    
+    {{#vendorExtensions.x-is-json-nullable}}
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>jsonNullableContentNullable}}{{#lambda.jSpecifyDatatype}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/lambda.jSpecifyDatatype}}> {{name}}) {
       this.instance.{{setter}}({{name}});
       return this;
     }
-    {{/isNullable}}{{/openApiNullable}}
+    
+    {{/vendorExtensions.x-is-json-nullable}}
 {{/parentVars}}
 {{#additionalPropertiesType}}
     public {{classname}}.Builder additionalProperties(Map<String, {{{.}}}> additionalProperties) {
