@@ -1458,6 +1458,24 @@ public class SpringCodegen extends AbstractJavaCodegen
     }
 
     @Override
+    protected boolean generatesClientModels() {
+        return "spring".equals(getName()) && (isLibrary(SPRING_CLOUD_LIBRARY) || isLibrary(SPRING_HTTP_INTERFACE));
+    }
+
+    @Override
+    protected CodegenProperty fromModelProperty(String name, Schema schema, boolean required) {
+        CodegenProperty field = super.fromModelProperty(name, schema, required);
+        if (generateJsonIncludeAnnotations.isUnset() && field.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            // Supply a fallback before the normal policy resolver processes overrides (including NONE).
+            // postProcessModelProperty may run twice, once for vars and again for allVars.
+            boolean optionalWrapper = useOptional && openApiNullable && !field.isNullable && !field.isContainer;
+            JsonIncludePolicy policy = optionalWrapper ? JsonIncludePolicy.NON_ABSENT : JsonIncludePolicy.NON_NULL;
+            field.vendorExtensions.putIfAbsent(VendorExtension.X_JACKSON_JSON_INCLUDE_POLICY.getName(), policy.name());
+        }
+        return field;
+    }
+
+    @Override
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
 

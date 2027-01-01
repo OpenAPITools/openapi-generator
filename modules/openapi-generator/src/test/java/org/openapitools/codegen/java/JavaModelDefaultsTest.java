@@ -142,6 +142,56 @@ public class JavaModelDefaultsTest {
     }
 
     @Test
+    public void springAndCamelRoles() throws IOException {
+        for (String library : List.of("spring-boot", "spring-cloud", "spring-http-interface")) {
+            String enabled = order(config("spring", true).setLibrary(library));
+            String disabled = order(config("spring", false).setLibrary(library));
+            assertThat(order(config("spring", null).setLibrary(library))).isEqualTo(enabled);
+            assertThat(enabled).contains("complete = false;");
+            assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
+            if ("spring-boot".equals(library)) {
+                assertThat(inclusionAnnotations(disabled)).isEqualTo(inclusionAnnotations(enabled));
+                assertThat(order(config("spring", false).addAdditionalProperty("interfaceOnly", true)))
+                        .doesNotContain("@JsonInclude(");
+            } else {
+                assertThat(disabled).contains("@JsonInclude(JsonInclude.Include.NON_NULL)");
+                assertThat(order(config("spring", false).setLibrary(library).addAdditionalProperty("useOptional", true)))
+                        .contains("Include.NON_ABSENT", "Optional<Boolean> complete = Optional.empty()");
+                assertThat(order(config("spring", false).setLibrary(library).addAdditionalProperty("useRecords", true)))
+                        .contains("record Order(", "Include.NON_NULL").doesNotContain("complete = false;");
+            }
+        }
+        assertThat(order(config("java-camel", null))).contains("complete = false;");
+        assertThat(order(config("java-camel", false))).doesNotContain("complete = false;", "@JsonInclude(");
+    }
+
+    @Test
+    public void springClientHonorsExplicitInclusion() throws IOException {
+        String library = "spring-cloud";
+        assertThat(order(config("spring", false).setLibrary(library)
+                .addAdditionalProperty("generateJsonIncludeAnnotations", false))).doesNotContain("@JsonInclude(");
+        Path spec = newTempFolder().resolve("overrides.yaml");
+        Files.writeString(spec, Files.readString(Path.of("src/test/resources/3_0/java/model-schema-defaults.yaml"))
+                .replace("default: false", "default: false, x-jackson-json-include-policy: ALWAYS")
+                .replace("default: ''", "default: '', x-jackson-json-include-policy: NONE"));
+        String model = order(config("spring", false).setLibrary(library).setInputSpec(spec.toString()));
+        assertThat(model).contains("@JsonInclude(JsonInclude.Include.ALWAYS)")
+                .doesNotContain("complete = false;", "Include.NONE");
+        assertThat(order(config("spring", false).setLibrary(library).setInputSpec(spec.toString())
+                .addAdditionalProperty("generateJsonIncludeAnnotations", false)))
+                .contains("Include.ALWAYS").doesNotContain("Include.NON_NULL");
+    }
+
+    @Test
+    public void springApiFirstForwardsExplicitSetting() {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(config("spring", false).addAdditionalProperty("apiFirst", true)
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+        assertThat(output.resolve("pom.xml")).content()
+                .contains("<applySchemaDefaultsToModelFields>false</applySchemaDefaultsToModelFields>");
+    }
+
+    @Test
     public void syntheticContainersAreNotDeclaredDefaults() {
         for (boolean declaredFirst : List.of(true, false)) {
             JavaPlayFrameworkCodegen generator = new JavaPlayFrameworkCodegen();
