@@ -6281,9 +6281,14 @@ public class DefaultCodegen implements CodegenConfig {
         if (schema != null) {
             Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
             Set<String> types = ModelUtils.getTypes(resolved);
-            header.isNull = types.size() == 1 && types.contains("null");
-            header.isNullable = types.contains("null") || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved)
-                    || (resolved.getAnyOf() != null && resolved.getAnyOf().stream().anyMatch(ModelUtils::isNullType));
+            List<Schema> choices = ModelUtils.hasOneOf(resolved) || ModelUtils.hasAnyOf(resolved)
+                    ? ModelUtils.getInterfaces(resolved) : Collections.emptyList();
+            // With normalization disabled a null branch can still be a reference.
+            boolean hasNull = choices.stream().map(s -> ModelUtils.getReferencedSchemaChain(openAPI, s))
+                    .anyMatch(s -> ModelUtils.getTypes(s).equals(Set.of("null")));
+            header.isNull = types.equals(Set.of("null")) || (hasNull && choices.size() == 1);
+            header.isNullable = types.contains("null") || hasNull || resolved.equals(new JsonSchema())
+                    || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved);
         }
         return schema;
     }
