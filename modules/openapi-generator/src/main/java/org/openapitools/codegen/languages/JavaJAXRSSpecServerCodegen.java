@@ -496,6 +496,18 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
     }
 
     @Override
+    public CodegenParameter fromFormProperty(String name, Schema propertySchema, Set<String> imports) {
+        CodegenParameter parameter = super.fromFormProperty(name, propertySchema, imports);
+        // Models with both declared and additional properties can have isModel=false.
+        if (QUARKUS_LIBRARY.equals(library) && useJakartaEe
+                && (parameter.isModel || ModelUtils.hasProperties(ModelUtils.getReferencedSchemaChain(openAPI, propertySchema)))) {
+            parameter.vendorExtensions = new HashMap<>(parameter.vendorExtensions);
+            parameter.vendorExtensions.put("x-quarkus-form-model", true);
+        }
+        return parameter;
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         objs = super.postProcessOperationsWithModels(objs, allModels);
         removeImport(objs, "java.util.List");
@@ -517,6 +529,10 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
             }
         }
 
+        if (QUARKUS_LIBRARY.equals(library) && useJakartaEe) {
+            configureQuarkusMultipartModels(objs);
+        }
+
         // The quarkus templates bind file form parameters to org.jboss.resteasy.reactive types, so the
         // corresponding imports must only be emitted for API files that actually declare such a parameter.
         // Always set explicitly so Mustache does not fall through to the global additionalProperties value.
@@ -524,6 +540,28 @@ public class JavaJAXRSSpecServerCodegen extends AbstractJavaJAXRSServerCodegen {
                 .flatMap(op -> op.formParams.stream())
                 .anyMatch(p -> p.isFile));
         return objs;
+    }
+
+    private void configureQuarkusMultipartModels(OperationsMap objs) {
+        boolean hasPartType = false;
+        for (CodegenOperation op : objs.getOperations().getOperation()) {
+            if (!op.isMultipart) {
+                continue;
+            }
+            for (CodegenParameter param : op.allParams) {
+                if (!param.isFormParam || !Boolean.TRUE.equals(param.vendorExtensions.get("x-quarkus-form-model"))) {
+                    continue;
+                }
+                // @PartType selects a message body reader instead of a string converter.
+                String type = StringUtils.defaultIfBlank(param.contentType, "application/json");
+                param.vendorExtensions.put("x-quarkus-part-type", escapeText(type));
+                hasPartType = true;
+                if (isJsonMimeType(type) || StringUtils.substringBefore(type, ";").trim().toLowerCase(Locale.ROOT).endsWith("+json")) {
+                    additionalProperties.put("hasJsonFormParts", true);
+                }
+            }
+        }
+        objs.put("hasPartType", hasPartType);
     }
 
     @Override

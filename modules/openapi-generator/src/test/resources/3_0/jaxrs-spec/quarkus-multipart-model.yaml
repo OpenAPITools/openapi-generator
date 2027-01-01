@@ -1,0 +1,79 @@
+openapi: 3.0.3
+info:
+  title: Quarkus multipart models
+  version: 1.0.0
+paths:
+  /documents:
+    post:
+      operationId: createDocument
+      requestBody:
+        $ref: '#/components/requestBodies/Upload'
+      responses:
+        '201':
+          description: Created
+  /documents/{documentId}:
+    put:
+      operationId: updateDocument
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        $ref: '#/components/requestBodies/Upload'
+      responses:
+        '204':
+          description: Updated
+  /form:
+    post:
+      operationId: submitForm
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                documentMetaData:
+                  $ref: '#/components/schemas/DocumentDTO'
+      responses:
+        '204':
+          description: Submitted
+components:
+  requestBodies:
+    Upload:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: '#/components/schemas/UploadRequest'
+          encoding:
+            details:
+              contentType: application/vnd.example+json
+  schemas:
+    UploadRequest:
+      type: object
+      additionalProperties: false
+      required: [documentMetaData, file, filename]
+      properties:
+        documentMetaData:
+          $ref: '#/components/schemas/DocumentDTO'
+        file:
+          type: string
+          format: binary
+        filename:
+          type: string
+        details:
+          $ref: '#/components/schemas/Details'
+    DocumentDTO:
+      type: object
+      properties:
+        title:
+          type: string
+    Details:
+      type: object
+      properties:
+        author:
+          type: string
+      additionalProperties:
+        type: string
