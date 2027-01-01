@@ -1678,7 +1678,8 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
      */
     @Override
     public boolean isDataTypeString(String dataType) {
-        return "str".equals(dataType);
+        // UUID and datetime enum values are strings in JSON, so their enums are str enums
+        return "str".equals(dataType) || "UUID".equals(dataType) || "datetime".equals(dataType);
     }
 
     /* The definition for a Python type.
