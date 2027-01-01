@@ -198,8 +198,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
-        if (parameter.isHeaderParam
-                && (isJsonMimeType(parameter.contentType) || isJsonVendorMimeType(parameter.contentType))) {
+        if (parameter.isHeaderParam && parameter.headerIsJsonMimeType) {
             parameter.vendorExtensions.put("x-go-json-header", true);
             additionalProperties.put("x-go-has-json-header", true);
         }

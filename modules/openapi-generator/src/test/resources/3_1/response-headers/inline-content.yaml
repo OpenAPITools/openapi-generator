@@ -6,6 +6,15 @@ paths:
   /read:
     get:
       operationId: read
+      parameters:
+        - name: X-Arg
+          in: header
+          content:
+            application/json: {}
+        - name: X-Problem-Arg
+          in: header
+          content:
+            application/problem+json: {}
       responses:
         '200':
           description: Success
@@ -27,11 +36,26 @@ paths:
                 application/vnd.nojson:
                   schema:
                     type: string
+            X-Plain:
+              content:
+                text/plain: {}
             Content-Type:
+              content:
+                application/json: {}
+            X-Blocked:
               content:
                 application/json:
                   schema:
                     type: string
+                    anyOf:
+                      - type: 'null'
+            X-Blocked-One:
+              content:
+                application/json:
+                  schema:
+                    type: integer
+                    oneOf:
+                      - $ref: '#/components/schemas/NullValue'
             X-Only:
               content:
                 application/json:

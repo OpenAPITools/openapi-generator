@@ -10,6 +10,10 @@ func TestJSONResponseHeaderNullableStrings(t *testing.T) {
 	if _, ok, err := ParseReadXTextHeader(strict); err == nil || !ok {
 		t.Fatal("a plain string must not inherit nullability from a union")
 	}
+	strict.Header.Set("X-Blocked", "null")
+	if _, ok, err := ParseReadXBlockedHeader(strict); err == nil || !ok {
+		t.Fatal("a null branch must not override type: string")
+	}
 	for name, parse := range map[string]func(*http.Response) (*string, bool, error){
 		"X-Any":   ParseReadXAnyHeader,
 		"X-Types": ParseReadXTypesHeader,
