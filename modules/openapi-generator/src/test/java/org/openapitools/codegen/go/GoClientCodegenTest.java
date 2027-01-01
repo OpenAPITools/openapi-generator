@@ -197,18 +197,7 @@ public class GoClientCodegenTest {
                 "func parameterToJSONHeaderValue(obj interface{}) (string, error)",
                 "utf16.EncodeRune(r)");
 
-        try {
-            Process goVersion = new ProcessBuilder("go", "version").start();
-            if (goVersion.waitFor() != 0) {
-                return;
-            }
-            Matcher version = Pattern.compile("go(\\d+)\\.(\\d+)")
-                    .matcher(new String(goVersion.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
-            if (!version.find() || Integer.parseInt(version.group(1)) < 1
-                    || (Integer.parseInt(version.group(1)) == 1 && Integer.parseInt(version.group(2)) < 23)) {
-                return;
-            }
-        } catch (IOException ignored) {
+        if (!hasGo123OrLater()) {
             return;
         }
         Files.copy(Paths.get("src/test/resources/3_1/go/json-header-ascii_test.go"),
@@ -249,6 +238,10 @@ public class GoClientCodegenTest {
             new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
             TestUtils.assertFileNotContains(output.toPath().resolve("api_default.go"),
                     "XPlainHeader(", "XOtherHeader(", "cOnTeNt-TyPe");
+            if ("response-header-content".equals(fixture)) {
+                TestUtils.assertFileContains(output.toPath().resolve("docs/DefaultAPI.md"), "X-Left\\|Right&#x60;");
+                TestUtils.assertFileContains(output.toPath().resolve("api_default.go"), "X-Left|Right`");
+            }
             Files.copy(fixtures.resolve(fixture + "_test.go"), output.toPath().resolve(fixture + "_test.go"));
             runResponseHeaderTests(output);
         } finally {
@@ -256,13 +249,24 @@ public class GoClientCodegenTest {
         }
     }
 
-    private void runResponseHeaderTests(File output) throws IOException, InterruptedException {
+    private boolean hasGo123OrLater() throws InterruptedException {
         try {
-            if (new ProcessBuilder("go", "version").start().waitFor() != 0) {
-                throw new org.testng.SkipException("Go is not available");
+            Process goVersion = new ProcessBuilder("go", "version").start();
+            if (goVersion.waitFor() != 0) {
+                return false;
             }
-        } catch (IOException e) {
-            throw new org.testng.SkipException("Go is not available", e);
+            Matcher version = Pattern.compile("go(\\d+)\\.(\\d+)")
+                    .matcher(new String(goVersion.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            return version.find() && (Integer.parseInt(version.group(1)) > 1
+                    || (Integer.parseInt(version.group(1)) == 1 && Integer.parseInt(version.group(2)) >= 23));
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private void runResponseHeaderTests(File output) throws IOException, InterruptedException {
+        if (!hasGo123OrLater()) {
+            throw new org.testng.SkipException("Go 1.23 or later is required");
         }
         Process goTest = new ProcessBuilder("go", "test", "-mod=mod", "-v", "-run", "^TestJSONResponseHeader", ".")
                 .directory(output).redirectErrorStream(true).start();
@@ -391,7 +395,7 @@ public class GoClientCodegenTest {
                 if (line.startsWith("## ")) {
                     operation = line.substring(3);
                 } else if (line.startsWith("`") && line.contains("(response)`")) {
-                    String[] columns = line.split("`");
+                    String[] columns = line.split("`|</?code>");
                     String identity = api + "/" + operation + "/" + columns[1] + "/" + columns[3];
                     Assert.assertNull(names.putIfAbsent(identity, columns[5].replace("(response)", "")),
                             "Duplicate response header: " + identity);

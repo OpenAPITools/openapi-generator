@@ -986,6 +986,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
                     jsonHeader.put("functionName", header.vendorExtensions.get("x-go-header-parser"));
                     jsonHeader.put("status", response.isDefault ? "default" : response.code);
                     jsonHeader.put("headerName", escapeText(header.baseName));
+                    jsonHeader.put("headerNameDoc", header.baseName.replace("|", "\\|"));
                     jsonHeader.put("dataType", responseHeaderDataType(header, imports));
                     jsonHeader.put("required", header.required);
                     jsonHeader.put("nullOnly", header.isNull);

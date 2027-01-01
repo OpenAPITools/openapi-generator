@@ -44,6 +44,10 @@ paths:
                   schema:
                     type: string
                     format: date-time
+            'X-Left|Right`':
+              content:
+                application/json:
+                  schema: { type: string }
             X-%s:
               required: true
               content:
