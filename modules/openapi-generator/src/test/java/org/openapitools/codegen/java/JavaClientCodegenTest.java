@@ -1598,7 +1598,7 @@ public class JavaClientCodegenTest {
         assertThat(output.resolve("pom.xml")).content()
                 .contains("<jackson.version>2.18.11</jackson.version>")
                 .contains("jackson-datatype-jsr310")
-                .doesNotContain("tools.jackson");
+                .doesNotContain("tools.jackson", "jakarta.json.bind-api");
     }
 
     @Test(expectedExceptions = IllegalArgumentException.class,
@@ -2548,6 +2548,7 @@ public class JavaClientCodegenTest {
         assertThat(output.resolve("pom.xml")).content()
                 .contains(
                         "<microprofile.rest.client.api.version>2.0</microprofile.rest.client.api.version>",
+                        "<jakarta.json.bind.version>1.0.2</jakarta.json.bind.version>",
                         "<smallrye.rest.client.version>1.2.1</smallrye.rest.client.version>",
                         "<java.version>1.8</java.version>"
                 );
@@ -2619,6 +2620,66 @@ public class JavaClientCodegenTest {
                         "<jersey.mp.rest.client.version>3.0.4</jersey.mp.rest.client.version>",
                         "<java.version>11</java.version>"
                 );
+    }
+
+    @DataProvider
+    public Object[][] microprofileJsonbVersions() {
+        return new Object[][]{{null, "3.0.0"}, {"3", "3.0.0"}, {"2", "2.0.0"}};
+    }
+
+    @Test(dataProvider = "microprofileJsonbVersions")
+    public void testMicroprofileJsonbVersion(String version, String expectedApiVersion) {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(MICROPROFILE)
+                .addAdditionalProperty(MICROPROFILE_REST_CLIENT_VERSION, "3.0")
+                .setInputSpec("src/test/resources/3_0/allOf_composition_discriminator.yaml")
+                .setOutputDir(output.toString());
+        if (version != null) {
+            configurator.addAdditionalProperty(JSONB_VERSION, version);
+        }
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        assertThat(output.resolve("pom.xml")).content()
+                .contains("<jakarta.json.bind.version>" + expectedApiVersion + "</jakarta.json.bind.version>");
+        Path models = output.resolve("src/main/java/org/openapitools/client/model");
+        if ("2".equals(version)) {
+            // Even unused JSON-B 3 imports break compilation on Jakarta EE 9.1 (#21511).
+            assertThat(models.resolve("Characteristics.java")).content()
+                    .doesNotContain("JsonbTypeInfo", "JsonbSubtype");
+            assertThat(models.resolve("A.java")).content()
+                    .contains("@JsonbProperty(\"petType\")")
+                    .doesNotContain("JsonbTypeInfo", "JsonbSubtype", "@JsonbTransient");
+        } else {
+            assertThat(models.resolve("A.java")).content()
+                    .contains("import jakarta.json.bind.annotation.JsonbTypeInfo;",
+                            "import jakarta.json.bind.annotation.JsonbSubtype;",
+                            "@JsonbTypeInfo(key = \"petType\"", "@JsonbSubtype(alias = \"b\", type = B.class)",
+                            "@JsonbTransient");
+        }
+    }
+
+    @DataProvider
+    public Object[][] invalidJsonbVersions() {
+        return new Object[][]{
+                {MICROPROFILE, "3.0", Map.of(JSONB_VERSION, "4")},
+                {MICROPROFILE, "2.0", Map.of(JSONB_VERSION, "2")},
+                {MICROPROFILE, "3.0", Map.of(JSONB_VERSION, "3", SERIALIZATION_LIBRARY, "jackson")},
+                {MICROPROFILE, "3.0", Map.of(JSONB_VERSION, "2", USE_JACKSON_3, true)},
+                {OKHTTP, "3.0", Map.of(JSONB_VERSION, "2", SERIALIZATION_LIBRARY, "jsonb")}
+        };
+    }
+
+    @Test(dataProvider = "invalidJsonbVersions")
+    public void testInvalidJsonbVersion(String library, String restClientVersion, Map<String, Object> options) {
+        JavaClientCodegen codegen = new JavaClientCodegen();
+        codegen.setLibrary(library);
+        codegen.additionalProperties().put(MICROPROFILE_REST_CLIENT_VERSION, restClientVersion);
+        codegen.additionalProperties().putAll(options);
+        assertThatThrownBy(codegen::processOpts)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(JSONB_VERSION);
     }
 
     @Test
