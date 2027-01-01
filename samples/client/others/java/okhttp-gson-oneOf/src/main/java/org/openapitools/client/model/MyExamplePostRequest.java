@@ -74,8 +74,7 @@ public class MyExamplePostRequest extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `String`
                     if (value.getActualInstance() instanceof String) {
-                        JsonPrimitive primitive = adapterString.toJsonTree((String)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterString.write(out, (String)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: String");

@@ -85,14 +85,12 @@ public class AllOfModelArrayAnyOfAllOfLinkListColumn1Value extends AbstractOpenA
 
                     // check if the actual instance is of the type `User`
                     if (value.getActualInstance() instanceof User) {
-                        JsonElement element = adapterUser.toJsonTree((User)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterUser.write(out, (User)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Tag`
                     if (value.getActualInstance() instanceof Tag) {
-                        JsonElement element = adapterTag.toJsonTree((Tag)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterTag.write(out, (Tag)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match anyOf schemas: Tag, User");

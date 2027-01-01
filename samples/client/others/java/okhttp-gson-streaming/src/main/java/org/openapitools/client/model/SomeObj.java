@@ -332,8 +332,7 @@ public class SomeObj implements Serializable {
        return (TypeAdapter<T>) new TypeAdapter<SomeObj>() {
            @Override
            public void write(JsonWriter out, SomeObj value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

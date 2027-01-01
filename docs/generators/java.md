@@ -75,7 +75,7 @@ These options may be applied as additional-properties (cli) or configOptions (pl
 |microprofileRegisterExceptionMapper|Should generated API Clients be annotated with @RegisterProvider(ApiExceptionMapper.class).| |true|
 |microprofileRestClientVersion|Version of MicroProfile Rest Client API.| |null|
 |modelPackage|package for generated models| |org.openapitools.client.model|
-|openApiNullable|Enable OpenAPI Jackson Nullable library. Not supported by `microprofile` library.| |true|
+|openApiNullable|Enable JsonNullable for optional nullable properties. With okhttp-gson, setting an optional nullable property to null sends an explicit null and required nullable properties are always included. Set to false to retain the previous Gson behavior. Requires jackson-databind-nullable 0.2.13 or later for okhttp-gson. Not supported by the microprofile or okhttp libraries.| |true|
 |parcelableModel|Whether to generate models for Android that implement Parcelable with the okhttp-gson library.| |false|
 |parentArtifactId|parent artifactId in generated pom N.B. parentGroupId, parentArtifactId and parentVersion must all be specified for any of them to take effect| |null|
 |parentGroupId|parent groupId in generated pom N.B. parentGroupId, parentArtifactId and parentVersion must all be specified for any of them to take effect| |null|

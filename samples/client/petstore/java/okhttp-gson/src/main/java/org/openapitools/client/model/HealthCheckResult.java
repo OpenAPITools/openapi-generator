@@ -54,14 +54,14 @@ import org.openapitools.client.JSON;
 public class HealthCheckResult {
   public static final String SERIALIZED_NAME_NULLABLE_MESSAGE = "NullableMessage";
   @SerializedName(SERIALIZED_NAME_NULLABLE_MESSAGE)
-  @javax.annotation.Nullable
-  private String nullableMessage;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<String> nullableMessage = JsonNullable.undefined();
 
   public HealthCheckResult() {
   }
 
   public HealthCheckResult nullableMessage(@javax.annotation.Nullable String nullableMessage) {
-    this.nullableMessage = nullableMessage;
+    this.nullableMessage = JsonNullable.of(nullableMessage);
     return this;
   }
 
@@ -71,11 +71,19 @@ public class HealthCheckResult {
    */
   @javax.annotation.Nullable
   public String getNullableMessage() {
+    return nullableMessage.orElse(null);
+  }
+
+  public JsonNullable<String> getNullableMessage_JsonNullable() {
     return nullableMessage;
   }
 
+  public void setNullableMessage_JsonNullable(JsonNullable<String> nullableMessage) {
+    this.nullableMessage = Objects.requireNonNull(nullableMessage);
+  }
+
   public void setNullableMessage(@javax.annotation.Nullable String nullableMessage) {
-    this.nullableMessage = nullableMessage;
+    this.nullableMessage = JsonNullable.of(nullableMessage);
   }
 
   /**
@@ -133,24 +141,21 @@ public class HealthCheckResult {
       return false;
     }
     HealthCheckResult healthCheckResult = (HealthCheckResult) o;
-    return Objects.equals(this.nullableMessage, healthCheckResult.nullableMessage)&&
+    return equalsNullable(this.nullableMessage, healthCheckResult.nullableMessage)&&
         Objects.equals(this.additionalProperties, healthCheckResult.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(nullableMessage, additionalProperties);
+    return Objects.hash(hashCodeNullable(nullableMessage), additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -215,32 +220,7 @@ public class HealthCheckResult {
        return (TypeAdapter<T>) new TypeAdapter<HealthCheckResult>() {
            @Override
            public void write(JsonWriter out, HealthCheckResult value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

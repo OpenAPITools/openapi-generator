@@ -354,8 +354,7 @@ public class Order {
        return (TypeAdapter<T>) new TypeAdapter<Order>() {
            @Override
            public void write(JsonWriter out, Order value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

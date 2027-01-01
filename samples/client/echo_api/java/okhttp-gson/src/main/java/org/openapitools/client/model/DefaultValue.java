@@ -136,18 +136,18 @@ public class DefaultValue {
 
   public static final String SERIALIZED_NAME_ARRAY_STRING_NULLABLE = "array_string_nullable";
   @SerializedName(SERIALIZED_NAME_ARRAY_STRING_NULLABLE)
-  @javax.annotation.Nullable
-  private List<String> arrayStringNullable;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<List<String>> arrayStringNullable = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_ARRAY_STRING_EXTENSION_NULLABLE = "array_string_extension_nullable";
   @SerializedName(SERIALIZED_NAME_ARRAY_STRING_EXTENSION_NULLABLE)
-  @javax.annotation.Nullable
-  private List<String> arrayStringExtensionNullable;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<List<String>> arrayStringExtensionNullable = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_STRING_NULLABLE = "string_nullable";
   @SerializedName(SERIALIZED_NAME_STRING_NULLABLE)
-  @javax.annotation.Nullable
-  private String stringNullable;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<String> stringNullable = JsonNullable.undefined();
 
   public DefaultValue() {
   }
@@ -288,15 +288,15 @@ public class DefaultValue {
 
 
   public DefaultValue arrayStringNullable(@javax.annotation.Nullable List<String> arrayStringNullable) {
-    this.arrayStringNullable = arrayStringNullable;
+    this.arrayStringNullable = JsonNullable.of(arrayStringNullable);
     return this;
   }
 
   public DefaultValue addArrayStringNullableItem(String arrayStringNullableItem) {
-    if (this.arrayStringNullable == null) {
-      this.arrayStringNullable = new ArrayList<>();
+    if (!this.arrayStringNullable.isNonNull()) {
+      this.arrayStringNullable = JsonNullable.of(new ArrayList<>());
     }
-    this.arrayStringNullable.add(arrayStringNullableItem);
+    this.arrayStringNullable.get().add(arrayStringNullableItem);
     return this;
   }
 
@@ -306,24 +306,32 @@ public class DefaultValue {
    */
   @javax.annotation.Nullable
   public List<String> getArrayStringNullable() {
+    return arrayStringNullable.orElse(null);
+  }
+
+  public JsonNullable<List<String>> getArrayStringNullable_JsonNullable() {
     return arrayStringNullable;
   }
 
+  public void setArrayStringNullable_JsonNullable(JsonNullable<List<String>> arrayStringNullable) {
+    this.arrayStringNullable = Objects.requireNonNull(arrayStringNullable);
+  }
+
   public void setArrayStringNullable(@javax.annotation.Nullable List<String> arrayStringNullable) {
-    this.arrayStringNullable = arrayStringNullable;
+    this.arrayStringNullable = JsonNullable.of(arrayStringNullable);
   }
 
 
   public DefaultValue arrayStringExtensionNullable(@javax.annotation.Nullable List<String> arrayStringExtensionNullable) {
-    this.arrayStringExtensionNullable = arrayStringExtensionNullable;
+    this.arrayStringExtensionNullable = JsonNullable.of(arrayStringExtensionNullable);
     return this;
   }
 
   public DefaultValue addArrayStringExtensionNullableItem(String arrayStringExtensionNullableItem) {
-    if (this.arrayStringExtensionNullable == null) {
-      this.arrayStringExtensionNullable = new ArrayList<>();
+    if (!this.arrayStringExtensionNullable.isNonNull()) {
+      this.arrayStringExtensionNullable = JsonNullable.of(new ArrayList<>());
     }
-    this.arrayStringExtensionNullable.add(arrayStringExtensionNullableItem);
+    this.arrayStringExtensionNullable.get().add(arrayStringExtensionNullableItem);
     return this;
   }
 
@@ -333,16 +341,24 @@ public class DefaultValue {
    */
   @javax.annotation.Nullable
   public List<String> getArrayStringExtensionNullable() {
+    return arrayStringExtensionNullable.orElse(null);
+  }
+
+  public JsonNullable<List<String>> getArrayStringExtensionNullable_JsonNullable() {
     return arrayStringExtensionNullable;
   }
 
+  public void setArrayStringExtensionNullable_JsonNullable(JsonNullable<List<String>> arrayStringExtensionNullable) {
+    this.arrayStringExtensionNullable = Objects.requireNonNull(arrayStringExtensionNullable);
+  }
+
   public void setArrayStringExtensionNullable(@javax.annotation.Nullable List<String> arrayStringExtensionNullable) {
-    this.arrayStringExtensionNullable = arrayStringExtensionNullable;
+    this.arrayStringExtensionNullable = JsonNullable.of(arrayStringExtensionNullable);
   }
 
 
   public DefaultValue stringNullable(@javax.annotation.Nullable String stringNullable) {
-    this.stringNullable = stringNullable;
+    this.stringNullable = JsonNullable.of(stringNullable);
     return this;
   }
 
@@ -352,11 +368,19 @@ public class DefaultValue {
    */
   @javax.annotation.Nullable
   public String getStringNullable() {
+    return stringNullable.orElse(null);
+  }
+
+  public JsonNullable<String> getStringNullable_JsonNullable() {
     return stringNullable;
   }
 
+  public void setStringNullable_JsonNullable(JsonNullable<String> stringNullable) {
+    this.stringNullable = Objects.requireNonNull(stringNullable);
+  }
+
   public void setStringNullable(@javax.annotation.Nullable String stringNullable) {
-    this.stringNullable = stringNullable;
+    this.stringNullable = JsonNullable.of(stringNullable);
   }
 
 
@@ -375,25 +399,22 @@ public class DefaultValue {
         Objects.equals(this.arrayStringDefault, defaultValue.arrayStringDefault) &&
         Objects.equals(this.arrayIntegerDefault, defaultValue.arrayIntegerDefault) &&
         Objects.equals(this.arrayString, defaultValue.arrayString) &&
-        Objects.equals(this.arrayStringNullable, defaultValue.arrayStringNullable) &&
-        Objects.equals(this.arrayStringExtensionNullable, defaultValue.arrayStringExtensionNullable) &&
-        Objects.equals(this.stringNullable, defaultValue.stringNullable);
+        equalsNullable(this.arrayStringNullable, defaultValue.arrayStringNullable) &&
+        equalsNullable(this.arrayStringExtensionNullable, defaultValue.arrayStringExtensionNullable) &&
+        equalsNullable(this.stringNullable, defaultValue.stringNullable);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(arrayStringEnumRefDefault, arrayStringEnumDefault, arrayStringDefault, arrayIntegerDefault, arrayString, arrayStringNullable, arrayStringExtensionNullable, stringNullable);
+    return Objects.hash(arrayStringEnumRefDefault, arrayStringEnumDefault, arrayStringDefault, arrayIntegerDefault, arrayString, hashCodeNullable(arrayStringNullable), hashCodeNullable(arrayStringExtensionNullable), hashCodeNullable(stringNullable));
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -500,8 +521,7 @@ public class DefaultValue {
        return (TypeAdapter<T>) new TypeAdapter<DefaultValue>() {
            @Override
            public void write(JsonWriter out, DefaultValue value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

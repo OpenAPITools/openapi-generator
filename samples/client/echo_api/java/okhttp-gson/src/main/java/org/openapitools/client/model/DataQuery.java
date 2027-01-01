@@ -226,8 +226,7 @@ public class DataQuery extends Query {
        return (TypeAdapter<T>) new TypeAdapter<DataQuery>() {
            @Override
            public void write(JsonWriter out, DataQuery value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

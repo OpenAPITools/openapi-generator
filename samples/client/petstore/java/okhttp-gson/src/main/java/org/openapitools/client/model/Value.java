@@ -79,16 +79,14 @@ public class Value extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `Scalar`
                     if (value.getActualInstance() instanceof Scalar) {
-                        JsonElement element = adapterScalar.toJsonTree((Scalar)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterScalar.write(out, (Scalar)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `List<Scalar>`
                     if (value.getActualInstance() instanceof List<?>) {
                         List<?> list = (List<?>) value.getActualInstance();
                         if (!list.isEmpty() && list.get(0) instanceof Scalar) {
-                            JsonArray array = adapterListScalar.toJsonTree((List<Scalar>)value.getActualInstance()).getAsJsonArray();
-                            elementAdapter.write(out, array);
+                            adapterListScalar.write(out, (List<Scalar>)value.getActualInstance());
                             return;
                         }
                     }

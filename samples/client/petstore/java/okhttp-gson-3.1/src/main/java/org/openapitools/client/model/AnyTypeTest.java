@@ -56,8 +56,8 @@ import org.openapitools.client.JSON;
 public class AnyTypeTest {
   public static final String SERIALIZED_NAME_ANY_TYPE_PROPERTY = "any_type_property";
   @SerializedName(SERIALIZED_NAME_ANY_TYPE_PROPERTY)
-  @javax.annotation.Nullable
-  private Object anyTypeProperty = null;
+  @JsonAdapter(value = JSON.NullableAdapterFactory.class, nullSafe = false)
+  private JsonNullable<Object> anyTypeProperty = JsonNullable.undefined();
 
   public static final String SERIALIZED_NAME_ARRAY_PROP = "array_prop";
   @SerializedName(SERIALIZED_NAME_ARRAY_PROP)
@@ -73,7 +73,7 @@ public class AnyTypeTest {
   }
 
   public AnyTypeTest anyTypeProperty(@javax.annotation.Nullable Object anyTypeProperty) {
-    this.anyTypeProperty = anyTypeProperty;
+    this.anyTypeProperty = JsonNullable.of(anyTypeProperty);
     return this;
   }
 
@@ -83,11 +83,19 @@ public class AnyTypeTest {
    */
   @javax.annotation.Nullable
   public Object getAnyTypeProperty() {
+    return anyTypeProperty.orElse(null);
+  }
+
+  public JsonNullable<Object> getAnyTypeProperty_JsonNullable() {
     return anyTypeProperty;
   }
 
+  public void setAnyTypeProperty_JsonNullable(JsonNullable<Object> anyTypeProperty) {
+    this.anyTypeProperty = Objects.requireNonNull(anyTypeProperty);
+  }
+
   public void setAnyTypeProperty(@javax.annotation.Nullable Object anyTypeProperty) {
-    this.anyTypeProperty = anyTypeProperty;
+    this.anyTypeProperty = JsonNullable.of(anyTypeProperty);
   }
 
 
@@ -199,26 +207,23 @@ public class AnyTypeTest {
       return false;
     }
     AnyTypeTest anyTypeTest = (AnyTypeTest) o;
-    return Objects.equals(this.anyTypeProperty, anyTypeTest.anyTypeProperty) &&
+    return equalsNullable(this.anyTypeProperty, anyTypeTest.anyTypeProperty) &&
         Objects.equals(this.arrayProp, anyTypeTest.arrayProp) &&
         Objects.equals(this.refArrayPrefixItems, anyTypeTest.refArrayPrefixItems)&&
         Objects.equals(this.additionalProperties, anyTypeTest.additionalProperties);
   }
 
   private static <T> boolean equalsNullable(JsonNullable<T> a, JsonNullable<T> b) {
-    return a == b || (a != null && b != null && a.isPresent() && b.isPresent() && Objects.deepEquals(a.get(), b.get()));
+    return a == b || (a.isPresent() == b.isPresent() && Objects.deepEquals(a.orElse(null), b.orElse(null)));
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(anyTypeProperty, arrayProp, refArrayPrefixItems, additionalProperties);
+    return Objects.hash(hashCodeNullable(anyTypeProperty), arrayProp, refArrayPrefixItems, additionalProperties);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
-    if (a == null) {
-      return 1;
-    }
-    return a.isPresent() ? Arrays.deepHashCode(new Object[]{a.get()}) : 31;
+    return a.isUndefined() ? 0 : Arrays.deepHashCode(new Object[]{a.get()});
   }
 
   @Override
@@ -290,32 +295,7 @@ public class AnyTypeTest {
        return (TypeAdapter<T>) new TypeAdapter<AnyTypeTest>() {
            @Override
            public void write(JsonWriter out, AnyTypeTest value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             obj.remove("additionalProperties");
-             // serialize additional properties
-             if (value.getAdditionalProperties() != null) {
-               for (Map.Entry<String, Object> entry : value.getAdditionalProperties().entrySet()) {
-                 if (entry.getValue() instanceof String)
-                   obj.addProperty(entry.getKey(), (String) entry.getValue());
-                 else if (entry.getValue() instanceof Number)
-                   obj.addProperty(entry.getKey(), (Number) entry.getValue());
-                 else if (entry.getValue() instanceof Boolean)
-                   obj.addProperty(entry.getKey(), (Boolean) entry.getValue());
-                 else if (entry.getValue() instanceof Character)
-                   obj.addProperty(entry.getKey(), (Character) entry.getValue());
-                 else {
-                   JsonElement jsonElement = gson.toJsonTree(entry.getValue());
-                   if (jsonElement.isJsonNull()) {
-                     obj.add(entry.getKey(), JsonNull.INSTANCE);
-                   } else if (jsonElement.isJsonArray()) {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonArray());
-                   } else {
-                     obj.add(entry.getKey(), jsonElement.getAsJsonObject());
-                   }
-                 }
-               }
-             }
-             elementAdapter.write(out, obj);
+             JSON.writeWithAdditionalProperties(out, value, thisAdapter, elementAdapter);
            }
 
            @Override

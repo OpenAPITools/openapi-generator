@@ -280,8 +280,7 @@ public class ArrayTest implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<ArrayTest>() {
            @Override
            public void write(JsonWriter out, ArrayTest value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

@@ -78,14 +78,12 @@ public class RefToRefParameterAnyofRefToAnyofParameter extends AbstractOpenApiSc
 
                     // check if the actual instance is of the type `String`
                     if (value.getActualInstance() instanceof String) {
-                        JsonPrimitive primitive = adapterString.toJsonTree((String)value.getActualInstance()).getAsJsonPrimitive();
-                        elementAdapter.write(out, primitive);
+                        adapterString.write(out, (String)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `List<String>`
                     if (value.getActualInstance() instanceof List<?>) {
-                        JsonArray array = adapterListString.toJsonTree((List<String>)value.getActualInstance()).getAsJsonArray();
-                        elementAdapter.write(out, array);
+                        adapterListString.write(out, (List<String>)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: List<String>, String");

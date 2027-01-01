@@ -176,8 +176,7 @@ public class TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter {
        return (TypeAdapter<T>) new TypeAdapter<TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter>() {
            @Override
            public void write(JsonWriter out, TestQueryStyleFormExplodeTrueArrayStringQueryObjectParameter value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

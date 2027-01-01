@@ -86,20 +86,17 @@ public class Triangle extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `EquilateralTriangle`
                     if (value.getActualInstance() instanceof EquilateralTriangle) {
-                        JsonElement element = adapterEquilateralTriangle.toJsonTree((EquilateralTriangle)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterEquilateralTriangle.write(out, (EquilateralTriangle)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `IsoscelesTriangle`
                     if (value.getActualInstance() instanceof IsoscelesTriangle) {
-                        JsonElement element = adapterIsoscelesTriangle.toJsonTree((IsoscelesTriangle)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterIsoscelesTriangle.write(out, (IsoscelesTriangle)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `ScaleneTriangle`
                     if (value.getActualInstance() instanceof ScaleneTriangle) {
-                        JsonElement element = adapterScaleneTriangle.toJsonTree((ScaleneTriangle)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterScaleneTriangle.write(out, (ScaleneTriangle)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: EquilateralTriangle, IsoscelesTriangle, ScaleneTriangle");

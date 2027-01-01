@@ -209,8 +209,7 @@ public class NullableFieldsMapSuccess {
        return (TypeAdapter<T>) new TypeAdapter<NullableFieldsMapSuccess>() {
            @Override
            public void write(JsonWriter out, NullableFieldsMapSuccess value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

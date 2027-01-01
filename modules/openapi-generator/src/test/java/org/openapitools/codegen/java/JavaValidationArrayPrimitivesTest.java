@@ -193,7 +193,7 @@ public class JavaValidationArrayPrimitivesTest {
     public static Object[][] javaCodegensUsedBeanValidation() {
         return new Object[][]{
                 {new JavaCXFClientCodegen(), assertWithValidationWithoutJsonNullable()},
-                {new JavaClientCodegen(), assertWithValidationWithoutJsonNullable()},
+                {new JavaClientCodegen(), assertWithValidationWithJsonNullable()},
                 {new JavaPlayFrameworkCodegen(), assertWithValidationWithoutJsonNullable()},
                 {new JavaMicronautClientCodegen(), assertWithValidationWithoutJsonNullable()},
                 {new JavaMicronautServerCodegen(), assertWithValidationWithoutJsonNullable()},
@@ -376,7 +376,7 @@ public class JavaValidationArrayPrimitivesTest {
     public static Object[][] javaCodegensNotUsedBeanValidation() {
         return new Object[][]{
                 {new JavaCXFClientCodegen(), assertWithoutValidationWithoutJsonNullable()},
-                {new JavaClientCodegen(), assertWithoutValidationWithoutJsonNullable()},
+                {new JavaClientCodegen(), assertWithoutValidationWithJsonNullable()},
                 {new JavaPlayFrameworkCodegen(), assertWithoutValidationWithoutJsonNullable()},
                 {new JavaMicronautClientCodegen(), assertWithoutValidationWithoutJsonNullable()},
                 {new JavaMicronautServerCodegen(), assertWithoutValidationWithoutJsonNullable()},

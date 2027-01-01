@@ -343,8 +343,7 @@ public class Capitalization implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<Capitalization>() {
            @Override
            public void write(JsonWriter out, Capitalization value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

@@ -84,14 +84,12 @@ public class Quadrilateral extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `SimpleQuadrilateral`
                     if (value.getActualInstance() instanceof SimpleQuadrilateral) {
-                        JsonElement element = adapterSimpleQuadrilateral.toJsonTree((SimpleQuadrilateral)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterSimpleQuadrilateral.write(out, (SimpleQuadrilateral)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `ComplexQuadrilateral`
                     if (value.getActualInstance() instanceof ComplexQuadrilateral) {
-                        JsonElement element = adapterComplexQuadrilateral.toJsonTree((ComplexQuadrilateral)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterComplexQuadrilateral.write(out, (ComplexQuadrilateral)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: ComplexQuadrilateral, SimpleQuadrilateral");

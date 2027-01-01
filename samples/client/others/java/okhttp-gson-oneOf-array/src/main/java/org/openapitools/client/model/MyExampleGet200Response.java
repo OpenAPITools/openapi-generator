@@ -90,15 +90,13 @@ public class MyExampleGet200Response extends AbstractOpenApiSchema {
                     if (value.getActualInstance() instanceof List<?>) {
                         List<?> list = (List<?>) value.getActualInstance();
                         if (!list.isEmpty() && list.get(0) instanceof OneOf1) {
-                            JsonArray array = adapterListOneOf1.toJsonTree((List<@Valid OneOf1>)value.getActualInstance()).getAsJsonArray();
-                            elementAdapter.write(out, array);
+                            adapterListOneOf1.write(out, (List<@Valid OneOf1>)value.getActualInstance());
                             return;
                         }
                     }
                     // check if the actual instance is of the type `OneOf1`
                     if (value.getActualInstance() instanceof OneOf1) {
-                        JsonElement element = adapterOneOf1.toJsonTree((OneOf1)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterOneOf1.write(out, (OneOf1)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: List<@Valid OneOf1>, OneOf1");

@@ -1,0 +1,32 @@
+    /** Flatten the additional properties after applying the caller's null policy to the whole model. */
+    public static <T> void writeWithAdditionalProperties(JsonWriter out, T value, TypeAdapter<T> delegate,
+                                                         TypeAdapter<JsonElement> elementAdapter) throws IOException {
+        // TypeAdapter.toJsonTree creates its own writer with serializeNulls enabled by default.
+        boolean serializeNulls = out.getSerializeNulls();
+        JsonObject object = new TypeAdapter<T>() {
+            @Override
+            public void write(JsonWriter tree, T model) throws IOException {
+                tree.setSerializeNulls(serializeNulls);
+                delegate.write(tree, model);
+            }
+
+            @Override
+            public T read(JsonReader in) throws IOException {
+                return delegate.read(in);
+            }
+        }.toJsonTree(value).getAsJsonObject();
+
+        JsonElement extra = object.remove("additionalProperties");
+        if (extra != null && extra.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : extra.getAsJsonObject().entrySet()) {
+                object.add(entry.getKey(), entry.getValue());
+            }
+        }
+        // The remaining nulls were written explicitly. Keep them when replaying the tree.
+        try {
+            out.setSerializeNulls(true);
+            elementAdapter.write(out, object);
+        } finally {
+            out.setSerializeNulls(serializeNulls);
+        }
+    }

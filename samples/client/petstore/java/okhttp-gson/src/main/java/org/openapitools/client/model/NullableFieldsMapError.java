@@ -201,8 +201,7 @@ public class NullableFieldsMapError {
        return (TypeAdapter<T>) new TypeAdapter<NullableFieldsMapError>() {
            @Override
            public void write(JsonWriter out, NullableFieldsMapError value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

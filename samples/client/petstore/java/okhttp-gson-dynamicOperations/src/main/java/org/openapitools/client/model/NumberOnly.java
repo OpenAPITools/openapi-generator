@@ -163,8 +163,7 @@ public class NumberOnly {
        return (TypeAdapter<T>) new TypeAdapter<NumberOnly>() {
            @Override
            public void write(JsonWriter out, NumberOnly value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

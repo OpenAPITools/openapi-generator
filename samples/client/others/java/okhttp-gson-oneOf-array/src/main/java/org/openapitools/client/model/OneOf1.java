@@ -168,8 +168,7 @@ public class OneOf1 {
        return (TypeAdapter<T>) new TypeAdapter<OneOf1>() {
            @Override
            public void write(JsonWriter out, OneOf1 value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

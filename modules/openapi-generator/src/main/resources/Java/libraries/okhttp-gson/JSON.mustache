@@ -6,10 +6,17 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
+{{#openApiNullable}}
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.stream.JsonToken;
+import org.openapitools.jackson.nullable.JsonNullable;
+{{/openApiNullable}}
 import com.google.gson.internal.bind.util.ISO8601Utils;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import io.gsonfire.GsonFireBuilder;
 import io.gsonfire.TypeSelector;
 {{#joda}}
@@ -26,6 +33,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
+{{#openApiNullable}}
+import java.lang.reflect.ParameterizedType;
+{{/openApiNullable}}
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
@@ -64,6 +74,12 @@ public class JSON {
     private static LocalDateTimeTypeAdapter localDateTimeTypeAdapter = new LocalDateTimeTypeAdapter();
     {{/jsr310}}
     private static ByteArrayAdapter byteArrayAdapter = new ByteArrayAdapter();
+
+{{>libraries/okhttp-gson/additional_properties_writer}}
+{{#openApiNullable}}
+
+{{>libraries/okhttp-gson/nullable_adapter}}
+{{/openApiNullable}}
 
     @SuppressWarnings("unchecked")
     public static GsonBuilder createGson() {

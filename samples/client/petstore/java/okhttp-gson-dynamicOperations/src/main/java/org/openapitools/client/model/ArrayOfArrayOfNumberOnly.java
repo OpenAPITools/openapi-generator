@@ -177,8 +177,7 @@ public class ArrayOfArrayOfNumberOnly {
        return (TypeAdapter<T>) new TypeAdapter<ArrayOfArrayOfNumberOnly>() {
            @Override
            public void write(JsonWriter out, ArrayOfArrayOfNumberOnly value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

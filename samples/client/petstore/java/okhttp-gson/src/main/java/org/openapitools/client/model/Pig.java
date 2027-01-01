@@ -84,14 +84,12 @@ public class Pig extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `BasquePig`
                     if (value.getActualInstance() instanceof BasquePig) {
-                        JsonElement element = adapterBasquePig.toJsonTree((BasquePig)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterBasquePig.write(out, (BasquePig)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `DanishPig`
                     if (value.getActualInstance() instanceof DanishPig) {
-                        JsonElement element = adapterDanishPig.toJsonTree((DanishPig)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterDanishPig.write(out, (DanishPig)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: BasquePig, DanishPig");

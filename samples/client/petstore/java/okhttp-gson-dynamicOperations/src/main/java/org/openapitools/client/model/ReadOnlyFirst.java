@@ -193,8 +193,7 @@ public class ReadOnlyFirst {
        return (TypeAdapter<T>) new TypeAdapter<ReadOnlyFirst>() {
            @Override
            public void write(JsonWriter out, ReadOnlyFirst value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

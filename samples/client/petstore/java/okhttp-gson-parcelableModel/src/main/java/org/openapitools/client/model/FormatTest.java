@@ -580,8 +580,7 @@ public class FormatTest implements Parcelable {
        return (TypeAdapter<T>) new TypeAdapter<FormatTest>() {
            @Override
            public void write(JsonWriter out, FormatTest value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override

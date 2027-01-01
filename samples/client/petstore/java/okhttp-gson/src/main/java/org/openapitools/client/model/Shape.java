@@ -84,14 +84,12 @@ public class Shape extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `Triangle`
                     if (value.getActualInstance() instanceof Triangle) {
-                        JsonElement element = adapterTriangle.toJsonTree((Triangle)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterTriangle.write(out, (Triangle)value.getActualInstance());
                         return;
                     }
                     // check if the actual instance is of the type `Quadrilateral`
                     if (value.getActualInstance() instanceof Quadrilateral) {
-                        JsonElement element = adapterQuadrilateral.toJsonTree((Quadrilateral)value.getActualInstance());
-                        elementAdapter.write(out, element);
+                        adapterQuadrilateral.write(out, (Quadrilateral)value.getActualInstance());
                         return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: Quadrilateral, Triangle");

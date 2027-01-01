@@ -17,10 +17,15 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.stream.JsonToken;
+import org.openapitools.jackson.nullable.JsonNullable;
 import com.google.gson.internal.bind.util.ISO8601Utils;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import io.gsonfire.GsonFireBuilder;
 import io.gsonfire.TypeSelector;
 
@@ -30,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
@@ -60,6 +66,93 @@ public class JSON {
     private static LocalDateTypeAdapter localDateTypeAdapter = new LocalDateTypeAdapter();
     private static LocalDateTimeTypeAdapter localDateTimeTypeAdapter = new LocalDateTimeTypeAdapter();
     private static ByteArrayAdapter byteArrayAdapter = new ByteArrayAdapter();
+
+    /** Flatten the additional properties after applying the caller's null policy to the whole model. */
+    public static <T> void writeWithAdditionalProperties(JsonWriter out, T value, TypeAdapter<T> delegate,
+                                                         TypeAdapter<JsonElement> elementAdapter) throws IOException {
+        // TypeAdapter.toJsonTree creates its own writer with serializeNulls enabled by default.
+        boolean serializeNulls = out.getSerializeNulls();
+        JsonObject object = new TypeAdapter<T>() {
+            @Override
+            public void write(JsonWriter tree, T model) throws IOException {
+                tree.setSerializeNulls(serializeNulls);
+                delegate.write(tree, model);
+            }
+
+            @Override
+            public T read(JsonReader in) throws IOException {
+                return delegate.read(in);
+            }
+        }.toJsonTree(value).getAsJsonObject();
+
+        JsonElement extra = object.remove("additionalProperties");
+        if (extra != null && extra.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : extra.getAsJsonObject().entrySet()) {
+                object.add(entry.getKey(), entry.getValue());
+            }
+        }
+        // The remaining nulls were written explicitly. Keep them when replaying the tree.
+        try {
+            out.setSerializeNulls(true);
+            elementAdapter.write(out, object);
+        } finally {
+            out.setSerializeNulls(serializeNulls);
+        }
+    }
+
+    /** Field adapter for optional (wrapped) and required (unwrapped) nullable properties. */
+    public static class NullableAdapterFactory implements TypeAdapterFactory {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            boolean wrapped = type.getRawType() == JsonNullable.class;
+            Type valueType = wrapped ? ((ParameterizedType) type.getType()).getActualTypeArguments()[0] : type.getType();
+            TypeAdapter<Object> delegate = (TypeAdapter<Object>) gson.getAdapter(TypeToken.get(valueType));
+            return new TypeAdapter<T>() {
+                @Override
+                public T read(JsonReader in) throws IOException {
+                    if (in.peek() == JsonToken.NULL) {
+                        in.nextNull();
+                        return wrapped ? (T) JsonNullable.ofNull() : null;
+                    }
+                    Object value = delegate.read(in);
+                    return (T) (wrapped ? JsonNullable.of(value) : value);
+                }
+
+                @Override
+                public void write(JsonWriter out, T field) throws IOException {
+                    Object value = field;
+                    if (wrapped) {
+                        JsonNullable<?> nullable = (JsonNullable<?>) field;
+                        if (nullable == null || !nullable.isNonNull()) {
+                            writeNull(out, nullable != null && nullable.isNull());
+                            return;
+                        }
+                        value = nullable.get();
+                    }
+                    if (value == null) {
+                        writeNull(out, true);
+                    } else if (valueType instanceof Class && valueType != value.getClass() && !(value instanceof Enum)) {
+                        // A field-level @JsonAdapter bypasses Gson's usual runtime subtype selection.
+                        ((TypeAdapter<Object>) gson.getAdapter(value.getClass())).write(out, value);
+                    } else {
+                        delegate.write(out, value);
+                    }
+                }
+
+                private void writeNull(JsonWriter out, boolean include) throws IOException {
+                    // JsonWriter defers the field name until its value is written.
+                    boolean previous = out.getSerializeNulls();
+                    try {
+                        out.setSerializeNulls(include);
+                        out.nullValue();
+                    } finally {
+                        out.setSerializeNulls(previous);
+                    }
+                }
+            };
+        }
+    }
 
     @SuppressWarnings("unchecked")
     public static GsonBuilder createGson() {

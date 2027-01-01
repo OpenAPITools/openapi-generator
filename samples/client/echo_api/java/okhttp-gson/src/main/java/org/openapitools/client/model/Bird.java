@@ -194,8 +194,7 @@ public class Bird {
        return (TypeAdapter<T>) new TypeAdapter<Bird>() {
            @Override
            public void write(JsonWriter out, Bird value) throws IOException {
-             JsonObject obj = thisAdapter.toJsonTree(value).getAsJsonObject();
-             elementAdapter.write(out, obj);
+             thisAdapter.write(out, value);
            }
 
            @Override
