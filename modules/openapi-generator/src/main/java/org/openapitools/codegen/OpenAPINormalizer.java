@@ -662,13 +662,11 @@ public class OpenAPINormalizer {
             Header source = ModelUtils.getReferencedHeader(openAPI, h);
             Schema<?> json = ModelUtils.getReferencedSchemaChain(openAPI,
                     DefaultCodegen.getJsonResponseHeaderSchema(headerKey, source));
-            if (getRule(NORMALIZE_31SPEC) && getRule(SIMPLIFY_ONEOF_ANYOF) && (isOneOf(json) || isAnyOf(json))) {
-                List<Schema> choices = getInterfaces(json);
-                if (choices.size() == 1 && getTypes(getReferencedSchemaChain(openAPI, choices.get(0))).equals(Set.of("null"))) {
-                    Schema<?> copy = cloneSchema(json, true);
-                    setType(copy, "null");
-                    source.getContent().values().iterator().next().setSchema(copy);
-                }
+            if (getRule(NORMALIZE_31SPEC) && getRule(SIMPLIFY_ONEOF_ANYOF)
+                    && DefaultCodegen.isNullOnlyHeaderUnion(openAPI, json)) {
+                Schema<?> copy = cloneSchema(json, true);
+                setType(copy, "null");
+                source.getContent().values().iterator().next().setSchema(copy);
             }
             normalizeContent(h.getContent());
             if (h.getSchema() != null) { // not a $ref header

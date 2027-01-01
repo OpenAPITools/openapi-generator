@@ -42,6 +42,25 @@ paths:
               content:
                 application/json:
                   schema: {}
+            X-Free:
+              content:
+                application/json: {}
+            X-Repeat:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: 'null'
+                      - $ref: '#/components/schemas/NullValue'
+            X-Map:
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      uniqueItems: true
+                      items: { type: string }
             X-Only-Ref:
               content:
                 application/json:
