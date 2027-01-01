@@ -1,50 +1,50 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
-
-import java.util.Map;
-import java.util.HashMap;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
+
 /**
  * AdditionalPropertiesBoolean
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class AdditionalPropertiesBoolean {
 
-  private String name;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> name = Optional.empty();
 
   public AdditionalPropertiesBoolean name(String name) {
-    this.name = name;
+    this.name = Optional.ofNullable(name);
     return this;
   }
 
   /**
    * Get name
    * @return name
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("name")
-  public String getName() {
+  public Optional<String> getName() {
     return name;
   }
 
-  public void setName(String name) {
+  @JsonProperty("name")
+  public void setName(Optional<String> name) {
     this.name = name;
   }
     /**
@@ -118,11 +118,72 @@ public class AdditionalPropertiesBoolean {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private AdditionalPropertiesBoolean instance;
+
+    public Builder() {
+      this(new AdditionalPropertiesBoolean());
+    }
+
+    protected Builder(AdditionalPropertiesBoolean instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(AdditionalPropertiesBoolean value) { 
+      this.instance.setName(value.name);
+      this.instance.additionalProperties = value.additionalProperties;
+      return this;
+    }
+
+    public AdditionalPropertiesBoolean.Builder name(String name) {
+      this.instance.name(name);
+      return this;
+    }
+    
+    public AdditionalPropertiesBoolean.Builder additionalProperties(Map<String, Boolean> additionalProperties) {
+      this.instance.additionalProperties = additionalProperties;
+      return this;
+    }
+
+    /**
+    * returns a built AdditionalPropertiesBoolean instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public AdditionalPropertiesBoolean build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static AdditionalPropertiesBoolean.Builder builder() {
+    return new AdditionalPropertiesBoolean.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public AdditionalPropertiesBoolean.Builder toBuilder() {
+    AdditionalPropertiesBoolean.Builder builder = new AdditionalPropertiesBoolean.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

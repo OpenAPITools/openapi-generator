@@ -1,45 +1,50 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import java.util.ArrayList;
-import java.util.List;
-import org.openapitools.model.Category;
-import org.openapitools.model.Tag;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-
-
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import org.openapitools.model.Category;
+import org.openapitools.model.Tag;
+import org.springframework.lang.Nullable;
 
 /**
  * A pet for sale in the pet store
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pet {
 
-  private Long id;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Long> id = Optional.empty();
 
-  private Category category;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Category> category = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String name;
 
-  @Valid
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<String> photoUrls = new ArrayList<>();
 
-  @Valid
-  private List<@Valid Tag> tags;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<@Valid Tag> tags = new ArrayList<>();
 
   /**
    * pet status in the store
+   * @deprecated deprecated
    */
+  @Deprecated
   public enum StatusEnum {
     AVAILABLE("available"),
     
@@ -47,7 +52,7 @@ public class Pet {
     
     SOLD("sold");
 
-    private String value;
+    private final String value;
 
     StatusEnum(String value) {
       this.value = value;
@@ -74,7 +79,9 @@ public class Pet {
     }
   }
 
-  private StatusEnum status;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  @Deprecated
+  private Optional<StatusEnum> status = Optional.empty();
 
   public Pet() {
     super();
@@ -89,40 +96,42 @@ public class Pet {
   }
 
   public Pet id(Long id) {
-    this.id = id;
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
   /**
    * Get id
    * @return id
-  */
+   */
   
   @JsonProperty("id")
-  public Long getId() {
+  public Optional<Long> getId() {
     return id;
   }
 
-  public void setId(Long id) {
+  @JsonProperty("id")
+  public void setId(Optional<Long> id) {
     this.id = id;
   }
 
   public Pet category(Category category) {
-    this.category = category;
+    this.category = Optional.ofNullable(category);
     return this;
   }
 
   /**
    * Get category
    * @return category
-  */
+   */
   @Valid 
   @JsonProperty("category")
-  public Category getCategory() {
+  public Optional<Category> getCategory() {
     return category;
   }
 
-  public void setCategory(Category category) {
+  @JsonProperty("category")
+  public void setCategory(Optional<Category> category) {
     this.category = category;
   }
 
@@ -134,13 +143,14 @@ public class Pet {
   /**
    * Get name
    * @return name
-  */
+   */
   @NotNull 
   @JsonProperty("name")
   public String getName() {
     return name;
   }
 
+  @JsonProperty("name")
   public void setName(String name) {
     this.name = name;
   }
@@ -161,13 +171,14 @@ public class Pet {
   /**
    * Get photoUrls
    * @return photoUrls
-  */
+   */
   @NotNull 
   @JsonProperty("photoUrls")
   public List<String> getPhotoUrls() {
     return photoUrls;
   }
 
+  @JsonProperty("photoUrls")
   public void setPhotoUrls(List<String> photoUrls) {
     this.photoUrls = photoUrls;
   }
@@ -188,33 +199,45 @@ public class Pet {
   /**
    * Get tags
    * @return tags
-  */
-  @Valid 
+   */
+  
   @JsonProperty("tags")
   public List<@Valid Tag> getTags() {
     return tags;
   }
 
+  @JsonProperty("tags")
   public void setTags(List<@Valid Tag> tags) {
     this.tags = tags;
   }
 
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
   public Pet status(StatusEnum status) {
-    this.status = status;
+    this.status = Optional.ofNullable(status);
     return this;
   }
 
   /**
    * pet status in the store
    * @return status
-  */
+   * @deprecated
+   */
   
+  @Deprecated
   @JsonProperty("status")
-  public StatusEnum getStatus() {
+  public Optional<StatusEnum> getStatus() {
     return status;
   }
 
-  public void setStatus(StatusEnum status) {
+  /**
+   * @deprecated deprecated
+   */
+  @Deprecated
+  @JsonProperty("status")
+  public void setStatus(Optional<StatusEnum> status) {
     this.status = status;
   }
 
@@ -258,11 +281,8 @@ public class Pet {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

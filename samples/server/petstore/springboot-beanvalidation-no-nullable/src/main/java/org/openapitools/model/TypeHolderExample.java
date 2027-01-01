@@ -1,40 +1,45 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * TypeHolderExample
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class TypeHolderExample {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String stringItem;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private BigDecimal numberItem;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Float floatItem;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer integerItem;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Boolean boolItem;
 
-  @Valid
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<Integer> arrayItem = new ArrayList<>();
 
   public TypeHolderExample() {
@@ -61,14 +66,15 @@ public class TypeHolderExample {
   /**
    * Get stringItem
    * @return stringItem
-  */
+   */
   @NotNull 
-  @ApiModelProperty(example = "what", required = true, value = "")
+  @Schema(name = "string_item", example = "what", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("string_item")
   public String getStringItem() {
     return stringItem;
   }
 
+  @JsonProperty("string_item")
   public void setStringItem(String stringItem) {
     this.stringItem = stringItem;
   }
@@ -81,14 +87,15 @@ public class TypeHolderExample {
   /**
    * Get numberItem
    * @return numberItem
-  */
+   */
   @NotNull @Valid 
-  @ApiModelProperty(example = "1.234", required = true, value = "")
+  @Schema(name = "number_item", example = "1.234", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("number_item")
   public BigDecimal getNumberItem() {
     return numberItem;
   }
 
+  @JsonProperty("number_item")
   public void setNumberItem(BigDecimal numberItem) {
     this.numberItem = numberItem;
   }
@@ -101,14 +108,15 @@ public class TypeHolderExample {
   /**
    * Get floatItem
    * @return floatItem
-  */
+   */
   @NotNull 
-  @ApiModelProperty(example = "1.234", required = true, value = "")
+  @Schema(name = "float_item", example = "1.234", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("float_item")
   public Float getFloatItem() {
     return floatItem;
   }
 
+  @JsonProperty("float_item")
   public void setFloatItem(Float floatItem) {
     this.floatItem = floatItem;
   }
@@ -121,14 +129,15 @@ public class TypeHolderExample {
   /**
    * Get integerItem
    * @return integerItem
-  */
+   */
   @NotNull 
-  @ApiModelProperty(example = "-2", required = true, value = "")
+  @Schema(name = "integer_item", example = "-2", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("integer_item")
   public Integer getIntegerItem() {
     return integerItem;
   }
 
+  @JsonProperty("integer_item")
   public void setIntegerItem(Integer integerItem) {
     this.integerItem = integerItem;
   }
@@ -141,14 +150,15 @@ public class TypeHolderExample {
   /**
    * Get boolItem
    * @return boolItem
-  */
+   */
   @NotNull 
-  @ApiModelProperty(example = "true", required = true, value = "")
+  @Schema(name = "bool_item", example = "true", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("bool_item")
   public Boolean getBoolItem() {
     return boolItem;
   }
 
+  @JsonProperty("bool_item")
   public void setBoolItem(Boolean boolItem) {
     this.boolItem = boolItem;
   }
@@ -169,14 +179,15 @@ public class TypeHolderExample {
   /**
    * Get arrayItem
    * @return arrayItem
-  */
+   */
   @NotNull 
-  @ApiModelProperty(example = "[0,1,2,3]", required = true, value = "")
+  @Schema(name = "array_item", example = "[0,1,2,3]", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("array_item")
   public List<Integer> getArrayItem() {
     return arrayItem;
   }
 
+  @JsonProperty("array_item")
   public void setArrayItem(List<Integer> arrayItem) {
     this.arrayItem = arrayItem;
   }
@@ -221,11 +232,8 @@ public class TypeHolderExample {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

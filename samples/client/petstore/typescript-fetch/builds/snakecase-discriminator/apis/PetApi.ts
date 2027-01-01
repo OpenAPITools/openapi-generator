@@ -12,60 +12,108 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  ModelApiResponse,
-  Pet,
-} from '../models/index';
 import {
+    type ModelApiResponse,
     ModelApiResponseFromJSON,
     ModelApiResponseToJSON,
+} from '../models/ModelApiResponse';
+import {
+    type Pet,
     PetFromJSON,
     PetToJSON,
-} from '../models/index';
+} from '../models/Pet';
 
 export interface AddPetRequest {
+    /**
+     * Pet object that needs to be added to the store
+     */
     pet: Pet;
 }
 
 export interface DeletePetRequest {
+    /**
+     * Pet id to delete
+     */
     petId: number;
-    apiKey?: string;
+    /**
+     * 
+     */
+    apiKey?: string | undefined;
 }
 
 export interface FindPetsByStatusRequest {
+    /**
+     * Status values that need to be considered for filter
+     * @deprecated
+     */
     status: Array<FindPetsByStatusStatusEnum>;
 }
 
 export interface FindPetsByTagsRequest {
+    /**
+     * Tags to filter by
+     */
     tags: Set<string>;
 }
 
 export interface GetPetByIdRequest {
+    /**
+     * ID of pet to return
+     */
     petId: number;
 }
 
 export interface UpdatePetRequest {
+    /**
+     * Pet object that needs to be added to the store
+     */
     pet: Pet;
 }
 
 export interface UpdatePetWithFormRequest {
+    /**
+     * ID of pet that needs to be updated
+     */
     petId: number;
-    name?: string;
-    status?: string;
+    /**
+     * Updated name of the pet
+     */
+    name?: string | undefined;
+    /**
+     * Updated status of the pet
+     */
+    status?: string | undefined;
 }
 
 export interface UploadFileRequest {
+    /**
+     * ID of pet to update
+     */
     petId: number;
-    additionalMetadata?: string;
-    file?: Blob;
+    /**
+     * Additional data to pass to server
+     */
+    additionalMetadata?: string | undefined;
+    /**
+     * file to upload
+     */
+    file?: Blob | undefined;
 }
 
 export interface UploadFileWithRequiredFileRequest {
+    /**
+     * ID of pet to update
+     */
     petId: number;
+    /**
+     * file to upload
+     */
     requiredFile: Blob;
-    additionalMetadata?: string;
+    /**
+     * Additional data to pass to server
+     */
+    additionalMetadata?: string | undefined;
 }
 
 /**
@@ -74,12 +122,14 @@ export interface UploadFileWithRequiredFileRequest {
 export class PetApi extends runtime.BaseAPI {
 
     /**
-     * 
-     * Add a new pet to the store
+     * Creates request options for addPet without sending the request
      */
-    async addPetRaw(requestParameters: AddPetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters.pet === null || requestParameters.pet === undefined) {
-            throw new runtime.RequiredError('pet','Required parameter requestParameters.pet was null or undefined when calling addPet.');
+    async addPetRequestOpts(requestParameters: AddPetRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['pet'] == null) {
+            throw new runtime.RequiredError(
+                'pet',
+                'Required parameter "pet" was null or undefined when calling addPet().'
+            );
         }
 
         const queryParameters: any = {};
@@ -93,13 +143,25 @@ export class PetApi extends runtime.BaseAPI {
             headerParameters["Authorization"] = await this.configuration.accessToken("petstore_auth", ["write:pets", "read:pets"]);
         }
 
-        const response = await this.request({
-            path: `/pet`,
+
+        let urlPath = `/pet`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: PetToJSON(requestParameters.pet),
-        }, initOverrides);
+            body: PetToJSON(requestParameters['pet']),
+        };
+    }
+
+    /**
+     * 
+     * Add a new pet to the store
+     */
+    async addPetRaw(requestParameters: AddPetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.addPetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -113,20 +175,22 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * 
-     * Deletes a pet
+     * Creates request options for deletePet without sending the request
      */
-    async deletePetRaw(requestParameters: DeletePetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters.petId === null || requestParameters.petId === undefined) {
-            throw new runtime.RequiredError('petId','Required parameter requestParameters.petId was null or undefined when calling deletePet.');
+    async deletePetRequestOpts(requestParameters: DeletePetRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['petId'] == null) {
+            throw new runtime.RequiredError(
+                'petId',
+                'Required parameter "petId" was null or undefined when calling deletePet().'
+            );
         }
 
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        if (requestParameters.apiKey !== undefined && requestParameters.apiKey !== null) {
-            headerParameters['api_key'] = String(requestParameters.apiKey);
+        if (requestParameters['apiKey'] != null) {
+            headerParameters['api_key'] = String(requestParameters['apiKey']);
         }
 
         if (this.configuration && this.configuration.accessToken) {
@@ -134,12 +198,25 @@ export class PetApi extends runtime.BaseAPI {
             headerParameters["Authorization"] = await this.configuration.accessToken("petstore_auth", ["write:pets", "read:pets"]);
         }
 
-        const response = await this.request({
-            path: `/pet/{petId}`.replace(`{${"petId"}}`, encodeURIComponent(String(requestParameters.petId))),
+
+        let urlPath = `/pet/{petId}`;
+        urlPath = urlPath.replace('{petId}', encodeURIComponent(String(requestParameters['petId'])));
+
+        return {
+            path: urlPath,
             method: 'DELETE',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * 
+     * Deletes a pet
+     */
+    async deletePetRaw(requestParameters: DeletePetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.deletePetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -153,18 +230,20 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * Multiple status values can be provided with comma separated strings
-     * Finds Pets by status
+     * Creates request options for findPetsByStatus without sending the request
      */
-    async findPetsByStatusRaw(requestParameters: FindPetsByStatusRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<Pet>>> {
-        if (requestParameters.status === null || requestParameters.status === undefined) {
-            throw new runtime.RequiredError('status','Required parameter requestParameters.status was null or undefined when calling findPetsByStatus.');
+    async findPetsByStatusRequestOpts(requestParameters: FindPetsByStatusRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['status'] == null) {
+            throw new runtime.RequiredError(
+                'status',
+                'Required parameter "status" was null or undefined when calling findPetsByStatus().'
+            );
         }
 
         const queryParameters: any = {};
 
-        if (requestParameters.status) {
-            queryParameters['status'] = requestParameters.status.join(runtime.COLLECTION_FORMATS["csv"]);
+        if (requestParameters['status'] != null) {
+            queryParameters['status'] = requestParameters['status']!.join(runtime.COLLECTION_FORMATS["csv"]);
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -174,12 +253,24 @@ export class PetApi extends runtime.BaseAPI {
             headerParameters["Authorization"] = await this.configuration.accessToken("petstore_auth", ["write:pets", "read:pets"]);
         }
 
-        const response = await this.request({
-            path: `/pet/findByStatus`,
+
+        let urlPath = `/pet/findByStatus`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Multiple status values can be provided with comma separated strings
+     * Finds Pets by status
+     */
+    async findPetsByStatusRaw(requestParameters: FindPetsByStatusRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Array<Pet>>> {
+        const requestOptions = await this.findPetsByStatusRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => jsonValue.map(PetFromJSON));
     }
@@ -194,18 +285,21 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
-     * Finds Pets by tags
+     * Creates request options for findPetsByTags without sending the request
+     * @deprecated
      */
-    async findPetsByTagsRaw(requestParameters: FindPetsByTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Pet>>> {
-        if (requestParameters.tags === null || requestParameters.tags === undefined) {
-            throw new runtime.RequiredError('tags','Required parameter requestParameters.tags was null or undefined when calling findPetsByTags.');
+    async findPetsByTagsRequestOpts(requestParameters: FindPetsByTagsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['tags'] == null) {
+            throw new runtime.RequiredError(
+                'tags',
+                'Required parameter "tags" was null or undefined when calling findPetsByTags().'
+            );
         }
 
         const queryParameters: any = {};
 
-        if (requestParameters.tags) {
-            queryParameters['tags'] = Array.from(requestParameters.tags).join(runtime.COLLECTION_FORMATS["csv"]);
+        if (requestParameters['tags'] != null) {
+            queryParameters['tags'] = Array.from(requestParameters['tags'])!.join(runtime.COLLECTION_FORMATS["csv"]);
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -215,12 +309,25 @@ export class PetApi extends runtime.BaseAPI {
             headerParameters["Authorization"] = await this.configuration.accessToken("petstore_auth", ["write:pets", "read:pets"]);
         }
 
-        const response = await this.request({
-            path: `/pet/findByTags`,
+
+        let urlPath = `/pet/findByTags`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
+     * Finds Pets by tags
+     * @deprecated
+     */
+    async findPetsByTagsRaw(requestParameters: FindPetsByTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Set<Pet>>> {
+        const requestOptions = await this.findPetsByTagsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => new Set(jsonValue.map(PetFromJSON)));
     }
@@ -228,6 +335,7 @@ export class PetApi extends runtime.BaseAPI {
     /**
      * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
      * Finds Pets by tags
+     * @deprecated
      */
     async findPetsByTags(requestParameters: FindPetsByTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Set<Pet>> {
         const response = await this.findPetsByTagsRaw(requestParameters, initOverrides);
@@ -235,12 +343,14 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns a single pet
-     * Find pet by ID
+     * Creates request options for getPetById without sending the request
      */
-    async getPetByIdRaw(requestParameters: GetPetByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Pet>> {
-        if (requestParameters.petId === null || requestParameters.petId === undefined) {
-            throw new runtime.RequiredError('petId','Required parameter requestParameters.petId was null or undefined when calling getPetById.');
+    async getPetByIdRequestOpts(requestParameters: GetPetByIdRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['petId'] == null) {
+            throw new runtime.RequiredError(
+                'petId',
+                'Required parameter "petId" was null or undefined when calling getPetById().'
+            );
         }
 
         const queryParameters: any = {};
@@ -248,15 +358,28 @@ export class PetApi extends runtime.BaseAPI {
         const headerParameters: runtime.HTTPHeaders = {};
 
         if (this.configuration && this.configuration.apiKey) {
-            headerParameters["api_key"] = this.configuration.apiKey("api_key"); // api_key authentication
+            headerParameters["api_key"] = await this.configuration.apiKey("api_key"); // api_key authentication
         }
 
-        const response = await this.request({
-            path: `/pet/{petId}`.replace(`{${"petId"}}`, encodeURIComponent(String(requestParameters.petId))),
+
+        let urlPath = `/pet/{petId}`;
+        urlPath = urlPath.replace('{petId}', encodeURIComponent(String(requestParameters['petId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * Returns a single pet
+     * Find pet by ID
+     */
+    async getPetByIdRaw(requestParameters: GetPetByIdRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Pet>> {
+        const requestOptions = await this.getPetByIdRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => PetFromJSON(jsonValue));
     }
@@ -271,12 +394,14 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * 
-     * Update an existing pet
+     * Creates request options for updatePet without sending the request
      */
-    async updatePetRaw(requestParameters: UpdatePetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters.pet === null || requestParameters.pet === undefined) {
-            throw new runtime.RequiredError('pet','Required parameter requestParameters.pet was null or undefined when calling updatePet.');
+    async updatePetRequestOpts(requestParameters: UpdatePetRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['pet'] == null) {
+            throw new runtime.RequiredError(
+                'pet',
+                'Required parameter "pet" was null or undefined when calling updatePet().'
+            );
         }
 
         const queryParameters: any = {};
@@ -290,13 +415,25 @@ export class PetApi extends runtime.BaseAPI {
             headerParameters["Authorization"] = await this.configuration.accessToken("petstore_auth", ["write:pets", "read:pets"]);
         }
 
-        const response = await this.request({
-            path: `/pet`,
+
+        let urlPath = `/pet`;
+
+        return {
+            path: urlPath,
             method: 'PUT',
             headers: headerParameters,
             query: queryParameters,
-            body: PetToJSON(requestParameters.pet),
-        }, initOverrides);
+            body: PetToJSON(requestParameters['pet']),
+        };
+    }
+
+    /**
+     * 
+     * Update an existing pet
+     */
+    async updatePetRaw(requestParameters: UpdatePetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.updatePetRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -310,12 +447,14 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * 
-     * Updates a pet in the store with form data
+     * Creates request options for updatePetWithForm without sending the request
      */
-    async updatePetWithFormRaw(requestParameters: UpdatePetWithFormRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
-        if (requestParameters.petId === null || requestParameters.petId === undefined) {
-            throw new runtime.RequiredError('petId','Required parameter requestParameters.petId was null or undefined when calling updatePetWithForm.');
+    async updatePetWithFormRequestOpts(requestParameters: UpdatePetWithFormRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['petId'] == null) {
+            throw new runtime.RequiredError(
+                'petId',
+                'Required parameter "petId" was null or undefined when calling updatePetWithForm().'
+            );
         }
 
         const queryParameters: any = {};
@@ -330,32 +469,43 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'application/x-www-form-urlencoded' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
         }
 
-        if (requestParameters.name !== undefined) {
-            formParams.append('name', requestParameters.name as any);
+        if (requestParameters['name'] != null) {
+            formParams.append('name', requestParameters['name'] as any);
         }
 
-        if (requestParameters.status !== undefined) {
-            formParams.append('status', requestParameters.status as any);
+        if (requestParameters['status'] != null) {
+            formParams.append('status', requestParameters['status'] as any);
         }
 
-        const response = await this.request({
-            path: `/pet/{petId}`.replace(`{${"petId"}}`, encodeURIComponent(String(requestParameters.petId))),
+
+        let urlPath = `/pet/{petId}`;
+        urlPath = urlPath.replace('{petId}', encodeURIComponent(String(requestParameters['petId'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: formParams,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * 
+     * Updates a pet in the store with form data
+     */
+    async updatePetWithFormRaw(requestParameters: UpdatePetWithFormRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
+        const requestOptions = await this.updatePetWithFormRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.VoidApiResponse(response);
     }
@@ -369,12 +519,14 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * 
-     * uploads an image
+     * Creates request options for uploadFile without sending the request
      */
-    async uploadFileRaw(requestParameters: UploadFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ModelApiResponse>> {
-        if (requestParameters.petId === null || requestParameters.petId === undefined) {
-            throw new runtime.RequiredError('petId','Required parameter requestParameters.petId was null or undefined when calling uploadFile.');
+    async uploadFileRequestOpts(requestParameters: UploadFileRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['petId'] == null) {
+            throw new runtime.RequiredError(
+                'petId',
+                'Required parameter "petId" was null or undefined when calling uploadFile().'
+            );
         }
 
         const queryParameters: any = {};
@@ -389,34 +541,43 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
         }
 
-        if (requestParameters.additionalMetadata !== undefined) {
-            formParams.append('additionalMetadata', requestParameters.additionalMetadata as any);
+        if (requestParameters['additionalMetadata'] != null) {
+            formParams.append('additionalMetadata', requestParameters['additionalMetadata'] as any);
         }
 
-        if (requestParameters.file !== undefined) {
-            formParams.append('file', requestParameters.file as any);
+        if (requestParameters['file'] != null) {
+            formParams.append('file', requestParameters['file'] as any);
         }
 
-        const response = await this.request({
-            path: `/pet/{petId}/uploadImage`.replace(`{${"petId"}}`, encodeURIComponent(String(requestParameters.petId))),
+
+        let urlPath = `/pet/{petId}/uploadImage`;
+        urlPath = urlPath.replace('{petId}', encodeURIComponent(String(requestParameters['petId'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: formParams,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * 
+     * uploads an image
+     */
+    async uploadFileRaw(requestParameters: UploadFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ModelApiResponse>> {
+        const requestOptions = await this.uploadFileRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ModelApiResponseFromJSON(jsonValue));
     }
@@ -431,16 +592,21 @@ export class PetApi extends runtime.BaseAPI {
     }
 
     /**
-     * 
-     * uploads an image (required)
+     * Creates request options for uploadFileWithRequiredFile without sending the request
      */
-    async uploadFileWithRequiredFileRaw(requestParameters: UploadFileWithRequiredFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ModelApiResponse>> {
-        if (requestParameters.petId === null || requestParameters.petId === undefined) {
-            throw new runtime.RequiredError('petId','Required parameter requestParameters.petId was null or undefined when calling uploadFileWithRequiredFile.');
+    async uploadFileWithRequiredFileRequestOpts(requestParameters: UploadFileWithRequiredFileRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['petId'] == null) {
+            throw new runtime.RequiredError(
+                'petId',
+                'Required parameter "petId" was null or undefined when calling uploadFileWithRequiredFile().'
+            );
         }
 
-        if (requestParameters.requiredFile === null || requestParameters.requiredFile === undefined) {
-            throw new runtime.RequiredError('requiredFile','Required parameter requestParameters.requiredFile was null or undefined when calling uploadFileWithRequiredFile.');
+        if (requestParameters['requiredFile'] == null) {
+            throw new runtime.RequiredError(
+                'requiredFile',
+                'Required parameter "requiredFile" was null or undefined when calling uploadFileWithRequiredFile().'
+            );
         }
 
         const queryParameters: any = {};
@@ -455,34 +621,43 @@ export class PetApi extends runtime.BaseAPI {
         const consumes: runtime.Consume[] = [
             { contentType: 'multipart/form-data' },
         ];
-        // @ts-ignore: canConsumeForm may be unused
         const canConsumeForm = runtime.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): any };
-        let useForm = false;
-        // use FormData to transmit files using content-type "multipart/form-data"
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
             formParams = new FormData();
         } else {
             formParams = new URLSearchParams();
         }
 
-        if (requestParameters.additionalMetadata !== undefined) {
-            formParams.append('additionalMetadata', requestParameters.additionalMetadata as any);
+        if (requestParameters['additionalMetadata'] != null) {
+            formParams.append('additionalMetadata', requestParameters['additionalMetadata'] as any);
         }
 
-        if (requestParameters.requiredFile !== undefined) {
-            formParams.append('requiredFile', requestParameters.requiredFile as any);
+        if (requestParameters['requiredFile'] != null) {
+            formParams.append('requiredFile', requestParameters['requiredFile'] as any);
         }
 
-        const response = await this.request({
-            path: `/fake/{petId}/uploadImageWithRequiredFile`.replace(`{${"petId"}}`, encodeURIComponent(String(requestParameters.petId))),
+
+        let urlPath = `/fake/{petId}/uploadImageWithRequiredFile`;
+        urlPath = urlPath.replace('{petId}', encodeURIComponent(String(requestParameters['petId'])));
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
             body: formParams,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     * 
+     * uploads an image (required)
+     */
+    async uploadFileWithRequiredFileRaw(requestParameters: UploadFileWithRequiredFileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ModelApiResponse>> {
+        const requestOptions = await this.uploadFileWithRequiredFileRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ModelApiResponseFromJSON(jsonValue));
     }
@@ -504,6 +679,6 @@ export class PetApi extends runtime.BaseAPI {
 export const FindPetsByStatusStatusEnum = {
     Available: 'available',
     Pending: 'pending',
-    Sold: 'sold'
+    Sold: 'sold',
 } as const;
 export type FindPetsByStatusStatusEnum = typeof FindPetsByStatusStatusEnum[keyof typeof FindPetsByStatusStatusEnum];

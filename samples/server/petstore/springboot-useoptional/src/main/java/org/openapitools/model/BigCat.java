@@ -1,31 +1,29 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.model.Cat;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Cat;
+import org.springframework.lang.Nullable;
 
 /**
  * BigCat
  */
 
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class BigCat extends Cat {
 
   /**
@@ -40,7 +38,7 @@ public class BigCat extends Cat {
     
     JAGUARS("jaguars");
 
-    private String value;
+    private final String value;
 
     KindEnum(String value) {
       this.value = value;
@@ -67,7 +65,8 @@ public class BigCat extends Cat {
     }
   }
 
-  private KindEnum kind;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<KindEnum> kind = Optional.empty();
 
   public BigCat() {
     super();
@@ -81,38 +80,39 @@ public class BigCat extends Cat {
   }
 
   public BigCat kind(KindEnum kind) {
-    this.kind = kind;
+    this.kind = Optional.ofNullable(kind);
     return this;
   }
 
   /**
    * Get kind
    * @return kind
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "kind", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("kind")
-  public KindEnum getKind() {
+  public Optional<KindEnum> getKind() {
     return kind;
   }
 
-  public void setKind(KindEnum kind) {
+  @JsonProperty("kind")
+  public void setKind(Optional<KindEnum> kind) {
     this.kind = kind;
   }
 
 
   public BigCat declawed(Boolean declawed) {
-    super.setDeclawed(declawed);
+    super.declawed(declawed);
     return this;
   }
 
   public BigCat className(String className) {
-    super.setClassName(className);
+    super.className(className);
     return this;
   }
 
   public BigCat color(String color) {
-    super.setColor(color);
+    super.color(color);
     return this;
   }
   @Override
@@ -147,11 +147,87 @@ public class BigCat extends Cat {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder extends Cat.Builder {
+
+    private BigCat instance;
+
+    public Builder() {
+      this(new BigCat());
+    }
+
+    protected Builder(BigCat instance) {
+      super(instance); // the parent builder shares the same instance
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(BigCat value) { 
+      super.copyOf(value);
+      this.instance.setKind(value.kind);
+      return this;
+    }
+
+    public BigCat.Builder kind(KindEnum kind) {
+      this.instance.kind(kind);
+      return this;
+    }
+    
+    @Override
+    public BigCat.Builder declawed(Boolean declawed) {
+      this.instance.declawed(declawed);
+      return this;
+    }
+    
+    @Override
+    public BigCat.Builder className(String className) {
+      this.instance.className(className);
+      return this;
+    }
+    
+    @Override
+    public BigCat.Builder color(String color) {
+      this.instance.color(color);
+      return this;
+    }
+    
+    /**
+    * returns a built BigCat instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public BigCat build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        super.build();
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static BigCat.Builder builder() {
+    return new BigCat.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public BigCat.Builder toBuilder() {
+    BigCat.Builder builder = new BigCat.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

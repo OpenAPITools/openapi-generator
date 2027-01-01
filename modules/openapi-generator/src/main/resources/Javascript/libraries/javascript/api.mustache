@@ -35,7 +35,8 @@ export default class <&classname> {
 
     /**<#summary>
      * <&summary></summary><#notes>
-     * <&notes></notes><#allParams><#required>
+     * <&notes></notes><#vendorExtensions.x-js-binary-response>
+     * Returns a Blob in browsers or a Buffer in Node.js.</vendorExtensions.x-js-binary-response><#allParams><#required>
      * @param {<&vendorExtensions.x-jsdoc-type>} <&paramName> <&description></required></allParams><#hasOptionalParams>
      * @param {Object} opts Optional parameters<#allParams><^required>
      * @param {<&vendorExtensions.x-jsdoc-type>} [<&paramName><#defaultValue> = <&.>)</defaultValue>] <&description></required></allParams></hasOptionalParams><^usePromises>
@@ -64,7 +65,7 @@ export default class <&classname> {
         '<baseName>': <#collectionFormat>this.apiClient.buildCollectionParam(<#required><paramName></required><^required>opts['<paramName>']</required>, '<collectionFormat>')</collectionFormat><^collectionFormat><#required><paramName></required><^required>opts['<paramName>']</required></collectionFormat><^-last>,</-last></queryParams>
       };
       let headerParams = {<#headerParams>
-        '<baseName>': <#required><paramName></required><^required>opts['<paramName>']</required><^-last>,</-last></headerParams>
+        '<baseName>': <#vendorExtensions.x-js-json-header>this.apiClient.paramToJsonHeader(</vendorExtensions.x-js-json-header><#required><paramName></required><^required>opts['<paramName>']</required><#vendorExtensions.x-js-json-header>)</vendorExtensions.x-js-json-header><^-last>,</-last></headerParams>
       };
       let formParams = {<#formParams>
         '<baseName>': <#collectionFormat>this.apiClient.buildCollectionParam(<#required><paramName></required><^required>opts['<paramName>']</required>, '<collectionFormat>')</collectionFormat><^collectionFormat><#required><paramName></required><^required>opts['<paramName>']</required></collectionFormat><^-last>,</-last></formParams>
@@ -96,7 +97,8 @@ export default class <&classname> {
 
     /**<#summary>
      * <&summary></summary><#notes>
-     * <&notes></notes><#allParams><#required>
+     * <&notes></notes><#vendorExtensions.x-js-binary-response>
+     * Returns a Blob in browsers or a Buffer in Node.js.</vendorExtensions.x-js-binary-response><#allParams><#required>
      * @param {<&vendorExtensions.x-jsdoc-type>} <&paramName> <&description></required></allParams><#hasOptionalParams>
      * @param {Object} opts Optional parameters<#allParams><^required>
      * @param {<&vendorExtensions.x-jsdoc-type>} opts.<&paramName> <&description><#defaultValue> (default to <&.>)</defaultValue></required></allParams></hasOptionalParams><^usePromises>

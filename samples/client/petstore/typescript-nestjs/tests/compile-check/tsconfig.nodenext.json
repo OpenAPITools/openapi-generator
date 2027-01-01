@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "paths": {
+      "@nestjs/common": [
+        "./node_modules/@nestjs/common/index.d.ts"
+      ],
+      "@nestjs/*": [
+        "./node_modules/@nestjs/*/dist/index.d.ts"
+      ],
+      "axios": [
+        "./node_modules/axios/index.d.ts"
+      ],
+      "rxjs": [
+        "./node_modules/rxjs/dist/types/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "../../builds/esm/**/*.ts"
+  ]
+}

@@ -16,11 +16,11 @@
 
 package org.openapitools.codegen.languages;
 
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Schema;
+import lombok.Setter;
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
@@ -35,37 +35,42 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.*;
 
 import static java.util.UUID.randomUUID;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
+import static org.openapitools.codegen.utils.ModelUtils.hasAnyOf;
+import static org.openapitools.codegen.utils.ModelUtils.hasOneOf;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/powershell/}.
+ */
 public class PowerShellClientCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(PowerShellClientCodegen.class);
+    @Setter private String packageGuid = "{" + randomUUID().toString().toUpperCase(Locale.ROOT) + "}";
 
-    private String packageGuid = "{" + randomUUID().toString().toUpperCase(Locale.ROOT) + "}";
 
-    protected String sourceFolder = "src";
+    @Setter protected String sourceFolder = "src";
     protected String packageName = "PSOpenAPITools";
-    protected String packageVersion = "0.1.2";
+    @Setter protected String packageVersion = "0.1.2";
     protected String apiDocPath = "docs/";
     protected String modelDocPath = "docs/";
     protected String apiTestPath = "tests/Api";
     protected String modelTestPath = "tests/Model";
     protected HashSet nullablePrimitives;
-    protected String powershellGalleryUrl;
+    @Setter protected String powershellGalleryUrl;
     protected HashSet powershellVerbs;
     protected Map<String, String> commonVerbs; // verbs not in the official ps verb list but can be mapped to one of the verbs
     protected HashSet methodNames; // store a list of method names to detect duplicates
-    protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
-    protected boolean discardReadOnly = false; // Discard the readonly property in initialize cmdlet
-    protected boolean skipVerbParsing = false; // Attempt to parse cmdlets from operation names
-    protected String projectUri;
-    protected String licenseUri;
-    protected String releaseNotes;
-    protected String tags;
-    protected String iconUri;
+    @Setter protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
+    @Setter protected boolean discardReadOnly = false; // Discard the readonly property in initialize cmdlet
+    @Setter protected boolean skipVerbParsing = false; // Attempt to parse cmdlets from operation names
+    @Setter protected String projectUri;
+    @Setter protected String licenseUri;
+    @Setter protected String releaseNotes;
+    @Setter protected String tags;
+    @Setter protected String iconUri;
     protected Set<String> paramNameReservedWords;
     protected String modelsCmdletVerb = "Initialize";
     protected boolean useClassNameInModelsExamples = true;
@@ -101,7 +106,7 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         );
 
         generatorMetadata = GeneratorMetadata.newBuilder(generatorMetadata)
-                .stability(Stability.BETA)
+                .stability(Stability.STABLE)
                 .build();
 
         outputFolder = "generated-code" + File.separator + "powershell-experimental";
@@ -543,17 +548,17 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         cliOptions.add(new CliOption("commonVerbs", "PS common verb mappings. e.g. Delete=Remove:Patch=Update to map Delete with Remove and Patch with Update accordingly."));
         cliOptions.add(new CliOption(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP_DESC));
         cliOptions.add(new CliOption("discardReadOnly", "Set discardReadonly to true to generate the Initialize cmdlet without readonly parameters"));
-        cliOptions.add(new CliOption("tags","Tags applied to the generated PowerShell module. These help with module discovery in online galleries"));
-        cliOptions.add(new CliOption("projectUri","A URL to the main website for this project"));
-        cliOptions.add(new CliOption("licenseUri","A URL to the license for the generated PowerShell module"));
-        cliOptions.add(new CliOption("iconUri","A URL to an icon representing the generated PowerShell module"));
-        cliOptions.add(new CliOption("releaseNotes","Release notes of the generated PowerShell module"));
+        cliOptions.add(new CliOption("tags", "Tags applied to the generated PowerShell module. These help with module discovery in online galleries"));
+        cliOptions.add(new CliOption("projectUri", "A URL to the main website for this project"));
+        cliOptions.add(new CliOption("licenseUri", "A URL to the license for the generated PowerShell module"));
+        cliOptions.add(new CliOption("iconUri", "A URL to an icon representing the generated PowerShell module"));
+        cliOptions.add(new CliOption("releaseNotes", "Release notes of the generated PowerShell module"));
         cliOptions.add(new CliOption("skipVerbParsing", "Set skipVerbParsing to not try get powershell verbs of operation names"));
         cliOptions.add(new CliOption("modelsCmdletVerb", "Verb to be used when generating the Models cmdlets in the examples.").defaultValue(this.modelsCmdletVerb));
 
         CliOption useClassNameInModelsExamplesOpt = CliOption.newBoolean(
-            "useClassNameInModelsExamples",
-            "Use classname instead of name when generating the Models cmdlets in the examples."
+                "useClassNameInModelsExamples",
+                "Use classname instead of name when generating the Models cmdlets in the examples."
         ).defaultValue(this.useClassNameInModelsExamples ? Boolean.TRUE.toString() : Boolean.FALSE.toString());
         cliOptions.add(useClassNameInModelsExamplesOpt);
 
@@ -577,16 +582,19 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         additionalProperties.put("psData", null);
     }
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.CLIENT;
     }
 
+    @Override
     public String getName() {
         return "powershell";
     }
 
+    @Override
     public String getHelp() {
-        return "Generates a PowerShell API client (beta)";
+        return "Generates a PowerShell API client";
     }
 
     public void setPackageName(String packageName) {
@@ -595,63 +603,21 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         this.modelPackage = packageName + File.separator + "Model";
     }
 
-    public void setPackageVersion(String packageVersion) {
-        this.packageVersion = packageVersion;
-    }
-
-    public void setSourceFolder(String sourceFolder) {
-        this.sourceFolder = sourceFolder;
-    }
-
-    public void setPackageGuid(String packageGuid) {
-        this.packageGuid = packageGuid;
-    }
-
-    public void setPowershellGalleryUrl(String powershellGalleryUrl) {
-        this.powershellGalleryUrl = powershellGalleryUrl;
-    }
-
-    public void setUseOneOfDiscriminatorLookup(boolean useOneOfDiscriminatorLookup) {
-        this.useOneOfDiscriminatorLookup = useOneOfDiscriminatorLookup;
-    }
-
     public boolean getUseOneOfDiscriminatorLookup() {
         return this.useOneOfDiscriminatorLookup;
-    }
-
-    public void setDiscardReadOnly(boolean discardReadOnly) {
-        this.discardReadOnly = discardReadOnly;
     }
 
     public boolean getDiscardReadOnly() {
         return this.discardReadOnly;
     }
 
-    public void setTags(String tags){
-         this.tags = tags;
+    public void SetModelsCmdletVerb(String modelsCmdletVerb) {
+        this.modelsCmdletVerb = modelsCmdletVerb;
     }
 
-    public void setLicenseUri(String licenseUri){
-        this.licenseUri = licenseUri;
-   }
-
-   public void setProjectUri(String projectUri){
-    this.projectUri = projectUri;
-   }
-
-   public void setReleaseNotes(String releaseNotes){
-       this.releaseNotes = releaseNotes;
-   }
-
-   public void setIconUri(String iconUri){
-       this.iconUri = iconUri;
-   }
-
-   public void setSkipVerbParsing(boolean skipVerbParsing) { this.skipVerbParsing = skipVerbParsing; }
-
-   public void SetModelsCmdletVerb(String modelsCmdletVerb) { this.modelsCmdletVerb = modelsCmdletVerb; }
-
-   public void SetUseClassNameInModelsExamples(boolean useClassNameInModelsExamples) { this.useClassNameInModelsExamples = useClassNameInModelsExamples; }
+    public void SetUseClassNameInModelsExamples(boolean useClassNameInModelsExamples) {
+        this.useClassNameInModelsExamples = useClassNameInModelsExamples;
+    }
 
     @Override
     public void processOpts() {
@@ -661,6 +627,8 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         if (StringUtils.isEmpty(System.getenv("POWERSHELL_POST_PROCESS_FILE"))) {
             LOGGER.info("Environment variable POWERSHELL_POST_PROCESS_FILE not defined so the PowerShell code may not be properly formatted. To define it, try 'export POWERSHELL_POST_PROCESS_FILE=\"Edit-DTWBeautifyScript\"'");
             LOGGER.info("NOTE: To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
+        } else if (!this.isEnablePostProcessFile()) {
+            LOGGER.info("Warning: Environment variable 'POWERSHELL_POST_PROCESS_FILE' is set but file post-processing is not enabled. To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
         }
 
         if (additionalProperties.containsKey("powershellGalleryUrl")) {
@@ -690,15 +658,15 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         if (additionalProperties.containsKey("tags")) {
             String[] entries = ((String) additionalProperties.get("tags")).split(",");
             String prefix = "";
-            StringBuilder tagStr =  new StringBuilder("@(");
+            StringBuilder tagStr = new StringBuilder("@(");
             for (String entry : entries) {
                 tagStr.append(prefix);
                 prefix = ",";
-                tagStr.append(String.format(Locale.ROOT, "'%s' ",entry));
+                tagStr.append(String.format(Locale.ROOT, "'%s' ", entry));
             }
             tagStr.append(")");
             setTags(tagStr.toString());
-            additionalProperties.put("tags",tagStr.toString());
+            additionalProperties.put("tags", tagStr.toString());
         }
 
         if (additionalProperties.containsKey("releaseNotes")) {
@@ -837,8 +805,8 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         // finally escalate characters avoiding code injection
         return escapeUnsafeCharacters(
                 StringEscapeUtils.unescapeJava(
-                        StringEscapeUtils.escapeJava(input)
-                                .replace("\\/", "/"))
+                                StringEscapeUtils.escapeJava(input)
+                                        .replace("\\/", "/"))
                         .replaceAll("[\\t\\n\\r]", " ")
                         .replace("\"", "\"\""));
 
@@ -910,6 +878,11 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
      */
     @Override
     public String toModelName(String name) {
+        // obtain the name from modelNameMapping directly if provided
+        if (modelNameMapping.containsKey(name)) {
+            return modelNameMapping.get(name);
+        }
+
         // check if schema-mapping has a different model for this class, so we can use it
         // instead of the auto-generated one.
         if (schemaMapping.containsKey(name)) {
@@ -993,8 +966,7 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
     @Override
     public String getTypeDeclaration(Schema p) {
         if (ModelUtils.isArraySchema(p)) {
-            ArraySchema ap = (ArraySchema) p;
-            Schema inner = ap.getItems();
+            Schema inner = ModelUtils.getSchemaItems(p);
             return getTypeDeclaration(inner) + "[]";
         } else if (ModelUtils.isMapSchema(p)) {
             return "System.Collections.Hashtable";
@@ -1016,6 +988,11 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public String toParamName(String name) {
+        // obtain the name from parameterNameMapping directly if provided
+        if (parameterNameMapping.containsKey(name)) {
+            return parameterNameMapping.get(name);
+        }
+
         // sanitize and camelize parameter name
         // pet_id => PetId
         name = camelize(sanitizeName(name));
@@ -1033,13 +1010,8 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap operations = objs.getOperations();
-        HashMap<String, CodegenModel> modelMaps = new HashMap<>();
+        HashMap<String, CodegenModel> modelMaps = ModelMap.toCodegenModelMap(allModels);
         HashMap<String, Integer> processedModelMaps = new HashMap<>();
-
-        for (ModelMap modelMap : allModels) {
-            CodegenModel m = modelMap.getModel();
-            modelMaps.put(m.classname, m);
-        }
 
         List<CodegenOperation> operationList = operations.getOperation();
         for (CodegenOperation op : operationList) {
@@ -1089,11 +1061,11 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
                 if (modelMaps.containsKey(op.returnType) && modelMaps.get(op.returnType) != null) {
                     CodegenModel cm = modelMaps.get(op.returnType);
 
-                    if (cm.oneOf != null && !cm.oneOf.isEmpty()) {
+                    if (hasOneOf(cm)) {
                         op.vendorExtensions.put("x-ps-return-type-one-of", true);
                     }
 
-                    if (cm.anyOf != null && !cm.anyOf.isEmpty()) {
+                    if (hasAnyOf(cm)) {
                         op.vendorExtensions.put("x-ps-return-type-any-of", true);
                     }
                 } else {
@@ -1130,13 +1102,13 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
             }
 
             // if oneOf contains "null" type
-            if (model.oneOf != null && !model.oneOf.isEmpty() && model.oneOf.contains("ModelNull")) {
+            if (hasOneOf(model) && model.oneOf.contains("ModelNull")) {
                 model.isNullable = true;
                 model.oneOf.remove("ModelNull");
             }
 
             // if anyOf contains "null" type
-            if (model.anyOf != null && !model.anyOf.isEmpty() && model.anyOf.contains("ModelNull")) {
+            if (hasAnyOf(model) && model.anyOf.contains("ModelNull")) {
                 model.isNullable = true;
                 model.anyOf.remove("ModelNull");
             }
@@ -1148,6 +1120,11 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public String toVarName(String name) {
+        // obtain the name from nameMapping directly if provided
+        if (nameMapping.containsKey(name)) {
+            return nameMapping.get(name);
+        }
+
         // sanitize name
         name = sanitizeName(name);
 
@@ -1290,10 +1267,10 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         List<String> propertyExamples = new ArrayList<>();
         for (CodegenProperty codegenProperty : codegenModel.allVars) {
             if (
-                !hasModelProperty && (
-                codegenProperty.isModel ||
-                (codegenProperty.isArray && (codegenProperty.items.isModel || (modelMaps.containsKey(codegenProperty.items.dataType) && codegenProperty.items.allowableValues == null))) ||
-                (codegenProperty.isMap && codegenProperty.items.isModel))
+                    !hasModelProperty && (
+                            codegenProperty.isModel ||
+                                    (codegenProperty.isArray && (codegenProperty.items.isModel || (modelMaps.containsKey(codegenProperty.items.dataType) && codegenProperty.items.allowableValues == null))) ||
+                                    (codegenProperty.isMap && codegenProperty.items.isModel))
             ) {
                 example.append("\n");
                 hasModelProperty = true;
@@ -1375,9 +1352,9 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
         example.append("\"");
 
         if (
-            StringUtils.isEmpty(codegenExample) ||
-            codegenExample.equals("null") ||
-            codegenExample.equals(genericStringExample)
+                StringUtils.isEmpty(codegenExample) ||
+                        codegenExample.equals("null") ||
+                        codegenExample.equals(genericStringExample)
         ) {
             example.append("My").append(codegenName);
         } else {
@@ -1394,7 +1371,7 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
         example.append("\"");
 
-        List<Object> enumValues = (List<Object>) allowableValues.get("values");
+        List<Object> enumValues = getEnumValues(allowableValues);
         example.append(enumValues.get(0));
 
         example.append("\"");
@@ -1490,6 +1467,7 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public void postProcessFile(File file, String fileType) {
+        super.postProcessFile(file, fileType);
         if (file == null) {
             return;
         }
@@ -1500,20 +1478,7 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
         // only process files with ps extension
         if ("ps".equals(FilenameUtils.getExtension(file.toString()))) {
-            String command = powershellPostProcessFile + " " + file;
-            try {
-                Process p = Runtime.getRuntime().exec(command);
-                int exitValue = p.waitFor();
-                if (exitValue != 0) {
-                    LOGGER.error("Error running the command ({}). Exit value: {}", command, exitValue);
-                } else {
-                    LOGGER.info("Successfully executed: {}", command);
-                }
-            } catch (InterruptedException | IOException e) {
-                LOGGER.error("Error running the command ({}). Exception: {}", command, e.getMessage());
-                // Restore interrupted state
-                Thread.currentThread().interrupt();
-            }
+            this.executePostProcessor(new String[]{powershellPostProcessFile, file.toString()});
         }
 
     }
@@ -1550,23 +1515,27 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator has been refactored by wing328 (https://github.com/wing328)   #");
-        System.out.println("# Please support his work directly by purchasing a copy of the eBook \ud83d\udcd8        #");
-        System.out.println("# - OpenAPI Generator for PowerShell Developers      https://bit.ly/3qBWfRJ    #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donating to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator has been refactored by wing328 (https://github.com/wing328)   #");
+            System.out.println("# Please support his work directly by purchasing a copy of the eBook \ud83d\udcd8        #");
+            System.out.println("# - OpenAPI Generator for PowerShell Developers      https://bit.ly/3qBWfRJ    #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override
-    public GeneratorLanguage generatorLanguage() { return GeneratorLanguage.POWERSHELL; }
+    public GeneratorLanguage generatorLanguage() {
+        return GeneratorLanguage.POWERSHELL;
+    }
 
     @Override
     public String toEnumVarName(String name, String datatype) {
-        if (name.length() == 0) {
+        if (name.isEmpty()) {
             return "EMPTY";
         }
 
@@ -1575,10 +1544,11 @@ public class PowerShellClientCodegen extends DefaultCodegen implements CodegenCo
             return (getSymbolName(name)).toUpperCase(Locale.ROOT);
         }
 
-        // number
-        if ("Int16".equals(datatype) ||  "Int32".equals(datatype)  || "Int64".equals(datatype) ||
-            "UInt16".equals(datatype) ||  "UInt32".equals(datatype)  || "UInt64".equals(datatype) ||
-            "Double".equals(datatype) || "Single".equals(datatype) || "Decimal".equals(datatype)) {
+        if (name.matches("^\\d.*") || // any data type (including string) starting with a number
+                // numeric data type
+                "Int16".equals(datatype) || "Int32".equals(datatype) || "Int64".equals(datatype) ||
+                "UInt16".equals(datatype) || "UInt32".equals(datatype) || "UInt64".equals(datatype) ||
+                "Double".equals(datatype) || "Single".equals(datatype) || "Decimal".equals(datatype)) {
             String varName = name;
             varName = varName.replaceAll("-", "MINUS_");
             varName = varName.replaceAll("\\+", "PLUS_");

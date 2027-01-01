@@ -19,6 +19,8 @@ package org.openapitools.codegen.languages;
 
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.parser.util.SchemaTypeUtil;
+import lombok.Getter;
+import lombok.Setter;
 import org.openapitools.codegen.CliOption;
 import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.SupportingFile;
@@ -29,12 +31,19 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 
+import static org.openapitools.codegen.utils.ModelUtils.isEnum;
+
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-jquery/}.
+ */
 public class TypeScriptJqueryClientCodegen extends AbstractTypeScriptClientCodegen {
     private final Logger LOGGER = LoggerFactory.getLogger(TypeScriptJqueryClientCodegen.class);
 
     public static final String NPM_REPOSITORY = "npmRepository";
     public static final String JQUERY_ALREADY_IMPORTED = "jqueryAlreadyImported";
+    public static final String LICENSE_NAME_DEFAULT_VALUE = "MIT";
 
+    @Getter @Setter
     protected String npmRepository = null;
 
     public TypeScriptJqueryClientCodegen() {
@@ -67,14 +76,6 @@ public class TypeScriptJqueryClientCodegen extends AbstractTypeScriptClientCodeg
         return "Generates a TypeScript jquery client library.";
     }
 
-    public String getNpmRepository() {
-        return npmRepository;
-    }
-
-    public void setNpmRepository(String npmRepository) {
-        this.npmRepository = npmRepository;
-    }
-
     @Override
     public void processOpts() {
         super.processOpts();
@@ -95,7 +96,7 @@ public class TypeScriptJqueryClientCodegen extends AbstractTypeScriptClientCodeg
     public String getSchemaType(Schema p) {
         String openAPIType = super.getSchemaType(p);
         if (ModelUtils.isStringSchema(p)) {
-            if (p.getEnum() != null) {
+            if (isEnum(p)) {
                 return openAPIType;
             }
         }
@@ -165,5 +166,8 @@ public class TypeScriptJqueryClientCodegen extends AbstractTypeScriptClientCodeg
         return indexPackage.replace('.', File.separatorChar);
     }
 
-
+    @Override
+    protected String getLicenseNameDefaultValue() {
+        return LICENSE_NAME_DEFAULT_VALUE;
+    }
 }

@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: Enum values made of symbols
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    MediaType:
+      type: string
+      enum:
+        - '*/*'
+        - 'text/*'
+        - '*'
+    Separator:
+      type: string
+      enum:
+        - ' '
+        - ', '
+        - ','

@@ -1,0 +1,10 @@
+{{#isNullable}}
+if ({{#lambda.camelcase_sanitize_param}}{{classname}}{{/lambda.camelcase_sanitize_param}}.{{name}}{{^required}}Option.Value{{/required}} != null)
+{{>WriteGuardedPropertyValue}}
+else
+    writer.WriteNull("{{baseName}}");
+{{/isNullable}}
+{{^isNullable}}
+{{#lambda.paste}}
+{{/lambda.paste}}
+{{/isNullable}}

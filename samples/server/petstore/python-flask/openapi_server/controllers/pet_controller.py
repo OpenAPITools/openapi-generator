@@ -1,5 +1,4 @@
-import connexion
-import six
+import flask
 from typing import Dict
 from typing import Tuple
 from typing import Union
@@ -14,17 +13,18 @@ def add_pet(body):  # noqa: E501
 
      # noqa: E501
 
-    :param body: Pet object that needs to be added to the store
-    :type body: dict | bytes
+    :param pet: Pet object that needs to be added to the store
+    :type pet: dict | bytes
 
-    :rtype: Union[None, Tuple[None, int], Tuple[None, int, Dict[str, str]]
+    :rtype: Union[Pet, Tuple[Pet, int], Tuple[Pet, int, Dict[str, str]]
     """
-    if connexion.request.is_json:
-        body = Pet.from_dict(connexion.request.get_json())  # noqa: E501
+    pet = body
+    if flask.request.is_json:
+        pet = Pet.from_dict(flask.request.get_json())  # noqa: E501
     return 'do some magic!'
 
 
-def delete_pet(pet_id, api_key=None):  # noqa: E501
+def delete_pet(pet_id):  # noqa: E501
     """Deletes a pet
 
      # noqa: E501
@@ -36,6 +36,7 @@ def delete_pet(pet_id, api_key=None):  # noqa: E501
 
     :rtype: Union[None, Tuple[None, int], Tuple[None, int, Dict[str, str]]
     """
+    api_key = flask.request.headers.get('api_key')
     return 'do some magic!'
 
 
@@ -83,45 +84,49 @@ def update_pet(body):  # noqa: E501
 
      # noqa: E501
 
-    :param body: Pet object that needs to be added to the store
-    :type body: dict | bytes
+    :param pet: Pet object that needs to be added to the store
+    :type pet: dict | bytes
 
-    :rtype: Union[None, Tuple[None, int], Tuple[None, int, Dict[str, str]]
+    :rtype: Union[Pet, Tuple[Pet, int], Tuple[Pet, int, Dict[str, str]]
     """
-    if connexion.request.is_json:
-        body = Pet.from_dict(connexion.request.get_json())  # noqa: E501
+    pet = body
+    if flask.request.is_json:
+        pet = Pet.from_dict(flask.request.get_json())  # noqa: E501
     return 'do some magic!'
 
 
-def update_pet_with_form(pet_id, name=None, status=None):  # noqa: E501
+def update_pet_with_form(pet_id, body=None):  # noqa: E501
     """Updates a pet in the store with form data
 
      # noqa: E501
 
     :param pet_id: ID of pet that needs to be updated
     :type pet_id: int
-    :param name: Updated name of the pet
-    :type name: str
-    :param status: Updated status of the pet
-    :type status: str
+    :param body: Form fields: name (str): Updated name of the pet; status (str): Updated status of the pet
+    :type body: dict
 
     :rtype: Union[None, Tuple[None, int], Tuple[None, int, Dict[str, str]]
     """
+    _form_body = body or {}
+    name = _form_body.get('name')
+    status = _form_body.get('status')
     return 'do some magic!'
 
 
-def upload_file(pet_id, additional_metadata=None, file=None):  # noqa: E501
+def upload_file(pet_id, body=None, file=None):  # noqa: E501
     """uploads an image
 
      # noqa: E501
 
     :param pet_id: ID of pet to update
     :type pet_id: int
-    :param additional_metadata: Additional data to pass to server
-    :type additional_metadata: str
+    :param body: Form fields: additionalMetadata (str): Additional data to pass to server
+    :type body: dict
     :param file: file to upload
     :type file: str
 
     :rtype: Union[ApiResponse, Tuple[ApiResponse, int], Tuple[ApiResponse, int, Dict[str, str]]
     """
+    _form_body = body or {}
+    additional_metadata = _form_body.get('additionalMetadata')
     return 'do some magic!'

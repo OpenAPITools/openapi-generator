@@ -17,18 +17,19 @@ paths:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/ByteArrayObject'
+                  $ref: "#/components/schemas/ByteArrayObject"
                 type: array
           description: ""
       summary: ""
-      x-accepts: application/json
+      x-accepts:
+      - application/json
 components:
   schemas:
     ByteArrayObject:
       example:
         nullableArray: nullableArray
-        nullableString: nullableString
         normalArray: normalArray
+        nullableString: nullableString
         stringField: stringField
         intField: 0.8008281904610115
       properties:

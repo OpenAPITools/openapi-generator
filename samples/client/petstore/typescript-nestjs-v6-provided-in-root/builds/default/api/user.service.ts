@@ -11,11 +11,12 @@
  */
 /* tslint:disable:no-unused-variable member-ordering */
 
-import { HttpService, Inject, Injectable, Optional } from '@nestjs/common';
-import { AxiosResponse } from 'axios';
-import { Observable } from 'rxjs';
-import { User } from '../model/user';
+import { HttpService, Injectable, Optional } from '@nestjs/common';
+import type { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { Observable, from, of, switchMap } from 'rxjs';
+import type { User } from '../model/user';
 import { Configuration } from '../configuration';
+import { COLLECTION_FORMATS } from '../variables';
 
 
 @Injectable()
@@ -24,10 +25,12 @@ export class UserService {
     protected basePath = 'http://petstore.swagger.io/v2';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
+    protected httpClient: HttpService;
 
-    constructor(protected httpClient: HttpService, @Optional() configuration: Configuration) {
+    constructor(httpClient: HttpService, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
+        this.httpClient = configuration?.httpClient || httpClient;
     }
 
     /**
@@ -45,18 +48,22 @@ export class UserService {
      * @param user Created user object
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [createUserOpts.config] Override http request option.
      */
-    public createUser(user: User, ): Observable<AxiosResponse<any>>;
-    public createUser(user: User, ): Observable<any> {
-
+    public createUser(user: User, createUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public createUser(user: User, createUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUser.');
         }
 
+        const localVarPath = `/user`;
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -76,12 +83,21 @@ export class UserService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.post<any>(`${this.basePath}/user`,
-            user,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    user,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...createUserOpts?.config,
+                        headers: {...headers, ...createUserOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -90,18 +106,22 @@ export class UserService {
      * @param user List of user object
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [createUsersWithArrayInputOpts.config] Override http request option.
      */
-    public createUsersWithArrayInput(user: Array<User>, ): Observable<AxiosResponse<any>>;
-    public createUsersWithArrayInput(user: Array<User>, ): Observable<any> {
-
+    public createUsersWithArrayInput(user: Array<User>, createUsersWithArrayInputOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public createUsersWithArrayInput(user: Array<User>, createUsersWithArrayInputOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithArrayInput.');
         }
 
+        const localVarPath = `/user/createWithArray`;
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -121,12 +141,21 @@ export class UserService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.post<any>(`${this.basePath}/user/createWithArray`,
-            user,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    user,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...createUsersWithArrayInputOpts?.config,
+                        headers: {...headers, ...createUsersWithArrayInputOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -135,18 +164,22 @@ export class UserService {
      * @param user List of user object
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [createUsersWithListInputOpts.config] Override http request option.
      */
-    public createUsersWithListInput(user: Array<User>, ): Observable<AxiosResponse<any>>;
-    public createUsersWithListInput(user: Array<User>, ): Observable<any> {
-
+    public createUsersWithListInput(user: Array<User>, createUsersWithListInputOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public createUsersWithListInput(user: Array<User>, createUsersWithListInputOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (user === null || user === undefined) {
             throw new Error('Required parameter user was null or undefined when calling createUsersWithListInput.');
         }
 
+        const localVarPath = `/user/createWithList`;
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -166,12 +199,21 @@ export class UserService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.post<any>(`${this.basePath}/user/createWithList`,
-            user,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    user,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...createUsersWithListInputOpts?.config,
+                        headers: {...headers, ...createUsersWithListInputOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -180,18 +222,23 @@ export class UserService {
      * @param username The name that needs to be deleted
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [deleteUserOpts.config] Override http request option.
      */
-    public deleteUser(username: string, ): Observable<AxiosResponse<any>>;
-    public deleteUser(username: string, ): Observable<any> {
-
+    public deleteUser(username: string, deleteUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public deleteUser(username: string, deleteUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling deleteUser.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -206,11 +253,20 @@ export class UserService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.delete<any>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...deleteUserOpts?.config,
+                        headers: {...headers, ...deleteUserOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -219,15 +275,20 @@ export class UserService {
      * @param username The name that needs to be fetched. Use user1 for testing.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [getUserByNameOpts.config] Override http request option.
      */
-    public getUserByName(username: string, ): Observable<AxiosResponse<User>>;
-    public getUserByName(username: string, ): Observable<any> {
-
+    public getUserByName(username: string, getUserByNameOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<User>>;
+    public getUserByName(username: string, getUserByNameOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling getUserByName.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
 
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
@@ -242,11 +303,20 @@ export class UserService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<User>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<User>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...getUserByNameOpts?.config,
+                        headers: {...headers, ...getUserByNameOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -256,10 +326,10 @@ export class UserService {
      * @param password The password for login in clear text
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [loginUserOpts.config] Override http request option.
      */
-    public loginUser(username: string, password: string, ): Observable<AxiosResponse<string>>;
-    public loginUser(username: string, password: string, ): Observable<any> {
-
+    public loginUser(username: string, password: string, loginUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<string>>;
+    public loginUser(username: string, password: string, loginUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling loginUser.');
         }
@@ -267,6 +337,8 @@ export class UserService {
         if (password === null || password === undefined) {
             throw new Error('Required parameter password was null or undefined when calling loginUser.');
         }
+
+        const localVarPath = `/user/login`;
 
         let queryParameters = new URLSearchParams();
         if (username !== undefined && username !== null) {
@@ -278,6 +350,8 @@ export class UserService {
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // to determine the Accept header
         let httpHeaderAccepts: string[] = [
             'application/xml',
@@ -291,12 +365,21 @@ export class UserService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<string>(`${this.basePath}/user/login`,
-            {
-                params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<string>(`${this.basePath}${localVarPath}`,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...loginUserOpts?.config,
+                        headers: {...headers, ...loginUserOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -304,14 +387,18 @@ export class UserService {
      * 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [logoutUserOpts.config] Override http request option.
      */
-    public logoutUser(): Observable<AxiosResponse<any>>;
-    public logoutUser(): Observable<any> {
+    public logoutUser(logoutUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public logoutUser(logoutUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
+        const localVarPath = `/user/logout`;
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -326,11 +413,20 @@ export class UserService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<any>(`${this.basePath}/user/logout`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<any>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...logoutUserOpts?.config,
+                        headers: {...headers, ...logoutUserOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -340,10 +436,10 @@ export class UserService {
      * @param user Updated user object
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [updateUserOpts.config] Override http request option.
      */
-    public updateUser(username: string, user: User, ): Observable<AxiosResponse<any>>;
-    public updateUser(username: string, user: User, ): Observable<any> {
-
+    public updateUser(username: string, user: User, updateUserOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public updateUser(username: string, user: User, updateUserOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (username === null || username === undefined) {
             throw new Error('Required parameter username was null or undefined when calling updateUser.');
         }
@@ -352,10 +448,15 @@ export class UserService {
             throw new Error('Required parameter user was null or undefined when calling updateUser.');
         }
 
+        const localVarPath = `/user/{username}`
+            .replace('{username}', encodeURIComponent(String(username)));
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -375,12 +476,21 @@ export class UserService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.put<any>(`${this.basePath}/user/${encodeURIComponent(String(username))}`,
-            user,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.put<any>(`${this.basePath}${localVarPath}`,
+                    user,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...updateUserOpts?.config,
+                        headers: {...headers, ...updateUserOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
 }

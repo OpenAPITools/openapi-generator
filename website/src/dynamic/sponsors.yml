@@ -73,3 +73,148 @@
   image: "img/companies/bileto.png"
   infoLink: "https://www.bileto.com/?utm_source=openapi_generator&utm_medium=official_website&utm_campaign=sponsor"
   bronze: true
+-
+  caption: "BairesDev"
+  image: "img/companies/bairesdev.png"
+  infoLink: "https://www.bairesdev.com/sponsoring-open-source-projects/"
+  bronze: true
+-
+  caption: "dmTECH"
+  image: "img/companies/dmtech.jpeg"
+  infoLink: "https://www.dmtech.de/"
+  bronze: true
+-
+  caption: "Adyen"
+  image: "img/companies/adyen.png"
+  infoLink: "https://adyen.com/"
+  bronze: true
+-
+  caption: "Fornex"
+  image: "img/companies/fornex.png"
+  infoLink: "https://fornex.com/"
+  bronze: true
+-
+  caption: "Alloy Automation"
+  image: "img/companies/alloyautomation.png"
+  infoLink: "https://runalloy.com/signup?utm_source=github&utm_medium=referral&utm_campaign=1524_openapigenerator"
+  bronze: true
+-
+  caption: "sss Twitter"
+  image: "img/companies/ssstwitter.png"
+  infoLink: "https://ssstwitter.com/?utm_source=github&utm_medium=referral&utm_campaign=sponsor"
+  bronze: true
+-
+  caption: "Svix"
+  image: "img/companies/svix.png"
+  infoLink: "https://www.svix.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "LITSLINK"
+  image: "img/companies/litslink.png"
+  infoLink: "https://litslink.com/services/artificial-intelligence/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Designli"
+  image: "img/companies/designli.jpg"
+  infoLink: "https://designli.co?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "it@m"
+  image: "img/companies/itm.png"
+  infoLink: "https://opensource.muenchen.de/software/openapi-generator.html?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Kong"
+  image: "img/companies/kong.png"
+  infoLink: "https://konghq.com/products/kong-konnect?utm_medium=referral&utm_source=github&utm_campaign=platform&utm_content=openapi-generator"
+  bronze: true
+-
+  caption: "Route4Me"
+  image: "img/companies/route4me.png"
+  infoLink: "https://route4me.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Dotcom-Monitor"
+  image: "img/companies/dm.png"
+  infoLink: "https://www.dotcom-monitor.com/sponsoring-open-source-projects/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "ClickIT DevOps & Software Development"
+  image: "img/companies/clickit.jpg"
+  infoLink: "https://www.clickittech.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Unified.to"
+  image: "img/companies/unified_to.jpg"
+  infoLink: "https://unified.to/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SaveTWT"
+  image: "img/companies/savetwt.jpg"
+  infoLink: "https://savetwt.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SerpApi"
+  image: "img/companies/serpapi.png"
+  infoLink: "https://serpapi.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SocialWick"
+  image: "img/companies/socialwick.png"
+  infoLink: "https://socialwick.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "FBPostLikes"
+  image: "img/companies/fbpostlikes.png"
+  infoLink: "https://fbpostlikes.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Buy.Fans"
+  image: "img/companies/buyfans.png"
+  infoLink: "https://buy.fans/buy-tiktok-likes/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "SocialBoom"
+  image: "img/companies/socialboom.png"
+  infoLink: "https://socialboom.io/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "MediaMister"
+  image: "img/companies/mediamister.jpg"
+  infoLink: "https://www.mediamister.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Instant Famous"
+  image: "img/companies/instantfamous.png"
+  infoLink: "https://www.instant-famous.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "BetterFollowers"
+  image: "img/companies/betterfollowers.png"
+  infoLink: "https://betterfollowers.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Bulkoid"
+  image: "img/companies/bulkoid.png"
+  infoLink: "https://bulkoid.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Fameoria"
+  image: "img/companies/fameoria.png"
+  infoLink: "https://fameoria.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "CarGurus"
+  image: "img/companies/cargurus.jpg"
+  infoLink: "https://www.cargurus.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Hypenza"
+  image: "img/companies/hypenza.jpg"
+  infoLink: "https://www.hypenza.com/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true
+-
+  caption: "Bluelight"
+  image: "img/companies/bluelight.jpg"
+  infoLink: "https://bluelight.co/?utm_source=openapi-generator&utm_medium=sponsorship&utm_campaign=oss-sponsorship"
+  bronze: true

@@ -1,35 +1,35 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import java.util.ArrayList;
-import java.util.List;
-import org.openapitools.model.FileDto;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.constraints.NotNull;
-
-
-import java.util.*;
 import jakarta.annotation.Generated;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import org.openapitools.model.FileDto;
+import org.springframework.lang.Nullable;
 
 /**
  * FileSchemaTestClassDto
  */
 
 @JsonTypeName("FileSchemaTestClass")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class FileSchemaTestClassDto {
 
-  private FileDto file;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable FileDto file;
 
-  
-  private List<FileDto> files;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<FileDto> files = new ArrayList<>();
 
-  public FileSchemaTestClassDto file(FileDto file) {
+  public FileSchemaTestClassDto file(@Nullable FileDto file) {
     this.file = file;
     return this;
   }
@@ -37,14 +37,14 @@ public class FileSchemaTestClassDto {
   /**
    * Get file
    * @return file
-  */
-  
+   */
   @JsonProperty("file")
-  public FileDto getFile() {
+  public @Nullable FileDto getFile() {
     return file;
   }
 
-  public void setFile(FileDto file) {
+  @JsonProperty("file")
+  public void setFile(@Nullable FileDto file) {
     this.file = file;
   }
 
@@ -64,13 +64,13 @@ public class FileSchemaTestClassDto {
   /**
    * Get files
    * @return files
-  */
-  
+   */
   @JsonProperty("files")
   public List<FileDto> getFiles() {
     return files;
   }
 
+  @JsonProperty("files")
   public void setFiles(List<FileDto> files) {
     this.files = files;
   }
@@ -107,11 +107,8 @@ public class FileSchemaTestClassDto {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

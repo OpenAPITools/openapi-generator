@@ -1,32 +1,31 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
+import javax.annotation.Generated;
 import javax.validation.Valid;
 import javax.validation.constraints.*;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * ListDto
  */
 
 @JsonTypeName("List")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ListDto {
 
-  private String _123List;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String _123List;
 
-  public ListDto _123List(String _123List) {
+  public ListDto _123List(@Nullable String _123List) {
     this._123List = _123List;
     return this;
   }
@@ -34,15 +33,16 @@ public class ListDto {
   /**
    * Get _123List
    * @return _123List
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "123-list", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("123-list")
-  public String get123List() {
+  public @Nullable String get123List() {
     return _123List;
   }
 
-  public void set123List(String _123List) {
+  @JsonProperty("123-list")
+  public void set123List(@Nullable String _123List) {
     this._123List = _123List;
   }
 
@@ -76,11 +76,8 @@ public class ListDto {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

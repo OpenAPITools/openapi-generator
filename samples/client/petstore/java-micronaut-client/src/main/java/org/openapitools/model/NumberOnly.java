@@ -29,7 +29,7 @@ import javax.annotation.Generated;
   NumberOnly.JSON_PROPERTY_JUST_NUMBER
 })
 @JsonTypeName("NumberOnly")
-@Generated(value="org.openapitools.codegen.languages.JavaMicronautClientCodegen")
+@Generated(value="org.openapitools.codegen.languages.JavaMicronautClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 @Introspected
 public class NumberOnly {
     public static final String JSON_PROPERTY_JUST_NUMBER = "JustNumber";
@@ -45,7 +45,7 @@ public class NumberOnly {
     /**
      * Get justNumber
      * @return justNumber
-     **/
+     */
     @Nullable
     @JsonProperty(JSON_PROPERTY_JUST_NUMBER)
     @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
@@ -90,10 +90,7 @@ public class NumberOnly {
      * (except the first line).
      */
     private String toIndentedString(Object o) {
-        if (o == null) {
-            return "null";
-        }
-        return o.toString().replace("\n", "\n    ");
+        return o == null ? "null" : o.toString().replace("\n", "\n    ");
     }
 
 }

@@ -20,6 +20,7 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.model.ModelMap;
+import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,19 +28,27 @@ import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static org.openapitools.codegen.utils.ModelUtils.hasAllOf;
+
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/plantuml/}.
+ */
 public class PlantumlDocumentationCodegen extends DefaultCodegen implements CodegenConfig {
     public static final String ALL_OF_SUFFIX = "AllOf";
 
-     final Logger LOGGER = LoggerFactory.getLogger(PlantumlDocumentationCodegen.class);
+    final Logger LOGGER = LoggerFactory.getLogger(PlantumlDocumentationCodegen.class);
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.DOCUMENTATION;
     }
 
+    @Override
     public String getName() {
         return "plantuml";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a plantuml documentation.";
     }
@@ -73,7 +82,7 @@ public class PlantumlDocumentationCodegen extends DefaultCodegen implements Code
                 .collect(Collectors.toList());
 
         List<CodegenModel> subtypeCodegenModelList = codegenModelList.stream()
-                .filter(codegenModel -> !codegenModel.allOf.isEmpty())
+                .filter(ModelUtils::hasAllOf)
                 .collect(Collectors.toList());
 
 
@@ -216,5 +225,7 @@ public class PlantumlDocumentationCodegen extends DefaultCodegen implements Code
     }
 
     @Override
-    public GeneratorLanguage generatorLanguage() { return null; }
+    public GeneratorLanguage generatorLanguage() {
+        return null;
+    }
 }

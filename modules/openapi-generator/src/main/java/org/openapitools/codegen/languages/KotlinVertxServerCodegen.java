@@ -28,6 +28,9 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.EnumSet;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/kotlin-vertx-server/}.
+ */
 public class KotlinVertxServerCodegen extends AbstractKotlinCodegen {
 
     protected String rootPackage = "org.openapitools.server.api";
@@ -39,14 +42,17 @@ public class KotlinVertxServerCodegen extends AbstractKotlinCodegen {
 
     final Logger LOGGER = LoggerFactory.getLogger(KotlinVertxServerCodegen.class);
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.SERVER;
     }
 
+    @Override
     public String getName() {
         return "kotlin-vertx";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a kotlin-vertx server.";
     }

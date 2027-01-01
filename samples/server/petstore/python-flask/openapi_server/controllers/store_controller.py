@@ -1,5 +1,4 @@
-import connexion
-import six
+import flask
 from typing import Dict
 from typing import Tuple
 from typing import Union
@@ -50,11 +49,12 @@ def place_order(body):  # noqa: E501
 
      # noqa: E501
 
-    :param body: order placed for purchasing the pet
-    :type body: dict | bytes
+    :param order: order placed for purchasing the pet
+    :type order: dict | bytes
 
     :rtype: Union[Order, Tuple[Order, int], Tuple[Order, int, Dict[str, str]]
     """
-    if connexion.request.is_json:
-        body = Order.from_dict(connexion.request.get_json())  # noqa: E501
+    order = body
+    if flask.request.is_json:
+        order = Order.from_dict(flask.request.get_json())  # noqa: E501
     return 'do some magic!'

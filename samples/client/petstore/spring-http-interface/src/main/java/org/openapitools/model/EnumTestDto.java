@@ -1,26 +1,24 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonValue;
-import org.openapitools.model.OuterEnumDto;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import jakarta.validation.constraints.NotNull;
-
-
-import java.util.*;
 import jakarta.annotation.Generated;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
+import org.openapitools.model.OuterEnumDto;
+import org.springframework.lang.Nullable;
 
 /**
  * EnumTestDto
  */
 
 @JsonTypeName("Enum_Test")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class EnumTestDto {
 
   /**
@@ -33,7 +31,7 @@ public class EnumTestDto {
     
     EMPTY("");
 
-    private String value;
+    private final String value;
 
     EnumStringEnum(String value) {
       this.value = value;
@@ -60,7 +58,8 @@ public class EnumTestDto {
     }
   }
 
-  private EnumStringEnum enumString;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable EnumStringEnum enumString;
 
   /**
    * Gets or Sets enumStringRequired
@@ -72,7 +71,7 @@ public class EnumTestDto {
     
     EMPTY("");
 
-    private String value;
+    private final String value;
 
     EnumStringRequiredEnum(String value) {
       this.value = value;
@@ -99,6 +98,7 @@ public class EnumTestDto {
     }
   }
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private EnumStringRequiredEnum enumStringRequired;
 
   /**
@@ -109,7 +109,7 @@ public class EnumTestDto {
     
     NUMBER_MINUS_1(-1);
 
-    private Integer value;
+    private final Integer value;
 
     EnumIntegerEnum(Integer value) {
       this.value = value;
@@ -136,7 +136,8 @@ public class EnumTestDto {
     }
   }
 
-  private EnumIntegerEnum enumInteger;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable EnumIntegerEnum enumInteger;
 
   /**
    * Gets or Sets enumNumber
@@ -146,7 +147,7 @@ public class EnumTestDto {
     
     NUMBER_MINUS_1_DOT_2(-1.2);
 
-    private Double value;
+    private final Double value;
 
     EnumNumberEnum(Double value) {
       this.value = value;
@@ -173,11 +174,17 @@ public class EnumTestDto {
     }
   }
 
-  private EnumNumberEnum enumNumber;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable EnumNumberEnum enumNumber;
 
-  private OuterEnumDto outerEnum;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable OuterEnumDto outerEnum;
 
-  public EnumTestDto enumString(EnumStringEnum enumString) {
+  public EnumTestDto() {
+    super();
+  }
+
+  public EnumTestDto enumString(@Nullable EnumStringEnum enumString) {
     this.enumString = enumString;
     return this;
   }
@@ -185,14 +192,14 @@ public class EnumTestDto {
   /**
    * Get enumString
    * @return enumString
-  */
-  
+   */
   @JsonProperty("enum_string")
-  public EnumStringEnum getEnumString() {
+  public @Nullable EnumStringEnum getEnumString() {
     return enumString;
   }
 
-  public void setEnumString(EnumStringEnum enumString) {
+  @JsonProperty("enum_string")
+  public void setEnumString(@Nullable EnumStringEnum enumString) {
     this.enumString = enumString;
   }
 
@@ -204,18 +211,18 @@ public class EnumTestDto {
   /**
    * Get enumStringRequired
    * @return enumStringRequired
-  */
-  @NotNull
+   */
   @JsonProperty("enum_string_required")
   public EnumStringRequiredEnum getEnumStringRequired() {
     return enumStringRequired;
   }
 
+  @JsonProperty("enum_string_required")
   public void setEnumStringRequired(EnumStringRequiredEnum enumStringRequired) {
     this.enumStringRequired = enumStringRequired;
   }
 
-  public EnumTestDto enumInteger(EnumIntegerEnum enumInteger) {
+  public EnumTestDto enumInteger(@Nullable EnumIntegerEnum enumInteger) {
     this.enumInteger = enumInteger;
     return this;
   }
@@ -223,18 +230,18 @@ public class EnumTestDto {
   /**
    * Get enumInteger
    * @return enumInteger
-  */
-  
+   */
   @JsonProperty("enum_integer")
-  public EnumIntegerEnum getEnumInteger() {
+  public @Nullable EnumIntegerEnum getEnumInteger() {
     return enumInteger;
   }
 
-  public void setEnumInteger(EnumIntegerEnum enumInteger) {
+  @JsonProperty("enum_integer")
+  public void setEnumInteger(@Nullable EnumIntegerEnum enumInteger) {
     this.enumInteger = enumInteger;
   }
 
-  public EnumTestDto enumNumber(EnumNumberEnum enumNumber) {
+  public EnumTestDto enumNumber(@Nullable EnumNumberEnum enumNumber) {
     this.enumNumber = enumNumber;
     return this;
   }
@@ -242,18 +249,18 @@ public class EnumTestDto {
   /**
    * Get enumNumber
    * @return enumNumber
-  */
-  
+   */
   @JsonProperty("enum_number")
-  public EnumNumberEnum getEnumNumber() {
+  public @Nullable EnumNumberEnum getEnumNumber() {
     return enumNumber;
   }
 
-  public void setEnumNumber(EnumNumberEnum enumNumber) {
+  @JsonProperty("enum_number")
+  public void setEnumNumber(@Nullable EnumNumberEnum enumNumber) {
     this.enumNumber = enumNumber;
   }
 
-  public EnumTestDto outerEnum(OuterEnumDto outerEnum) {
+  public EnumTestDto outerEnum(@Nullable OuterEnumDto outerEnum) {
     this.outerEnum = outerEnum;
     return this;
   }
@@ -261,14 +268,14 @@ public class EnumTestDto {
   /**
    * Get outerEnum
    * @return outerEnum
-  */
-  
+   */
   @JsonProperty("outerEnum")
-  public OuterEnumDto getOuterEnum() {
+  public @Nullable OuterEnumDto getOuterEnum() {
     return outerEnum;
   }
 
-  public void setOuterEnum(OuterEnumDto outerEnum) {
+  @JsonProperty("outerEnum")
+  public void setOuterEnum(@Nullable OuterEnumDto outerEnum) {
     this.outerEnum = outerEnum;
   }
 
@@ -310,11 +317,8 @@ public class EnumTestDto {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

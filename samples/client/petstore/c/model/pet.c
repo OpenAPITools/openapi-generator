@@ -4,12 +4,12 @@
 #include "pet.h"
 
 
-char* statuspet_ToString(openapi_petstore_pet_STATUS_e status) {
+char* pet_status_ToString(openapi_petstore_pet_STATUS_e status) {
     char* statusArray[] =  { "NULL", "available", "pending", "sold" };
-	return statusArray[status];
+    return statusArray[status];
 }
 
-openapi_petstore_pet_STATUS_e statuspet_FromString(char* status){
+openapi_petstore_pet_STATUS_e pet_status_FromString(char* status){
     int stringToReturn = 0;
     char *statusArray[] =  { "NULL", "available", "pending", "sold" };
     size_t sizeofArray = sizeof(statusArray) / sizeof(statusArray[0]);
@@ -22,8 +22,8 @@ openapi_petstore_pet_STATUS_e statuspet_FromString(char* status){
     return 0;
 }
 
-pet_t *pet_create(
-    long id,
+static pet_t *pet_create_internal(
+    long *id,
     category_t *category,
     char *name,
     list_t *photo_urls,
@@ -34,22 +34,57 @@ pet_t *pet_create(
     if (!pet_local_var) {
         return NULL;
     }
+    memset(pet_local_var, 0, sizeof(pet_t));
+    pet_local_var->_library_owned = 1;
     pet_local_var->id = id;
     pet_local_var->category = category;
     pet_local_var->name = name;
     pet_local_var->photo_urls = photo_urls;
     pet_local_var->tags = tags;
     pet_local_var->status = status;
-
     return pet_local_var;
 }
 
+__attribute__((deprecated)) pet_t *pet_create(
+    long *id,
+    category_t *category,
+    char *name,
+    list_t *photo_urls,
+    list_t *tags,
+    openapi_petstore_pet_STATUS_e status
+    ) {
+    long *id_copy = NULL;
+    if (id) {
+        id_copy = malloc(sizeof(long));
+        if (id_copy) *id_copy = *id;
+    }
+    pet_t *result = pet_create_internal (
+        id_copy,
+        category,
+        name,
+        photo_urls,
+        tags,
+        status
+        );
+    if (!result) {
+        free(id_copy);
+    }
+    return result;
+}
 
 void pet_free(pet_t *pet) {
     if(NULL == pet){
         return ;
     }
+    if(pet->_library_owned != 1){
+        fprintf(stderr, "WARNING: %s() does NOT free objects allocated by the user\n", "pet_free");
+        return ;
+    }
     listEntry_t *listEntry;
+    if (pet->id) {
+        free(pet->id);
+        pet->id = NULL;
+    }
     if (pet->category) {
         category_free(pet->category);
         pet->category = NULL;
@@ -80,7 +115,7 @@ cJSON *pet_convertToJSON(pet_t *pet) {
 
     // pet->id
     if(pet->id) {
-    if(cJSON_AddNumberToObject(item, "id", pet->id) == NULL) {
+    if(cJSON_AddNumberToObject(item, "id", *pet->id) == NULL) {
     goto fail; //Numeric
     }
     }
@@ -119,7 +154,7 @@ cJSON *pet_convertToJSON(pet_t *pet) {
 
     listEntry_t *photo_urlsListEntry;
     list_ForEach(photo_urlsListEntry, pet->photo_urls) {
-    if(cJSON_AddStringToObject(photo_urls, "", (char*)photo_urlsListEntry->data) == NULL)
+    if(cJSON_AddStringToObject(photo_urls, "", photo_urlsListEntry->data) == NULL)
     {
         goto fail;
     }
@@ -148,7 +183,7 @@ cJSON *pet_convertToJSON(pet_t *pet) {
 
     // pet->status
     if(pet->status != openapi_petstore_pet_STATUS_NULL) {
-    if(cJSON_AddStringToObject(item, "status", statuspet_ToString(pet->status)) == NULL)
+    if(cJSON_AddStringToObject(item, "status", pet_status_ToString(pet->status)) == NULL)
     {
     goto fail; //Enum
     }
@@ -166,8 +201,13 @@ pet_t *pet_parseFromJSON(cJSON *petJSON){
 
     pet_t *pet_local_var = NULL;
 
+    // define the local variable for pet->id
+    long *id_local_var = NULL;
+
     // define the local variable for pet->category
     category_t *category_local_nonprim = NULL;
+
+    char *name_local_str = NULL;
 
     // define the local list for pet->photo_urls
     list_t *photo_urlsList = NULL;
@@ -177,21 +217,36 @@ pet_t *pet_parseFromJSON(cJSON *petJSON){
 
     // pet->id
     cJSON *id = cJSON_GetObjectItemCaseSensitive(petJSON, "id");
+    if (cJSON_IsNull(id)) {
+        id = NULL;
+    }
     if (id) { 
     if(!cJSON_IsNumber(id))
     {
     goto end; //Numeric
     }
+    id_local_var = malloc(sizeof(long));
+    if(!id_local_var)
+    {
+        goto end;
+    }
+    *id_local_var = id->valuedouble;
     }
 
     // pet->category
     cJSON *category = cJSON_GetObjectItemCaseSensitive(petJSON, "category");
+    if (cJSON_IsNull(category)) {
+        category = NULL;
+    }
     if (category) { 
     category_local_nonprim = category_parseFromJSON(category); //nonprimitive
     }
 
     // pet->name
     cJSON *name = cJSON_GetObjectItemCaseSensitive(petJSON, "name");
+    if (cJSON_IsNull(name)) {
+        name = NULL;
+    }
     if (!name) {
         goto end;
     }
@@ -204,6 +259,9 @@ pet_t *pet_parseFromJSON(cJSON *petJSON){
 
     // pet->photo_urls
     cJSON *photo_urls = cJSON_GetObjectItemCaseSensitive(petJSON, "photoUrls");
+    if (cJSON_IsNull(photo_urls)) {
+        photo_urls = NULL;
+    }
     if (!photo_urls) {
         goto end;
     }
@@ -226,6 +284,9 @@ pet_t *pet_parseFromJSON(cJSON *petJSON){
 
     // pet->tags
     cJSON *tags = cJSON_GetObjectItemCaseSensitive(petJSON, "tags");
+    if (cJSON_IsNull(tags)) {
+        tags = NULL;
+    }
     if (tags) { 
     cJSON *tags_local_nonprimitive = NULL;
     if(!cJSON_IsArray(tags)){
@@ -247,30 +308,47 @@ pet_t *pet_parseFromJSON(cJSON *petJSON){
 
     // pet->status
     cJSON *status = cJSON_GetObjectItemCaseSensitive(petJSON, "status");
+    if (cJSON_IsNull(status)) {
+        status = NULL;
+    }
     openapi_petstore_pet_STATUS_e statusVariable;
     if (status) { 
     if(!cJSON_IsString(status))
     {
     goto end; //Enum
     }
-    statusVariable = statuspet_FromString(status->valuestring);
+    statusVariable = pet_status_FromString(status->valuestring);
     }
 
 
-    pet_local_var = pet_create (
-        id ? id->valuedouble : 0,
+    if (name && !cJSON_IsNull(name)) name_local_str = strdup(name->valuestring);
+
+    pet_local_var = pet_create_internal (
+        id_local_var,
         category ? category_local_nonprim : NULL,
-        strdup(name->valuestring),
+        name_local_str,
         photo_urlsList,
         tags ? tagsList : NULL,
-        status ? statusVariable : -1
+        status ? statusVariable : openapi_petstore_pet_STATUS_NULL
         );
+
+    if (!pet_local_var) {
+        goto end;
+    }
 
     return pet_local_var;
 end:
+    if (id_local_var) {
+        free(id_local_var);
+        id_local_var = NULL;
+    }
     if (category_local_nonprim) {
         category_free(category_local_nonprim);
         category_local_nonprim = NULL;
+    }
+    if (name_local_str) {
+        free(name_local_str);
+        name_local_str = NULL;
     }
     if (photo_urlsList) {
         listEntry_t *listEntry = NULL;

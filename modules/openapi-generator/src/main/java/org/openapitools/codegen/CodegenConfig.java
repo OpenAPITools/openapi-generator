@@ -30,8 +30,10 @@ import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +57,8 @@ public interface CodegenConfig {
 
     Map<String, Object> vendorExtensions();
 
+    Map<String, String> templateOutputDirs();
+
     String testPackage();
 
     String apiPackage();
@@ -72,6 +76,16 @@ public interface CodegenConfig {
     String templateDir();
 
     String embeddedTemplateDir();
+
+    /**
+     * Additional embedded (classpath) template directories searched after the
+     * generator's own embedded template directory. Directories are probed in
+     * order; the first containing the template wins. Used to share templates
+     * between related generators.
+     */
+    default java.util.List<String> additionalEmbeddedTemplateDirs() {
+        return java.util.Collections.emptyList();
+    }
 
     String modelFileFolder();
 
@@ -127,6 +141,24 @@ public interface CodegenConfig {
 
     CodegenOperation fromOperation(String resourcePath, String httpMethod, Operation operation, List<Server> servers);
 
+    /**
+     * Divides an operation into one operation per content-type when it exposes several request/response
+     * content-types with different schemas (opt-in, see {@code splitOperationsByContentType}). Each
+     * returned operation is self-contained and re-enters {@link #fromOperation}. When the option is off or
+     * no division applies, the operation is returned unchanged (as a singleton). {@code DefaultCodegen}
+     * implements the division; the default here keeps the operation whole so that an implementation not
+     * deriving from {@code DefaultCodegen} keeps compiling and simply opts out of the feature.
+     *
+     * @param openAPI    the OpenAPI document
+     * @param path       the resource path
+     * @param httpMethod the HTTP method
+     * @param operation  the operation to (maybe) divide
+     * @return the operations to generate for {@code operation} (the operation itself when not divided)
+     */
+    default List<Operation> divideOperationsByContentType(OpenAPI openAPI, String path, String httpMethod, Operation operation) {
+        return Collections.singletonList(operation);
+    }
+
     List<CodegenSecurity> fromSecurity(Map<String, SecurityScheme> schemas);
 
     List<CodegenServer> fromServers(List<Server> servers);
@@ -147,6 +179,18 @@ public interface CodegenConfig {
 
     Map<String, String> inlineSchemaOption();
 
+    Map<String, String> nameMapping();
+
+    Map<String, String> parameterNameMapping();
+
+    Map<String, String> modelNameMapping();
+
+    Map<String, String> enumNameMapping();
+
+    Map<String, String> operationIdNameMapping();
+
+    Map<String, String> injectModelVendorExtensions();
+
     Map<String, String> openapiNormalizer();
 
     Map<String, String> apiTemplateFiles();
@@ -162,6 +206,8 @@ public interface CodegenConfig {
     Map<String, String> modelDocTemplateFiles();
 
     Set<String> languageSpecificPrimitives();
+
+    Set<String> openapiGeneratorIgnoreList();
 
     Map<String, String> reservedWordsMappings();
 
@@ -205,15 +251,23 @@ public interface CodegenConfig {
 
     OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels);
 
+    WebhooksMap postProcessWebhooksWithModels(WebhooksMap objs, List<ModelMap> allModels);
+
     Map<String, Object> postProcessSupportingFileData(Map<String, Object> objs);
 
     void postProcessModelProperty(CodegenModel model, CodegenProperty property);
+
+    void postProcessResponseWithProperty(CodegenResponse response, CodegenProperty property);
 
     void postProcessParameter(CodegenParameter parameter);
 
     String modelFilename(String templateName, String modelName);
 
+    String modelFilename(String templateName, String modelName, String outputDir);
+
     String apiFilename(String templateName, String tag);
+
+    String apiFilename(String templateName, String tag, String outputDir);
 
     String apiTestFilename(String templateName, String tag);
 
@@ -232,6 +286,10 @@ public interface CodegenConfig {
     boolean isSkipOperationExample();
 
     void setSkipOperationExample(boolean skipOperationExample);
+
+    boolean isSkipSortingOperations();
+
+    void setSkipSortingOperations(boolean skipSortingOperations);
 
     public boolean isHideGenerationTimestamp();
 
@@ -327,12 +385,16 @@ public interface CodegenConfig {
     */
     String generatorLanguageVersion();
 
+    boolean isTypeErasedGenerics();
+
     List<VendorExtension> getSupportedVendorExtensions();
 
     boolean getUseInlineModelResolver();
 
     boolean getAddSuffixToDuplicateOperationNicknames();
 
-    boolean getUseOpenAPINormalizer();
+    boolean getUseOpenapiNormalizer();
+
+    Set<String> getOpenapiGeneratorIgnoreList();
 
 }

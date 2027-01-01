@@ -4,6 +4,7 @@ import org.openapitools.api.*;
 import org.openapitools.model.*;
 
 
+
 import java.util.Date;
 import org.openapitools.model.User;
 
@@ -12,16 +13,18 @@ import org.openapitools.api.NotFoundException;
 
 import java.io.InputStream;
 
+import javax.validation.constraints.*;
+import javax.validation.Valid;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.SecurityContext;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaResteasyServerCodegen")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaResteasyServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public interface UserApiService {
       Response createUser(User body,SecurityContext securityContext)
       throws NotFoundException;
-      Response createUsersWithArrayInput(List<User> body,SecurityContext securityContext)
+      Response createUsersWithArrayInput(List<@Valid User> body,SecurityContext securityContext)
       throws NotFoundException;
-      Response createUsersWithListInput(List<User> body,SecurityContext securityContext)
+      Response createUsersWithListInput(List<@Valid User> body,SecurityContext securityContext)
       throws NotFoundException;
       Response deleteUser(String username,SecurityContext securityContext)
       throws NotFoundException;
@@ -33,4 +36,6 @@ public interface UserApiService {
       throws NotFoundException;
       Response updateUser(String username,User body,SecurityContext securityContext)
       throws NotFoundException;
+
+
 }

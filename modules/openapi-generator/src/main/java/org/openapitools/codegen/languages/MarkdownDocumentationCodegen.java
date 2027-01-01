@@ -10,19 +10,25 @@ import java.io.File;
 
 import static org.openapitools.codegen.utils.StringUtils.escape;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/markdown-documentation/}.
+ */
 public class MarkdownDocumentationCodegen extends DefaultCodegen implements CodegenConfig {
     public static final String PROJECT_NAME = "projectName";
 
     private final Logger LOGGER = LoggerFactory.getLogger(MarkdownDocumentationCodegen.class);
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.DOCUMENTATION;
     }
 
+    @Override
     public String getName() {
         return "markdown";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a markdown documentation.";
     }
@@ -109,7 +115,9 @@ public class MarkdownDocumentationCodegen extends DefaultCodegen implements Code
     }
 
     @Override
-    public GeneratorLanguage generatorLanguage() { return null; }
+    public GeneratorLanguage generatorLanguage() {
+        return null;
+    }
 
     @Override
     public String escapeUnsafeCharacters(String input) {

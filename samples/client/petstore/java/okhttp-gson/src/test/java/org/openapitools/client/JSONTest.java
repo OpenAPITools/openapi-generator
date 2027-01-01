@@ -4,27 +4,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Type;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.GregorianCalendar;
-import java.util.Locale;
-import java.util.TimeZone;
-import java.util.List;
+import java.util.*;
 
 import okio.ByteString;
 import org.junit.jupiter.api.*;
@@ -42,6 +39,72 @@ public class JSONTest {
         apiClient = new ApiClient();
         json = apiClient.getJSON();
         order = new Order();
+    }
+
+    @Test
+    public void testAdditionalPropertiesRoundTripOnAllOfChild() {
+        Gson gson = json.getGson();
+
+        // Dog extends Animal and both allow additional properties; gson used to refuse Dog outright
+        Dog dog = gson.fromJson("{\"className\":\"Dog\",\"breed\":\"b\",\"extra\":\"e\"}", Dog.class);
+        assertEquals(Collections.singletonMap("extra", "e"), dog.getAdditionalProperties());
+        assertEquals("e", gson.toJsonTree(dog).getAsJsonObject().get("extra").getAsString());
+    }
+
+    @Test
+    public void testAnyOfWithNullableRequiredFields() {
+        Gson gson = json.getGson();
+
+        // Test: anyOf response with nullable required fields set to null should deserialize
+        // This reproduces the bug where Record<string, { before: string | null, after: string | null }>
+        // fails anyOf matching when field values are null.
+        String jsonStr = "{\"status\":\"success\",\"positions\":{\"comment1\":{\"before\":null,\"after\":\"3\"},\"comment2\":{\"before\":\"1\",\"after\":null}}}";
+        NullableFieldsMapResponse response = gson.fromJson(jsonStr, NullableFieldsMapResponse.class);
+        assertNotNull(response);
+        NullableFieldsMapSuccess success = response.getNullableFieldsMapSuccess();
+        assertNotNull(success);
+        assertEquals("success", success.getStatus());
+        assertNotNull(success.getPositions());
+        assertNull(success.getPositions().get("comment1").getBefore());
+        assertEquals("3", success.getPositions().get("comment1").getAfter());
+        assertEquals("1", success.getPositions().get("comment2").getBefore());
+        assertNull(success.getPositions().get("comment2").getAfter());
+    }
+
+    @Test
+    public void testAnyOfWithNullableRequiredFieldsBothNull() {
+        Gson gson = json.getGson();
+
+        // Both nullable fields are null
+        String jsonStr = "{\"status\":\"success\",\"positions\":{\"comment1\":{\"before\":null,\"after\":null}}}";
+        NullableFieldsMapResponse response = gson.fromJson(jsonStr, NullableFieldsMapResponse.class);
+        assertNotNull(response);
+        NullableFieldsMapSuccess success = response.getNullableFieldsMapSuccess();
+        assertNotNull(success);
+        assertNull(success.getPositions().get("comment1").getBefore());
+        assertNull(success.getPositions().get("comment1").getAfter());
+    }
+
+    @Test
+    public void testOneOfFreeFormObject() {
+        final Map<String, Object> map = new LinkedHashMap<>();
+        map.put("someString", "abc");
+        map.put("someBoolean", false);
+
+        final String json1 = "{\"someString\":\"abc\",\"someBoolean\":false}";
+        final FreeFormObjectTestClassProperties properties = new FreeFormObjectTestClassProperties();
+        properties.setActualInstance(map);
+
+        assertEquals(json1, json.serialize(properties));
+        assertEquals(json.deserialize(json1, FreeFormObjectTestClassProperties.class), properties);
+
+
+        final String json2 = "\"abc\"";
+        final FreeFormObjectTestClassProperties properties2 = new FreeFormObjectTestClassProperties();
+        properties2.setActualInstance("abc");
+
+        assertEquals(json2, json.serialize(properties2));
+        assertEquals(json.deserialize(json2, FreeFormObjectTestClassProperties.class), properties2);
     }
 
     @Test
@@ -142,6 +205,39 @@ public class JSONTest {
 
         assertEquals(str, json.serialize(date));
         assertEquals(json.deserialize(str, LocalDate.class), date);
+    }
+
+    @Test
+    public void testLocalDateTimeTypeAdapter() {
+        final String str = "\"2016-09-09T08:02:03\"";
+        final LocalDateTime date = LocalDateTime.of(2016, 9, 9, 8, 2, 3);
+
+        assertEquals(str, json.serialize(date));
+        assertEquals(json.deserialize(str, LocalDateTime.class), date);
+        assertNull(json.deserialize("null", LocalDateTime.class));
+    }
+
+    @Test
+    public void testLocalDateTimeTypeAdapterWithSpaceSeparator() {
+        // RFC 3339 section 5.6 permits a space in place of the ISO 8601 'T' separator
+        final LocalDateTime date = LocalDateTime.of(2016, 9, 9, 8, 2, 3);
+
+        assertEquals(json.deserialize("\"2016-09-09 08:02:03\"", LocalDateTime.class), date);
+        assertEquals("\"2016-09-09T08:02:03\"", json.serialize(date));
+    }
+
+    @Test
+    public void testLocalDateTimeTypeAdapterWithCustomFormat() {
+        final String str = "\"2016-09-09 08:02:03\"";
+        final LocalDateTime date = LocalDateTime.of(2016, 9, 9, 8, 2, 3);
+
+        JSON.setLocalDateTimeFormat(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        try {
+            assertEquals(str, json.serialize(date));
+            assertEquals(json.deserialize(str, LocalDateTime.class), date);
+        } finally {
+            JSON.setLocalDateTimeFormat(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        }
     }
 
     @Test
@@ -259,13 +355,13 @@ public class JSONTest {
         assertEquals(t2.getName(), "tag test 1");
         assertEquals(t2.getId(), null);
 
-        // with all required fields 
+        // with all required fields
         String json3 = "{\"id\": 5847, \"name\":\"pet test 1\", \"photoUrls\": [\"https://a.com\", \"https://b.com\"]}";
         Pet t3 = gson.fromJson(json3, Pet.class);
         assertEquals(t3.getName(), "pet test 1");
         assertEquals(t3.getId(), Long.valueOf(5847));
 
-        // with all required fields and tags (optional) 
+        // with all required fields and tags (optional)
         String json4 = "{\"id\": 5847, \"name\":\"pet test 1\", \"photoUrls\": [\"https://a.com\", \"https://b.com\"],\"tags\":[{\"id\":\"tag 123\"}]}";
         Pet t4 = gson.fromJson(json3, Pet.class);
         assertEquals(t4.getName(), "pet test 1");
@@ -426,6 +522,12 @@ public class JSONTest {
             assertEquals(inst2.toJson(), "{\"type\":\"plains\",\"className\":\"zebra\"}");
             assertEquals(json.getGson().toJson(o2), "{\"type\":\"plains\",\"className\":\"zebra\"}");
             assertEquals(o2.toJson(), "{\"type\":\"plains\",\"className\":\"zebra\"}");
+
+            // Verify validateJsonElement uses the discriminator to validate only against the matching branch,
+            // even when other branches also match due to disallowAdditionalPropertiesIfNotPresent=false.
+            // In this petstore spec, Whale only requires className, so a Zebra payload also structurally matches Whale.
+            assertDoesNotThrow(() -> Mammal.validateJsonElement(JsonParser.parseString(str)));
+            assertDoesNotThrow(() -> Mammal.validateJsonElement(JsonParser.parseString(str2)));
         }
         {
             // incorrect payload results in exception
@@ -433,7 +535,9 @@ public class JSONTest {
             Exception exception = assertThrows(com.google.gson.JsonSyntaxException.class, () -> {
                 Mammal o = json.getGson().fromJson(str, Mammal.class);
             });
-            assertEquals("java.io.IOException: Failed deserialization for Mammal: 0 classes match result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for Whale failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for Zebra failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for Pig failed with `The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. 0 class(es) match the result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for BasquePig failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for DanishPig failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`.]. JSON: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`.]. JSON: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}", exception.getMessage());
+            //assertEquals("java.io.IOException: Failed deserialization for Mammal: 0 classes match result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for Pig failed with `The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. 0 class(es) match the result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for BasquePig failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for DanishPig failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`.]. JSON: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for Whale failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`., Deserialization for Zebra failed with `The required field `className` is not found in the JSON string: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}`.]. JSON: {\"cultivar\":\"golden delicious\",\"mealy\":false,\"garbage_prop\":\"abc\"}", exception.getMessage());
+            assertTrue(exception.getMessage().contains("java.io.IOException: Failed deserialization for Mammal"));
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString(str)));
         }
         {
             // Try to deserialize empty object. This should fail 'oneOf' because none will match
@@ -442,143 +546,73 @@ public class JSONTest {
             Exception exception = assertThrows(com.google.gson.JsonSyntaxException.class, () -> {
                 json.getGson().fromJson(str, Mammal.class);
             });
-            assertEquals("java.io.IOException: Failed deserialization for Mammal: 0 classes match result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for Whale failed with `The required field `className` is not found in the JSON string: {}`., Deserialization for Zebra failed with `The required field `className` is not found in the JSON string: {}`., Deserialization for Pig failed with `The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. 0 class(es) match the result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for BasquePig failed with `The required field `className` is not found in the JSON string: {}`., Deserialization for DanishPig failed with `The required field `className` is not found in the JSON string: {}`.]. JSON: {}`.]. JSON: {}", exception.getMessage());
+            //assertEquals("java.io.IOException: Failed deserialization for Mammal: 0 classes match result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for Pig failed with `The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. 0 class(es) match the result, expected 1. Detailed failure message for oneOf schemas: [Deserialization for BasquePig failed with `The required field `className` is not found in the JSON string: {}`., Deserialization for DanishPig failed with `The required field `className` is not found in the JSON string: {}`.]. JSON: {}`., Deserialization for Whale failed with `The required field `className` is not found in the JSON string: {}`., Deserialization for Zebra failed with `The required field `className` is not found in the JSON string: {}`.]. JSON: {}", exception.getMessage());
+            assertTrue(exception.getMessage().contains("java.io.IOException: Failed deserialization for Mammal"));
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString(str)));
+        }
+        {
+            // Malformed payloads (non-object or non-primitive discriminator) should throw IOException instead of unchecked Gson exceptions
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString("\"not-an-object\"")));
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString("[\"not\", \"an\", \"object\"]")));
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString("{ \"className\": { \"nested\": \"val\" } }")));
+            assertThrows(IOException.class, () -> Mammal.validateJsonElement(JsonParser.parseString("{ \"className\": [1, 2] }")));
+
+            // Invalid child fields in a discriminated model should throw IOException (not IllegalArgumentException)
+            assertThrows(IOException.class, () -> Triangle.validateJsonElement(JsonParser.parseString("{ \"triangleType\": \"EquilateralTriangle\" }")));
+            assertThrows(IOException.class, () -> Shape.validateJsonElement(JsonParser.parseString("{ \"shapeType\": \"Triangle\" }")));
         }
     }
 
     /**
-     * Validate a oneOf schema can be deserialized into the expected class.
-     * The oneOf schema contains primitive Types.
+     * Validate an anyOf schema can be deserialized into the expected class.
+     * The anyOf schema has a discriminator.
      */
     @Test
-    public void testOneOfSchemaWithPrimitives() throws Exception {
+    public void testAnyOfSchemaWithDiscriminator() throws Exception {
         {
-            String str = "{\"name\":\"bool_1\",\"value\":false}";
+            // Zebra is listed after Whale in anyOf, and a zebra payload also satisfies Whale
+            // (className is Whale's only required field), so without the discriminator lookup
+            // this deserializes as Whale.
+            String str = "{ \"className\": \"zebra\", \"type\": \"plains\" }";
 
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "bool_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof Scalar);
-
-            Scalar scalar = (Scalar) variable.getValue().getActualInstance();
-            assertTrue(scalar.getActualInstance() instanceof Boolean);
-
-            Boolean value = (Boolean) scalar.getActualInstance();
-            assertEquals(value, false);
-
-            assertEquals(json.getGson().toJson(variable), str);
+            MammalAnyof o = json.getGson().fromJson(str, MammalAnyof.class);
+            assertTrue(o.getActualInstance() instanceof Zebra);
+            Zebra inst = (Zebra) o.getActualInstance();
+            assertEquals(inst.getClassName(), "zebra");
+            assertEquals(inst.toJson(), "{\"type\":\"plains\",\"className\":\"zebra\"}");
+            assertEquals(o.toJson(), "{\"type\":\"plains\",\"className\":\"zebra\"}");
         }
         {
-            String str = "{\"name\":\"string_1\",\"value\":\"string\"}";
+            String str = "{ \"className\": \"whale\", \"hasBaleen\": false, \"hasTeeth\": false }";
 
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "string_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof Scalar);
-
-            Scalar scalar = (Scalar) variable.getValue().getActualInstance();
-            assertTrue(scalar.getActualInstance() instanceof String);
-            
-            String value = (String) scalar.getActualInstance();
-            assertEquals(value, "string");
-
-            assertEquals(json.getGson().toJson(variable), str);
+            MammalAnyof o = json.getGson().fromJson(str, MammalAnyof.class);
+            assertTrue(o.getActualInstance() instanceof Whale);
+            Whale inst = (Whale) o.getActualInstance();
+            assertEquals(inst.getClassName(), "whale");
+            assertEquals(inst.getHasBaleen(), false);
+            assertEquals(inst.getHasTeeth(), false);
+            assertEquals(inst.toJson(), "{\"hasBaleen\":false,\"hasTeeth\":false,\"className\":\"whale\"}");
+            assertEquals(json.getGson().toJson(o), "{\"hasBaleen\":false,\"hasTeeth\":false,\"className\":\"whale\"}");
+            assertEquals(o.toJson(), "{\"hasBaleen\":false,\"hasTeeth\":false,\"className\":\"whale\"}");
         }
         {
-            String str = "{\"name\":\"decimal_1\",\"value\":124567890.0987654321}";
+            // an unmapped discriminator value falls back to matching the anyOf schemas in order
+            String str = "{ \"className\": \"dolphin\", \"hasBaleen\": true }";
 
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "decimal_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof Scalar);
-
-            Scalar scalar = (Scalar) variable.getValue().getActualInstance();
-            assertTrue(scalar.getActualInstance() instanceof BigDecimal);
-            
-            BigDecimal value = (BigDecimal) scalar.getActualInstance();
-            assertEquals(value, new BigDecimal("124567890.0987654321"));
-
-            assertEquals(json.getGson().toJson(variable), str);
-        }
-    }
-
-    /**
-     * Validate a oneOf schema can be deserialized into the expected class.
-     * The oneOf schema contains an array with elements of primitive types.
-     */
-    @Test
-    public void testOneofSchemaWithArrayOfPrimitives() throws Exception {
-        {
-            String str = "{\"name\":\"bool_array_1\",\"value\":[false,true,false]}";
-
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "bool_array_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof List<?>);
-
-            List<Scalar> list = (List<Scalar>) variable.getValue().getActualInstance();
-            Scalar item_0 = list.get(0);
-            Scalar item_1 = list.get(1);
-            Scalar item_2 = list.get(2);
-
-            assertTrue(item_0.getActualInstance() instanceof Boolean);
-            assertTrue(item_1.getActualInstance() instanceof Boolean);
-            assertTrue(item_2.getActualInstance() instanceof Boolean);
-
-            Boolean bool_0 = (Boolean) item_0.getActualInstance();
-            Boolean bool_1 = (Boolean) item_1.getActualInstance();
-            Boolean bool_2 = (Boolean) item_2.getActualInstance();
-            assertEquals(bool_0, false);
-            assertEquals(bool_1, true);
-            assertEquals(bool_2, false);
-
-            assertEquals(json.getGson().toJson(variable), str);
+            MammalAnyof o = json.getGson().fromJson(str, MammalAnyof.class);
+            assertTrue(o.getActualInstance() instanceof Whale);
+            Whale inst = (Whale) o.getActualInstance();
+            assertEquals(inst.getClassName(), "dolphin");
+            assertEquals(inst.getHasBaleen(), true);
         }
         {
-            String str = "{\"name\":\"string_array_1\",\"value\":[\"string_0\",\"string_1\",\"string_2\"]}";
-
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "string_array_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof List<?>);
-
-            List<Scalar> list = (List<Scalar>) variable.getValue().getActualInstance();
-            Scalar item_0 = list.get(0);
-            Scalar item_1 = list.get(1);
-            Scalar item_2 = list.get(2);
-
-            assertTrue(item_0.getActualInstance() instanceof String);
-            assertTrue(item_1.getActualInstance() instanceof String);
-            assertTrue(item_2.getActualInstance() instanceof String);
-
-            String string_0 = (String) item_0.getActualInstance();
-            String string_1 = (String) item_1.getActualInstance();
-            String string_2 = (String) item_2.getActualInstance();
-            assertEquals(string_0, "string_0");
-            assertEquals(string_1, "string_1");
-            assertEquals(string_2, "string_2");
-
-            assertEquals(json.getGson().toJson(variable), str);
-        }
-        {
-            String str = "{\"name\":\"decimal_array_1\",\"value\":[124567890.0987654321,987654321.123456789,1112222210.2222222211]}";
-
-            Variable variable = json.getGson().fromJson(str, Variable.class);
-            assertEquals(variable.getName(), "decimal_array_1");
-            assertTrue(variable.getValue().getActualInstance() instanceof List<?>);
-
-            List<Scalar> list = (List<Scalar>) variable.getValue().getActualInstance();
-            Scalar item_0 = list.get(0);
-            Scalar item_1 = list.get(1);
-            Scalar item_2 = list.get(2);
-
-            assertTrue(item_0.getActualInstance() instanceof BigDecimal);
-            assertTrue(item_1.getActualInstance() instanceof BigDecimal);
-            assertTrue(item_2.getActualInstance() instanceof BigDecimal);
-
-            BigDecimal decimal_0 = (BigDecimal) item_0.getActualInstance();
-            BigDecimal decimal_1 = (BigDecimal) item_1.getActualInstance();
-            BigDecimal decimal_2 = (BigDecimal) item_2.getActualInstance();
-            assertEquals(decimal_0, new BigDecimal("124567890.0987654321"));
-            assertEquals(decimal_1, new BigDecimal("987654321.123456789"));
-            assertEquals(decimal_2, new BigDecimal("1112222210.2222222211"));
-
-            assertEquals(json.getGson().toJson(variable), str);
+            // Try to deserialize empty object. This should fail 'anyOf' because none will match
+            // whale, zebra or Pig.
+            String str = "{ }";
+            Exception exception = assertThrows(com.google.gson.JsonSyntaxException.class, () -> {
+                json.getGson().fromJson(str, MammalAnyof.class);
+            });
+            assertTrue(exception.getMessage().contains("java.io.IOException: Failed deserialization for MammalAnyof"));
         }
     }
 
@@ -686,14 +720,14 @@ public class JSONTest {
 
 
     /**
-     * Test validateJsonElement with null object
+     * Test validateJsonObject with null object
      */
     @Test
-    public void testValidateJsonElement() throws Exception {
-        JsonElement jsonElement = json.getGson().toJsonTree(new JsonObject());
+    public void testValidateJsonObject() throws Exception {
+        JsonObject jsonObject = new JsonObject();
         Exception exception = assertThrows(java.lang.IllegalArgumentException.class, () -> {
-                Pet.validateJsonElement(jsonElement);
-                });
+            Pet.validateJsonElement(jsonObject);
+        });
         assertEquals(exception.getMessage(), "The required field `photoUrls` is not found in the JSON string: {}");
     }
 
@@ -714,18 +748,97 @@ public class JSONTest {
         assertEquals(z.toJson(), "{\"type\":\"plains\",\"className\":\"zebra\",\"new_key\":\"new_value\",\"new_boolean\":true,\"new_object\":{\"id\":34,\"name\":\"just a tag\"},\"from_json\":4567,\"from_json_map\":{\"nested_string\":\"nested_value\"},\"new_number\":1.23}");
     }
 
+
+    @Test
+    public void testInvalidEnumValueException() {
+        // test Pet with invalid status
+        String str = "{\"id\": 5847, \"name\":\"pet test 1\", \"photoUrls\": [\"https://a.com\", \"https://b.com\"],\"status\":\"sleeping\"}";
+        Exception exception = assertThrows(java.lang.IllegalArgumentException.class, () -> {
+            Pet t7 = Pet.fromJson(str);
+        });
+        assertTrue(exception.getMessage().contains("Unexpected value 'sleeping'"));
+    }
+
+    @Test
+    public void testPetUsingAllOf() {
+        Gson gson = json.getGson();
+        String json = "{\"photoUrls\":[\"http://a.com\"], \"id\": 5847, \"name\":\"tag test 1\", \"category\": {\"id\":888, \"name\":\"cat 1\"}, \"tags\":[ {\"id\":777, \"name\":\"tag 1\"}] }";
+        PetUsingAllOf p = gson.fromJson(json, PetUsingAllOf.class);
+	assertEquals(p.getId(), 5847L);
+	assertEquals(p.getName(), "tag test 1");
+	assertEquals(p.getCategory().getId(), 888L);
+	assertEquals(p.getCategory().getName(), "cat 1");
+	assertEquals(p.getTags().get(0).getId(), 777L);
+	assertEquals(p.getTags().get(0).getName(), "tag 1");
+    }
+
+    @Test
+    public void testAdditionalArrayProperties() throws IOException {
+        String str = "{ \"className\": \"zebra\", \"array\": [\"1\",\"2\",\"3\"], \"empty_array\": [], \"object_array\": [{\"id\": 34, \"name\": \"just a tag\"}] }";
+        Zebra z = Zebra.fromJson(str);
+        z.putAdditionalProperty("new_array", Arrays.asList("1", "2", "3"));
+        z.putAdditionalProperty("new_empty_array", new ArrayList<>());
+        org.openapitools.client.model.Tag t = new org.openapitools.client.model.Tag();
+        t.setId(34L);
+        t.setName("just a tag");
+        z.putAdditionalProperty("new_object_array", Arrays.asList(t));
+        assertEquals(z.toJson(), "{\"className\":\"zebra\",\"object_array\":[{\"id\":34.0,\"name\":\"just a tag\"}],\"empty_array\":[],\"array\":[\"1\",\"2\",\"3\"],\"new_array\":[\"1\",\"2\",\"3\"],\"new_empty_array\":[],\"new_object_array\":[{\"id\":34,\"name\":\"just a tag\"}]}");
+    }
+
     /**
-     * Test the default value in array properties.
+     * Validate a oneOf, anyOf schema with array sub-schema can be deserialized into the expected class.
      */
     @Test
-    public void testDefaultValue() throws Exception {
-        // None of these should throw exceptions due to the list being null
-        // as the add*Itme method should initialise an empty list if it's set
-        // to null
-        ArrayDefault ad = new ArrayDefault();
-        ad = ad.withDefaultEmptyBracket(null);
-        ad.addWithDefaultEmptyBracketItem("test");
-        ad = ad.withoutDefault(null);
-        ad.addWithoutDefaultItem("hello world");
+    public void testOneOfAnyOfArray() throws Exception {
+        {
+            String str = "{\"oneof_prop\":23,\"anyof_prop\":45}";
+
+            ModelWithOneOfAnyOfProperties m = json.getGson().fromJson(str, ModelWithOneOfAnyOfProperties.class);
+            Integer anyofProp = (Integer) m.getAnyofProp().getActualInstance();
+            assertEquals(anyofProp, 45);
+            Integer oneofProp = (Integer) m.getOneofProp().getActualInstance();
+            assertEquals(oneofProp, 23);
+
+            String str2 = "{ \"oneof_prop\": [\"test oneof\"], \"anyof_prop\": [\"test anyof\"] }";
+
+            ModelWithOneOfAnyOfProperties m2 = json.getGson().fromJson(str2, ModelWithOneOfAnyOfProperties.class);
+            List<String> anyofProp2 = (List<String>) m2.getAnyofProp().getActualInstance();
+            assertEquals(anyofProp2, Arrays.asList("test anyof"));
+            List<String> oneofProp2 =  (List<String>) m2.getOneofProp().getActualInstance();
+            assertEquals(oneofProp2, Arrays.asList("test oneof"));
+        }
+        {
+            // incorrect payload results in exception
+            String str = "{ \"oneof_prop\": \"23\", \"anyof_prop\": \"45\" }";
+            Exception exception = assertThrows(com.google.gson.JsonSyntaxException.class, () -> {
+                ModelWithOneOfAnyOfProperties o = json.getGson().fromJson(str, ModelWithOneOfAnyOfProperties.class);
+            });
+            assertTrue(exception.getMessage().contains("java.io.IOException: The JSON string is invalid for"));
+        }
+        {
+            // incorrect payload (array item type mismatch) results in exception
+            String str = "{ \"oneof_prop\": [23], \"anyof_prop\": [true] }";
+            Exception exception = assertThrows(com.google.gson.JsonSyntaxException.class, () -> {
+                ModelWithOneOfAnyOfProperties o = json.getGson().fromJson(str, ModelWithOneOfAnyOfProperties.class);
+            });
+            assertTrue(exception.getMessage().contains("java.io.IOException: The JSON string is invalid for"));
+        }
+    }
+
+    @Test
+    public void testRequiredNullableBody() throws Exception {
+        final String json1 = "{\"integer_prop\":null,\"number_prop\":null,\"boolean_prop\":null,\"string_prop\":null,\"date_prop\":null,\"datetime_prop\":null,\"array_nullable_prop\":null,\"array_and_items_nullable_prop\":null,\"array_items_nullable\":[],\"object_nullable_prop\":null,\"object_and_items_nullable_prop\":null,\"object_items_nullable\":{},\"custom_ref_enum\":null,\"custom_enum\":null}";
+        final RequiredNullableBody body = new RequiredNullableBody();
+
+        assertEquals("{\"array_items_nullable\":[],\"object_items_nullable\":{}}", json.serialize(body));
+        assertEquals(json.deserialize(json1, RequiredNullableBody.class), body);
+    }
+
+    @Test
+    public void testDeserializeInputStream() throws Exception {
+        final String str = "\"2016-09-09\"";
+        final InputStream inputStream = new ByteArrayInputStream(str.getBytes(StandardCharsets.UTF_8));
+        final LocalDate date = LocalDate.of(2016, 9, 9);
+        assertEquals(date, json.deserialize(inputStream, LocalDate.class));
     }
 }

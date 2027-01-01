@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  * A tag for a pet
  * @export
@@ -21,25 +21,19 @@ import { exists, mapValues } from '../runtime';
 export interface Tag {
     /**
      * 
-     * @type {number}
-     * @memberof Tag
      */
-    id?: number;
+    id?: number | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof Tag
      */
-    name?: string;
+    name?: string | undefined;
 }
 
 /**
  * Check if a given object implements the Tag interface.
  */
-export function instanceOfTag(value: object): boolean {
-    let isInstance = true;
-
-    return isInstance;
+export function instanceOfTag(value: object): value is Tag {
+    return true;
 }
 
 export function TagFromJSON(json: any): Tag {
@@ -47,27 +41,29 @@ export function TagFromJSON(json: any): Tag {
 }
 
 export function TagFromJSONTyped(json: any, ignoreDiscriminator: boolean): Tag {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
-        'id': !exists(json, 'id') ? undefined : json['id'],
-        'name': !exists(json, 'name') ? undefined : json['name'],
+        'id': json['id'] == null ? undefined : json['id'],
+        'name': json['name'] == null ? undefined : json['name'],
     };
 }
 
 export function TagToJSON(value?: Tag | null): any {
-    if (value === undefined) {
-        return undefined;
+    return TagToJSONTyped(value, false);
+}
+
+export function TagToJSONTyped(value?: Tag | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        'id': value.id,
-        'name': value.name,
+        'id': value['id'],
+        'name': value['name'],
     };
 }
 

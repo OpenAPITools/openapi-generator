@@ -11,13 +11,15 @@ import okhttp3.MultipartBody;
 
 import org.openapitools.client.model.Order;
 
+import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface StoreApi {
   /**
@@ -27,7 +29,7 @@ public interface StoreApi {
    * @return Call&lt;Void&gt;
    */
   @DELETE("store/order/{order_id}")
-  CompletionStage<Response<Void>> deleteOrder(
+  CompletionStage<retrofit2.Response<Void>> deleteOrder(
     @retrofit2.http.Path("order_id") String orderId
   );
 
@@ -37,7 +39,7 @@ public interface StoreApi {
    * @return Call&lt;Map&lt;String, Integer&gt;&gt;
    */
   @GET("store/inventory")
-  CompletionStage<Response<Map<String, Integer>>> getInventory();
+  CompletionStage<retrofit2.Response<Map<String, Integer>>> getInventory();
     
 
   /**
@@ -47,7 +49,7 @@ public interface StoreApi {
    * @return Call&lt;Order&gt;
    */
   @GET("store/order/{order_id}")
-  CompletionStage<Response<Order>> getOrderById(
+  CompletionStage<retrofit2.Response<Order>> getOrderById(
     @retrofit2.http.Path("order_id") Long orderId
   );
 
@@ -58,7 +60,7 @@ public interface StoreApi {
    * @return Call&lt;Order&gt;
    */
   @POST("store/order")
-  CompletionStage<Response<Order>> placeOrder(
+  CompletionStage<retrofit2.Response<Order>> placeOrder(
     @retrofit2.http.Body Order body
   );
 

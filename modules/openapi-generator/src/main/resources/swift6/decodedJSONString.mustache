@@ -1,0 +1,6 @@
+private func decodedJSONString(from data: Data, response: HTTPURLResponse, codableHelper: CodableHelper) -> String? {
+    guard let mimeType = response.mimeType?.lowercased(), mimeType.hasSuffix("/json") || mimeType.hasSuffix("+json") else {
+        return nil
+    }
+    return try? codableHelper.decode(String.self, from: data).get()
+}

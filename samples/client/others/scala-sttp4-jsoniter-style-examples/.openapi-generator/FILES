@@ -1,0 +1,13 @@
+.scalafmt.conf
+README.md
+build.sbt
+project/build.properties
+project/plugins.sbt
+src/main/scala/org/openapitools/client/api/StylesApi.scala
+src/main/scala/org/openapitools/client/core/AdditionalTypeSerializers.scala
+src/main/scala/org/openapitools/client/core/EnumCodec.scala
+src/main/scala/org/openapitools/client/core/Helpers.scala
+src/main/scala/org/openapitools/client/core/JsonSupport.scala
+src/main/scala/org/openapitools/client/core/ParamEncoding.scala
+src/main/scala/org/openapitools/client/core/ParamValue.scala
+src/main/scala/org/openapitools/client/model/Color.scala

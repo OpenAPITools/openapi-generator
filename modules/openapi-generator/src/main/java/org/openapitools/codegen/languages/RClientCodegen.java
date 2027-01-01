@@ -17,15 +17,14 @@
 
 package org.openapitools.codegen.languages;
 
-import com.samskivert.mustache.Mustache.Lambda;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template;
-
-//import com.sun.media.sound.InvalidDataException;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.examples.Example;
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
+import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
@@ -44,18 +43,25 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in
+ * {@code src/main/resources/r/} (root templates shared across all libraries) and
+ * {@code src/main/resources/r/libraries/} (library-specific overrides).
+ * A library-specific template shadows a root-level template of the same name.
+ */
 public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(RClientCodegen.class);
 
-    protected String packageName = "openapi";
-    protected String packageVersion = "1.0.0";
+    @Setter protected String packageName = "openapi";
+    @Setter protected String packageVersion = "1.0.0";
     protected String apiDocPath = "docs/";
     protected String modelDocPath = "docs/";
     protected String testFolder = "tests/testthat";
-    protected boolean returnExceptionOnFailure = false;
+    @Setter protected boolean returnExceptionOnFailure = false;
     protected String exceptionPackage = "default";
     protected Map<String, String> exceptionPackages = new LinkedHashMap<String, String>();
     protected Set<String> itemReservedWords = new TreeSet<String>();
@@ -74,21 +80,24 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
 
     protected boolean useDefaultExceptionHandling = false;
     protected boolean useRlangExceptionHandling = false;
-    protected String errorObjectType;
+    @Setter protected String errorObjectType;
     protected String operationIdNaming;
-    protected boolean generateWrapper;
-    protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
+    @Setter protected boolean generateWrapper;
+    @Setter protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
 
     private Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.CLIENT;
     }
 
+    @Override
     public String getName() {
         return "r";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a R client library (beta).";
     }
@@ -387,12 +396,18 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
         return outputFolder + File.separator + "R" + File.separator;
     }
 
+    @Override
     public String modelFileFolder() {
         return outputFolder + File.separator + "R" + File.separator;
     }
 
     @Override
     public String toParamName(String name) {
+        // obtain the name from parameterNameMapping directly if provided
+        if (parameterNameMapping.containsKey(name)) {
+            return parameterNameMapping.get(name);
+        }
+
         // replace - with _ e.g. created-at => created_at
         name = sanitizeName(name.replaceAll("-", "_"));
 
@@ -417,6 +432,11 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
 
     @Override
     public String toVarName(String name) {
+        // obtain the name from nameMapping directly if provided
+        if (nameMapping.containsKey(name)) {
+            return nameMapping.get(name);
+        }
+
         // escape item reserved words with "item_" prefix
         if (itemReservedWords.contains(name)) {
             LOGGER.info("The item `{}` has been renamed to `item_{}` as it's a reserved word.", name, name);
@@ -434,11 +454,21 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
 
     @Override
     public String toModelFilename(String name) {
+        // obtain the name from modelNameMapping directly if provided
+        if (modelNameMapping.containsKey(name)) {
+            return underscore(modelNameMapping.get(name));
+        }
+
         return underscore(toModelName(name));
     }
 
     @Override
     public String toModelName(String name) {
+        // obtain the name from modelNameMapping directly if provided
+        if (modelNameMapping.containsKey(name)) {
+            return modelNameMapping.get(name);
+        }
+
         // We need to check if schema-mapping has a different model for this class, so we use it
         // instead of the auto-generated one.
         if (schemaMapping.containsKey(name)) {
@@ -503,11 +533,6 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     }
 
     @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
-    }
-
-    @Override
     public String toApiName(String name) {
         return camelize(super.toApiName(name));
     }
@@ -515,8 +540,7 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     @Override
     public String getTypeDeclaration(Schema p) {
         if (ModelUtils.isArraySchema(p)) {
-            ArraySchema ap = (ArraySchema) p;
-            Schema inner = ap.getItems();
+            Schema inner = ModelUtils.getSchemaItems(p);
             return getSchemaType(p) + "[" + getTypeDeclaration(inner) + "]";
         } else if (ModelUtils.isMapSchema(p)) {
             Schema inner = ModelUtils.getAdditionalProperties(p);
@@ -581,6 +605,7 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     public ModelsMap postProcessModels(ModelsMap objs) {
         for (ModelMap mo : objs.getModels()) {
             CodegenModel cm = mo.getModel();
+            boolean needsExtractSimpleType = false;
             for (CodegenProperty var : cm.vars) {
                 // check to see if base name is an empty string
                 if ("".equals(var.baseName)) {
@@ -588,9 +613,18 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                     var.baseName = "empty_string";
                 }
 
+                if (!var.isPrimitiveType) {
+                    needsExtractSimpleType = true;
+                }
+
                 // create extension x-r-doc-type to store the data type in r doc format
                 var.vendorExtensions.put("x-r-doc-type", constructRdocType(var));
             }
+
+            // Preserve item types and distinguish arrays from scalars during JSON validation.
+            cm.vendorExtensions.put("x-r-has-required-array", cm.requiredVars.stream().anyMatch(var -> var.isArray));
+            // create extension x-r-has-non-primitive-field to indicate whether generated models need special handling for complex types
+            cm.vendorExtensions.put("x-r-has-non-primitive-field", needsExtractSimpleType);
 
             // apply the same fix, enhancement for allVars
             for (CodegenProperty var : cm.allVars) {
@@ -608,20 +642,37 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     }
 
     @Override
+    protected void updatePropertyForArray(CodegenProperty property, CodegenProperty innerProperty) {
+        super.updatePropertyForArray(property, innerProperty);
+        if (innerProperty != null) {
+            property.vendorExtensions.put("x-r-json-item-check", arrayItemCheck(property));
+        }
+    }
+
+    // Primitive items have the same representation in constructors and decoded JSON.
+    // R6 instances, however, are represented by their underlying enum value or JSON object.
+    private String arrayItemCheck(CodegenProperty array) {
+        CodegenProperty item = array.items;
+        Schema<?> enumSchema = item.isEnumRef
+                ? ModelUtils.getSchema(openAPI, ModelUtils.getSimpleRef(item.getRef())) : null;
+        if (!array.isPrimitiveType && enumSchema == null) {
+            return "is.list(x), !is.null(names(x))";
+        }
+        if (item.isInteger || item.isLong || ModelUtils.isIntegerSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x), x == trunc(x)";
+        }
+        if (item.isNumeric || item.isDecimal || ModelUtils.isNumberSchema(enumSchema)) {
+            return "is.numeric(x), length(x) == 1, is.finite(x)";
+        }
+        if (item.isBoolean || ModelUtils.isBooleanSchema(enumSchema)) {
+            return "is.logical(x), length(x) == 1";
+        }
+        return "is.character(x), length(x) == 1";
+    }
+
+    @Override
     protected boolean needToImport(String type) {
         return !languageSpecificPrimitives.contains(type);
-    }
-
-    public void setPackageName(String packageName) {
-        this.packageName = packageName;
-    }
-
-    public void setPackageVersion(String packageVersion) {
-        this.packageVersion = packageVersion;
-    }
-
-    public void setReturnExceptionOnFailure(boolean returnExceptionOnFailure) {
-        this.returnExceptionOnFailure = returnExceptionOnFailure;
     }
 
     public void setExceptionPackageToUse(String exceptionPackage) {
@@ -631,18 +682,6 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
             supportingFiles.add(new SupportingFile("api_exception.mustache", File.separator + "R", "api_exception.R"));
             this.useRlangExceptionHandling = true;
         }
-    }
-
-    public void setErrorObjectType(final String errorObjectType) {
-        this.errorObjectType = errorObjectType;
-    }
-
-    public void setGenerateWrapper(final boolean generateWrapper) {
-        this.generateWrapper = generateWrapper;
-    }
-
-    public void setUseOneOfDiscriminatorLookup(boolean useOneOfDiscriminatorLookup) {
-        this.useOneOfDiscriminatorLookup = useOneOfDiscriminatorLookup;
     }
 
     public boolean getUseOneOfDiscriminatorLookup() {
@@ -803,6 +842,7 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
      * @param codegenParameter Codegen parameter
      * @param parameter        Parameter
      */
+    @Override
     public void setParameterExampleValue(CodegenParameter codegenParameter, Parameter parameter) {
         if (parameter.getExample() != null) {
             codegenParameter.example = parameter.getExample().toString();
@@ -859,13 +899,39 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                 else
                     return "\"" + ((String.valueOf(p.getDefault()))).replaceAll("\"", "\\\"") + "\"";
             }
-        } else if (ModelUtils.isArraySchema(p)) {
-            if (p.getDefault() != null) {
-                return p.getDefault().toString();
-            }
+        } else if (ModelUtils.isArraySchema(p) && p.getDefault() != null) {
+            return toArrayDefaultValue(p);
         }
 
         return null;
+    }
+
+    private String toArrayDefaultValue(Schema<?> schema) {
+        // The parser supplies either a JSON array or a Java list (e.g. through allOf).
+        JsonNode values = Json.mapper().valueToTree(schema.getDefault());
+        if (!values.isArray()) {
+            return null;
+        }
+
+        Schema<?> items = ModelUtils.getSchemaItems(schema);
+        Schema<?> resolved = ModelUtils.getReferencedSchema(openAPI, items);
+        String enumType = items != resolved && ModelUtils.isEnumSchema(resolved) ? getTypeDeclaration(items) : null;
+        // A list preserves empty and single-element arrays with jsonlite's auto_unbox.
+        StringJoiner result = new StringJoiner(", ", "list(", ")");
+        for (JsonNode value : values) {
+            String literal;
+            if (value.isTextual() || value.isNumber()) {
+                // JSON string literals already quote and escape the text for R.
+                literal = value.toString();
+            } else if (value.isBoolean()) {
+                literal = value.booleanValue() ? "TRUE" : "FALSE";
+            } else {
+                LOGGER.warn("Unsupported array default for property {}. Omitting the default.", schema.getName());
+                return null;
+            }
+            result.add(enumType == null ? literal : enumType + "$new(" + literal + ")");
+        }
+        return result.toString();
     }
 
     @Override
@@ -891,13 +957,7 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap objectMap = objs.getOperations();
-
-        HashMap<String, CodegenModel> modelMaps = new HashMap<>();
-        for (ModelMap modelMap : allModels) {
-            CodegenModel m = modelMap.getModel();
-            modelMaps.put(m.classname, m);
-        }
-
+        HashMap<String, CodegenModel> modelMaps = ModelMap.toCodegenModelMap(allModels);
         List<CodegenOperation> operations = objectMap.getOperation();
         for (CodegenOperation operation : operations) {
             for (CodegenParameter cp : operation.allParams) {
@@ -962,7 +1022,7 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
                     return "\"" + codegenProperty.example + "\"";
                 } else {
                     if (Boolean.TRUE.equals(codegenProperty.isEnum)) { // enum
-                        return "\"" + ((List<Object>) codegenProperty.allowableValues.get("values")).get(0) + "\"";
+                        return "\"" + (getEnumValues(codegenProperty.allowableValues)).get(0) + "\"";
                     } else {
                         return "\"" + codegenProperty.name + "_example\"";
                     }
@@ -1009,15 +1069,17 @@ public class RClientCodegen extends DefaultCodegen implements CodegenConfig {
 
     @Override
     public void postProcess() {
-        System.out.println("################################################################################");
-        System.out.println("# Thanks for using OpenAPI Generator.                                          #");
-        System.out.println("# Please consider donation to help us maintain this project \uD83D\uDE4F                 #");
-        System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
-        System.out.println("#                                                                              #");
-        System.out.println("# This generator has been refactored by wing328 (https://github.com/wing328)   #");
-        System.out.println("# Please support his work directly by purchasing a copy of the eBook \ud83d\udcd8        #");
-        System.out.println("# - OpenAPI Generator for R Developers                http://bit.ly/3lpywTG    #");
-        System.out.println("################################################################################");
+        if (!isQuietMode()) {
+            System.out.println("################################################################################");
+            System.out.println("# Thanks for using OpenAPI Generator.                                          #");
+            System.out.println("# Please consider donating to help us maintain this project \uD83D\uDE4F                 #");
+            System.out.println("# https://opencollective.com/openapi_generator/donate                          #");
+            System.out.println("#                                                                              #");
+            System.out.println("# This generator has been refactored by wing328 (https://github.com/wing328)   #");
+            System.out.println("# Please support his work directly by purchasing a copy of the eBook \ud83d\udcd8        #");
+            System.out.println("# - OpenAPI Generator for R Developers                http://bit.ly/3lpywTG    #");
+            System.out.println("################################################################################");
+        }
     }
 
     @Override

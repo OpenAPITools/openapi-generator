@@ -14,13 +14,15 @@ import org.openapitools.client.model.ModelApiResponse;
 import org.openapitools.client.model.Pet;
 import java.util.Set;
 
+import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import java.util.concurrent.*;
-import retrofit2.Response;
 
 public interface PetApi {
   /**
@@ -33,7 +35,7 @@ public interface PetApi {
     "Content-Type:application/json"
   })
   @POST("pet")
-  CompletionStage<Response<Void>> addPet(
+  CompletionStage<retrofit2.Response<Void>> addPet(
     @retrofit2.http.Body Pet body
   );
 
@@ -45,7 +47,7 @@ public interface PetApi {
    * @return Call&lt;Void&gt;
    */
   @DELETE("pet/{petId}")
-  CompletionStage<Response<Void>> deletePet(
+  CompletionStage<retrofit2.Response<Void>> deletePet(
     @retrofit2.http.Path("petId") Long petId, @retrofit2.http.Header("api_key") String apiKey
   );
 
@@ -56,7 +58,7 @@ public interface PetApi {
    * @return Call&lt;List&lt;Pet&gt;&gt;
    */
   @GET("pet/findByStatus")
-  CompletionStage<Response<List<Pet>>> findPetsByStatus(
+  CompletionStage<retrofit2.Response<List<Pet>>> findPetsByStatus(
     @retrofit2.http.Query("status") CSVParams status
   );
 
@@ -69,7 +71,7 @@ public interface PetApi {
    */
   @Deprecated
   @GET("pet/findByTags")
-  CompletionStage<Response<Set<Pet>>> findPetsByTags(
+  CompletionStage<retrofit2.Response<Set<Pet>>> findPetsByTags(
     @retrofit2.http.Query("tags") CSVParams tags
   );
 
@@ -80,7 +82,7 @@ public interface PetApi {
    * @return Call&lt;Pet&gt;
    */
   @GET("pet/{petId}")
-  CompletionStage<Response<Pet>> getPetById(
+  CompletionStage<retrofit2.Response<Pet>> getPetById(
     @retrofit2.http.Path("petId") Long petId
   );
 
@@ -94,7 +96,7 @@ public interface PetApi {
     "Content-Type:application/json"
   })
   @PUT("pet")
-  CompletionStage<Response<Void>> updatePet(
+  CompletionStage<retrofit2.Response<Void>> updatePet(
     @retrofit2.http.Body Pet body
   );
 
@@ -108,7 +110,7 @@ public interface PetApi {
    */
   @retrofit2.http.FormUrlEncoded
   @POST("pet/{petId}")
-  CompletionStage<Response<Void>> updatePetWithForm(
+  CompletionStage<retrofit2.Response<Void>> updatePetWithForm(
     @retrofit2.http.Path("petId") Long petId, @retrofit2.http.Field("name") String name, @retrofit2.http.Field("status") String status
   );
 
@@ -122,7 +124,7 @@ public interface PetApi {
    */
   @retrofit2.http.Multipart
   @POST("pet/{petId}/uploadImage")
-  CompletionStage<Response<ModelApiResponse>> uploadFile(
+  CompletionStage<retrofit2.Response<ModelApiResponse>> uploadFile(
     @retrofit2.http.Path("petId") Long petId, @retrofit2.http.Part("additionalMetadata") String additionalMetadata, @retrofit2.http.Part MultipartBody.Part _file
   );
 
@@ -136,7 +138,7 @@ public interface PetApi {
    */
   @retrofit2.http.Multipart
   @POST("fake/{petId}/uploadImageWithRequiredFile")
-  CompletionStage<Response<ModelApiResponse>> uploadFileWithRequiredFile(
+  CompletionStage<retrofit2.Response<ModelApiResponse>> uploadFileWithRequiredFile(
     @retrofit2.http.Path("petId") Long petId, @retrofit2.http.Part MultipartBody.Part requiredFile, @retrofit2.http.Part("additionalMetadata") String additionalMetadata
   );
 

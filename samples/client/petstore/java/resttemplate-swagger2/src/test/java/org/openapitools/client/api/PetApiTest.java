@@ -13,11 +13,10 @@
 
 package org.openapitools.client.api;
 
-import java.io.File;
-import org.openapitools.client.model.ModelApiResponse;
 import org.openapitools.client.model.Pet;
-import org.junit.Test;
-import org.junit.Ignore;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -29,8 +28,8 @@ import java.util.Map;
 /**
  * API tests for PetApi
  */
-@Ignore
-public class PetApiTest {
+@Disabled
+class PetApiTest {
 
     private final PetApi api = new PetApi();
 
@@ -40,130 +39,14 @@ public class PetApiTest {
      *
      * 
      *
-     * @throws ApiException
+     * @throws RestClientException
      *          if the Api call fails
      */
     @Test
-    public void addPetTest() {
+    void addPetTest() {
         Pet pet = null;
+
         Pet response = api.addPet(pet);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Deletes a pet
-     *
-     * 
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void deletePetTest() {
-        Long petId = null;
-        String apiKey = null;
-        api.deletePet(petId, apiKey);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Finds Pets by status
-     *
-     * Multiple status values can be provided with comma separated strings
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void findPetsByStatusTest() {
-        List<String> status = null;
-        List<Pet> response = api.findPetsByStatus(status);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Finds Pets by tags
-     *
-     * Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void findPetsByTagsTest() {
-        List<String> tags = null;
-        List<Pet> response = api.findPetsByTags(tags);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Find pet by ID
-     *
-     * Returns a single pet
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void getPetByIdTest() {
-        Long petId = null;
-        Pet response = api.getPetById(petId);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Update an existing pet
-     *
-     * 
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void updatePetTest() {
-        Pet pet = null;
-        Pet response = api.updatePet(pet);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * Updates a pet in the store with form data
-     *
-     * 
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void updatePetWithFormTest() {
-        Long petId = null;
-        String name = null;
-        String status = null;
-        api.updatePetWithForm(petId, name, status);
-
-        // TODO: test validations
-    }
-    
-    /**
-     * uploads an image
-     *
-     * 
-     *
-     * @throws ApiException
-     *          if the Api call fails
-     */
-    @Test
-    public void uploadFileTest() {
-        Long petId = null;
-        String additionalMetadata = null;
-        File _file = null;
-        ModelApiResponse response = api.uploadFile(petId, additionalMetadata, _file);
 
         // TODO: test validations
     }

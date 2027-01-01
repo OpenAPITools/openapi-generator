@@ -20,10 +20,21 @@
 export const OuterEnumInteger = {
     NUMBER_0: 0,
     NUMBER_1: 1,
-    NUMBER_2: 2
+    NUMBER_2: 2,
 } as const;
 export type OuterEnumInteger = typeof OuterEnumInteger[keyof typeof OuterEnumInteger];
 
+
+export function instanceOfOuterEnumInteger(value: any): boolean {
+    for (const key in OuterEnumInteger) {
+        if (Object.prototype.hasOwnProperty.call(OuterEnumInteger, key)) {
+            if (OuterEnumInteger[key as keyof typeof OuterEnumInteger] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function OuterEnumIntegerFromJSON(json: any): OuterEnumInteger {
     return OuterEnumIntegerFromJSONTyped(json, false);
@@ -34,6 +45,10 @@ export function OuterEnumIntegerFromJSONTyped(json: any, ignoreDiscriminator: bo
 }
 
 export function OuterEnumIntegerToJSON(value?: OuterEnumInteger | null): any {
+    return OuterEnumIntegerToJSONTyped(value, false);
+}
+
+export function OuterEnumIntegerToJSONTyped(value?: OuterEnumInteger | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

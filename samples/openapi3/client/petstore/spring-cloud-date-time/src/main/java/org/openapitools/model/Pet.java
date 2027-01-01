@@ -1,43 +1,55 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.lang.Nullable;
 
 /**
  * Pet
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pet {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String atType = "Pet";
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer age = 4;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Boolean happy = true;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private BigDecimal price = new BigDecimal("32000000000");
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
   private OffsetDateTime lastFeed = OffsetDateTime.parse("1973-12-19T11:39:57Z[UTC]", java.time.format.DateTimeFormatter.ISO_ZONED_DATE_TIME.withZone(java.time.ZoneId.systemDefault()));
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   private LocalDate dateOfBirth = LocalDate.parse("2021-01-01");
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private LocalTime feedingTime = LocalTime.parse("10:15:30");
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private LocalDateTime adoptionDate = LocalDateTime.parse("2007-12-03T10:15:30");
 
   public Pet() {
     super();
@@ -58,7 +70,7 @@ public class Pet {
   /**
    * Get atType
    * @return atType
-  */
+   */
   @NotNull 
   @Schema(name = "@type", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("@type")
@@ -66,6 +78,7 @@ public class Pet {
     return atType;
   }
 
+  @JsonProperty("@type")
   public void setAtType(String atType) {
     this.atType = atType;
   }
@@ -78,7 +91,7 @@ public class Pet {
   /**
    * Get age
    * @return age
-  */
+   */
   
   @Schema(name = "age", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("age")
@@ -86,6 +99,7 @@ public class Pet {
     return age;
   }
 
+  @JsonProperty("age")
   public void setAge(Integer age) {
     this.age = age;
   }
@@ -98,7 +112,7 @@ public class Pet {
   /**
    * Get happy
    * @return happy
-  */
+   */
   
   @Schema(name = "happy", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("happy")
@@ -106,6 +120,7 @@ public class Pet {
     return happy;
   }
 
+  @JsonProperty("happy")
   public void setHappy(Boolean happy) {
     this.happy = happy;
   }
@@ -118,7 +133,7 @@ public class Pet {
   /**
    * Get price
    * @return price
-  */
+   */
   @Valid 
   @Schema(name = "price", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("price")
@@ -126,6 +141,7 @@ public class Pet {
     return price;
   }
 
+  @JsonProperty("price")
   public void setPrice(BigDecimal price) {
     this.price = price;
   }
@@ -138,7 +154,7 @@ public class Pet {
   /**
    * Get lastFeed
    * @return lastFeed
-  */
+   */
   @Valid 
   @Schema(name = "lastFeed", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("lastFeed")
@@ -146,6 +162,7 @@ public class Pet {
     return lastFeed;
   }
 
+  @JsonProperty("lastFeed")
   public void setLastFeed(OffsetDateTime lastFeed) {
     this.lastFeed = lastFeed;
   }
@@ -158,7 +175,7 @@ public class Pet {
   /**
    * Get dateOfBirth
    * @return dateOfBirth
-  */
+   */
   @Valid 
   @Schema(name = "dateOfBirth", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("dateOfBirth")
@@ -166,8 +183,51 @@ public class Pet {
     return dateOfBirth;
   }
 
+  @JsonProperty("dateOfBirth")
   public void setDateOfBirth(LocalDate dateOfBirth) {
     this.dateOfBirth = dateOfBirth;
+  }
+
+  public Pet feedingTime(LocalTime feedingTime) {
+    this.feedingTime = feedingTime;
+    return this;
+  }
+
+  /**
+   * Get feedingTime
+   * @return feedingTime
+   */
+  @Valid 
+  @Schema(name = "feedingTime", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("feedingTime")
+  public LocalTime getFeedingTime() {
+    return feedingTime;
+  }
+
+  @JsonProperty("feedingTime")
+  public void setFeedingTime(LocalTime feedingTime) {
+    this.feedingTime = feedingTime;
+  }
+
+  public Pet adoptionDate(LocalDateTime adoptionDate) {
+    this.adoptionDate = adoptionDate;
+    return this;
+  }
+
+  /**
+   * Get adoptionDate
+   * @return adoptionDate
+   */
+  @Valid 
+  @Schema(name = "adoptionDate", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @JsonProperty("adoptionDate")
+  public LocalDateTime getAdoptionDate() {
+    return adoptionDate;
+  }
+
+  @JsonProperty("adoptionDate")
+  public void setAdoptionDate(LocalDateTime adoptionDate) {
+    this.adoptionDate = adoptionDate;
   }
 
   @Override
@@ -184,12 +244,14 @@ public class Pet {
         Objects.equals(this.happy, pet.happy) &&
         Objects.equals(this.price, pet.price) &&
         Objects.equals(this.lastFeed, pet.lastFeed) &&
-        Objects.equals(this.dateOfBirth, pet.dateOfBirth);
+        Objects.equals(this.dateOfBirth, pet.dateOfBirth) &&
+        Objects.equals(this.feedingTime, pet.feedingTime) &&
+        Objects.equals(this.adoptionDate, pet.adoptionDate);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(atType, age, happy, price, lastFeed, dateOfBirth);
+    return Objects.hash(atType, age, happy, price, lastFeed, dateOfBirth, feedingTime, adoptionDate);
   }
 
   @Override
@@ -202,6 +264,8 @@ public class Pet {
     sb.append("    price: ").append(toIndentedString(price)).append("\n");
     sb.append("    lastFeed: ").append(toIndentedString(lastFeed)).append("\n");
     sb.append("    dateOfBirth: ").append(toIndentedString(dateOfBirth)).append("\n");
+    sb.append("    feedingTime: ").append(toIndentedString(feedingTime)).append("\n");
+    sb.append("    adoptionDate: ").append(toIndentedString(adoptionDate)).append("\n");
     sb.append("}");
     return sb.toString();
   }
@@ -210,11 +274,8 @@ public class Pet {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

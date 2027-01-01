@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  * Contains all the info about a pet part
  * @export
@@ -21,14 +21,10 @@ import { exists, mapValues } from '../runtime';
 export interface Part {
     /**
      * Unique identifier from the database
-     * @type {number}
-     * @memberof Part
      */
     id: number;
     /**
      * Name of the part
-     * @type {string}
-     * @memberof Part
      */
     name: string;
 }
@@ -36,12 +32,10 @@ export interface Part {
 /**
  * Check if a given object implements the Part interface.
  */
-export function instanceOfPart(value: object): boolean {
-    let isInstance = true;
-    isInstance = isInstance && "id" in value;
-    isInstance = isInstance && "name" in value;
-
-    return isInstance;
+export function instanceOfPart(value: object): value is Part {
+    if (!('id' in value) || value['id'] === undefined) return false;
+    if (!('name' in value) || value['name'] === undefined) return false;
+    return true;
 }
 
 export function PartFromJSON(json: any): Part {
@@ -49,7 +43,7 @@ export function PartFromJSON(json: any): Part {
 }
 
 export function PartFromJSONTyped(json: any, ignoreDiscriminator: boolean): Part {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
@@ -60,16 +54,18 @@ export function PartFromJSONTyped(json: any, ignoreDiscriminator: boolean): Part
 }
 
 export function PartToJSON(value?: Part | null): any {
-    if (value === undefined) {
-        return undefined;
+    return PartToJSONTyped(value, false);
+}
+
+export function PartToJSONTyped(value?: Part | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        'id': value.id,
-        'name': value.name,
+        'id': value['id'],
+        'name': value['name'],
     };
 }
 

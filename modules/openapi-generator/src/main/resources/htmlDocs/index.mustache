@@ -3,7 +3,7 @@
   <head>
     <title>{{{appName}}}</title>
     <style type="text/css">
-      {{>style.css}}
+      {{>style.css}}{{! prevent indent}}
     </style>
   </head>
   <body>
@@ -169,7 +169,7 @@
       {{#vars}}<div class="param">{{name}} {{^required}}(optional){{/required}}</div><div class="param-desc"><span class="param-type">{{^isPrimitiveType}}<a href="#{{complexType}}">{{dataType}}</a>{{/isPrimitiveType}}</span> {{unescapedDescription}} {{#dataFormat}}format: {{{.}}}{{/dataFormat}}</div>
       {{#isEnum}}
         <div class="param-enum-header">Enum:</div>
-        {{#_enum}}<div class="param-enum">{{this}}</div>{{/_enum}}
+        {{#_enum}}<div class="param-enum">{{this}}</div>{{/_enum}}{{#mostInnerItems}}{{#_enum}}<div class="param-enum">{{this}}</div>{{/_enum}}{{/mostInnerItems}}
       {{/isEnum}}
       {{/vars}}
     </div>  <!-- field-items -->

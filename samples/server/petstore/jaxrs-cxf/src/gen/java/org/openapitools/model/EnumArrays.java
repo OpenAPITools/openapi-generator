@@ -3,6 +3,7 @@ package org.openapitools.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.validation.constraints.*;
 import javax.validation.Valid;
@@ -47,6 +48,7 @@ GREATER_THAN_OR_EQUAL_TO(String.valueOf(">=")), DOLLAR(String.valueOf("$"));
 }
 
   @ApiModelProperty(value = "")
+
   private JustSymbolEnum justSymbol;
 
 public enum ArrayEnumEnum {
@@ -82,7 +84,8 @@ FISH(String.valueOf("fish")), CRAB(String.valueOf("crab"));
 }
 
   @ApiModelProperty(value = "")
-  private List<ArrayEnumEnum> arrayEnum;
+
+  private List<ArrayEnumEnum> arrayEnum = new ArrayList<>();
  /**
    * Get justSymbol
    * @return justSymbol
@@ -136,8 +139,8 @@ FISH(String.valueOf("fish")), CRAB(String.valueOf("crab"));
       return false;
     }
     EnumArrays enumArrays = (EnumArrays) o;
-    return Objects.equals(justSymbol, enumArrays.justSymbol) &&
-        Objects.equals(arrayEnum, enumArrays.arrayEnum);
+    return Objects.equals(this.justSymbol, enumArrays.justSymbol) &&
+        Objects.equals(this.arrayEnum, enumArrays.arrayEnum);
   }
 
   @Override
@@ -161,10 +164,7 @@ FISH(String.valueOf("fish")), CRAB(String.valueOf("crab"));
    * (except the first line).
    */
   private static String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

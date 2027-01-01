@@ -30,7 +30,7 @@ import javax.validation.Valid;
 @JsonPropertyOrder({
   ModelList.JSON_PROPERTY_123LIST
 })
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJerseyServerCodegen")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJerseyServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ModelList  implements Serializable {
   public static final String JSON_PROPERTY_123LIST = "123-list";
   @JsonProperty(JSON_PROPERTY_123LIST)
@@ -66,7 +66,7 @@ public class ModelList  implements Serializable {
       return false;
     }
     ModelList _list = (ModelList) o;
-    return Objects.equals(_123list, _list._123list);
+    return Objects.equals(this._123list, _list._123list);
   }
 
   @Override
@@ -89,10 +89,7 @@ public class ModelList  implements Serializable {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

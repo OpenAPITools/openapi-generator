@@ -1,39 +1,42 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.Objects;
 import org.openapitools.model.Entity;
 import org.openapitools.model.FooRefOrValue;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-import io.swagger.v3.oas.annotations.media.Schema;
-
-
-import java.util.*;
-import javax.annotation.Generated;
+import org.springframework.lang.Nullable;
 
 /**
  * Bar
  */
 
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Bar extends Entity implements BarRefOrValue {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String id;
 
-  private String barPropA;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String barPropA;
 
-  private String fooPropB;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String fooPropB;
 
-  private FooRefOrValue foo;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable FooRefOrValue foo;
 
   public Bar() {
     super();
@@ -55,7 +58,7 @@ public class Bar extends Entity implements BarRefOrValue {
   /**
    * Get id
    * @return id
-  */
+   */
   @NotNull 
   @Schema(name = "id", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id")
@@ -63,11 +66,12 @@ public class Bar extends Entity implements BarRefOrValue {
     return id;
   }
 
+  @JsonProperty("id")
   public void setId(String id) {
     this.id = id;
   }
 
-  public Bar barPropA(String barPropA) {
+  public Bar barPropA(@Nullable String barPropA) {
     this.barPropA = barPropA;
     return this;
   }
@@ -75,19 +79,20 @@ public class Bar extends Entity implements BarRefOrValue {
   /**
    * Get barPropA
    * @return barPropA
-  */
+   */
   
   @Schema(name = "barPropA", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("barPropA")
-  public String getBarPropA() {
+  public @Nullable String getBarPropA() {
     return barPropA;
   }
 
-  public void setBarPropA(String barPropA) {
+  @JsonProperty("barPropA")
+  public void setBarPropA(@Nullable String barPropA) {
     this.barPropA = barPropA;
   }
 
-  public Bar fooPropB(String fooPropB) {
+  public Bar fooPropB(@Nullable String fooPropB) {
     this.fooPropB = fooPropB;
     return this;
   }
@@ -95,19 +100,20 @@ public class Bar extends Entity implements BarRefOrValue {
   /**
    * Get fooPropB
    * @return fooPropB
-  */
+   */
   
   @Schema(name = "fooPropB", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("fooPropB")
-  public String getFooPropB() {
+  public @Nullable String getFooPropB() {
     return fooPropB;
   }
 
-  public void setFooPropB(String fooPropB) {
+  @JsonProperty("fooPropB")
+  public void setFooPropB(@Nullable String fooPropB) {
     this.fooPropB = fooPropB;
   }
 
-  public Bar foo(FooRefOrValue foo) {
+  public Bar foo(@Nullable FooRefOrValue foo) {
     this.foo = foo;
     return this;
   }
@@ -115,36 +121,37 @@ public class Bar extends Entity implements BarRefOrValue {
   /**
    * Get foo
    * @return foo
-  */
+   */
   @Valid 
   @Schema(name = "foo", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("foo")
-  public FooRefOrValue getFoo() {
+  public @Nullable FooRefOrValue getFoo() {
     return foo;
   }
 
-  public void setFoo(FooRefOrValue foo) {
+  @JsonProperty("foo")
+  public void setFoo(@Nullable FooRefOrValue foo) {
     this.foo = foo;
   }
 
 
   public Bar href(String href) {
-    super.setHref(href);
+    super.href(href);
     return this;
   }
 
   public Bar atSchemaLocation(String atSchemaLocation) {
-    super.setAtSchemaLocation(atSchemaLocation);
+    super.atSchemaLocation(atSchemaLocation);
     return this;
   }
 
   public Bar atBaseType(String atBaseType) {
-    super.setAtBaseType(atBaseType);
+    super.atBaseType(atBaseType);
     return this;
   }
 
   public Bar atType(String atType) {
-    super.setAtType(atType);
+    super.atType(atType);
     return this;
   }
   @Override
@@ -185,11 +192,111 @@ public class Bar extends Entity implements BarRefOrValue {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder extends Entity.Builder {
+
+    private Bar instance;
+
+    public Builder() {
+      this(new Bar());
+    }
+
+    protected Builder(Bar instance) {
+      super(instance); // the parent builder shares the same instance
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(Bar value) { 
+      super.copyOf(value);
+      this.instance.setId(value.id);
+      this.instance.setBarPropA(value.barPropA);
+      this.instance.setFooPropB(value.fooPropB);
+      this.instance.setFoo(value.foo);
+      return this;
+    }
+
+    public Bar.Builder id(String id) {
+      this.instance.id(id);
+      return this;
+    }
+    
+    public Bar.Builder barPropA(String barPropA) {
+      this.instance.barPropA(barPropA);
+      return this;
+    }
+    
+    public Bar.Builder fooPropB(String fooPropB) {
+      this.instance.fooPropB(fooPropB);
+      return this;
+    }
+    
+    public Bar.Builder foo(FooRefOrValue foo) {
+      this.instance.foo(foo);
+      return this;
+    }
+    
+    @Override
+    public Bar.Builder href(String href) {
+      this.instance.href(href);
+      return this;
+    }
+    
+    @Override
+    public Bar.Builder atSchemaLocation(String atSchemaLocation) {
+      this.instance.atSchemaLocation(atSchemaLocation);
+      return this;
+    }
+    
+    @Override
+    public Bar.Builder atBaseType(String atBaseType) {
+      this.instance.atBaseType(atBaseType);
+      return this;
+    }
+    
+    @Override
+    public Bar.Builder atType(String atType) {
+      this.instance.atType(atType);
+      return this;
+    }
+    
+    /**
+    * returns a built Bar instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public Bar build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        super.build();
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static Bar.Builder builder() {
+    return new Bar.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public Bar.Builder toBuilder() {
+    Bar.Builder builder = new Bar.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

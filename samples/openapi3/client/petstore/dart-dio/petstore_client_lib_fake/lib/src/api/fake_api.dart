@@ -4,21 +4,26 @@
 
 import 'dart:async';
 
+import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
 import 'package:built_collection/built_collection.dart';
+import 'package:built_value/json_object.dart';
 import 'package:openapi/src/api_util.dart';
+import 'package:openapi/src/model/child_with_nullable.dart';
 import 'package:openapi/src/model/date.dart';
 import 'package:openapi/src/model/fake_big_decimal_map200_response.dart';
 import 'package:openapi/src/model/file_schema_test_class.dart';
 import 'package:openapi/src/model/health_check_result.dart';
 import 'package:openapi/src/model/model_client.dart';
 import 'package:openapi/src/model/model_enum_class.dart';
+import 'package:openapi/src/model/object_that_references_objects_with_duplicate_inline_enums.dart';
 import 'package:openapi/src/model/outer_composite.dart';
 import 'package:openapi/src/model/outer_object_with_enum_property.dart';
 import 'package:openapi/src/model/pet.dart';
+import 'package:openapi/src/model/test_inline_freeform_additional_properties_request.dart';
 import 'package:openapi/src/model/user.dart';
 
 class FakeApi {
@@ -91,6 +96,79 @@ class FakeApi {
     }
 
     return Response<FakeBigDecimalMap200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// test objects with duplicate inline enums see issue# 21582
+  /// 
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ObjectThatReferencesObjectsWithDuplicateInlineEnums] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ObjectThatReferencesObjectsWithDuplicateInlineEnums>> fakeDuplicateInlineEnum({ 
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/fake/duplicate-inline-enums';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ObjectThatReferencesObjectsWithDuplicateInlineEnums? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(ObjectThatReferencesObjectsWithDuplicateInlineEnums),
+      ) as ObjectThatReferencesObjectsWithDuplicateInlineEnums;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ObjectThatReferencesObjectsWithDuplicateInlineEnums>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -224,7 +302,7 @@ class FakeApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (query1 != null) r'query_1': encodeQueryParameter(_serializers, query1, const FullType(String)),
+      if (query1 != null) r'query_1': encodeParameter(_serializers, query1, const FullType(String)),
     };
 
     dynamic _bodyData;
@@ -722,6 +800,73 @@ class FakeApi {
     );
   }
 
+  /// test referenced additionalProperties
+  /// 
+  ///
+  /// Parameters:
+  /// * [requestBody] - request body
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> testAdditionalPropertiesReference({ 
+    required BuiltMap<String, JsonObject> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/fake/additionalProperties-reference';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BuiltMap, [FullType(String), FullType(JsonObject)]);
+      _bodyData = _serializers.serialize(requestBody, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
   /// testBodyWithBinary
   /// For this test, the body has to be a binary file.
   ///
@@ -895,7 +1040,7 @@ class FakeApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'query': encodeQueryParameter(_serializers, query, const FullType(String)),
+      r'query': encodeParameter(_serializers, query, const FullType(String)),
     };
 
     dynamic _bodyData;
@@ -1098,21 +1243,27 @@ class FakeApi {
 
     try {
       _bodyData = <String, dynamic>{
-        if (integer != null) r'integer': encodeQueryParameter(_serializers, integer, const FullType(int)),
-        if (int32 != null) r'int32': encodeQueryParameter(_serializers, int32, const FullType(int)),
-        if (int64 != null) r'int64': encodeQueryParameter(_serializers, int64, const FullType(int)),
-        r'number': encodeQueryParameter(_serializers, number, const FullType(num)),
-        if (float != null) r'float': encodeQueryParameter(_serializers, float, const FullType(double)),
-        r'double': encodeQueryParameter(_serializers, double_, const FullType(double)),
-        if (string != null) r'string': encodeQueryParameter(_serializers, string, const FullType(String)),
-        r'pattern_without_delimiter': encodeQueryParameter(_serializers, patternWithoutDelimiter, const FullType(String)),
-        r'byte': encodeQueryParameter(_serializers, byte, const FullType(String)),
-        if (binary != null) r'binary': encodeQueryParameter(_serializers, binary, const FullType(Uint8List)),
-        if (date != null) r'date': encodeQueryParameter(_serializers, date, const FullType(Date)),
-        if (dateTime != null) r'dateTime': encodeQueryParameter(_serializers, dateTime, const FullType(DateTime)),
-        if (password != null) r'password': encodeQueryParameter(_serializers, password, const FullType(String)),
-        if (callback != null) r'callback': encodeQueryParameter(_serializers, callback, const FullType(String)),
+        if (integer != null) r'integer': encodeParameter(_serializers, integer, const FullType(int), asString: true),
+        if (int32 != null) r'int32': encodeParameter(_serializers, int32, const FullType(int), asString: true),
+        if (int64 != null) r'int64': encodeParameter(_serializers, int64, const FullType(int), asString: true),
+        r'number': encodeParameter(_serializers, number, const FullType(num), asString: true),
+        if (float != null) r'float': encodeParameter(_serializers, float, const FullType(double), asString: true),
+        r'double': encodeParameter(_serializers, double_, const FullType(double), asString: true),
+        if (string != null) r'string': encodeParameter(_serializers, string, const FullType(String), asString: true),
+        r'pattern_without_delimiter': encodeParameter(_serializers, patternWithoutDelimiter, const FullType(String), asString: true),
+        r'byte': encodeParameter(_serializers, byte, const FullType(String), asString: true),
+        if (binary != null) r'binary': encodeParameter(_serializers, binary, const FullType(Uint8List), asString: true),
+        if (date != null) r'date': encodeParameter(_serializers, date, const FullType(Date), asString: true),
+        if (dateTime != null) r'dateTime': encodeParameter(_serializers, dateTime, const FullType(DateTime), asString: true),
+        if (password != null) r'password': encodeParameter(_serializers, password, const FullType(String), asString: true),
+        if (callback != null) r'callback': encodeParameter(_serializers, callback, const FullType(String), asString: true),
       };
+      removeNullParametersExcept(
+        _bodyData,
+        <String>{
+          
+        },
+      );
 
     } catch(error, stackTrace) {
       throw DioException(
@@ -1194,20 +1345,26 @@ class FakeApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (enumQueryStringArray != null) r'enum_query_string_array': encodeCollectionQueryParameter<String>(_serializers, enumQueryStringArray, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
-      if (enumQueryString != null) r'enum_query_string': encodeQueryParameter(_serializers, enumQueryString, const FullType(String)),
-      if (enumQueryInteger != null) r'enum_query_integer': encodeQueryParameter(_serializers, enumQueryInteger, const FullType(int)),
-      if (enumQueryDouble != null) r'enum_query_double': encodeQueryParameter(_serializers, enumQueryDouble, const FullType(double)),
-      if (enumQueryModelArray != null) r'enum_query_model_array': encodeCollectionQueryParameter<ModelEnumClass>(_serializers, enumQueryModelArray, const FullType(BuiltList, [FullType(ModelEnumClass)]), format: ListFormat.multi,),
+      if (enumQueryStringArray != null) r'enum_query_string_array': encodeParameter<String>(_serializers, enumQueryStringArray, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.multi),
+      if (enumQueryString != null) r'enum_query_string': encodeParameter(_serializers, enumQueryString, const FullType(String)),
+      if (enumQueryInteger != null) r'enum_query_integer': encodeParameter(_serializers, enumQueryInteger, const FullType(int)),
+      if (enumQueryDouble != null) r'enum_query_double': encodeParameter(_serializers, enumQueryDouble, const FullType(double)),
+      if (enumQueryModelArray != null) r'enum_query_model_array': encodeParameter<ModelEnumClass>(_serializers, enumQueryModelArray, const FullType(BuiltList, [FullType(ModelEnumClass)]), omitNullCollectionItems: true, format: ListFormat.multi),
     };
 
     dynamic _bodyData;
 
     try {
       _bodyData = <String, dynamic>{
-        if (enumFormStringArray != null) r'enum_form_string_array': encodeCollectionQueryParameter<String>(_serializers, enumFormStringArray, const FullType(BuiltList, [FullType(String)]), format: ListFormat.csv,),
-        if (enumFormString != null) r'enum_form_string': encodeQueryParameter(_serializers, enumFormString, const FullType(String)),
+        if (enumFormStringArray != null) r'enum_form_string_array': encodeParameter<String>(_serializers, enumFormStringArray, const FullType(BuiltList, [FullType(String)]), asString: true, format: ListFormat.csv),
+        if (enumFormString != null) r'enum_form_string': encodeParameter(_serializers, enumFormString, const FullType(String), asString: true),
       };
+      removeNullParametersExcept(
+        _bodyData,
+        <String>{
+          
+        },
+      );
 
     } catch(error, stackTrace) {
       throw DioException(
@@ -1290,10 +1447,10 @@ class FakeApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'required_string_group': encodeQueryParameter(_serializers, requiredStringGroup, const FullType(int)),
-      r'required_int64_group': encodeQueryParameter(_serializers, requiredInt64Group, const FullType(int)),
-      if (stringGroup != null) r'string_group': encodeQueryParameter(_serializers, stringGroup, const FullType(int)),
-      if (int64Group != null) r'int64_group': encodeQueryParameter(_serializers, int64Group, const FullType(int)),
+      r'required_string_group': encodeParameter(_serializers, requiredStringGroup, const FullType(int)),
+      r'required_int64_group': encodeParameter(_serializers, requiredInt64Group, const FullType(int)),
+      if (stringGroup != null) r'string_group': encodeParameter(_serializers, stringGroup, const FullType(int)),
+      if (int64Group != null) r'int64_group': encodeParameter(_serializers, int64Group, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1375,6 +1532,73 @@ class FakeApi {
     return _response;
   }
 
+  /// test inline free-form additionalProperties
+  /// 
+  ///
+  /// Parameters:
+  /// * [testInlineFreeformAdditionalPropertiesRequest] - request body
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> testInlineFreeformAdditionalProperties({ 
+    required TestInlineFreeformAdditionalPropertiesRequest testInlineFreeformAdditionalPropertiesRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/fake/inline-freeform-additionalProperties';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TestInlineFreeformAdditionalPropertiesRequest);
+      _bodyData = _serializers.serialize(testInlineFreeformAdditionalPropertiesRequest, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
   /// test json serialization of form data
   /// 
   ///
@@ -1418,9 +1642,82 @@ class FakeApi {
 
     try {
       _bodyData = <String, dynamic>{
-        r'param': encodeQueryParameter(_serializers, param, const FullType(String)),
-        r'param2': encodeQueryParameter(_serializers, param2, const FullType(String)),
+        r'param': encodeParameter(_serializers, param, const FullType(String), asString: true),
+        r'param2': encodeParameter(_serializers, param2, const FullType(String), asString: true),
       };
+      removeNullParametersExcept(
+        _bodyData,
+        <String>{
+          
+        },
+      );
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// test nullable parent property
+  /// 
+  ///
+  /// Parameters:
+  /// * [childWithNullable] - request body
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> testNullable({ 
+    required ChildWithNullable childWithNullable,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/fake/nullable';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(ChildWithNullable);
+      _bodyData = _serializers.serialize(childWithNullable, specifiedType: _type);
 
     } catch(error, stackTrace) {
       throw DioException(
@@ -1495,19 +1792,86 @@ class FakeApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'pipe': encodeCollectionQueryParameter<String>(_serializers, pipe, const FullType(BuiltList, [FullType(String)]), format: ListFormat.pipes,),
-      r'ioutil': encodeCollectionQueryParameter<String>(_serializers, ioutil, const FullType(BuiltList, [FullType(String)]), format: ListFormat.csv,),
-      r'http': encodeCollectionQueryParameter<String>(_serializers, http, const FullType(BuiltList, [FullType(String)]), format: ListFormat.ssv,),
-      r'url': encodeCollectionQueryParameter<String>(_serializers, url, const FullType(BuiltList, [FullType(String)]), format: ListFormat.csv,),
-      r'context': encodeCollectionQueryParameter<String>(_serializers, context, const FullType(BuiltList, [FullType(String)]), format: ListFormat.multi,),
-      if (language != null) r'language': encodeQueryParameter(_serializers, language, const FullType(BuiltMap, [FullType(String), FullType(String)]), ),
-      r'allowEmpty': encodeQueryParameter(_serializers, allowEmpty, const FullType(String)),
+      r'pipe': encodeParameter<String>(_serializers, pipe, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.pipes),
+      r'ioutil': encodeParameter<String>(_serializers, ioutil, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.csv),
+      r'http': encodeParameter<String>(_serializers, http, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.ssv),
+      r'url': encodeParameter<String>(_serializers, url, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.csv),
+      r'context': encodeParameter<String>(_serializers, context, const FullType(BuiltList, [FullType(String)]), omitNullCollectionItems: true, format: ListFormat.multi),
+      if (language != null) r'language': encodeParameter(_serializers, language, const FullType(BuiltMap, [FullType(String), FullType(String)])),
+      r'allowEmpty': encodeParameter(_serializers, allowEmpty, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// test referenced string map
+  /// 
+  ///
+  /// Parameters:
+  /// * [requestBody] - request body
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> testStringMapReference({ 
+    required BuiltMap<String, String> requestBody,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/fake/stringMap-reference';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BuiltMap, [FullType(String), FullType(String)]);
+      _bodyData = _serializers.serialize(requestBody, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

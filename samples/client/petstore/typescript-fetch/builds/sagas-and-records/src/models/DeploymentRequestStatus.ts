@@ -29,10 +29,21 @@ export const DeploymentRequestStatus = {
     Ready: 'Ready',
     Packaged: 'Packaged',
     Pairing: 'Pairing',
-    Paired: 'Paired'
+    Paired: 'Paired',
 } as const;
 export type DeploymentRequestStatus = typeof DeploymentRequestStatus[keyof typeof DeploymentRequestStatus];
 
+
+export function instanceOfDeploymentRequestStatus(value: any): boolean {
+    for (const key in DeploymentRequestStatus) {
+        if (Object.prototype.hasOwnProperty.call(DeploymentRequestStatus, key)) {
+            if (DeploymentRequestStatus[key as keyof typeof DeploymentRequestStatus] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function DeploymentRequestStatusFromJSON(json: any): DeploymentRequestStatus {
     return DeploymentRequestStatusFromJSONTyped(json, false);
@@ -43,6 +54,10 @@ export function DeploymentRequestStatusFromJSONTyped(json: any, ignoreDiscrimina
 }
 
 export function DeploymentRequestStatusToJSON(value?: DeploymentRequestStatus | null): any {
+    return DeploymentRequestStatusToJSONTyped(value, false);
+}
+
+export function DeploymentRequestStatusToJSONTyped(value?: DeploymentRequestStatus | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

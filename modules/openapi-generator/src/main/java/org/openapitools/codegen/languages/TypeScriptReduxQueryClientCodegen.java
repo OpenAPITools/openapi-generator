@@ -19,8 +19,9 @@ package org.openapitools.codegen.languages;
 
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.parser.util.SchemaTypeUtil;
+import lombok.Getter;
+import lombok.Setter;
 import org.openapitools.codegen.*;
-import org.openapitools.codegen.meta.features.DocumentationFeature;
 import org.openapitools.codegen.meta.features.SecurityFeature;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
@@ -28,21 +29,26 @@ import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.ModelUtils;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeSet;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-redux-query/}.
+ */
 public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientCodegen {
 
     public static final String NPM_REPOSITORY = "npmRepository";
     public static final String WITH_INTERFACES = "withInterfaces";
     public static final String USE_SINGLE_REQUEST_PARAMETER = "useSingleRequestParameter";
 
+    @Getter @Setter
     protected String npmRepository = null;
     private boolean useSingleRequestParameter = true;
     protected boolean addedApiIndex = false;
     protected boolean addedModelIndex = false;
-
 
     public TypeScriptReduxQueryClientCodegen() {
         super();
@@ -58,7 +64,7 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
         outputFolder = "generated-code/typescript-redux-query";
         embeddedTemplateDir = templateDir = "typescript-redux-query";
 
-        this.apiPackage = "src" + File.separator +"apis";
+        this.apiPackage = "src" + File.separator + "apis";
         this.modelPackage = "src" + File.separator + "models";
         this.apiTemplateFiles.put("apis.mustache", ".ts");
         this.modelTemplateFiles.put("models.mustache", ".ts");
@@ -81,14 +87,6 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
     @Override
     public String getHelp() {
         return "Generates a TypeScript client library using redux-query API (beta).";
-    }
-
-    public String getNpmRepository() {
-        return npmRepository;
-    }
-
-    public void setNpmRepository(String npmRepository) {
-        this.npmRepository = npmRepository;
     }
 
     @Override
@@ -152,13 +150,14 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
             }
             if (!cm.oneOf.isEmpty()) {
                 // For oneOfs only import $refs within the oneOf
-                TreeSet<String> oneOfRefs = new TreeSet<>();
-                for (String im : cm.imports) {
-                    if (cm.oneOf.contains(im)) {
-                        oneOfRefs.add(im);
-                    }
+                TreeSet<String> oneOfRefs = new TreeSet<>(cm.oneOf);
+                List<CodegenProperty> oneOfProperties = Optional.ofNullable(cm.getComposedSchemas())
+                        .map(CodegenComposedSchemas::getOneOf)
+                        .orElse(Collections.emptyList());
+                for (CodegenProperty oneOfProperty : oneOfProperties) {
+                    oneOfRefs.addAll(oneOfProperty.getImports(false, true, generatorMetadata.getFeatureSet()));
                 }
-                cm.imports = oneOfRefs;
+                cm.imports.retainAll(oneOfRefs);
             }
         }
 
@@ -247,7 +246,7 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
         // The api template uses this information to know when to return a text
         // response for a given simple response operation.
         for (CodegenOperation op : operations.getOperations().getOperation()) {
-            if("object".equals(op.returnType)) {
+            if ("object".equals(op.returnType)) {
                 op.isMap = true;
                 op.returnSimpleType = false;
             }
@@ -288,5 +287,10 @@ public class TypeScriptReduxQueryClientCodegen extends AbstractTypeScriptClientC
 
     private void setUseSingleRequestParameter(boolean useSingleRequestParameter) {
         this.useSingleRequestParameter = useSingleRequestParameter;
+    }
+
+    @Override
+    protected String getLicenseNameDefaultValue() {
+        return null;
     }
 }

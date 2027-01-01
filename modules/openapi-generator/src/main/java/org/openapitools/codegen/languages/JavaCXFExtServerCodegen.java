@@ -17,46 +17,45 @@
 
 package org.openapitools.codegen.languages;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.math.BigDecimal;
-import java.text.DateFormat;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.*;
-
-import org.apache.commons.text.StringEscapeUtils;
+import com.fasterxml.jackson.core.JsonPointer;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.mifmif.common.regex.Generex;
+import io.swagger.v3.oas.models.media.Schema;
+import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
-import org.openapitools.codegen.CliOption;
-import org.openapitools.codegen.CodegenModel;
-import org.openapitools.codegen.CodegenOperation;
-import org.openapitools.codegen.CodegenParameter;
-import org.openapitools.codegen.CodegenProperty;
-import org.openapitools.codegen.SupportingFile;
+import org.apache.commons.text.StringEscapeUtils;
+import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.CXFExtServerFeatures;
+import org.openapitools.codegen.model.EnumVarMap;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.utils.JsonCache;
-import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.JsonCache.CacheException;
 import org.openapitools.codegen.utils.JsonCache.Root.MergePolicy;
+import org.openapitools.codegen.utils.ModelUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.core.JsonPointer;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.mifmif.common.regex.Generex;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.*;
 
-import io.swagger.v3.oas.models.media.Schema;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumVars;
 
 /**
  * An Apache CXF-based JAX-RS server with extended capabilities.
  *
  * @author Adrian Price, TIBCO Software Inc.
+ * <p>Mustache templates are located in {@code src/main/resources/JavaJaxRS/cxf-ext/}.
  */
 public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXFExtServerFeatures {
     class CodegenVariable {
@@ -312,19 +311,19 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
 
     private final Map<String, Generex> REGEX_GENERATORS = new HashMap<>();
 
-    protected boolean generateOperationBody = false;
+    @Setter protected boolean generateOperationBody = false;
 
-    protected boolean loadTestDataFromFile = false;
+    @Setter protected boolean loadTestDataFromFile = false;
 
-    protected boolean supportMultipleSpringServices = false;
+    @Setter protected boolean supportMultipleSpringServices = false;
 
     protected JsonCache testDataCache = null;
 
     protected JsonCache testDataControlCache = null;
 
-    protected File testDataFile = null;
+    @Setter protected File testDataFile = null;
 
-    protected File testDataControlFile = null;
+    @Setter protected File testDataControlFile = null;
 
     public JavaCXFExtServerCodegen() {
         super();
@@ -406,8 +405,6 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
         if (!loadTestDataFromFile) {
             op.imports.add("ArrayList");
             buffer.append("new ArrayList<");
-            if (supportJava6)
-                buffer.append(var.dataType);
             buffer.append(">();");
         }
         var.index = var.size();
@@ -439,7 +436,6 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
      * @param var
      * @param localVars
      * @param models
-     *
      * @return <code>localVar</code> with a numeric suffix if necessary to ensure uniqueness.
      */
     private String appendLocalVariable(StringBuilder buffer, String indent, CodegenOperation op, CodegenVariable var,
@@ -467,8 +463,6 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
         if (!loadTestDataFromFile) {
             op.imports.add("HashMap");
             buffer.append("new HashMap<");
-            if (supportJava6)
-                buffer.append("String, ").append(var.dataType);
             buffer.append(">();");
         }
         var.index = var.size();
@@ -666,20 +660,19 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
 
     private boolean appendRandomEnum(StringBuilder buffer, CodegenOperation op, CodegenVariable var) {
         if (var != null && var.allowableValues != null) {
-            List<?> values = (List<?>) var.allowableValues.get("values");
+            List<?> values = getEnumValues(var.allowableValues);
             int i = (int) (values.size() * Math.random());
             Object randomEnum = values.get(i);
             boolean usingEnumLiteral = false;
             String definingClass = (String) var.varVendorExtensions.get("x-defining-class");
             if (definingClass != null) {
-                @SuppressWarnings("unchecked")
-                List<Map<String, Object>> enumVars = (List<Map<String, Object>>) var.allowableValues.get("enumVars");
+                List<EnumVarMap> enumVars = getEnumVars(var.allowableValues);
                 if (enumVars != null) {
                     if (!loadTestDataFromFile) {
-                        Map<String, Object> randomEnumVar = enumVars.get(i);
+                        EnumVarMap randomEnumVar = enumVars.get(i);
                         // NOTE: to disambiguate identically named inner enums, qualify enum name with defining class.
                         buffer.append(definingClass).append('.').append(var.enumName).append('.')
-                                .append(randomEnumVar.get("name"));
+                                .append(randomEnumVar.getEnumName());
                         op.imports.add(definingClass);
                     }
                     usingEnumLiteral = true;
@@ -756,7 +749,7 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
             BigDecimal exclusiveMin = new BigDecimal(var != null && var.exclusiveMinimum ? 1 : 0);
             BigDecimal inclusiveMax = new BigDecimal(var == null || !var.exclusiveMaximum ? 1 : 0);
             long randomLong = min.add(exclusiveMin).add(
-                    max.add(inclusiveMax).subtract(min).subtract(exclusiveMin).multiply(BigDecimal.valueOf(Math.random())))
+                            max.add(inclusiveMax).subtract(min).subtract(exclusiveMin).multiply(BigDecimal.valueOf(Math.random())))
                     .longValue();
 
             if (loadTestDataFromFile) {
@@ -1292,11 +1285,11 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
                 if (testDataCache.root().isDirty()) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     testDataCache.root().flush(out);
-                    String testDataJson = out.toString("UTF-8");
+                    String testDataJson = out.toString(StandardCharsets.UTF_8);
                     objs.put("test-data.json", testDataJson);
                     supportingFiles.add(new SupportingFile("testData.mustache", testDataFile.getAbsolutePath()));
                 }
-            } catch (CacheException | UnsupportedEncodingException e) {
+            } catch (CacheException e) {
                 LOGGER.error("Error writing JSON test data file " + testDataFile, e);
             }
 
@@ -1304,12 +1297,12 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
                 if (testDataControlCache.root().isDirty()) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     testDataControlCache.root().flush(out);
-                    String testDataControlJson = out.toString("UTF-8");
+                    String testDataControlJson = out.toString(StandardCharsets.UTF_8);
                     objs.put("test-data-control.json", testDataControlJson);
                     supportingFiles
                             .add(new SupportingFile("testDataControl.mustache", testDataControlFile.getAbsolutePath()));
                 }
-            } catch (CacheException | UnsupportedEncodingException e) {
+            } catch (CacheException e) {
                 LOGGER.error("Error writing JSON test data control file " + testDataControlFile, e);
             }
         }
@@ -1321,13 +1314,10 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
     public void processOpts() {
         super.processOpts();
 
-        if (additionalProperties.containsKey(GENERATE_SPRING_APPLICATION)) {
-            this.setSupportMultipleSpringServices(
-                    convertPropertyToBooleanAndWriteBack(SUPPORT_MULTIPLE_SPRING_SERVICES));
-        }
-        if (additionalProperties.containsKey(GENERATE_OPERATION_BODY)) {
-            boolean generateOperationBody = convertPropertyToBooleanAndWriteBack(GENERATE_OPERATION_BODY);
-            this.setGenerateOperationBody(generateOperationBody);
+        convertPropertyToBooleanAndWriteBack(GENERATE_SPRING_APPLICATION, this::setSupportMultipleSpringServices);
+
+        convertPropertyToBooleanAndWriteBack(GENERATE_OPERATION_BODY, this::setGenerateOperationBody);
+        if (generateOperationBody) {
 
             boolean loadTestDataFromFile = convertPropertyToBooleanAndWriteBack(LOAD_TEST_DATA_FROM_FILE);
             this.setLoadTestDataFromFile(loadTestDataFromFile);
@@ -1405,26 +1395,6 @@ public class JavaCXFExtServerCodegen extends JavaCXFServerCodegen implements CXF
                 }
             }
         }
-    }
-
-    public void setGenerateOperationBody(boolean generateOperationBody) {
-        this.generateOperationBody = generateOperationBody;
-    }
-
-    public void setLoadTestDataFromFile(boolean loadTestDataFromFile) {
-        this.loadTestDataFromFile = loadTestDataFromFile;
-    }
-
-    public void setSupportMultipleSpringServices(boolean supportMultipleSpringServices) {
-        this.supportMultipleSpringServices = supportMultipleSpringServices;
-    }
-
-    public void setTestDataControlFile(File testDataControlFile) {
-        this.testDataControlFile = testDataControlFile;
-    }
-
-    public void setTestDataFile(File testDataFile) {
-        this.testDataFile = testDataFile;
     }
 
     @Override

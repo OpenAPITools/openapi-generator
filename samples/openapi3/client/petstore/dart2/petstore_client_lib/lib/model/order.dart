@@ -1,7 +1,7 @@
 //
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
-// @dart=2.12
+// @dart=2.18
 
 // ignore_for_file: unused_element, unused_import
 // ignore_for_file: always_put_required_named_parameters_first
@@ -60,12 +60,12 @@ class Order {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is Order &&
-     other.id == id &&
-     other.petId == petId &&
-     other.quantity == quantity &&
-     other.shipDate == shipDate &&
-     other.status == status &&
-     other.complete == complete;
+    other.id == id &&
+    other.petId == petId &&
+    other.quantity == quantity &&
+    other.shipDate == shipDate &&
+    other.status == status &&
+    other.complete == complete;
 
   @override
   int get hashCode =>
@@ -122,10 +122,6 @@ class Order {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "Order[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "Order[$key]" has a null value in JSON.');
-        });
         return true;
       }());
 
@@ -187,31 +183,30 @@ class Order {
 }
 
 /// Order Status
-class OrderStatusEnum {
-  /// Instantiate a new enum with the provided [value].
-  const OrderStatusEnum._(this.value);
+enum OrderStatusEnum {
+  placed._(r'placed'),
+  approved._(r'approved'),
+  shipped._(r'delivered'),
+  ;
+
+  /// Instantiate a new enum with the provided value.
+  const OrderStatusEnum._(this._value);
 
   /// The underlying value of this enum member.
-  final String value;
+  final String _value;
 
   @override
-  String toString() => value;
+  String toString() => _value;
 
-  String toJson() => value;
+  /// Encodes this enum as a value suitable for JSON.
+  String toJson() => _value;
 
-  static const placed = OrderStatusEnum._(r'placed');
-  static const approved = OrderStatusEnum._(r'approved');
-  static const delivered = OrderStatusEnum._(r'delivered');
-
-  /// List of all possible values in this [enum][OrderStatusEnum].
-  static const values = <OrderStatusEnum>[
-    placed,
-    approved,
-    delivered,
-  ];
-
+  /// Returns the instance of [OrderStatusEnum] that was successfully decoded
+  /// from the passed [value] on success, null otherwise.
   static OrderStatusEnum? fromJson(dynamic value) => OrderStatusEnumTypeTransformer().decode(value);
 
+  /// Returns a [List] containing instances of [OrderStatusEnum]
+  /// that were successfully decoded from the passed [JSON][json].
   static List<OrderStatusEnum> listFromJson(dynamic json, {bool growable = false,}) {
     final result = <OrderStatusEnum>[];
     if (json is List && json.isNotEmpty) {
@@ -233,9 +228,10 @@ class OrderStatusEnumTypeTransformer {
 
   const OrderStatusEnumTypeTransformer._();
 
-  String encode(OrderStatusEnum data) => data.value;
+  String encode(OrderStatusEnum data) => data._value;
 
-  /// Decodes a [dynamic value][data] to a OrderStatusEnum.
+  /// Returns the instance of [OrderStatusEnum] that was successfully decoded
+  /// from the passed [data] value on success, null otherwise.
   ///
   /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
   /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
@@ -244,11 +240,14 @@ class OrderStatusEnumTypeTransformer {
   /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
   /// and users are still using an old app with the old code.
   OrderStatusEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data is OrderStatusEnum) {
+      return data;
+    }
     if (data != null) {
       switch (data) {
         case r'placed': return OrderStatusEnum.placed;
         case r'approved': return OrderStatusEnum.approved;
-        case r'delivered': return OrderStatusEnum.delivered;
+        case r'delivered': return OrderStatusEnum.shipped;
         default:
           if (!allowNull) {
             throw ArgumentError('Unknown enum value to decode: $data');
@@ -258,7 +257,7 @@ class OrderStatusEnumTypeTransformer {
     return null;
   }
 
-  /// Singleton [OrderStatusEnumTypeTransformer] instance.
+  /// The singleton instance of this transformer.
   static OrderStatusEnumTypeTransformer? _instance;
 }
 

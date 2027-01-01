@@ -12,17 +12,17 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  Club,
-} from '../models/index';
 import {
+    type Club,
     ClubFromJSON,
     ClubToJSON,
-} from '../models/index';
+} from '../models/Club';
 
 export interface ListRequest {
+    /**
+     * The id of the person to retrieve
+     */
     personId: string;
 }
 
@@ -32,22 +32,37 @@ export interface ListRequest {
 export class DefaultApi extends runtime.BaseAPI {
 
     /**
+     * Creates request options for list without sending the request
      */
-    async listRaw(requestParameters: ListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Club>> {
-        if (requestParameters.personId === null || requestParameters.personId === undefined) {
-            throw new runtime.RequiredError('personId','Required parameter requestParameters.personId was null or undefined when calling list.');
+    async listRequestOpts(requestParameters: ListRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['personId'] == null) {
+            throw new runtime.RequiredError(
+                'personId',
+                'Required parameter "personId" was null or undefined when calling list().'
+            );
         }
 
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/person/display/{personId}`.replace(`{${"personId"}}`, encodeURIComponent(String(requestParameters.personId))),
+
+        let urlPath = `/person/display/{personId}`;
+        urlPath = urlPath.replace('{personId}', encodeURIComponent(String(requestParameters['personId'])));
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async listRaw(requestParameters: ListRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Club>> {
+        const requestOptions = await this.listRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => ClubFromJSON(jsonValue));
     }

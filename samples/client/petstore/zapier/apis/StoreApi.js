@@ -5,9 +5,9 @@ const utils = require('../utils/utils');
 module.exports = {
     deleteOrder: {
         key: 'deleteOrder',
-        noun: 'Store',
+        noun: 'store',
         display: {
-            label: 'deleteOrder',
+            label: 'Delete purchase order by ID',
             description: 'For valid response try integer IDs with value &lt; 1000. Anything above 1000 or nonintegers will generate API errors',
             hidden: false,
         },
@@ -28,7 +28,6 @@ module.exports = {
                     method: 'DELETE',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': '',
                     },
@@ -37,9 +36,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'deleteOrder', response.json);
                     return results;
                 })
             },
@@ -48,9 +47,9 @@ module.exports = {
     },
     getInventory: {
         key: 'getInventory',
-        noun: 'Store',
+        noun: 'store',
         display: {
-            label: 'getInventory',
+            label: 'Returns pet inventories by status',
             description: 'Returns a map of status codes to quantities',
             hidden: false,
         },
@@ -65,7 +64,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/json',
                     },
@@ -74,9 +72,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'getInventory', response.json);
                     return { data: results };
                 })
             },
@@ -85,9 +83,9 @@ module.exports = {
     },
     getOrderById: {
         key: 'getOrderById',
-        noun: 'Store',
+        noun: 'store',
         display: {
-            label: 'getOrderById',
+            label: 'Find purchase order by ID',
             description: 'For valid response try integer IDs with value &lt;&#x3D; 5 or &gt; 10. Other values will generate exceptions',
             hidden: false,
         },
@@ -109,7 +107,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -118,9 +115,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'getOrderById', response.json);
                     return results;
                 })
             },
@@ -129,9 +126,9 @@ module.exports = {
     },
     placeOrder: {
         key: 'placeOrder',
-        noun: 'Store',
+        noun: 'store',
         display: {
-            label: 'placeOrder',
+            label: 'Place an order for a pet',
             description: '',
             hidden: false,
         },
@@ -148,7 +145,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json',
                         'Accept': 'application/xml, application/json',
                     },
@@ -158,9 +154,9 @@ module.exports = {
                         ...Order.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'placeOrder', response.json);
                     return results;
                 })
             },

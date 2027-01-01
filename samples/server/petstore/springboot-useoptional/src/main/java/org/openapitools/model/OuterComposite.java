@@ -1,91 +1,95 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
-import org.openapitools.jackson.nullable.JsonNullable;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * OuterComposite
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class OuterComposite {
 
-  private BigDecimal myNumber;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<BigDecimal> myNumber = Optional.empty();
 
-  private String myString;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> myString = Optional.empty();
 
-  private Boolean myBoolean;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<Boolean> myBoolean = Optional.empty();
 
   public OuterComposite myNumber(BigDecimal myNumber) {
-    this.myNumber = myNumber;
+    this.myNumber = Optional.ofNullable(myNumber);
     return this;
   }
 
   /**
    * Get myNumber
    * @return myNumber
-  */
+   */
   @Valid 
-  @ApiModelProperty(value = "")
+  @Schema(name = "my_number", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_number")
-  public BigDecimal getMyNumber() {
+  public Optional<BigDecimal> getMyNumber() {
     return myNumber;
   }
 
-  public void setMyNumber(BigDecimal myNumber) {
+  @JsonProperty("my_number")
+  public void setMyNumber(Optional<BigDecimal> myNumber) {
     this.myNumber = myNumber;
   }
 
   public OuterComposite myString(String myString) {
-    this.myString = myString;
+    this.myString = Optional.ofNullable(myString);
     return this;
   }
 
   /**
    * Get myString
    * @return myString
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "my_string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_string")
-  public String getMyString() {
+  public Optional<String> getMyString() {
     return myString;
   }
 
-  public void setMyString(String myString) {
+  @JsonProperty("my_string")
+  public void setMyString(Optional<String> myString) {
     this.myString = myString;
   }
 
   public OuterComposite myBoolean(Boolean myBoolean) {
-    this.myBoolean = myBoolean;
+    this.myBoolean = Optional.ofNullable(myBoolean);
     return this;
   }
 
   /**
    * Get myBoolean
    * @return myBoolean
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "my_boolean", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("my_boolean")
-  public Boolean getMyBoolean() {
+  public Optional<Boolean> getMyBoolean() {
     return myBoolean;
   }
 
-  public void setMyBoolean(Boolean myBoolean) {
+  @JsonProperty("my_boolean")
+  public void setMyBoolean(Optional<Boolean> myBoolean) {
     this.myBoolean = myBoolean;
   }
 
@@ -123,11 +127,78 @@ public class OuterComposite {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private OuterComposite instance;
+
+    public Builder() {
+      this(new OuterComposite());
+    }
+
+    protected Builder(OuterComposite instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(OuterComposite value) { 
+      this.instance.setMyNumber(value.myNumber);
+      this.instance.setMyString(value.myString);
+      this.instance.setMyBoolean(value.myBoolean);
+      return this;
+    }
+
+    public OuterComposite.Builder myNumber(BigDecimal myNumber) {
+      this.instance.myNumber(myNumber);
+      return this;
+    }
+    
+    public OuterComposite.Builder myString(String myString) {
+      this.instance.myString(myString);
+      return this;
+    }
+    
+    public OuterComposite.Builder myBoolean(Boolean myBoolean) {
+      this.instance.myBoolean(myBoolean);
+      return this;
+    }
+    
+    /**
+    * returns a built OuterComposite instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public OuterComposite build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static OuterComposite.Builder builder() {
+    return new OuterComposite.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public OuterComposite.Builder toBuilder() {
+    OuterComposite.Builder builder = new OuterComposite.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

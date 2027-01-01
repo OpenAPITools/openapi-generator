@@ -11,12 +11,13 @@
  */
 /* tslint:disable:no-unused-variable member-ordering */
 
-import { HttpService, Inject, Injectable, Optional } from '@nestjs/common';
-import { AxiosResponse } from 'axios';
-import { Observable } from 'rxjs';
-import { ApiResponse } from '../model/apiResponse';
-import { Pet } from '../model/pet';
+import { HttpService, Injectable, Optional } from '@nestjs/common';
+import type { AxiosRequestConfig, AxiosResponse } from 'axios';
+import { Observable, from, of, switchMap } from 'rxjs';
+import type { ApiResponse } from '../model/apiResponse';
+import type { Pet } from '../model/pet';
 import { Configuration } from '../configuration';
+import { COLLECTION_FORMATS } from '../variables';
 
 
 @Injectable()
@@ -25,10 +26,12 @@ export class PetService {
     protected basePath = 'http://petstore.swagger.io/v2';
     public defaultHeaders: Record<string,string> = {};
     public configuration = new Configuration();
+    protected httpClient: HttpService;
 
-    constructor(protected httpClient: HttpService, @Optional() configuration: Configuration) {
+    constructor(httpClient: HttpService, @Optional() configuration: Configuration) {
         this.configuration = configuration || this.configuration;
         this.basePath = configuration?.basePath || this.basePath;
+        this.httpClient = configuration?.httpClient || httpClient;
     }
 
     /**
@@ -46,22 +49,25 @@ export class PetService {
      * @param pet Pet object that needs to be added to the store
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [addPetOpts.config] Override http request option.
      */
-    public addPet(pet: Pet, ): Observable<AxiosResponse<Pet>>;
-    public addPet(pet: Pet, ): Observable<any> {
-
+    public addPet(pet: Pet, addPetOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Pet>>;
+    public addPet(pet: Pet, addPetOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling addPet.');
         }
 
+        const localVarPath = `/pet`;
+
         let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
 
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -83,12 +89,21 @@ export class PetService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.post<Pet>(`${this.basePath}/pet`,
-            pet,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<Pet>(`${this.basePath}${localVarPath}`,
+                    pet,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...addPetOpts?.config,
+                        headers: {...headers, ...addPetOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -98,26 +113,29 @@ export class PetService {
      * @param apiKey 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [deletePetOpts.config] Override http request option.
      */
-    public deletePet(petId: number, apiKey?: string, ): Observable<AxiosResponse<any>>;
-    public deletePet(petId: number, apiKey?: string, ): Observable<any> {
-
+    public deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public deletePet(petId: number, apiKey?: string, deletePetOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling deletePet.');
         }
 
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
         if (apiKey !== undefined && apiKey !== null) {
             headers['api_key'] = String(apiKey);
         }
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -131,11 +149,20 @@ export class PetService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.delete<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.delete<any>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...deletePetOpts?.config,
+                        headers: {...headers, ...deletePetOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -144,27 +171,30 @@ export class PetService {
      * @param status Status values that need to be considered for filter
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [findPetsByStatusOpts.config] Override http request option.
      */
-    public findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, ): Observable<AxiosResponse<Array<Pet>>>;
-    public findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, ): Observable<any> {
-
+    public findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, findPetsByStatusOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Array<Pet>>>;
+    public findPetsByStatus(status: Array<'available' | 'pending' | 'sold'>, findPetsByStatusOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling findPetsByStatus.');
         }
 
+        const localVarPath = `/pet/findByStatus`;
+
         let queryParameters = new URLSearchParams();
         if (status) {
-            queryParameters['status'] = status.join(COLLECTION_FORMATS['csv']);
+            queryParameters.append('status', status.join(COLLECTION_FORMATS['csv']));
         }
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -180,12 +210,21 @@ export class PetService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByStatus`,
-            {
-                params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...findPetsByStatusOpts?.config,
+                        headers: {...headers, ...findPetsByStatusOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -194,27 +233,30 @@ export class PetService {
      * @param tags Tags to filter by
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [findPetsByTagsOpts.config] Override http request option.
      */
-    public findPetsByTags(tags: Array<string>, ): Observable<AxiosResponse<Array<Pet>>>;
-    public findPetsByTags(tags: Array<string>, ): Observable<any> {
-
+    public findPetsByTags(tags: Array<string>, findPetsByTagsOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Array<Pet>>>;
+    public findPetsByTags(tags: Array<string>, findPetsByTagsOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (tags === null || tags === undefined) {
             throw new Error('Required parameter tags was null or undefined when calling findPetsByTags.');
         }
 
+        const localVarPath = `/pet/findByTags`;
+
         let queryParameters = new URLSearchParams();
         if (tags) {
-            queryParameters['tags'] = tags.join(COLLECTION_FORMATS['csv']);
+            queryParameters.append('tags', tags.join(COLLECTION_FORMATS['csv']));
         }
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -230,12 +272,21 @@ export class PetService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<Array<Pet>>(`${this.basePath}/pet/findByTags`,
-            {
-                params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<Array<Pet>>(`${this.basePath}${localVarPath}`,
+                    {
+                        params: queryParameters,
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...findPetsByTagsOpts?.config,
+                        headers: {...headers, ...findPetsByTagsOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -244,18 +295,23 @@ export class PetService {
      * @param petId ID of pet to return
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [getPetByIdOpts.config] Override http request option.
      */
-    public getPetById(petId: number, ): Observable<AxiosResponse<Pet>>;
-    public getPetById(petId: number, ): Observable<any> {
-
+    public getPetById(petId: number, getPetByIdOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Pet>>;
+    public getPetById(petId: number, getPetByIdOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling getPetById.');
         }
 
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
+
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (api_key) required
-        if (this.configuration.apiKeys["api_key"]) {
+        if (this.configuration.apiKeys?.["api_key"]) {
             headers['api_key'] = this.configuration.apiKeys["api_key"];
         }
 
@@ -272,11 +328,20 @@ export class PetService {
         // to determine the Content-Type header
         const consumes: string[] = [
         ];
-        return this.httpClient.get<Pet>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.get<Pet>(`${this.basePath}${localVarPath}`,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...getPetByIdOpts?.config,
+                        headers: {...headers, ...getPetByIdOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -285,22 +350,25 @@ export class PetService {
      * @param pet Pet object that needs to be added to the store
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [updatePetOpts.config] Override http request option.
      */
-    public updatePet(pet: Pet, ): Observable<AxiosResponse<Pet>>;
-    public updatePet(pet: Pet, ): Observable<any> {
-
+    public updatePet(pet: Pet, updatePetOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<Pet>>;
+    public updatePet(pet: Pet, updatePetOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (pet === null || pet === undefined) {
             throw new Error('Required parameter pet was null or undefined when calling updatePet.');
         }
 
+        const localVarPath = `/pet`;
+
         let headers = {...this.defaultHeaders};
+
+        let accessTokenObservable: Observable<any> = of(null);
 
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -322,12 +390,21 @@ export class PetService {
         if (httpContentTypeSelected != undefined) {
             headers['Content-Type'] = httpContentTypeSelected;
         }
-        return this.httpClient.put<Pet>(`${this.basePath}/pet`,
-            pet,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.put<Pet>(`${this.basePath}${localVarPath}`,
+                    pet,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...updatePetOpts?.config,
+                        headers: {...headers, ...updatePetOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -338,24 +415,26 @@ export class PetService {
      * @param status Updated status of the pet
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [updatePetWithFormOpts.config] Override http request option.
      */
-    public updatePetWithForm(petId: number, name?: string, status?: string, ): Observable<AxiosResponse<any>>;
-    public updatePetWithForm(petId: number, name?: string, status?: string, ): Observable<any> {
-
+    public updatePetWithForm(petId: number, name?: string, status?: string, updatePetWithFormOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<any>>;
+    public updatePetWithForm(petId: number, name?: string, status?: string, updatePetWithFormOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling updatePetWithForm.');
         }
 
-
+        const localVarPath = `/pet/{petId}`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -374,12 +453,11 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (name !== undefined) {
@@ -390,12 +468,21 @@ export class PetService {
             formParams.append('status', <any>status);
         }
 
-        return this.httpClient.post<any>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}`,
-            convertFormParamsToString ? formParams.toString() : formParams,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<any>(`${this.basePath}${localVarPath}`,
+                    formParams,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...updatePetWithFormOpts?.config,
+                        headers: {...headers, ...updatePetWithFormOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
     /**
@@ -406,24 +493,26 @@ export class PetService {
      * @param file file to upload
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
+     * @param {*} [uploadFileOpts.config] Override http request option.
      */
-    public uploadFile(petId: number, additionalMetadata?: string, file?: Blob, ): Observable<AxiosResponse<ApiResponse>>;
-    public uploadFile(petId: number, additionalMetadata?: string, file?: Blob, ): Observable<any> {
-
+    public uploadFile(petId: number, additionalMetadata?: string, file?: Blob, uploadFileOpts?: { config?: AxiosRequestConfig }): Observable<AxiosResponse<ApiResponse>>;
+    public uploadFile(petId: number, additionalMetadata?: string, file?: Blob, uploadFileOpts?: { config?: AxiosRequestConfig }): Observable<any> {
         if (petId === null || petId === undefined) {
             throw new Error('Required parameter petId was null or undefined when calling uploadFile.');
         }
 
-
+        const localVarPath = `/pet/{petId}/uploadImage`
+            .replace('{petId}', encodeURIComponent(String(petId)));
 
         let headers = {...this.defaultHeaders};
 
+        let accessTokenObservable: Observable<any> = of(null);
+
         // authentication (petstore_auth) required
         if (this.configuration.accessToken) {
-            const accessToken = typeof this.configuration.accessToken === 'function'
-                ? this.configuration.accessToken()
-                : this.configuration.accessToken;
-            headers['Authorization'] = 'Bearer ' + accessToken;
+            accessTokenObservable = typeof this.configuration.accessToken === 'function'
+                ? from(Promise.resolve(this.configuration.accessToken()))
+                : from(Promise.resolve(this.configuration.accessToken))
         }
 
         // to determine the Accept header
@@ -443,16 +532,11 @@ export class PetService {
         const canConsumeForm = this.canConsumeForm(consumes);
 
         let formParams: { append(param: string, value: any): void; };
-        let useForm = false;
-        let convertFormParamsToString = false;
-
-        // use FormData to transmit files using content-type "multipart/form-data"
-        // see https://stackoverflow.com/questions/4007969/application-x-www-form-urlencoded-or-multipart-form-data
-        useForm = canConsumeForm;
-        if (useForm) {
+        if (canConsumeForm) {
+            // use FormData to transmit form params using content-type "multipart/form-data"
             formParams = new FormData();
         } else {
-            // formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+            formParams = new URLSearchParams();
         }
 
         if (additionalMetadata !== undefined) {
@@ -463,12 +547,21 @@ export class PetService {
             formParams.append('file', <any>file);
         }
 
-        return this.httpClient.post<ApiResponse>(`${this.basePath}/pet/${encodeURIComponent(String(petId))}/uploadImage`,
-            convertFormParamsToString ? formParams.toString() : formParams,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers
-            }
+        return accessTokenObservable.pipe(
+            switchMap((localVarAccessToken) => {
+                if (localVarAccessToken) {
+                    headers['Authorization'] = `Bearer ${localVarAccessToken}`;
+                }
+
+                return this.httpClient.post<ApiResponse>(`${this.basePath}${localVarPath}`,
+                    formParams,
+                    {
+                        ...(this.configuration.withCredentials !== undefined ? { withCredentials: this.configuration.withCredentials } : {}),
+                        ...uploadFileOpts?.config,
+                        headers: {...headers, ...uploadFileOpts?.config?.headers},
+                    }
+                );
+            })
         );
     }
 }

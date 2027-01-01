@@ -1,36 +1,38 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
-import java.time.OffsetDateTime;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-
-
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.lang.Nullable;
 
 /**
  * An order for a pets from the pet store
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Order {
 
-  private Long id;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Long> id = Optional.empty();
 
-  private Long petId;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Long> petId = Optional.empty();
 
-  private Integer quantity;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Integer> quantity = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-  private OffsetDateTime shipDate;
+  private Optional<OffsetDateTime> shipDate = Optional.empty();
 
   /**
    * Order Status
@@ -42,7 +44,7 @@ public class Order {
     
     DELIVERED("delivered");
 
-    private String value;
+    private final String value;
 
     StatusEnum(String value) {
       this.value = value;
@@ -69,121 +71,129 @@ public class Order {
     }
   }
 
-  private StatusEnum status;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<StatusEnum> status = Optional.empty();
 
-  private Boolean complete = false;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Boolean> complete = Optional.of(false);
 
   public Order id(Long id) {
-    this.id = id;
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
   /**
    * Get id
    * @return id
-  */
+   */
   
   @JsonProperty("id")
-  public Long getId() {
+  public Optional<Long> getId() {
     return id;
   }
 
-  public void setId(Long id) {
+  @JsonProperty("id")
+  public void setId(Optional<Long> id) {
     this.id = id;
   }
 
   public Order petId(Long petId) {
-    this.petId = petId;
+    this.petId = Optional.ofNullable(petId);
     return this;
   }
 
   /**
    * Get petId
    * @return petId
-  */
+   */
   
   @JsonProperty("petId")
-  public Long getPetId() {
+  public Optional<Long> getPetId() {
     return petId;
   }
 
-  public void setPetId(Long petId) {
+  @JsonProperty("petId")
+  public void setPetId(Optional<Long> petId) {
     this.petId = petId;
   }
 
   public Order quantity(Integer quantity) {
-    this.quantity = quantity;
+    this.quantity = Optional.ofNullable(quantity);
     return this;
   }
 
   /**
    * Get quantity
    * @return quantity
-  */
+   */
   
   @JsonProperty("quantity")
-  public Integer getQuantity() {
+  public Optional<Integer> getQuantity() {
     return quantity;
   }
 
-  public void setQuantity(Integer quantity) {
+  @JsonProperty("quantity")
+  public void setQuantity(Optional<Integer> quantity) {
     this.quantity = quantity;
   }
 
   public Order shipDate(OffsetDateTime shipDate) {
-    this.shipDate = shipDate;
+    this.shipDate = Optional.ofNullable(shipDate);
     return this;
   }
 
   /**
    * Get shipDate
    * @return shipDate
-  */
+   */
   @Valid 
   @JsonProperty("shipDate")
-  public OffsetDateTime getShipDate() {
+  public Optional<OffsetDateTime> getShipDate() {
     return shipDate;
   }
 
-  public void setShipDate(OffsetDateTime shipDate) {
+  @JsonProperty("shipDate")
+  public void setShipDate(Optional<OffsetDateTime> shipDate) {
     this.shipDate = shipDate;
   }
 
   public Order status(StatusEnum status) {
-    this.status = status;
+    this.status = Optional.ofNullable(status);
     return this;
   }
 
   /**
    * Order Status
    * @return status
-  */
+   */
   
   @JsonProperty("status")
-  public StatusEnum getStatus() {
+  public Optional<StatusEnum> getStatus() {
     return status;
   }
 
-  public void setStatus(StatusEnum status) {
+  @JsonProperty("status")
+  public void setStatus(Optional<StatusEnum> status) {
     this.status = status;
   }
 
   public Order complete(Boolean complete) {
-    this.complete = complete;
+    this.complete = Optional.ofNullable(complete);
     return this;
   }
 
   /**
    * Get complete
    * @return complete
-  */
+   */
   
   @JsonProperty("complete")
-  public Boolean getComplete() {
+  public Optional<Boolean> getComplete() {
     return complete;
   }
 
-  public void setComplete(Boolean complete) {
+  @JsonProperty("complete")
+  public void setComplete(Optional<Boolean> complete) {
     this.complete = complete;
   }
 
@@ -227,11 +237,8 @@ public class Order {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

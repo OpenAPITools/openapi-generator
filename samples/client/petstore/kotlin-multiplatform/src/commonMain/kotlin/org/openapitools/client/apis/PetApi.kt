@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.apis
@@ -19,21 +27,33 @@ import org.openapitools.client.models.ModelApiResponse
 import org.openapitools.client.models.Pet
 
 import org.openapitools.client.infrastructure.*
+import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.request.forms.formData
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.serialization.json.Json
 import io.ktor.http.ParametersBuilder
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.ContentType
+import io.ktor.http.content.PartData
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
-open class PetApi(
-    baseUrl: String = ApiClient.BASE_URL,
-    httpClientEngine: HttpClientEngine? = null,
-    httpClientConfig: ((HttpClientConfig<*>) -> Unit)? = null,
-    jsonSerializer: Json = ApiClient.JSON_DEFAULT
-) : ApiClient(baseUrl, httpClientEngine, httpClientConfig, jsonSerializer) {
+open class PetApi : ApiClient {
+
+    constructor(
+        baseUrl: String = ApiClient.BASE_URL,
+        httpClientEngine: HttpClientEngine? = null,
+        httpClientConfig: ((HttpClientConfig<*>) -> Unit)? = null,
+        jsonSerializer: Json = ApiClient.JSON_DEFAULT
+    ) : super(baseUrl = baseUrl, httpClientEngine = httpClientEngine, httpClientConfig = httpClientConfig, jsonBlock = jsonSerializer)
+
+    constructor(
+        baseUrl: String,
+        httpClient: HttpClient
+    ): super(baseUrl = baseUrl, httpClient = httpClient)
 
     /**
      * Add a new pet to the store
@@ -101,6 +121,25 @@ open class PetApi(
     }
 
 
+
+    /**
+     * enum for parameter status
+     */
+    @Serializable
+    enum class StatusFindPetsByStatus(val value: kotlin.String) {
+        
+        @SerialName(value = "available")
+        available("available"),
+        
+        @SerialName(value = "pending")
+        pending("pending"),
+        
+        @SerialName(value = "sold")
+        sold("sold");
+        
+        override fun toString(): kotlin.String = value.toString()
+    }
+
     /**
      * Finds Pets by status
      * Multiple status values can be provided with comma separated strings
@@ -108,7 +147,7 @@ open class PetApi(
      * @return kotlin.collections.List<Pet>
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun findPetsByStatus(status: kotlin.collections.List<kotlin.String>): HttpResponse<kotlin.collections.List<Pet>> {
+    open suspend fun findPetsByStatus(status: kotlin.collections.List<StatusFindPetsByStatus>): HttpResponse<kotlin.collections.List<Pet>> {
 
         val localVariableAuthNames = listOf<String>("petstore_auth")
 
@@ -131,16 +170,15 @@ open class PetApi(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
-        ).wrap<FindPetsByStatusResponse>().map { value }
+        ).wrap<FindPetsByStatusResponse>().map { this.value }
     }
 
-    @Serializable
+    @Serializable(FindPetsByStatusResponse.Companion::class)
     private class FindPetsByStatusResponse(val value: List<Pet>) {
-        @Serializer(FindPetsByStatusResponse::class)
         companion object : KSerializer<FindPetsByStatusResponse> {
             private val serializer: KSerializer<List<Pet>> = serializer<List<Pet>>()
             override val descriptor = serializer.descriptor
-            override fun serialize(encoder: Encoder, obj: FindPetsByStatusResponse) = serializer.serialize(encoder, obj.value)
+            override fun serialize(encoder: Encoder, value: FindPetsByStatusResponse) = serializer.serialize(encoder, value.value)
             override fun deserialize(decoder: Decoder) = FindPetsByStatusResponse(serializer.deserialize(decoder))
         }
     }
@@ -175,16 +213,15 @@ open class PetApi(
             localVariableConfig,
             localVariableBody,
             localVariableAuthNames
-        ).wrap<FindPetsByTagsResponse>().map { value }
+        ).wrap<FindPetsByTagsResponse>().map { this.value }
     }
 
-    @Serializable
+    @Serializable(FindPetsByTagsResponse.Companion::class)
     private class FindPetsByTagsResponse(val value: List<Pet>) {
-        @Serializer(FindPetsByTagsResponse::class)
         companion object : KSerializer<FindPetsByTagsResponse> {
             private val serializer: KSerializer<List<Pet>> = serializer<List<Pet>>()
             override val descriptor = serializer.descriptor
-            override fun serialize(encoder: Encoder, obj: FindPetsByTagsResponse) = serializer.serialize(encoder, obj.value)
+            override fun serialize(encoder: Encoder, value: FindPetsByTagsResponse) = serializer.serialize(encoder, value.value)
             override fun deserialize(decoder: Decoder) = FindPetsByTagsResponse(serializer.deserialize(decoder))
         }
     }
@@ -267,9 +304,9 @@ open class PetApi(
         val localVariableAuthNames = listOf<String>("petstore_auth")
 
         val localVariableBody = 
-            ParametersBuilder().also {
-                name?.apply { it.append("name", name.toString()) }
-                status?.apply { it.append("status", status.toString()) }
+            ParametersBuilder().also { localVariableBuilder ->
+                name?.apply { localVariableBuilder.append("name", name.toString()) }
+                status?.apply { localVariableBuilder.append("status", status.toString()) }
             }.build()
 
         val localVariableQuery = mutableMapOf<String, List<String>>()
@@ -300,14 +337,14 @@ open class PetApi(
      * @return ModelApiResponse
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: io.ktor.client.request.forms.InputProvider? = null): HttpResponse<ModelApiResponse> {
+    open suspend fun uploadFile(petId: kotlin.Long, additionalMetadata: kotlin.String? = null, file: io.ktor.client.request.forms.FormPart<io.ktor.client.request.forms.InputProvider>? = null): HttpResponse<ModelApiResponse> {
 
         val localVariableAuthNames = listOf<String>("petstore_auth")
 
         val localVariableBody = 
             formData {
                 additionalMetadata?.apply { append("additionalMetadata", additionalMetadata) }
-                file?.apply { append("file", file) }
+                file?.apply { append(file) }
             }
 
         val localVariableQuery = mutableMapOf<String, List<String>>()

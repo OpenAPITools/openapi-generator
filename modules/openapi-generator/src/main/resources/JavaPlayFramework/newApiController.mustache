@@ -32,6 +32,7 @@ import java.util.concurrent.CompletableFuture;
 
 {{#useBeanValidation}}
 import {{javaxPackage}}.validation.constraints.*;
+import {{javaxPackage}}.validation.Valid;
 import com.typesafe.config.Config;
 {{/useBeanValidation}}
 
@@ -40,6 +41,7 @@ import openapitools.OpenAPIUtils.ApiAction;
 {{/wrapCalls}}
 
 {{>generatedAnnotation}}
+
 {{#operations}}
 public class {{classname}}Controller extends Controller {
     {{^controllerOnly}}
@@ -224,7 +226,7 @@ public class {{classname}}Controller extends Controller {
         {{/controllerOnly}}
         {{/useInterfaces}}
         {{^useInterfaces}}
-        {{>responseToResult}}
+        {{>responseToResult}}{{! prevent indent}}
         {{/useInterfaces}}
     }
 

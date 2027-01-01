@@ -20,10 +20,21 @@
 export const EnumClass = {
     Abc: '_abc',
     Efg: '-efg',
-    Xyz: '(xyz)'
+    Xyz: '(xyz)',
 } as const;
 export type EnumClass = typeof EnumClass[keyof typeof EnumClass];
 
+
+export function instanceOfEnumClass(value: any): boolean {
+    for (const key in EnumClass) {
+        if (Object.prototype.hasOwnProperty.call(EnumClass, key)) {
+            if (EnumClass[key as keyof typeof EnumClass] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function EnumClassFromJSON(json: any): EnumClass {
     return EnumClassFromJSONTyped(json, false);
@@ -34,6 +45,10 @@ export function EnumClassFromJSONTyped(json: any, ignoreDiscriminator: boolean):
 }
 
 export function EnumClassToJSON(value?: EnumClass | null): any {
+    return EnumClassToJSONTyped(value, false);
+}
+
+export function EnumClassToJSONTyped(value?: EnumClass | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

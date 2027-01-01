@@ -1,10 +1,10 @@
 // TODO: better import syntax?
 import {BaseAPIRequestFactory, RequiredError, COLLECTION_FORMATS} from './baseapi{{importFileExtension}}';
 import {Configuration} from '../configuration{{importFileExtension}}';
-import {RequestContext, HttpMethod, ResponseContext, HttpFile} from '../http/http{{importFileExtension}}';
+import {RequestContext, HttpMethod, ResponseContext, HttpFile, HttpInfo} from '../http/http{{importFileExtension}}';
 {{#platforms}}
 {{#node}}
-import {{^supportsES6}}* as{{/supportsES6}} FormData from "form-data";
+import { FormData } from 'undici';
 import { URLSearchParams } from 'url';
 {{/node}}
 {{/platforms}}
@@ -32,6 +32,10 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
 
     {{#operation}}
     /**
+    {{#isDeprecated}}
+     * @deprecated
+     *
+    {{/isDeprecated}}
      {{#notes}}
      * {{&notes}}
      {{/notes}}
@@ -39,7 +43,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
      * {{&summary}}
      {{/summary}}
      {{#allParams}}
-     * @param {{paramName}} {{description}}
+     * @param {{paramName}} {{description}}{{#isDeprecated}} (@deprecated){{/isDeprecated}}
      {{/allParams}}
      */
     public async {{nickname}}({{#allParams}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}, {{/allParams}}_options?: Configuration): Promise<RequestContext> {
@@ -57,7 +61,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
 
         // Path Params
         const localVarPath = '{{{path}}}'{{#pathParams}}
-            .replace('{' + '{{baseName}}' + '}', encodeURIComponent(String({{paramName}}))){{/pathParams}};
+            .replace({{=<< >>=}}'{<<baseName>>}'<<={{ }}=>>, encodeURIComponent(String({{paramName}}))){{/pathParams}};
 
         // Make Request Context
         const requestContext = _config.baseServer.makeRequestContext(localVarPath, HttpMethod.{{httpMethod}});
@@ -66,7 +70,32 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
 
         // Query Params
         if ({{paramName}} !== undefined) {
+            {{#isPrimitiveType}}
             requestContext.setQueryParam("{{baseName}}", ObjectSerializer.serialize({{paramName}}, "{{{dataType}}}", "{{dataFormat}}"));
+            {{/isPrimitiveType}}
+            {{^isPrimitiveType}}
+            {{#isEnumRef}}
+            requestContext.setQueryParam("{{baseName}}", ObjectSerializer.serialize({{paramName}}, "{{{dataType}}}", "{{dataFormat}}"));
+            {{/isEnumRef}}
+            {{^isEnumRef}}
+            {{#isExplode}}
+            const serializedParams = ObjectSerializer.serialize({{paramName}}, "{{{dataType}}}", "{{dataFormat}}");
+            {{#isArray}}
+            for (const serializedParam of serializedParams) {
+                requestContext.appendQueryParam("{{baseName}}", serializedParam);
+            }
+            {{/isArray}}
+            {{^isArray}}
+            for (const key of Object.keys(serializedParams)) {
+                requestContext.setQueryParam(key, serializedParams[key]);
+            }
+            {{/isArray}}
+            {{/isExplode}}
+            {{^isExplode}}
+            requestContext.setQueryParam("{{baseName}}", ObjectSerializer.serialize({{paramName}}, "{{{dataType}}}", "{{dataFormat}}"));
+            {{/isExplode}}
+            {{/isEnumRef}}
+            {{/isPrimitiveType}}
         }
         {{/queryParams}}
         {{#headerParams}}
@@ -96,7 +125,21 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         if ({{paramName}}) {
         {{#isCollectionFormatMulti}}
             {{paramName}}.forEach((element) => {
+                {{^isFile}}
                 localVarFormParams.append('{{baseName}}', element as any);
+                {{/isFile}}
+                {{#isFile}}
+                if (localVarFormParams instanceof FormData) {
+                    {{#platforms}}
+                    {{#node}}
+                    localVarFormParams.append('{{baseName}}', new Blob([element.data]), element.name);
+                    {{/node}}
+                    {{^node}}
+                    localVarFormParams.append('{{baseName}}', element, element.name);
+                    {{/node}}
+                    {{/platforms}}
+                }
+                {{/isFile}}
             })
         {{/isCollectionFormatMulti}}
         {{^isCollectionFormatMulti}}
@@ -115,7 +158,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
              if (localVarFormParams instanceof FormData) {
                  {{#platforms}}
                  {{#node}}
-                 localVarFormParams.append('{{baseName}}', {{paramName}}.data, {{paramName}}.name);
+                 localVarFormParams.append('{{baseName}}', new Blob([{{paramName}}.data]), {{paramName}}.name);
                  {{/node}}
                  {{^node}}
                  localVarFormParams.append('{{baseName}}', {{paramName}}, {{paramName}}.name);
@@ -140,6 +183,20 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         {{#bodyParam}}
 
         // Body Params
+        {{#isFile}}
+        {{#consumes.0}}
+        requestContext.setHeaderParam("Content-Type", "{{{mediaType}}}");
+        {{/consumes.0}}
+        {{#platforms}}
+        {{#node}}
+        requestContext.setBody({{paramName}}{{^required}}?{{/required}}.data);
+        {{/node}}
+        {{^node}}
+        requestContext.setBody({{paramName}});
+        {{/node}}
+        {{/platforms}}
+        {{/isFile}}
+        {{^isFile}}
         const contentType = ObjectSerializer.getPreferredMediaType([{{#consumes}}
             "{{{mediaType}}}"{{^-last}},{{/-last}}
         {{/consumes}}]);
@@ -149,6 +206,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
             contentType
         );
         requestContext.setBody(serializedBody);
+        {{/isFile}}
         {{/bodyParam}}
 
         {{#hasAuthMethods}}
@@ -163,7 +221,7 @@ export class {{classname}}RequestFactory extends BaseAPIRequestFactory {
         {{/authMethods}}
         
         {{^useInversify}}
-        const defaultAuth: SecurityAuthentication | undefined = _options?.authMethods?.default || this.configuration?.authMethods?.default
+        const defaultAuth: SecurityAuthentication | undefined = _config?.authMethods?.default
         if (defaultAuth?.applySecurityAuthentication) {
             await defaultAuth?.applySecurityAuthentication(requestContext);
         }
@@ -190,7 +248,7 @@ export class {{classname}}ResponseProcessor {
      * @params response Response returned by the server for a request to {{nickname}}
      * @throws ApiException if the response code was not in [200, 299]
      */
-     public async {{nickname}}(response: ResponseContext): Promise<{{{returnType}}} {{^returnType}}void{{/returnType}}> {
+     public async {{nickname}}WithHttpInfo(response: ResponseContext): Promise<HttpInfo<{{{returnType}}} {{^returnType}}void{{/returnType}}>> {
         const contentType = ObjectSerializer.normalizeMediaType(response.headers["content-type"]);
         {{#responses}}
         if (isCodeInRange("{{code}}", response.httpStatusCode)) {
@@ -205,7 +263,7 @@ export class {{classname}}ResponseProcessor {
             ) as {{{dataType}}};
             {{/isBinary}}
             {{#is2xx}}
-            return body;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
             {{/is2xx}}
             {{^is2xx}}
             throw new ApiException<{{{dataType}}}>(response.httpStatusCode, "{{message}}", body, response.headers);
@@ -213,7 +271,7 @@ export class {{classname}}ResponseProcessor {
             {{/dataType}}
             {{^dataType}}
             {{#is2xx}}
-            return;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, undefined);
             {{/is2xx}}
             {{^is2xx}}
             throw new ApiException<undefined>(response.httpStatusCode, "{{message}}", undefined, response.headers);
@@ -234,10 +292,10 @@ export class {{classname}}ResponseProcessor {
                 "{{{returnType}}}", "{{returnFormat}}"
             ) as {{{returnType}}};
             {{/isBinary}}
-            return body;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, body);
             {{/returnType}}
             {{^returnType}}
-            return;
+            return new HttpInfo(response.httpStatusCode, response.headers, response.body, undefined);
             {{/returnType}}
         }
 

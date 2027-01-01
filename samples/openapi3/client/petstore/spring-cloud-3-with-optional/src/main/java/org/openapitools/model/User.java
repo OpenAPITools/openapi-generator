@@ -1,190 +1,205 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.annotation.Generated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-
-
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import jakarta.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * A User who is purchasing from the pet store
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class User {
 
-  private Long id;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Long> id = Optional.empty();
 
-  private String username;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> username = Optional.empty();
 
-  private String firstName;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> firstName = Optional.empty();
 
-  private String lastName;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> lastName = Optional.empty();
 
-  private String email;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> email = Optional.empty();
 
-  private String password;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> password = Optional.empty();
 
-  private String phone;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<String> phone = Optional.empty();
 
-  private Integer userStatus;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Optional<Integer> userStatus = Optional.empty();
 
   public User id(Long id) {
-    this.id = id;
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
   /**
    * Get id
    * @return id
-  */
+   */
   
   @JsonProperty("id")
-  public Long getId() {
+  public Optional<Long> getId() {
     return id;
   }
 
-  public void setId(Long id) {
+  @JsonProperty("id")
+  public void setId(Optional<Long> id) {
     this.id = id;
   }
 
   public User username(String username) {
-    this.username = username;
+    this.username = Optional.ofNullable(username);
     return this;
   }
 
   /**
    * Get username
    * @return username
-  */
+   */
   
   @JsonProperty("username")
-  public String getUsername() {
+  public Optional<String> getUsername() {
     return username;
   }
 
-  public void setUsername(String username) {
+  @JsonProperty("username")
+  public void setUsername(Optional<String> username) {
     this.username = username;
   }
 
   public User firstName(String firstName) {
-    this.firstName = firstName;
+    this.firstName = Optional.ofNullable(firstName);
     return this;
   }
 
   /**
    * Get firstName
    * @return firstName
-  */
+   */
   
   @JsonProperty("firstName")
-  public String getFirstName() {
+  public Optional<String> getFirstName() {
     return firstName;
   }
 
-  public void setFirstName(String firstName) {
+  @JsonProperty("firstName")
+  public void setFirstName(Optional<String> firstName) {
     this.firstName = firstName;
   }
 
   public User lastName(String lastName) {
-    this.lastName = lastName;
+    this.lastName = Optional.ofNullable(lastName);
     return this;
   }
 
   /**
    * Get lastName
    * @return lastName
-  */
+   */
   
   @JsonProperty("lastName")
-  public String getLastName() {
+  public Optional<String> getLastName() {
     return lastName;
   }
 
-  public void setLastName(String lastName) {
+  @JsonProperty("lastName")
+  public void setLastName(Optional<String> lastName) {
     this.lastName = lastName;
   }
 
   public User email(String email) {
-    this.email = email;
+    this.email = Optional.ofNullable(email);
     return this;
   }
 
   /**
    * Get email
    * @return email
-  */
+   */
   
   @JsonProperty("email")
-  public String getEmail() {
+  public Optional<String> getEmail() {
     return email;
   }
 
-  public void setEmail(String email) {
+  @JsonProperty("email")
+  public void setEmail(Optional<String> email) {
     this.email = email;
   }
 
   public User password(String password) {
-    this.password = password;
+    this.password = Optional.ofNullable(password);
     return this;
   }
 
   /**
    * Get password
    * @return password
-  */
+   */
   
   @JsonProperty("password")
-  public String getPassword() {
+  public Optional<String> getPassword() {
     return password;
   }
 
-  public void setPassword(String password) {
+  @JsonProperty("password")
+  public void setPassword(Optional<String> password) {
     this.password = password;
   }
 
   public User phone(String phone) {
-    this.phone = phone;
+    this.phone = Optional.ofNullable(phone);
     return this;
   }
 
   /**
    * Get phone
    * @return phone
-  */
+   */
   
   @JsonProperty("phone")
-  public String getPhone() {
+  public Optional<String> getPhone() {
     return phone;
   }
 
-  public void setPhone(String phone) {
+  @JsonProperty("phone")
+  public void setPhone(Optional<String> phone) {
     this.phone = phone;
   }
 
   public User userStatus(Integer userStatus) {
-    this.userStatus = userStatus;
+    this.userStatus = Optional.ofNullable(userStatus);
     return this;
   }
 
   /**
    * User Status
    * @return userStatus
-  */
+   */
   
   @JsonProperty("userStatus")
-  public Integer getUserStatus() {
+  public Optional<Integer> getUserStatus() {
     return userStatus;
   }
 
-  public void setUserStatus(Integer userStatus) {
+  @JsonProperty("userStatus")
+  public void setUserStatus(Optional<Integer> userStatus) {
     this.userStatus = userStatus;
   }
 
@@ -232,11 +247,8 @@ public class User {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

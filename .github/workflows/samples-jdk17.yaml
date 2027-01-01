@@ -4,26 +4,62 @@ on:
     paths:
       # clients
       - samples/openapi3/client/petstore/spring-cloud-3/**
-      - samples/client/petstore/java-helidon-client/mp/**
-      - samples/client/petstore/java-helidon-client/se/**
+      - samples/client/petstore/java-helidon-client/v3/mp/**
+      - samples/client/petstore/java-helidon-client/v3/se/**
       - samples/client/petstore/spring-http-interface-reactive/**
+      - samples/client/petstore/spring-http-interface-reactive-bean-validation/**
+      - samples/client/petstore/spring-http-interface-bean-validation/**
       - samples/client/petstore/spring-http-interface/**
+      - samples/client/petstore/spring-http-interface-reactive-noResponseEntity/**
+      - samples/client/petstore/spring-http-interface-noResponseEntity/**
+      - samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator/**
+      - samples/client/petstore/java/webclient-jakarta/**
+      - samples/client/petstore/java/microprofile-rest-client-outer-enum/**
       # servers
       - samples/openapi3/server/petstore/springboot-3/**
-      - samples/server/petstore/java-helidon-server/mp/**
-      - samples/server/petstore/java-helidon-server/se/**
+      - samples/openapi3/server/petstore/springboot-3-include-http-request-context/**
+      - samples/server/petstore/springboot-x-implements-skip/**
+      - samples/server/petstore/java-camel/**
+      - samples/server/petstore/java-camel-oneof-jackson-default-impl/**
+      - samples/server/petstore/java-helidon-server/v3/mp/**
+      - samples/server/petstore/java-helidon-server/v3/se/**
+      - samples/server/petstore/jaxrs-spec-sealed/**
+      - samples/server/petstore/jaxrs-spec-sealed-jsonb/**
+      - samples/server/petstore/jaxrs-spec/quarkus-security/**
+      - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
+      - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
+      - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
+      - '.github/workflows/samples-jdk17.yaml'
   pull_request:
     paths:
       # clients
       - samples/openapi3/client/petstore/spring-cloud-3/**
-      - samples/client/petstore/java-helidon-client/mp/**
-      - samples/client/petstore/java-helidon-client/se/**
+      - samples/client/petstore/java-helidon-client/v3/mp/**
+      - samples/client/petstore/java-helidon-client/v3/se/**
       - samples/client/petstore/spring-http-interface-reactive/**
+      - samples/client/petstore/spring-http-interface-reactive-bean-validation/**
+      - samples/client/petstore/spring-http-interface-bean-validation/**
       - samples/client/petstore/spring-http-interface/**
+      - samples/client/petstore/spring-http-interface-reactive-noResponseEntity/**
+      - samples/client/petstore/spring-http-interface-noResponseEntity/**
+      - samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator/**
+      - samples/client/petstore/java/webclient-jakarta/**
+      - samples/client/petstore/java/microprofile-rest-client-outer-enum/**
       # servers
       - samples/openapi3/server/petstore/springboot-3/**
-      - samples/server/petstore/java-helidon-server/mp/**
-      - samples/server/petstore/java-helidon-server/se/**
+      - samples/openapi3/server/petstore/springboot-3-include-http-request-context/**
+      - samples/server/petstore/springboot-x-implements-skip/**
+      - samples/server/petstore/java-camel/**
+      - samples/server/petstore/java-camel-oneof-jackson-default-impl/**
+      - samples/server/petstore/java-helidon-server/v3/mp/**
+      - samples/server/petstore/java-helidon-server/v3/se/**
+      - samples/server/petstore/jaxrs-spec-sealed/**
+      - samples/server/petstore/jaxrs-spec-sealed-jsonb/**
+      - samples/server/petstore/jaxrs-spec/quarkus-security/**
+      - samples/server/petstore/jaxrs-spec-quarkus-jspecify/**
+      - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations/**
+      - samples/server/petstore/jaxrs-spec-quarkus-mutiny/**
+      - '.github/workflows/samples-jdk17.yaml'
 jobs:
   build:
     name: Build with JDK17
@@ -34,30 +70,41 @@ jobs:
         sample:
           # clients
           - samples/openapi3/client/petstore/spring-cloud-3
-          - samples/client/petstore/java-helidon-client/mp
-          - samples/client/petstore/java-helidon-client/se
+          - samples/client/petstore/java-helidon-client/v3/mp/
+          - samples/client/petstore/java-helidon-client/v3/se
           - samples/client/petstore/spring-http-interface-reactive
+          - samples/client/petstore/spring-http-interface-reactive-bean-validation
+          - samples/client/petstore/spring-http-interface-bean-validation
           - samples/client/petstore/spring-http-interface
+          - samples/client/petstore/spring-http-interface-reactive-noResponseEntity
+          - samples/client/petstore/spring-http-interface-noResponseEntity
+          - samples/client/petstore/spring-http-interface-useHttpServiceProxyFactoryInterfacesConfigurator
+          - samples/client/petstore/java/webclient-jakarta
+          - samples/client/petstore/java/microprofile-rest-client-outer-enum
           # servers
           - samples/openapi3/server/petstore/springboot-3
-          - samples/server/petstore/java-helidon-server/mp
-          - samples/server/petstore/java-helidon-server/se
-          - samples/client/petstore/spring-http-interface-reactive
-          - samples/client/petstore/spring-http-interface
+          - samples/openapi3/server/petstore/springboot-3-include-http-request-context
+          - samples/server/petstore/springboot-x-implements-skip
+          - samples/server/petstore/java-camel/
+          - samples/server/petstore/java-camel-oneof-jackson-default-impl
+          - samples/server/petstore/java-helidon-server/v3/mp/
+          - samples/server/petstore/java-helidon-server/v3/se
+          - samples/server/petstore/jaxrs-spec-sealed
+          - samples/server/petstore/jaxrs-spec-sealed-jsonb
+          - samples/server/petstore/jaxrs-spec/quarkus-security
+          - samples/server/petstore/jaxrs-spec-quarkus-jspecify
+          - samples/server/petstore/jaxrs-spec-microprofile-openapi-annotations
+          - samples/server/petstore/jaxrs-spec-quarkus-mutiny
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-java@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: 17
-      - name: Cache maven dependencies
-        uses: actions/cache@v3
-        env:
-          cache-name: maven-repository
-        with:
-          path: |
-            ~/.m2
-          key: ${{ runner.os }}-${{ github.job }}-${{ env.cache-name }}-${{ hashFiles('**/pom.xml') }}
+          cache: maven
+          cache-dependency-path: |
+            ${{ matrix.sample }}/pom.xml
+            .mvn/extensions.xml
       - name: Build
         working-directory: ${{ matrix.sample }}
-        run: mvn clean package
+        run: mvn clean package --no-transfer-progress

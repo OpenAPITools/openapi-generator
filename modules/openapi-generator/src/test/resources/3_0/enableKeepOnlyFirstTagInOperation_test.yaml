@@ -7,6 +7,18 @@ info:
 servers:
   - url: http://api.example.xyz/v1
 paths:
+  /v1/person:
+    get:
+      operationId: list
+      responses:
+        '200':
+          description: OK
+  /v2/person:
+    get:
+      operationId: list
+      responses:
+        '200':
+          description: OK
   /person/display/{personId}:
     get:
       tags:
@@ -30,6 +42,7 @@ paths:
     delete:
       tags:
         - person
+      x-internal: true
       parameters:
         - name: personId
           in: path
@@ -45,6 +58,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Person"
+    put:
+      x-role: admin
+      tags:
+        - person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          description: The id of the person to retrieve
+          schema:
+            type: string
+      operationId: put
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+
 components:
   schemas:
     Person:
@@ -56,4 +89,11 @@ components:
         lastName:
           type: string
         firstName:
+          type: string
+    Dummy:
+      x-internal: true
+      description: to test x-internal
+      type: object
+      properties:
+        test:
           type: string

@@ -1,2 +1,1 @@
-{{#required}}{{^isReadOnly}}  @NotNull
-{{/isReadOnly}}{{/required}}{{>beanValidationCore}}
+{{#required}}{{^isReadOnly}}{{^isDiscriminator}}@NotNull {{/isDiscriminator}}{{#isDiscriminator}}{{#disableDiscriminatorJsonIgnoreProperties}}@NotNull {{/disableDiscriminatorJsonIgnoreProperties}}{{/isDiscriminator}}{{/isReadOnly}}{{/required}}{{^isContainer}}{{^isPrimitiveType}}{{^isDate}}{{^isDateTime}}{{^isString}}{{^isFile}}{{^isEnumOrRef}}@Valid {{/isEnumOrRef}}{{/isFile}}{{/isString}}{{/isDateTime}}{{/isDate}}{{/isPrimitiveType}}{{/isContainer}}{{>beanValidationCore}}

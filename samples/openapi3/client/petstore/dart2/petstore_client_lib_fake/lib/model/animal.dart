@@ -1,7 +1,7 @@
 //
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
-// @dart=2.12
+// @dart=2.18
 
 // ignore_for_file: unused_element, unused_import
 // ignore_for_file: always_put_required_named_parameters_first
@@ -23,8 +23,8 @@ class Animal {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is Animal &&
-     other.className == className &&
-     other.color == color;
+    other.className == className &&
+    other.color == color;
 
   @override
   int get hashCode =>
@@ -53,10 +53,8 @@ class Animal {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "Animal[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "Animal[$key]" has a null value in JSON.');
-        });
+        assert(json.containsKey(r'className'), 'Required key "Animal[className]" is missing from JSON.');
+        assert(json[r'className'] != null, 'Required key "Animal[className]" has a null value in JSON.');
         return true;
       }());
 

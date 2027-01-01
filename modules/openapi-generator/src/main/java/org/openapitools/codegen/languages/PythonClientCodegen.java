@@ -17,30 +17,42 @@
 
 package org.openapitools.codegen.languages;
 
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import org.apache.commons.lang3.StringUtils;
+import lombok.Setter;
+import org.apache.commons.lang3.Strings;
 import org.openapitools.codegen.*;
+import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
 import org.openapitools.codegen.meta.features.*;
-import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
-import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.model.WebhooksMap;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
-import static org.openapitools.codegen.utils.StringUtils.escape;
+import static org.openapitools.codegen.utils.ModelUtils.hasAnyOf;
+import static org.openapitools.codegen.utils.ModelUtils.hasOneOf;
+import static org.openapitools.codegen.utils.StringUtils.camelize;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/python/}.
+ */
 public class PythonClientCodegen extends AbstractPythonCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(PythonClientCodegen.class);
 
@@ -49,25 +61,71 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     public static final String RECURSION_LIMIT = "recursionLimit";
     public static final String DATETIME_FORMAT = "datetimeFormat";
     public static final String DATE_FORMAT = "dateFormat";
-    public static final String MAP_NUMBER_TO = "mapNumberTo";
+    public static final String SET_ENSURE_ASCII_TO_FALSE = "setEnsureAsciiToFalse";
+    public static final String POETRY1_FALLBACK = "poetry1";
+    public static final String LAZY_IMPORTS = "lazyImports";
+    public static final String BUILD_SYSTEM = "buildSystem";
+    public static final String SUPPORT_HTTPX_SYNC = "supportHttpxSync";
+    public static final String USE_INDEPENDENT_IMPLICIT_CLIENTS = "useIndependentImplicitClients";
+    private static final String USE_LEGACY_MODEL_HELPERS_MODULE = "useLegacyModelHelpersModule";
+    private static final String LEGACY_MODEL_HELPERS_FILE = "_legacy_model_helpers.py";
+    private static final Set<String> SYNC_API_LIFECYCLE_METHODS =
+            Set.of("close", "__enter__", "__exit__");
+    private static final Set<String> ASYNC_API_LIFECYCLE_METHODS =
+            Set.of("close", "__aenter__", "__aexit__");
+    private static final Set<String> HTTPX_SYNC_API_LIFECYCLE_METHODS =
+            Set.of("close_sync", "__enter__", "__exit__");
+    private static final Set<String> INDEPENDENT_API_MEMBER_NAMES =
+            Set.of("_owned_api_client");
+    public static final String COMPATIBLE_WITH_PYTHON_LEGACY = "compatibleWithPythonLegacy";
+    private static final String COMPATIBLE_WITH_PYTHON_LEGACY_API = "compatibleWithPythonLegacyApi";
+    // Snapshot of BaseModel's public API in the minimum supported Pydantic 2.11.
+    // https://github.com/pydantic/pydantic/blob/v2.11.0/pydantic/main.py
+    private static final Set<String> PYDANTIC_BASE_MODEL_MEMBER_NAMES = Set.of(
+            "construct", "copy", "dict", "from_orm", "json",
+            "model_computed_fields", "model_config", "model_construct", "model_copy", "model_dump",
+            "model_dump_json", "model_extra", "model_fields", "model_fields_set", "model_json_schema",
+            "model_parametrized_name", "model_post_init", "model_rebuild", "model_validate",
+            "model_validate_json", "model_validate_strings", "parse_file", "parse_obj", "parse_raw",
+            "schema", "schema_json", "update_forward_refs", "validate");
+    private static final Set<String> GENERATED_MODEL_MEMBER_NAMES = Set.of(
+            "from_dict", "from_json", "to_dict", "to_json", "to_str");
+    private static final Set<String> LEGACY_MODEL_METADATA_MEMBER_NAMES =
+            Set.of("attribute_map", "openapi_types");
+    private static final Set<String> MODEL_FIELD_NAME_COLLISIONS;
+    private static final Set<String> MODEL_PUBLIC_MEMBER_NAMES;
+    private static final Set<String> MODEL_CLASS_BODY_NAMES = Set.of(
+            "ConfigDict", "classmethod", "datetime", "field_validator", "property");
+    private static final Set<String> PYDANTIC_PRIVATE_MEMBER_NAMES = Set.of(
+            "_abc_impl", "_calculate_keys", "_copy_and_set_values", "_get_value", "_iter",
+            "_setattr_handler");
+    static {
+        Set<String> fieldNames = new HashSet<>(PYDANTIC_BASE_MODEL_MEMBER_NAMES);
+        fieldNames.addAll(GENERATED_MODEL_MEMBER_NAMES);
+        MODEL_FIELD_NAME_COLLISIONS = Set.copyOf(fieldNames);
 
-    protected String packageUrl;
-    protected String apiDocPath = "docs" + File.separator;
-    protected String modelDocPath = "docs" + File.separator;
-    protected boolean hasModelsToImport = Boolean.FALSE;
-    protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
-    protected String datetimeFormat = "%Y-%m-%dT%H:%M:%S.%f%z";
-    protected String dateFormat = "%Y-%m-%d";
-    protected String mapNumberTo = "Union[StrictFloat, StrictInt]";
+        Set<String> publicNames = new HashSet<>(PYDANTIC_BASE_MODEL_MEMBER_NAMES);
+        publicNames.addAll(GENERATED_MODEL_MEMBER_NAMES);
+        // BaseModel.schema() is deprecated, and nameMappings are used to
+        // preserve schema fields. The generated property intentionally replaces it.
+        publicNames.remove("schema");
+        // Forwarding property type stubs use the built-in decorator.
+        publicNames.add("property");
+        MODEL_PUBLIC_MEMBER_NAMES = Set.copyOf(publicNames);
+    }
 
-    protected Map<Character, String> regexModifiers;
+    @Setter protected String packageUrl;
+    protected String apiDocPath = "docs/";
+    protected String modelDocPath = "docs/";
+    @Setter protected boolean useOneOfDiscriminatorLookup = false; // use oneOf discriminator's mapping for model lookup
+    @Setter protected String datetimeFormat = "%Y-%m-%dT%H:%M:%S.%f%z";
+    @Setter protected String dateFormat = "%Y-%m-%d";
+    @Setter protected boolean setEnsureAsciiToFalse = false;
+    @Setter protected boolean useIndependentImplicitClients = false;
+    @Setter protected boolean compatibleWithPythonLegacy = false;
 
+    private String sourceFolder;
     private String testFolder;
-
-    // map of set (model imports)
-    private HashMap<String, HashSet<String>> circularImports = new HashMap<>();
-    // map of codegen models
-    private HashMap<String, CodegenModel> codegenModelMap = new HashMap<>();
 
     public PythonClientCodegen() {
         super();
@@ -100,6 +158,17 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
                 .stability(Stability.STABLE)
                 .build();
 
+        // fields with these names would clash with the helper methods generated on every
+        // model (a field named from_dict shadows the classmethod) or with pydantic's
+        // model_* namespace (a field named model_config is clobbered by the ConfigDict
+        // assignment and silently dropped), so mangle them like any other reserved word
+        reservedWords.addAll(GENERATED_MODEL_MEMBER_NAMES);
+        for (String memberName : PYDANTIC_BASE_MODEL_MEMBER_NAMES) {
+            if (memberName.startsWith("model_")) {
+                reservedWords.add(memberName);
+            }
+        }
+
         // clear import mapping (from default generator) as python does not use it
         // at the moment
         importMapping.clear();
@@ -109,13 +178,13 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         typeMapping.put("set", "List");
         typeMapping.put("map", "Dict");
         typeMapping.put("decimal", "decimal.Decimal");
-        typeMapping.put("file", "bytearray");
-        typeMapping.put("binary", "bytearray");
-        typeMapping.put("ByteArray", "bytearray");
+        typeMapping.put("file", "bytes");
+        typeMapping.put("binary", "bytes");
+        typeMapping.put("ByteArray", "bytes");
 
         languageSpecificPrimitives.remove("file");
         languageSpecificPrimitives.add("decimal.Decimal");
-        languageSpecificPrimitives.add("bytearray");
+        languageSpecificPrimitives.add("bytes");
         languageSpecificPrimitives.add("none_type");
 
         supportsInheritance = true;
@@ -134,33 +203,11 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         modelDocTemplateFiles.put("model_doc.mustache", ".md");
         apiDocTemplateFiles.put("api_doc.mustache", ".md");
 
+        sourceFolder = "";
         testFolder = "test";
 
         // default HIDE_GENERATION_TIMESTAMP to true
         hideGenerationTimestamp = Boolean.TRUE;
-
-        // from https://docs.python.org/3/reference/lexical_analysis.html#keywords
-        setReservedWordsLowerCase(
-                Arrays.asList(
-                        // pydantic keyword
-                        "schema", "base64", "json",
-                        "date",
-                        // @property
-                        "property",
-                        // python reserved words
-                        "and", "del", "from", "not", "while", "as", "elif", "global", "or", "with",
-                        "assert", "else", "if", "pass", "yield", "break", "except", "import",
-                        "print", "class", "exec", "in", "raise", "continue", "finally", "is",
-                        "return", "def", "for", "lambda", "try", "self", "nonlocal", "None", "True",
-                        "False", "async", "await"));
-
-        regexModifiers = new HashMap<Character, String>();
-        regexModifiers.put('i', "IGNORECASE");
-        regexModifiers.put('l', "LOCALE");
-        regexModifiers.put('m', "MULTILINE");
-        regexModifiers.put('s', "DOTALL");
-        regexModifiers.put('u', "UNICODE");
-        regexModifiers.put('x', "VERBOSE");
 
         cliOptions.clear();
         cliOptions.add(new CliOption(CodegenConstants.PACKAGE_NAME, "python package name (convention: snake_case).")
@@ -173,18 +220,42 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
                 .defaultValue(Boolean.TRUE.toString()));
         cliOptions.add(new CliOption(CodegenConstants.SOURCECODEONLY_GENERATION, CodegenConstants.SOURCECODEONLY_GENERATION_DESC)
                 .defaultValue(Boolean.FALSE.toString()));
+        cliOptions.add(new CliOption(SET_ENSURE_ASCII_TO_FALSE, "When set to true, add `ensure_ascii=False` in json.dumps when creating the HTTP request body.")
+                .defaultValue(Boolean.FALSE.toString()));
         cliOptions.add(new CliOption(RECURSION_LIMIT, "Set the recursion limit. If not set, use the system default value."));
-        cliOptions.add(new CliOption(MAP_NUMBER_TO, "Map number to Union[StrictFloat, StrictInt], StrictStr or float.")
+        cliOptions.add(new CliOption(MAP_NUMBER_TO, "Map number to Union[StrictFloat, StrictInt], StrictFloat, float or Decimal.")
                 .defaultValue("Union[StrictFloat, StrictInt]"));
         cliOptions.add(new CliOption(DATETIME_FORMAT, "datetime format for query parameters")
                 .defaultValue("%Y-%m-%dT%H:%M:%S%z"));
         cliOptions.add(new CliOption(DATE_FORMAT, "date format for query parameters")
                 .defaultValue("%Y-%m-%d"));
+        cliOptions.add(new CliOption(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP_DESC).defaultValue("false"));
+        cliOptions.add(new CliOption(POETRY1_FALLBACK, "Fallback to formatting pyproject.toml to Poetry 1.x format."));
+        cliOptions.add(new CliOption(LAZY_IMPORTS, "Enable lazy imports.").defaultValue(Boolean.FALSE.toString()));
+        cliOptions.add(new CliOption(BUILD_SYSTEM, "Build system to use in pyproject.toml (setuptools, hatchling).").defaultValue("setuptools"));
+        cliOptions.add(new CliOption(CodegenConstants.SOURCE_FOLDER, "directory for generated python source code; 'src' for _src layout_, unset (or '.') for _flat layout_."));
+        cliOptions.add(CliOption.newBoolean(SUPPORT_HTTPX_SYNC, "Generate synchronous '_sync' variants of each API method (httpx and httpx2 libraries only). " +
+                "Each '_sync' method simply calls the corresponding async method and waits for its completion, " +
+                "so both synchronous and asynchronous methods are available from the same API class.").defaultValue(Boolean.FALSE.toString()));
+        cliOptions.add(CliOption.newBoolean(USE_INDEPENDENT_IMPLICIT_CLIENTS,
+                "Give API instances without an explicit or registered default ApiClient " +
+                "an owned client with a copied Configuration.")
+                .defaultValue(Boolean.FALSE.toString()));
+        cliOptions.add(CliOption.newBoolean(COMPATIBLE_WITH_PYTHON_LEGACY,
+                "Enable compatibility with python-legacy. Currently, generated model field aliases preserve normalized Python constructor names while " +
+                        "accepting wire names, and to_dict() emits every declared field, using None for missing attributes, " +
+                        "under public names by default and wire names with serialize=True. Generic models expose " +
+                        "openapi_types and attribute_map, reject unknown constructor keys, and use legacy display and equality helpers. " +
+                        "Container conversion is limited to immediate list elements and dictionary values, matching python-legacy. " +
+                        "Synchronous urllib3 operations keep async_req, _preload_content, tuple " +
+                        "with_http_info() behavior, and integer _request_timeout inputs. JSON and request serialization remain unchanged.")
+                .defaultValue(Boolean.FALSE.toString()));
 
         supportedLibraries.put("urllib3", "urllib3-based client");
         supportedLibraries.put("asyncio", "asyncio-based client");
-        supportedLibraries.put("tornado", "tornado-based client (deprecated)");
-        CliOption libraryOption = new CliOption(CodegenConstants.LIBRARY, "library template (sub-template) to use: asyncio, tornado (deprecated), urllib3");
+        supportedLibraries.put("httpx", "httpx-based client");
+        supportedLibraries.put("httpx2", "httpx2-based client");
+        CliOption libraryOption = new CliOption(CodegenConstants.LIBRARY, "library template (sub-template) to use: asyncio, urllib3, httpx, httpx2");
         libraryOption.setDefault(DEFAULT_LIBRARY);
         cliOptions.add(libraryOption);
         setLibrary(DEFAULT_LIBRARY);
@@ -208,14 +279,12 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         this.setLegacyDiscriminatorBehavior(false);
 
         super.processOpts();
+        if (additionalProperties.containsKey(POETRY1_FALLBACK)) {
+            convertPropertyToBooleanAndWriteBack(POETRY1_FALLBACK);
+        }
 
         // map to Dot instead of Period
         specialCharReplacements.put(".", "Dot");
-
-        if (StringUtils.isEmpty(System.getenv("PYTHON_POST_PROCESS_FILE"))) {
-            LOGGER.info("Environment variable PYTHON_POST_PROCESS_FILE not defined so the Python code may not be properly formatted. To define it, try 'export PYTHON_POST_PROCESS_FILE=\"/usr/local/bin/yapf -i\"' (Linux/Mac)");
-            LOGGER.info("NOTE: To enable file post-processing, 'enablePostProcessFile' must be set to `true` (--enable-post-process-file for CLI).");
-        }
 
         Boolean excludeTests = false;
 
@@ -233,6 +302,9 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
 
         if (additionalProperties.containsKey(CodegenConstants.PACKAGE_VERSION)) {
             setPackageVersion((String) additionalProperties.get(CodegenConstants.PACKAGE_VERSION));
+        }
+        if (additionalProperties.containsKey(CodegenConstants.SOURCE_FOLDER)) {
+            this.sourceFolder = (String) additionalProperties.get(CodegenConstants.SOURCE_FOLDER);
         }
 
         additionalProperties.put(CodegenConstants.PROJECT_NAME, projectName);
@@ -258,6 +330,10 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         // make api and model doc path available in mustache template
         additionalProperties.put("apiDocPath", apiDocPath);
         additionalProperties.put("modelDocPath", modelDocPath);
+
+        if (additionalProperties.containsKey(SET_ENSURE_ASCII_TO_FALSE)) {
+            additionalProperties.put(SET_ENSURE_ASCII_TO_FALSE, Boolean.valueOf(additionalProperties.get(SET_ENSURE_ASCII_TO_FALSE).toString()));
+        }
 
         if (additionalProperties.containsKey(PACKAGE_URL)) {
             setPackageUrl((String) additionalProperties.get(PACKAGE_URL));
@@ -294,8 +370,49 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             additionalProperties.put(DATE_FORMAT, dateFormat);
         }
 
-        String modelPath = packagePath() + File.separatorChar + modelPackage.replace('.', File.separatorChar);
-        String apiPath = packagePath() + File.separatorChar + apiPackage.replace('.', File.separatorChar);
+        if (additionalProperties.containsKey(LAZY_IMPORTS)) {
+            additionalProperties.put(LAZY_IMPORTS, Boolean.valueOf(additionalProperties.get(LAZY_IMPORTS).toString()));
+        }
+
+        if (additionalProperties.containsKey(COMPATIBLE_WITH_PYTHON_LEGACY)) {
+            setCompatibleWithPythonLegacy(convertPropertyToBooleanAndWriteBack(COMPATIBLE_WITH_PYTHON_LEGACY));
+        } else {
+            additionalProperties.put(COMPATIBLE_WITH_PYTHON_LEGACY, compatibleWithPythonLegacy);
+        }
+        // Model compatibility applies to every library, but operation compatibility
+        // matches the removed synchronous urllib3 python-legacy generator.
+        if (usesLegacyApiCompatibility()) {
+            additionalProperties.put(COMPATIBLE_WITH_PYTHON_LEGACY_API, true);
+        } else {
+            additionalProperties.remove(COMPATIBLE_WITH_PYTHON_LEGACY_API);
+        }
+
+        if (additionalProperties.containsKey(BUILD_SYSTEM)) {
+            String buildSystem = (String) additionalProperties.get(BUILD_SYSTEM);
+            if ("hatchling".equals(buildSystem)) {
+                additionalProperties.put("hatchling", true);
+            }
+        }
+
+        if (additionalProperties.containsKey(USE_INDEPENDENT_IMPLICIT_CLIENTS)) {
+            setUseIndependentImplicitClients(
+                    convertPropertyToBooleanAndWriteBack(USE_INDEPENDENT_IMPLICIT_CLIENTS));
+        } else {
+            additionalProperties.put(
+                    USE_INDEPENDENT_IMPLICIT_CLIENTS, useIndependentImplicitClients);
+        }
+
+        String srcPath = sourceFolder.isEmpty() ? packagePath() : (sourceFolder + File.separatorChar + packagePath());
+        String modelPath = srcPath + File.separatorChar + modelPackage.replace('.', File.separatorChar);
+        String apiPath = srcPath + File.separatorChar + apiPackage.replace('.', File.separatorChar);
+
+        if (compatibleWithPythonLegacy && generatesLegacyModelHelpersModule()) {
+            additionalProperties.put(USE_LEGACY_MODEL_HELPERS_MODULE, true);
+            supportingFiles.add(new SupportingFile(
+                    "_legacy_model_helpers.mustache", srcPath, LEGACY_MODEL_HELPERS_FILE));
+        } else {
+            additionalProperties.remove(USE_LEGACY_MODEL_HELPERS_MODULE);
+        }
 
         String readmePath = "README.md";
         String readmeTemplate = "README.mustache";
@@ -318,10 +435,10 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             supportingFiles.add(new SupportingFile("gitlab-ci.mustache", "", ".gitlab-ci.yml"));
             supportingFiles.add(new SupportingFile("setup.mustache", "", "setup.py"));
             supportingFiles.add(new SupportingFile("pyproject.mustache", "", "pyproject.toml"));
-            supportingFiles.add(new SupportingFile("py.typed.mustache", packagePath(), "py.typed"));
+            supportingFiles.add(new SupportingFile("py.typed.mustache", srcPath, "py.typed"));
         }
-        supportingFiles.add(new SupportingFile("configuration.mustache", packagePath(), "configuration.py"));
-        supportingFiles.add(new SupportingFile("__init__package.mustache", packagePath(), "__init__.py"));
+        supportingFiles.add(new SupportingFile("configuration.mustache", srcPath, "configuration.py"));
+        supportingFiles.add(new SupportingFile("__init__package.mustache", srcPath, "__init__.py"));
         supportingFiles.add(new SupportingFile("__init__model.mustache", modelPath, "__init__.py"));
         supportingFiles.add(new SupportingFile("__init__api.mustache", apiPath, "__init__.py"));
         // Generate the 'signing.py' module, but only if the 'HTTP signature' security scheme is specified in the OAS.
@@ -329,12 +446,12 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
                 (openAPI.getComponents() != null ? openAPI.getComponents().getSecuritySchemes() : null) : null;
         List<CodegenSecurity> authMethods = fromSecurity(securitySchemeMap);
         if (ProcessUtils.hasHttpSignatureMethods(authMethods)) {
-            supportingFiles.add(new SupportingFile("signing.mustache", packagePath(), "signing.py"));
+            supportingFiles.add(new SupportingFile("signing.mustache", srcPath, "signing.py"));
         }
 
         // If the package name consists of dots(openapi.client), then we need to create the directory structure like openapi/client with __init__ files.
         String[] packageNameSplits = packageName.split("\\.");
-        String currentPackagePath = "";
+        String currentPackagePath = sourceFolder.isEmpty() ? "" : (sourceFolder + File.separatorChar);
         for (int i = 0; i < packageNameSplits.length - 1; i++) {
             if (i > 0) {
                 currentPackagePath = currentPackagePath + File.separatorChar;
@@ -343,31 +460,52 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             supportingFiles.add(new SupportingFile("__init__.mustache", currentPackagePath, "__init__.py"));
         }
 
-        supportingFiles.add(new SupportingFile("exceptions.mustache", packagePath(), "exceptions.py"));
+        supportingFiles.add(new SupportingFile("exceptions.mustache", srcPath, "exceptions.py"));
 
         if (Boolean.FALSE.equals(excludeTests)) {
             supportingFiles.add(new SupportingFile("__init__.mustache", testFolder, "__init__.py"));
         }
 
-        supportingFiles.add(new SupportingFile("api_client.mustache", packagePath(), "api_client.py"));
-        supportingFiles.add(new SupportingFile("api_response.mustache", packagePath(), "api_response.py"));
+        supportingFiles.add(new SupportingFile("api_client.mustache", srcPath, "api_client.py"));
+        supportingFiles.add(new SupportingFile("api_response.mustache", srcPath, "api_response.py"));
 
         if ("asyncio".equals(getLibrary())) {
-            supportingFiles.add(new SupportingFile("asyncio/rest.mustache", packagePath(), "rest.py"));
+            supportingFiles.add(new SupportingFile("asyncio/rest.mustache", srcPath, "rest.py"));
+            additionalProperties.put("async", "true");
             additionalProperties.put("asyncio", "true");
-        } else if ("tornado".equals(getLibrary())) {
-            supportingFiles.add(new SupportingFile("tornado/rest.mustache", packagePath(), "rest.py"));
-            additionalProperties.put("tornado", "true");
+        } else if (isHttpxLibrary()) {
+            supportingFiles.add(new SupportingFile("httpx/rest.mustache", srcPath, "rest.py"));
+            additionalProperties.put("async", "true");
+            additionalProperties.put(getLibrary(), "true");
+            additionalProperties.put("httpxLibrary", true);
+            additionalProperties.put("httpxModule", getLibrary());
+            if (Boolean.parseBoolean(String.valueOf(additionalProperties.get(SUPPORT_HTTPX_SYNC)))) {
+                // generate synchronous '_sync' method variants alongside the async ones
+                additionalProperties.put(SUPPORT_HTTPX_SYNC, true);
+                supportingFiles.add(new SupportingFile("httpx/sync_helper.mustache", srcPath, "sync_helper.py"));
+            } else {
+                additionalProperties.remove(SUPPORT_HTTPX_SYNC);
+            }
         } else {
-            supportingFiles.add(new SupportingFile("rest.mustache", packagePath(), "rest.py"));
+            supportingFiles.add(new SupportingFile("rest.mustache", srcPath, "rest.py"));
+        }
+
+        // 'supportHttpxSync' only makes sense for the (async) httpx and httpx2 libraries
+        if (!isHttpxLibrary()) {
+            if (Boolean.parseBoolean(String.valueOf(additionalProperties.get(SUPPORT_HTTPX_SYNC)))) {
+                LOGGER.warn("'{}' is only supported with the 'httpx' and 'httpx2' libraries and will be ignored.", SUPPORT_HTTPX_SYNC);
+            }
+            additionalProperties.remove(SUPPORT_HTTPX_SYNC);
         }
 
         modelPackage = this.packageName + "." + modelPackage;
         apiPackage = this.packageName + "." + apiPackage;
-    }
 
-    public void setUseOneOfDiscriminatorLookup(boolean useOneOfDiscriminatorLookup) {
-        this.useOneOfDiscriminatorLookup = useOneOfDiscriminatorLookup;
+        // the template bundles apply additionalProperties on top of the values derived here,
+        // so the fully qualified names must be written back or user-supplied ones would shadow
+        // them and produce imports missing the package prefix (#3285)
+        additionalProperties.put(CodegenConstants.MODEL_PACKAGE, modelPackage);
+        additionalProperties.put(CodegenConstants.API_PACKAGE, apiPackage);
     }
 
     public boolean getUseOneOfDiscriminatorLookup() {
@@ -377,7 +515,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     @Override
     public String toModelImport(String name) {
         String modelImport;
-        if (StringUtils.startsWithAny(name, "import", "from")) {
+        if (Strings.CS.startsWithAny(name, "import", "from")) {
             modelImport = name;
         } else {
             modelImport = "from ";
@@ -387,1026 +525,6 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             modelImport += toModelFilename(name) + " import " + name;
         }
         return modelImport;
-    }
-
-    @Override
-    public String getTypeDeclaration(Schema p) {
-        if (ModelUtils.isArraySchema(p)) {
-            ArraySchema ap = (ArraySchema) p;
-            Schema inner = ap.getItems();
-            return getSchemaType(p) + "[" + getTypeDeclaration(inner) + "]";
-        } else if (ModelUtils.isMapSchema(p)) {
-            Schema inner = ModelUtils.getAdditionalProperties(p);
-
-            return getSchemaType(p) + "[str, " + getTypeDeclaration(inner) + "]";
-        }
-        return super.getTypeDeclaration(p);
-    }
-
-    /*
-     * Gets the pydantic type given a Codegen Parameter
-     *
-     * @param cp codegen parameter
-     * @param typingImports typing imports
-     * @param pydantic pydantic imports
-     * @param datetimeImports datetime imports
-     * @param modelImports model imports
-     * @param exampleImports example imports
-     * @param classname class name
-     * @return pydantic type
-     *
-     */
-    private String getPydanticType(CodegenParameter cp,
-                                   Set<String> typingImports,
-                                   Set<String> pydanticImports,
-                                   Set<String> datetimeImports,
-                                   Set<String> modelImports,
-                                   Set<String> exampleImports,
-                                   String classname) {
-        if (cp == null) {
-            // if codegen parameter (e.g. map/dict of undefined type) is null, default to string
-            LOGGER.warn("Codegen property is null (e.g. map/dict of undefined type). Default to typing.Any.");
-            typingImports.add("Any");
-            return "Any";
-        }
-
-        if (cp.isArray) {
-            String constraints = "";
-            if (cp.maxItems != null) {
-                constraints += String.format(Locale.ROOT, ", max_items=%d", cp.maxItems);
-            }
-            if (cp.minItems != null) {
-                constraints += String.format(Locale.ROOT, ", min_items=%d", cp.minItems);
-            }
-            if (cp.getUniqueItems()) {
-                constraints += ", unique_items=True";
-            }
-            pydanticImports.add("conlist");
-            return String.format(Locale.ROOT, "conlist(%s%s)",
-                    getPydanticType(cp.items, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, classname),
-                    constraints);
-        } else if (cp.isMap) {
-            typingImports.add("Dict");
-            return String.format(Locale.ROOT, "Dict[str, %s]",
-                    getPydanticType(cp.items, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, classname));
-        } else if (cp.isString) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. constr(regex=r'/[a-z]/i', strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaxLength() != null) {
-                    fieldCustomization.add("max_length=" + cp.getMaxLength());
-                }
-                if (cp.getMinLength() != null) {
-                    fieldCustomization.add("min_length=" + cp.getMinLength());
-                }
-                if (cp.getPattern() != null) {
-                    pydanticImports.add("validator");
-                    // use validator instead as regex doesn't support flags, e.g. IGNORECASE
-                    //fieldCustomization.add(String.format(Locale.ROOT, "regex=r'%s'", cp.getPattern()));
-                }
-                pydanticImports.add("constr");
-                return String.format(Locale.ROOT, "constr(%s)", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                if ("password".equals(cp.getFormat())) { // TDOO avoid using format, use `is` boolean flag instead
-                    pydanticImports.add("SecretStr");
-                    return "SecretStr";
-                } else {
-                    pydanticImports.add("StrictStr");
-                    return "StrictStr";
-                }
-            }
-        } else if (cp.isNumber || cp.isFloat || cp.isDouble) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                List<String> intFieldCustomization = new ArrayList<>();
-
-                // e.g. confloat(ge=10, le=100, strict=True)
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("lt=" + cp.getMaximum());
-                        intFieldCustomization.add("lt=" + Math.ceil(Double.valueOf(cp.getMaximum()))); // e.g. < 7.59 becomes < 8
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMaximum());
-                        intFieldCustomization.add("le=" + Math.floor(Double.valueOf(cp.getMaximum()))); // e.g. <= 7.59 becomes <= 7
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("gt=" + cp.getMinimum());
-                        intFieldCustomization.add("gt=" + Math.floor(Double.valueOf(cp.getMinimum()))); // e.g. > 7.59 becomes > 7
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMinimum());
-                        intFieldCustomization.add("ge=" + Math.ceil(Double.valueOf(cp.getMinimum()))); // e.g. >= 7.59 becomes >= 8
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-
-                if ("Union[StrictFloat, StrictInt]".equals(mapNumberTo)) {
-                    fieldCustomization.add("strict=True");
-                    intFieldCustomization.add("strict=True");
-                    pydanticImports.add("confloat");
-                    pydanticImports.add("conint");
-                    typingImports.add("Union");
-                    return String.format(Locale.ROOT, "Union[%s(%s), %s(%s)]", "confloat",
-                            StringUtils.join(fieldCustomization, ", "),
-                            "conint",
-                            StringUtils.join(intFieldCustomization, ", ")
-                    );
-                } else if ("StrictFloat".equals(mapNumberTo)) {
-                    fieldCustomization.add("strict=True");
-                    pydanticImports.add("confloat");
-                    return String.format(Locale.ROOT, "%s(%s)", "confloat",
-                            StringUtils.join(fieldCustomization, ", "));
-                } else { // float
-                    pydanticImports.add("confloat");
-                    return String.format(Locale.ROOT, "%s(%s)", "confloat",
-                            StringUtils.join(fieldCustomization, ", "));
-                }
-            } else {
-                if ("Union[StrictFloat, StrictInt]".equals(mapNumberTo)) {
-                    typingImports.add("Union");
-                    pydanticImports.add("StrictFloat");
-                    pydanticImports.add("StrictInt");
-                    return "Union[StrictFloat, StrictInt]";
-                } else if ("StrictFloat".equals(mapNumberTo)) {
-                    pydanticImports.add("StrictFloat");
-                    return "StrictFloat";
-                } else {
-                    return "float";
-                }
-            }
-        } else if (cp.isInteger || cp.isLong || cp.isShort || cp.isUnboundedInteger) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. conint(ge=10, le=100, strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("lt=" + cp.getMaximum());
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMaximum());
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("gt=" + cp.getMinimum());
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMinimum());
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-
-                pydanticImports.add("conint");
-                return String.format(Locale.ROOT, "%s(%s)", "conint",
-                        StringUtils.join(fieldCustomization, ", "));
-            } else {
-                pydanticImports.add("StrictInt");
-                return "StrictInt";
-            }
-        } else if (cp.isBinary || cp.isByteArray) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. conbytes(min_length=2, max_length=10)
-                fieldCustomization.add("strict=True");
-                if (cp.getMinLength() != null) {
-                    fieldCustomization.add("min_length=" + cp.getMinLength());
-                }
-                if (cp.getMaxLength() != null) {
-                    fieldCustomization.add("max_length=" + cp.getMaxLength());
-                }
-                if (cp.getPattern() != null) {
-                    pydanticImports.add("validator");
-                    // use validator instead as regex doesn't support flags, e.g. IGNORECASE
-                    //fieldCustomization.add(Locale.ROOT, String.format(Locale.ROOT, "regex=r'%s'", cp.getPattern()));
-                }
-
-                pydanticImports.add("conbytes");
-                pydanticImports.add("constr");
-                typingImports.add("Union");
-                return String.format(Locale.ROOT, "Union[conbytes(%s), constr(%<s)]", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                // same as above which has validation
-                pydanticImports.add("StrictBytes");
-                pydanticImports.add("StrictStr");
-                typingImports.add("Union");
-                return "Union[StrictBytes, StrictStr]";
-            }
-        } else if (cp.isBoolean) {
-            pydanticImports.add("StrictBool");
-            return "StrictBool";
-        } else if (cp.isDecimal) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. condecimal(ge=10, le=100, strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("gt=" + cp.getMaximum());
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMaximum());
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("lt=" + cp.getMinimum());
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMinimum());
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-                pydanticImports.add("condecimal");
-                return String.format(Locale.ROOT, "%s(%s)", "condecimal", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                pydanticImports.add("condecimal");
-                return "condecimal()";
-            }
-        } else if (cp.getIsAnyType()) {
-            typingImports.add("Any");
-            return "Any";
-        } else if (cp.isDate || cp.isDateTime) {
-            if (cp.isDate) {
-                datetimeImports.add("date");
-            }
-            if (cp.isDateTime) {
-                datetimeImports.add("datetime");
-            }
-
-            return cp.dataType;
-        } else if (cp.isUuid) {
-            return cp.dataType;
-        } else if (cp.isFreeFormObject) { // type: object
-            typingImports.add("Dict");
-            typingImports.add("Any");
-            return "Dict[str, Any]";
-        } else if (!cp.isPrimitiveType) {
-            // add model prefix
-            hasModelsToImport = true;
-            modelImports.add(cp.dataType);
-            exampleImports.add(cp.dataType);
-            return cp.dataType;
-        } else if (cp.getContent() != null) {
-            LinkedHashMap<String, CodegenMediaType> contents = cp.getContent();
-            for (String key : contents.keySet()) {
-                CodegenMediaType cmt = contents.get(key);
-                // TODO process the first one only at the moment
-                if (cmt != null)
-                    return getPydanticType(cmt.getSchema(), typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, classname);
-            }
-            throw new RuntimeException("Error! Failed to process getPydanticType when getting the content: " + cp);
-        } else {
-            throw new RuntimeException("Error! Codegen Parameter not yet supported in getPydanticType: " + cp);
-        }
-    }
-
-    /*
-     * Gets the pydantic type given a Codegen Property
-     *
-     * @param cp codegen property
-     * @param typingImports typing imports
-     * @param pydantic pydantic imports
-     * @param datetimeImports datetime imports
-     * @param modelImports model imports
-     * @param exampleImports example imports
-     * @param classname class name
-     * @return pydantic type
-     *
-     */
-    private String getPydanticType(CodegenProperty cp,
-                                   Set<String> typingImports,
-                                   Set<String> pydanticImports,
-                                   Set<String> datetimeImports,
-                                   Set<String> modelImports,
-                                   Set<String> exampleImports,
-                                   String classname) {
-        if (cp == null) {
-            // if codegen property (e.g. map/dict of undefined type) is null, default to string
-            LOGGER.warn("Codegen property is null (e.g. map/dict of undefined type). Default to typing.Any.");
-            typingImports.add("Any");
-            return "Any";
-        }
-
-        if (cp.isEnum) {
-            pydanticImports.add("validator");
-        }
-
-        /* comment out the following since Literal requires python 3.8
-           also need to put cp.isEnum check after isArray, isMap check
-        if (cp.isEnum) {
-            // use Literal for inline enum
-            typingImports.add("Literal");
-            List<String> values = new ArrayList<>();
-            List<Map<String, Object>> enumVars = (List<Map<String, Object>>) cp.allowableValues.get("enumVars");
-            if (enumVars != null) {
-                for (Map<String, Object> enumVar : enumVars) {
-                    values.add((String) enumVar.get("value"));
-                }
-            }
-            return String.format(Locale.ROOT, "%sEnum", cp.nameInCamelCase);
-        } else*/
-        if (cp.isArray) {
-            String constraints = "";
-            if (cp.maxItems != null) {
-                constraints += String.format(Locale.ROOT, ", max_items=%d", cp.maxItems);
-            }
-            if (cp.minItems != null) {
-                constraints += String.format(Locale.ROOT, ", min_items=%d", cp.minItems);
-            }
-            if (cp.getUniqueItems()) {
-                constraints += ", unique_items=True";
-            }
-            pydanticImports.add("conlist");
-            typingImports.add("List"); // for return type
-            return String.format(Locale.ROOT, "conlist(%s%s)",
-                    getPydanticType(cp.items, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, classname),
-                    constraints);
-        } else if (cp.isMap) {
-            typingImports.add("Dict");
-            return String.format(Locale.ROOT, "Dict[str, %s]", getPydanticType(cp.items, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, classname));
-        } else if (cp.isString) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. constr(regex=r'/[a-z]/i', strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaxLength() != null) {
-                    fieldCustomization.add("max_length=" + cp.getMaxLength());
-                }
-                if (cp.getMinLength() != null) {
-                    fieldCustomization.add("min_length=" + cp.getMinLength());
-                }
-                if (cp.getPattern() != null) {
-                    pydanticImports.add("validator");
-                    // use validator instead as regex doesn't support flags, e.g. IGNORECASE
-                    //fieldCustomization.add(Locale.ROOT, String.format(Locale.ROOT, "regex=r'%s'", cp.getPattern()));
-                }
-                pydanticImports.add("constr");
-                return String.format(Locale.ROOT, "constr(%s)", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                if ("password".equals(cp.getFormat())) { // TDOO avoid using format, use `is` boolean flag instead
-                    pydanticImports.add("SecretStr");
-                    return "SecretStr";
-                } else {
-                    pydanticImports.add("StrictStr");
-                    return "StrictStr";
-                }
-            }
-        } else if (cp.isNumber || cp.isFloat || cp.isDouble) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                List<String> intFieldCustomization = new ArrayList<>();
-
-                // e.g. confloat(ge=10, le=100, strict=True)
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("lt=" + cp.getMaximum());
-                        intFieldCustomization.add("lt=" + (int) Math.ceil(Double.valueOf(cp.getMaximum()))); // e.g. < 7.59 => < 8
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMaximum());
-                        intFieldCustomization.add("le=" + (int) Math.floor(Double.valueOf(cp.getMaximum()))); // e.g. <= 7.59 => <= 7
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("gt=" + cp.getMinimum());
-                        intFieldCustomization.add("gt=" + (int) Math.floor(Double.valueOf(cp.getMinimum()))); // e.g. > 7.59 => > 7
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMinimum());
-                        intFieldCustomization.add("ge=" + (int) Math.ceil(Double.valueOf(cp.getMinimum()))); // e.g. >= 7.59 => >= 8
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-
-                if ("Union[StrictFloat, StrictInt]".equals(mapNumberTo)) {
-                    fieldCustomization.add("strict=True");
-                    intFieldCustomization.add("strict=True");
-                    pydanticImports.add("confloat");
-                    pydanticImports.add("conint");
-                    typingImports.add("Union");
-                    return String.format(Locale.ROOT, "Union[%s(%s), %s(%s)]", "confloat",
-                            StringUtils.join(fieldCustomization, ", "),
-                            "conint",
-                            StringUtils.join(intFieldCustomization, ", ")
-                    );
-                } else if ("StrictFloat".equals(mapNumberTo)) {
-                    fieldCustomization.add("strict=True");
-                    pydanticImports.add("confloat");
-                    return String.format(Locale.ROOT, "%s(%s)", "confloat",
-                            StringUtils.join(fieldCustomization, ", "));
-                } else { // float
-                    pydanticImports.add("confloat");
-                    return String.format(Locale.ROOT, "%s(%s)", "confloat",
-                            StringUtils.join(fieldCustomization, ", "));
-                }
-            } else {
-                if ("Union[StrictFloat, StrictInt]".equals(mapNumberTo)) {
-                    typingImports.add("Union");
-                    pydanticImports.add("StrictFloat");
-                    pydanticImports.add("StrictInt");
-                    return "Union[StrictFloat, StrictInt]";
-                } else if ("StrictFloat".equals(mapNumberTo)) {
-                    pydanticImports.add("StrictFloat");
-                    return "StrictFloat";
-                } else {
-                    return "float";
-                }
-            }
-        } else if (cp.isInteger || cp.isLong || cp.isShort || cp.isUnboundedInteger) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. conint(ge=10, le=100, strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("lt=" + cp.getMaximum());
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMaximum());
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("gt=" + cp.getMinimum());
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMinimum());
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-
-                pydanticImports.add("conint");
-                return String.format(Locale.ROOT, "%s(%s)", "conint",
-                        StringUtils.join(fieldCustomization, ", "));
-            } else {
-                pydanticImports.add("StrictInt");
-                return "StrictInt";
-            }
-        } else if (cp.isBinary || cp.isByteArray) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. conbytes(min_length=2, max_length=10)
-                fieldCustomization.add("strict=True");
-                if (cp.getMinLength() != null) {
-                    fieldCustomization.add("min_length=" + cp.getMinLength());
-                }
-                if (cp.getMaxLength() != null) {
-                    fieldCustomization.add("max_length=" + cp.getMaxLength());
-                }
-                if (cp.getPattern() != null) {
-                    pydanticImports.add("validator");
-                    // use validator instead as regex doesn't support flags, e.g. IGNORECASE
-                    //fieldCustomization.add(Locale.ROOT, String.format(Locale.ROOT, "regex=r'%s'", cp.getPattern()));
-                }
-
-                pydanticImports.add("conbytes");
-                pydanticImports.add("constr");
-                typingImports.add("Union");
-                return String.format(Locale.ROOT, "Union[conbytes(%s), constr(%<s)]", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                // same as above which has validation
-                pydanticImports.add("StrictBytes");
-                pydanticImports.add("StrictStr");
-                typingImports.add("Union");
-                return "Union[StrictBytes, StrictStr]";
-            }
-        } else if (cp.isBoolean) {
-            pydanticImports.add("StrictBool");
-            return "StrictBool";
-        } else if (cp.isDecimal) {
-            if (cp.hasValidation) {
-                List<String> fieldCustomization = new ArrayList<>();
-                // e.g. condecimal(ge=10, le=100, strict=True)
-                fieldCustomization.add("strict=True");
-                if (cp.getMaximum() != null) {
-                    if (cp.getExclusiveMaximum()) {
-                        fieldCustomization.add("gt=" + cp.getMaximum());
-                    } else {
-                        fieldCustomization.add("ge=" + cp.getMaximum());
-                    }
-                }
-                if (cp.getMinimum() != null) {
-                    if (cp.getExclusiveMinimum()) {
-                        fieldCustomization.add("lt=" + cp.getMinimum());
-                    } else {
-                        fieldCustomization.add("le=" + cp.getMinimum());
-                    }
-                }
-                if (cp.getMultipleOf() != null) {
-                    fieldCustomization.add("multiple_of=" + cp.getMultipleOf());
-                }
-                pydanticImports.add("condecimal");
-                return String.format(Locale.ROOT, "%s(%s)", "condecimal", StringUtils.join(fieldCustomization, ", "));
-            } else {
-                pydanticImports.add("condecimal");
-                return "condecimal()";
-            }
-        } else if (cp.getIsAnyType()) {
-            typingImports.add("Any");
-            return "Any";
-        } else if (cp.isDate || cp.isDateTime) {
-            if (cp.isDate) {
-                datetimeImports.add("date");
-            }
-            if (cp.isDateTime) {
-                datetimeImports.add("datetime");
-            }
-            return cp.dataType;
-        } else if (cp.isUuid) {
-            return cp.dataType;
-        } else if (cp.isFreeFormObject) { // type: object
-            typingImports.add("Dict");
-            typingImports.add("Any");
-            return "Dict[str, Any]";
-        } else if (!cp.isPrimitiveType || cp.isModel) { // model
-            // skip import if it's a circular reference
-            if (classname == null) {
-                // for parameter model, import directly
-                hasModelsToImport = true;
-                modelImports.add(cp.dataType);
-                exampleImports.add(cp.dataType);
-            } else {
-                if (circularImports.containsKey(cp.dataType)) {
-                    if (circularImports.get(cp.dataType).contains(classname)) {
-                        // cp.dataType import map of set contains this model (classname), don't import
-                        LOGGER.debug("Skipped importing {} in {} due to circular import.", cp.dataType, classname);
-                    } else {
-                        // not circular import, so ok to import it
-                        hasModelsToImport = true;
-                        modelImports.add(cp.dataType);
-                        exampleImports.add(cp.dataType);
-                    }
-                } else {
-                    LOGGER.error("Failed to look up {} from the imports (map of set) of models.", cp.dataType);
-                }
-            }
-            return cp.dataType;
-        } else {
-            throw new RuntimeException("Error! Codegen Property not yet supported in getPydanticType: " + cp);
-        }
-    }
-
-    @Override
-    public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
-        hasModelsToImport = false;
-        TreeSet<String> typingImports = new TreeSet<>();
-        TreeSet<String> pydanticImports = new TreeSet<>();
-        TreeSet<String> datetimeImports = new TreeSet<>();
-        TreeSet<String> modelImports = new TreeSet<>();
-
-        OperationMap objectMap = objs.getOperations();
-        List<CodegenOperation> operations = objectMap.getOperation();
-        for (CodegenOperation operation : operations) {
-            TreeSet<String> exampleImports = new TreeSet<>(); // import for each operation to be show in sample code
-            List<CodegenParameter> params = operation.allParams;
-
-            for (CodegenParameter param : params) {
-                String typing = getPydanticType(param, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, null);
-                List<String> fields = new ArrayList<>();
-                String firstField = "";
-
-                if (!param.required) { //optional
-                    firstField = "None";
-                    typing = "Optional[" + typing + "]";
-                    typingImports.add("Optional");
-                } else { // required
-                    firstField = "...";
-                    if (param.isNullable) {
-                        typing = "Optional[" + typing + "]";
-                        typingImports.add("Optional");
-                    }
-                }
-
-                if (!StringUtils.isEmpty(param.description)) { // has description
-                    fields.add(String.format(Locale.ROOT, "description=\"%s\"", param.description));
-                }
-
-                /* TODO support example
-                if (!StringUtils.isEmpty(cp.getExample())) { // has example
-                    fields.add(String.format(Locale.ROOT, "example=%s", cp.getExample()));
-                }*/
-
-                String fieldCustomization;
-                if ("None".equals(firstField)) {
-                    fieldCustomization = null;
-                } else { // required field
-                    fieldCustomization = firstField;
-                }
-
-                if (!fields.isEmpty()) {
-                    if (fieldCustomization != null) {
-                        fields.add(0, fieldCustomization);
-                    }
-                    pydanticImports.add("Field");
-                    fieldCustomization = String.format(Locale.ROOT, "Field(%s)", StringUtils.join(fields, ", "));
-                } else {
-                    fieldCustomization = "Field()";
-                }
-
-                if ("Field()".equals(fieldCustomization)) {
-                    param.vendorExtensions.put("x-py-typing", typing);
-                } else {
-                    param.vendorExtensions.put("x-py-typing", String.format(Locale.ROOT, "Annotated[%s, %s]", typing, fieldCustomization));
-                }
-            }
-
-            // update typing import for operation return type
-            if (!StringUtils.isEmpty(operation.returnType)) {
-                String typing = getPydanticType(operation.returnProperty, typingImports,
-                        new TreeSet<>() /* skip pydantic import for return type */, datetimeImports, modelImports, exampleImports, null);
-            }
-
-            // add import for code samples
-            // import models one by one
-            if (!exampleImports.isEmpty()) {
-                List<String> imports = new ArrayList<>();
-                for (String exampleImport : exampleImports) {
-                    imports.add("from " + packageName + ".models." + underscore(exampleImport) + " import " + exampleImport);
-                }
-                operation.vendorExtensions.put("x-py-example-import", imports);
-            }
-        }
-
-        List<Map<String, String>> newImports = new ArrayList<>();
-
-        // need datetime import
-        if (!datetimeImports.isEmpty()) {
-            Map<String, String> item = new HashMap<>();
-            item.put("import", String.format(Locale.ROOT, "from datetime import %s\n", StringUtils.join(datetimeImports, ", ")));
-            newImports.add(item);
-        }
-
-        // need pydantic imports
-        if (!pydanticImports.isEmpty()) {
-            Map<String, String> item = new HashMap<>();
-            item.put("import", String.format(Locale.ROOT, "from pydantic import %s\n", StringUtils.join(pydanticImports, ", ")));
-            newImports.add(item);
-        }
-
-        // need typing imports
-        if (!typingImports.isEmpty()) {
-            Map<String, String> item = new HashMap<>();
-            item.put("import", String.format(Locale.ROOT, "from typing import %s\n", StringUtils.join(typingImports, ", ")));
-            newImports.add(item);
-        }
-
-        // import models one by one
-        if (!modelImports.isEmpty()) {
-            for (String modelImport : modelImports) {
-                Map<String, String> item = new HashMap<>();
-                item.put("import", "from " + packageName + ".models." + underscore(modelImport) + " import " + modelImport);
-                newImports.add(item);
-            }
-        }
-
-        // reset imports with newImports
-        objs.setImports(newImports);
-        return objs;
-    }
-
-    @Override
-    public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
-        final Map<String, ModelsMap> processed = super.postProcessAllModels(objs);
-
-        for (Map.Entry<String, ModelsMap> entry : objs.entrySet()) {
-            // create hash map of codegen model
-            CodegenModel cm = ModelUtils.getModelByName(entry.getKey(), objs);
-            codegenModelMap.put(cm.classname, ModelUtils.getModelByName(entry.getKey(), objs));
-        }
-
-        // create circular import
-        for (String m : codegenModelMap.keySet()) {
-            createImportMapOfSet(m, codegenModelMap);
-        }
-
-        for (Map.Entry<String, ModelsMap> entry : processed.entrySet()) {
-            entry.setValue(postProcessModelsMap(entry.getValue()));
-        }
-
-        return processed;
-    }
-
-    /**
-     * Update circularImports with the model name (key) and its imports gathered recursively
-     *
-     * @param modelName       model name
-     * @param codegenModelMap a map of CodegenModel
-     */
-    void createImportMapOfSet(String modelName, Map<String, CodegenModel> codegenModelMap) {
-        HashSet<String> imports = new HashSet<>();
-        circularImports.put(modelName, imports);
-
-        CodegenModel cm = codegenModelMap.get(modelName);
-
-        if (cm == null) {
-            LOGGER.warn("Failed to lookup model in createImportMapOfSet: " + modelName);
-            return;
-        }
-
-        List<CodegenProperty> codegenProperties = null;
-        if (cm.oneOf != null && !cm.oneOf.isEmpty()) { // oneOf
-            codegenProperties = cm.getComposedSchemas().getOneOf();
-        } else if (cm.anyOf != null && !cm.anyOf.isEmpty()) { // anyOF
-            codegenProperties = cm.getComposedSchemas().getAnyOf();
-        } else { // typical model
-            codegenProperties = cm.vars;
-        }
-
-        for (CodegenProperty cp : codegenProperties) {
-            String modelNameFromDataType = getModelNameFromDataType(cp);
-            if (modelNameFromDataType != null) { // model
-                imports.add(modelNameFromDataType); // update import
-                // go through properties or sub-schemas of the model recursively to identify more (model) import if any
-                updateImportsFromCodegenModel(modelNameFromDataType, codegenModelMap.get(modelNameFromDataType), imports);
-            }
-        }
-    }
-
-    /**
-     * Update set of imports from codegen model recursivly
-     *
-     * @param modelName model name
-     * @param cm        codegen model
-     * @param imports   set of imports
-     */
-    public void updateImportsFromCodegenModel(String modelName, CodegenModel cm, Set<String> imports) {
-        if (cm == null) {
-            LOGGER.warn("Failed to lookup model in createImportMapOfSet " + modelName);
-            return;
-        }
-
-        List<CodegenProperty> codegenProperties = null;
-        if (cm.oneOf != null && !cm.oneOf.isEmpty()) { // oneOfValidationError
-            codegenProperties = cm.getComposedSchemas().getOneOf();
-        } else if (cm.anyOf != null && !cm.anyOf.isEmpty()) { // anyOF
-            codegenProperties = cm.getComposedSchemas().getAnyOf();
-        } else { // typical model
-            codegenProperties = cm.vars;
-        }
-
-        for (CodegenProperty cp : codegenProperties) {
-            String modelNameFromDataType = getModelNameFromDataType(cp);
-            if (modelNameFromDataType != null) { // model
-                if (modelName.equals(modelNameFromDataType)) { // self referencing
-                    continue;
-                } else if (imports.contains(modelNameFromDataType)) { // circular import
-                    continue;
-                } else {
-                    imports.add(modelNameFromDataType); // update import
-                    // go through properties of the model recursively to identify more (model) import if any
-                    updateImportsFromCodegenModel(modelNameFromDataType, codegenModelMap.get(modelNameFromDataType), imports);
-                }
-            }
-        }
-    }
-
-    /**
-     * Returns the model name (if any) from data type of codegen property.
-     * Returns null if it's not a model.
-     *
-     * @param cp Codegen property
-     * @return model name
-     */
-    private String getModelNameFromDataType(CodegenProperty cp) {
-        if (cp.isArray) {
-            return getModelNameFromDataType(cp.items);
-        } else if (cp.isMap) {
-            return getModelNameFromDataType(cp.items);
-        } else if (!cp.isPrimitiveType || cp.isModel) {
-            return cp.dataType;
-        } else {
-            return null;
-        }
-    }
-
-    private ModelsMap postProcessModelsMap(ModelsMap objs) {
-        // process enum in models
-        objs = postProcessModelsEnum(objs);
-
-        TreeSet<String> typingImports = new TreeSet<>();
-        TreeSet<String> pydanticImports = new TreeSet<>();
-        TreeSet<String> datetimeImports = new TreeSet<>();
-        TreeSet<String> modelImports = new TreeSet<>();
-
-        for (ModelMap m : objs.getModels()) {
-            TreeSet<String> exampleImports = new TreeSet<>();
-            List<String> readOnlyFields = new ArrayList<>();
-            hasModelsToImport = false;
-            int property_count = 1;
-            typingImports.clear();
-            pydanticImports.clear();
-            datetimeImports.clear();
-
-            CodegenModel model = m.getModel();
-
-            // handle null type in oneOf
-            if (model.getComposedSchemas() != null && model.getComposedSchemas().getOneOf() != null
-                    && !model.getComposedSchemas().getOneOf().isEmpty()) {
-                int index = 0;
-                List<CodegenProperty> oneOfs = model.getComposedSchemas().getOneOf();
-                for (CodegenProperty oneOf : oneOfs) {
-                    if ("none_type".equals(oneOf.dataType)) {
-                        oneOfs.remove(index);
-                        break; // return earlier assuming there's only 1 null type defined
-                    }
-                    index++;
-                }
-            }
-
-            List<CodegenProperty> codegenProperties = null;
-            if (!model.oneOf.isEmpty()) { // oneOfValidationError
-                codegenProperties = model.getComposedSchemas().getOneOf();
-                typingImports.add("Any");
-                typingImports.add("List");
-                pydanticImports.add("Field");
-                pydanticImports.add("StrictStr");
-                pydanticImports.add("ValidationError");
-                pydanticImports.add("validator");
-            } else if (!model.anyOf.isEmpty()) { // anyOF
-                codegenProperties = model.getComposedSchemas().getAnyOf();
-                pydanticImports.add("Field");
-                pydanticImports.add("StrictStr");
-                pydanticImports.add("ValidationError");
-                pydanticImports.add("validator");
-            } else { // typical model
-                codegenProperties = model.vars;
-            }
-
-            //loop through properties/schemas to set up typing, pydantic
-            for (CodegenProperty cp : codegenProperties) {
-                String typing = getPydanticType(cp, typingImports, pydanticImports, datetimeImports, modelImports, exampleImports, model.classname);
-                List<String> fields = new ArrayList<>();
-                String firstField = "";
-
-                // is readOnly?
-                if (cp.isReadOnly) {
-                    readOnlyFields.add(cp.name);
-                }
-
-                if (!cp.required) { //optional
-                    firstField = "None";
-                    typing = "Optional[" + typing + "]";
-                    typingImports.add("Optional");
-                } else { // required
-                    firstField = "...";
-                    if (cp.isNullable) {
-                        typing = "Optional[" + typing + "]";
-                        typingImports.add("Optional");
-                    }
-                }
-
-                // field
-                if (cp.baseName != null && !cp.baseName.equals(cp.name)) { // base name not the same as name
-                    fields.add(String.format(Locale.ROOT, "alias=\"%s\"", cp.baseName));
-                }
-
-                if (!StringUtils.isEmpty(cp.description)) { // has description
-                    fields.add(String.format(Locale.ROOT, "description=\"%s\"", cp.description));
-                }
-
-                /* TODO review as example may break the build
-                if (!StringUtils.isEmpty(cp.getExample())) { // has example
-                    fields.add(String.format(Locale.ROOT, "example=%s", cp.getExample()));
-                }*/
-
-                String fieldCustomization;
-                if ("None".equals(firstField)) {
-                    if (cp.defaultValue == null) {
-                        fieldCustomization = "None";
-                    } else {
-                        if (cp.isArray || cp.isMap) {
-                            // TODO handle default value for array/map
-                            fieldCustomization = "None";
-                        } else {
-                            fieldCustomization = cp.defaultValue;
-                        }
-                    }
-                } else { // required field
-                    fieldCustomization = firstField;
-                }
-
-                if (!fields.isEmpty()) {
-                    fields.add(0, fieldCustomization);
-                    pydanticImports.add("Field");
-                    fieldCustomization = String.format(Locale.ROOT, "Field(%s)", StringUtils.join(fields, ", "));
-                }
-
-                if ("...".equals(fieldCustomization)) {
-                    // use Field() to avoid pylint warnings
-                    pydanticImports.add("Field");
-                    fieldCustomization = "Field(...)";
-                }
-
-                cp.vendorExtensions.put("x-py-typing", typing + " = " + fieldCustomization);
-
-                // setup x-py-name for each oneOf/anyOf schema
-                if (!model.oneOf.isEmpty()) { // oneOf
-                    cp.vendorExtensions.put("x-py-name", String.format(Locale.ROOT, "oneof_schema_%d_validator", property_count++));
-                } else if (!model.anyOf.isEmpty()) { // anyOf
-                    cp.vendorExtensions.put("x-py-name", String.format(Locale.ROOT, "anyof_schema_%d_validator", property_count++));
-                }
-            }
-
-            if (!model.isEnum) {
-                pydanticImports.add("BaseModel");
-            }
-
-            // add parent model to import
-            if (!StringUtils.isEmpty(model.parent)) {
-                modelImports.add(model.parent);
-            }
-
-            // set enum type in extensions and update `name` in enumVars
-            if (model.isEnum) {
-                for (Map<String, Object> enumVars : (List<Map<String, Object>>) model.getAllowableValues().get("enumVars")) {
-                    if ((Boolean) enumVars.get("isString")) {
-                        model.vendorExtensions.putIfAbsent("x-py-enum-type", "str");
-                        // update `name`, e.g.
-                        enumVars.put("name", toEnumVariableName((String) enumVars.get("value"), "str"));
-                    } else {
-                        model.vendorExtensions.putIfAbsent("x-py-enum-type", "int");
-                        enumVars.put("name", toEnumVariableName((String) enumVars.get("value"), "int"));
-                    }
-                }
-            }
-
-            // set the extensions if the key is absent
-            model.getVendorExtensions().putIfAbsent("x-py-typing-imports", typingImports);
-            model.getVendorExtensions().putIfAbsent("x-py-pydantic-imports", pydanticImports);
-            model.getVendorExtensions().putIfAbsent("x-py-datetime-imports", datetimeImports);
-            model.getVendorExtensions().putIfAbsent("x-py-readonly", readOnlyFields);
-
-            // import models one by one
-            if (!modelImports.isEmpty()) {
-                Set<String> modelsToImport = new TreeSet<>();
-                for (String modelImport : modelImports) {
-                    if (modelImport.equals(model.classname)) {
-                        // skip self import
-                        continue;
-                    }
-                    modelsToImport.add("from " + packageName + ".models." + underscore(modelImport) + " import " + modelImport);
-                }
-
-                model.getVendorExtensions().putIfAbsent("x-py-model-imports", modelsToImport);
-            }
-        }
-
-        return objs;
-    }
-
-    @Override
-    public void postProcessParameter(CodegenParameter parameter) {
-        postProcessPattern(parameter.pattern, parameter.vendorExtensions);
-    }
-
-    @Override
-    public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
-        postProcessPattern(property.pattern, property.vendorExtensions);
-    }
-
-    /*
-     * The OpenAPI pattern spec follows the Perl convention and style of modifiers. Python
-     * does not support this in as natural a way so it needs to convert it. See
-     * https://docs.python.org/2/howto/regex.html#compilation-flags for details.
-     *
-     * @param pattern (the String pattern to convert from python to Perl convention)
-     * @param vendorExtensions (list of custom x-* properties for extra functionality-see https://swagger.io/docs/specification/openapi-extensions/)
-     * @return void
-     * @throws IllegalArgumentException if pattern does not follow the Perl /pattern/modifiers convention
-     *
-     * Includes fix for issue #6675
-     */
-    public void postProcessPattern(String pattern, Map<String, Object> vendorExtensions) {
-        if (pattern != null) {
-            int i = pattern.lastIndexOf('/');
-
-            // TOOD update the check below follow python convention
-            //Must follow Perl /pattern/modifiers convention
-            if (pattern.charAt(0) != '/' || i < 2) {
-                throw new IllegalArgumentException("Pattern must follow the Perl "
-                        + "/pattern/modifiers convention. " + pattern + " is not valid.");
-            }
-
-            String regex = pattern.substring(1, i).replace("'", "\\'");
-            List<String> modifiers = new ArrayList<String>();
-
-            for (char c : pattern.substring(i).toCharArray()) {
-                if (regexModifiers.containsKey(c)) {
-                    String modifier = regexModifiers.get(c);
-                    modifiers.add(modifier);
-                }
-            }
-
-            vendorExtensions.put("x-regex", regex.replace("\"", "\\\""));
-            vendorExtensions.put("x-pattern", pattern.replace("\"", "\\\""));
-            vendorExtensions.put("x-modifiers", modifiers);
-        }
     }
 
     @Override
@@ -1440,32 +558,27 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
-    public String toApiDocFilename(String name) {
-        return toApiName(name);
-    }
-
-    @Override
-    public String addRegularExpressionDelimiter(String pattern) {
-        if (StringUtils.isEmpty(pattern)) {
-            return pattern;
-        }
-
-        if (!pattern.matches("^/.*")) {
-            // Perform a negative lookbehind on each `/` to ensure that it is escaped.
-            return "/" + pattern.replaceAll("(?<!\\\\)\\/", "\\\\/") + "/";
-        }
-
-        return pattern;
-    }
-
-    @Override
     public String apiFileFolder() {
-        return outputFolder + File.separatorChar + apiPackage().replace('.', File.separatorChar);
+        StringBuffer sb = new StringBuffer(outputFolder);
+        sb.append(File.separatorChar);
+        if (!sourceFolder.isEmpty()) {
+            sb.append(sourceFolder);
+            sb.append(File.separatorChar);
+        }
+        sb.append(apiPackage().replace('.', File.separatorChar));
+        return sb.toString();
     }
 
     @Override
     public String modelFileFolder() {
-        return outputFolder + File.separatorChar + modelPackage().replace('.', File.separatorChar);
+        StringBuffer sb = new StringBuffer(outputFolder);
+        sb.append(File.separatorChar);
+        if (!sourceFolder.isEmpty()) {
+            sb.append(sourceFolder);
+            sb.append(File.separatorChar);
+        }
+        sb.append(modelPackage().replace('.', File.separatorChar));
+        return sb.toString();
     }
 
     @Override
@@ -1476,10 +589,6 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     @Override
     public String modelTestFileFolder() {
         return outputFolder + File.separatorChar + testFolder;
-    }
-
-    public void setPackageUrl(String packageUrl) {
-        this.packageUrl = packageUrl;
     }
 
     public String packagePath() {
@@ -1502,7 +611,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
 
     @Override
     public String generatorLanguageVersion() {
-        return "3.7+";
+        return "3.11+";
     }
 
     @Override
@@ -1515,78 +624,517 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
-    public String toEnumVarName(String name, String datatype) {
-        if ("int".equals(datatype) || "float".equals(datatype)) {
-            return name;
-        } else {
-            return "\'" + name + "\'";
-        }
-    }
-
-    public String toEnumVariableName(String name, String datatype) {
-        if ("int".equals(datatype)) {
-            return "NUMBER_" + name.replace("-", "MINUS_");
-        }
-
-        // remove quote e.g. 'abc' => abc
-        name = name.substring(1, name.length() - 1);
-
-        if (name.length() == 0) {
-            return "EMPTY";
-        }
-
-        if (" ".equals(name)) {
-            return "SPACE";
-        }
-
-        if ("_".equals(name)) {
-            return "UNDERSCORE";
-        }
-
-        if (reservedWords.contains(name)) {
-            name = name.toUpperCase(Locale.ROOT);
-        } else if (((CharSequence) name).chars().anyMatch(character -> specialCharReplacements.keySet().contains(String.valueOf((char) character)))) {
-            name = underscore(escape(name, specialCharReplacements, Collections.singletonList("_"), "_")).toUpperCase(Locale.ROOT);
-        } else {
-            name = name.toUpperCase(Locale.ROOT);
-        }
-
-        name = name.replace(" ", "_");
-        name = name.replaceFirst("^_", "");
-        name = name.replaceFirst("_$", "");
-
-        if (name.matches("\\d.*")) {
-            name = "ENUM_" + name.toUpperCase(Locale.ROOT);
-        }
-
-        return name;
+    public OperationsMap postProcessOperationsWithModels(
+            OperationsMap objs, List<ModelMap> allModels) {
+        postProcessClientOperations(objs, objs.getOperations().getOperation());
+        return super.postProcessOperationsWithModels(objs, allModels);
     }
 
     @Override
-    public String toEnumValue(String value, String datatype) {
-        if ("int".equals(datatype) || "float".equals(datatype)) {
-            return value;
-        } else {
-            return "\'" + escapeText(value) + "\'";
+    public WebhooksMap postProcessWebhooksWithModels(
+            WebhooksMap objs, List<ModelMap> allModels) {
+        postProcessClientOperations(objs, objs.getWebhooks().getOperation());
+        return super.postProcessWebhooksWithModels(objs, allModels);
+    }
+
+    private void postProcessClientOperations(
+            Map<String, Object> objs, List<CodegenOperation> operations) {
+        if (useIndependentImplicitClients) {
+            renameIndependentClientOperationMembers(operations);
+        }
+
+        if (hasJsonHeaderParameter(operations)) {
+            objs.put("x-python-has-json-header", true);
         }
     }
 
-    @Override
-    public String toEnumDefaultValue(String value, String datatype) {
-        return value;
+    private boolean hasJsonHeaderParameter(List<CodegenOperation> operations) {
+        return operations.stream()
+                .flatMap(operation -> operation.headerParams.stream())
+                .anyMatch(parameter ->
+                        parameter.vendorExtensions.containsKey("x-python-json-header"));
+    }
+
+    private void renameIndependentClientOperationMembers(
+            List<CodegenOperation> operations) {
+        Set<String> apiMembers = independentClientApiMembers();
+        Set<String> occupiedMembers = new HashSet<>(apiMembers);
+        for (CodegenOperation operation : operations) {
+            if (!apiMembers.contains(operation.operationId)) {
+                occupiedMembers.addAll(generatedOperationMembers(operation.operationId));
+            }
+        }
+
+        for (CodegenOperation operation : operations) {
+            String originalName = operation.operationId;
+            if (!apiMembers.contains(originalName)) {
+                continue;
+            }
+
+            String candidate = "call_" + originalName;
+            int suffix = 2;
+            while (generatedOperationMembers(candidate).stream()
+                    .anyMatch(occupiedMembers::contains)) {
+                candidate = "call_" + originalName + "_" + suffix;
+                suffix++;
+            }
+
+            LOGGER.warn("{} conflicts with a generated API member. Renamed to {}",
+                    originalName, candidate);
+            operation.operationId = candidate;
+            operation.operationIdLowerCase = candidate.toLowerCase(Locale.ROOT);
+            operation.operationIdCamelCase = camelize(candidate);
+            operation.operationIdSnakeCase = underscore(candidate);
+            occupiedMembers.addAll(generatedOperationMembers(candidate));
+        }
+    }
+
+    private Set<String> independentClientApiMembers() {
+        Set<String> members = new HashSet<>(INDEPENDENT_API_MEMBER_NAMES);
+        boolean async = "asyncio".equals(getLibrary()) || isHttpxLibrary();
+        members.addAll(async
+                ? ASYNC_API_LIFECYCLE_METHODS
+                : SYNC_API_LIFECYCLE_METHODS);
+        if (supportsHttpxSync()) {
+            members.addAll(HTTPX_SYNC_API_LIFECYCLE_METHODS);
+        }
+        return members;
+    }
+
+    private Set<String> generatedOperationMembers(String operationId) {
+        Set<String> members = new HashSet<>(Set.of(
+                operationId,
+                operationId + "_with_http_info",
+                "_" + operationId + "_serialize"));
+        if (!usesLegacyApiCompatibility()) {
+            members.add(operationId + "_without_preload_content");
+        }
+        if (supportsHttpxSync()) {
+            members.add(operationId + "_sync");
+            members.add(operationId + "_sync_with_http_info");
+            members.add(operationId + "_sync_without_preload_content");
+        }
+        return members;
+    }
+
+    private boolean usesLegacyApiCompatibility() {
+        return compatibleWithPythonLegacy && DEFAULT_LIBRARY.equals(getLibrary());
     }
 
     /**
-     * checks if the data should be classified as "string" in enum
-     * e.g. double in C# needs to be double-quoted (e.g. "2.8") by treating it as a string
-     * In the future, we may rename this function to "isEnumString"
+     * Returns whether legacy-compatible models can import their conversion helpers from a shared supporting file.
      *
-     * @param dataType data type
-     * @return true if it's a enum string
+     * @return true when supporting-file generation includes the legacy model helpers file
      */
+    private boolean generatesLegacyModelHelpersModule() {
+        if (!Boolean.TRUE.equals(additionalProperties.get(CodegenConstants.GENERATE_SUPPORTING_FILES))) {
+            return false;
+        }
+
+        String requestedSupportingFiles = GlobalSettings.getProperty(CodegenConstants.SUPPORTING_FILES);
+        if (requestedSupportingFiles == null || requestedSupportingFiles.isEmpty()) {
+            return true;
+        }
+
+        for (String requestedFile : requestedSupportingFiles.split(",")) {
+            if (LEGACY_MODEL_HELPERS_FILE.equals(requestedFile.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isHttpxLibrary() {
+        return "httpx".equals(getLibrary()) || "httpx2".equals(getLibrary());
+    }
+
+    private boolean supportsHttpxSync() {
+        return isHttpxLibrary()
+                && Boolean.parseBoolean(String.valueOf(
+                        additionalProperties.get(SUPPORT_HTTPX_SYNC)));
+    }
+
     @Override
-    public boolean isDataTypeString(String dataType) {
-        return "str".equals(dataType);
+    public Map<String, ModelsMap> postProcessAllModels(Map<String, ModelsMap> objs) {
+        for (ModelsMap modelsMap : objs.values()) {
+            for (ModelMap modelMap : modelsMap.getModels()) {
+                CodegenModel model = modelMap.getModel();
+                if (model == null || hasOneOf(model) || hasAnyOf(model)) {
+                    continue;
+                }
+                List<CodegenProperty> generatedProperties = generatedProperties(model);
+                boolean hidesStorageNames = generatedProperties.stream().anyMatch(property ->
+                        property.vendorExtensions.containsKey(
+                                CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE));
+                if (hidesStorageNames) {
+                    configurePublicNameInputs(model.vars);
+                    configurePublicNameInputs(generatedProperties);
+                    configureHiddenStorageNames(model, generatedProperties);
+                }
+
+                List<CodegenProperty> inputNameProperties = new ArrayList<>();
+                boolean validatesInputNames = hidesStorageNames;
+                for (CodegenProperty property : generatedProperties) {
+                    if (property.vendorExtensions.containsKey(
+                            CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_WIRE)) {
+                        inputNameProperties.add(property);
+                        if (property.vendorExtensions.containsKey(
+                                CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME)) {
+                            validatesInputNames = true;
+                        }
+                    }
+                }
+                if (hidesStorageNames || !inputNameProperties.isEmpty()) {
+                    model.vendorExtensions.put(
+                            CodegenConstants.X_PY_PREPROCESSES_INPUT_NAMES, true);
+                    model.vendorExtensions.put(
+                            CodegenConstants.X_PY_INPUT_NAME_PROPERTIES,
+                            inputNameProperties);
+                }
+                if (validatesInputNames) {
+                    model.vendorExtensions.put(
+                            CodegenConstants.X_PY_VALIDATES_INPUT_NAMES, true);
+                }
+            }
+        }
+
+        Map<String, ModelsMap> processed = super.postProcessAllModels(objs);
+        for (ModelsMap modelsMap : processed.values()) {
+            for (ModelMap modelMap : modelsMap.getModels()) {
+                CodegenModel model = modelMap.getModel();
+                if (model != null && model.oneOf.isEmpty() && model.anyOf.isEmpty()) {
+                    for (CodegenProperty property : model.vars) {
+                        if (property.vendorExtensions.containsKey(
+                                CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE)) {
+                            model.vendorExtensions.put(
+                                    CodegenConstants.X_PY_HAS_PUBLIC_NAME_PROPERTIES, true);
+                            break;
+                        }
+                    }
+                    List<CodegenProperty> generatedProperties = generatedProperties(model);
+                    if (compatibleWithPythonLegacy
+                            || generatedProperties.stream().anyMatch(property ->
+                                    property.vendorExtensions.containsKey(
+                                            CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME))) {
+                        validateModelPropertyNames(model, generatedProperties);
+                    }
+                }
+            }
+        }
+        return processed;
+    }
+
+    private void configurePublicNameInputs(List<CodegenProperty> properties) {
+        for (CodegenProperty property : properties) {
+            String publicName = (String) property.vendorExtensions.getOrDefault(
+                    CodegenConstants.X_PY_PUBLIC_NAME, property.name);
+            property.vendorExtensions.put(CodegenConstants.X_PY_PUBLIC_NAME, publicName);
+            property.vendorExtensions.put(
+                    CodegenConstants.X_PY_PUBLIC_NAME_LITERAL,
+                    toPythonStringLiteral(publicName));
+            if (!publicName.equals(property.baseName)) {
+                property.vendorExtensions.put(
+                        CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_WIRE, true);
+            }
+        }
+    }
+
+    private static List<CodegenProperty> generatedProperties(CodegenModel model) {
+        // model.allVars can include fields inherited from a schema-mapped
+        // parent. Only generated models own input-name preprocessing here.
+        Set<String> generatedPropertyBaseNames = new HashSet<>();
+        for (CodegenModel ancestor = model; ancestor != null; ancestor = ancestor.parentModel) {
+            for (CodegenProperty property : ancestor.vars) {
+                generatedPropertyBaseNames.add(property.baseName);
+            }
+        }
+
+        List<CodegenProperty> properties = new ArrayList<>();
+        for (CodegenProperty property : model.allVars) {
+            if (generatedPropertyBaseNames.contains(property.baseName)) {
+                properties.add(property);
+            }
+        }
+        return properties;
+    }
+
+    private void configureHiddenStorageNames(
+            CodegenModel model, List<CodegenProperty> generatedProperties) {
+        Set<String> inputNames = new HashSet<>();
+        for (CodegenProperty property : model.allVars) {
+            inputNames.add(property.baseName);
+            inputNames.add((String) property.vendorExtensions.getOrDefault(
+                    CodegenConstants.X_PY_PUBLIC_NAME, property.name));
+        }
+
+        Set<String> hiddenStorageNames = new HashSet<>();
+        List<String> orderedHiddenStorageNames = new ArrayList<>();
+        for (CodegenProperty property : generatedProperties) {
+            if (property.vendorExtensions.containsKey(
+                            CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE)
+                    && !inputNames.contains(property.name)
+                    && hiddenStorageNames.add(property.name)) {
+                orderedHiddenStorageNames.add(property.name);
+            }
+        }
+        if (!orderedHiddenStorageNames.isEmpty()) {
+            model.vendorExtensions.put(
+                    CodegenConstants.X_PY_HIDDEN_STORAGE_NAMES,
+                    orderedHiddenStorageNames);
+        }
+    }
+
+    private void validateModelPropertyNames(
+            CodegenModel model, List<CodegenProperty> generatedProperties) {
+        Set<String> generatedMembers = generatedModelMembers(model);
+        // An unrelated nameMapping must not newly reject existing unmapped
+        // fields that collide with Pydantic or generated members.
+        Set<String> nameMappingGeneratedMembers =
+                nameMappingGeneratedModelMembers(model);
+        Map<String, CodegenProperty> inputNameOwners = new HashMap<>();
+        Map<String, CodegenProperty> memberNameOwners = new HashMap<>();
+        for (CodegenProperty property : generatedProperties) {
+            String publicName = (String) property.vendorExtensions.getOrDefault(
+                    CodegenConstants.X_PY_PUBLIC_NAME, property.name);
+            boolean explicitPublicName = property.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME);
+            boolean legacyMetadataCollision = compatibleWithPythonLegacy
+                    && (LEGACY_MODEL_METADATA_MEMBER_NAMES.contains(publicName)
+                    || LEGACY_MODEL_METADATA_MEMBER_NAMES.contains(property.name));
+            boolean publicNameCollision = generatedMembers.contains(publicName)
+                    && (explicitPublicName
+                    || legacyMetadataCollision
+                    || nameMappingGeneratedMembers.contains(publicName));
+            boolean storageNameCollision = generatedMembers.contains(property.name)
+                    && (explicitPublicName
+                    || legacyMetadataCollision
+                    || nameMappingGeneratedMembers.contains(property.name));
+            if (publicNameCollision || storageNameCollision) {
+                String generatedMemberName = publicNameCollision
+                        ? publicName
+                        : property.name;
+                throw new IllegalArgumentException(String.format(Locale.ROOT,
+                        "property %s in model %s uses generated Python member name %s",
+                        property.baseName, model.name, generatedMemberName));
+            }
+            if (explicitPublicName
+                    && (!publicName.matches("[A-Za-z_][A-Za-z0-9_]*")
+                    || PYTHON_KEYWORDS.contains(publicName)
+                    || publicName.startsWith("__"))) {
+                throw new IllegalArgumentException(String.format(Locale.ROOT,
+                        "property %s in model %s cannot use %s as its public Python name",
+                        property.baseName, model.name, publicName));
+            }
+            if (explicitPublicName
+                    && (!property.name.matches("[A-Za-z][A-Za-z0-9_]*")
+                    || PYTHON_KEYWORDS.contains(property.name)
+                    || MODEL_FIELD_NAME_COLLISIONS.contains(property.name)
+                    || MODEL_CLASS_BODY_NAMES.contains(property.name)
+                    || PYDANTIC_PRIVATE_MEMBER_NAMES.contains(property.name))) {
+                throw new IllegalArgumentException(String.format(Locale.ROOT,
+                        "property %s in model %s has invalid generated Python field name %s",
+                        property.baseName, model.name, property.name));
+            }
+
+            for (String inputName : List.of(property.baseName, publicName)) {
+                CodegenProperty owner = inputNameOwners.putIfAbsent(inputName, property);
+                if (owner != null
+                        && !owner.baseName.equals(property.baseName)
+                        && (explicitPublicName || owner.vendorExtensions.containsKey(
+                                CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME))) {
+                    throw new IllegalArgumentException(String.format(Locale.ROOT,
+                            "properties %s and %s in model %s both accept input name %s",
+                            owner.baseName, property.baseName, model.name, inputName));
+                }
+            }
+            for (String memberName : List.of(property.name, publicName)) {
+                CodegenProperty owner = memberNameOwners.putIfAbsent(memberName, property);
+                if (owner != null
+                        && !owner.baseName.equals(property.baseName)
+                        && (explicitPublicName || owner.vendorExtensions.containsKey(
+                                CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME))) {
+                    throw new IllegalArgumentException(String.format(Locale.ROOT,
+                            "properties %s and %s in model %s both use Python member name %s",
+                            owner.baseName, property.baseName, model.name, memberName));
+                }
+            }
+        }
+        for (CodegenProperty property : generatedProperties) {
+            if (!property.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE)) {
+                continue;
+            }
+            CodegenProperty inputOwner = inputNameOwners.get(property.name);
+            if (inputOwner != null && !inputOwner.baseName.equals(property.baseName)) {
+                throw new IllegalArgumentException(String.format(Locale.ROOT,
+                        "property %s in model %s uses generated storage name %s, "
+                                + "which is an input name for property %s",
+                        property.baseName, model.name, property.name, inputOwner.baseName));
+            }
+        }
+    }
+
+    private Set<String> generatedModelMembers(CodegenModel model) {
+        Set<String> members = new HashSet<>(MODEL_PUBLIC_MEMBER_NAMES);
+        if (compatibleWithPythonLegacy) {
+            members.addAll(LEGACY_MODEL_METADATA_MEMBER_NAMES);
+        }
+        members.addAll(PYDANTIC_PRIVATE_MEMBER_NAMES);
+        for (CodegenModel ancestor = model; ancestor != null; ancestor = ancestor.parentModel) {
+            if (ancestor.isAdditionalPropertiesTrue) {
+                members.add("additional_properties");
+            }
+            addMangledMember(members, ancestor.classname, "__properties");
+            if (ancestor.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_PREPROCESSES_INPUT_NAMES)) {
+                addMangledMember(members, ancestor.classname, "__preprocess_input_names");
+            }
+            if (ancestor.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_VALIDATES_INPUT_NAMES)) {
+                addMangledMember(members, ancestor.classname, "__validate_input_names");
+            }
+            if (ancestor.hasChildren && ancestor.discriminator != null) {
+                members.add("get_discriminator_value");
+                addMangledMember(members, ancestor.classname, "__discriminator_property_name");
+                addMangledMember(members, ancestor.classname, "__discriminator_value_class_map");
+            }
+            for (CodegenProperty property : ancestor.vars) {
+                if (property.isEnum) {
+                    members.add(property.name + "_validate_enum");
+                }
+                if (property.vendorExtensions.containsKey(CodegenConstants.X_REGEX)) {
+                    members.add(property.name + "_validate_regular_expression");
+                }
+                if (property.vendorExtensions.containsKey(
+                        CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE)) {
+                    members.add("_" + ancestor.classname + "_" + property.name + "_public_type");
+                }
+            }
+        }
+        return members;
+    }
+
+    private Set<String> nameMappingGeneratedModelMembers(CodegenModel model) {
+        Set<String> members = new HashSet<>();
+        for (CodegenModel ancestor = model; ancestor != null; ancestor = ancestor.parentModel) {
+            if (ancestor.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_PREPROCESSES_INPUT_NAMES)) {
+                addMangledMember(members, ancestor.classname, "__preprocess_input_names");
+            }
+            if (ancestor.vendorExtensions.containsKey(
+                    CodegenConstants.X_PY_VALIDATES_INPUT_NAMES)) {
+                addMangledMember(members, ancestor.classname, "__validate_input_names");
+            }
+            for (CodegenProperty property : ancestor.vars) {
+                if (!property.vendorExtensions.containsKey(
+                        CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME)) {
+                    continue;
+                }
+                boolean changesStorageName = !property.name.equals(
+                        toVarNameWithoutNameMapping(property.baseName));
+                if (changesStorageName && property.isEnum) {
+                    members.add(property.name + "_validate_enum");
+                }
+                if (changesStorageName
+                        && property.vendorExtensions.containsKey(CodegenConstants.X_REGEX)) {
+                    members.add(property.name + "_validate_regular_expression");
+                }
+                if (property.vendorExtensions.containsKey(
+                        CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE)) {
+                    members.add("_" + ancestor.classname + "_" + property.name + "_public_type");
+                }
+            }
+        }
+        return members;
+    }
+
+    private static void addMangledMember(
+            Set<String> members, String className, String privateName) {
+        if (className != null) {
+            members.add("_" + className.replaceFirst("^_+", "") + privateName);
+        }
+    }
+
+    @Override
+    public String toVarName(String name) {
+        String mappedName = nameMapping.get(name);
+        String fieldName = mappedName == null
+                ? super.toVarName(name)
+                : toVarNameWithoutNameMapping(mappedName);
+        if (mappedName != null
+                && (MODEL_FIELD_NAME_COLLISIONS.contains(fieldName)
+                || MODEL_CLASS_BODY_NAMES.contains(fieldName)
+                || PYDANTIC_PRIVATE_MEMBER_NAMES.contains(fieldName))) {
+            fieldName = escapeReservedWord(fieldName);
+        }
+        return fieldName;
+    }
+
+    @Override
+    public void postProcessParameter(CodegenParameter parameter) {
+        super.postProcessParameter(parameter);
+
+        if (parameter.isHeaderParam && isJsonMimeType(parameter.contentType)) {
+            parameter.vendorExtensions.put("x-python-json-header", true);
+        }
+
+        // Only operation signatures gain this control argument. Keep model
+        // field naming independent of the selected library.
+        if (usesLegacyApiCompatibility()
+                && "async_req".equals(parameter.paramName)) {
+            parameter.paramName = escapeReservedWord(parameter.paramName);
+        }
+    }
+
+    @Override
+    public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
+        super.postProcessModelProperty(model, property);
+
+        if (property.getComposedSchemas() != null
+                && property.getComposedSchemas().getNot() != null) {
+            CodegenProperty notProperty = property.getComposedSchemas().getNot();
+            if (notProperty.isEnum
+                    && notProperty.isString
+                    && notProperty.allowableValues != null
+                    && notProperty.allowableValues.get("values") != null) {
+                property.vendorExtensions.put(
+                        "x-python-not-string-enum-values",
+                        notProperty.allowableValues.get("values"));
+            }
+        }
+
+        if (hasOneOf(model) || hasAnyOf(model)) {
+            return;
+        }
+
+        String publicName = nameMapping.get(property.baseName);
+        if (publicName == null) {
+            if (!compatibleWithPythonLegacy) {
+                return;
+            }
+            publicName = property.name;
+            property.vendorExtensions.put(CodegenConstants.X_PY_LEGACY_PUBLIC_NAME, true);
+        } else {
+            property.vendorExtensions.put(CodegenConstants.X_PY_EXPLICIT_PUBLIC_NAME, true);
+        }
+        property.vendorExtensions.put(CodegenConstants.X_PY_PUBLIC_NAME, publicName);
+        property.vendorExtensions.put(
+                CodegenConstants.X_PY_PUBLIC_NAME_LITERAL,
+                toPythonStringLiteral(publicName));
+        if (!publicName.equals(property.baseName)) {
+            property.vendorExtensions.put(CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_WIRE, true);
+        }
+        if (!publicName.equals(property.name)) {
+            property.vendorExtensions.put(
+                    CodegenConstants.X_PY_PUBLIC_NAME_DIFFERS_FROM_STORAGE, true);
+            // Pydantic 2 retains the deprecated BaseModel.schema() class method, so a
+            // mapped schema property intentionally overrides its type signature:
+            // https://github.com/pydantic/pydantic/blob/v2.11.0/pydantic/main.py
+            if ("schema".equals(publicName)) {
+                property.vendorExtensions.put(
+                        CodegenConstants.X_PY_PUBLIC_NAME_OVERRIDES_BASE_MODEL, true);
+            }
+        }
     }
 
     @Override
@@ -1595,29 +1143,5 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
             return this.reservedWordsMappings().get(name);
         }
         return "var_" + name;
-    }
-
-    public void setMapNumberTo(String mapNumberTo) {
-        if ("Union[StrictFloat, StrictInt]".equals(mapNumberTo)
-                || "StrictFloat".equals(mapNumberTo)
-                || "float".equals(mapNumberTo)) {
-            this.mapNumberTo = mapNumberTo;
-        } else {
-            throw new IllegalArgumentException("mapNumberTo value must be Union[StrictFloat, StrictInt], StrictStr or float");
-        }
-    }
-
-    public void setDatetimeFormat(String datetimeFormat) {
-        this.datetimeFormat = datetimeFormat;
-    }
-
-    public void setDateFormat(String dateFormat) {
-        this.dateFormat = dateFormat;
-    }
-
-    @Override
-    public ModelsMap postProcessModels(ModelsMap objs) {
-        // process enum in models
-        return postProcessModelsEnum(objs);
     }
 }

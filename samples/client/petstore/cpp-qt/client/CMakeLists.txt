@@ -1,7 +1,10 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.5)
 
 project(CppQtPetstoreClient)
 
+set(CMAKE_AUTOMOC ON)
+
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Network Gui)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Network Gui)
 
 include(GNUInstallDirs)
@@ -10,11 +13,13 @@ include(CMakePackageConfigHelpers)
 add_library(${PROJECT_NAME}
   PFXApiResponse.h
   PFXCategory.h
+  PFXEnumStatus.h
   PFXOrder.h
   PFXPet.h
   PFXTag.h
   PFXTestAnyType.h
   PFXUser.h
+  PFXFakeApi.h
   PFXPetApi.h
   PFXPrimitivesApi.h
   PFXStoreApi.h
@@ -29,11 +34,13 @@ add_library(${PROJECT_NAME}
   PFXOauth.h
   PFXApiResponse.cpp
   PFXCategory.cpp
+  PFXEnumStatus.cpp
   PFXOrder.cpp
   PFXPet.cpp
   PFXTag.cpp
   PFXTestAnyType.cpp
   PFXUser.cpp
+  PFXFakeApi.cpp
   PFXPetApi.cpp
   PFXPrimitivesApi.cpp
   PFXStoreApi.cpp

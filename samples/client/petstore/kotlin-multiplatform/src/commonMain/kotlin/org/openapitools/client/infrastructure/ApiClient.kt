@@ -10,30 +10,43 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.http.*
 import io.ktor.http.content.PartData
+import io.ktor.http.contentType
 import kotlin.Unit
 import kotlinx.serialization.json.Json
 
 import org.openapitools.client.auth.*
 
 open class ApiClient(
-        private val baseUrl: String,
-        httpClientEngine: HttpClientEngine?,
-        httpClientConfig: ((HttpClientConfig<*>) -> Unit)? = null,
-        private val jsonBlock: Json
+        private val baseUrl: String
 ) {
 
-    private val clientConfig: (HttpClientConfig<*>) -> Unit by lazy {
-        {
-            it.install(ContentNegotiation) { json(jsonBlock) }
-            httpClientConfig?.invoke(it)
+    private lateinit var client: HttpClient
+
+    constructor(
+        baseUrl: String,
+        httpClientEngine: HttpClientEngine?,
+        httpClientConfig: ((HttpClientConfig<*>) -> Unit)? = null,
+        jsonBlock: Json,
+    ) : this(baseUrl = baseUrl) {
+        val clientConfig: (HttpClientConfig<*>) -> Unit by lazy {
+            {
+                it.install(ContentNegotiation) { json(jsonBlock) }
+                httpClientConfig?.invoke(it)
+            }
         }
+
+        client = httpClientEngine?.let { HttpClient(it, clientConfig) } ?: HttpClient(clientConfig)
     }
 
-    private val client: HttpClient by lazy {
-        httpClientEngine?.let { HttpClient(it, clientConfig) } ?: HttpClient(clientConfig)
+    constructor(
+        baseUrl: String,
+        httpClient: HttpClient
+    ): this(baseUrl = baseUrl) {
+        this.client = httpClient
     }
 
     private val authentications: kotlin.collections.Map<String, Authentication> by lazy {
@@ -43,13 +56,13 @@ open class ApiClient(
     }
 
     companion object {
-        const val BASE_URL = "http://petstore.swagger.io/v2"
-        val JSON_DEFAULT = Json {
+        const val BASE_URL: String = "http://petstore.swagger.io/v2"
+        val JSON_DEFAULT: Json = Json {
           ignoreUnknownKeys = true
           prettyPrint = true
           isLenient = true
         }
-        protected val UNSAFE_HEADERS = listOf(HttpHeaders.ContentType)
+        protected val UNSAFE_HEADERS: List<String> = listOf(HttpHeaders.ContentType)
     }
 
     /**
@@ -146,7 +159,10 @@ open class ApiClient(
             }
             this.method = requestConfig.method.httpMethod
             headers.filter { header -> !UNSAFE_HEADERS.contains(header.key) }.forEach { header -> this.header(header.key, header.value) }
-            if (requestConfig.method in listOf(RequestMethod.PUT, RequestMethod.POST, RequestMethod.PATCH)) {
+            if (requestConfig.method in listOf(RequestMethod.PUT, RequestMethod.POST, RequestMethod.PATCH, RequestMethod.DELETE)) {
+                val contentType = (requestConfig.headers[HttpHeaders.ContentType]?.let { ContentType.parse(it) }
+                    ?: ContentType.Application.Json)
+                this.contentType(contentType)
                 this.setBody(body)
             }
         }

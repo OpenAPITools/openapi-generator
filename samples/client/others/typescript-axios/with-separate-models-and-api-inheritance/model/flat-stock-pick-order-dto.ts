@@ -15,12 +15,14 @@
 
 // May contain unused imports in some cases
 // @ts-ignore
-import { AbstractFlatStockPickOrderBaseDto } from './abstract-flat-stock-pick-order-base-dto';
+import type { AbstractFlatStockPickOrderBaseDto } from './abstract-flat-stock-pick-order-base-dto';
 
 /**
  * @type FlatStockPickOrderDto
- * @export
  */
-export type FlatStockPickOrderDto = AbstractFlatStockPickOrderBaseDto;
+export type FlatStockPickOrderDto = AbstractFlatStockPickOrderBaseDto & {
+    'blockedUntil'?: string;
+    'blockedById'?: number;
+};
 
 

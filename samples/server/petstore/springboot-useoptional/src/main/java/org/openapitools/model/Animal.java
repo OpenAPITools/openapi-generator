@@ -1,22 +1,20 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Animal
@@ -33,12 +31,14 @@ import javax.annotation.Generated;
   @JsonSubTypes.Type(value = Dog.class, name = "Dog")
 })
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Animal {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String className;
 
-  private String color = "red";
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> color = Optional.of("red");
 
   public Animal() {
     super();
@@ -59,35 +59,37 @@ public class Animal {
   /**
    * Get className
    * @return className
-  */
-  @NotNull 
-  @ApiModelProperty(required = true, value = "")
+   */
+  
+  @Schema(name = "className", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("className")
   public String getClassName() {
     return className;
   }
 
+  @JsonProperty("className")
   public void setClassName(String className) {
     this.className = className;
   }
 
   public Animal color(String color) {
-    this.color = color;
+    this.color = Optional.ofNullable(color);
     return this;
   }
 
   /**
    * Get color
    * @return color
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "color", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("color")
-  public String getColor() {
+  public Optional<String> getColor() {
     return color;
   }
 
-  public void setColor(String color) {
+  @JsonProperty("color")
+  public void setColor(Optional<String> color) {
     this.color = color;
   }
 
@@ -123,11 +125,72 @@ public class Animal {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private Animal instance;
+
+    public Builder() {
+      this(new Animal());
+    }
+
+    protected Builder(Animal instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(Animal value) { 
+      this.instance.setClassName(value.className);
+      this.instance.setColor(value.color);
+      return this;
+    }
+
+    public Animal.Builder className(String className) {
+      this.instance.className(className);
+      return this;
+    }
+    
+    public Animal.Builder color(String color) {
+      this.instance.color(color);
+      return this;
+    }
+    
+    /**
+    * returns a built Animal instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public Animal build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static Animal.Builder builder() {
+    return new Animal.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public Animal.Builder toBuilder() {
+    Animal.Builder builder = new Animal.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

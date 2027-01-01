@@ -1,45 +1,53 @@
 package org.openapitools.model;
 
-import io.swagger.annotations.ApiModel;
 import javax.validation.constraints.*;
 import javax.validation.Valid;
 
+import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.util.Objects;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
-  * A User who is purchasing from the pet store
- **/
+ * A User who is purchasing from the pet store
+ */
 @ApiModel(description="A User who is purchasing from the pet store")
 
 public class User  {
   
   @ApiModelProperty(value = "")
+
   private Long id;
 
   @ApiModelProperty(value = "")
+
   private String username;
 
   @ApiModelProperty(value = "")
+
   private String firstName;
 
   @ApiModelProperty(value = "")
+
   private String lastName;
 
   @ApiModelProperty(value = "")
+
   private String email;
 
   @ApiModelProperty(value = "")
+
   private String password;
 
   @ApiModelProperty(value = "")
+
   private String phone;
 
-  @ApiModelProperty(value = "User Status")
  /**
-   * User Status
-  **/
+  * User Status
+  */
+  @ApiModelProperty(value = "User Status")
+
   private Integer userStatus;
  /**
    * Get id
@@ -194,14 +202,14 @@ public class User  {
       return false;
     }
     User user = (User) o;
-    return Objects.equals(id, user.id) &&
-        Objects.equals(username, user.username) &&
-        Objects.equals(firstName, user.firstName) &&
-        Objects.equals(lastName, user.lastName) &&
-        Objects.equals(email, user.email) &&
-        Objects.equals(password, user.password) &&
-        Objects.equals(phone, user.phone) &&
-        Objects.equals(userStatus, user.userStatus);
+    return Objects.equals(this.id, user.id) &&
+        Objects.equals(this.username, user.username) &&
+        Objects.equals(this.firstName, user.firstName) &&
+        Objects.equals(this.lastName, user.lastName) &&
+        Objects.equals(this.email, user.email) &&
+        Objects.equals(this.password, user.password) &&
+        Objects.equals(this.phone, user.phone) &&
+        Objects.equals(this.userStatus, user.userStatus);
   }
 
   @Override
@@ -231,10 +239,7 @@ public class User  {
    * (except the first line).
    */
   private static String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

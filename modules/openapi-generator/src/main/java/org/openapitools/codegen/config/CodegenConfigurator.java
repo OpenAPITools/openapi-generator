@@ -41,6 +41,8 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.isNotEmpty;
@@ -48,7 +50,7 @@ import static org.apache.commons.lang3.StringUtils.isNotEmpty;
 /**
  * A class which manages the contextual configuration for code generation.
  * This includes configuring the generator, templating, and the workflow which orchestrates these.
- *
+ * <p>
  * This helper also enables the deserialization of {@link GeneratorSettings} via application-specific Jackson JSON usage
  * (see {@link DynamicSettings}.
  */
@@ -56,6 +58,26 @@ import static org.apache.commons.lang3.StringUtils.isNotEmpty;
 public class CodegenConfigurator {
 
     public static final Logger LOGGER = LoggerFactory.getLogger(CodegenConfigurator.class);
+
+    // Matches swagger-parser's OpenAPIDeserializer$ParseResult#extra(...) message format,
+    // e.g. "attribute paths.'/tasks'.query is unexpected". The path name is restricted to a
+    // segment without single quotes so a message with a second quoted segment nested inside
+    // the first (e.g. "attribute paths.'/tasks'.'x-custom'.nested is unexpected", which the
+    // parser produces when the path template itself contains a quote) does NOT match -- such
+    // a nested member is not a dropped operation. The attribute name may contain dots, since
+    // RFC 9110 tchar permits them in custom method names such as "M.FOO". Nested members that
+    // are not dropped operations are still kept out: a typo inside an operation is reported
+    // with a "(method)" segment (e.g. "attribute paths.'/tasks'(get).responsses is unexpected")
+    // and a path-parameter member with a "[name]" segment (e.g.
+    // "attribute paths.'/tasks/{id}'.[id].requried is unexpected"), so the excluded characters
+    // reject them. A typo inside a path-level server's variables map is reported without any
+    // "servers" segment, and the member name always carries a second dot after the variable
+    // name (swagger-parser 2.1.48 reports
+    // "attribute paths.'/tasks'.variables.env.descripton is unexpected"), so the lookahead
+    // rejects a member starting with "variables.<name>.". A custom method such as
+    // "variables.foo" has no second dot after "variables." and still matches.
+    private static final Pattern UNEXPECTED_PATH_ITEM_ATTRIBUTE =
+            Pattern.compile("attribute paths\\.'([^']+)'\\.(?!variables\\.[^.\\[\\]()'\\s]+\\.)([^\\[\\]()'\\s]+) is unexpected");
 
     private GeneratorSettings.Builder generatorSettingsBuilder = GeneratorSettings.newBuilder();
     private WorkflowSettings.Builder workflowSettingsBuilder = WorkflowSettings.newBuilder();
@@ -71,8 +93,15 @@ public class CodegenConfigurator {
     private Map<String, String> schemaMappings = new HashMap<>();
     private Map<String, String> inlineSchemaNameMappings = new HashMap<>();
     private Map<String, String> inlineSchemaOptions = new HashMap<>();
+    private Map<String, String> nameMappings = new HashMap<>();
+    private Map<String, String> parameterNameMappings = new HashMap<>();
+    private Map<String, String> modelNameMappings = new HashMap<>();
+    private Map<String, String> enumNameMappings = new HashMap<>();
+    private Map<String, String> operationIdNameMappings = new HashMap<>();
+    private Map<String, String> injectModelVendorExtensions = new HashMap<>();
     private Map<String, String> openapiNormalizer = new HashMap<>();
     private Set<String> languageSpecificPrimitives = new HashSet<>();
+    private Set<String> openapiGeneratorIgnoreList = new HashSet<>();
     private Map<String, String> reservedWordsMappings = new HashMap<>();
     private Map<String, String> serverVariables = new HashMap<>();
     private String auth;
@@ -103,37 +132,58 @@ public class CodegenConfigurator {
             if (workflowSettings.getGlobalProperties() != null) {
                 configurator.globalProperties.putAll(workflowSettings.getGlobalProperties());
             }
-            if(generatorSettings.getInstantiationTypes() != null) {
+            if (generatorSettings.getInstantiationTypes() != null) {
                 configurator.instantiationTypes.putAll(generatorSettings.getInstantiationTypes());
             }
-            if(generatorSettings.getTypeMappings() != null) {
+            if (generatorSettings.getTypeMappings() != null) {
                 configurator.typeMappings.putAll(generatorSettings.getTypeMappings());
             }
-            if(generatorSettings.getAdditionalProperties() != null) {
+            if (generatorSettings.getAdditionalProperties() != null) {
                 configurator.additionalProperties.putAll(generatorSettings.getAdditionalProperties());
             }
-            if(generatorSettings.getImportMappings() != null) {
+            if (generatorSettings.getImportMappings() != null) {
                 configurator.importMappings.putAll(generatorSettings.getImportMappings());
             }
-            if(generatorSettings.getSchemaMappings() != null) {
+            if (generatorSettings.getSchemaMappings() != null) {
                 configurator.schemaMappings.putAll(generatorSettings.getSchemaMappings());
             }
-            if(generatorSettings.getInlineSchemaNameMappings() != null) {
+            if (generatorSettings.getInlineSchemaNameMappings() != null) {
                 configurator.inlineSchemaNameMappings.putAll(generatorSettings.getInlineSchemaNameMappings());
             }
-            if(generatorSettings.getInlineSchemaOptions() != null) {
+            if (generatorSettings.getInlineSchemaOptions() != null) {
                 configurator.inlineSchemaOptions.putAll(generatorSettings.getInlineSchemaOptions());
             }
-            if(generatorSettings.getOpenAPINormalizer() != null) {
-                configurator.openapiNormalizer.putAll(generatorSettings.getOpenAPINormalizer());
+            if (generatorSettings.getNameMappings() != null) {
+                configurator.nameMappings.putAll(generatorSettings.getNameMappings());
             }
-            if(generatorSettings.getLanguageSpecificPrimitives() != null) {
+            if (generatorSettings.getParameterNameMappings() != null) {
+                configurator.parameterNameMappings.putAll(generatorSettings.getParameterNameMappings());
+            }
+            if (generatorSettings.getModelNameMappings() != null) {
+                configurator.modelNameMappings.putAll(generatorSettings.getModelNameMappings());
+            }
+            if (generatorSettings.getEnumNameMappings() != null) {
+                configurator.enumNameMappings.putAll(generatorSettings.getEnumNameMappings());
+            }
+            if (generatorSettings.getOperationIdNameMappings() != null) {
+                configurator.operationIdNameMappings.putAll(generatorSettings.getOperationIdNameMappings());
+            }
+            if (generatorSettings.getInjectModelVendorExtensions() != null) {
+                configurator.injectModelVendorExtensions.putAll(generatorSettings.getInjectModelVendorExtensions());
+            }
+            if (generatorSettings.getOpenapiNormalizer() != null) {
+                configurator.openapiNormalizer.putAll(generatorSettings.getOpenapiNormalizer());
+            }
+            if (generatorSettings.getLanguageSpecificPrimitives() != null) {
                 configurator.languageSpecificPrimitives.addAll(generatorSettings.getLanguageSpecificPrimitives());
             }
-            if(generatorSettings.getReservedWordsMappings() != null) {
+            if (generatorSettings.getOpenapiGeneratorIgnoreList() != null) {
+                configurator.openapiGeneratorIgnoreList.addAll(generatorSettings.getOpenapiGeneratorIgnoreList());
+            }
+            if (generatorSettings.getReservedWordsMappings() != null) {
                 configurator.reservedWordsMappings.putAll(generatorSettings.getReservedWordsMappings());
             }
-            if(generatorSettings.getServerVariables() != null) {
+            if (generatorSettings.getServerVariables() != null) {
                 configurator.serverVariables.putAll(generatorSettings.getServerVariables());
             }
 
@@ -214,9 +264,51 @@ public class CodegenConfigurator {
         return this;
     }
 
-    public CodegenConfigurator addOpenAPINormalizer(String key, String value) {
+    public CodegenConfigurator addNameMapping(String key, String value) {
+        this.nameMappings.put(key, value);
+        generatorSettingsBuilder.withNameMapping(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator addParameterNameMapping(String key, String value) {
+        this.parameterNameMappings.put(key, value);
+        generatorSettingsBuilder.withParameterNameMapping(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator addModelNameMapping(String key, String value) {
+        this.modelNameMappings.put(key, value);
+        generatorSettingsBuilder.withModelNameMapping(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator addEnumNameMapping(String key, String value) {
+        this.enumNameMappings.put(key, value);
+        generatorSettingsBuilder.withEnumNameMapping(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator addOperationIdNameMapping(String key, String value) {
+        this.operationIdNameMappings.put(key, value);
+        generatorSettingsBuilder.withOperationIdNameMapping(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator addInjectModelVendorExtension(String key, String value) {
+        this.injectModelVendorExtensions.put(key, value);
+        generatorSettingsBuilder.withInjectModelVendorExtension(key, value);
+        return this;
+    }
+
+    public CodegenConfigurator setInjectModelVendorExtensions(Map<String, String> extensions) {
+        this.injectModelVendorExtensions = extensions;
+        generatorSettingsBuilder.withInjectModelVendorExtensions(extensions);
+        return this;
+    }
+
+    public CodegenConfigurator addOpenapiNormalizer(String key, String value) {
         this.openapiNormalizer.put(key, value);
-        generatorSettingsBuilder.withOpenAPINormalizer(key, value);
+        generatorSettingsBuilder.withOpenapiNormalizer(key, value);
         return this;
     }
 
@@ -229,6 +321,12 @@ public class CodegenConfigurator {
     public CodegenConfigurator addLanguageSpecificPrimitive(String value) {
         this.languageSpecificPrimitives.add(value);
         generatorSettingsBuilder.withLanguageSpecificPrimitive(value);
+        return this;
+    }
+
+    public CodegenConfigurator addOpenapiGeneratorIgnoreList(String value) {
+        this.openapiGeneratorIgnoreList.add(value);
+        generatorSettingsBuilder.withOpenapiGeneratorIgnoreList(value);
         return this;
     }
 
@@ -392,9 +490,39 @@ public class CodegenConfigurator {
         return this;
     }
 
-    public CodegenConfigurator setOpenAPINormalizer(Map<String, String> openapiNormalizer) {
+    public CodegenConfigurator setNameMappings(Map<String, String> nameMappings) {
+        this.nameMappings = nameMappings;
+        generatorSettingsBuilder.withNameMappings(nameMappings);
+        return this;
+    }
+
+    public CodegenConfigurator setParameterNameMappings(Map<String, String> parameterNameMappings) {
+        this.parameterNameMappings = parameterNameMappings;
+        generatorSettingsBuilder.withParameterNameMappings(parameterNameMappings);
+        return this;
+    }
+
+    public CodegenConfigurator setModelNameMappings(Map<String, String> modelNameMappings) {
+        this.modelNameMappings = modelNameMappings;
+        generatorSettingsBuilder.withModelNameMappings(modelNameMappings);
+        return this;
+    }
+
+    public CodegenConfigurator setEnumNameMappings(Map<String, String> enumNameMappings) {
+        this.enumNameMappings = enumNameMappings;
+        generatorSettingsBuilder.withEnumNameMappings(enumNameMappings);
+        return this;
+    }
+
+    public CodegenConfigurator setOperationIdNameMappings(Map<String, String> operationIdNameMappings) {
+        this.operationIdNameMappings = operationIdNameMappings;
+        generatorSettingsBuilder.withOperationIdNameMappings(operationIdNameMappings);
+        return this;
+    }
+
+    public CodegenConfigurator setOpenapiNormalizer(Map<String, String> openapiNormalizer) {
         this.openapiNormalizer = openapiNormalizer;
-        generatorSettingsBuilder.withOpenAPINormalizer(openapiNormalizer);
+        generatorSettingsBuilder.withOpenapiNormalizer(openapiNormalizer);
         return this;
     }
 
@@ -422,6 +550,13 @@ public class CodegenConfigurator {
             Set<String> languageSpecificPrimitives) {
         this.languageSpecificPrimitives = languageSpecificPrimitives;
         generatorSettingsBuilder.withLanguageSpecificPrimitives(languageSpecificPrimitives);
+        return this;
+    }
+
+    public CodegenConfigurator setOpenapiGeneratorIgnoreList(
+            Set<String> openapiGeneratorIgnoreList) {
+        this.openapiGeneratorIgnoreList = openapiGeneratorIgnoreList;
+        generatorSettingsBuilder.withOpenapiGeneratorIgnoreList(openapiGeneratorIgnoreList);
         return this;
     }
 
@@ -477,6 +612,11 @@ public class CodegenConfigurator {
             addAdditionalProperty(CodegenConstants.PACKAGE_NAME, packageName);
         }
         generatorSettingsBuilder.withPackageName(packageName);
+        return this;
+    }
+
+    public CodegenConfigurator setQuiet(boolean quiet) {
+        workflowSettingsBuilder.withQuiet(quiet);
         return this;
     }
 
@@ -575,6 +715,8 @@ public class CodegenConfigurator {
             GlobalSettings.setProperty("verbose", "false");
         }
 
+        GlobalSettings.setProperty("quiet", Boolean.toString(workflowSettings.isQuiet()));
+
         for (Map.Entry<String, String> entry : workflowSettings.getGlobalProperties().entrySet()) {
             GlobalSettings.setProperty(entry.getKey(), entry.getValue());
         }
@@ -586,6 +728,7 @@ public class CodegenConfigurator {
         final List<AuthorizationValue> authorizationValues = AuthParser.parse(this.auth);
         ParseOptions options = new ParseOptions();
         options.setResolve(true);
+        options.setResolveResponses(true);
         SwaggerParseResult result = new OpenAPIParser().readLocation(inputSpec, authorizationValues, options);
 
         // TODO: Move custom validations to a separate type as part of a "Workflow"
@@ -603,12 +746,12 @@ public class CodegenConfigurator {
 
                 // Wrap the getUnusedSchemas() in try catch block so it catches the NPE
                 // when the input spec file is not correct
-                try{
+                try {
                     List<String> unusedModels = ModelUtils.getUnusedSchemas(specification);
                     if (unusedModels != null) {
                         unusedModels.forEach(name -> warnings.add("Unused model: " + name));
                     }
-                } catch (Exception e){
+                } catch (Exception e) {
                     System.err.println("[error] There is an error with OpenAPI specification parsed from the input spec file: " + inputSpec);
                     System.err.println("[error] Please make sure the spec file has correct format and all required fields are populated with valid value.");
                 }
@@ -637,7 +780,40 @@ public class CodegenConfigurator {
                             msg -> sb.append("\t-").append(msg).append(System.lineSeparator()));
                 }
                 LOGGER.warn(sb.toString());
+
+                // The parser silently drops any path-item member it doesn't recognize (e.g. a
+                // future-spec operation like OpenAPI 3.2's 'query'), but still reports it as an
+                // "unexpected attribute" message. With validation disabled that message is easy to
+                // miss among unrelated warnings, so surface it explicitly. Only do this when
+                // generation will actually proceed (specification != null) -- otherwise the
+                // null-check below already reports failure, and claiming specific members will be
+                // "missing" is misleading when nothing at all will be generated.
+                // See https://github.com/OpenAPITools/openapi-generator/issues/24212
+                if (specification != null) {
+                    List<String> droppedPathItemMembers = new ArrayList<>();
+                    for (String msg : validationMessages) {
+                        Matcher matcher = UNEXPECTED_PATH_ITEM_ATTRIBUTE.matcher(msg);
+                        if (matcher.matches()) {
+                            droppedPathItemMembers.add("'" + matcher.group(2) + "' at path '" + matcher.group(1) + "'");
+                        }
+                    }
+                    if (!droppedPathItemMembers.isEmpty()) {
+                        LOGGER.warn("The OpenAPI parser did not recognize the following attribute(s) under these "
+                                + "paths and dropped them; if one of them was meant to be an operation (e.g. using an "
+                                + "HTTP method this parser version doesn't know, such as OpenAPI 3.2's 'query'), it "
+                                + "will be MISSING from the generated output: " + String.join(", ", droppedPathItemMembers));
+                    }
+                }
             }
+        }
+
+        if (specification == null) {
+            String reason = validationMessages.isEmpty()
+                    ? "no additional detail was reported by the OpenAPI parser"
+                    : "the parser reported: " + String.join("; ", validationMessages);
+            throw new RuntimeException("Unable to parse an OpenAPI document from '" + inputSpec + "' (" + reason
+                    + "). This can happen when the spec declares an OpenAPI version newer than what this generator's "
+                    + "parser supports, or when the file is malformed.");
         }
 
         return new Context<>(specification, generatorSettings, workflowSettings);
@@ -677,8 +853,15 @@ public class CodegenConfigurator {
         config.schemaMapping().putAll(generatorSettings.getSchemaMappings());
         config.inlineSchemaNameMapping().putAll(generatorSettings.getInlineSchemaNameMappings());
         config.inlineSchemaOption().putAll(generatorSettings.getInlineSchemaOptions());
-        config.openapiNormalizer().putAll(generatorSettings.getOpenAPINormalizer());
+        config.nameMapping().putAll(generatorSettings.getNameMappings());
+        config.parameterNameMapping().putAll(generatorSettings.getParameterNameMappings());
+        config.modelNameMapping().putAll(generatorSettings.getModelNameMappings());
+        config.enumNameMapping().putAll(generatorSettings.getEnumNameMappings());
+        config.operationIdNameMapping().putAll(generatorSettings.getOperationIdNameMappings());
+        config.injectModelVendorExtensions().putAll(generatorSettings.getInjectModelVendorExtensions());
+        config.openapiNormalizer().putAll(generatorSettings.getOpenapiNormalizer());
         config.languageSpecificPrimitives().addAll(generatorSettings.getLanguageSpecificPrimitives());
+        config.openapiGeneratorIgnoreList().addAll(generatorSettings.getOpenapiGeneratorIgnoreList());
         config.reservedWordsMappings().putAll(generatorSettings.getReservedWordsMappings());
         config.additionalProperties().putAll(generatorSettings.getAdditionalProperties());
 
@@ -695,10 +878,16 @@ public class CodegenConfigurator {
             config.additionalProperties().put(CodegenConstants.TEMPLATE_DIR, workflowSettings.getTemplateDir());
         }
 
+        // if library is found in additionalProperties, set the library option accordingly
+        if (config.additionalProperties().containsKey("library")) {
+            config.setLibrary(String.valueOf(config.additionalProperties().get("library")));
+        }
+
         ClientOptInput input = new ClientOptInput()
                 .config(config)
+                .generatorSettings(generatorSettings)
                 .userDefinedTemplates(userDefinedTemplates);
 
-        return input.openAPI((OpenAPI)context.getSpecDocument());
+        return input.openAPI((OpenAPI) context.getSpecDocument());
     }
 }

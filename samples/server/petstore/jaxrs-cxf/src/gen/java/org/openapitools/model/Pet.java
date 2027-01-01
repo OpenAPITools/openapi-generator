@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,21 +21,26 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class Pet  {
   
   @ApiModelProperty(value = "")
+
   private Long id;
 
   @ApiModelProperty(value = "")
+
   @Valid
+
   private Category category;
 
   @ApiModelProperty(example = "doggie", required = true, value = "")
+
   private String name;
 
   @ApiModelProperty(required = true, value = "")
+
   private Set<String> photoUrls = new LinkedHashSet<>();
 
   @ApiModelProperty(value = "")
-  @Valid
-  private List<Tag> tags;
+
+  private List<@Valid Tag> tags = new ArrayList<>();
 
 public enum StatusEnum {
 
@@ -68,10 +74,11 @@ AVAILABLE(String.valueOf("available")), PENDING(String.valueOf("pending")), SOLD
     }
 }
 
-  @ApiModelProperty(value = "pet status in the store")
  /**
-   * pet status in the store
-  **/
+  * pet status in the store
+  */
+  @ApiModelProperty(value = "pet status in the store")
+
   private StatusEnum status;
  /**
    * Get id
@@ -158,15 +165,15 @@ AVAILABLE(String.valueOf("available")), PENDING(String.valueOf("pending")), SOLD
    * @return tags
   **/
   @JsonProperty("tags")
-  public List<Tag> getTags() {
+  public List<@Valid Tag> getTags() {
     return tags;
   }
 
-  public void setTags(List<Tag> tags) {
+  public void setTags(List<@Valid Tag> tags) {
     this.tags = tags;
   }
 
-  public Pet tags(List<Tag> tags) {
+  public Pet tags(List<@Valid Tag> tags) {
     this.tags = tags;
     return this;
   }
@@ -206,12 +213,12 @@ AVAILABLE(String.valueOf("available")), PENDING(String.valueOf("pending")), SOLD
       return false;
     }
     Pet pet = (Pet) o;
-    return Objects.equals(id, pet.id) &&
-        Objects.equals(category, pet.category) &&
-        Objects.equals(name, pet.name) &&
-        Objects.equals(photoUrls, pet.photoUrls) &&
-        Objects.equals(tags, pet.tags) &&
-        Objects.equals(status, pet.status);
+    return Objects.equals(this.id, pet.id) &&
+        Objects.equals(this.category, pet.category) &&
+        Objects.equals(this.name, pet.name) &&
+        Objects.equals(this.photoUrls, pet.photoUrls) &&
+        Objects.equals(this.tags, pet.tags) &&
+        Objects.equals(this.status, pet.status);
   }
 
   @Override
@@ -239,10 +246,7 @@ AVAILABLE(String.valueOf("available")), PENDING(String.valueOf("pending")), SOLD
    * (except the first line).
    */
   private static String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

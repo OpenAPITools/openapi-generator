@@ -12,45 +12,78 @@
  * Do not edit the class manually.
  */
 
-
 import * as runtime from '../runtime';
-import type {
-  EnumPatternObject,
-  FakeEnumRequestGetInline200Response,
-  NumberEnum,
-  StringEnum,
-} from '../models/index';
 import {
+    type EnumPatternObject,
     EnumPatternObjectFromJSON,
     EnumPatternObjectToJSON,
+} from '../models/EnumPatternObject';
+import {
+    type FakeEnumRequestGetInline200Response,
     FakeEnumRequestGetInline200ResponseFromJSON,
     FakeEnumRequestGetInline200ResponseToJSON,
+} from '../models/FakeEnumRequestGetInline200Response';
+import {
+    type NumberEnum,
     NumberEnumFromJSON,
     NumberEnumToJSON,
+} from '../models/NumberEnum';
+import {
+    type StringEnum,
     StringEnumFromJSON,
     StringEnumToJSON,
-} from '../models/index';
+} from '../models/StringEnum';
 
 export interface FakeEnumRequestGetInlineRequest {
-    stringEnum?: FakeEnumRequestGetInlineStringEnumEnum;
-    nullableStringEnum?: FakeEnumRequestGetInlineNullableStringEnumEnum;
-    numberEnum?: FakeEnumRequestGetInlineNumberEnumEnum;
-    nullableNumberEnum?: FakeEnumRequestGetInlineNullableNumberEnumEnum;
+    /**
+     * 
+     */
+    stringEnum?: FakeEnumRequestGetInlineStringEnumEnum | undefined;
+    /**
+     * 
+     */
+    nullableStringEnum?: FakeEnumRequestGetInlineNullableStringEnumEnum | undefined;
+    /**
+     * 
+     */
+    numberEnum?: FakeEnumRequestGetInlineNumberEnumEnum | undefined;
+    /**
+     * 
+     */
+    nullableNumberEnum?: FakeEnumRequestGetInlineNullableNumberEnumEnum | undefined;
 }
 
 export interface FakeEnumRequestGetRefRequest {
-    stringEnum?: StringEnum;
-    nullableStringEnum?: StringEnum | null;
-    numberEnum?: NumberEnum;
-    nullableNumberEnum?: NumberEnum | null;
+    /**
+     * 
+     */
+    stringEnum?: StringEnum | undefined;
+    /**
+     * 
+     */
+    nullableStringEnum?: StringEnum | null | undefined;
+    /**
+     * 
+     */
+    numberEnum?: NumberEnum | undefined;
+    /**
+     * 
+     */
+    nullableNumberEnum?: NumberEnum | null | undefined;
 }
 
 export interface FakeEnumRequestPostInlineRequest {
-    fakeEnumRequestGetInline200Response?: FakeEnumRequestGetInline200Response;
+    /**
+     * 
+     */
+    fakeEnumRequestGetInline200Response?: FakeEnumRequestGetInline200Response | undefined;
 }
 
 export interface FakeEnumRequestPostRefRequest {
-    enumPatternObject?: EnumPatternObject;
+    /**
+     * 
+     */
+    enumPatternObject?: EnumPatternObject | undefined;
 }
 
 /**
@@ -59,34 +92,45 @@ export interface FakeEnumRequestPostRefRequest {
 export class DefaultApi extends runtime.BaseAPI {
 
     /**
+     * Creates request options for fakeEnumRequestGetInline without sending the request
      */
-    async fakeEnumRequestGetInlineRaw(requestParameters: FakeEnumRequestGetInlineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FakeEnumRequestGetInline200Response>> {
+    async fakeEnumRequestGetInlineRequestOpts(requestParameters: FakeEnumRequestGetInlineRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
-        if (requestParameters.stringEnum !== undefined) {
-            queryParameters['string-enum'] = requestParameters.stringEnum;
+        if (requestParameters['stringEnum'] != null) {
+            queryParameters['string-enum'] = requestParameters['stringEnum'];
         }
 
-        if (requestParameters.nullableStringEnum !== undefined) {
-            queryParameters['nullable-string-enum'] = requestParameters.nullableStringEnum;
+        if (requestParameters['nullableStringEnum'] != null) {
+            queryParameters['nullable-string-enum'] = requestParameters['nullableStringEnum'];
         }
 
-        if (requestParameters.numberEnum !== undefined) {
-            queryParameters['number-enum'] = requestParameters.numberEnum;
+        if (requestParameters['numberEnum'] != null) {
+            queryParameters['number-enum'] = requestParameters['numberEnum'];
         }
 
-        if (requestParameters.nullableNumberEnum !== undefined) {
-            queryParameters['nullable-number-enum'] = requestParameters.nullableNumberEnum;
+        if (requestParameters['nullableNumberEnum'] != null) {
+            queryParameters['nullable-number-enum'] = requestParameters['nullableNumberEnum'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/fake/enum-request-inline`,
+
+        let urlPath = `/fake/enum-request-inline`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async fakeEnumRequestGetInlineRaw(requestParameters: FakeEnumRequestGetInlineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FakeEnumRequestGetInline200Response>> {
+        const requestOptions = await this.fakeEnumRequestGetInlineRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => FakeEnumRequestGetInline200ResponseFromJSON(jsonValue));
     }
@@ -99,34 +143,45 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for fakeEnumRequestGetRef without sending the request
      */
-    async fakeEnumRequestGetRefRaw(requestParameters: FakeEnumRequestGetRefRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EnumPatternObject>> {
+    async fakeEnumRequestGetRefRequestOpts(requestParameters: FakeEnumRequestGetRefRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
-        if (requestParameters.stringEnum !== undefined) {
-            queryParameters['string-enum'] = requestParameters.stringEnum;
+        if (requestParameters['stringEnum'] != null) {
+            queryParameters['string-enum'] = requestParameters['stringEnum'];
         }
 
-        if (requestParameters.nullableStringEnum !== undefined) {
-            queryParameters['nullable-string-enum'] = requestParameters.nullableStringEnum;
+        if (requestParameters['nullableStringEnum'] != null) {
+            queryParameters['nullable-string-enum'] = requestParameters['nullableStringEnum'];
         }
 
-        if (requestParameters.numberEnum !== undefined) {
-            queryParameters['number-enum'] = requestParameters.numberEnum;
+        if (requestParameters['numberEnum'] != null) {
+            queryParameters['number-enum'] = requestParameters['numberEnum'];
         }
 
-        if (requestParameters.nullableNumberEnum !== undefined) {
-            queryParameters['nullable-number-enum'] = requestParameters.nullableNumberEnum;
+        if (requestParameters['nullableNumberEnum'] != null) {
+            queryParameters['nullable-number-enum'] = requestParameters['nullableNumberEnum'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
 
-        const response = await this.request({
-            path: `/fake/enum-request-ref`,
+
+        let urlPath = `/fake/enum-request-ref`;
+
+        return {
+            path: urlPath,
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,
-        }, initOverrides);
+        };
+    }
+
+    /**
+     */
+    async fakeEnumRequestGetRefRaw(requestParameters: FakeEnumRequestGetRefRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EnumPatternObject>> {
+        const requestOptions = await this.fakeEnumRequestGetRefRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => EnumPatternObjectFromJSON(jsonValue));
     }
@@ -139,21 +194,32 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for fakeEnumRequestPostInline without sending the request
      */
-    async fakeEnumRequestPostInlineRaw(requestParameters: FakeEnumRequestPostInlineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FakeEnumRequestGetInline200Response>> {
+    async fakeEnumRequestPostInlineRequestOpts(requestParameters: FakeEnumRequestPostInlineRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/fake/enum-request-inline`,
+
+        let urlPath = `/fake/enum-request-inline`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: FakeEnumRequestGetInline200ResponseToJSON(requestParameters.fakeEnumRequestGetInline200Response),
-        }, initOverrides);
+            body: FakeEnumRequestGetInline200ResponseToJSON(requestParameters['fakeEnumRequestGetInline200Response']),
+        };
+    }
+
+    /**
+     */
+    async fakeEnumRequestPostInlineRaw(requestParameters: FakeEnumRequestPostInlineRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<FakeEnumRequestGetInline200Response>> {
+        const requestOptions = await this.fakeEnumRequestPostInlineRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => FakeEnumRequestGetInline200ResponseFromJSON(jsonValue));
     }
@@ -166,21 +232,32 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for fakeEnumRequestPostRef without sending the request
      */
-    async fakeEnumRequestPostRefRaw(requestParameters: FakeEnumRequestPostRefRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EnumPatternObject>> {
+    async fakeEnumRequestPostRefRequestOpts(requestParameters: FakeEnumRequestPostRefRequest): Promise<runtime.RequestOpts> {
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
 
         headerParameters['Content-Type'] = 'application/json';
 
-        const response = await this.request({
-            path: `/fake/enum-request-ref`,
+
+        let urlPath = `/fake/enum-request-ref`;
+
+        return {
+            path: urlPath,
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: EnumPatternObjectToJSON(requestParameters.enumPatternObject),
-        }, initOverrides);
+            body: EnumPatternObjectToJSON(requestParameters['enumPatternObject']),
+        };
+    }
+
+    /**
+     */
+    async fakeEnumRequestPostRefRaw(requestParameters: FakeEnumRequestPostRefRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EnumPatternObject>> {
+        const requestOptions = await this.fakeEnumRequestPostRefRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => EnumPatternObjectFromJSON(jsonValue));
     }
@@ -200,7 +277,7 @@ export class DefaultApi extends runtime.BaseAPI {
 export const FakeEnumRequestGetInlineStringEnumEnum = {
     One: 'one',
     Two: 'two',
-    Three: 'three'
+    Three: 'three',
 } as const;
 export type FakeEnumRequestGetInlineStringEnumEnum = typeof FakeEnumRequestGetInlineStringEnumEnum[keyof typeof FakeEnumRequestGetInlineStringEnumEnum];
 /**
@@ -209,7 +286,7 @@ export type FakeEnumRequestGetInlineStringEnumEnum = typeof FakeEnumRequestGetIn
 export const FakeEnumRequestGetInlineNullableStringEnumEnum = {
     One: 'one',
     Two: 'two',
-    Three: 'three'
+    Three: 'three',
 } as const;
 export type FakeEnumRequestGetInlineNullableStringEnumEnum = typeof FakeEnumRequestGetInlineNullableStringEnumEnum[keyof typeof FakeEnumRequestGetInlineNullableStringEnumEnum];
 /**
@@ -218,7 +295,7 @@ export type FakeEnumRequestGetInlineNullableStringEnumEnum = typeof FakeEnumRequ
 export const FakeEnumRequestGetInlineNumberEnumEnum = {
     NUMBER_1: 1,
     NUMBER_2: 2,
-    NUMBER_3: 3
+    NUMBER_3: 3,
 } as const;
 export type FakeEnumRequestGetInlineNumberEnumEnum = typeof FakeEnumRequestGetInlineNumberEnumEnum[keyof typeof FakeEnumRequestGetInlineNumberEnumEnum];
 /**
@@ -227,6 +304,6 @@ export type FakeEnumRequestGetInlineNumberEnumEnum = typeof FakeEnumRequestGetIn
 export const FakeEnumRequestGetInlineNullableNumberEnumEnum = {
     NUMBER_1: 1,
     NUMBER_2: 2,
-    NUMBER_3: 3
+    NUMBER_3: 3,
 } as const;
 export type FakeEnumRequestGetInlineNullableNumberEnumEnum = typeof FakeEnumRequestGetInlineNullableNumberEnumEnum[keyof typeof FakeEnumRequestGetInlineNullableNumberEnumEnum];

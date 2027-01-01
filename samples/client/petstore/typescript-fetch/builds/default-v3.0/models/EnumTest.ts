@@ -12,31 +12,35 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 import type { OuterEnum } from './OuterEnum';
 import {
     OuterEnumFromJSON,
     OuterEnumFromJSONTyped,
     OuterEnumToJSON,
+    OuterEnumToJSONTyped,
 } from './OuterEnum';
-import type { OuterEnumDefaultValue } from './OuterEnumDefaultValue';
-import {
-    OuterEnumDefaultValueFromJSON,
-    OuterEnumDefaultValueFromJSONTyped,
-    OuterEnumDefaultValueToJSON,
-} from './OuterEnumDefaultValue';
-import type { OuterEnumInteger } from './OuterEnumInteger';
-import {
-    OuterEnumIntegerFromJSON,
-    OuterEnumIntegerFromJSONTyped,
-    OuterEnumIntegerToJSON,
-} from './OuterEnumInteger';
 import type { OuterEnumIntegerDefaultValue } from './OuterEnumIntegerDefaultValue';
 import {
     OuterEnumIntegerDefaultValueFromJSON,
     OuterEnumIntegerDefaultValueFromJSONTyped,
     OuterEnumIntegerDefaultValueToJSON,
+    OuterEnumIntegerDefaultValueToJSONTyped,
 } from './OuterEnumIntegerDefaultValue';
+import type { OuterEnumInteger } from './OuterEnumInteger';
+import {
+    OuterEnumIntegerFromJSON,
+    OuterEnumIntegerFromJSONTyped,
+    OuterEnumIntegerToJSON,
+    OuterEnumIntegerToJSONTyped,
+} from './OuterEnumInteger';
+import type { OuterEnumDefaultValue } from './OuterEnumDefaultValue';
+import {
+    OuterEnumDefaultValueFromJSON,
+    OuterEnumDefaultValueFromJSONTyped,
+    OuterEnumDefaultValueToJSON,
+    OuterEnumDefaultValueToJSONTyped,
+} from './OuterEnumDefaultValue';
 
 /**
  * 
@@ -46,52 +50,36 @@ import {
 export interface EnumTest {
     /**
      * 
-     * @type {string}
-     * @memberof EnumTest
      */
-    enumString?: EnumTestEnumStringEnum;
+    enumString?: EnumTestEnumStringEnum | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof EnumTest
      */
     enumStringRequired: EnumTestEnumStringRequiredEnum;
     /**
      * 
-     * @type {number}
-     * @memberof EnumTest
      */
-    enumInteger?: EnumTestEnumIntegerEnum;
+    enumInteger?: EnumTestEnumIntegerEnum | undefined;
     /**
      * 
-     * @type {number}
-     * @memberof EnumTest
      */
-    enumNumber?: EnumTestEnumNumberEnum;
+    enumNumber?: EnumTestEnumNumberEnum | undefined;
     /**
      * 
-     * @type {OuterEnum}
-     * @memberof EnumTest
      */
-    outerEnum?: OuterEnum | null;
+    outerEnum?: OuterEnum | null | undefined;
     /**
      * 
-     * @type {OuterEnumInteger}
-     * @memberof EnumTest
      */
-    outerEnumInteger?: OuterEnumInteger;
+    outerEnumInteger?: OuterEnumInteger | undefined;
     /**
      * 
-     * @type {OuterEnumDefaultValue}
-     * @memberof EnumTest
      */
-    outerEnumDefaultValue?: OuterEnumDefaultValue;
+    outerEnumDefaultValue?: OuterEnumDefaultValue | undefined;
     /**
      * 
-     * @type {OuterEnumIntegerDefaultValue}
-     * @memberof EnumTest
      */
-    outerEnumIntegerDefaultValue?: OuterEnumIntegerDefaultValue;
+    outerEnumIntegerDefaultValue?: OuterEnumIntegerDefaultValue | undefined;
 }
 
 
@@ -101,7 +89,7 @@ export interface EnumTest {
 export const EnumTestEnumStringEnum = {
     Upper: 'UPPER',
     Lower: 'lower',
-    Empty: ''
+    Empty: '',
 } as const;
 export type EnumTestEnumStringEnum = typeof EnumTestEnumStringEnum[keyof typeof EnumTestEnumStringEnum];
 
@@ -111,7 +99,7 @@ export type EnumTestEnumStringEnum = typeof EnumTestEnumStringEnum[keyof typeof 
 export const EnumTestEnumStringRequiredEnum = {
     Upper: 'UPPER',
     Lower: 'lower',
-    Empty: ''
+    Empty: '',
 } as const;
 export type EnumTestEnumStringRequiredEnum = typeof EnumTestEnumStringRequiredEnum[keyof typeof EnumTestEnumStringRequiredEnum];
 
@@ -120,7 +108,7 @@ export type EnumTestEnumStringRequiredEnum = typeof EnumTestEnumStringRequiredEn
  */
 export const EnumTestEnumIntegerEnum = {
     NUMBER_1: 1,
-    NUMBER_MINUS_1: -1
+    NUMBER_MINUS_1: -1,
 } as const;
 export type EnumTestEnumIntegerEnum = typeof EnumTestEnumIntegerEnum[keyof typeof EnumTestEnumIntegerEnum];
 
@@ -129,7 +117,7 @@ export type EnumTestEnumIntegerEnum = typeof EnumTestEnumIntegerEnum[keyof typeo
  */
 export const EnumTestEnumNumberEnum = {
     NUMBER_1_DOT_1: 1.1,
-    NUMBER_MINUS_1_DOT_2: -1.2
+    NUMBER_MINUS_1_DOT_2: -1.2,
 } as const;
 export type EnumTestEnumNumberEnum = typeof EnumTestEnumNumberEnum[keyof typeof EnumTestEnumNumberEnum];
 
@@ -137,11 +125,9 @@ export type EnumTestEnumNumberEnum = typeof EnumTestEnumNumberEnum[keyof typeof 
 /**
  * Check if a given object implements the EnumTest interface.
  */
-export function instanceOfEnumTest(value: object): boolean {
-    let isInstance = true;
-    isInstance = isInstance && "enumStringRequired" in value;
-
-    return isInstance;
+export function instanceOfEnumTest(value: object): value is EnumTest {
+    if ((!('enumStringRequired' in (value as Record<string, any>)) && !('enum_string_required' in (value as Record<string, any>))) || ((value as Record<string, any>)['enumStringRequired'] === undefined && (value as Record<string, any>)['enum_string_required'] === undefined)) return false;
+    return true;
 }
 
 export function EnumTestFromJSON(json: any): EnumTest {
@@ -149,39 +135,41 @@ export function EnumTestFromJSON(json: any): EnumTest {
 }
 
 export function EnumTestFromJSONTyped(json: any, ignoreDiscriminator: boolean): EnumTest {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
-        'enumString': !exists(json, 'enum_string') ? undefined : json['enum_string'],
+        'enumString': json['enum_string'] == null ? undefined : json['enum_string'],
         'enumStringRequired': json['enum_string_required'],
-        'enumInteger': !exists(json, 'enum_integer') ? undefined : json['enum_integer'],
-        'enumNumber': !exists(json, 'enum_number') ? undefined : json['enum_number'],
-        'outerEnum': !exists(json, 'outerEnum') ? undefined : OuterEnumFromJSON(json['outerEnum']),
-        'outerEnumInteger': !exists(json, 'outerEnumInteger') ? undefined : OuterEnumIntegerFromJSON(json['outerEnumInteger']),
-        'outerEnumDefaultValue': !exists(json, 'outerEnumDefaultValue') ? undefined : OuterEnumDefaultValueFromJSON(json['outerEnumDefaultValue']),
-        'outerEnumIntegerDefaultValue': !exists(json, 'outerEnumIntegerDefaultValue') ? undefined : OuterEnumIntegerDefaultValueFromJSON(json['outerEnumIntegerDefaultValue']),
+        'enumInteger': json['enum_integer'] == null ? undefined : json['enum_integer'],
+        'enumNumber': json['enum_number'] == null ? undefined : json['enum_number'],
+        'outerEnum': json['outerEnum'] === undefined ? undefined : json['outerEnum'] === null ? null : OuterEnumFromJSON(json['outerEnum']),
+        'outerEnumInteger': json['outerEnumInteger'] == null ? undefined : OuterEnumIntegerFromJSON(json['outerEnumInteger']),
+        'outerEnumDefaultValue': json['outerEnumDefaultValue'] == null ? undefined : OuterEnumDefaultValueFromJSON(json['outerEnumDefaultValue']),
+        'outerEnumIntegerDefaultValue': json['outerEnumIntegerDefaultValue'] == null ? undefined : OuterEnumIntegerDefaultValueFromJSON(json['outerEnumIntegerDefaultValue']),
     };
 }
 
 export function EnumTestToJSON(value?: EnumTest | null): any {
-    if (value === undefined) {
-        return undefined;
+    return EnumTestToJSONTyped(value, false);
+}
+
+export function EnumTestToJSONTyped(value?: EnumTest | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        'enum_string': value.enumString,
-        'enum_string_required': value.enumStringRequired,
-        'enum_integer': value.enumInteger,
-        'enum_number': value.enumNumber,
-        'outerEnum': OuterEnumToJSON(value.outerEnum),
-        'outerEnumInteger': OuterEnumIntegerToJSON(value.outerEnumInteger),
-        'outerEnumDefaultValue': OuterEnumDefaultValueToJSON(value.outerEnumDefaultValue),
-        'outerEnumIntegerDefaultValue': OuterEnumIntegerDefaultValueToJSON(value.outerEnumIntegerDefaultValue),
+        'enum_string': value['enumString'],
+        'enum_string_required': value['enumStringRequired'],
+        'enum_integer': value['enumInteger'],
+        'enum_number': value['enumNumber'],
+        'outerEnum': OuterEnumToJSON(value['outerEnum']),
+        'outerEnumInteger': OuterEnumIntegerToJSON(value['outerEnumInteger']),
+        'outerEnumDefaultValue': OuterEnumDefaultValueToJSON(value['outerEnumDefaultValue']),
+        'outerEnumIntegerDefaultValue': OuterEnumIntegerDefaultValueToJSON(value['outerEnumIntegerDefaultValue']),
     };
 }
 

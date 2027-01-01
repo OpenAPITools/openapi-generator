@@ -31,6 +31,7 @@ namespace OpenAPI\Server\Model;
 
 use Symfony\Component\Validator\Constraints as Assert;
 use JMS\Serializer\Annotation\Type;
+use JMS\Serializer\Annotation\Accessor;
 use JMS\Serializer\Annotation\SerializedName;
 
 /**
@@ -47,33 +48,33 @@ class Order
         /**
      * @var int|null
      * @SerializedName("id")
-     * @Assert\Type("int")
      * @Type("int")
      */
+    #[Assert\Type("int")]
     protected ?int $id = null;
 
     /**
      * @var int|null
      * @SerializedName("petId")
-     * @Assert\Type("int")
      * @Type("int")
      */
+    #[Assert\Type("int")]
     protected ?int $petId = null;
 
     /**
      * @var int|null
      * @SerializedName("quantity")
-     * @Assert\Type("int")
      * @Type("int")
      */
+    #[Assert\Type("int")]
     protected ?int $quantity = null;
 
     /**
      * @var \DateTime|null
      * @SerializedName("shipDate")
-     * @Assert\DateTime()
      * @Type("DateTime")
      */
+    #[Assert\Type("\DateTime")]
     protected ?\DateTime $shipDate = null;
 
     /**
@@ -81,32 +82,34 @@ class Order
      *
      * @var string|null
      * @SerializedName("status")
-     * @Assert\Choice({ "placed", "approved", "delivered" })
-     * @Assert\Type("string")
      * @Type("string")
      */
+    #[Assert\Choice(['placed', 'approved', 'delivered'])]
+    #[Assert\Type("string")]
     protected ?string $status = null;
 
     /**
      * @var bool|null
      * @SerializedName("complete")
-     * @Assert\Type("bool")
      * @Type("bool")
      */
-    protected ?bool $complete = null;
+    #[Assert\Type("bool")]
+    protected ?bool $complete = false;
 
     /**
      * Constructor
      * @param array|null $data Associated array of property values initializing the model
      */
-    public function __construct(array $data = null)
+    public function __construct(?array $data = null)
     {
-        $this->id = $data['id'] ?? null;
-        $this->petId = $data['petId'] ?? null;
-        $this->quantity = $data['quantity'] ?? null;
-        $this->shipDate = $data['shipDate'] ?? null;
-        $this->status = $data['status'] ?? null;
-        $this->complete = $data['complete'] ?? null;
+        if (is_array($data)) {
+            $this->id = array_key_exists('id', $data) ? $data['id'] : $this->id;
+            $this->petId = array_key_exists('petId', $data) ? $data['petId'] : $this->petId;
+            $this->quantity = array_key_exists('quantity', $data) ? $data['quantity'] : $this->quantity;
+            $this->shipDate = array_key_exists('shipDate', $data) ? $data['shipDate'] : $this->shipDate;
+            $this->status = array_key_exists('status', $data) ? $data['status'] : $this->status;
+            $this->complete = array_key_exists('complete', $data) ? $data['complete'] : $this->complete;
+        }
     }
 
     /**
@@ -133,6 +136,9 @@ class Order
         return $this;
     }
 
+
+
+
     /**
      * Gets petId.
      *
@@ -156,6 +162,9 @@ class Order
 
         return $this;
     }
+
+
+
 
     /**
      * Gets quantity.
@@ -181,6 +190,9 @@ class Order
         return $this;
     }
 
+
+
+
     /**
      * Gets shipDate.
      *
@@ -204,6 +216,9 @@ class Order
 
         return $this;
     }
+
+
+
 
     /**
      * Gets status.
@@ -229,6 +244,9 @@ class Order
         return $this;
     }
 
+
+
+
     /**
      * Gets complete.
      *
@@ -252,6 +270,9 @@ class Order
 
         return $this;
     }
+
+
+
 }
 
 

@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Kotlin jvm-okhttp4 null handling
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+security:
+  - headerKey: []
+  - queryKey: []
+  - cookieKey: []
+paths:
+  /search:
+    get:
+      operationId: search
+      tags:
+        - search
+      parameters:
+        - name: requiredFilter
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+        - name: optionalFilter
+          in: query
+          required: false
+          style: deepObject
+          explode: true
+          schema:
+            $ref: '#/components/schemas/Filter'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    headerKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    queryKey:
+      type: apiKey
+      in: query
+      name: api_key
+    cookieKey:
+      type: apiKey
+      in: cookie
+      name: session
+  schemas:
+    Filter:
+      type: object
+      required:
+        - term
+        - tags
+        - owner
+      properties:
+        term:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        owner:
+          type: string
+          nullable: true
+        limit:
+          type: integer

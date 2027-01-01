@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package org.openapitools.client.models
@@ -19,16 +27,14 @@ package org.openapitools.client.models
 import com.google.gson.annotations.SerializedName
 
 /**
- * 
- *
- * @param propertyInt 
- * @param propertyLong 
- * @param propertyFloat1 
- * @param propertyFloat2 
- * @param propertyFloat3 
- * @param propertyDouble1 
- * @param propertyDouble2 
- * @param propertyDouble3 
+ * @param propertyInt
+ * @param propertyLong
+ * @param propertyFloat1
+ * @param propertyFloat2
+ * @param propertyFloat3
+ * @param propertyDouble1
+ * @param propertyDouble2
+ * @param propertyDouble3
  */
 
 
@@ -58,5 +64,8 @@ data class ModelWithPropertyHavingDefault (
     @SerializedName("propertyDouble3")
     val propertyDouble3: kotlin.Double? = 0.01
 
-)
+) {
+
+
+}
 

@@ -1,7 +1,7 @@
 //
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
-// @dart=2.12
+// @dart=2.18
 
 // ignore_for_file: unused_element, unused_import
 // ignore_for_file: always_put_required_named_parameters_first
@@ -35,8 +35,8 @@ class AllOfWithSingleRef {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is AllOfWithSingleRef &&
-     other.username == username &&
-     other.singleRefType == singleRefType;
+    other.username == username &&
+    other.singleRefType == singleRefType;
 
   @override
   int get hashCode =>
@@ -73,10 +73,6 @@ class AllOfWithSingleRef {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "AllOfWithSingleRef[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "AllOfWithSingleRef[$key]" has a null value in JSON.');
-        });
         return true;
       }());
 

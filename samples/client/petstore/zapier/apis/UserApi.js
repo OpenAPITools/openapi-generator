@@ -5,9 +5,9 @@ const utils = require('../utils/utils');
 module.exports = {
     createUser: {
         key: 'createUser',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'createUser',
+            label: 'Create user',
             description: 'This can only be done by the logged in user.',
             hidden: false,
         },
@@ -23,7 +23,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json',
                         'Accept': '',
                     },
@@ -33,9 +32,9 @@ module.exports = {
                         ...User.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'createUser', response.json);
                     return results;
                 })
             },
@@ -44,9 +43,9 @@ module.exports = {
     },
     createUsersWithArrayInput: {
         key: 'createUsersWithArrayInput',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'createUsersWithArrayInput',
+            label: 'Creates list of users with given input array',
             description: '',
             hidden: false,
         },
@@ -66,7 +65,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json',
                         'Accept': '',
                     },
@@ -76,9 +74,9 @@ module.exports = {
                         ...User.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'createUsersWithArrayInput', response.json);
                     return results;
                 })
             },
@@ -87,9 +85,9 @@ module.exports = {
     },
     createUsersWithListInput: {
         key: 'createUsersWithListInput',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'createUsersWithListInput',
+            label: 'Creates list of users with given input array',
             description: '',
             hidden: false,
         },
@@ -109,7 +107,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json',
                         'Accept': '',
                     },
@@ -119,9 +116,9 @@ module.exports = {
                         ...User.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'createUsersWithListInput', response.json);
                     return results;
                 })
             },
@@ -130,9 +127,9 @@ module.exports = {
     },
     deleteUser: {
         key: 'deleteUser',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'deleteUser',
+            label: 'Delete user',
             description: 'This can only be done by the logged in user.',
             hidden: false,
         },
@@ -153,7 +150,6 @@ module.exports = {
                     method: 'DELETE',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': '',
                     },
@@ -162,9 +158,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'deleteUser', response.json);
                     return results;
                 })
             },
@@ -173,9 +169,9 @@ module.exports = {
     },
     getUserByName: {
         key: 'getUserByName',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'getUserByName',
+            label: 'Get user by user name',
             description: '',
             hidden: false,
         },
@@ -197,7 +193,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -206,9 +201,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'getUserByName', response.json);
                     return results;
                 })
             },
@@ -217,9 +212,9 @@ module.exports = {
     },
     loginUser: {
         key: 'loginUser',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'loginUser',
+            label: 'Logs user into the system',
             description: '',
             hidden: false,
         },
@@ -246,7 +241,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -257,9 +251,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'loginUser', response.json);
                     return { data: results };
                 })
             },
@@ -268,9 +262,9 @@ module.exports = {
     },
     logoutUser: {
         key: 'logoutUser',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'logoutUser',
+            label: 'Logs out current logged in user session',
             description: '',
             hidden: false,
         },
@@ -285,7 +279,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': '',
                     },
@@ -294,9 +287,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'logoutUser', response.json);
                     return results;
                 })
             },
@@ -305,9 +298,9 @@ module.exports = {
     },
     updateUser: {
         key: 'updateUser',
-        noun: 'User',
+        noun: 'user',
         display: {
-            label: 'updateUser',
+            label: 'Updated user',
             description: 'This can only be done by the logged in user.',
             hidden: false,
         },
@@ -329,7 +322,6 @@ module.exports = {
                     method: 'PUT',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json',
                         'Accept': '',
                     },
@@ -339,9 +331,9 @@ module.exports = {
                         ...User.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'updateUser', response.json);
                     return results;
                 })
             },

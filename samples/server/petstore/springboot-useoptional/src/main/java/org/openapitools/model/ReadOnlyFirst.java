@@ -1,68 +1,70 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ReadOnlyFirst
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ReadOnlyFirst {
 
-  private String bar;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> bar = Optional.empty();
 
-  private String baz;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> baz = Optional.empty();
 
   public ReadOnlyFirst bar(String bar) {
-    this.bar = bar;
+    this.bar = Optional.ofNullable(bar);
     return this;
   }
 
   /**
    * Get bar
    * @return bar
-  */
+   */
   
-  @ApiModelProperty(readOnly = true, value = "")
+  @Schema(name = "bar", accessMode = Schema.AccessMode.READ_ONLY, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("bar")
-  public String getBar() {
+  public Optional<String> getBar() {
     return bar;
   }
 
-  public void setBar(String bar) {
+  @JsonProperty("bar")
+  public void setBar(Optional<String> bar) {
     this.bar = bar;
   }
 
   public ReadOnlyFirst baz(String baz) {
-    this.baz = baz;
+    this.baz = Optional.ofNullable(baz);
     return this;
   }
 
   /**
    * Get baz
    * @return baz
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "baz", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("baz")
-  public String getBaz() {
+  public Optional<String> getBaz() {
     return baz;
   }
 
-  public void setBaz(String baz) {
+  @JsonProperty("baz")
+  public void setBaz(Optional<String> baz) {
     this.baz = baz;
   }
 
@@ -98,11 +100,72 @@ public class ReadOnlyFirst {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private ReadOnlyFirst instance;
+
+    public Builder() {
+      this(new ReadOnlyFirst());
+    }
+
+    protected Builder(ReadOnlyFirst instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(ReadOnlyFirst value) { 
+      this.instance.setBar(value.bar);
+      this.instance.setBaz(value.baz);
+      return this;
+    }
+
+    public ReadOnlyFirst.Builder bar(String bar) {
+      this.instance.bar(bar);
+      return this;
+    }
+    
+    public ReadOnlyFirst.Builder baz(String baz) {
+      this.instance.baz(baz);
+      return this;
+    }
+    
+    /**
+    * returns a built ReadOnlyFirst instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public ReadOnlyFirst build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static ReadOnlyFirst.Builder builder() {
+    return new ReadOnlyFirst.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public ReadOnlyFirst.Builder toBuilder() {
+    ReadOnlyFirst.Builder builder = new ReadOnlyFirst.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

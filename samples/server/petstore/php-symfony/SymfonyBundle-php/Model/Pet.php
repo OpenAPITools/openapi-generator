@@ -31,6 +31,7 @@ namespace OpenAPI\Server\Model;
 
 use Symfony\Component\Validator\Constraints as Assert;
 use JMS\Serializer\Annotation\Type;
+use JMS\Serializer\Annotation\Accessor;
 use JMS\Serializer\Annotation\SerializedName;
 
 /**
@@ -47,47 +48,47 @@ class Pet
         /**
      * @var int|null
      * @SerializedName("id")
-     * @Assert\Type("int")
      * @Type("int")
      */
+    #[Assert\Type("int")]
     protected ?int $id = null;
 
     /**
      * @var Category|null
      * @SerializedName("category")
-     * @Assert\Type("OpenAPI\Server\Model\Category")
      * @Type("OpenAPI\Server\Model\Category")
      */
+    #[Assert\Type("OpenAPI\Server\Model\Category")]
     protected ?Category $category = null;
 
     /**
      * @var string|null
      * @SerializedName("name")
-     * @Assert\NotNull()
-     * @Assert\Type("string")
      * @Type("string")
      */
+    #[Assert\NotNull]
+    #[Assert\Type("string")]
     protected ?string $name = null;
 
     /**
-     * @var array|null
+     * @var string[]|null
      * @SerializedName("photoUrls")
-     * @Assert\NotNull()
-     * @Assert\All({
-     *   @Assert\Type("string")
-     * })
      * @Type("array<string>")
      */
+    #[Assert\NotNull]
+    #[Assert\All([
+        new Assert\Type("string"),
+    ])]
     protected ?array $photoUrls = null;
 
     /**
-     * @var array|null
+     * @var Tag[]|null
      * @SerializedName("tags")
-     * @Assert\All({
-     *   @Assert\Type("OpenAPI\Server\Model\Tag")
-     * })
      * @Type("array<OpenAPI\Server\Model\Tag>")
      */
+    #[Assert\All([
+        new Assert\Type("OpenAPI\Server\Model\Tag"),
+    ])]
     protected ?array $tags = null;
 
     /**
@@ -95,24 +96,26 @@ class Pet
      *
      * @var string|null
      * @SerializedName("status")
-     * @Assert\Choice({ "available", "pending", "sold" })
-     * @Assert\Type("string")
      * @Type("string")
      */
+    #[Assert\Choice(['available', 'pending', 'sold'])]
+    #[Assert\Type("string")]
     protected ?string $status = null;
 
     /**
      * Constructor
      * @param array|null $data Associated array of property values initializing the model
      */
-    public function __construct(array $data = null)
+    public function __construct(?array $data = null)
     {
-        $this->id = $data['id'] ?? null;
-        $this->category = $data['category'] ?? null;
-        $this->name = $data['name'] ?? null;
-        $this->photoUrls = $data['photoUrls'] ?? null;
-        $this->tags = $data['tags'] ?? null;
-        $this->status = $data['status'] ?? null;
+        if (is_array($data)) {
+            $this->id = array_key_exists('id', $data) ? $data['id'] : $this->id;
+            $this->category = array_key_exists('category', $data) ? $data['category'] : $this->category;
+            $this->name = array_key_exists('name', $data) ? $data['name'] : $this->name;
+            $this->photoUrls = array_key_exists('photoUrls', $data) ? $data['photoUrls'] : $this->photoUrls;
+            $this->tags = array_key_exists('tags', $data) ? $data['tags'] : $this->tags;
+            $this->status = array_key_exists('status', $data) ? $data['status'] : $this->status;
+        }
     }
 
     /**
@@ -139,6 +142,9 @@ class Pet
         return $this;
     }
 
+
+
+
     /**
      * Gets category.
      *
@@ -162,6 +168,9 @@ class Pet
 
         return $this;
     }
+
+
+
 
     /**
      * Gets name.
@@ -187,10 +196,13 @@ class Pet
         return $this;
     }
 
+
+
+
     /**
      * Gets photoUrls.
      *
-     * @return array|null
+     * @return string[]|null
      */
     public function getPhotoUrls(): ?array
     {
@@ -200,7 +212,7 @@ class Pet
     /**
      * Sets photoUrls.
      *
-     * @param array|null $photoUrls
+     * @param string[]|null $photoUrls
      *
      * @return $this
      */
@@ -211,10 +223,13 @@ class Pet
         return $this;
     }
 
+
+
+
     /**
      * Gets tags.
      *
-     * @return array|null
+     * @return Tag[]|null
      */
     public function getTags(): ?array
     {
@@ -224,7 +239,7 @@ class Pet
     /**
      * Sets tags.
      *
-     * @param array|null $tags
+     * @param Tag[]|null $tags
      *
      * @return $this
      */
@@ -234,6 +249,9 @@ class Pet
 
         return $this;
     }
+
+
+
 
     /**
      * Gets status.
@@ -258,6 +276,9 @@ class Pet
 
         return $this;
     }
+
+
+
 }
 
 

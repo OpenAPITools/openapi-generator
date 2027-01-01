@@ -15,41 +15,47 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class AdditionalPropertiesClass  {
   
   @ApiModelProperty(value = "")
+
   private Map<String, String> mapString = new HashMap<>();
 
   @ApiModelProperty(value = "")
-  @Valid
+
   private Map<String, BigDecimal> mapNumber = new HashMap<>();
 
   @ApiModelProperty(value = "")
+
   private Map<String, Integer> mapInteger = new HashMap<>();
 
   @ApiModelProperty(value = "")
+
   private Map<String, Boolean> mapBoolean = new HashMap<>();
 
   @ApiModelProperty(value = "")
-  @Valid
+
   private Map<String, List<Integer>> mapArrayInteger = new HashMap<>();
 
   @ApiModelProperty(value = "")
-  @Valid
+
   private Map<String, List<Object>> mapArrayAnytype = new HashMap<>();
 
   @ApiModelProperty(value = "")
-  @Valid
+
   private Map<String, Map<String, String>> mapMapString = new HashMap<>();
 
   @ApiModelProperty(value = "")
-  @Valid
+
   private Map<String, Map<String, Object>> mapMapAnytype = new HashMap<>();
 
   @ApiModelProperty(value = "")
+
   private Object anytype1;
 
   @ApiModelProperty(value = "")
+
   private Object anytype2;
 
   @ApiModelProperty(value = "")
+
   private Object anytype3;
  /**
    * Get mapString
@@ -298,17 +304,17 @@ public class AdditionalPropertiesClass  {
       return false;
     }
     AdditionalPropertiesClass additionalPropertiesClass = (AdditionalPropertiesClass) o;
-    return Objects.equals(mapString, additionalPropertiesClass.mapString) &&
-        Objects.equals(mapNumber, additionalPropertiesClass.mapNumber) &&
-        Objects.equals(mapInteger, additionalPropertiesClass.mapInteger) &&
-        Objects.equals(mapBoolean, additionalPropertiesClass.mapBoolean) &&
-        Objects.equals(mapArrayInteger, additionalPropertiesClass.mapArrayInteger) &&
-        Objects.equals(mapArrayAnytype, additionalPropertiesClass.mapArrayAnytype) &&
-        Objects.equals(mapMapString, additionalPropertiesClass.mapMapString) &&
-        Objects.equals(mapMapAnytype, additionalPropertiesClass.mapMapAnytype) &&
-        Objects.equals(anytype1, additionalPropertiesClass.anytype1) &&
-        Objects.equals(anytype2, additionalPropertiesClass.anytype2) &&
-        Objects.equals(anytype3, additionalPropertiesClass.anytype3);
+    return Objects.equals(this.mapString, additionalPropertiesClass.mapString) &&
+        Objects.equals(this.mapNumber, additionalPropertiesClass.mapNumber) &&
+        Objects.equals(this.mapInteger, additionalPropertiesClass.mapInteger) &&
+        Objects.equals(this.mapBoolean, additionalPropertiesClass.mapBoolean) &&
+        Objects.equals(this.mapArrayInteger, additionalPropertiesClass.mapArrayInteger) &&
+        Objects.equals(this.mapArrayAnytype, additionalPropertiesClass.mapArrayAnytype) &&
+        Objects.equals(this.mapMapString, additionalPropertiesClass.mapMapString) &&
+        Objects.equals(this.mapMapAnytype, additionalPropertiesClass.mapMapAnytype) &&
+        Objects.equals(this.anytype1, additionalPropertiesClass.anytype1) &&
+        Objects.equals(this.anytype2, additionalPropertiesClass.anytype2) &&
+        Objects.equals(this.anytype3, additionalPropertiesClass.anytype3);
   }
 
   @Override
@@ -341,10 +347,7 @@ public class AdditionalPropertiesClass  {
    * (except the first line).
    */
   private static String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

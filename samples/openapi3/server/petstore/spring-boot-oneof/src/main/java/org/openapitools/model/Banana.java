@@ -1,32 +1,33 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonValue;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Banana
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Banana implements Fruit {
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private Integer length;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private FruitType fruitType;
 
   public Banana() {
@@ -49,7 +50,7 @@ public class Banana implements Fruit {
   /**
    * Get length
    * @return length
-  */
+   */
   @NotNull 
   @Schema(name = "length", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("length")
@@ -57,6 +58,7 @@ public class Banana implements Fruit {
     return length;
   }
 
+  @JsonProperty("length")
   public void setLength(Integer length) {
     this.length = length;
   }
@@ -69,14 +71,15 @@ public class Banana implements Fruit {
   /**
    * Get fruitType
    * @return fruitType
-  */
-  @NotNull @Valid 
+   */
+  @Valid 
   @Schema(name = "fruitType", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("fruitType")
   public FruitType getFruitType() {
     return fruitType;
   }
 
+  @JsonProperty("fruitType")
   public void setFruitType(FruitType fruitType) {
     this.fruitType = fruitType;
   }
@@ -113,11 +116,72 @@ public class Banana implements Fruit {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private Banana instance;
+
+    public Builder() {
+      this(new Banana());
+    }
+
+    protected Builder(Banana instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(Banana value) { 
+      this.instance.setLength(value.length);
+      this.instance.setFruitType(value.fruitType);
+      return this;
+    }
+
+    public Banana.Builder length(Integer length) {
+      this.instance.length(length);
+      return this;
+    }
+    
+    public Banana.Builder fruitType(FruitType fruitType) {
+      this.instance.fruitType(fruitType);
+      return this;
+    }
+    
+    /**
+    * returns a built Banana instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public Banana build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static Banana.Builder builder() {
+    return new Banana.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public Banana.Builder toBuilder() {
+    Banana.Builder builder = new Banana.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

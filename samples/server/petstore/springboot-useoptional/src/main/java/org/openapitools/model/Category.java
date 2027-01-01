@@ -1,29 +1,29 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * Category
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Category {
 
-  private Long id;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<Long> id = Optional.empty();
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   private String name = "default-name";
 
   public Category() {
@@ -38,22 +38,23 @@ public class Category {
   }
 
   public Category id(Long id) {
-    this.id = id;
+    this.id = Optional.ofNullable(id);
     return this;
   }
 
   /**
    * Get id
    * @return id
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("id")
-  public Long getId() {
+  public Optional<Long> getId() {
     return id;
   }
 
-  public void setId(Long id) {
+  @JsonProperty("id")
+  public void setId(Optional<Long> id) {
     this.id = id;
   }
 
@@ -65,14 +66,15 @@ public class Category {
   /**
    * Get name
    * @return name
-  */
+   */
   @NotNull 
-  @ApiModelProperty(required = true, value = "")
+  @Schema(name = "name", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("name")
   public String getName() {
     return name;
   }
 
+  @JsonProperty("name")
   public void setName(String name) {
     this.name = name;
   }
@@ -109,11 +111,72 @@ public class Category {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private Category instance;
+
+    public Builder() {
+      this(new Category());
+    }
+
+    protected Builder(Category instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(Category value) { 
+      this.instance.setId(value.id);
+      this.instance.setName(value.name);
+      return this;
+    }
+
+    public Category.Builder id(Long id) {
+      this.instance.id(id);
+      return this;
+    }
+    
+    public Category.Builder name(String name) {
+      this.instance.name(name);
+      return this;
+    }
+    
+    /**
+    * returns a built Category instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public Category build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static Category.Builder builder() {
+    return new Category.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public Category.Builder toBuilder() {
+    Category.Builder builder = new Category.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

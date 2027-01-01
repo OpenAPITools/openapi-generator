@@ -6,17 +6,14 @@
     "noImplicitAny": true,
     "outDir": "dist",
     "rootDir": ".",
-    {{#supportsES6}}
-    "moduleResolution": "node",
-    {{/supportsES6}}
     {{^supportsES6}}
     "lib": [
       "es6",
       "dom"
     ],
     {{/supportsES6}}
-    "typeRoots": [
-      "node_modules/@types"
+    "types": [
+      "node"
     ]
   },
   "exclude": [

@@ -1,32 +1,32 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import org.openapitools.model.Entity;
-import org.openapitools.jackson.nullable.JsonNullable;
-import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.openapitools.model.Entity;
+import org.springframework.lang.Nullable;
 
 /**
  * Pasta
  */
 
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pasta extends Entity {
 
-  private String vendor;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable String vendor;
 
   public Pasta() {
     super();
@@ -39,7 +39,7 @@ public class Pasta extends Entity {
     super(atType);
   }
 
-  public Pasta vendor(String vendor) {
+  public Pasta vendor(@Nullable String vendor) {
     this.vendor = vendor;
     return this;
   }
@@ -47,41 +47,42 @@ public class Pasta extends Entity {
   /**
    * Get vendor
    * @return vendor
-  */
+   */
   
   @Schema(name = "vendor", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("vendor")
-  public String getVendor() {
+  public @Nullable String getVendor() {
     return vendor;
   }
 
-  public void setVendor(String vendor) {
+  @JsonProperty("vendor")
+  public void setVendor(@Nullable String vendor) {
     this.vendor = vendor;
   }
 
 
   public Pasta href(String href) {
-    super.setHref(href);
+    super.href(href);
     return this;
   }
 
   public Pasta id(String id) {
-    super.setId(id);
+    super.id(id);
     return this;
   }
 
   public Pasta atSchemaLocation(String atSchemaLocation) {
-    super.setAtSchemaLocation(atSchemaLocation);
+    super.atSchemaLocation(atSchemaLocation);
     return this;
   }
 
   public Pasta atBaseType(String atBaseType) {
-    super.setAtBaseType(atBaseType);
+    super.atBaseType(atBaseType);
     return this;
   }
 
   public Pasta atType(String atType) {
-    super.setAtType(atType);
+    super.atType(atType);
     return this;
   }
   @Override
@@ -116,11 +117,99 @@ public class Pasta extends Entity {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder extends Entity.Builder {
+
+    private Pasta instance;
+
+    public Builder() {
+      this(new Pasta());
+    }
+
+    protected Builder(Pasta instance) {
+      super(instance); // the parent builder shares the same instance
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(Pasta value) { 
+      super.copyOf(value);
+      this.instance.setVendor(value.vendor);
+      return this;
+    }
+
+    public Pasta.Builder vendor(String vendor) {
+      this.instance.vendor(vendor);
+      return this;
+    }
+    
+    @Override
+    public Pasta.Builder href(String href) {
+      this.instance.href(href);
+      return this;
+    }
+    
+    @Override
+    public Pasta.Builder id(String id) {
+      this.instance.id(id);
+      return this;
+    }
+    
+    @Override
+    public Pasta.Builder atSchemaLocation(String atSchemaLocation) {
+      this.instance.atSchemaLocation(atSchemaLocation);
+      return this;
+    }
+    
+    @Override
+    public Pasta.Builder atBaseType(String atBaseType) {
+      this.instance.atBaseType(atBaseType);
+      return this;
+    }
+    
+    @Override
+    public Pasta.Builder atType(String atType) {
+      this.instance.atType(atType);
+      return this;
+    }
+    
+    /**
+    * returns a built Pasta instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public Pasta build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        super.build();
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static Pasta.Builder builder() {
+    return new Pasta.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public Pasta.Builder toBuilder() {
+    Pasta.Builder builder = new Pasta.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

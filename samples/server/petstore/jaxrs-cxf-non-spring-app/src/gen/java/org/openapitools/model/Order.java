@@ -2,32 +2,36 @@ package org.openapitools.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.swagger.annotations.ApiModel;
 import java.util.Date;
 import javax.validation.constraints.*;
 import javax.validation.Valid;
 
+import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import java.util.Objects;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
-  * An order for a pets from the pet store
- **/
+ * An order for a pets from the pet store
+ */
 @ApiModel(description="An order for a pets from the pet store")
 
 public class Order  {
   
   @ApiModelProperty(value = "")
+
   private Long id;
 
   @ApiModelProperty(value = "")
+
   private Long petId;
 
   @ApiModelProperty(value = "")
+
   private Integer quantity;
 
   @ApiModelProperty(value = "")
+
   private Date shipDate;
 
 public enum StatusEnum {
@@ -62,13 +66,15 @@ PLACED(String.valueOf("placed")), APPROVED(String.valueOf("approved")), DELIVERE
     }
 }
 
-  @ApiModelProperty(value = "Order Status")
  /**
-   * Order Status
-  **/
+  * Order Status
+  */
+  @ApiModelProperty(value = "Order Status")
+
   private StatusEnum status;
 
   @ApiModelProperty(value = "")
+
   private Boolean complete = false;
  /**
    * Get id
@@ -190,12 +196,12 @@ PLACED(String.valueOf("placed")), APPROVED(String.valueOf("approved")), DELIVERE
       return false;
     }
     Order order = (Order) o;
-    return Objects.equals(id, order.id) &&
-        Objects.equals(petId, order.petId) &&
-        Objects.equals(quantity, order.quantity) &&
-        Objects.equals(shipDate, order.shipDate) &&
-        Objects.equals(status, order.status) &&
-        Objects.equals(complete, order.complete);
+    return Objects.equals(this.id, order.id) &&
+        Objects.equals(this.petId, order.petId) &&
+        Objects.equals(this.quantity, order.quantity) &&
+        Objects.equals(this.shipDate, order.shipDate) &&
+        Objects.equals(this.status, order.status) &&
+        Objects.equals(this.complete, order.complete);
   }
 
   @Override
@@ -223,10 +229,7 @@ PLACED(String.valueOf("placed")), APPROVED(String.valueOf("approved")), DELIVERE
    * (except the first line).
    */
   private static String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 }
 

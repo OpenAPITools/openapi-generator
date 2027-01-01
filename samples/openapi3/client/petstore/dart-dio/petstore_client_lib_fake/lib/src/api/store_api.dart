@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
@@ -42,7 +43,7 @@ class StoreApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/store/order/{order_id}'.replaceAll('{' r'order_id' '}', encodeQueryParameter(_serializers, orderId, const FullType(String)).toString());
+    final _path = r'/store/order/{order_id}'.replaceAll('{' r'order_id' '}', encodePathParameter(_serializers, orderId, const FullType(String)),);
     final _options = Options(
       method: r'DELETE',
       headers: <String, dynamic>{
@@ -169,7 +170,7 @@ class StoreApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/store/order/{order_id}'.replaceAll('{' r'order_id' '}', encodeQueryParameter(_serializers, orderId, const FullType(int)).toString());
+    final _path = r'/store/order/{order_id}'.replaceAll('{' r'order_id' '}', encodePathParameter(_serializers, orderId, const FullType(int)),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{

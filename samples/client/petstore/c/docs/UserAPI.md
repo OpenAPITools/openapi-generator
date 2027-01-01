@@ -11,6 +11,7 @@ Method | HTTP request | Description
 [**UserAPI_getUserByName**](UserAPI.md#UserAPI_getUserByName) | **GET** /user/{username} | Get user by user name
 [**UserAPI_loginUser**](UserAPI.md#UserAPI_loginUser) | **GET** /user/login | Logs user into the system
 [**UserAPI_logoutUser**](UserAPI.md#UserAPI_logoutUser) | **GET** /user/logout | Logs out current logged in user session
+[**UserAPI_testInt32Int64FloatDouble**](UserAPI.md#UserAPI_testInt32Int64FloatDouble) | **GET** /user/test_int32_int64_float_double | test int32, int64 float and double query parameters in API
 [**UserAPI_testIntAndBool**](UserAPI.md#UserAPI_testIntAndBool) | **GET** /user/testIntAndBool | test integer and boolean query parameters in API
 [**UserAPI_updateUser**](UserAPI.md#UserAPI_updateUser) | **PUT** /user/{username} | Updated user
 
@@ -21,7 +22,7 @@ Method | HTTP request | Description
 //
 // This can only be done by the logged in user.
 //
-void UserAPI_createUser(apiClient_t *apiClient, user_t * body);
+void UserAPI_createUser(apiClient_t *apiClient, user_t *body);
 ```
 
 ### Parameters
@@ -49,7 +50,7 @@ No authorization required
 ```c
 // Creates list of users with given input array
 //
-void UserAPI_createUsersWithArrayInput(apiClient_t *apiClient, list_t * body);
+void UserAPI_createUsersWithArrayInput(apiClient_t *apiClient, list_t *body);
 ```
 
 ### Parameters
@@ -77,7 +78,7 @@ No authorization required
 ```c
 // Creates list of users with given input array
 //
-void UserAPI_createUsersWithListInput(apiClient_t *apiClient, list_t * body);
+void UserAPI_createUsersWithListInput(apiClient_t *apiClient, list_t *body);
 ```
 
 ### Parameters
@@ -107,7 +108,7 @@ No authorization required
 //
 // This can only be done by the logged in user.
 //
-void UserAPI_deleteUser(apiClient_t *apiClient, char * username);
+void UserAPI_deleteUser(apiClient_t *apiClient, char *username);
 ```
 
 ### Parameters
@@ -135,7 +136,7 @@ No authorization required
 ```c
 // Get user by user name
 //
-user_t* UserAPI_getUserByName(apiClient_t *apiClient, char * username);
+user_t* UserAPI_getUserByName(apiClient_t *apiClient, char *username);
 ```
 
 ### Parameters
@@ -164,7 +165,7 @@ No authorization required
 ```c
 // Logs user into the system
 //
-char* UserAPI_loginUser(apiClient_t *apiClient, char * username, char * password);
+char* UserAPI_loginUser(apiClient_t *apiClient, char *username, char *password);
 ```
 
 ### Parameters
@@ -218,21 +219,54 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
-# **UserAPI_testIntAndBool**
+# **UserAPI_testInt32Int64FloatDouble**
 ```c
-// test integer and boolean query parameters in API
+// test int32, int64 float and double query parameters in API
 //
-// This can test integer and boolean query parameters in API.
+// This can test int32, int64 float and double query parameters in API.
 //
-void UserAPI_testIntAndBool(apiClient_t *apiClient, int keep, int keepDay);
+void UserAPI_testInt32Int64FloatDouble(apiClient_t *apiClient, float floatnum, double doublenum, int *int32num, long int64num);
 ```
 
 ### Parameters
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
 **apiClient** | **apiClient_t \*** | context containing the client configuration |
-**keep** | **int** | Whether to keep user data after deletion | [optional] 
-**keepDay** | **int** | how many days user data is kept after deletion | [optional] 
+**floatnum** | **float** | A float number | [optional] 
+**doublenum** | **double** | A double number | [optional] 
+**int32num** | **int \*** | An int32 number | [optional] 
+**int64num** | **long** | An int64 number | [optional] 
+
+### Return type
+
+void
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: Not defined
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **UserAPI_testIntAndBool**
+```c
+// test integer and boolean query parameters in API
+//
+// This can test integer and boolean query parameters in API.
+//
+void UserAPI_testIntAndBool(apiClient_t *apiClient, int *keep, int *keepDay);
+```
+
+### Parameters
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+**apiClient** | **apiClient_t \*** | context containing the client configuration |
+**keep** | **int \*** | Whether to keep user data after deletion | [optional] 
+**keepDay** | **int \*** | how many days user data is kept after deletion | [optional] 
 
 ### Return type
 
@@ -255,7 +289,7 @@ No authorization required
 //
 // This can only be done by the logged in user.
 //
-void UserAPI_updateUser(apiClient_t *apiClient, char * username, user_t * body);
+void UserAPI_updateUser(apiClient_t *apiClient, char *username, user_t *body);
 ```
 
 ### Parameters

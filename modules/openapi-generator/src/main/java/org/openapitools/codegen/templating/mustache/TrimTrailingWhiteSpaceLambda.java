@@ -16,28 +16,38 @@
 
 package org.openapitools.codegen.templating.mustache;
 
-import java.io.IOException;
-import java.io.Writer;
-
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Template.Fragment;
 
+import java.io.IOException;
+import java.io.Writer;
+
 /**
- * Replaces duplicate line break characters in a fragment with single line break.
- *
+ * Trim trailing white spaces in a fragment with single line break.
+ * <p>
  * Register:
  * <pre>
  * additionalProperties.put("trimTrailingWhiteSpace", new TrimTrailingWhiteSpaceLambda());
  * </pre>
- *
+ * <p>
  * Use:
  * <pre>
  * {{#trimTrailingWhiteSpace}}{{name}}{{/trimTrailingWhiteSpace}}
  * </pre>
  */
 public class TrimTrailingWhiteSpaceLambda implements Mustache.Lambda {
+    private final boolean withNewLine;
+
+    public TrimTrailingWhiteSpaceLambda(boolean withNewLine) {
+        this.withNewLine = withNewLine;
+    }
+
     @Override
     public void execute(Fragment fragment, Writer writer) throws IOException {
-        writer.write(fragment.execute().stripTrailing() + "\n");
+        writer.write(fragment.execute().stripTrailing());
+
+        if (this.withNewLine) {
+            writer.write("\n");
+        }
     }
 }

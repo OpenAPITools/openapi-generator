@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: Date handling
+  description: >
+    Covers every location a `format: date` or `format: date-time` value can appear in,
+    so the generated (de)serialization can be checked in one place.
+  version: 1.0.0
+paths:
+  /events/{onDate}:
+    get:
+      operationId: listEvents
+      parameters:
+        - name: onDate
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: updatedSince
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: matching events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+  /events:
+    post:
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - startsOn
+              properties:
+                startsOn:
+                  type: string
+                  format: date
+                createdAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: the created event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+  /events/nextDate:
+    get:
+      operationId: getNextEventDate
+      responses:
+        '200':
+          description: a bare date
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date
+  /events/lastUpdate:
+    get:
+      operationId: getLastUpdate
+      responses:
+        '200':
+          description: a bare date-time
+          content:
+            application/json:
+              schema:
+                type: string
+                format: date-time
+  /events/dates:
+    get:
+      operationId: listEventDates
+      responses:
+        '200':
+          description: an array of dates, or a file with one date per line
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date
+            text/csv:
+              schema:
+                type: string
+  /events/updatesByVenue:
+    get:
+      operationId: listUpdatesByVenue
+      responses:
+        '200':
+          description: a map of sets of date-times
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: date-time
+  /events/blackoutDates:
+    get:
+      operationId: listBlackoutDates
+      responses:
+        '200':
+          description: a set of dates
+          content:
+            application/json:
+              schema:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  format: date
+components:
+  schemas:
+    Event:
+      type: object
+      required:
+        - startsOn
+      properties:
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    Venue:
+      description: Has no date of any kind, so it must not import the date helpers.
+      type: object
+      properties:
+        name:
+          type: string
+    Holidays:
+      description: A oneOf whose branch is picked by testing the value against the date helper.
+      oneOf:
+        - type: array
+          items:
+            type: string
+            format: date
+        - type: array
+          items:
+            type: number

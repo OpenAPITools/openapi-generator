@@ -1,7 +1,7 @@
 //
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
-// @dart=2.12
+// @dart=2.18
 
 // ignore_for_file: unused_element, unused_import
 // ignore_for_file: always_put_required_named_parameters_first
@@ -149,22 +149,22 @@ class FormatTest {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is FormatTest &&
-     other.integer == integer &&
-     other.int32 == int32 &&
-     other.int64 == int64 &&
-     other.number == number &&
-     other.float == float &&
-     other.double_ == double_ &&
-     other.decimal == decimal &&
-     other.string == string &&
-     other.byte == byte &&
-     other.binary == binary &&
-     other.date == date &&
-     other.dateTime == dateTime &&
-     other.uuid == uuid &&
-     other.password == password &&
-     other.patternWithDigits == patternWithDigits &&
-     other.patternWithDigitsAndDelimiter == patternWithDigitsAndDelimiter;
+    other.integer == integer &&
+    other.int32 == int32 &&
+    other.int64 == int64 &&
+    other.number == number &&
+    other.float == float &&
+    other.double_ == double_ &&
+    other.decimal == decimal &&
+    other.string == string &&
+    other.byte == byte &&
+    other.binary == binary &&
+    other.date == date &&
+    other.dateTime == dateTime &&
+    other.uuid == uuid &&
+    other.password == password &&
+    other.patternWithDigits == patternWithDigits &&
+    other.patternWithDigitsAndDelimiter == patternWithDigitsAndDelimiter;
 
   @override
   int get hashCode =>
@@ -233,7 +233,7 @@ class FormatTest {
     } else {
       json[r'binary'] = null;
     }
-      json[r'date'] = _dateFormatter.format(this.date.toUtc());
+      json[r'date'] = _dateFormatter.format(this.date);
     if (this.dateTime != null) {
       json[r'dateTime'] = this.dateTime!.toUtc().toIso8601String();
     } else {
@@ -269,10 +269,14 @@ class FormatTest {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "FormatTest[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "FormatTest[$key]" has a null value in JSON.');
-        });
+        assert(json.containsKey(r'number'), 'Required key "FormatTest[number]" is missing from JSON.');
+        assert(json[r'number'] != null, 'Required key "FormatTest[number]" has a null value in JSON.');
+        assert(json.containsKey(r'byte'), 'Required key "FormatTest[byte]" is missing from JSON.');
+        assert(json[r'byte'] != null, 'Required key "FormatTest[byte]" has a null value in JSON.');
+        assert(json.containsKey(r'date'), 'Required key "FormatTest[date]" is missing from JSON.');
+        assert(json[r'date'] != null, 'Required key "FormatTest[date]" has a null value in JSON.');
+        assert(json.containsKey(r'password'), 'Required key "FormatTest[password]" is missing from JSON.');
+        assert(json[r'password'] != null, 'Required key "FormatTest[password]" has a null value in JSON.');
         return true;
       }());
 

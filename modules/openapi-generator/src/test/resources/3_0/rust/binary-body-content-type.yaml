@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info: {title: Binary body media types, version: '1'}
+paths:
+  /upload:
+    post:
+      operationId: uploadBinary
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}
+  /pdf:
+    post:
+      operationId: uploadPdf
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}
+  /optional:
+    post:
+      operationId: uploadOptional
+      requestBody:
+        required: false
+        content:
+          'application/octet-stream; profile="foo\\bar\"baz"':
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}
+  /quoted:
+    post:
+      operationId: uploadQuoted
+      requestBody:
+        required: true
+        content:
+          'application/octet-stream; profile="foo\\bar\"baz"':
+            schema: {type: string, format: binary}
+      responses:
+        '204': {description: Accepted}
+  /nullable:
+    post:
+      operationId: uploadNullable
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary, nullable: true}
+      responses:
+        '204': {description: Accepted}

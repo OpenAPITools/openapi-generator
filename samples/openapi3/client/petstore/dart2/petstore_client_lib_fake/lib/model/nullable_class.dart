@@ -1,7 +1,7 @@
 //
 // AUTO-GENERATED FILE, DO NOT MODIFY!
 //
-// @dart=2.12
+// @dart=2.18
 
 // ignore_for_file: unused_element, unused_import
 // ignore_for_file: always_put_required_named_parameters_first
@@ -41,30 +41,30 @@ class NullableClass {
 
   List<Object>? arrayNullableProp;
 
-  List<Object>? arrayAndItemsNullableProp;
+  List<Object?>? arrayAndItemsNullableProp;
 
-  List<Object> arrayItemsNullable;
+  List<Object?> arrayItemsNullable;
 
   Map<String, Object>? objectNullableProp;
 
-  Map<String, Object>? objectAndItemsNullableProp;
+  Map<String, Object?>? objectAndItemsNullableProp;
 
-  Map<String, Object> objectItemsNullable;
+  Map<String, Object?> objectItemsNullable;
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is NullableClass &&
-     other.integerProp == integerProp &&
-     other.numberProp == numberProp &&
-     other.booleanProp == booleanProp &&
-     other.stringProp == stringProp &&
-     other.dateProp == dateProp &&
-     other.datetimeProp == datetimeProp &&
-     other.arrayNullableProp == arrayNullableProp &&
-     other.arrayAndItemsNullableProp == arrayAndItemsNullableProp &&
-     other.arrayItemsNullable == arrayItemsNullable &&
-     other.objectNullableProp == objectNullableProp &&
-     other.objectAndItemsNullableProp == objectAndItemsNullableProp &&
-     other.objectItemsNullable == objectItemsNullable;
+    other.integerProp == integerProp &&
+    other.numberProp == numberProp &&
+    other.booleanProp == booleanProp &&
+    other.stringProp == stringProp &&
+    other.dateProp == dateProp &&
+    other.datetimeProp == datetimeProp &&
+    _deepEquality.equals(other.arrayNullableProp, arrayNullableProp) &&
+    _deepEquality.equals(other.arrayAndItemsNullableProp, arrayAndItemsNullableProp) &&
+    _deepEquality.equals(other.arrayItemsNullable, arrayItemsNullable) &&
+    _deepEquality.equals(other.objectNullableProp, objectNullableProp) &&
+    _deepEquality.equals(other.objectAndItemsNullableProp, objectAndItemsNullableProp) &&
+    _deepEquality.equals(other.objectItemsNullable, objectItemsNullable);
 
   @override
   int get hashCode =>
@@ -108,7 +108,7 @@ class NullableClass {
       json[r'string_prop'] = null;
     }
     if (this.dateProp != null) {
-      json[r'date_prop'] = _dateFormatter.format(this.dateProp!.toUtc());
+      json[r'date_prop'] = _dateFormatter.format(this.dateProp!);
     } else {
       json[r'date_prop'] = null;
     }
@@ -153,10 +153,6 @@ class NullableClass {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        requiredKeys.forEach((key) {
-          assert(json.containsKey(key), 'Required key "NullableClass[$key]" is missing from JSON.');
-          assert(json[key] != null, 'Required key "NullableClass[$key]" has a null value in JSON.');
-        });
         return true;
       }());
 
@@ -169,9 +165,15 @@ class NullableClass {
         stringProp: mapValueOfType<String>(json, r'string_prop'),
         dateProp: mapDateTime(json, r'date_prop', r''),
         datetimeProp: mapDateTime(json, r'datetime_prop', r''),
-        arrayNullableProp: Object.listFromJson(json[r'array_nullable_prop']),
-        arrayAndItemsNullableProp: Object.listFromJson(json[r'array_and_items_nullable_prop']),
-        arrayItemsNullable: Object.listFromJson(json[r'array_items_nullable']),
+        arrayNullableProp: json[r'array_nullable_prop'] is Iterable
+            ? (json[r'array_nullable_prop'] as Iterable).cast<Object>().toList(growable: false)
+            : const [],
+        arrayAndItemsNullableProp: json[r'array_and_items_nullable_prop'] is Iterable
+            ? (json[r'array_and_items_nullable_prop'] as Iterable).cast<Object>().toList(growable: false)
+            : const [],
+        arrayItemsNullable: json[r'array_items_nullable'] is Iterable
+            ? (json[r'array_items_nullable'] as Iterable).cast<Object>().toList(growable: false)
+            : const [],
         objectNullableProp: mapCastOfType<String, Object>(json, r'object_nullable_prop') ?? const {},
         objectAndItemsNullableProp: mapCastOfType<String, Object>(json, r'object_and_items_nullable_prop') ?? const {},
         objectItemsNullable: mapCastOfType<String, Object>(json, r'object_items_nullable') ?? const {},

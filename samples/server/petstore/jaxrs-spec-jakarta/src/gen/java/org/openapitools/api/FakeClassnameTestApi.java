@@ -13,9 +13,12 @@ import java.util.List;
 import jakarta.validation.constraints.*;
 import jakarta.validation.Valid;
 
+/**
+* Represents a collection of functions to interact with the API endpoints.
+*/
 @Path("/fake_classname_test")
 @Api(description = "the fake_classname_test API")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class FakeClassnameTestApi {
 
     @PATCH
@@ -28,7 +31,8 @@ public class FakeClassnameTestApi {
     @ApiResponses(value = { 
         @ApiResponse(code = 200, message = "successful operation", response = Client.class)
     })
-    public Response testClassname(@Valid @NotNull Client body) {
+    public Response testClassname(@Valid @NotNull Client body
+) {
         return Response.ok().entity("magic!").build();
     }
 }

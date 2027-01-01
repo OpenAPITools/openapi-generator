@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  * 
  * @export
@@ -21,19 +21,15 @@ import { exists, mapValues } from '../runtime';
 export interface SpecialModelName {
     /**
      * 
-     * @type {number}
-     * @memberof SpecialModelName
      */
-    $specialPropertyName?: number;
+    $specialPropertyName?: number | undefined;
 }
 
 /**
  * Check if a given object implements the SpecialModelName interface.
  */
-export function instanceOfSpecialModelName(value: object): boolean {
-    let isInstance = true;
-
-    return isInstance;
+export function instanceOfSpecialModelName(value: object): value is SpecialModelName {
+    return true;
 }
 
 export function SpecialModelNameFromJSON(json: any): SpecialModelName {
@@ -41,25 +37,27 @@ export function SpecialModelNameFromJSON(json: any): SpecialModelName {
 }
 
 export function SpecialModelNameFromJSONTyped(json: any, ignoreDiscriminator: boolean): SpecialModelName {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
-        '$specialPropertyName': !exists(json, '$special[property.name]') ? undefined : json['$special[property.name]'],
+        '$specialPropertyName': json['$special[property.name]'] == null ? undefined : json['$special[property.name]'],
     };
 }
 
 export function SpecialModelNameToJSON(value?: SpecialModelName | null): any {
-    if (value === undefined) {
-        return undefined;
+    return SpecialModelNameToJSONTyped(value, false);
+}
+
+export function SpecialModelNameToJSONTyped(value?: SpecialModelName | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        '$special[property.name]': value.$specialPropertyName,
+        '$special[property.name]': value['$specialPropertyName'],
     };
 }
 

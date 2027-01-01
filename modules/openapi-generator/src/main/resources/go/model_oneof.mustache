@@ -15,6 +15,7 @@ func {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}As{{classname}}(v *{
 
 {{/oneOf}}
 
+{{#vendorExtensions.x-go-generate-unmarshal-json}}
 // Unmarshal JSON data into one of the pointers in the struct
 func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	var err error
@@ -42,6 +43,15 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 		// try to unmarshal JSON data into {{{modelName}}}
 		err = json.Unmarshal(data, &dst.{{{modelName}}})
 		if err == nil {
+			{{#vendorExtensions.x-go-has-nullable-pattern}}
+			{{>nullable_pattern_validator}}
+			err = valueValidator.Validate(dst.{{{modelName}}})
+			{{/vendorExtensions.x-go-has-nullable-pattern}}
+			{{^vendorExtensions.x-go-has-nullable-pattern}}
+			err = validator.Validate(dst.{{{modelName}}})
+			{{/vendorExtensions.x-go-has-nullable-pattern}}
+		}
+		if err == nil {
 			return nil // data stored in dst.{{{modelName}}}, return on the first match
 		} else {
 			dst.{{{modelName}}} = nil
@@ -57,37 +67,6 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	{{#oneOf}}
 	// try to unmarshal data into {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
 	err = json.Unmarshal(data, &dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
-	if err == nil {
-		json{{{.}}}, _ := json.Marshal(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
-		if string(json{{{.}}}) == "{}" { // empty struct
-			dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
-		} else {
-			match++
-		}
-	} else {
-		dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
-	}
-
-	{{/oneOf}}
-	if match > 1 { // more than 1 match
-		// reset to nil
-		{{#oneOf}}
-		dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
-		{{/oneOf}}
-
-		return fmt.Errorf("data matches more than one schema in oneOf({{classname}})")
-	} else if match == 1 {
-		return nil // exactly one match
-	} else { // no match
-		return fmt.Errorf("data failed to match schemas in oneOf({{classname}})")
-	}
-	{{/discriminator}}
-	{{/useOneOfDiscriminatorLookup}}
-	{{^useOneOfDiscriminatorLookup}}
-	match := 0
-	{{#oneOf}}
-	// try to unmarshal data into {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
-	err = newStrictDecoder(data).Decode(&dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 	if err == nil {
 		json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}, _ := json.Marshal(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 		if string(json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}) == "{}" { // empty struct
@@ -110,11 +89,63 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	} else if match == 1 {
 		return nil // exactly one match
 	} else { // no match
+		if err != nil {
+			return fmt.Errorf("data failed to match schemas in oneOf({{classname}}): %v", err)
+		}
+
+		return fmt.Errorf("data failed to match schemas in oneOf({{classname}})")
+	}
+	{{/discriminator}}
+	{{/useOneOfDiscriminatorLookup}}
+	{{^useOneOfDiscriminatorLookup}}
+	match := 0
+	{{#vendorExtensions.x-go-has-nullable-pattern}}
+	{{>nullable_pattern_validator}}
+	{{/vendorExtensions.x-go-has-nullable-pattern}}
+	{{#oneOf}}
+	// try to unmarshal data into {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
+	err = newStrictDecoder(data).Decode(&dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
+	if err == nil {
+		json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}, _ := json.Marshal(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
+		if string(json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}) == "{}" { // empty struct
+			dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
+		} else {
+			{{#vendorExtensions.x-go-has-nullable-pattern}}
+			if err = valueValidator.Validate(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}); err != nil {
+			{{/vendorExtensions.x-go-has-nullable-pattern}}
+			{{^vendorExtensions.x-go-has-nullable-pattern}}
+			if err = validator.Validate(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}); err != nil {
+			{{/vendorExtensions.x-go-has-nullable-pattern}}
+				dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
+			} else {
+				match++
+			}
+		}
+	} else {
+		dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
+	}
+
+	{{/oneOf}}
+	if match > 1 { // more than 1 match
+		// reset to nil
+		{{#oneOf}}
+		dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} = nil
+		{{/oneOf}}
+
+		return fmt.Errorf("data matches more than one schema in oneOf({{classname}})")
+	} else if match == 1 {
+		return nil // exactly one match
+	} else { // no match
+		if err != nil {
+			return fmt.Errorf("data failed to match schemas in oneOf({{classname}}): %v", err)
+		}
+
 		return fmt.Errorf("data failed to match schemas in oneOf({{classname}})")
 	}
 	{{/useOneOfDiscriminatorLookup}}
 }
 
+{{/vendorExtensions.x-go-generate-unmarshal-json}}
 // Marshal data from the first non-nil pointers in the struct to JSON
 func (src {{classname}}) MarshalJSON() ([]byte, error) {
 {{#oneOf}}
@@ -141,4 +172,17 @@ func (obj *{{classname}}) GetActualInstance() (interface{}) {
 	return nil
 }
 
+// Get the actual instance value
+func (obj {{classname}}) GetActualInstanceValue() (interface{}) {
+{{#oneOf}}
+	if obj.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} != nil {
+		return *obj.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
+	}
+
+{{/oneOf}}
+	// all schemas are nil
+	return nil
+}
+
 {{>nullable_model}}
+

@@ -1,52 +1,53 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import org.openapitools.jackson.nullable.JsonNullable;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * FileSchemaTestClass
  */
 
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class FileSchemaTestClass {
 
-  private File file;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<File> file = Optional.empty();
 
-  @Valid
-  private List<@Valid File> files;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private List<@Valid File> files = new ArrayList<>();
 
   public FileSchemaTestClass file(File file) {
-    this.file = file;
+    this.file = Optional.ofNullable(file);
     return this;
   }
 
   /**
    * Get file
    * @return file
-  */
+   */
   @Valid 
-  @ApiModelProperty(value = "")
+  @Schema(name = "file", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("file")
-  public File getFile() {
+  public Optional<File> getFile() {
     return file;
   }
 
-  public void setFile(File file) {
+  @JsonProperty("file")
+  public void setFile(Optional<File> file) {
     this.file = file;
   }
 
@@ -66,14 +67,15 @@ public class FileSchemaTestClass {
   /**
    * Get files
    * @return files
-  */
-  @Valid 
-  @ApiModelProperty(value = "")
+   */
+  
+  @Schema(name = "files", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("files")
   public List<@Valid File> getFiles() {
     return files;
   }
 
+  @JsonProperty("files")
   public void setFiles(List<@Valid File> files) {
     this.files = files;
   }
@@ -110,11 +112,72 @@ public class FileSchemaTestClass {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private FileSchemaTestClass instance;
+
+    public Builder() {
+      this(new FileSchemaTestClass());
+    }
+
+    protected Builder(FileSchemaTestClass instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(FileSchemaTestClass value) { 
+      this.instance.setFile(value.file);
+      this.instance.setFiles(value.files);
+      return this;
+    }
+
+    public FileSchemaTestClass.Builder file(File file) {
+      this.instance.file(file);
+      return this;
+    }
+    
+    public FileSchemaTestClass.Builder files(List<File> files) {
+      this.instance.files(files);
+      return this;
+    }
+    
+    /**
+    * returns a built FileSchemaTestClass instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public FileSchemaTestClass build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static FileSchemaTestClass.Builder builder() {
+    return new FileSchemaTestClass.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public FileSchemaTestClass.Builder toBuilder() {
+    FileSchemaTestClass.Builder builder = new FileSchemaTestClass.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

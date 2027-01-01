@@ -31,7 +31,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
   Tag.JSON_PROPERTY_NAME
 })
 @JsonTypeName("Tag")
-@Generated(value="org.openapitools.codegen.languages.JavaMicronautServerCodegen")
+@Generated(value="org.openapitools.codegen.languages.JavaMicronautServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 @Introspected
 public class Tag {
     public static final String JSON_PROPERTY_ID = "id";
@@ -51,7 +51,7 @@ public class Tag {
     /**
      * Get id
      * @return id
-     **/
+     */
     @Nullable
     @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @JsonProperty(JSON_PROPERTY_ID)
@@ -74,7 +74,7 @@ public class Tag {
     /**
      * Get name
      * @return name
-     **/
+     */
     @Nullable
     @Schema(name = "name", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @JsonProperty(JSON_PROPERTY_NAME)
@@ -122,10 +122,7 @@ public class Tag {
      * (except the first line).
      */
     private String toIndentedString(Object o) {
-        if (o == null) {
-            return "null";
-        }
-        return o.toString().replace("\n", "\n    ");
+        return o == null ? "null" : o.toString().replace("\n", "\n    ");
     }
 
 }

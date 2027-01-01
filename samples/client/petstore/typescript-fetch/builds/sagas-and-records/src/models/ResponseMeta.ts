@@ -12,12 +12,13 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 import type { ErrorCode } from './ErrorCode';
 import {
     ErrorCodeFromJSON,
     ErrorCodeFromJSONTyped,
     ErrorCodeToJSON,
+    ErrorCodeToJSONTyped,
 } from './ErrorCode';
 
 /**
@@ -28,40 +29,28 @@ import {
 export interface ResponseMeta {
     /**
      * Code returned by the function
-     * @type {string}
-     * @memberof ResponseMeta
      */
     code: ResponseMetaCodeEnum;
     /**
      * Explanation of what went wrong
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    detail?: string;
+    detail?: string | undefined;
     /**
      * Message of the exception that will help developer to debug this problem if needed
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    exception?: string;
+    exception?: string | undefined;
     /**
      * Type of error
-     * @type {string}
-     * @memberof ResponseMeta
      */
-    type?: string;
+    type?: string | undefined;
     /**
      * 
-     * @type {ErrorCode}
-     * @memberof ResponseMeta
      */
-    errorCode?: ErrorCode;
+    errorCode?: ErrorCode | undefined;
     /**
      * An array of all the specific error encountered during the request
-     * @type {Array<Error>}
-     * @memberof ResponseMeta
      */
-    errors?: Array<Error>;
+    errors?: Array<Error> | undefined;
 }
 
 
@@ -91,7 +80,7 @@ export const ResponseMetaCodeEnum = {
     UserAlreadyHasMultipleGalaxieApiProductsException: 'User_Already_Has_Multiple_Galaxie_Api_Products_Exception',
     RecurlyApiException: 'Recurly_Api_Exception',
     RecurlyTransactionErrorException: 'Recurly_Transaction_Error_Exception',
-    GalaxieApiException: 'Galaxie_Api_Exception'
+    GalaxieApiException: 'Galaxie_Api_Exception',
 } as const;
 export type ResponseMetaCodeEnum = typeof ResponseMetaCodeEnum[keyof typeof ResponseMetaCodeEnum];
 
@@ -99,11 +88,9 @@ export type ResponseMetaCodeEnum = typeof ResponseMetaCodeEnum[keyof typeof Resp
 /**
  * Check if a given object implements the ResponseMeta interface.
  */
-export function instanceOfResponseMeta(value: object): boolean {
-    let isInstance = true;
-    isInstance = isInstance && "code" in value;
-
-    return isInstance;
+export function instanceOfResponseMeta(value: object): value is ResponseMeta {
+    if (!('code' in value) || value['code'] === undefined) return false;
+    return true;
 }
 
 export function ResponseMetaFromJSON(json: any): ResponseMeta {
@@ -111,35 +98,37 @@ export function ResponseMetaFromJSON(json: any): ResponseMeta {
 }
 
 export function ResponseMetaFromJSONTyped(json: any, ignoreDiscriminator: boolean): ResponseMeta {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
         'code': json['code'],
-        'detail': !exists(json, 'detail') ? undefined : json['detail'],
-        'exception': !exists(json, 'exception') ? undefined : json['exception'],
-        'type': !exists(json, 'type') ? undefined : json['type'],
-        'errorCode': !exists(json, 'errorCode') ? undefined : ErrorCodeFromJSON(json['errorCode']),
-        'errors': !exists(json, 'errors') ? undefined : json['errors'],
+        'detail': json['detail'] == null ? undefined : json['detail'],
+        'exception': json['exception'] == null ? undefined : json['exception'],
+        'type': json['type'] == null ? undefined : json['type'],
+        'errorCode': json['errorCode'] == null ? undefined : ErrorCodeFromJSON(json['errorCode']),
+        'errors': json['errors'] == null ? undefined : json['errors'],
     };
 }
 
 export function ResponseMetaToJSON(value?: ResponseMeta | null): any {
-    if (value === undefined) {
-        return undefined;
+    return ResponseMetaToJSONTyped(value, false);
+}
+
+export function ResponseMetaToJSONTyped(value?: ResponseMeta | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        'code': value.code,
-        'detail': value.detail,
-        'exception': value.exception,
-        'type': value.type,
-        'errorCode': ErrorCodeToJSON(value.errorCode),
-        'errors': value.errors,
+        'code': value['code'],
+        'detail': value['detail'],
+        'exception': value['exception'],
+        'type': value['type'],
+        'errorCode': ErrorCodeToJSON(value['errorCode']),
+        'errors': value['errors'],
     };
 }
 

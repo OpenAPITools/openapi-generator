@@ -14,13 +14,13 @@
 package org.openapitools.client.model;
 
 import java.util.Objects;
-import java.util.Arrays;
 import com.google.gson.TypeAdapter;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.util.Arrays;
 import org.openapitools.client.model.BasquePig;
 import org.openapitools.client.model.DanishPig;
 
@@ -59,7 +59,7 @@ import com.google.gson.JsonParseException;
 
 import org.openapitools.client.JSON;
 
-@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen")
+@javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class Pig extends AbstractOpenApiSchema {
     private static final Logger log = Logger.getLogger(Pig.class.getName());
 
@@ -84,15 +84,15 @@ public class Pig extends AbstractOpenApiSchema {
 
                     // check if the actual instance is of the type `BasquePig`
                     if (value.getActualInstance() instanceof BasquePig) {
-                      JsonElement element = adapterBasquePig.toJsonTree((BasquePig)value.getActualInstance());
-                      elementAdapter.write(out, element);
-                      return;
+                        JsonElement element = adapterBasquePig.toJsonTree((BasquePig)value.getActualInstance());
+                        elementAdapter.write(out, element);
+                        return;
                     }
                     // check if the actual instance is of the type `DanishPig`
                     if (value.getActualInstance() instanceof DanishPig) {
-                      JsonElement element = adapterDanishPig.toJsonTree((DanishPig)value.getActualInstance());
-                      elementAdapter.write(out, element);
-                      return;
+                        JsonElement element = adapterDanishPig.toJsonTree((DanishPig)value.getActualInstance());
+                        elementAdapter.write(out, element);
+                        return;
                     }
                     throw new IOException("Failed to serialize as the type doesn't match oneOf schemas: BasquePig, DanishPig");
                 }
@@ -120,7 +120,7 @@ public class Pig extends AbstractOpenApiSchema {
                                 newPig.setActualInstance(deserialized);
                                 return newPig;
                             default:
-                                log.log(Level.WARNING, String.format("Failed to lookup discriminator value `%s` for Pig. Possible values: BasquePig DanishPig", jsonObject.get("className").getAsString()));
+                                log.log(Level.WARNING, String.format(java.util.Locale.ROOT, "Failed to lookup discriminator value `%s` for Pig. Possible values: BasquePig DanishPig", jsonObject.get("className").getAsString()));
                         }
                     }
 
@@ -130,27 +130,27 @@ public class Pig extends AbstractOpenApiSchema {
 
                     // deserialize BasquePig
                     try {
-                      // validate the JSON object to see if any exception is thrown
-                      BasquePig.validateJsonElement(jsonElement);
-                      actualAdapter = adapterBasquePig;
-                      match++;
-                      log.log(Level.FINER, "Input data matches schema 'BasquePig'");
+                        // validate the JSON object to see if any exception is thrown
+                        BasquePig.validateJsonElement(jsonElement);
+                        actualAdapter = adapterBasquePig;
+                        match++;
+                        log.log(Level.FINER, "Input data matches schema 'BasquePig'");
                     } catch (Exception e) {
-                      // deserialization failed, continue
-                      errorMessages.add(String.format("Deserialization for BasquePig failed with `%s`.", e.getMessage()));
-                      log.log(Level.FINER, "Input data does not match schema 'BasquePig'", e);
+                        // deserialization failed, continue
+                        errorMessages.add(String.format(java.util.Locale.ROOT, "Deserialization for BasquePig failed with `%s`.", e.getMessage()));
+                        log.log(Level.FINER, "Input data does not match schema 'BasquePig'", e);
                     }
                     // deserialize DanishPig
                     try {
-                      // validate the JSON object to see if any exception is thrown
-                      DanishPig.validateJsonElement(jsonElement);
-                      actualAdapter = adapterDanishPig;
-                      match++;
-                      log.log(Level.FINER, "Input data matches schema 'DanishPig'");
+                        // validate the JSON object to see if any exception is thrown
+                        DanishPig.validateJsonElement(jsonElement);
+                        actualAdapter = adapterDanishPig;
+                        match++;
+                        log.log(Level.FINER, "Input data matches schema 'DanishPig'");
                     } catch (Exception e) {
-                      // deserialization failed, continue
-                      errorMessages.add(String.format("Deserialization for DanishPig failed with `%s`.", e.getMessage()));
-                      log.log(Level.FINER, "Input data does not match schema 'DanishPig'", e);
+                        // deserialization failed, continue
+                        errorMessages.add(String.format(java.util.Locale.ROOT, "Deserialization for DanishPig failed with `%s`.", e.getMessage()));
+                        log.log(Level.FINER, "Input data does not match schema 'DanishPig'", e);
                     }
 
                     if (match == 1) {
@@ -159,7 +159,7 @@ public class Pig extends AbstractOpenApiSchema {
                         return ret;
                     }
 
-                    throw new IOException(String.format("Failed deserialization for Pig: %d classes match result, expected 1. Detailed failure message for oneOf schemas: %s. JSON: %s", match, errorMessages, jsonElement.toString()));
+                    throw new IOException(String.format(java.util.Locale.ROOT, "Failed deserialization for Pig: %d classes match result, expected 1. Detailed failure message for oneOf schemas: %s. JSON: %s", match, errorMessages, jsonElement.toString()));
                 }
             }.nullSafe();
         }
@@ -172,12 +172,7 @@ public class Pig extends AbstractOpenApiSchema {
         super("oneOf", Boolean.FALSE);
     }
 
-    public Pig(BasquePig o) {
-        super("oneOf", Boolean.FALSE);
-        setActualInstance(o);
-    }
-
-    public Pig(DanishPig o) {
+    public Pig(Object o) {
         super("oneOf", Boolean.FALSE);
         setActualInstance(o);
     }
@@ -198,7 +193,6 @@ public class Pig extends AbstractOpenApiSchema {
      * BasquePig, DanishPig
      *
      * It could be an instance of the 'oneOf' schemas.
-     * The oneOf child schemas may themselves be a composed schema (allOf, anyOf, oneOf).
      */
     @Override
     public void setActualInstance(Object instance) {
@@ -221,6 +215,7 @@ public class Pig extends AbstractOpenApiSchema {
      *
      * @return The actual instance (BasquePig, DanishPig)
      */
+    @SuppressWarnings("unchecked")
     @Override
     public Object getActualInstance() {
         return super.getActualInstance();
@@ -233,9 +228,11 @@ public class Pig extends AbstractOpenApiSchema {
      * @return The actual instance of `BasquePig`
      * @throws ClassCastException if the instance is not `BasquePig`
      */
+    @SuppressWarnings("unchecked")
     public BasquePig getBasquePig() throws ClassCastException {
         return (BasquePig)super.getActualInstance();
     }
+
     /**
      * Get the actual instance of `DanishPig`. If the actual instance is not `DanishPig`,
      * the ClassCastException will be thrown.
@@ -243,59 +240,87 @@ public class Pig extends AbstractOpenApiSchema {
      * @return The actual instance of `DanishPig`
      * @throws ClassCastException if the instance is not `DanishPig`
      */
+    @SuppressWarnings("unchecked")
     public DanishPig getDanishPig() throws ClassCastException {
         return (DanishPig)super.getActualInstance();
     }
 
- /**
-  * Validates the JSON Element and throws an exception if issues found
-  *
-  * @param jsonElement JSON Element
-  * @throws IOException if the JSON Element is invalid with respect to Pig
-  */
-  public static void validateJsonElement(JsonElement jsonElement) throws IOException {
-    // validate oneOf schemas one by one
-    int validCount = 0;
-    ArrayList<String> errorMessages = new ArrayList<>();
-    // validate the json string with BasquePig
-    try {
-      BasquePig.validateJsonElement(jsonElement);
-      validCount++;
-    } catch (Exception e) {
-      errorMessages.add(String.format("Deserialization for BasquePig failed with `%s`.", e.getMessage()));
-      // continue to the next one
+    /**
+     * Validates the JSON Element and throws an exception if issues found
+     *
+     * @param jsonElement JSON Element
+     * @throws IOException if the JSON Element is invalid with respect to Pig
+     */
+    public static void validateJsonElement(JsonElement jsonElement) throws IOException {
+        // validate oneOf schemas one by one
+        int validCount = 0;
+        ArrayList<String> errorMessages = new ArrayList<>();
+        if (jsonElement.isJsonObject()) {
+            JsonObject jsonObject = jsonElement.getAsJsonObject();
+            JsonElement discriminatorElement = jsonObject.get("className");
+            if (discriminatorElement != null && discriminatorElement.isJsonPrimitive()) {
+                String discriminatorValue = discriminatorElement.getAsString();
+                if ("BasquePig".equals(discriminatorValue)) {
+                    try {
+                        BasquePig.validateJsonElement(jsonElement);
+                        return;
+                    } catch (IOException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new IOException("Failed to validate against the discriminated schema 'BasquePig'", e);
+                    }
+                }
+                if ("DanishPig".equals(discriminatorValue)) {
+                    try {
+                        DanishPig.validateJsonElement(jsonElement);
+                        return;
+                    } catch (IOException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new IOException("Failed to validate against the discriminated schema 'DanishPig'", e);
+                    }
+                }
+            }
+        }
+        // validate the json string with BasquePig
+        try {
+            BasquePig.validateJsonElement(jsonElement);
+            validCount++;
+        } catch (Exception e) {
+            errorMessages.add(String.format(java.util.Locale.ROOT, "Deserialization for BasquePig failed with `%s`.", e.getMessage()));
+            // continue to the next one
+        }
+        // validate the json string with DanishPig
+        try {
+            DanishPig.validateJsonElement(jsonElement);
+            validCount++;
+        } catch (Exception e) {
+            errorMessages.add(String.format(java.util.Locale.ROOT, "Deserialization for DanishPig failed with `%s`.", e.getMessage()));
+            // continue to the next one
+        }
+        if (validCount != 1) {
+            throw new IOException(String.format(java.util.Locale.ROOT, "The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. %d class(es) match the result, expected 1. Detailed failure message for oneOf schemas: %s. JSON: %s", validCount, errorMessages, jsonElement.toString()));
+        }
     }
-    // validate the json string with DanishPig
-    try {
-      DanishPig.validateJsonElement(jsonElement);
-      validCount++;
-    } catch (Exception e) {
-      errorMessages.add(String.format("Deserialization for DanishPig failed with `%s`.", e.getMessage()));
-      // continue to the next one
-    }
-    if (validCount != 1) {
-      throw new IOException(String.format("The JSON string is invalid for Pig with oneOf schemas: BasquePig, DanishPig. %d class(es) match the result, expected 1. Detailed failure message for oneOf schemas: %s. JSON: %s", validCount, errorMessages, jsonElement.toString()));
-    }
-  }
 
- /**
-  * Create an instance of Pig given an JSON string
-  *
-  * @param jsonString JSON string
-  * @return An instance of Pig
-  * @throws IOException if the JSON string is invalid with respect to Pig
-  */
-  public static Pig fromJson(String jsonString) throws IOException {
-    return JSON.getGson().fromJson(jsonString, Pig.class);
-  }
+    /**
+     * Create an instance of Pig given an JSON string
+     *
+     * @param jsonString JSON string
+     * @return An instance of Pig
+     * @throws IOException if the JSON string is invalid with respect to Pig
+     */
+    public static Pig fromJson(String jsonString) throws IOException {
+        return JSON.getGson().fromJson(jsonString, Pig.class);
+    }
 
- /**
-  * Convert an instance of Pig to an JSON string
-  *
-  * @return JSON string
-  */
-  public String toJson() {
-    return JSON.getGson().toJson(this);
-  }
+    /**
+     * Convert an instance of Pig to an JSON string
+     *
+     * @return JSON string
+     */
+    public String toJson() {
+        return JSON.getGson().toJson(this);
+    }
 }
 

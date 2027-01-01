@@ -20,10 +20,21 @@
 export const PetPartType = {
     Curved: 'Curved',
     Smooth: 'Smooth',
-    Long: 'Long'
+    Long: 'Long',
 } as const;
 export type PetPartType = typeof PetPartType[keyof typeof PetPartType];
 
+
+export function instanceOfPetPartType(value: any): boolean {
+    for (const key in PetPartType) {
+        if (Object.prototype.hasOwnProperty.call(PetPartType, key)) {
+            if (PetPartType[key as keyof typeof PetPartType] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function PetPartTypeFromJSON(json: any): PetPartType {
     return PetPartTypeFromJSONTyped(json, false);
@@ -34,6 +45,10 @@ export function PetPartTypeFromJSONTyped(json: any, ignoreDiscriminator: boolean
 }
 
 export function PetPartTypeToJSON(value?: PetPartType | null): any {
+    return PetPartTypeToJSONTyped(value, false);
+}
+
+export function PetPartTypeToJSONTyped(value?: PetPartType | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

@@ -6,9 +6,8 @@
     "noImplicitAny": true,
     "outDir": "dist",
     "rootDir": ".",
-    "moduleResolution": "node",
-    "typeRoots": [
-      "node_modules/@types"
+    "types": [
+      "node"
     ]
   },
   "exclude": [

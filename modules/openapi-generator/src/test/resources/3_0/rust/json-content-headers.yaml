@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info: {title: JSON content headers, version: '1'}
+paths:
+  /headers:
+    post:
+      operationId: sendHeaders
+      parameters:
+        - name: X-Json
+          in: header
+          required: true
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HeaderArg'}
+        - name: X-Optional-Json
+          in: header
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HeaderArg'}
+        - name: X-Nullable-Json
+          in: header
+          required: true
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NullableHeaderArg'}
+        - name: X-Vendor-Json
+          in: header
+          content:
+            application/vnd.example+json:
+              schema: {$ref: '#/components/schemas/HeaderArg'}
+        - name: X-Composed-Json
+          in: header
+          required: true
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComposedHeaderArg'}
+        - name: X-Plain
+          in: header
+          required: true
+          schema: {type: string}
+      responses:
+        '204': {description: Accepted}
+components:
+  schemas:
+    HeaderArg:
+      type: object
+      required: [path]
+      properties:
+        path: {type: string}
+    NullableHeaderArg:
+      type: object
+      nullable: true
+      required: [path]
+      properties:
+        path: {type: string}
+    ComposedHeaderArg:
+      allOf:
+        - $ref: '#/components/schemas/HeaderArg'
+        - type: object
+          properties:
+            extra: {type: string}

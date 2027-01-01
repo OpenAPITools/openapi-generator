@@ -1,51 +1,47 @@
 package org.openapitools.client;
 
-import static org.junit.Assert.assertEquals;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.junit.Before;
-import org.junit.Test;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-public class ApiClientTest {
+class ApiClientTest {
 
-    ApiClient apiClient;
+    private final ApiClient apiClient = new ApiClient();
 
-    @Before
-    public void setup() {
-        apiClient = new ApiClient();
-    }
-
-    /**
-     * Test uri encoding when params contains comma
-     */
     @Test
-    public void testUriEncoderWithComma() {
-        Map<String, Object> uriParams = new HashMap<>();
-        MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
-        queryParams.add("ke,&y", "val,?&comma");
-        String queryTemplate = apiClient.generateQueryUri(queryParams, uriParams);
-        assertEquals("ke%2C%26y=val%2C%3F%26comma", apiClient.expandPath(queryTemplate, uriParams));
+    void selectHeaderContentTypePrefersJson() {
+        assertEquals(MediaType.APPLICATION_JSON,
+                apiClient.selectHeaderContentType(new String[]{"application/xml", "application/json"}));
     }
 
     @Test
-    public void testPathParamEncoding() {
-        Map<String, Object> uriParams = new HashMap<>();
-        uriParams.put("username", "user_name,comma&amp space");
-        assertEquals("user/user_name%2Ccomma%26amp%20space", apiClient.expandPath("user/{username}", uriParams));
+    void selectHeaderContentTypeReturnsFirstConcreteTypeWhenNoJson() {
+        assertEquals(MediaType.IMAGE_PNG,
+                apiClient.selectHeaderContentType(new String[]{"image/png", "application/xml"}));
+    }
+
+    // https://github.com/OpenAPITools/openapi-generator/issues/24118
+    // A wildcard media type must never be returned: it cannot be used as a request
+    // Content-Type header (Spring throws "Content-Type cannot contain wildcard type '*'").
+
+    @Test
+    void selectHeaderContentTypeFallsBackToJsonForJsonCompatibleWildcard() {
+        // "application/*" / "*/*" are reported JSON-compatible by isJsonMime, but are wildcards.
+        for (String wildcard : new String[]{"application/*", "*/*"}) {
+            MediaType selected = apiClient.selectHeaderContentType(new String[]{wildcard});
+            assertEquals(MediaType.APPLICATION_JSON, selected);
+            assertFalse(selected.isWildcardType());
+            assertFalse(selected.isWildcardSubtype());
+        }
     }
 
     @Test
-    public void testPathAndQueryParamEncoding() {
-        Map<String, Object> uriParams = new HashMap<>();
-        MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<String, String>();
-        queryParams.add("key", "val,comma?q-mark&amp");
-        uriParams.put("username", "user_name,comma&amp space");
-        String template = "user/{username}?" + apiClient.generateQueryUri(queryParams, uriParams);
-        assertEquals("user/user_name%2Ccomma%26amp%20space?key=val%2Ccomma%3Fq-mark%26amp",
-                apiClient.expandPath(template, uriParams));
+    void selectHeaderContentTypeSkipsNonJsonWildcardForConcreteType() {
+        MediaType selected = apiClient.selectHeaderContentType(new String[]{"image/*", "text/plain"});
+        assertEquals(MediaType.TEXT_PLAIN, selected);
+        assertFalse(selected.isWildcardType());
+        assertFalse(selected.isWildcardSubtype());
     }
-
 }

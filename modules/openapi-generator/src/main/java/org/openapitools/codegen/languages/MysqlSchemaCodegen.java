@@ -16,21 +16,27 @@
 
 package org.openapitools.codegen.languages;
 
+import lombok.Getter;
+import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 
+import java.io.File;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.io.File;
 
+import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
 import static org.openapitools.codegen.utils.StringUtils.underscore;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/mysql-schema/}.
+ */
 @SuppressWarnings("unchecked")
 public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig {
     private final Logger LOGGER = LoggerFactory.getLogger(MysqlSchemaCodegen.class);
@@ -59,12 +65,28 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
             "GEOMETRY", "GEOMETRYCOLLECTION", "LINESTRING", "MULTILINESTRING", "MULTIPOINT", "MULTIPOLYGON", "POINT", "POLYGON"
     ));
 
-    protected String defaultDatabaseName = "", databaseNamePrefix = "", databaseNameSuffix = "_db";
+    /**
+     * Returns default database name for all MySQL queries
+     * This value must be used with backticks only, e.g. `database_name`
+     */
+    @Getter protected String defaultDatabaseName = "", databaseNamePrefix = "", databaseNameSuffix = "_db";
     protected String tableNamePrefix = "tbl_", tableNameSuffix = "";
     protected String columnNamePrefix = "col_", columnNameSuffix = "";
+    /**
+     * Whether JSON data type enabled or disabled in all MySQL queries.
+     * JSON data type requires MySQL version 5.7.8
+     */
+    @Getter @Setter
     protected Boolean jsonDataTypeEnabled = true;
+    /**
+     * Whether named parameters enabled or disabled in prepared SQLs
+     */
+    @Getter @Setter
     protected Boolean namedParametersEnabled = false;
-    protected String identifierNamingConvention = "original";
+    /**
+     * Returns identifier naming convention for table names and column names.
+     */
+    @Getter protected String identifierNamingConvention = "original";
 
     public MysqlSchemaCodegen() {
         super();
@@ -318,35 +340,37 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
     }
 
     /**
-     * Processes each model's property mapped to integer type and adds related vendor extensions
+     * Column definition shared by the {@code process*TypeProperty} methods: the maps
+     * stored in the {@code x-mysql-schema} vendor extension plus the column comment
+     * computed by {@link #startColumn(CodegenModel, CodegenProperty)}.
+     */
+    private static final class ColumnContext {
+        final Map<String, Object> mysqlSchema = new HashMap<>();
+        final Map<String, Object> columnDefinition = new HashMap<>();
+        final String description;
+
+        ColumnContext(String description) {
+            this.description = description;
+        }
+    }
+
+    /**
+     * Shared prologue of the {@code process*TypeProperty} methods.
      *
      * @param model    model
      * @param property model's property
+     * @return the column context, or null when autogeneration was skipped
      */
-    public void processIntegerTypeProperty(CodegenModel model, CodegenProperty property) {
+    private ColumnContext startColumn(CodegenModel model, CodegenProperty property) {
         Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        ArrayList columnDataTypeArguments = new ArrayList();
         String baseName = property.getBaseName();
         String colName = this.toColumnName(baseName);
-        String dataType = property.getDataType();
-        String dataFormat = property.getDataFormat();
         String description = property.getDescription();
-        String minimum = property.getMinimum();
-        String maximum = property.getMaximum();
-        boolean exclusiveMinimum = property.getExclusiveMinimum();
-        boolean exclusiveMaximum = property.getIExclusiveMaximum();
-        String defaultValue = property.getDefaultValue();
-        Boolean required = property.getRequired();
-        boolean unsigned = false;
-        Boolean isUuid = property.isUuid;
-        Boolean isEnum = property.isEnum;
 
         if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
             // user already specified schema values
             LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
-            return;
+            return null;
         }
 
         if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
@@ -355,25 +379,79 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
             description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
         }
 
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
+        ColumnContext column = new ColumnContext(description);
+        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, column.mysqlSchema);
+        column.mysqlSchema.put("columnDefinition", column.columnDefinition);
+        column.columnDefinition.put("colName", colName);
+        return column;
+    }
 
-        if (Boolean.TRUE.equals(isEnum)) {
-            Map<String, Object> allowableValues = property.getAllowableValues();
-            List<Object> enumValues = (List<Object>) allowableValues.get("values");
-            for (int i = 0; i < enumValues.size(); i++) {
-                if (i > ENUM_MAX_ELEMENTS - 1) {
-                    LOGGER.warn(
-                            "ENUM column can have maximum of {} distinct elements, following value will be skipped: {}",
-                            ENUM_MAX_ELEMENTS, (String) enumValues.get(i));
-                    break;
-                }
-                String value = String.valueOf(enumValues.get(i));
-                columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(value));
+    /**
+     * Shared inline ENUM column type.
+     */
+    private void putEnumType(CodegenProperty property, Map<String, Object> columnDefinition) {
+        List<Object> enumValues = getEnumValues(property.getAllowableValues());
+        List<Map<String, Object>> columnDataTypeArguments = new ArrayList<>();
+        for (int i = 0; i < enumValues.size(); i++) {
+            if (i > ENUM_MAX_ELEMENTS - 1) {
+                LOGGER.warn(
+                        "ENUM column can have maximum of {} distinct elements, following value will be skipped: {}",
+                        ENUM_MAX_ELEMENTS, (String) enumValues.get(i));
+                break;
             }
-            columnDefinition.put("colDataType", "ENUM");
-            columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
+            String value = String.valueOf(enumValues.get(i));
+            columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(value));
+        }
+        columnDefinition.put("colDataType", "ENUM");
+        columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
+    }
+
+    /**
+     * Shared epilogue of the {@code process*TypeProperty} methods.
+     */
+    private void finishColumn(CodegenModel model, CodegenProperty property, ColumnContext column) {
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        if (Boolean.TRUE.equals(property.getRequired())) {
+            columnDefinition.put("colNotNull", true);
+        } else {
+            columnDefinition.put("colNotNull", false);
+            try {
+                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(property.getDefaultValue(), (String) columnDefinition.get("colDataType")));
+            } catch (RuntimeException exception) {
+                LOGGER.warn(
+                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
+                        property.getBaseName(), model.getName());
+                columnDefinition.put("colDefault", null);
+            }
+        }
+
+        if (column.description != null) {
+            columnDefinition.put("colComment", column.description);
+        }
+    }
+
+    /**
+     * Processes each model's property mapped to integer type and adds related vendor extensions
+     *
+     * @param model    model
+     * @param property model's property
+     */
+    public void processIntegerTypeProperty(CodegenModel model, CodegenProperty property) {
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
+            return;
+        }
+
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        String dataFormat = property.getDataFormat();
+        String minimum = property.getMinimum();
+        String maximum = property.getMaximum();
+        boolean exclusiveMinimum = property.getExclusiveMinimum();
+        boolean exclusiveMaximum = property.getIExclusiveMaximum();
+        boolean unsigned = false;
+
+        if (property.isEnum) {
+            putEnumType(property, columnDefinition);
         } else {
             if ("int64".equals(dataFormat)) {
                 columnDefinition.put("colDataType", "BIGINT");
@@ -390,23 +468,7 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
             }
         }
 
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -416,60 +478,22 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processDecimalTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        ArrayList columnDataTypeArguments = new ArrayList();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        String dataType = property.getDataType();
-        String dataFormat = property.getDataFormat();
-        String description = property.getDescription();
-        String minimum = property.getMinimum();
-        String maximum = property.getMaximum();
-        boolean exclusiveMinimum = property.getExclusiveMinimum();
-        boolean exclusiveMaximum = property.getIExclusiveMaximum();
-        String defaultValue = property.getDefaultValue();
-        Boolean required = property.getRequired();
-        boolean unsigned = false;
-        Boolean isEnum = property.isEnum;
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        String minimum = property.getMinimum();
+        boolean exclusiveMinimum = property.getExclusiveMinimum();
+        boolean unsigned = false;
 
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
-
-        if (Boolean.TRUE.equals(isEnum)) {
-            Map<String, Object> allowableValues = property.getAllowableValues();
-            List<Object> enumValues = (List<Object>) allowableValues.get("values");
-            for (int i = 0; i < enumValues.size(); i++) {
-                if (i > ENUM_MAX_ELEMENTS - 1) {
-                    LOGGER.warn(
-                            "ENUM column can have maximum of {} distinct elements, following value will be skipped: {}",
-                            ENUM_MAX_ELEMENTS, (String) enumValues.get(i));
-                    break;
-                }
-                String value = String.valueOf(enumValues.get(i));
-                columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(value));
-            }
-            columnDefinition.put("colDataType", "ENUM");
-            columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
+        if (property.isEnum) {
+            putEnumType(property, columnDefinition);
         } else {
+            List<Map<String, Object>> columnDataTypeArguments = new ArrayList<>();
             Float min = (minimum != null) ? Float.valueOf(minimum) : null;
-            Float max = (maximum != null) ? Float.valueOf(maximum) : null;
             if (exclusiveMinimum && min != null) min += 1;
-            if (exclusiveMaximum && max != null) max -= 1;
             if (min != null && min >= 0) {
                 unsigned = true;
             }
@@ -480,23 +504,7 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
             columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(9));
         }
 
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -506,52 +514,18 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processBooleanTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        ArrayList columnDataTypeArguments = new ArrayList();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        String description = property.getDescription();
-        String defaultValue = property.getDefaultValue();
-        Boolean required = property.getRequired();
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
-
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        List<Map<String, Object>> columnDataTypeArguments = new ArrayList<>();
         columnDefinition.put("colDataType", "TINYINT");
         columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
         columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(1));
 
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -561,80 +535,31 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processStringTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        ArrayList columnDataTypeArguments = new ArrayList();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        String dataType = property.getDataType();
-        String dataFormat = property.getDataFormat();
-        String description = property.getDescription();
-        Integer minLength = property.getMinLength();
-        Integer maxLength = property.getMaxLength();
-        String defaultValue = property.getDefaultValue();
-        Boolean required = property.getRequired();
-        Boolean isEnum = property.isEnum;
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        String dataType = property.getDataType();
+        Integer minLength = property.getMinLength();
+        Integer maxLength = property.getMaxLength();
 
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
-
-        if (Boolean.TRUE.equals(isEnum)) {
-            Map<String, Object> allowableValues = property.getAllowableValues();
-            List<Object> enumValues = (List<Object>) allowableValues.get("values");
-            columnDefinition.put("colDataType", "ENUM");
-            columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
-            for (int i = 0; i < enumValues.size(); i++) {
-                if (i > ENUM_MAX_ELEMENTS - 1) {
-                    LOGGER.warn(
-                            "ENUM column can have maximum of {} distinct elements, following value will be skipped: {}",
-                            ENUM_MAX_ELEMENTS, (String) enumValues.get(i));
-                    break;
-                }
-                String value = String.valueOf(enumValues.get(i));
-                columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument(value));
-            }
+        if (property.isEnum) {
+            putEnumType(property, columnDefinition);
         } else if (dataType.equals("MEDIUMBLOB")) {
             columnDefinition.put("colDataType", "MEDIUMBLOB");
         } else {
             String matchedStringType = getMysqlMatchedStringDataType(minLength, maxLength);
             columnDefinition.put("colDataType", matchedStringType);
             if (matchedStringType.equals("CHAR") || matchedStringType.equals("VARCHAR")) {
+                List<Map<String, Object>> columnDataTypeArguments = new ArrayList<>();
                 columnDefinition.put("colDataTypeArguments", columnDataTypeArguments);
                 columnDataTypeArguments.add(toCodegenMysqlDataTypeArgument((maxLength != null) ? maxLength : 255));
             }
         }
 
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -644,50 +569,14 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processDateTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        String dataType = property.getDataType();
-        Boolean required = property.getRequired();
-        String description = property.getDescription();
-        String defaultValue = property.getDefaultValue();
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
+        column.columnDefinition.put("colDataType", property.getDataType());
 
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
-        columnDefinition.put("colDataType", dataType);
-
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -697,53 +586,18 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processJsonTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        String dataType = property.getDataType();
-        Boolean required = property.getRequired();
-        String description = property.getDescription();
-        String defaultValue = property.getDefaultValue();
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
-
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
-        columnDefinition.put("colDataType", dataType);
+        Map<String, Object> columnDefinition = column.columnDefinition;
+        columnDefinition.put("colDataType", property.getDataType());
         if (Boolean.FALSE.equals(getJsonDataTypeEnabled())) {
             columnDefinition.put("colDataType", "TEXT");
         }
 
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
@@ -754,55 +608,20 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
      * @param property model's property
      */
     public void processUnknownTypeProperty(CodegenModel model, CodegenProperty property) {
-        Map<String, Object> vendorExtensions = property.getVendorExtensions();
-        Map<String, Object> mysqlSchema = new HashMap<>();
-        Map<String, Object> columnDefinition = new HashMap<>();
-        String baseName = property.getBaseName();
-        String colName = this.toColumnName(baseName);
-        Boolean required = property.getRequired();
-        String description = property.getDescription();
-        String defaultValue = property.getDefaultValue();
-
-        if (vendorExtensions.containsKey(VENDOR_EXTENSION_MYSQL_SCHEMA)) {
-            // user already specified schema values
-            LOGGER.info("Found vendor extension in '{}' property, autogeneration skipped", baseName);
+        ColumnContext column = startColumn(model, property);
+        if (column == null) {
             return;
         }
 
-        if (this.getIdentifierNamingConvention().equals("snake_case") && !baseName.equals(colName)) {
-            // add original name in column comment
-            String commentExtra = "Original param name - " + baseName + ".";
-            description = (description == null || description.isEmpty()) ? commentExtra : description + ". " + commentExtra;
-        }
+        column.columnDefinition.put("colDataType", "TEXT");
 
-        vendorExtensions.put(VENDOR_EXTENSION_MYSQL_SCHEMA, mysqlSchema);
-        mysqlSchema.put("columnDefinition", columnDefinition);
-        columnDefinition.put("colName", colName);
-        columnDefinition.put("colDataType", "TEXT");
-
-        if (Boolean.TRUE.equals(required)) {
-            columnDefinition.put("colNotNull", true);
-        } else {
-            columnDefinition.put("colNotNull", false);
-            try {
-                columnDefinition.put("colDefault", toCodegenMysqlDataTypeDefault(defaultValue, (String) columnDefinition.get("colDataType")));
-            } catch (RuntimeException exception) {
-                LOGGER.warn(
-                        "Property '{}' of model '{}' mapped to MySQL data type which doesn't support default value",
-                        baseName, model.getName());
-                columnDefinition.put("colDefault", null);
-            }
-        }
-
-        if (description != null) {
-            columnDefinition.put("colComment", description);
-        }
+        finishColumn(model, property, column);
     }
 
     /**
      * Generates codegen property for MySQL data type argument
      *
-     * @param value   argument value
+     * @param value argument value
      * @return generated codegen property
      */
     public HashMap<String, Object> toCodegenMysqlDataTypeArgument(Object value) {
@@ -1163,53 +982,6 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
     }
 
     /**
-     * Returns default database name for all MySQL queries
-     * This value must be used with backticks only, eg. `database_name`
-     *
-     * @return default database name
-     */
-    public String getDefaultDatabaseName() {
-        return this.defaultDatabaseName;
-    }
-
-    /**
-     * Enables special JSON data type in all MySQL queries
-     * JSON data type requires MySQL version 5.7.8
-     *
-     * @param enabled true to enable, otherwise false
-     */
-    public void setJsonDataTypeEnabled(Boolean enabled) {
-        this.jsonDataTypeEnabled = enabled;
-    }
-
-    /**
-     * Whether JSON data type enabled or disabled in all MySQL queries
-     *
-     * @return true if enabled otherwise false
-     */
-    public Boolean getJsonDataTypeEnabled() {
-        return this.jsonDataTypeEnabled;
-    }
-
-    /**
-     * Enables named parameters in prepared SQLs
-     *
-     * @param enabled true to enable, otherwise false
-     */
-    public void setNamedParametersEnabled(Boolean enabled) {
-        this.namedParametersEnabled = enabled;
-    }
-
-    /**
-     * Whether named parameters enabled or disabled in prepared SQLs
-     *
-     * @return true if enabled otherwise false
-     */
-    public Boolean getNamedParametersEnabled() {
-        return this.namedParametersEnabled;
-    }
-
-    /**
      * Sets identifier naming convention for table names and column names.
      * This is not related to database name which is defined by defaultDatabaseName option.
      *
@@ -1228,27 +1000,17 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
     }
 
     /**
-     * Returns identifier naming convention for table names and column names.
-     *
-     * @return identifier naming convention
-     */
-    public String getIdentifierNamingConvention() {
-        return this.identifierNamingConvention;
-    }
-
-    /**
      * Slightly modified version of AbstractPhpCodegen.toSrcPath method.
      *
      * @param packageName package name
-     *
      * @return path
      */
     public String toSrcPath(String packageName) {
         // Trim prefix file separators from package path
         String packagePath = StringUtils.removeStart(
-            // Replace period, backslash, forward slash with file separator in package name
-            packageName.replaceAll("[\\.\\\\/]", Matcher.quoteReplacement("/")),
-            File.separator
+                // Replace period, backslash, forward slash with file separator in package name
+                packageName.replaceAll("[\\.\\\\/]", Matcher.quoteReplacement("/")),
+                File.separator
         );
 
         // Trim trailing file separators from the overall path
@@ -1256,5 +1018,7 @@ public class MysqlSchemaCodegen extends DefaultCodegen implements CodegenConfig 
     }
 
     @Override
-    public GeneratorLanguage generatorLanguage() { return GeneratorLanguage.MYSQL; }
+    public GeneratorLanguage generatorLanguage() {
+        return GeneratorLanguage.MYSQL;
+    }
 }

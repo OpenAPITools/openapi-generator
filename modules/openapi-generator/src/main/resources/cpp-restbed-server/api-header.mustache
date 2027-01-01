@@ -57,7 +57,7 @@ class {{declspec}} {{vendorExtensions.x-codegen-resource-name}}Resource: public 
 {
 public:
     {{vendorExtensions.x-codegen-resource-name}}Resource(const std::string& context = "{{contextPath}}");
-    virtual ~{{vendorExtensions.x-codegen-resource-name}}Resource() = default;
+    virtual ~{{vendorExtensions.x-codegen-resource-name}}Resource();
 
     {{vendorExtensions.x-codegen-resource-name}}Resource(
         const {{vendorExtensions.x-codegen-resource-name}}Resource& other) = default; // copy constructor
@@ -137,7 +137,7 @@ class {{declspec}} {{classname}}
 {
 public:
     explicit {{classname}}(std::shared_ptr<restbed::Service> const& restbedService);
-	virtual ~{{classname}}();
+    virtual ~{{classname}}();
 
     {{#operation}}
     std::shared_ptr<{{classname}}Resources::{{vendorExtensions.x-codegen-resource-name}}Resource> get{{vendorExtensions.x-codegen-resource-name}}Resource();
@@ -156,9 +156,9 @@ public:
     virtual std::shared_ptr<restbed::Service> service();
 
 protected:
-	{{#operation}}
-	std::shared_ptr<{{classname}}Resources::{{vendorExtensions.x-codegen-resource-name}}Resource> m_sp{{vendorExtensions.x-codegen-resource-name}}Resource;
-	{{/operation}}
+    {{#operation}}
+    std::shared_ptr<{{classname}}Resources::{{vendorExtensions.x-codegen-resource-name}}Resource> m_sp{{vendorExtensions.x-codegen-resource-name}}Resource;
+    {{/operation}}
 
 private:
     std::shared_ptr<restbed::Service> m_service;

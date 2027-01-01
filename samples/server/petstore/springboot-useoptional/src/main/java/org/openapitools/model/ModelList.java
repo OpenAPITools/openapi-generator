@@ -1,48 +1,48 @@
 package org.openapitools.model;
 
-import java.net.URI;
-import java.util.Objects;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
-import org.openapitools.jackson.nullable.JsonNullable;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.Generated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.net.URI;
 import java.time.OffsetDateTime;
-import javax.validation.Valid;
-import javax.validation.constraints.*;
-
-
 import java.util.*;
-import javax.annotation.Generated;
+import java.util.Objects;
+import org.springframework.lang.Nullable;
 
 /**
  * ModelList
  */
 
 @JsonTypeName("List")
-@Generated(value = "org.openapitools.codegen.languages.SpringCodegen")
+@Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class ModelList {
 
-  private String _123list;
+  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+  private Optional<String> _123list = Optional.empty();
 
   public ModelList _123list(String _123list) {
-    this._123list = _123list;
+    this._123list = Optional.ofNullable(_123list);
     return this;
   }
 
   /**
    * Get _123list
    * @return _123list
-  */
+   */
   
-  @ApiModelProperty(value = "")
+  @Schema(name = "123-list", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("123-list")
-  public String get123list() {
+  public Optional<String> get123list() {
     return _123list;
   }
 
-  public void set123list(String _123list) {
+  @JsonProperty("123-list")
+  public void set123list(Optional<String> _123list) {
     this._123list = _123list;
   }
 
@@ -76,11 +76,66 @@ public class ModelList {
    * Convert the given object to string with each line indented by 4 spaces
    * (except the first line).
    */
-  private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+  private String toIndentedString(@Nullable Object o) {
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
+  
+  public static class Builder {
+
+    private ModelList instance;
+
+    public Builder() {
+      this(new ModelList());
+    }
+
+    protected Builder(ModelList instance) {
+      this.instance = instance;
+    }
+
+    protected Builder copyOf(ModelList value) { 
+      this.instance.set123list(value._123list);
+      return this;
+    }
+
+    public ModelList.Builder _123list(String _123list) {
+      this.instance._123list(_123list);
+      return this;
+    }
+    
+    /**
+    * returns a built ModelList instance.
+    *
+    * The builder is not reusable (NullPointerException)
+    */
+    public ModelList build() {
+      try {
+        return this.instance;
+      } finally {
+        // ensure that this.instance is not reused
+        this.instance = null;
+      }
+    }
+
+    @Override
+    public String toString() {
+      return getClass() + "=(" + instance + ")";
+    }
+  }
+
+  /**
+  * Create a builder with no initialized field (except for the default values).
+  */
+  public static ModelList.Builder builder() {
+    return new ModelList.Builder();
+  }
+
+  /**
+  * Create a builder with a shallow copy of this instance.
+  */
+  public ModelList.Builder toBuilder() {
+    ModelList.Builder builder = new ModelList.Builder();
+    return builder.copyOf(this);
+  }
+
 }
 

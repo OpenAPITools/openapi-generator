@@ -32,7 +32,6 @@ import org.testng.annotations.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
@@ -205,7 +204,7 @@ public class JsonCacheTest {
     private JsonCache.Root root;
     private JsonCache cache;
 
-    private void reload() throws CacheException, UnsupportedEncodingException {
+    private void reload() throws CacheException {
         root.unload();
         root.load(new ByteArrayInputStream(JSON.getBytes(StandardCharsets.UTF_8)));
     }
@@ -398,6 +397,7 @@ public class JsonCacheTest {
                 "Array element at index 1 incorrect after add(path, value);");
     }
 
+    @Test
     public void testAddObject() throws Exception {
         cache.add("/array/1", TEST_OBJECT_0);
         assertEquals(5, cache.size("/array"), "Array size incorrect after add(path, value)");

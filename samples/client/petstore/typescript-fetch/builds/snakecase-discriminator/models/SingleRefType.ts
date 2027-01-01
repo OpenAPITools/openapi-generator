@@ -19,10 +19,21 @@
  */
 export const SingleRefType = {
     Admin: 'admin',
-    User: 'user'
+    User: 'user',
 } as const;
 export type SingleRefType = typeof SingleRefType[keyof typeof SingleRefType];
 
+
+export function instanceOfSingleRefType(value: any): boolean {
+    for (const key in SingleRefType) {
+        if (Object.prototype.hasOwnProperty.call(SingleRefType, key)) {
+            if (SingleRefType[key as keyof typeof SingleRefType] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function SingleRefTypeFromJSON(json: any): SingleRefType {
     return SingleRefTypeFromJSONTyped(json, false);
@@ -33,6 +44,10 @@ export function SingleRefTypeFromJSONTyped(json: any, ignoreDiscriminator: boole
 }
 
 export function SingleRefTypeToJSON(value?: SingleRefType | null): any {
+    return SingleRefTypeToJSONTyped(value, false);
+}
+
+export function SingleRefTypeToJSONTyped(value?: SingleRefType | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

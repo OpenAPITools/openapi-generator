@@ -7,9 +7,9 @@ const FormData = require('form-data');
 module.exports = {
     addPet: {
         key: 'addPet',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'addPet',
+            label: 'Add a new pet to the store',
             description: '',
             hidden: false,
         },
@@ -26,7 +26,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json, application/xml',
                         'Accept': 'application/xml, application/json',
                     },
@@ -36,9 +35,9 @@ module.exports = {
                         ...Pet.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'addPet', response.json);
                     return results;
                 })
             },
@@ -47,9 +46,9 @@ module.exports = {
     },
     deletePet: {
         key: 'deletePet',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'deletePet',
+            label: 'Deletes a pet',
             description: '',
             hidden: false,
         },
@@ -75,7 +74,6 @@ module.exports = {
                     method: 'DELETE',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': '',
                     },
@@ -84,9 +82,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'deletePet', response.json);
                     return results;
                 })
             },
@@ -95,9 +93,9 @@ module.exports = {
     },
     findPetsByStatus: {
         key: 'findPetsByStatus',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'findPetsByStatus',
+            label: 'Finds Pets by status',
             description: 'Multiple status values can be provided with comma separated strings',
             hidden: false,
         },
@@ -117,7 +115,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -127,9 +124,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'findPetsByStatus', response.json);
                     return results;
                 })
             },
@@ -138,9 +135,9 @@ module.exports = {
     },
     findPetsByTags: {
         key: 'findPetsByTags',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'findPetsByTags',
+            label: 'Finds Pets by tags',
             description: 'Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.',
             hidden: false,
         },
@@ -160,7 +157,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -170,9 +166,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'findPetsByTags', response.json);
                     return results;
                 })
             },
@@ -181,9 +177,9 @@ module.exports = {
     },
     getPetById: {
         key: 'getPetById',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'getPetById',
+            label: 'Find pet by ID',
             description: 'Returns a single pet',
             hidden: false,
         },
@@ -205,7 +201,6 @@ module.exports = {
                     method: 'GET',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': '',
                         'Accept': 'application/xml, application/json',
                     },
@@ -214,9 +209,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'getPetById', response.json);
                     return results;
                 })
             },
@@ -225,9 +220,9 @@ module.exports = {
     },
     updatePet: {
         key: 'updatePet',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'updatePet',
+            label: 'Update an existing pet',
             description: '',
             hidden: false,
         },
@@ -244,7 +239,6 @@ module.exports = {
                     method: 'PUT',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/json, application/xml',
                         'Accept': 'application/xml, application/json',
                     },
@@ -254,9 +248,9 @@ module.exports = {
                         ...Pet.mapping(bundle),
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'updatePet', response.json);
                     return results;
                 })
             },
@@ -265,9 +259,9 @@ module.exports = {
     },
     updatePetWithForm: {
         key: 'updatePetWithForm',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'updatePetWithForm',
+            label: 'Updates a pet in the store with form data',
             description: '',
             hidden: false,
         },
@@ -298,7 +292,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         'Content-Type': 'application/x-www-form-urlencoded',
                         'Accept': '',
                     },
@@ -307,9 +300,9 @@ module.exports = {
                     body: {
                     },
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'updatePetWithForm', response.json);
                     return results;
                 })
             },
@@ -318,9 +311,9 @@ module.exports = {
     },
     uploadFile: {
         key: 'uploadFile',
-        noun: 'Pet',
+        noun: 'pet',
         display: {
-            label: 'uploadFile',
+            label: 'uploads an image',
             description: '',
             hidden: false,
         },
@@ -356,7 +349,6 @@ module.exports = {
                     method: 'POST',
                     removeMissingValuesFrom: { params: true, body: true },
                     headers: {
-                        'Authorization': 'Bearer {{bundle.authData.access_token}}',
                         
                         'Accept': 'application/json',
                     },
@@ -364,9 +356,9 @@ module.exports = {
                     },
                     body: formData,
                 }
-                return z.request(options).then((response) => {
+                return z.request(utils.requestOptionsMiddleware(z, bundle, options)).then((response) => {
                     response.throwForStatus();
-                    const results = response.json;
+                    const results = utils.responseOptionsMiddleware(z, bundle, 'uploadFile', response.json);
                     return results;
                 })
             },

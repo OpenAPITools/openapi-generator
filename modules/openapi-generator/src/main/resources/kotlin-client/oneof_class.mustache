@@ -1,0 +1,561 @@
+{{^multiplatform}}
+{{#gson}}
+{{#generateOneOfAnyOfWrappers}}
+import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.TypeAdapter
+import com.google.gson.TypeAdapterFactory
+import com.google.gson.reflect.TypeToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
+import com.google.gson.annotations.JsonAdapter
+{{/generateOneOfAnyOfWrappers}}
+import com.google.gson.annotations.SerializedName
+{{/gson}}
+{{#moshi}}
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+{{/moshi}}
+{{#jackson}}
+{{#enumUnknownDefaultCase}}
+import com.fasterxml.jackson.annotation.JsonEnumDefaultValue
+{{/enumUnknownDefaultCase}}
+import com.fasterxml.jackson.annotation.JsonProperty
+{{#discriminator}}
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
+{{/discriminator}}
+{{/jackson}}
+{{#kotlinx_serialization}}
+import {{#serializableModel}}kotlinx.serialization.Serializable as KSerializable{{/serializableModel}}{{^serializableModel}}kotlinx.serialization.Serializable{{/serializableModel}}
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Contextual
+{{#enumUnknownDefaultCase}}
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+{{/enumUnknownDefaultCase}}
+{{^enumUnknownDefaultCase}}
+{{#generateOneOfAnyOfWrappers}}
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+{{/generateOneOfAnyOfWrappers}}
+{{/enumUnknownDefaultCase}}
+{{#generateOneOfAnyOfWrappers}}
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.json.JsonDecoder
+{{^discriminator}}
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonUnquotedLiteral
+{{/discriminator}}
+import kotlinx.serialization.json.JsonEncoder
+{{#discriminator}}
+import kotlinx.serialization.json.JsonObject
+{{/discriminator}}
+import kotlinx.serialization.json.JsonPrimitive
+{{^discriminator}}
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+{{/discriminator}}
+{{#discriminator}}
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+{{/discriminator}}
+{{/generateOneOfAnyOfWrappers}}
+{{#hasEnums}}
+{{/hasEnums}}
+{{/kotlinx_serialization}}
+{{#parcelizeModels}}
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+{{/parcelizeModels}}
+{{/multiplatform}}
+{{#multiplatform}}
+import kotlinx.serialization.*
+import kotlinx.serialization.descriptors.*
+import kotlinx.serialization.encoding.*
+{{/multiplatform}}
+{{#serializableModel}}
+import java.io.Serializable
+{{/serializableModel}}
+{{#generateRoomModels}}
+import {{roomModelPackage}}.{{classname}}RoomModel
+import {{packageName}}.infrastructure.ITransformForStorage
+{{/generateRoomModels}}
+{{^kotlinx_serialization}}
+import java.io.IOException
+{{/kotlinx_serialization}}
+
+/**
+ * {{{description}}}
+ *
+ */
+{{#parcelizeModels}}
+{{^kotlinx_serialization}}
+@Parcelize
+{{/kotlinx_serialization}}
+{{/parcelizeModels}}
+{{^generateOneOfAnyOfWrappers}}
+{{^discriminator}}
+{{#multiplatform}}{{^discriminator}}@Serializable{{/discriminator}}{{/multiplatform}}{{#kotlinx_serialization}}{{#serializableModel}}@KSerializable{{/serializableModel}}{{^serializableModel}}@Serializable{{/serializableModel}}{{/kotlinx_serialization}}{{#moshi}}{{#moshiCodeGen}}@JsonClass(generateAdapter = true){{/moshiCodeGen}}{{/moshi}}{{#jackson}}{{#discriminator}}{{>typeInfoAnnotation}}{{/discriminator}}{{/jackson}}
+{{/discriminator}}
+{{/generateOneOfAnyOfWrappers}}
+{{#kotlinx_serialization}}
+{{#generateOneOfAnyOfWrappers}}
+{{#discriminator}}
+@Serializable(with = {{classname}}Serializer::class)
+{{/discriminator}}
+{{^discriminator}}
+{{#serializableModel}}@KSerializable(with = {{classname}}Serializer::class){{/serializableModel}}{{^serializableModel}}@Serializable(with = {{classname}}Serializer::class){{/serializableModel}}
+{{/discriminator}}
+{{/generateOneOfAnyOfWrappers}}
+{{/kotlinx_serialization}}
+{{#isDeprecated}}
+@Deprecated(message = "This schema is deprecated.")
+{{/isDeprecated}}
+{{>additionalModelTypeAnnotations}}
+{{#kotlinx_serialization}}
+{{#discriminator}}
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}sealed interface {{classname}}{{#parcelizeModels}} : Parcelable{{/parcelizeModels}} {
+{{#discriminator.mappedModels}}
+{{#parcelizeModels}}    @Parcelize
+{{/parcelizeModels}}    @JvmInline
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}} value class {{#fnToOneOfWrapperName}}{{mappingName}}{{/fnToOneOfWrapperName}}(val value: {{modelName}}) : {{classname}}
+
+{{/discriminator.mappedModels}}
+}
+
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}object {{classname}}Serializer : KSerializer<{{classname}}> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("{{classname}}")
+
+    override fun serialize(encoder: Encoder, value: {{classname}}) {
+        require(encoder is JsonEncoder)
+        val jsonObject = when (value) {
+{{#discriminator.mappedModels}}
+            is {{classname}}.{{#fnToOneOfWrapperName}}{{mappingName}}{{/fnToOneOfWrapperName}} -> {
+                val jsonMap = encoder.json.encodeToJsonElement({{modelName}}.serializer(), value.value).jsonObject.toMutableMap()
+                jsonMap["{{discriminator.propertyBaseName}}"] = JsonPrimitive("{{mappingName}}")
+                JsonObject(jsonMap)
+            }
+{{/discriminator.mappedModels}}
+        }
+        encoder.encodeJsonElement(jsonObject)
+    }
+
+    override fun deserialize(decoder: Decoder): {{classname}} {
+        require(decoder is JsonDecoder)
+        val element = decoder.decodeJsonElement().jsonObject
+
+        val discriminatorValue = element["{{discriminator.propertyBaseName}}"]?.jsonPrimitive?.content
+            ?: throw SerializationException("Missing {{discriminator.propertyBaseName}} field")
+
+        return when (discriminatorValue) {
+{{#discriminator.mappedModels}}
+            "{{mappingName}}" -> {
+                val decoded = decoder.json.decodeFromJsonElement({{modelName}}.serializer(), element)
+                {{classname}}.{{#fnToOneOfWrapperName}}{{mappingName}}{{/fnToOneOfWrapperName}}(decoded)
+            }
+{{/discriminator.mappedModels}}
+            else -> throw SerializationException("Unknown {{classname}} {{discriminator.propertyBaseName}}: ${discriminatorValue}")
+        }
+    }
+}
+{{/discriminator}}
+{{^discriminator}}
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}sealed interface {{classname}}{{#parcelizeModels}} : Parcelable{{/parcelizeModels}} {
+{{#composedSchemas}}
+{{#oneOf}}
+{{^vendorExtensions.x-duplicated-data-type}}
+{{#parcelizeModels}}    @Parcelize
+{{/parcelizeModels}}    @JvmInline
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}value class {{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}({{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}val value: {{{dataType}}}) : {{classname}}
+
+{{/vendorExtensions.x-duplicated-data-type}}
+{{/oneOf}}
+{{/composedSchemas}}
+}
+
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}object {{classname}}Serializer : KSerializer<{{classname}}> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("{{classname}}")
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun serialize(encoder: Encoder, value: {{classname}}) {
+        val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("{{classname}} can only be serialized with Json")
+
+        when (value) {
+            {{#composedSchemas}}
+            {{#oneOf}}
+            {{^vendorExtensions.x-duplicated-data-type}}
+            {{#isArray}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(value.value))
+            {{/isArray}}
+            {{^isArray}}
+            {{#isPrimitiveType}}
+            {{#isString}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeString(value.value)
+            {{/isString}}
+            {{#isBoolean}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeBoolean(value.value)
+            {{/isBoolean}}
+            {{#isNumeric}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeJsonElement(JsonPrimitive(value.value))
+            {{/isNumeric}}
+            {{/isPrimitiveType}}
+            {{^isPrimitiveType}}
+            {{#isNumber}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeJsonElement(JsonUnquotedLiteral(value.value.toPlainString()))
+            {{/isNumber}}
+            {{^isNumber}}
+            is {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}} -> jsonEncoder.encodeSerializableValue({{{dataType}}}.serializer(), value.value)
+            {{/isNumber}}
+            {{/isPrimitiveType}}
+            {{/isArray}}
+            {{/vendorExtensions.x-duplicated-data-type}}
+            {{/oneOf}}
+            {{/composedSchemas}}
+        }
+    }
+
+    override fun deserialize(decoder: Decoder): {{classname}} {
+        val jsonDecoder = decoder as? JsonDecoder ?: throw SerializationException("{{classname}} can only be deserialized with Json")
+        val jsonElement = jsonDecoder.decodeJsonElement()
+
+        val errorMessages = mutableListOf<String>()
+
+        {{#composedSchemas}}
+        {{#oneOf}}
+        {{^vendorExtensions.x-duplicated-data-type}}
+        {{#isArray}}
+        if (jsonElement is JsonArray) {
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<{{{dataType}}}>(jsonElement)
+                return {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}(instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as {{{dataType}}}: ${e.message}")
+            }
+        }
+        {{/isArray}}
+        {{^isArray}}
+        {{#isPrimitiveType}}
+        {{#isString}}
+        if (jsonElement is JsonPrimitive && jsonElement.isString) {
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<{{{dataType}}}>(jsonElement)
+                return {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}(instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as {{{dataType}}}: ${e.message}")
+            }
+        }
+        {{/isString}}
+        {{^isString}}
+        if (jsonElement is JsonPrimitive && !jsonElement.isString) {
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<{{{dataType}}}>(jsonElement)
+                return {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}(instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as {{{dataType}}}: ${e.message}")
+            }
+        }
+        {{/isString}}
+        {{/isPrimitiveType}}
+        {{^isPrimitiveType}}
+        {{#isNumber}}
+        if (jsonElement is JsonPrimitive && !jsonElement.isString) {
+            try {
+                return {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}(jsonElement.content.toBigDecimal())
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as {{{dataType}}}: ${e.message}")
+            }
+        }
+        {{/isNumber}}
+        {{^isNumber}}
+        if (jsonElement !is JsonPrimitive) {
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<{{{dataType}}}>(jsonElement)
+                return {{classname}}.{{#fnToValueClassName}}{{{dataType}}}{{/fnToValueClassName}}(instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as {{{dataType}}}: ${e.message}")
+            }
+        }
+        {{/isNumber}}
+        {{/isPrimitiveType}}
+        {{/isArray}}
+        {{/vendorExtensions.x-duplicated-data-type}}
+        {{/oneOf}}
+        {{/composedSchemas}}
+
+        throw SerializationException("Cannot deserialize {{classname}}. Tried: ${errorMessages.joinToString(", ")}")
+    }
+}
+{{/discriminator}}
+{{/kotlinx_serialization}}
+{{^kotlinx_serialization}}
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}data class {{classname}}(var actualInstance: Any? = null) {
+
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}class CustomTypeAdapterFactory : TypeAdapterFactory {
+        override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T>? {
+            if (!{{classname}}::class.java.isAssignableFrom(type.rawType)) {
+                return null // this class only serializes '{{classname}}' and its subtypes
+            }
+            val elementAdapter = gson.getAdapter(JsonElement::class.java)
+            {{#composedSchemas}}
+            {{#oneOf}}
+            {{^isArray}}
+            {{^vendorExtensions.x-duplicated-data-type}}
+            val adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}} = gson.getDelegateAdapter(this, TypeToken.get({{{dataType}}}::class.java))
+            {{/vendorExtensions.x-duplicated-data-type}}
+            {{/isArray}}
+            {{#isArray}}
+            @Suppress("UNCHECKED_CAST")
+            val adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}} = gson.getDelegateAdapter(this, TypeToken.get(object : TypeToken<{{{dataType}}}>() {}.type)) as TypeAdapter<{{{dataType}}}>
+            {{/isArray}}
+            {{/oneOf}}
+            {{/composedSchemas}}
+
+            @Suppress("UNCHECKED_CAST")
+            return object : TypeAdapter<{{classname}}?>() {
+                @Throws(IOException::class)
+                override fun write(out: JsonWriter,value: {{classname}}?) {
+                    if (value?.actualInstance == null) {
+                        elementAdapter.write(out, null)
+                        return
+                    }
+
+                    {{#composedSchemas}}
+                    {{#oneOf}}
+                    {{^vendorExtensions.x-duplicated-data-type}}
+                    // check if the actual instance is of the type `{{{dataType}}}`
+                    if (value.actualInstance is {{#isArray}}List<*>{{/isArray}}{{^isArray}}{{{dataType}}}{{/isArray}}) {
+                    {{#isArray}}
+                        val list = value.actualInstance as List<Any>
+                        if (list.isNotEmpty() && list.first() is {{{items.dataType}}}) {
+                            val array = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}.toJsonTree(value.actualInstance as {{{dataType}}}?).getAsJsonArray()
+                            elementAdapter.write(out, array)
+                            return
+                        }
+                    {{/isArray}}
+                    {{^isArray}}
+                    {{#isPrimitiveType}}
+                        val primitive = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}.toJsonTree(value.actualInstance as {{{dataType}}}?).getAsJsonPrimitive()
+                        elementAdapter.write(out, primitive)
+                        return
+                    {{/isPrimitiveType}}
+                    {{^isPrimitiveType}}
+                        val element = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}.toJsonTree(value.actualInstance as {{{dataType}}}?)
+                        elementAdapter.write(out, element)
+                        return
+                    {{/isPrimitiveType}}
+                    {{/isArray}}
+                    }
+                    {{/vendorExtensions.x-duplicated-data-type}}
+                    {{/oneOf}}
+                    {{/composedSchemas}}
+                    throw IOException("Failed to serialize as the type doesn't match oneOf schemas: {{#oneOf}}{{{.}}}{{^-last}}, {{/-last}}{{/oneOf}}")
+                }
+
+                @Throws(IOException::class)
+                override fun read(jsonReader: JsonReader): {{classname}} {
+                    val jsonElement = elementAdapter.read(jsonReader)
+                    var match = 0
+                    val errorMessages = ArrayList<String>()
+                    var actualAdapter: TypeAdapter<*> = elementAdapter
+
+                    {{#composedSchemas}}
+                    {{#oneOf}}
+                    {{^vendorExtensions.x-duplicated-data-type}}
+                    {{^hasVars}}
+                    // deserialize {{{dataType}}}
+                    try {
+                        // validate the JSON object to see if any exception is thrown
+                    {{^isArray}}
+                    {{#isNumber}}
+                        require(jsonElement.getAsJsonPrimitive().isNumber()) {
+                            "Expected json element to be of type Number in the JSON string but got `${jsonElement}`"
+                        }
+                        actualAdapter = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}
+                    {{/isNumber}}
+                    {{^isNumber}}
+                    {{#isPrimitiveType}}
+                        require(jsonElement.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
+                            "Expected json element to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `${jsonElement}`"
+                        }
+                        actualAdapter = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}
+                    {{/isPrimitiveType}}
+                    {{/isNumber}}
+                    {{^isNumber}}
+                    {{^isPrimitiveType}}
+                        {{{dataType}}}.validateJsonElement(jsonElement)
+                        actualAdapter = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}
+                    {{/isPrimitiveType}}
+                    {{/isNumber}}
+                    {{/isArray}}
+                    {{#isArray}}
+                        require(jsonElement.isJsonArray) {
+                            "Expected json element to be a array type in the JSON string but got `${jsonElement}`"
+                        }
+
+                        // validate array items
+                        for(element in jsonElement.getAsJsonArray()) {
+                        {{#items}}
+                        {{#isNumber}}
+                            require(element.getAsJsonPrimitive().isNumber) {
+                                "Expected json element to be of type Number in the JSON string but got `${jsonElement}`"
+                            }
+                        {{/isNumber}}
+                        {{^isNumber}}
+                        {{#isPrimitiveType}}
+                            require(element.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}) {
+                                "Expected array items to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `${jsonElement}`"
+                            }
+                        {{/isPrimitiveType}}
+                        {{/isNumber}}
+                        {{^isNumber}}
+                        {{^isPrimitiveType}}
+                            {{{dataType}}}.validateJsonElement(element)
+                        {{/isPrimitiveType}}
+                        {{/isNumber}}
+                        {{/items}}
+                        }
+                        actualAdapter = adapter{{#sanitizeGeneric}}{{{dataType}}}{{/sanitizeGeneric}}
+                    {{/isArray}}
+                        match++
+                        //log.log(Level.FINER, "Input data matches schema '{{{dataType}}}'")
+                    } catch (e: Exception) {
+                        // deserialization failed, continue
+                        errorMessages.add("Deserialization for {{{dataType}}} failed with `${e.message}`.")
+                        //log.log(Level.FINER, "Input data does not match schema '{{{dataType}}}'", e)
+                    }
+                    {{/hasVars}}
+                    {{#hasVars}}
+                    // deserialize {{{.}}}
+                    try {
+                        // validate the JSON object to see if any exception is thrown
+                        {{.}}.validateJsonElement(jsonElement)
+                        actualAdapter = adapter{{.}}
+                        match++
+                        //log.log(Level.FINER, "Input data matches schema '{{{.}}}'")
+                    } catch (e: Exception) {
+                        // deserialization failed, continue
+                        errorMessages.add("Deserialization for {{{.}}} failed with `${e.message}`.")
+                        //log.log(Level.FINER, "Input data does not match schema '{{{.}}}'", e)
+                    }
+                    {{/hasVars}}
+                    {{/vendorExtensions.x-duplicated-data-type}}
+                    {{/oneOf}}
+                    {{/composedSchemas}}
+
+                    if (match == 1) {
+                        val ret = {{classname}}()
+                        ret.actualInstance = actualAdapter.fromJsonTree(jsonElement)
+                        return ret
+                    }
+
+                    throw IOException("Failed deserialization for {{classname}}: ${match} classes match result, expected 1. Detailed failure message for oneOf schemas: ${errorMessages}. JSON: ${jsonElement}")
+                }
+            }.nullSafe() as TypeAdapter<T>
+        }
+    }
+
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}companion object {
+        /**
+        * Validates the JSON Element and throws an exception if issues found
+        *
+        * @param jsonElement JSON Element
+        * @throws IOException if the JSON Element is invalid with respect to {{classname}}
+        */
+        @Throws(IOException::class)
+        {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun validateJsonElement(jsonElement: JsonElement?) {
+            requireNotNull(jsonElement) {
+                "Provided json element must not be null"
+            }
+            var match = 0
+            val errorMessages = ArrayList<String>()
+            {{#composedSchemas}}
+            {{#oneOf}}
+            {{^vendorExtensions.x-duplicated-data-type}}
+            {{^hasVars}}
+            // validate the json string with {{{dataType}}}
+            try {
+                // validate the JSON object to see if any exception is thrown
+            {{^isArray}}
+            {{#isNumber}}
+                require(jsonElement.getAsJsonPrimitive().isNumber()) {
+                    "Expected json element to be of type Number in the JSON string but got `${jsonElement}`"
+                }
+            {{/isNumber}}
+            {{^isNumber}}
+            {{#isPrimitiveType}}
+                require(jsonElement.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
+                    "Expected json element to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `${jsonElement}`"
+                }
+            {{/isPrimitiveType}}
+            {{/isNumber}}
+            {{^isNumber}}
+            {{^isPrimitiveType}}
+                {{{dataType}}}.validateJsonElement(jsonElement)
+            {{/isPrimitiveType}}
+            {{/isNumber}}
+            {{/isArray}}
+            {{#isArray}}
+                require(jsonElement.isJsonArray) {
+                    "Expected json element to be a array type in the JSON string but got `${jsonElement}`"
+                }
+
+                // validate array items
+                for(element in jsonElement.getAsJsonArray()) {
+                {{#items}}
+                {{#isNumber}}
+                    require(jsonElement.getAsJsonPrimitive().isNumber) {
+                        "Expected json element to be of type Number in the JSON string but got `${jsonElement}`"
+                    }
+                {{/isNumber}}
+                {{^isNumber}}
+                {{#isPrimitiveType}}
+                    require(element.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}) {
+                        "Expected array items to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `${jsonElement}`"
+                    }
+                {{/isPrimitiveType}}
+                {{/isNumber}}
+                {{^isNumber}}
+                {{^isPrimitiveType}}
+                    {{{dataType}}}.validateJsonElement(element)
+                {{/isPrimitiveType}}
+                {{/isNumber}}
+                {{/items}}
+                }
+            {{/isArray}}
+                match++
+            } catch (e: Exception) {
+                // Validation failed, continue
+                errorMessages.add("Validation for {{{dataType}}} failed with `${e.message}`.")
+            }
+            {{/hasVars}}
+            {{#hasVars}}
+            // validate json string for {{{.}}}
+            try {
+                // validate the JSON object to see if any exception is thrown
+                {{.}}.validateJsonElement(jsonElement)
+                match++
+            } catch (e: Exception) {
+                // validation failed, continue
+                errorMessages.add("Validation for {{{.}}} failed with `${e.message}`.")
+            }
+            {{/hasVars}}
+            {{/vendorExtensions.x-duplicated-data-type}}
+            {{/oneOf}}
+            {{/composedSchemas}}
+
+            if (match != 1) {
+                throw IOException("Failed validation for {{classname}}: ${match} classes match result, expected 1. Detailed failure message for oneOf schemas: ${errorMessages}. JSON: ${jsonElement}")
+            }
+        }
+    }
+}
+{{/kotlinx_serialization}}

@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  * 
  * @export
@@ -21,25 +21,19 @@ import { exists, mapValues } from '../runtime';
 export interface HasOnlyReadOnly {
     /**
      * 
-     * @type {string}
-     * @memberof HasOnlyReadOnly
      */
-    readonly bar?: string;
+    readonly bar?: string | undefined;
     /**
      * 
-     * @type {string}
-     * @memberof HasOnlyReadOnly
      */
-    readonly foo?: string;
+    readonly foo?: string | undefined;
 }
 
 /**
  * Check if a given object implements the HasOnlyReadOnly interface.
  */
-export function instanceOfHasOnlyReadOnly(value: object): boolean {
-    let isInstance = true;
-
-    return isInstance;
+export function instanceOfHasOnlyReadOnly(value: object): value is HasOnlyReadOnly {
+    return true;
 }
 
 export function HasOnlyReadOnlyFromJSON(json: any): HasOnlyReadOnly {
@@ -47,23 +41,25 @@ export function HasOnlyReadOnlyFromJSON(json: any): HasOnlyReadOnly {
 }
 
 export function HasOnlyReadOnlyFromJSONTyped(json: any, ignoreDiscriminator: boolean): HasOnlyReadOnly {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
-        'bar': !exists(json, 'bar') ? undefined : json['bar'],
-        'foo': !exists(json, 'foo') ? undefined : json['foo'],
+        'bar': json['bar'] == null ? undefined : json['bar'],
+        'foo': json['foo'] == null ? undefined : json['foo'],
     };
 }
 
-export function HasOnlyReadOnlyToJSON(value?: HasOnlyReadOnly | null): any {
-    if (value === undefined) {
-        return undefined;
+export function HasOnlyReadOnlyToJSON(value?: Omit<HasOnlyReadOnly, 'bar'|'foo'> | null): any {
+    return HasOnlyReadOnlyToJSONTyped(value, false);
+}
+
+export function HasOnlyReadOnlyToJSONTyped(value?: Omit<HasOnlyReadOnly, 'bar'|'foo'> | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
     };

@@ -1,0 +1,28 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: testing recursive oneOf
+paths:
+  /tree:
+    get:
+      operationId: getTree
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeNode'
+components:
+  schemas:
+    Leaf:
+      type: object
+      properties:
+        value:
+          type: string
+    TreeNode:
+      oneOf:
+        - $ref: '#/components/schemas/Leaf'
+        - type: array
+          items:
+            $ref: '#/components/schemas/TreeNode'

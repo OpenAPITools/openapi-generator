@@ -20,10 +20,21 @@
 export const NumberEnum = {
     NUMBER_1: 1,
     NUMBER_2: 2,
-    NUMBER_3: 3
+    NUMBER_3: 3,
 } as const;
 export type NumberEnum = typeof NumberEnum[keyof typeof NumberEnum];
 
+
+export function instanceOfNumberEnum(value: any): boolean {
+    for (const key in NumberEnum) {
+        if (Object.prototype.hasOwnProperty.call(NumberEnum, key)) {
+            if (NumberEnum[key as keyof typeof NumberEnum] === value) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 export function NumberEnumFromJSON(json: any): NumberEnum {
     return NumberEnumFromJSONTyped(json, false);
@@ -34,6 +45,10 @@ export function NumberEnumFromJSONTyped(json: any, ignoreDiscriminator: boolean)
 }
 
 export function NumberEnumToJSON(value?: NumberEnum | null): any {
+    return NumberEnumToJSONTyped(value, false);
+}
+
+export function NumberEnumToJSONTyped(value?: NumberEnum | null, ignoreDiscriminator: boolean = false): any {
     return value as any;
 }
 

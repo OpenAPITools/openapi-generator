@@ -1,4 +1,4 @@
-FROM openjdk:11
+FROM eclipse-temurin:17.0.19_10-jre-noble
 
 WORKDIR /generator
 

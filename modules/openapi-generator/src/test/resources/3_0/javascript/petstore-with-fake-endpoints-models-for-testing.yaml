@@ -17,6 +17,19 @@ tags:
   - name: user
     description: Operations about user
 paths:
+  /fake/binary:
+    get:
+      tags: [fake]
+      operationId: downloadBinary
+      summary: Download binary data
+      responses:
+        '200':
+          description: Binary response
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   /foo:
     get:
       responses:
@@ -959,6 +972,40 @@ paths:
               required:
                 - param
                 - param2
+  /fake/additionalProperties-reference:
+    post:
+      tags:
+        - fake
+      summary: test referenced additionalProperties
+      description: ''
+      operationId: testAdditionalPropertiesReference
+      responses:
+        '200':
+          description: successful operation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreeFormObject'
+        description: request body
+        required: true
+  /fake/stringMap-reference:
+    post:
+      tags:
+        - fake
+      summary: test referenced string map
+      description: ''
+      operationId: testStringMapReference
+      responses:
+        '200':
+          description: successful operation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapOfString'
+        description: request body
+        required: true
   /fake/inline-additionalProperties:
     post:
       tags:
@@ -976,6 +1023,27 @@ paths:
               type: object
               additionalProperties:
                 type: string
+        description: request body
+        required: true
+  /fake/inline-freeform-additionalProperties:
+    post:
+      tags:
+        - fake
+      summary: test inline free-form additionalProperties
+      description: ''
+      operationId: testInlineFreeformAdditionalProperties
+      responses:
+        '200':
+          description: successful operation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                someProperty:
+                  type: string
+              additionalProperties: true
         description: request body
         required: true
   /fake/body-with-query-params:
@@ -1743,6 +1811,15 @@ components:
             enum:
               - fish
               - crab
+    FreeFormObject:
+      type: object
+      description: A schema consisting only of additional properties
+      additionalProperties: true
+    MapOfString:
+      type: object
+      description: A schema consisting only of additional properties of type string
+      additionalProperties:
+        type: string
     OuterEnum:
       nullable: true
       type: string
@@ -1933,6 +2010,57 @@ components:
       required:
         - className
         - size
+    Bird:
+      oneOf:
+        - $ref: '#/components/schemas/Parrot'
+        - $ref: '#/components/schemas/Finch'
+      discriminator:
+        propertyName: birdType
+    Parrot:
+      type: object
+      properties:
+        birdType:
+          type: string
+        speech:
+          type: string
+      required:
+        - birdType
+    Finch:
+      type: object
+      properties:
+        birdType:
+          type: string
+        beakSize:
+          type: integer
+      required:
+        - birdType
+    Fish:
+      oneOf:
+        - $ref: '#/components/schemas/Salmon'
+        - $ref: '#/components/schemas/Tuna'
+      discriminator:
+        propertyName: fishType
+        mapping:
+          atlantic_salmon: '#/components/schemas/Salmon'
+          yellowfin_tuna: '#/components/schemas/Tuna'
+    Salmon:
+      type: object
+      properties:
+        fishType:
+          type: string
+        length:
+          type: number
+      required:
+        - fishType
+    Tuna:
+      type: object
+      properties:
+        fishType:
+          type: string
+        weight:
+          type: number
+      required:
+        - fishType
     NestedOneOf:
       type: object
       properties:

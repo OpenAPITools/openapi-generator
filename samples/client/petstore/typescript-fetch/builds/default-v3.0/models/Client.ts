@@ -12,7 +12,7 @@
  * Do not edit the class manually.
  */
 
-import { exists, mapValues } from '../runtime';
+import { mapValues } from '../runtime';
 /**
  * 
  * @export
@@ -21,19 +21,15 @@ import { exists, mapValues } from '../runtime';
 export interface Client {
     /**
      * 
-     * @type {string}
-     * @memberof Client
      */
-    client?: string;
+    client?: string | undefined;
 }
 
 /**
  * Check if a given object implements the Client interface.
  */
-export function instanceOfClient(value: object): boolean {
-    let isInstance = true;
-
-    return isInstance;
+export function instanceOfClient(value: object): value is Client {
+    return true;
 }
 
 export function ClientFromJSON(json: any): Client {
@@ -41,25 +37,27 @@ export function ClientFromJSON(json: any): Client {
 }
 
 export function ClientFromJSONTyped(json: any, ignoreDiscriminator: boolean): Client {
-    if ((json === undefined) || (json === null)) {
+    if (json == null) {
         return json;
     }
     return {
         
-        'client': !exists(json, 'client') ? undefined : json['client'],
+        'client': json['client'] == null ? undefined : json['client'],
     };
 }
 
 export function ClientToJSON(value?: Client | null): any {
-    if (value === undefined) {
-        return undefined;
+    return ClientToJSONTyped(value, false);
+}
+
+export function ClientToJSONTyped(value?: Client | null, ignoreDiscriminator: boolean = false): any {
+    if (value == null) {
+        return value;
     }
-    if (value === null) {
-        return null;
-    }
+
     return {
         
-        'client': value.client,
+        'client': value['client'],
     };
 }
 

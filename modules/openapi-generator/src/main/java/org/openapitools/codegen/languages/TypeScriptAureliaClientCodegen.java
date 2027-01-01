@@ -27,8 +27,11 @@ import org.openapitools.codegen.model.OperationsMap;
 
 import java.util.*;
 
-import static org.openapitools.codegen.utils.StringUtils.*;
+import static org.openapitools.codegen.utils.StringUtils.camelize;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/typescript-aurelia/}.
+ */
 public class TypeScriptAureliaClientCodegen extends AbstractTypeScriptClientCodegen {
 
     public TypeScriptAureliaClientCodegen() {
@@ -56,22 +59,6 @@ public class TypeScriptAureliaClientCodegen extends AbstractTypeScriptClientCode
     @Override
     public String getHelp() {
         return "Generates a TypeScript client library for the Aurelia framework (beta).";
-    }
-
-    public String getNpmName() {
-        return npmName;
-    }
-
-    public void setNpmName(String npmName) {
-        this.npmName = npmName;
-    }
-
-    public String getNpmVersion() {
-        return npmVersion;
-    }
-
-    public void setNpmVersion(String npmVersion) {
-        this.npmVersion = npmVersion;
     }
 
     @Override

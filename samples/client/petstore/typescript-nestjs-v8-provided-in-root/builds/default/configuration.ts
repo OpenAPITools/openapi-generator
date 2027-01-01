@@ -1,19 +1,24 @@
+import type { HttpService } from '@nestjs/axios';
+import type { ModuleMetadata, Type } from '@nestjs/common';
+
 export interface ConfigurationParameters {
-    apiKeys?: {[ key: string ]: string};
-    username?: string;
-    password?: string;
-    accessToken?: string | (() => string);
-    basePath?: string;
-    withCredentials?: boolean;
+    apiKeys?: {[ key: string ]: string} | undefined;
+    username?: string | undefined;
+    password?: string | undefined;
+    accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
+    basePath?: string | undefined;
+    withCredentials?: boolean | undefined;
+    httpClient?: HttpService | undefined;
 }
 
 export class Configuration {
-    apiKeys?: {[ key: string ]: string};
-    username?: string;
-    password?: string;
-    accessToken?: string | (() => string);
-    basePath?: string;
-    withCredentials?: boolean;
+    apiKeys?: {[ key: string ]: string} | undefined;
+    username?: string | undefined;
+    password?: string | undefined;
+    accessToken?: string | Promise<string> | (() => string | Promise<string>) | undefined;
+    basePath?: string | undefined;
+    withCredentials?: boolean | undefined;
+    httpClient?: HttpService | undefined;
 
     constructor(configurationParameters: ConfigurationParameters = {}) {
         this.apiKeys = configurationParameters.apiKeys;
@@ -22,6 +27,7 @@ export class Configuration {
         this.accessToken = configurationParameters.accessToken;
         this.basePath = configurationParameters.basePath;
         this.withCredentials = configurationParameters.withCredentials;
+        this.httpClient = configurationParameters.httpClient;
     }
 
     /**
@@ -73,7 +79,31 @@ export class Configuration {
      * @return True if the given MIME is JSON, false otherwise.
      */
     public isJsonMime(mime: string): boolean {
-        const jsonMime: RegExp = new RegExp('^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$', 'i');
-        return mime != null && (jsonMime.test(mime) || mime.toLowerCase() === 'application/json-patch+json');
+        const jsonMime: RegExp = /^(application\/json|[^;/ \t]+\/[^;/ \t]+[+]json)[ \t]*(;.*)?$/i;
+        return mime !== null && jsonMime.test(mime);
     }
+}
+
+export interface ConfigurationFactory {
+  createConfiguration(): Promise<Configuration> | Configuration;
+}
+
+export interface AsyncConfiguration extends Pick<ModuleMetadata, 'imports'> {
+  /**
+   * The `useExisting` syntax allows you to create aliases for existing providers.
+   */
+  useExisting?: Type<ConfigurationFactory>;
+  /**
+   * The `useClass` syntax allows you to dynamically determine a class
+   * that a token should resolve to.
+   */
+  useClass?: Type<ConfigurationFactory>;
+  /**
+   * The `useFactory` syntax allows for creating providers dynamically.
+   */
+  useFactory?: (...args: any[]) => Promise<Configuration> | Configuration;
+  /**
+   * Optional list of providers to be injected into the context of the Factory function.
+   */
+  inject?: any[];
 }

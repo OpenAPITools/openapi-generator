@@ -16,23 +16,24 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import org.openapitools.jackson.nullable.JsonNullable;
 
 
 
 @JsonTypeName("AdditionalPropertiesClass")
-@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen")
+@jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaJAXRSSpecServerCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class AdditionalPropertiesClass  implements Serializable {
-  private @Valid Map<String, String> mapString = new HashMap<>();
-  private @Valid Map<String, BigDecimal> mapNumber = new HashMap<>();
-  private @Valid Map<String, Integer> mapInteger = new HashMap<>();
-  private @Valid Map<String, Boolean> mapBoolean = new HashMap<>();
-  private @Valid Map<String, List<Integer>> mapArrayInteger = new HashMap<>();
-  private @Valid Map<String, List<Object>> mapArrayAnytype = new HashMap<>();
-  private @Valid Map<String, Map<String, String>> mapMapString = new HashMap<>();
-  private @Valid Map<String, Map<String, Object>> mapMapAnytype = new HashMap<>();
-  private @Valid Object anytype1;
-  private @Valid Object anytype2;
-  private @Valid Object anytype3;
+  private Map<String, String> mapString = new HashMap<>();
+  private Map<String, BigDecimal> mapNumber = new HashMap<>();
+  private Map<String, Integer> mapInteger = new HashMap<>();
+  private Map<String, Boolean> mapBoolean = new HashMap<>();
+  private Map<String, List<Integer>> mapArrayInteger = new HashMap<>();
+  private Map<String, List<Object>> mapArrayAnytype = new HashMap<>();
+  private Map<String, Map<String, String>> mapMapString = new HashMap<>();
+  private Map<String, Map<String, Object>> mapMapAnytype = new HashMap<>();
+  private Object anytype1;
+  private Object anytype2;
+  private Object anytype3;
 
   protected AdditionalPropertiesClass(AdditionalPropertiesClassBuilder<?, ?> b) {
     this.mapString = b.mapString;
@@ -79,9 +80,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapStringItem(String mapStringItem) {
-    if (mapStringItem != null && this.mapString != null) {
-      this.mapString.remove(mapStringItem);
+  public AdditionalPropertiesClass removeMapStringItem(String key) {
+    if (this.mapString != null) {
+      this.mapString.remove(key);
     }
 
     return this;
@@ -114,9 +115,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapNumberItem(BigDecimal mapNumberItem) {
-    if (mapNumberItem != null && this.mapNumber != null) {
-      this.mapNumber.remove(mapNumberItem);
+  public AdditionalPropertiesClass removeMapNumberItem(String key) {
+    if (this.mapNumber != null) {
+      this.mapNumber.remove(key);
     }
 
     return this;
@@ -149,9 +150,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapIntegerItem(Integer mapIntegerItem) {
-    if (mapIntegerItem != null && this.mapInteger != null) {
-      this.mapInteger.remove(mapIntegerItem);
+  public AdditionalPropertiesClass removeMapIntegerItem(String key) {
+    if (this.mapInteger != null) {
+      this.mapInteger.remove(key);
     }
 
     return this;
@@ -184,9 +185,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapBooleanItem(Boolean mapBooleanItem) {
-    if (mapBooleanItem != null && this.mapBoolean != null) {
-      this.mapBoolean.remove(mapBooleanItem);
+  public AdditionalPropertiesClass removeMapBooleanItem(String key) {
+    if (this.mapBoolean != null) {
+      this.mapBoolean.remove(key);
     }
 
     return this;
@@ -219,9 +220,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapArrayIntegerItem(List<Integer> mapArrayIntegerItem) {
-    if (mapArrayIntegerItem != null && this.mapArrayInteger != null) {
-      this.mapArrayInteger.remove(mapArrayIntegerItem);
+  public AdditionalPropertiesClass removeMapArrayIntegerItem(String key) {
+    if (this.mapArrayInteger != null) {
+      this.mapArrayInteger.remove(key);
     }
 
     return this;
@@ -254,9 +255,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapArrayAnytypeItem(List<Object> mapArrayAnytypeItem) {
-    if (mapArrayAnytypeItem != null && this.mapArrayAnytype != null) {
-      this.mapArrayAnytype.remove(mapArrayAnytypeItem);
+  public AdditionalPropertiesClass removeMapArrayAnytypeItem(String key) {
+    if (this.mapArrayAnytype != null) {
+      this.mapArrayAnytype.remove(key);
     }
 
     return this;
@@ -289,9 +290,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapMapStringItem(Map<String, String> mapMapStringItem) {
-    if (mapMapStringItem != null && this.mapMapString != null) {
-      this.mapMapString.remove(mapMapStringItem);
+  public AdditionalPropertiesClass removeMapMapStringItem(String key) {
+    if (this.mapMapString != null) {
+      this.mapMapString.remove(key);
     }
 
     return this;
@@ -324,9 +325,9 @@ public class AdditionalPropertiesClass  implements Serializable {
     return this;
   }
 
-  public AdditionalPropertiesClass removeMapMapAnytypeItem(Map<String, Object> mapMapAnytypeItem) {
-    if (mapMapAnytypeItem != null && this.mapMapAnytype != null) {
-      this.mapMapAnytype.remove(mapMapAnytypeItem);
+  public AdditionalPropertiesClass removeMapMapAnytypeItem(String key) {
+    if (this.mapMapAnytype != null) {
+      this.mapMapAnytype.remove(key);
     }
 
     return this;
@@ -441,10 +442,7 @@ public class AdditionalPropertiesClass  implements Serializable {
    * (except the first line).
    */
   private String toIndentedString(Object o) {
-    if (o == null) {
-      return "null";
-    }
-    return o.toString().replace("\n", "\n    ");
+    return o == null ? "null" : o.toString().replace("\n", "\n    ");
   }
 
 
@@ -527,4 +525,3 @@ public class AdditionalPropertiesClass  implements Serializable {
     }
   }
 }
-

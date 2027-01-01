@@ -83,7 +83,7 @@ class Pet {
     static validateJSON(data) {
         // check to make sure all required properties are present in the JSON string
         for (const property of Pet.RequiredProperties) {
-            if (!data[property]) {
+            if (!data.hasOwnProperty(property)) {
                 throw new Error("The required field `" + property + "` is not found in the JSON data: " + JSON.stringify(data));
             }
         }
@@ -108,6 +108,9 @@ class Pet {
             for (const item of data['tags']) {
                 Tag.validateJSON(item);
             };
+        }
+        if (data['status'] !== undefined && !["available", "pending", "sold"].includes(data['status'] instanceof String ? data['status'].valueOf() : data['status'])) {
+            throw new Error("Invalid enum value for field `status`: " + data['status']);
         }
         // ensure the json data is a string
         if (data['status'] && !(typeof data['status'] === 'string' || data['status'] instanceof String)) {

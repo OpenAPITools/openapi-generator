@@ -28,8 +28,10 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 
+/**
+ * <p>Mustache templates are located in {@code src/main/resources/go-echo-server/}.
+ */
 public class GoEchoServerCodegen extends AbstractGoCodegen {
     protected String apiVersion = "1.0.0";
     protected int serverPort = 8080;
@@ -40,14 +42,17 @@ public class GoEchoServerCodegen extends AbstractGoCodegen {
     private static final String API_PACKAGE_NAME = "handlers";
     private static final String OUTPUT_PATH = "generated-code" + File.separator + "go-echo-server";
 
+    @Override
     public CodegenType getTag() {
         return CodegenType.SERVER;
     }
 
+    @Override
     public String getName() {
         return "go-echo-server";
     }
 
+    @Override
     public String getHelp() {
         return "Generates a go-echo server. (Beta)";
     }
