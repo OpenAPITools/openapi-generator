@@ -155,7 +155,7 @@ open class PetApi : ApiClient {
             io.ktor.client.utils.EmptyContent
 
         val localVariableQuery = mutableMapOf<String, List<String>>()
-        status?.apply { localVariableQuery["status"] = toMultiValue(this, "csv") }
+        status.apply { localVariableQuery["status"] = toMultiValue(this, "csv") }
         val localVariableHeaders = mutableMapOf<String, String>()
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
@@ -198,7 +198,7 @@ open class PetApi : ApiClient {
             io.ktor.client.utils.EmptyContent
 
         val localVariableQuery = mutableMapOf<String, List<String>>()
-        tags?.apply { localVariableQuery["tags"] = toMultiValue(this, "csv") }
+        tags.apply { localVariableQuery["tags"] = toMultiValue(this, "csv") }
         val localVariableHeaders = mutableMapOf<String, String>()
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
