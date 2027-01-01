@@ -69,7 +69,7 @@ public interface VersioningApi {
         headers = { "VersionWithDefaultValue=V1", "VersionNoDefaultValue" } 
     )
     default ResponseEntity<ModelApiResponse> versioningHeaders(
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -115,9 +115,9 @@ public interface VersioningApi {
         params = { "VersionWithDefaultValueQuery=V1", "VersionNoDefaultValueQuery" } 
     )
     default ResponseEntity<ModelApiResponse> versioningMix(
-        @NotNull @Parameter(name = "VersionWithDefaultValueQuery", description = "", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "VersionWithDefaultValueQuery", required = true, defaultValue = "V1") String versionWithDefaultValueQuery,
-        @NotNull @Parameter(name = "VersionNoDefaultValueQuery", description = "", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "VersionNoDefaultValueQuery", required = true) String versionNoDefaultValueQuery,
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId
+        @RequestParam(value = "VersionWithDefaultValueQuery", required = true, defaultValue = "V1") @Parameter(name = "VersionWithDefaultValueQuery", description = "", required = true, in = ParameterIn.QUERY) @NotNull @Valid String versionWithDefaultValueQuery,
+        @RequestParam(value = "VersionNoDefaultValueQuery", required = true) @Parameter(name = "VersionNoDefaultValueQuery", description = "", required = true, in = ParameterIn.QUERY) @NotNull @Valid String versionNoDefaultValueQuery,
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -158,9 +158,9 @@ public interface VersioningApi {
         params = { "VersionWithDefaultValue=V1", "VersionNoDefaultValue" } 
     )
     default ResponseEntity<ModelApiResponse> versioningQueryParams(
-        @NotNull @Parameter(name = "VersionWithDefaultValue", description = "", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "VersionWithDefaultValue", required = true, defaultValue = "V1") String versionWithDefaultValue,
-        @NotNull @Parameter(name = "VersionNoDefaultValue", description = "", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "VersionNoDefaultValue", required = true) String versionNoDefaultValue,
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId
+        @RequestParam(value = "VersionWithDefaultValue", required = true, defaultValue = "V1") @Parameter(name = "VersionWithDefaultValue", description = "", required = true, in = ParameterIn.QUERY) @NotNull @Valid String versionWithDefaultValue,
+        @RequestParam(value = "VersionNoDefaultValue", required = true) @Parameter(name = "VersionNoDefaultValue", description = "", required = true, in = ParameterIn.QUERY) @NotNull @Valid String versionNoDefaultValue,
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

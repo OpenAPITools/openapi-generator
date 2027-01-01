@@ -36,7 +36,7 @@ public interface FakeClassnameTags123Api {
         contentType = "application/json"
     )
     ResponseEntity<ClientDto> testClassname(
-         @RequestBody ClientDto clientDto
+        @RequestBody ClientDto clientDto
     );
 
 }

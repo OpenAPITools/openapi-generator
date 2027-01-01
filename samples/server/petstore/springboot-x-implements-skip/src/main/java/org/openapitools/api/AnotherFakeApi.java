@@ -68,7 +68,7 @@ public interface AnotherFakeApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<ClientDto> call123testSpecialTags(
-        @Parameter(name = "ClientDto", description = "client model", required = true) @NotNull @Valid @RequestBody ClientDto clientDto
+        @RequestBody @Parameter(name = "ClientDto", description = "client model", required = true) @NotNull @Valid ClientDto clientDto
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

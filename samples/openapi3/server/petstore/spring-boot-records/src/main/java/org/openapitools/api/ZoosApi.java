@@ -64,7 +64,7 @@ public interface ZoosApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Zoo> addZoo(
-        @Parameter(name = "Zoo", description = "", required = true) @Valid @RequestBody Zoo zoo
+        @RequestBody @Parameter(name = "Zoo", description = "", required = true) @Valid Zoo zoo
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

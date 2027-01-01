@@ -65,7 +65,7 @@ public interface BeveragesApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Beverage> createBeverage(
-        @Parameter(name = "Beverage", description = "", required = true) @Valid @RequestBody Beverage beverage
+        @RequestBody @Parameter(name = "Beverage", description = "", required = true) @Valid Beverage beverage
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

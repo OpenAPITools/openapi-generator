@@ -37,7 +37,7 @@ public interface StoreApi {
         value = StoreApi.PATH_DELETE_ORDER
     )
     ResponseEntity<Void> deleteOrder(
-         @PathVariable("orderId") String orderId
+        @PathVariable("orderId") String orderId
     );
 
 
@@ -74,7 +74,7 @@ public interface StoreApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<Order> getOrderById(
-        @Min(value = 1L) @Max(value = 5L)  @PathVariable("orderId") Long orderId
+        @PathVariable("orderId") @Min(value = 1L) @Max(value = 5L) Long orderId
     );
 
 
@@ -94,7 +94,7 @@ public interface StoreApi {
         consumes = "application/json"
     )
     ResponseEntity<Order> placeOrder(
-         @Valid @RequestBody Order order
+        @RequestBody @Valid Order order
     );
 
 }

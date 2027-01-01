@@ -63,7 +63,7 @@ public interface PetController {
         consumes = "application/json"
     )
     ResponseEntity<Void> addPet(
-        @Parameter(name = "body", description = "Pet object that needs to be added to the store", required = true) @Valid @RequestBody Pet body
+        @RequestBody @Parameter(name = "body", description = "Pet object that needs to be added to the store", required = true) @Valid Pet body
     );
 
 
@@ -91,8 +91,8 @@ public interface PetController {
         value = PetController.PATH_DELETE_PET
     )
     ResponseEntity<Void> deletePet(
-        @Parameter(name = "petId", description = "Pet id to delete", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId,
-        @Parameter(name = "api_key", description = "", in = ParameterIn.HEADER) @RequestHeader(value = "api_key", required = false) @Nullable String apiKey
+        @PathVariable("petId") @Parameter(name = "petId", description = "Pet id to delete", required = true, in = ParameterIn.PATH) Long petId,
+        @RequestHeader(value = "api_key", required = false) @Parameter(name = "api_key", description = "", in = ParameterIn.HEADER) @Nullable String apiKey
     );
 
 
@@ -127,7 +127,7 @@ public interface PetController {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<List<Pet>> findPetsByStatus(
-        @NotNull @Parameter(name = "status", description = "Status values that need to be considered for filter", required = true, in = ParameterIn.QUERY) @RequestParam(value = "status", required = true) List<String> status,
+        @RequestParam(value = "status", required = true) @Parameter(name = "status", description = "Status values that need to be considered for filter", required = true, in = ParameterIn.QUERY) @NotNull List<String> status,
         @ParameterObject final Pageable pageable
     );
 
@@ -166,7 +166,7 @@ public interface PetController {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<List<Pet>> findPetsByTags(
-        @NotNull @Parameter(name = "tags", description = "Tags to filter by", required = true, in = ParameterIn.QUERY) @RequestParam(value = "tags", required = true) List<String> tags,
+        @RequestParam(value = "tags", required = true) @Parameter(name = "tags", description = "Tags to filter by", required = true, in = ParameterIn.QUERY) @NotNull List<String> tags,
         @ParameterObject final Pageable pageable
     );
 
@@ -204,7 +204,7 @@ public interface PetController {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<Pet> getPetById(
-        @Parameter(name = "petId", description = "ID of pet to return", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to return", required = true, in = ParameterIn.PATH) Long petId
     );
 
 
@@ -236,7 +236,7 @@ public interface PetController {
         consumes = "application/json"
     )
     ResponseEntity<Void> updatePet(
-        @Parameter(name = "body", description = "Pet object that needs to be added to the store", required = true) @Valid @RequestBody Pet body
+        @RequestBody @Parameter(name = "body", description = "Pet object that needs to be added to the store", required = true) @Valid Pet body
     );
 
 
@@ -266,9 +266,9 @@ public interface PetController {
         consumes = "application/x-www-form-urlencoded"
     )
     ResponseEntity<Void> updatePetWithForm(
-        @Parameter(name = "petId", description = "ID of pet that needs to be updated", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId,
-        @Parameter(name = "name", description = "Updated name of the pet") @Valid @RequestParam(value = "name", required = false) String name,
-        @Parameter(name = "status", description = "Updated status of the pet") @Valid @RequestParam(value = "status", required = false) String status
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet that needs to be updated", required = true, in = ParameterIn.PATH) Long petId,
+        @RequestParam(value = "name", required = false) @Parameter(name = "name", description = "Updated name of the pet") @Valid String name,
+        @RequestParam(value = "status", required = false) @Parameter(name = "status", description = "Updated status of the pet") @Valid String status
     );
 
 
@@ -301,9 +301,9 @@ public interface PetController {
         consumes = "multipart/form-data"
     )
     ResponseEntity<ModelApiResponse> uploadFile(
-        @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) @PathVariable("petId") Long petId,
-        @Parameter(name = "additionalMetadata", description = "Additional data to pass to server") @Valid @RequestParam(value = "additionalMetadata", required = false) String additionalMetadata,
-        @Parameter(name = "file", description = "file to upload") @RequestPart(value = "file", required = false) MultipartFile file
+        @PathVariable("petId") @Parameter(name = "petId", description = "ID of pet to update", required = true, in = ParameterIn.PATH) Long petId,
+        @RequestParam(value = "additionalMetadata", required = false) @Parameter(name = "additionalMetadata", description = "Additional data to pass to server") @Valid String additionalMetadata,
+        @RequestPart(value = "file", required = false) @Parameter(name = "file", description = "file to upload") MultipartFile file
     );
 
 }

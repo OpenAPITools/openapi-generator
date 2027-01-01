@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Spring parameter formatting
+  version: 1.0.0
+paths:
+  /uploads/{id}:
+    post:
+      operationId: upload
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 2
+        - name: day
+          in: query
+          deprecated: true
+          schema:
+            type: string
+            format: date
+        - name: token
+          in: cookie
+          schema:
+            type: string
+            default: 'two  spaces'
+            maxLength: 20
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  maxLength: 30
+                file:
+                  type: string
+                  format: binary
+                  x-field-extra-annotation: '@Custom("keep  spaces")'
+      responses:
+        '204':
+          description: Uploaded

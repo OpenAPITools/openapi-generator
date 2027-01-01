@@ -38,7 +38,7 @@ public interface StoreApi {
         accept = { "application/json" }
     )
     void deleteOrder(
-         @PathVariable("order_id") String orderId
+        @PathVariable("order_id") String orderId
     );
 
 
@@ -77,7 +77,7 @@ public interface StoreApi {
         accept = { "application/json", "application/xml" }
     )
     OrderDto getOrderById(
-         @PathVariable("order_id") Long orderId
+        @PathVariable("order_id") Long orderId
     );
 
 
@@ -98,7 +98,7 @@ public interface StoreApi {
         contentType = "application/json"
     )
     OrderDto placeOrder(
-         @RequestBody OrderDto orderDto
+        @RequestBody OrderDto orderDto
     );
 
 }

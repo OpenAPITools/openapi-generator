@@ -64,7 +64,7 @@ public interface CountersApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Counters> addCounters(
-        @Parameter(name = "Counters", description = "", required = true) @Valid @RequestBody Counters counters
+        @RequestBody @Parameter(name = "Counters", description = "", required = true) @Valid Counters counters
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

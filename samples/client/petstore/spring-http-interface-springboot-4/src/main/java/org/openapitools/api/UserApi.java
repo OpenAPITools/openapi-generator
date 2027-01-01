@@ -40,7 +40,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> createUser(
-         @Valid @RequestBody UserDto userDto
+        @RequestBody @Valid UserDto userDto
     );
 
 
@@ -59,7 +59,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> createUsersWithArrayInput(
-         @NotNull @RequestBody List<@Valid UserDto> userDto
+        @RequestBody @NotNull List<@Valid UserDto> userDto
     );
 
 
@@ -78,7 +78,7 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> createUsersWithListInput(
-         @NotNull @RequestBody List<@Valid UserDto> userDto
+        @RequestBody @NotNull List<@Valid UserDto> userDto
     );
 
 
@@ -97,7 +97,7 @@ public interface UserApi {
         accept = { "application/json" }
     )
     ResponseEntity<Void> deleteUser(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -117,7 +117,7 @@ public interface UserApi {
         accept = { "application/json", "application/xml" }
     )
     ResponseEntity<UserDto> getUserByName(
-         @PathVariable("username") String username
+        @PathVariable("username") String username
     );
 
 
@@ -137,8 +137,8 @@ public interface UserApi {
         accept = { "application/json", "application/xml" }
     )
     ResponseEntity<String> loginUser(
-        @NotNull  @Valid @RequestParam(value = "username", required = true) String username,
-        @NotNull  @Valid @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) @NotNull @Valid String username,
+        @RequestParam(value = "password", required = true) @NotNull @Valid String password
     );
 
 
@@ -176,8 +176,8 @@ public interface UserApi {
         contentType = "application/json"
     )
     ResponseEntity<Void> updateUser(
-         @PathVariable("username") String username,
-         @Valid @RequestBody UserDto userDto
+        @PathVariable("username") String username,
+        @RequestBody @Valid UserDto userDto
     );
 
 }

@@ -64,7 +64,7 @@ public interface AccountsApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Account> addAccount(
-        @Parameter(name = "Account", description = "", required = true) @Valid @RequestBody Account account
+        @RequestBody @Parameter(name = "Account", description = "", required = true) @Valid Account account
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

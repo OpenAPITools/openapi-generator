@@ -39,7 +39,7 @@ public interface FakeClassnameTestApi {
         contentType = "application/json"
     )
     ResponseEntity<ClientDto> testClassname(
-         @Valid @RequestBody ClientDto clientDto
+        @RequestBody @Valid ClientDto clientDto
     );
 
 }

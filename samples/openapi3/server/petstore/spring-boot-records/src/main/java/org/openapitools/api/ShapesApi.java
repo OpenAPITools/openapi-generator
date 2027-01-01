@@ -64,7 +64,7 @@ public interface ShapesApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Shape> addShape(
-        @Parameter(name = "Shape", description = "", required = true) @Valid @RequestBody Shape shape
+        @RequestBody @Parameter(name = "Shape", description = "", required = true) @Valid Shape shape
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {

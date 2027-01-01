@@ -39,8 +39,8 @@ public interface OrderApi {
         produces = { "application/json" }
     )
     ResponseEntity<PagedModel<Order>> listOrders(
-         @Valid @RequestParam(value = "page", required = false, defaultValue = "0") Integer page,
-         @Valid @RequestParam(value = "size", required = false, defaultValue = "20") Integer size
+        @RequestParam(value = "page", required = false, defaultValue = "0") @Valid Integer page,
+        @RequestParam(value = "size", required = false, defaultValue = "20") @Valid Integer size
     );
 
 }

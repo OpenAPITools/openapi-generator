@@ -61,7 +61,7 @@ public interface UserApi {
         value = UserApi.PATH_CREATE_USER
     )
     default ResponseEntity<Void> createUser(
-        @Parameter(name = "body", description = "Created user object", required = true) @Valid @RequestBody User body
+        @RequestBody @Parameter(name = "body", description = "Created user object", required = true) @Valid User body
     ) {
         return getDelegate().createUser(body);
     }
@@ -87,7 +87,7 @@ public interface UserApi {
         value = UserApi.PATH_CREATE_USERS_WITH_ARRAY_INPUT
     )
     default ResponseEntity<Void> createUsersWithArrayInput(
-        @Parameter(name = "body", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid User> body
+        @RequestBody @Parameter(name = "body", description = "List of user object", required = true) @NotNull List<@Valid User> body
     ) {
         return getDelegate().createUsersWithArrayInput(body);
     }
@@ -113,7 +113,7 @@ public interface UserApi {
         value = UserApi.PATH_CREATE_USERS_WITH_LIST_INPUT
     )
     default ResponseEntity<Void> createUsersWithListInput(
-        @Parameter(name = "body", description = "List of user object", required = true) @NotNull @RequestBody List<@Valid User> body
+        @RequestBody @Parameter(name = "body", description = "List of user object", required = true) @NotNull List<@Valid User> body
     ) {
         return getDelegate().createUsersWithListInput(body);
     }
@@ -143,7 +143,7 @@ public interface UserApi {
         value = UserApi.PATH_DELETE_USER
     )
     default ResponseEntity<Void> deleteUser(
-        @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be deleted", required = true, in = ParameterIn.PATH) String username
     ) {
         return getDelegate().deleteUser(username);
     }
@@ -177,7 +177,7 @@ public interface UserApi {
         produces = { "application/xml", "application/json" }
     )
     default ResponseEntity<User> getUserByName(
-        @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) @PathVariable("username") String username
+        @PathVariable("username") @Parameter(name = "username", description = "The name that needs to be fetched. Use user1 for testing.", required = true, in = ParameterIn.PATH) String username
     ) {
         return getDelegate().getUserByName(username);
     }
@@ -210,8 +210,8 @@ public interface UserApi {
         produces = { "application/xml", "application/json" }
     )
     default ResponseEntity<String> loginUser(
-        @NotNull @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "username", required = true) String username,
-        @NotNull @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @Valid @RequestParam(value = "password", required = true) String password
+        @RequestParam(value = "username", required = true) @Parameter(name = "username", description = "The user name for login", required = true, in = ParameterIn.QUERY) @NotNull @Valid String username,
+        @RequestParam(value = "password", required = true) @Parameter(name = "password", description = "The password for login in clear text", required = true, in = ParameterIn.QUERY) @NotNull @Valid String password
     ) {
         return getDelegate().loginUser(username, password);
     }
@@ -267,8 +267,8 @@ public interface UserApi {
         value = UserApi.PATH_UPDATE_USER
     )
     default ResponseEntity<Void> updateUser(
-        @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) @PathVariable("username") String username,
-        @Parameter(name = "body", description = "Updated user object", required = true) @Valid @RequestBody User body
+        @PathVariable("username") @Parameter(name = "username", description = "name that need to be deleted", required = true, in = ParameterIn.PATH) String username,
+        @RequestBody @Parameter(name = "body", description = "Updated user object", required = true) @Valid User body
     ) {
         return getDelegate().updateUser(username, body);
     }

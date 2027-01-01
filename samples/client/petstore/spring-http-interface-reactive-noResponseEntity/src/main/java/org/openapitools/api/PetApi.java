@@ -46,7 +46,7 @@ public interface PetApi {
         contentType = "application/json"
     )
     Mono<Void> addPet(
-         @RequestBody Mono<Pet> pet
+        @RequestBody Mono<Pet> pet
     );
 
 
@@ -67,8 +67,8 @@ public interface PetApi {
         accept = { "application/json" }
     )
     Mono<Void> deletePet(
-         @PathVariable("petId") Long petId,
-         @RequestHeader(value = "api_key", required = false) @Nullable String apiKey
+        @PathVariable("petId") Long petId,
+        @RequestHeader(value = "api_key", required = false) @Nullable String apiKey
     );
 
 
@@ -88,7 +88,7 @@ public interface PetApi {
         accept = { "application/json", "application/xml" }
     )
     Flux<Pet> findPetsByStatus(
-         @RequestParam(value = "status", required = true) List<String> status
+        @RequestParam(value = "status", required = true) List<String> status
     );
 
 
@@ -110,7 +110,7 @@ public interface PetApi {
         accept = { "application/json", "application/xml" }
     )
     Flux<Pet> findPetsByTags(
-         @RequestParam(value = "tags", required = true) Set<String> tags
+        @RequestParam(value = "tags", required = true) Set<String> tags
     );
 
 
@@ -131,7 +131,7 @@ public interface PetApi {
         accept = { "application/json", "application/xml" }
     )
     Mono<Pet> getPetById(
-         @PathVariable("petId") Long petId
+        @PathVariable("petId") Long petId
     );
 
 
@@ -149,7 +149,7 @@ public interface PetApi {
         accept = { "application/json" }
     )
     Mono<ResponseObjectWithDifferentFieldNames> responseObjectDifferentNames(
-         @PathVariable("petId") Long petId
+        @PathVariable("petId") Long petId
     );
 
 
@@ -172,7 +172,7 @@ public interface PetApi {
         contentType = "application/json"
     )
     Mono<Void> updatePet(
-         @RequestBody Mono<Pet> pet
+        @RequestBody Mono<Pet> pet
     );
 
 
@@ -194,9 +194,9 @@ public interface PetApi {
         contentType = "application/x-www-form-urlencoded"
     )
     Mono<Void> updatePetWithForm(
-         @PathVariable("petId") Long petId,
-         @RequestPart(value = "name", required = false) String name,
-         @RequestPart(value = "status", required = false) String status
+        @PathVariable("petId") Long petId,
+        @RequestPart(value = "name", required = false) String name,
+        @RequestPart(value = "status", required = false) String status
     );
 
 
@@ -218,9 +218,9 @@ public interface PetApi {
         contentType = "multipart/form-data"
     )
     Mono<ModelApiResponse> uploadFile(
-         @PathVariable("petId") Long petId,
-         @RequestPart(value = "additionalMetadata", required = false) String additionalMetadata,
-         @RequestPart(value = "file", required = false) Part file
+        @PathVariable("petId") Long petId,
+        @RequestPart(value = "additionalMetadata", required = false) String additionalMetadata,
+        @RequestPart(value = "file", required = false) Part file
     );
 
 
@@ -242,9 +242,9 @@ public interface PetApi {
         contentType = "multipart/form-data"
     )
     Mono<ModelApiResponse> uploadFileWithRequiredFile(
-         @PathVariable("petId") Long petId,
-         @RequestPart(value = "requiredFile", required = true) Part requiredFile,
-         @RequestPart(value = "additionalMetadata", required = false) String additionalMetadata
+        @PathVariable("petId") Long petId,
+        @RequestPart(value = "requiredFile", required = true) Part requiredFile,
+        @RequestPart(value = "additionalMetadata", required = false) String additionalMetadata
     );
 
 }

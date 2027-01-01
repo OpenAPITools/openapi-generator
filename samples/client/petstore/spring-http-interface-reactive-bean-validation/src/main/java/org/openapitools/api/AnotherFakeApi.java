@@ -43,7 +43,7 @@ public interface AnotherFakeApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Client>> call123testSpecialTags(
-         @Valid @RequestBody Mono<Client> client
+        @RequestBody @Valid Mono<Client> client
     );
 
 }

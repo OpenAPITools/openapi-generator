@@ -71,7 +71,7 @@ public interface FakeClassnameTestApi {
         consumes = { "application/json" }
     )
     default Mono<ResponseEntity<Client>> testClassname(
-        @Parameter(name = "Client", description = "client model", required = true) @Valid @RequestBody Mono<Client> client,
+        @RequestBody @Parameter(name = "Client", description = "client model", required = true) @Valid Mono<Client> client,
         @Parameter(hidden = true) final ServerWebExchange exchange
     ) {
         return getDelegate().testClassname(client, exchange);

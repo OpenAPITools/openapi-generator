@@ -43,7 +43,7 @@ public interface FakeClassnameTestApi {
         contentType = "application/json"
     )
     Mono<ResponseEntity<Client>> testClassname(
-         @Valid @RequestBody Mono<Client> client
+        @RequestBody @Valid Mono<Client> client
     );
 
 }

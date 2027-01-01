@@ -40,7 +40,7 @@ public interface PetApi {
         consumes = "application/json"
     )
     ResponseEntity<Pet> addPet(
-         @Valid @RequestBody Pet pet
+        @RequestBody @Valid Pet pet
     );
 
 
@@ -58,8 +58,8 @@ public interface PetApi {
         value = PetApi.PATH_DELETE_PET
     )
     ResponseEntity<Void> deletePet(
-         @PathVariable("petId") Long petId,
-         @RequestHeader(value = "api_key", required = false) Optional<String> apiKey
+        @PathVariable("petId") Long petId,
+        @RequestHeader(value = "api_key", required = false) Optional<String> apiKey
     );
 
 
@@ -78,7 +78,7 @@ public interface PetApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<List<Pet>> findPetsByStatus(
-        @NotNull  @RequestParam(value = "status", required = true) @Deprecated List<String> status
+        @RequestParam(value = "status", required = true) @Deprecated @NotNull List<String> status
     );
 
 
@@ -99,7 +99,7 @@ public interface PetApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<List<Pet>> findPetsByTags(
-        @NotNull  @RequestParam(value = "tags", required = true) List<String> tags
+        @RequestParam(value = "tags", required = true) @NotNull List<String> tags
     );
 
 
@@ -119,7 +119,7 @@ public interface PetApi {
         produces = { "application/json", "application/xml" }
     )
     ResponseEntity<Pet> getPetById(
-         @PathVariable("petId") Long petId
+        @PathVariable("petId") Long petId
     );
 
 
@@ -143,7 +143,7 @@ public interface PetApi {
         consumes = "application/json"
     )
     ResponseEntity<Pet> updatePet(
-         @Valid @RequestBody Pet pet
+        @RequestBody @Valid Pet pet
     );
 
 
@@ -163,9 +163,9 @@ public interface PetApi {
         consumes = "application/x-www-form-urlencoded"
     )
     ResponseEntity<Void> updatePetWithForm(
-         @PathVariable("petId") Long petId,
-         @RequestParam(value = "name", required = false) Optional<String> name,
-         @RequestParam(value = "status", required = false) Optional<String> status
+        @PathVariable("petId") Long petId,
+        @RequestParam(value = "name", required = false) Optional<String> name,
+        @RequestParam(value = "status", required = false) Optional<String> status
     );
 
 
@@ -186,9 +186,9 @@ public interface PetApi {
         consumes = "multipart/form-data"
     )
     ResponseEntity<ModelApiResponse> uploadFile(
-         @PathVariable("petId") Long petId,
-         @RequestParam(value = "additionalMetadata", required = false) Optional<String> additionalMetadata,
-         @RequestPart(value = "file", required = false) MultipartFile file
+        @PathVariable("petId") Long petId,
+        @RequestParam(value = "additionalMetadata", required = false) Optional<String> additionalMetadata,
+        @RequestPart(value = "file", required = false) MultipartFile file
     );
 
 }

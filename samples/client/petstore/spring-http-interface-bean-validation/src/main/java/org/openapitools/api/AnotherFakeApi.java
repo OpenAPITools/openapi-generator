@@ -39,7 +39,7 @@ public interface AnotherFakeApi {
         contentType = "application/json"
     )
     ResponseEntity<ClientDto> call123testSpecialTags(
-         @Valid @RequestBody ClientDto clientDto
+        @RequestBody @Valid ClientDto clientDto
     );
 
 }

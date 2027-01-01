@@ -64,7 +64,7 @@ public interface AnotherFakeApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Client> call123testSpecialTags(
-        @Parameter(name = "Client", description = "client model", required = true) @Valid @RequestBody Client client
+        @RequestBody @Parameter(name = "Client", description = "client model", required = true) @Valid Client client
     ) {
         return getDelegate().call123testSpecialTags(client);
     }

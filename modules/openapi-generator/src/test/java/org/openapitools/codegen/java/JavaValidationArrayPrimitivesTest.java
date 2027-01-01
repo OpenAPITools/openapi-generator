@@ -455,19 +455,25 @@ public class JavaValidationArrayPrimitivesTest {
         JavaFileAssert.assertThat(files.get("ListOfPatternsApi.java"))
                 .fileContains("ResponseEntity<" + arrayMapping + "<String>>",
                         arrayMapping + "<@Pattern(regexp = \"([a-z]+)\")String> requestBody")
-                .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
+                .assertMethod("testListOfPatternsPost").assertParameter("requestBody")
+                .assertParameterAnnotations().containsWithName("RequestBody")
+                .containsWithNameAndAttributes("Size", Map.of("min", "5")).doesNotContainWithName("Valid");
 
         JavaFileAssert.assertThat(files.get("ListOfStringsApi.java"))
                 .fileContains(
                         "ResponseEntity<" + arrayMapping + "<String>>",
                         arrayMapping + "<@Size(min = 2, max = 2)String> requestBody")
-                .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
+                .assertMethod("testListOfStringsPost").assertParameter("requestBody")
+                .assertParameterAnnotations().containsWithName("RequestBody")
+                .containsWithNameAndAttributes("Size", Map.of("min", "5")).doesNotContainWithName("Valid");
 
         JavaFileAssert.assertThat(files.get("ListOfObjectsApi.java"))
                 .fileContains(
                         "ResponseEntity<" + arrayMapping + "<ListOfObjectsInner>>",
                         arrayMapping + "<@Valid ListOfObjectsInner> listOfObjectsInner")
-                .fileContainsPattern("@Size\\(min = 5\\)\\s*@RequestBody");
+                .assertMethod("testListOfObjectsPost").assertParameter("listOfObjectsInner")
+                .assertParameterAnnotations().containsWithName("RequestBody")
+                .containsWithNameAndAttributes("Size", Map.of("min", "5")).doesNotContainWithName("Valid");
 
         JavaFileAssert.assertThat(files.get("ListOfQualifiedItemApi.java"))
                 .fileContains(

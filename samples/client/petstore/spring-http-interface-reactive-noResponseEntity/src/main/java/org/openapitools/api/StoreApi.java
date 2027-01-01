@@ -42,7 +42,7 @@ public interface StoreApi {
         accept = { "application/json" }
     )
     Mono<Void> deleteOrder(
-         @PathVariable("order_id") String orderId
+        @PathVariable("order_id") String orderId
     );
 
 
@@ -81,7 +81,7 @@ public interface StoreApi {
         accept = { "application/json", "application/xml" }
     )
     Mono<Order> getOrderById(
-         @PathVariable("order_id") Long orderId
+        @PathVariable("order_id") Long orderId
     );
 
 
@@ -102,7 +102,7 @@ public interface StoreApi {
         contentType = "application/json"
     )
     Mono<Order> placeOrder(
-         @RequestBody Mono<Order> order
+        @RequestBody Mono<Order> order
     );
 
 }

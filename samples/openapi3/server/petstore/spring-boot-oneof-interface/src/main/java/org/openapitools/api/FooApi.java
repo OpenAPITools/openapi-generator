@@ -68,7 +68,7 @@ public interface FooApi {
         consumes = { "application/json;charset=utf-8" }
     )
     default ResponseEntity<FooRefOrValue> createFoo(
-        @Parameter(name = "Foo", description = "The Foo to be created") @Valid @RequestBody(required = false) @Nullable Foo foo
+        @RequestBody(required = false) @Parameter(name = "Foo", description = "The Foo to be created") @Valid @Nullable Foo foo
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
