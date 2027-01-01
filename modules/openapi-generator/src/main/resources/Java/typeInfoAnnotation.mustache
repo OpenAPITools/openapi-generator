@@ -21,8 +21,8 @@
 {{/discriminator.mappedModels}}
 {{/jackson}}
 {{#jsonbPolymorphism}}
-@JsonbTypeInfo(key = "{{{discriminator.propertyBaseName}}}"{{#discriminator.mappedModels}}{{#-first}}, value = {
+{{^parentModel.discriminator}}{{#discriminator.mappedModels}}{{#-first}}@JsonbTypeInfo(key = "{{{discriminator.propertyBaseName}}}", value = {
 {{/-first}}
   @JsonbSubtype(alias = "{{^vendorExtensions.x-discriminator-value}}{{mappingName}}{{/vendorExtensions.x-discriminator-value}}{{#vendorExtensions.x-discriminator-value}}{{{vendorExtensions.x-discriminator-value}}}{{/vendorExtensions.x-discriminator-value}}", type = {{modelName}}.class),
 {{#-last}}
-}{{/-last}}{{/discriminator.mappedModels}}){{/jsonbPolymorphism}}
+}){{/-last}}{{/discriminator.mappedModels}}{{/parentModel.discriminator}}{{/jsonbPolymorphism}}
