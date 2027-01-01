@@ -221,7 +221,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="body">String enum (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>StringEnumRef</returns>
-        StringEnumRef TestEchoBodyStringEnum(string? body = default, int operationIndex = 0);
+        StringEnumRef TestEchoBodyStringEnum(StringEnumRef? body = default, int operationIndex = 0);
 
         /// <summary>
         /// Test string enum response body
@@ -233,7 +233,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="body">String enum (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of StringEnumRef</returns>
-        ApiResponse<StringEnumRef> TestEchoBodyStringEnumWithHttpInfo(string? body = default, int operationIndex = 0);
+        ApiResponse<StringEnumRef> TestEchoBodyStringEnumWithHttpInfo(StringEnumRef? body = default, int operationIndex = 0);
         /// <summary>
         /// Test empty json (request body)
         /// </summary>
@@ -475,7 +475,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of StringEnumRef</returns>
-        System.Threading.Tasks.Task<StringEnumRef> TestEchoBodyStringEnumAsync(string? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<StringEnumRef> TestEchoBodyStringEnumAsync(StringEnumRef? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Test string enum response body
@@ -488,7 +488,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (StringEnumRef)</returns>
-        System.Threading.Tasks.Task<ApiResponse<StringEnumRef>> TestEchoBodyStringEnumWithHttpInfoAsync(string? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<ApiResponse<StringEnumRef>> TestEchoBodyStringEnumWithHttpInfoAsync(StringEnumRef? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default);
         /// <summary>
         /// Test empty json (request body)
         /// </summary>
@@ -1737,7 +1737,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="body">String enum (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>StringEnumRef</returns>
-        public StringEnumRef TestEchoBodyStringEnum(string? body = default, int operationIndex = 0)
+        public StringEnumRef TestEchoBodyStringEnum(StringEnumRef? body = default, int operationIndex = 0)
         {
             Org.OpenAPITools.Client.ApiResponse<StringEnumRef> localVarResponse = TestEchoBodyStringEnumWithHttpInfo(body);
             return localVarResponse.Data;
@@ -1750,7 +1750,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="body">String enum (optional)</param>
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <returns>ApiResponse of StringEnumRef</returns>
-        public Org.OpenAPITools.Client.ApiResponse<StringEnumRef> TestEchoBodyStringEnumWithHttpInfo(string? body = default, int operationIndex = 0)
+        public Org.OpenAPITools.Client.ApiResponse<StringEnumRef> TestEchoBodyStringEnumWithHttpInfo(StringEnumRef? body = default, int operationIndex = 0)
         {
             Org.OpenAPITools.Client.RequestOptions localVarRequestOptions = new Org.OpenAPITools.Client.RequestOptions();
 
@@ -1804,7 +1804,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of StringEnumRef</returns>
-        public async System.Threading.Tasks.Task<StringEnumRef> TestEchoBodyStringEnumAsync(string? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<StringEnumRef> TestEchoBodyStringEnumAsync(StringEnumRef? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
             Org.OpenAPITools.Client.ApiResponse<StringEnumRef> localVarResponse = await TestEchoBodyStringEnumWithHttpInfoAsync(body, operationIndex, cancellationToken).ConfigureAwait(false);
             return localVarResponse.Data;
@@ -1818,7 +1818,7 @@ namespace Org.OpenAPITools.Api
         /// <param name="operationIndex">Index associated with the operation.</param>
         /// <param name="cancellationToken">Cancellation Token to cancel the request.</param>
         /// <returns>Task of ApiResponse (StringEnumRef)</returns>
-        public async System.Threading.Tasks.Task<Org.OpenAPITools.Client.ApiResponse<StringEnumRef>> TestEchoBodyStringEnumWithHttpInfoAsync(string? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
+        public async System.Threading.Tasks.Task<Org.OpenAPITools.Client.ApiResponse<StringEnumRef>> TestEchoBodyStringEnumWithHttpInfoAsync(StringEnumRef? body = default, int operationIndex = 0, System.Threading.CancellationToken cancellationToken = default)
         {
 
             Org.OpenAPITools.Client.RequestOptions localVarRequestOptions = new Org.OpenAPITools.Client.RequestOptions();

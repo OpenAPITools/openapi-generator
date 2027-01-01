@@ -1072,7 +1072,7 @@ public class BodyApi {
         <tr><td> 200 </td><td> Successful operation </td><td>  -  </td></tr>
      </table>
      */
-    public okhttp3.Call testEchoBodyStringEnumCall(@javax.annotation.Nullable String body, final ApiCallback _callback) throws ApiException {
+    public okhttp3.Call testEchoBodyStringEnumCall(@javax.annotation.Nullable StringEnumRef body, final ApiCallback _callback) throws ApiException {
         String basePath = null;
         // Operation Servers
         String[] localBasePaths = new String[] {  };
@@ -1112,13 +1112,16 @@ public class BodyApi {
         if (localVarContentType != null) {
             localVarHeaderParams.put("Content-Type", localVarContentType);
         }
+        if (localVarPostBody != null && !localVarApiClient.isJsonMime(localVarContentType)) {
+            localVarPostBody = localVarPostBody.toString();
+        }
 
         String[] localVarAuthNames = new String[] {  };
         return localVarApiClient.buildCall(basePath, localVarPath, "POST", localVarQueryParams, localVarCollectionQueryParams, localVarPostBody, localVarHeaderParams, localVarCookieParams, localVarFormParams, localVarAuthNames, _callback);
     }
 
     @SuppressWarnings("rawtypes")
-    private okhttp3.Call testEchoBodyStringEnumValidateBeforeCall(@javax.annotation.Nullable String body, final ApiCallback _callback) throws ApiException {
+    private okhttp3.Call testEchoBodyStringEnumValidateBeforeCall(@javax.annotation.Nullable StringEnumRef body, final ApiCallback _callback) throws ApiException {
         return testEchoBodyStringEnumCall(body, _callback);
 
     }
@@ -1136,7 +1139,7 @@ public class BodyApi {
         <tr><td> 200 </td><td> Successful operation </td><td>  -  </td></tr>
      </table>
      */
-    public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body) throws ApiException {
+    public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body) throws ApiException {
         ApiResponse<StringEnumRef> localVarResp = testEchoBodyStringEnumWithHttpInfo(body);
         return localVarResp.getData();
     }
@@ -1154,7 +1157,7 @@ public class BodyApi {
         <tr><td> 200 </td><td> Successful operation </td><td>  -  </td></tr>
      </table>
      */
-    public ApiResponse<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable String body) throws ApiException {
+    public ApiResponse<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable StringEnumRef body) throws ApiException {
         okhttp3.Call localVarCall = testEchoBodyStringEnumValidateBeforeCall(body, null);
         Type localVarReturnType = new TypeToken<StringEnumRef>(){}.getType();
         return localVarApiClient.execute(localVarCall, localVarReturnType);
@@ -1174,7 +1177,7 @@ public class BodyApi {
         <tr><td> 200 </td><td> Successful operation </td><td>  -  </td></tr>
      </table>
      */
-    public okhttp3.Call testEchoBodyStringEnumAsync(@javax.annotation.Nullable String body, final ApiCallback<StringEnumRef> _callback) throws ApiException {
+    public okhttp3.Call testEchoBodyStringEnumAsync(@javax.annotation.Nullable StringEnumRef body, final ApiCallback<StringEnumRef> _callback) throws ApiException {
 
         okhttp3.Call localVarCall = testEchoBodyStringEnumValidateBeforeCall(body, _callback);
         Type localVarReturnType = new TypeToken<StringEnumRef>(){}.getType();

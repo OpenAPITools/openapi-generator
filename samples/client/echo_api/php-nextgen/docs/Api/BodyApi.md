@@ -484,7 +484,7 @@ $apiInstance = new OpenAPI\Client\Api\BodyApi(
     // This is optional, `GuzzleHttp\Client` will be used as default.
     new GuzzleHttp\Client()
 );
-$body = 'body_example'; // string | String enum
+$body = new \OpenAPI\Client\Model\StringEnumRef(); // \OpenAPI\Client\Model\StringEnumRef | String enum
 
 try {
     $result = $apiInstance->testEchoBodyStringEnum($body);
@@ -498,7 +498,7 @@ try {
 
 | Name | Type | Description  | Notes |
 | ------------- | ------------- | ------------- | ------------- |
-| **body** | **string**| String enum | [optional] |
+| **body** | [**\OpenAPI\Client\Model\StringEnumRef**](../Model/StringEnumRef.md)| String enum | [optional] |
 
 ### Return type
 

@@ -561,7 +561,7 @@ import (
 )
 
 func main() {
-	body := string(987) // string | String enum (optional)
+	body := openapiclient.StringEnumRef("success") // StringEnumRef | String enum (optional)
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
@@ -586,7 +586,7 @@ Other parameters are passed through a pointer to a apiTestEchoBodyStringEnumRequ
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **string** | String enum | 
+ **body** | [**StringEnumRef**](StringEnumRef.md) | String enum | 
 
 ### Return type
 

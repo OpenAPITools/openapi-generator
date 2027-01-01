@@ -389,7 +389,7 @@ public class BodyApi extends BaseApi {
      * @return StringEnumRef
      * @throws RestClientException if an error occurs while attempting to invoke the API
      */
-    public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable String body) throws RestClientException {
+    public StringEnumRef testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body) throws RestClientException {
         return testEchoBodyStringEnumWithHttpInfo(body).getBody();
     }
 
@@ -401,7 +401,7 @@ public class BodyApi extends BaseApi {
      * @return ResponseEntity&lt;StringEnumRef&gt;
      * @throws RestClientException if an error occurs while attempting to invoke the API
      */
-    public ResponseEntity<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable String body) throws RestClientException {
+    public ResponseEntity<StringEnumRef> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable StringEnumRef body) throws RestClientException {
         
 
         final MultiValueMap<String, String> localVarQueryParams = new LinkedMultiValueMap<>();

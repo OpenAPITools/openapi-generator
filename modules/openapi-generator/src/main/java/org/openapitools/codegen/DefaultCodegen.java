@@ -8639,7 +8639,15 @@ public class DefaultCodegen implements CodegenConfig {
             // swagger v2 only, type file
             codegenParameter.isFile = true;
         } else if (ModelUtils.isStringSchema(schema)) {
-            updateRequestBodyForString(codegenParameter, schema, imports, bodyParameterName);
+            if (StringUtils.isNotBlank(name) && isEnumSchema(schema)) {
+                // A referenced string enum has its own model. Keep the existing request body name.
+                addBodyModelSchema(codegenParameter, name, schema, imports, StringUtils.defaultIfEmpty(bodyParameterName, "body"), true);
+                codegenParameter.isEnumRef = true;
+                codegenParameter.allowableValues = new HashMap<>();
+                codegenParameter.allowableValues.put(ENUM_VALUES, schema.getEnum());
+            } else {
+                updateRequestBodyForString(codegenParameter, schema, imports, bodyParameterName);
+            }
         } else if (ModelUtils.isNumberSchema(schema)) {
             updateRequestBodyForPrimitiveType(codegenParameter, schema, bodyParameterName, imports);
             codegenParameter.isNumeric = Boolean.TRUE;

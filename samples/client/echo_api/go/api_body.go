@@ -911,11 +911,11 @@ func (a *BodyAPIService) TestEchoBodyPetResponseStringExecute(r ApiTestEchoBodyP
 type ApiTestEchoBodyStringEnumRequest struct {
 	ctx context.Context
 	ApiService *BodyAPIService
-	body *string
+	body *StringEnumRef
 }
 
 // String enum
-func (r ApiTestEchoBodyStringEnumRequest) Body(body string) ApiTestEchoBodyStringEnumRequest {
+func (r ApiTestEchoBodyStringEnumRequest) Body(body StringEnumRef) ApiTestEchoBodyStringEnumRequest {
 	r.body = &body
 	return r
 }

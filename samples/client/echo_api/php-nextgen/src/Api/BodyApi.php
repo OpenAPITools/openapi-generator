@@ -2412,7 +2412,7 @@ class BodyApi
      *
      * Test string enum response body
      *
-     * @param  string|null $body String enum (optional)
+     * @param  \OpenAPI\Client\Model\StringEnumRef|null $body String enum (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testEchoBodyStringEnum'] to see the possible values for this operation
      *
      * @throws ApiException on non-2xx response or if the response body is not in the expected format
@@ -2420,7 +2420,7 @@ class BodyApi
      * @return \OpenAPI\Client\Model\StringEnumRef
      */
     public function testEchoBodyStringEnum(
-        ?string $body = null,
+        ?\OpenAPI\Client\Model\StringEnumRef $body = null,
         string $contentType = self::contentTypes['testEchoBodyStringEnum'][0]
     ): \OpenAPI\Client\Model\StringEnumRef
     {
@@ -2433,7 +2433,7 @@ class BodyApi
      *
      * Test string enum response body
      *
-     * @param  string|null $body String enum (optional)
+     * @param  \OpenAPI\Client\Model\StringEnumRef|null $body String enum (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testEchoBodyStringEnum'] to see the possible values for this operation
      *
      * @throws ApiException on non-2xx response or if the response body is not in the expected format
@@ -2441,7 +2441,7 @@ class BodyApi
      * @return array{0: \OpenAPI\Client\Model\StringEnumRef, 1: int, 2: array<string, string[]>} [response data, HTTP status code, HTTP response headers]
      */
     public function testEchoBodyStringEnumWithHttpInfo(
-        ?string $body = null,
+        ?\OpenAPI\Client\Model\StringEnumRef $body = null,
         string $contentType = self::contentTypes['testEchoBodyStringEnum'][0]
     ): array
     {
@@ -2518,14 +2518,14 @@ class BodyApi
      *
      * Test string enum response body
      *
-     * @param  string|null $body String enum (optional)
+     * @param  \OpenAPI\Client\Model\StringEnumRef|null $body String enum (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testEchoBodyStringEnum'] to see the possible values for this operation
      *
      * @throws InvalidArgumentException
      * @return PromiseInterface
      */
     public function testEchoBodyStringEnumAsync(
-        ?string $body = null,
+        ?\OpenAPI\Client\Model\StringEnumRef $body = null,
         string $contentType = self::contentTypes['testEchoBodyStringEnum'][0]
     ): PromiseInterface
     {
@@ -2542,14 +2542,14 @@ class BodyApi
      *
      * Test string enum response body
      *
-     * @param  string|null $body String enum (optional)
+     * @param  \OpenAPI\Client\Model\StringEnumRef|null $body String enum (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testEchoBodyStringEnum'] to see the possible values for this operation
      *
      * @throws InvalidArgumentException
      * @return PromiseInterface
      */
     public function testEchoBodyStringEnumAsyncWithHttpInfo(
-        ?string $body = null,
+        ?\OpenAPI\Client\Model\StringEnumRef $body = null,
         string $contentType = self::contentTypes['testEchoBodyStringEnum'][0]
     ): PromiseInterface
     {
@@ -2603,14 +2603,14 @@ class BodyApi
     /**
      * Create request for operation 'testEchoBodyStringEnum'
      *
-     * @param  string|null $body String enum (optional)
+     * @param  \OpenAPI\Client\Model\StringEnumRef|null $body String enum (optional)
      * @param  string $contentType The value for the Content-Type header. Check self::contentTypes['testEchoBodyStringEnum'] to see the possible values for this operation
      *
      * @throws InvalidArgumentException
      * @return \GuzzleHttp\Psr7\Request
      */
     public function testEchoBodyStringEnumRequest(
-        ?string $body = null,
+        ?\OpenAPI\Client\Model\StringEnumRef $body = null,
         string $contentType = self::contentTypes['testEchoBodyStringEnum'][0]
     ): Request
     {

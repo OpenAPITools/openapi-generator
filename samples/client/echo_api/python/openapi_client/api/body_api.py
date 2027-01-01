@@ -2228,7 +2228,7 @@ class BodyApi:
         Test string enum response body
 
         :param body: String enum
-        :type body: str
+        :type body: StringEnumRef
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2295,7 +2295,7 @@ class BodyApi:
         Test string enum response body
 
         :param body: String enum
-        :type body: str
+        :type body: StringEnumRef
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2362,7 +2362,7 @@ class BodyApi:
         Test string enum response body
 
         :param body: String enum
-        :type body: str
+        :type body: StringEnumRef
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of

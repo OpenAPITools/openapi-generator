@@ -450,6 +450,32 @@ public class JavaClientCodegenTest {
         Assertions.assertFalse(bigIntegerResponse.isInteger);
     }
 
+    @Test(dataProvider = "librariesSharingTheOkHttpCallTemplate")
+    public void stringEnumAndAliasRequestBodies(Library library) {
+        Path output = newTempFolder();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(library.value)
+                .setInputSpec("src/test/resources/3_1/issue_21407.yaml")
+                .addInlineSchemaOption("RESOLVE_INLINE_ENUMS", "true")
+                .setOutputDir(output.toString().replace("\\", "/"));
+
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+
+        Path client = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(client.resolve("api/DefaultApi.java")).content()
+                .contains("import org.openapitools.client.model.Letter;",
+                        "void send(@javax.annotation.Nullable Letter body)",
+                        "void sendText(@javax.annotation.Nullable String body)",
+                        "void sendInline(@javax.annotation.Nullable SendInlineRequest body)",
+                        "if (localVarPostBody != null && !localVarApiClient.isJsonMime(localVarContentType))",
+                        "localVarPostBody = localVarPostBody.toString();")
+                .doesNotContain("import org.openapitools.client.model.PlainText;");
+        assertThat(client.resolve("model/Letter.java")).content().contains("public enum Letter");
+        assertThat(client.resolve("model/PlainText.java")).doesNotExist();
+        assertThat(output.resolve("docs/DefaultApi.md")).content().contains("Letter body = Letter.fromValue(\"A\")");
+    }
+
     @Test
     public void arraysInRequestBody() {
         OpenAPI openAPI = TestUtils.createOpenAPI();

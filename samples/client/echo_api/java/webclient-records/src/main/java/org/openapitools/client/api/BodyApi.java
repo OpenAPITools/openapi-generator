@@ -621,7 +621,7 @@ public class BodyApi {
      * @return StringEnumRef
      * @throws WebClientResponseException if an error occurs while attempting to invoke the API
      */
-    private ResponseSpec testEchoBodyStringEnumRequestCreation(@javax.annotation.Nullable String body) throws WebClientResponseException {
+    private ResponseSpec testEchoBodyStringEnumRequestCreation(@javax.annotation.Nullable StringEnumRef body) throws WebClientResponseException {
         // create path and map variables
         final Map<String, Object> pathParams = new HashMap<>();
 
@@ -653,7 +653,7 @@ public class BodyApi {
      * @return StringEnumRef
      * @throws WebClientResponseException if an error occurs while attempting to invoke the API
      */
-    public Mono<StringEnumRef> testEchoBodyStringEnum(@javax.annotation.Nullable String body) throws WebClientResponseException {
+    public Mono<StringEnumRef> testEchoBodyStringEnum(@javax.annotation.Nullable StringEnumRef body) throws WebClientResponseException {
         ParameterizedTypeReference<StringEnumRef> localVarReturnType = new ParameterizedTypeReference<>() {};
         return testEchoBodyStringEnumRequestCreation(body).bodyToMono(localVarReturnType);
     }
@@ -666,7 +666,7 @@ public class BodyApi {
      * @return ResponseEntity&lt;StringEnumRef&gt;
      * @throws WebClientResponseException if an error occurs while attempting to invoke the API
      */
-    public Mono<ResponseEntity<StringEnumRef>> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable String body) throws WebClientResponseException {
+    public Mono<ResponseEntity<StringEnumRef>> testEchoBodyStringEnumWithHttpInfo(@javax.annotation.Nullable StringEnumRef body) throws WebClientResponseException {
         ParameterizedTypeReference<StringEnumRef> localVarReturnType = new ParameterizedTypeReference<>() {};
         return testEchoBodyStringEnumRequestCreation(body).toEntity(localVarReturnType);
     }
@@ -679,7 +679,7 @@ public class BodyApi {
      * @return ResponseSpec
      * @throws WebClientResponseException if an error occurs while attempting to invoke the API
      */
-    public ResponseSpec testEchoBodyStringEnumWithResponseSpec(@javax.annotation.Nullable String body) throws WebClientResponseException {
+    public ResponseSpec testEchoBodyStringEnumWithResponseSpec(@javax.annotation.Nullable StringEnumRef body) throws WebClientResponseException {
         return testEchoBodyStringEnumRequestCreation(body);
     }
 

@@ -1227,7 +1227,7 @@ class BodyApi:
         >>> result = thread.get()
 
         :param body: String enum
-        :type body: str
+        :type body: StringEnumRef
         :param async_req: Whether to execute the request asynchronously.
         :type async_req: bool, optional
         :param _request_timeout: timeout setting for this request.
@@ -1257,7 +1257,7 @@ class BodyApi:
         >>> result = thread.get()
 
         :param body: String enum
-        :type body: str
+        :type body: StringEnumRef
         :param async_req: Whether to execute the request asynchronously.
         :type async_req: bool, optional
         :param _preload_content: if False, the ApiResponse.data will

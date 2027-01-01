@@ -2930,6 +2930,43 @@ public class DefaultCodegenTest {
         assertFalse(codegenParameter.items.isContainer);
     }
 
+    @Test
+    public void referencedStringEnumBodyUsesModelType() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/issue_21407.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+        RequestBody body = openAPI.getPaths().get("/send").getPost().getRequestBody();
+        Set<String> imports = new HashSet<>();
+
+        CodegenParameter parameter = codegen.fromRequestBody(body, imports, "message");
+
+        assertEquals("Letter", parameter.dataType);
+        assertEquals("Letter", parameter.baseType);
+        assertEquals("message", parameter.paramName);
+        assertTrue(parameter.isModel);
+        assertTrue(parameter.isEnumRef);
+        assertFalse(parameter.isPrimitiveType);
+        assertThat(imports).contains("Letter");
+    }
+
+    @Test
+    public void plainStringAliasAndInlineEnumBodiesRemainStrings() {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/issue_21407.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+
+        for (String path : List.of("/send-text", "/send-inline")) {
+            RequestBody body = openAPI.getPaths().get(path).getPost().getRequestBody();
+            Set<String> imports = new HashSet<>();
+            CodegenParameter parameter = codegen.fromRequestBody(body, imports, "");
+
+            assertEquals("String", parameter.dataType, path);
+            assertTrue(parameter.isPrimitiveType, path);
+            assertFalse(parameter.isModel, path);
+            assertThat(imports).doesNotContain("PlainText");
+        }
+    }
+
     // TypeScript names unions "number | string", which must not replace the model name of a $ref body
     @Test
     public void referencedPrimitiveUnionBodyKeepsModelName() {

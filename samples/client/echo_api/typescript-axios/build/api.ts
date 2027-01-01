@@ -590,11 +590,11 @@ export const BodyApiAxiosParamCreator = function (configuration?: Configuration)
         /**
          * Test string enum response body
          * @summary Test string enum response body
-         * @param {string} [body] String enum
+         * @param {StringEnumRef} [body] String enum
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        testEchoBodyStringEnum: async (body?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        testEchoBodyStringEnum: async (body?: StringEnumRef, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/echo/body/string_enum`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -771,11 +771,11 @@ export const BodyApiFp = function(configuration?: Configuration) {
         /**
          * Test string enum response body
          * @summary Test string enum response body
-         * @param {string} [body] String enum
+         * @param {StringEnumRef} [body] String enum
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async testEchoBodyStringEnum(body?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<StringEnumRef>> {
+        async testEchoBodyStringEnum(body?: StringEnumRef, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<StringEnumRef>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.testEchoBodyStringEnum(body, options);
             const localVarOperationServerIndex = localVarConfiguration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = localVarGetOperationServerMap()['BodyApi.testEchoBodyStringEnum']?.[localVarOperationServerIndex]?.url;
@@ -887,11 +887,11 @@ export const BodyApiFactory = function (configuration?: Configuration, basePath?
         /**
          * Test string enum response body
          * @summary Test string enum response body
-         * @param {string} [body] String enum
+         * @param {StringEnumRef} [body] String enum
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        testEchoBodyStringEnum(body?: string, options?: RawAxiosRequestConfig): AxiosPromise<StringEnumRef> {
+        testEchoBodyStringEnum(body?: StringEnumRef, options?: RawAxiosRequestConfig): AxiosPromise<StringEnumRef> {
             return localVarFp.testEchoBodyStringEnum(body, options).then((request) => request(localVarAxios, localVarBasePath));
         },
         /**
@@ -1001,11 +1001,11 @@ export class BodyApi extends BaseAPI {
     /**
      * Test string enum response body
      * @summary Test string enum response body
-     * @param {string} [body] String enum
+     * @param {StringEnumRef} [body] String enum
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public testEchoBodyStringEnum(body?: string, options?: RawAxiosRequestConfig): AxiosPromise<StringEnumRef> {
+    public testEchoBodyStringEnum(body?: StringEnumRef, options?: RawAxiosRequestConfig): AxiosPromise<StringEnumRef> {
         return BodyApiFp(this.configuration).testEchoBodyStringEnum(body, options).then((request) => request(this.axios, this.basePath));
     }
 

@@ -128,7 +128,7 @@
 #' ####################  TestEchoBodyStringEnum  ####################
 #'
 #' library(openapi)
-#' var_body <- "body_example" # character | String enum (Optional)
+#' var_body <- StringEnumRef$new() # StringEnumRef | String enum (Optional)
 #'
 #' #Test string enum response body
 #' api_instance <- BodyApi$new()
