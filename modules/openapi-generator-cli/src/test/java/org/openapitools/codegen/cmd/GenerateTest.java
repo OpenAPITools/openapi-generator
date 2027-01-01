@@ -24,6 +24,7 @@ import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.Generator;
 import org.openapitools.codegen.SpecValidationException;
 import org.openapitools.codegen.config.CodegenConfigurator;
+import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -33,6 +34,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.*;
@@ -124,6 +126,18 @@ public class GenerateTest {
             verify(configurator).setGeneratorName(lang);
             verify(configurator).setOutputDir(outputDir);
         }
+    }
+
+    @Test
+    public void testInputSpecFilesCommaSeparated() {
+        Assert.assertEquals(Generate.splitSpecFiles(List.of("a.yaml,b.yaml", "c.yaml")), List.of("a.yaml", "b.yaml", "c.yaml"));
+        Assert.assertEquals(Generate.splitSpecFiles(List.of("a.yaml, b.yaml,")), List.of("a.yaml", "b.yaml"));
+    }
+
+    @Test
+    public void testInputSpecFilesKeepsExistingFileWithComma() throws IOException {
+        String file = Files.createFile(outputDirectory.resolve("a,b.yaml")).toString();
+        Assert.assertEquals(Generate.splitSpecFiles(List.of(file)), List.of(file));
     }
 
     @Test
