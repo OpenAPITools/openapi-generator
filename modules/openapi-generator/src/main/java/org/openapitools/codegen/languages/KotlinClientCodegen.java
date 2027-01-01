@@ -26,6 +26,7 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.Schema;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
@@ -1170,6 +1171,29 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
             return literal;
         }
         return DATE_LIBRARY_CLASSES.contains(type) ? type + ".parse(" + literal + ")" : null;
+    }
+
+    @Override
+    public void preprocessOpenAPI(OpenAPI openAPI) {
+        super.preprocessOpenAPI(openAPI);
+        ModelUtils.getSchemas(openAPI).forEach((name, schema) -> {
+            boolean isGenerated = !schemaMapping.containsKey(name);
+            if (isGenerated) {
+                composeUnlessPolymorphic(schema);
+            }
+        });
+    }
+
+    /**
+     * Only a schema with a discriminator becomes an interface. Any other schema becomes a data class, which cannot be
+     * extended, so its properties are copied to the schemas that refer to it with allOf.
+     * A schema that is mapped to a class of the user is not generated, and that class can be an interface.
+     * The extension comes from the spec or from the normalizer rule REF_AS_PARENT_IN_ALLOF.
+     */
+    private static void composeUnlessPolymorphic(Schema<?> schema) {
+        if (schema.getDiscriminator() == null && schema.getExtensions() != null) {
+            schema.getExtensions().remove(CodegenConstants.X_PARENT);
+        }
     }
 
     @Override

@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Parents with and without a discriminator
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Base:
+      type: object
+      x-parent: true
+      required: [id]
+      properties:
+        id:
+          type: integer
+    Child:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          properties:
+            name:
+              type: string
+    Root:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+    Leaf:
+      allOf:
+        - $ref: '#/components/schemas/Root'
+        - type: object
+          properties:
+            name:
+              type: string
+    Pet:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+      discriminator:
+        propertyName: kind
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/Pet'
+        - type: object
+          properties:
+            bark:
+              type: string
