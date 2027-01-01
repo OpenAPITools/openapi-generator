@@ -43,7 +43,7 @@ data class Banana (
     @get:JsonProperty("length")
     val length: kotlin.Int? = null
 
-) {
+) : Fruit {
 
 
 }

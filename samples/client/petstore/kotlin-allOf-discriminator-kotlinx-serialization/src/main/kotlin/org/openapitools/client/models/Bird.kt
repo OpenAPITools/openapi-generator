@@ -66,6 +66,8 @@ data class Bird (
     override val stringArray: kotlin.collections.List<kotlin.String>? = null
 
 ) : Animal() {
+    @SerialName(value = "discriminator")
+    private val discriminator: kotlin.String = "BIRD"
 
 
 }

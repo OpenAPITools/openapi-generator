@@ -43,7 +43,7 @@ data class Soda (
     @get:JsonProperty("sugarGrams")
     val sugarGrams: kotlin.Int? = null
 
-) {
+) : Beverage {
 
 
 }

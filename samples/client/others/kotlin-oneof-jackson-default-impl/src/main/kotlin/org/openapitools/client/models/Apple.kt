@@ -43,7 +43,7 @@ data class Apple (
     @get:JsonProperty("seeds")
     val seeds: kotlin.Int? = null
 
-) {
+) : Fruit {
 
 
 }

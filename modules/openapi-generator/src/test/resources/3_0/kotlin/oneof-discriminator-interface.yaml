@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: oneOf with a discriminator
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths: {}
+components:
+  schemas:
+    Shape:
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+        - $ref: '#/components/schemas/Square'
+      discriminator:
+        propertyName: kind
+        mapping:
+          circle: '#/components/schemas/Circle'
+          square: '#/components/schemas/Square'
+    Circle:
+      type: object
+      required: [kind, radius]
+      properties:
+        kind: {type: string}
+        radius: {type: integer}
+    Square:
+      type: object
+      required: [kind, side]
+      properties:
+        kind: {type: string}
+        side: {type: integer}
+    Pet:
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+      discriminator:
+        propertyName: petType
+        mapping:
+          pup: '#/components/schemas/Dog'
+    Cat:
+      type: object
+      required: [petType]
+      properties:
+        petType: {type: string}
+        lives: {type: integer}
+    Dog:
+      type: object
+      required: [petType]
+      properties:
+        petType: {type: string}
+        bark: {type: string}

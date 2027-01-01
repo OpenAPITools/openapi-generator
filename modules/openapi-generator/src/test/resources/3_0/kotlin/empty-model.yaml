@@ -5,38 +5,32 @@ info:
 paths: {}
 components:
   schemas:
-    Response:
-      type: "object"
-      properties:
-        result_or_error:
-          nullable: true
-          discriminator:
-            propertyName: "_type"
-            mapping:
-              result: "#/components/schemas/EmptyModel"
-              error: "#/components/schemas/Error"
-          oneOf:
-            - $ref: "#/components/schemas/EmptyModel"
-            - $ref: "#/components/schemas/Error"
-    EmptyModel:
-      type: object
-      properties:
-        _type:
-          required:
-            - "_type"
-          type: string
-          default: "result"
-      additionalProperties: false
-    Error:
+    ResultOrError:
       type: object
       required:
-        - "code"
+        - "_type"
       properties:
-        code:
-          type: integer
         _type:
-          required:
-            - "_type"
           type: string
-          default: "error"
-      additionalProperties: false
+      discriminator:
+        propertyName: "_type"
+        mapping:
+          result: "#/components/schemas/EmptyModel"
+          error: "#/components/schemas/Error"
+    EmptyModel:
+      allOf:
+        - $ref: "#/components/schemas/ResultOrError"
+        - type: object
+          properties:
+            _type:
+              type: string
+              default: "result"
+    Error:
+      allOf:
+        - $ref: "#/components/schemas/ResultOrError"
+        - type: object
+          required:
+            - "code"
+          properties:
+            code:
+              type: integer

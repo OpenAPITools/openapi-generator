@@ -43,7 +43,7 @@ data class Water (
     @get:JsonProperty("sparkling")
     val sparkling: kotlin.Boolean? = null
 
-) {
+) : Beverage {
 
 
 }

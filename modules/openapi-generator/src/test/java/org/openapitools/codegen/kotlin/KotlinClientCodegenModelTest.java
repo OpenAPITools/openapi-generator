@@ -689,13 +689,13 @@ public class KotlinClientCodegenModelTest {
         // base properties are abstract
         TestUtils.assertFileContains(animalKt, "abstract val id");
         TestUtils.assertFileContains(animalKt, "abstract val optionalProperty");
-        // base has extra imports
-        TestUtils.assertFileContains(animalKt, "import kotlinx.serialization.ExperimentalSerializationApi");
-        TestUtils.assertFileContains(animalKt, "import kotlinx.serialization.json.JsonClassDiscriminator");
+        // base selects the derived class by the discriminator
+        TestUtils.assertFileContains(animalKt, "@Serializable(with = AnimalSerializer::class)");
+        TestUtils.assertFileContains(animalKt, "\"BIRD\" -> Bird.serializer()");
 
         final Path birdKt = Paths.get(output + "/src/main/kotlin/xyz/abcdef/model/Bird.kt");
-        // derived doesn't contain disciminator
-        TestUtils.assertFileNotContains(birdKt, "val discriminator");
+        // derived writes the discriminator, but does not expose it
+        TestUtils.assertFileContains(birdKt, "private val discriminator: kotlin.String = \"BIRD\"");
         // derived has serial name set to mapping key
         TestUtils.assertFileContains(birdKt, "@SerialName(value = \"BIRD\")");
     }
