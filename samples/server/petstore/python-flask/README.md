@@ -24,7 +24,8 @@ new dotted name, for example `python3 -m myapp.services.catalog` after moving it
 to `myapp/services/catalog`. Use that name in your host project's entry points.
 Generated controller and security callback references follow the new package
 name; any references explicitly supplied in the input specification keep
-their original values.
+their original values. Before relocating an existing output directory, review
+any pre-existing or custom files for absolute imports of `openapi_server`.
 
 Open your browser to:
 
