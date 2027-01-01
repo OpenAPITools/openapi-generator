@@ -513,6 +513,27 @@ paths:
                 format: binary
 ```
 
+## Java operation annotations
+
+Use `x-operation-extra-annotation` on an operation to add annotations to its generated Java API methods. Specify a single string or a list of strings in the order they should appear. Use fully qualified names for types that the generated file doesn't already import.
+
+```yaml
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      x-operation-extra-annotation:
+        - '@jakarta.annotation.security.RolesAllowed("reader")'
+        - '@SuppressWarnings("unchecked")'
+      responses:
+        '200':
+          description: OK
+```
+
+For `jaxrs-spec`, the annotations appear on the resource method or on the interface method when `interfaceOnly` is enabled. Java clients also annotate public operation overloads. The generator inserts the supplied Java source verbatim.
+
+The `java-camel` generator places annotations on a separate route configuration method for each annotated operation. Camel calls this method during setup, so a security annotation there cannot authorize individual requests. The `java-inflector` generator leaves annotations inside its commented method stubs until you enable those methods.
+
 ## Inject Model Vendor Extensions
 
 One can add vendor extensions to models, or to their properties, without changing the spec using the `injectModelVendorExtensions` option. Templates can then use them like vendor extensions written in the spec. A class-level extension takes the form `ModelName.x-extension-name=value`, and a property-level extension takes the form `ModelName.propertyBaseName.x-extension-name=value`, where `propertyBaseName` is the property's name in the spec.

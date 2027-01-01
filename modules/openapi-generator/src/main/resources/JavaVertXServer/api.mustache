@@ -19,6 +19,9 @@ public interface {{classname}}  {
 {{#operations}}
 {{#operation}}
     //{{#vendorExtensions}}{{x-serviceid}}{{/vendorExtensions}}
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     {{#rxInterface}}
 {{>RxMethod}}
 

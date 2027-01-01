@@ -69,6 +69,9 @@ public class {{classname}}  {
 
 {{#operation}}
 
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
     @{{javaxPackage}}.ws.rs.{{httpMethod}}{{!
     }}{{#subresourceOperation}}
     @Path("{{{path}}}"){{/subresourceOperation}}{{!

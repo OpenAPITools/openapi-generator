@@ -30,6 +30,9 @@ public interface {{serviceName}} {
 {{/allParams}}
      * @return {{#returnType}}{{{.}}}{{/returnType}}{{^returnType}}void{{/returnType}}
      */
+    {{#vendorExtensions.x-operation-extra-annotation}}
+    {{{.}}}
+    {{/vendorExtensions.x-operation-extra-annotation}}
 {{#async}}
     CompletableFuture<{{#returnType}}{{{.}}}{{/returnType}}{{^returnType}}Void{{/returnType}}> {{nickname}}(
 {{/async}}
