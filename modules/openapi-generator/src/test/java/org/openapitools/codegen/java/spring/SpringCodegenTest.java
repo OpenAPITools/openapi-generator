@@ -31,6 +31,9 @@ import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.parser.core.models.ParseOptions;
@@ -2077,6 +2080,39 @@ public class SpringCodegenTest {
         JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/SomeApiDelegate.java"))
                 .fileContains("Mono<Map<String, @Valid DummyRequest>>")
                 .fileDoesNotContain("Mono<DummyRequest>");
+    }
+
+    @DataProvider
+    public Object[][] webhookResponses() {
+        return new Object[][]{
+                {false, null, "ResponseEntity<Void>"},
+                {true, null, "ResponseEntity<Void>"},
+                {true, new ArraySchema().items(new Schema<>().$ref("#/components/schemas/Pet")), "ResponseEntity<List<Pet>>"}
+        };
+    }
+
+    @Test(dataProvider = "webhookResponses")
+    public void testWebhookReturnType_issue20175(boolean withExtension, Schema<?> responseSchema, String expectedReturnType) {
+        OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_1/webhooks.yaml");
+        Operation webhook = openAPI.getWebhooks().get("newPet").getPost();
+        if (withExtension) {
+            // Exercise return type handling independently of the missing extensions map.
+            webhook.addExtension("x-test", true);
+        }
+        if (responseSchema != null) {
+            webhook.getResponses().get("200").setContent(new Content()
+                    .addMediaType("application/json", new MediaType().schema(responseSchema)));
+        }
+
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.setOutputDir(newTempFolder().toString());
+        codegen.setUseTags(true);
+        Map<String, File> files = new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen))
+                .generate().stream().collect(Collectors.toMap(this::getUniqueName, Function.identity()));
+
+        JavaFileAssert.assertThat(files.get("DefaultApi.java"))
+                .assertMethod("newPetPost", "Pet")
+                .hasReturnType(expectedReturnType);
     }
 
     @Test
