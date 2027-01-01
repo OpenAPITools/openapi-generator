@@ -218,6 +218,55 @@ public class JavaModelDefaultsTest {
     }
 
     @Test
+    public void helidonDefaults() throws IOException {
+        for (String library : List.of("mp", "se")) {
+            for (String serializer : List.of("jackson", "jsonb")) {
+                for (String role : List.of("server", "client")) {
+                    String generator = "java-helidon-" + role;
+                    String enabled = order(config(generator, true).setLibrary(library)
+                            .addAdditionalProperty("serializationLibrary", serializer));
+                    String disabled = order(config(generator, false).setLibrary(library)
+                            .addAdditionalProperty("serializationLibrary", serializer));
+                    assertThat(order(config(generator, null).setLibrary(library)
+                            .addAdditionalProperty("serializationLibrary", serializer))).isEqualTo(enabled);
+                    assertThat(enabled).contains("complete = false;");
+                    assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
+                    if ("client".equals(role)) {
+                        assertThat(disabled).contains("if (this.tags == null)", "if (this.attributes == null)");
+                    }
+                    if ("client".equals(role) && "jackson".equals(serializer)) {
+                        assertThat(disabled).contains("@JsonInclude(JsonInclude.Include.NON_NULL)");
+                    } else {
+                        assertThat(inclusionAnnotations(disabled)).isEqualTo(inclusionAnnotations(enabled));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void micronautDefaults() throws IOException {
+        for (String serializer : List.of("jackson", "micronaut_serde_jackson")) {
+            for (String role : List.of("server", "client")) {
+                String generator = "java-micronaut-" + role;
+                String enabled = order(config(generator, true).addAdditionalProperty("serializationLibrary", serializer));
+                String disabled = order(config(generator, false).addAdditionalProperty("serializationLibrary", serializer));
+                assertThat(order(config(generator, null).addAdditionalProperty("serializationLibrary", serializer)))
+                        .isEqualTo(enabled);
+                assertThat(enabled).contains("complete = false;");
+                assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
+                if ("client".equals(role)) {
+                    assertThat(disabled).contains("Include.NON_NULL");
+                    assertThat(order(config(generator, false).addAdditionalProperty("serializationLibrary", serializer)
+                            .addAdditionalProperty("useOptional", true))).contains("Include.NON_ABSENT");
+                } else {
+                    assertThat(inclusionAnnotations(disabled)).isEqualTo(inclusionAnnotations(enabled));
+                }
+            }
+        }
+    }
+
+    @Test
     public void syntheticContainersAreNotDeclaredDefaults() {
         for (boolean declaredFirst : List.of(true, false)) {
             JavaPlayFrameworkCodegen generator = new JavaPlayFrameworkCodegen();
