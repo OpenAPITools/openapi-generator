@@ -1351,7 +1351,7 @@ public class SpringCodegenTest {
                 .assertMethod("test")
                 .assertMethodAnnotations()
                 .containsWithNameAndAttributes("Parameters", ImmutableMap.of(
-                        "value", "{ @Parameter(name = \"testHeader\", description = \"Test header\", required = true, in = ParameterIn.HEADER) }"
+                        "value", "{ @Parameter(name = \"testHeader\", example = \"523028ac-2e0e-41ab-b6f7-38c1efdbac45\", description = \"Test header\", required = true, in = ParameterIn.HEADER) }"
                         // in = ParameterIn.HEADER is missing?!
                 ));
     }
@@ -13558,5 +13558,168 @@ public class SpringCodegenTest {
 
         assertSource(files, "Pet.java").contains("public sealed interface Pet permits Cat, Dog, Plain {", "String petType();");
         assertSource(files, "Cat.java").contains("public record Cat(", ") implements Pet, PetPick {", "public Cat.Builder lives(Integer lives) {");
+    }
+
+    @Test
+    public void testParameterExampleAnnotation() throws IOException {
+        String spec = "openapi: 3.0.0\n"
+                + "info:\n"
+                + "  title: Example\n"
+                + "  version: 0.0.1\n"
+                + "paths:\n"
+                + "  /api/Example:\n"
+                + "    get:\n"
+                + "      responses:\n"
+                + "        \"200\":\n"
+                + "          description: OK\n"
+                + "      parameters:\n"
+                + "        - name: exampleStr\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          example: _param_example_\n"
+                + "          in: query\n"
+                + "        - name: schemaExampleStr\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "            example: todo\n"
+                + "          in: query\n"
+                + "        - name: exampleInt\n"
+                + "          schema:\n"
+                + "            type: integer\n"
+                + "          example: 42\n"
+                + "          in: query\n"
+                + "        - name: exampleEnum\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "            enum:\n"
+                + "              - FOO\n"
+                + "              - BAR\n"
+                + "          example: FOO\n"
+                + "          in: query\n"
+                + "        - name: escapedExample\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          example: 'say \"hi\"'\n"
+                + "          in: query\n"
+                + "        - name: noExample\n"
+                + "          schema:\n"
+                + "            type: string\n"
+                + "          in: query\n";
+        File specFile = Files.createTempFile("issue22638-", ".yaml").toFile();
+        specFile.deleteOnExit();
+        Files.writeString(specFile.toPath(), spec);
+        File output = Files.createTempDirectory("issue22638-out-").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("spring")
+                .setLibrary("spring-boot")
+                .addAdditionalProperty(USE_SPRING_BOOT3, "true")
+                .addAdditionalProperty(INTERFACE_ONLY, "true")
+                .setInputSpec(specFile.getAbsolutePath())
+                .setOutputDir(output.getAbsolutePath());
+
+        final DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(configurator.toClientOptInput()).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("ApiApi.java").toPath());
+        assertThat(apiContent)
+                .contains("@Parameter(name = \"exampleStr\", example = \"_param_example_\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"schemaExampleStr\", example = \"todo\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"exampleInt\", example = \"42\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"exampleEnum\", example = \"FOO\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"escapedExample\", example = \"say \\\"hi\\\"\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"noExample\", description = \"\", in = ParameterIn.QUERY)");
+    }
+
+    @Test(dataProvider = "openApiVersionsForParameterExamples")
+    public void testParameterExampleAnnotationEdgeCases(String openApiVersion) throws IOException {
+        String spec = "openapi: " + openApiVersion + "\n"
+                + "info: { title: Parameter examples, version: '1' }\n"
+                + "paths:\n"
+                + "  /sample:\n"
+                + "    get:\n"
+                + "      operationId: sample\n"
+                + "      parameters:\n"
+                + "        - $ref: '#/components/parameters/Tags'\n"
+                + "        - $ref: '#/components/parameters/Filter'\n"
+                + "        - name: mediaRange\n"
+                + "          in: query\n"
+                + "          schema: { type: string }\n"
+                + "          example: 'image/*'\n"
+                + "        - name: message\n"
+                + "          in: query\n"
+                + "          schema: { type: string }\n"
+                + "          example: \"one\\ntwo\\tthree\"\n"
+                + "        - name: color\n"
+                + "          in: query\n"
+                + "          schema: { type: string }\n"
+                + "          examples:\n"
+                + "            first:\n"
+                + "              $ref: '#/components/examples/Blue'\n"
+                + "        - name: status\n"
+                + "          in: query\n"
+                + "          schema:\n"
+                + "            $ref: '#/components/schemas/Status'\n"
+                + "        - name: date\n"
+                + "          in: query\n"
+                + "          schema: { type: string, format: date, example: '2020-01-02' }\n"
+                + "        - name: timestamp\n"
+                + "          in: query\n"
+                + "          schema: { type: string, format: date-time, example: '2020-01-02T03:04:00Z' }\n"
+                + "      responses:\n"
+                + "        '200': { description: OK }\n"
+                + "components:\n"
+                + "  parameters:\n"
+                + "    Tags:\n"
+                + "      name: tags\n"
+                + "      in: query\n"
+                + "      schema: { type: array, items: { type: string } }\n"
+                + "      example: [red, blue]\n"
+                + "    Filter:\n"
+                + "      name: filter\n"
+                + "      in: query\n"
+                + "      schema:\n"
+                + "        type: object\n"
+                + "        additionalProperties: { type: string }\n"
+                + "        example: { name: Node1 }\n"
+                + "  examples:\n"
+                + "    Blue: { value: blue }\n"
+                + "  schemas:\n"
+                + "    Status: { type: string, example: active }\n";
+        File specFile = Files.createTempFile("pr26308-" + openApiVersion + "-", ".yaml").toFile();
+        specFile.deleteOnExit();
+        Files.writeString(specFile.toPath(), spec);
+        File output = Files.createTempDirectory("pr26308-out-" + openApiVersion + "-").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("spring")
+                .setLibrary("spring-boot")
+                .addAdditionalProperty(USE_SPRING_BOOT3, "true")
+                .addAdditionalProperty(INTERFACE_ONLY, "true")
+                .setInputSpec(specFile.getAbsolutePath())
+                .setOutputDir(output.getAbsolutePath());
+
+        final DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(configurator.toClientOptInput()).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("SampleApi.java").toPath());
+        assertThat(apiContent)
+                .contains("@Parameter(name = \"tags\", example = \"[\\\"red\\\",\\\"blue\\\"]\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"filter\", example = \"{\\\"name\\\":\\\"Node1\\\"}\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"mediaRange\", example = \"image/*\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"message\", example = \"one\\ntwo\\tthree\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"color\", example = \"blue\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"status\", example = \"active\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"date\", example = \"2020-01-02\", description = \"\", in = ParameterIn.QUERY)")
+                .contains("@Parameter(name = \"timestamp\", example = \"2020-01-02T03:04:00Z\", description = \"\", in = ParameterIn.QUERY)");
+    }
+
+    @DataProvider(name = "openApiVersionsForParameterExamples")
+    public Object[][] openApiVersionsForParameterExamples() {
+        return new Object[][]{{"3.0.3"}, {"3.1.0"}};
     }
 }
