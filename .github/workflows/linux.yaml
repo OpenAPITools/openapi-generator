@@ -47,7 +47,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.4.1
         with:
-          gradle-version: '8.14.3'
+          gradle-version: '8.14.9'
 
       - name: Setup Maven
         uses: s4u/setup-maven-action@v1.23.0
