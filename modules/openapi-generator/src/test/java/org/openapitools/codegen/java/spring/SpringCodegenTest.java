@@ -444,6 +444,18 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void importsQueryParameterModelWithAdditionalProperties() throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/records-additional-properties-query.yaml", SPRING_BOOT,
+                Map.of(INTERFACE_ONLY, "true", USE_SPRING_BOOT3, "true", MODEL_NAME_SUFFIX, "DTO"));
+
+        assertThat(files).containsKey("QueryWithExtrasDTO.java");
+        JavaFileAssert.assertThat(files.get("SearchApi.java"))
+                .hasImports("org.openapitools.model.QueryWithExtrasDTO")
+                .assertMethod("search", "QueryWithExtrasDTO");
+    }
+
+    @Test
     public void generateFormatForDateAndDateTimeQueryParam() throws IOException {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
