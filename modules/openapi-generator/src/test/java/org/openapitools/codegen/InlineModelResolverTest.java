@@ -1348,6 +1348,39 @@ public class InlineModelResolverTest {
     }
 
     @Test
+    public void preserveReferencedObjectPropertyInAllOf() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/issue_24710.yaml");
+        Schema<?> bankAccount = openAPI.getComponents().getSchemas().get("BankAccount");
+        bankAccount.addAllOfItem(new ObjectSchema().addProperty("id", new StringSchema()));
+
+        new OpenAPINormalizer(openAPI, Map.of()).normalize();
+        new InlineModelResolver().flatten(openAPI);
+
+        Schema<?> accountFields = bankAccount.getAllOf().get(0);
+        assertEquals("#/components/schemas/LifeCycle", accountFields.getProperties().get("lifeCycle").get$ref());
+        assertFalse(openAPI.getComponents().getSchemas().containsKey("BankAccount_allOf_lifeCycle"));
+
+        Schema<?> details = accountFields.getProperties().get("details");
+        assertNotNull(details.get$ref());
+        assertTrue(ModelUtils.getReferencedSchema(openAPI, details).getProperties().containsKey("currency"));
+    }
+
+    @Test
+    public void preserveOas31RefAndSiblingPropertiesInAllOf() {
+        OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_1/issue_24710.yaml");
+        new OpenAPINormalizer(openAPI, Map.of("NORMALIZE_31SPEC", "true")).normalize();
+        new InlineModelResolver().flatten(openAPI);
+
+        Schema<?> bankAccount = openAPI.getComponents().getSchemas().get("BankAccount");
+        Schema<?> accountFields = bankAccount.getAllOf().get(0);
+        Schema<?> lifeCycle = ModelUtils.getReferencedSchema(openAPI, accountFields.getProperties().get("lifeCycle"));
+        assertNotNull(lifeCycle.getAllOf());
+        assertEquals("#/components/schemas/LifeCycle", lifeCycle.getAllOf().get(0).get$ref());
+        assertTrue(lifeCycle.getProperties().containsKey("extra"));
+        assertFalse(openAPI.getComponents().getSchemas().get("LifeCycle").getProperties().containsKey("extra"));
+    }
+
+    @Test
     public void testInlineSchemaAllOfPropertyOfOneOf() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/inline_model_allof_propertyof_oneof.yaml");
         InlineModelResolver resolver = new InlineModelResolver();

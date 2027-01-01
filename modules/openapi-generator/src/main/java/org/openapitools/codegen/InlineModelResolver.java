@@ -967,10 +967,19 @@ public class InlineModelResolver {
         for (Map.Entry<String, Schema> propertiesEntry : properties.entrySet()) {
             String key = propertiesEntry.getKey();
             Schema property = propertiesEntry.getValue();
+            // A $ref can still be an ObjectSchema after normalization clears its sibling type.
+            if (property == null || (property.get$ref() != null
+                    && !(property instanceof JsonSchema && ModelUtils.hasProperties(property)))) {
+                continue;
+            }
             if (ModelUtils.isObjectSchema(property)) {
                 Schema op = property;
                 String modelName = resolveModelName(op.getTitle(), path + "_" + key);
                 Schema model = modelFromProperty(openAPI, op, modelName);
+                // In OAS 3.1 the referenced schema and its sibling properties both apply.
+                if (property.get$ref() != null) {
+                    model.addAllOfItem(new Schema<>().$ref(property.get$ref()));
+                }
                 String existing = matchGenerated(model);
                 if (existing != null) {
                     Schema schema = new Schema().$ref(existing);
