@@ -631,10 +631,11 @@ public class ApiClient extends JavaTimeFormatter {
         if(MediaType.APPLICATION_FORM_URLENCODED.equals(contentType)) {
             MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
 
-            formParams
-                    .toSingleValueMap()
-                    .entrySet()
-                    .forEach(es -> map.add(es.getKey(), String.valueOf(es.getValue())));
+            formParams.forEach((key, values) -> {
+                if (!CollectionUtils.isEmpty(values)) {
+                    values.forEach(value -> map.add(key, String.valueOf(value)));
+                }
+            });
 
             return BodyInserters.fromFormData(map);
         } else if(MediaType.MULTIPART_FORM_DATA.equals(contentType)) {
