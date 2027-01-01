@@ -38,9 +38,38 @@ paths:
                   schema:
                     anyOf:
                       - type: 'null'
+            X-Anything:
+              content:
+                application/json:
+                  schema: {}
+            X-Only-Ref:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/OnlyNull'
+            X-Any:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: string
+                      - $ref: '#/components/schemas/NullValue'
+            X-One:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - type: string
+                      - $ref: '#/components/schemas/NullValue'
             X-Shared:
               $ref: '#/components/headers/Shared'
 components:
+  schemas:
+    NullValue:
+      type: 'null'
+    OnlyNull:
+      anyOf:
+        - type: 'null'
   headers:
     Shared:
       content:
