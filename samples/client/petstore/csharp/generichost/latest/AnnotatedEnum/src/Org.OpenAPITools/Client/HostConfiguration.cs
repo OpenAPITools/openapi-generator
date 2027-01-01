@@ -51,7 +51,6 @@ namespace Org.OpenAPITools.Client
             _jsonOptions.Converters.Add(new ParentJsonConverter());
             _jsonOptions.Converters.Add(new ParentWithOneOfPropertyJsonConverter());
             _jsonOptions.Converters.Add(new ParentWithPluralOneOfPropertyJsonConverter());
-            _jsonOptions.Converters.Add(new ParentWithPluralOneOfPropertyNumberJsonConverter());
             _jsonOptions.Converters.Add(new PropertiesWithAnyOfJsonConverter());
             _jsonOptions.Converters.Add(new SingleAnyOfTestJsonConverter());
             _jsonOptions.Converters.Add(new SingleAnyOfTestNullableJsonConverter());

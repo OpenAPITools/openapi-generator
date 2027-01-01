@@ -35,7 +35,7 @@ namespace Org.OpenAPITools.Model
         /// </summary>
         /// <param name="number">number</param>
         [JsonConstructor]
-        public ParentWithPluralOneOfProperty(Option<ParentWithPluralOneOfPropertyNumber?> number = default)
+        public ParentWithPluralOneOfProperty(Option<NumberEnum?> number = default)
         {
             NumberOption = number;
             OnCreated();
@@ -44,17 +44,69 @@ namespace Org.OpenAPITools.Model
         partial void OnCreated();
 
         /// <summary>
+        /// Defines Number
+        /// </summary>
+        public enum NumberEnum
+        {
+            /// <summary>
+            /// Enum Three for value: three
+            /// </summary>
+            Three = 1
+        }
+
+        /// <summary>
+        /// Returns a <see cref="NumberEnum"/>
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        /// <exception cref="NotImplementedException"></exception>
+        public static NumberEnum NumberEnumFromString(string value)
+        {
+            if (value.Equals("three"))
+                return NumberEnum.Three;
+
+            throw new NotImplementedException($"Could not convert value to type NumberEnum: '{value}'");
+        }
+
+        /// <summary>
+        /// Returns a <see cref="NumberEnum"/>
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        public static NumberEnum? NumberEnumFromStringOrDefault(string value)
+        {
+            if (value.Equals("three"))
+                return NumberEnum.Three;
+
+            return null;
+        }
+
+        /// <summary>
+        /// Converts the <see cref="NumberEnum"/> to the json value
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        /// <exception cref="NotImplementedException"></exception>
+        public static string NumberEnumToJsonValue(NumberEnum? value)
+        {
+            if (value == NumberEnum.Three)
+                return "three";
+
+            throw new NotImplementedException($"Value could not be handled: '{value}'");
+        }
+
+        /// <summary>
         /// Used to track the state of Number
         /// </summary>
         [JsonIgnore]
         [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-        public Option<ParentWithPluralOneOfPropertyNumber?> NumberOption { get; private set; }
+        public Option<NumberEnum?> NumberOption { get; private set; }
 
         /// <summary>
         /// Gets or Sets Number
         /// </summary>
         [JsonPropertyName("number")]
-        public ParentWithPluralOneOfPropertyNumber? Number { get { return this.NumberOption.Value; } set { this.NumberOption = new(value); } }
+        public NumberEnum? Number { get { return this.NumberOption.Value; } set { this.NumberOption = new(value); } }
 
         /// <summary>
         /// Returns the string presentation of the object
@@ -112,7 +164,7 @@ namespace Org.OpenAPITools.Model
 
             JsonTokenType startingTokenType = utf8JsonReader.TokenType;
 
-            Option<ParentWithPluralOneOfPropertyNumber?> number = default;
+            Option<ParentWithPluralOneOfProperty.NumberEnum?> number = default;
 
             while (utf8JsonReader.Read())
             {
@@ -130,7 +182,14 @@ namespace Org.OpenAPITools.Model
                     switch (localVarJsonPropertyName)
                     {
                         case "number":
-                            number = new Option<ParentWithPluralOneOfPropertyNumber?>(JsonSerializer.Deserialize<ParentWithPluralOneOfPropertyNumber>(ref utf8JsonReader, jsonSerializerOptions)!);
+                            string? numberRawValue = utf8JsonReader.GetString();
+                            if (numberRawValue != null)
+                            {
+                                ParentWithPluralOneOfProperty.NumberEnum? numberValue = ParentWithPluralOneOfProperty.NumberEnumFromStringOrDefault(numberRawValue);
+                                if (numberValue == null)
+                                    throw new JsonException();
+                                number = new Option<ParentWithPluralOneOfProperty.NumberEnum?>(numberValue);
+                            }
                             break;
                         default:
                             break;
@@ -171,8 +230,8 @@ namespace Org.OpenAPITools.Model
 
             if (parentWithPluralOneOfProperty.NumberOption.IsSet)
             {
-                writer.WritePropertyName("number");
-                JsonSerializer.Serialize(writer, parentWithPluralOneOfProperty.Number, jsonSerializerOptions);
+                var numberRawValue = ParentWithPluralOneOfProperty.NumberEnumToJsonValue(parentWithPluralOneOfProperty.NumberOption.Value!.Value);
+                writer.WriteString("number", numberRawValue);
             }
         }
     }

@@ -99,7 +99,7 @@ public class OpenAPINormalizer {
     // when set to true, boolean enum will be converted to just boolean
     final String SIMPLIFY_BOOLEAN_ENUM = "SIMPLIFY_BOOLEAN_ENUM";
 
-    // when set to true, oneOf/anyOf with enum sub-schemas containing single values will be converted to a single enum
+    // Simplify compatible oneOf/anyOf enum alternatives to a single enum.
     final String SIMPLIFY_ONEOF_ANYOF_ENUM = "SIMPLIFY_ONEOF_ANYOF_ENUM";
 
     // when set to a string value, tags in all operations will be reset to the string value provided
@@ -1355,11 +1355,14 @@ public class OpenAPINormalizer {
     }
 
     protected Schema normalizeOneOf(Schema schema, Set<Schema> visitedSchemas) {
-        // Remove duplicate oneOf entries
-        ModelUtils.deduplicateOneOfSchema(schema);
-
+        // A repeated enum branch still counts as a separate match for oneOf.
         schema = processSimplifyOneOfEnum(schema);
+        if (canSimplifyOneOfEnum(schema) && EnumUtils.isEnumComposition(schema, schema.getOneOf(), openAPI)) {
+            // No value survived. Deduplication or clearing a primitive oneOf would lose the constraint.
+            return schema;
+        }
 
+        ModelUtils.deduplicateOneOfSchema(schema);
         // simplify first as the schema may no longer be a oneOf after processing the rule below
         schema = processSimplifyOneOf(schema);
 
@@ -1692,23 +1695,14 @@ public class OpenAPINormalizer {
         return simplifyComposedSchemaWithEnums(schema, schema.getAnyOf(), "anyOf");
     }
 
-    /**
-     * If the schema is oneOf and all sub-schemas are enums (with one or more values),
-     * then simplify it to a single enum schema containing all the values.
-     *
-     * @param schema Schema
-     * @return Schema
-     */
-    protected Schema processSimplifyOneOfEnum(Schema schema) {
-        if (!getRule(SIMPLIFY_ONEOF_ANYOF_ENUM)) {
-            return schema;
-        }
+    private boolean canSimplifyOneOfEnum(Schema schema) {
+        return getRule(SIMPLIFY_ONEOF_ANYOF_ENUM) && ModelUtils.hasOneOf(schema)
+                && !ModelUtils.hasAnyOf(schema) && !ModelUtils.hasAllOf(schema) && schema.getNot() == null;
+    }
 
-        if (schema.getOneOf() == null || schema.getOneOf().isEmpty()) {
-            return schema;
-        }
-        if(ModelUtils.hasAnyOf(schema) || ModelUtils.hasAllOf(schema) || schema.getNot() != null) {
-            //only convert to enum if oneOf is the only composition
+    /** Simplify enum alternatives to the values matching exactly one branch. */
+    protected Schema processSimplifyOneOfEnum(Schema schema) {
+        if (!canSimplifyOneOfEnum(schema)) {
             return schema;
         }
 
@@ -1717,7 +1711,7 @@ public class OpenAPINormalizer {
 
     /**
      * Simplifies a composed schema (oneOf/anyOf) where all sub-schemas are enums
-     * to a single enum schema containing all the values.
+     * to a single enum schema containing the values accepted by the composition.
      *
      * @param schema Schema to modify
      * @param subSchemas List of sub-schemas to check

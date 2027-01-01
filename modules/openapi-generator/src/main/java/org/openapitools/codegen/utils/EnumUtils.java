@@ -159,8 +159,8 @@ public class EnumUtils {
     }
 
     /**
-     * Simplifies a composed schema (oneOf/anyOf) where all sub-schemas are enums
-     * to a single enum schema containing all the values.
+     * Simplifies compatible enum or const alternatives. A oneOf value must match
+     * exactly one branch, whereas anyOf keeps the union.
      *
      * @param schema       Schema to modify
      * @param subSchemas   List of sub-schemas to check
@@ -172,60 +172,75 @@ public class EnumUtils {
                                                          List<Object> subSchemas,
                                                          String composedType,
                                                          OpenAPI openAPI) {
+        if (!isEnumComposition(schema, subSchemas, openAPI)) {
+            return schema;
+        }
+
         Map<Object, EnumExtensions> enumExtensions = new LinkedHashMap<>();
-
-        if (schema.getTypes() != null && schema.getTypes().size() > 1) {
-            // we cannot handle enums with multiple types
-            return schema;
-        }
-
-        if (subSchemas.size() < 2) {
-            //do not process if there's less than 2 sub-schemas. It will be normalized later, and this prevents
-            //named enum schemas from being converted to inline enum schemas
-            return schema;
-        }
+        Set<Object> sharedValues = new HashSet<>();
         String schemaType = ModelUtils.getType(schema);
-
         for (Object item : subSchemas) {
-            if (!(item instanceof Schema)) {
-                return schema;
-            }
-
             Schema subSchema = ModelUtils.getReferencedSchema(openAPI, (Schema) item);
-
-            // Check if this sub-schema has an enum or const value (OAS 3.1 uses const for single-value enums)
-            boolean definesEnum = ModelUtils.isEnumSchema(subSchema);
-            if (!definesEnum && subSchema.getConst() == null) {
-                return schema;
+            if (schemaType == null) {
+                schemaType = ModelUtils.getType(subSchema);
             }
-            // If const is present but enum is not, treat const as a single enum value
-            List<Object> subSchemaEnumValues = definesEnum
-                    ? subSchema.getEnum()
-                    : Arrays.asList(subSchema.getConst());
-
-            // Ensure all sub-schemas have the same type (if type is specified)
-            if (subSchema.getTypes() != null && subSchema.getTypes().size() > 1) {
-                // we cannot handle enums with multiple types
-                return schema;
-            }
-            String subSchemaType = ModelUtils.getType(subSchema);
-            if (subSchemaType != null) {
-                if (schemaType == null) {
-                    schemaType = subSchemaType;
-                } else if (!schemaType.equals(subSchema.getType())) {
-                    return schema;
+            List<Object> values = ModelUtils.isEnumSchema(subSchema)
+                    ? subSchema.getEnum() : Collections.singletonList(subSchema.getConst());
+            // The per-branch map counts a repeated value in a single enum only once.
+            getEnumExtensions(subSchema, values).forEach((value, extensions) -> {
+                if (enumExtensions.put(value, extensions) != null && ONE_OF.equals(composedType)) {
+                    sharedValues.add(value);
                 }
-            }
-            enumExtensions.putAll(getEnumExtensions(subSchema, subSchemaEnumValues));
+            });
         }
 
-        // Clear the composed schema type since we were able to successfully process all subSchemas
         if (ONE_OF.equals(composedType)) {
+            enumExtensions.keySet().removeAll(sharedValues);
+            if (enumExtensions.isEmpty()) {
+                LOGGER.warn("Preserving oneOf because no enum value matches exactly one branch.");
+                return schema;
+            }
             schema.setOneOf(null);
         } else if (ANY_OF.equals(composedType)) {
             schema.setAnyOf(null);
         }
         return createSimplifiedEnumSchema(schema, enumExtensions, schemaType);
+    }
+
+    /**
+     * Whether the alternatives are enums or constants of a compatible type.
+     * Leave a single branch to the general normalizer to preserve named references.
+     */
+    public static boolean isEnumComposition(Schema<?> schema, List<?> subSchemas, OpenAPI openAPI) {
+        if (subSchemas.size() < 2 || (schema.getTypes() != null && schema.getTypes().size() > 1)) {
+            return false;
+        }
+        String schemaType = ModelUtils.getType(schema);
+
+        for (Object item : subSchemas) {
+            if (!(item instanceof Schema)) {
+                return false;
+            }
+
+            Schema subSchema = ModelUtils.getReferencedSchema(openAPI, (Schema) item);
+            if (!ModelUtils.isEnumSchema(subSchema) && subSchema.getConst() == null) {
+                return false;
+            }
+
+            // Ensure all sub-schemas have the same type (if type is specified)
+            if (subSchema.getTypes() != null && subSchema.getTypes().size() > 1) {
+                return false;
+            }
+            String subSchemaType = ModelUtils.getType(subSchema);
+            if (subSchemaType != null) {
+                if (schemaType == null) {
+                    schemaType = subSchemaType;
+                } else if (!schemaType.equals(subSchemaType)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean removeEnumVendorExtensions(Schema<?> schema) {

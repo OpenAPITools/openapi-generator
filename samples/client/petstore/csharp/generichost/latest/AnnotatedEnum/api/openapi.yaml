@@ -65,7 +65,9 @@ components:
     ParentWithPluralOneOfProperty:
       properties:
         number:
-          $ref: "#/components/schemas/ParentWithPluralOneOfProperty_number"
+          enum:
+          - three
+          type: string
     PropertiesWithAnyOf:
       additionalProperties: {}
       properties:
@@ -133,8 +135,4 @@ components:
       nullable: true
     StringPatternsWithOneOf:
       type: string
-    ParentWithPluralOneOfProperty_number:
-      oneOf:
-      - $ref: "#/components/schemas/Number"
-      - $ref: "#/components/schemas/Number2"
 

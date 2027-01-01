@@ -116,6 +116,8 @@ namespace Org.OpenAPITools.Client
                 return NumberValueConverter.ToJsonValue(number);
             if (obj is Number2 number2)
                 return Number2ValueConverter.ToJsonValue(number2);
+            if (obj is ParentWithPluralOneOfProperty.NumberEnum parentWithPluralOneOfPropertyNumberEnum)
+                return ParentWithPluralOneOfProperty.NumberEnumToJsonValue(parentWithPluralOneOfPropertyNumberEnum);
             if (obj is SingleAnyOfTest singleAnyOfTest)
                 return SingleAnyOfTestValueConverter.ToJsonValue(singleAnyOfTest);
             if (obj is TypeIntegerWithOneOf typeIntegerWithOneOf)
