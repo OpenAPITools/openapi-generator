@@ -104,9 +104,13 @@ public interface {{classname}}  {
         public static {{operationIdCamelCase}}Request newInstance() {
             return new {{operationIdCamelCase}}Request();
         }
-
         {{#allParams}}
         {{^isBodyParam}}
+
+        public {{#useJspecify}}{{>nullable_var_annotations}}{{/useJspecify}}{{#lambda.jSpecifyDatatype}}{{>requestParamType}}{{/lambda.jSpecifyDatatype}} get{{#lambda.pascalcase}}{{paramName}}{{/lambda.pascalcase}}{{>formParamsNameSuffix}}() {
+            return {{paramName}}{{>formParamsNameSuffix}};
+        }
+
         /**
          * Set {{paramName}}{{>formParamsNameSuffix}}
          * @param {{paramName}}{{>formParamsNameSuffix}} {{description}} ({{^required}}optional{{^isContainer}}{{#defaultValue}}, default to {{#lambda.escapeJavaDoc}}{{.}}{{/lambda.escapeJavaDoc}}{{/defaultValue}}{{/isContainer}}{{/required}}{{#required}}required{{/required}})

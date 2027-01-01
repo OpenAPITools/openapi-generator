@@ -6,6 +6,8 @@ import io.swagger.v3.parser.core.models.ParseOptions;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
+import org.openapitools.codegen.TestUtils;
+import org.openapitools.codegen.java.assertions.InnerClassAssert;
 import org.openapitools.codegen.java.assertions.JavaFileAssert;
 import org.openapitools.codegen.languages.JavaClientCodegen;
 import org.openapitools.codegen.languages.JavaMicroprofileServerCodegen;
@@ -14,6 +16,7 @@ import org.testng.annotations.Test;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -127,6 +130,26 @@ public class JavaMicroprofileServerCodegenTest {
         JavaFileAssert.assertThat(filesMap.get("DefaultApi.java"))
                 .assertInnerClass("GetCustomerRequest")
                 .assertMethod("cookieParameter");
+    }
+
+    @Test
+    public void testSingleRequestParameterGettersUseUniqueParameterNames() {
+        Path output = TestUtils.newTempFolder();
+        codegen.setOutputDir(output.toString());
+        codegen.additionalProperties().put(CodegenConstants.USE_SINGLE_REQUEST_PARAMETER, "true");
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/conflictingParameter.yaml", null, new ParseOptions()).getOpenAPI();
+        new DefaultGenerator().opts(new ClientOptInput().openAPI(openAPI).config(codegen)).generate();
+
+        // The path, header, cookie, query and form parameters are all named "id".
+        InnerClassAssert request = JavaFileAssert.assertThat(output.resolve("src/main/java/org/openapitools/server/api/DefaultApi.java"))
+                .assertInnerClass("CreateRequest");
+        for (String suffix : List.of("", "2", "3", "4", "5")) {
+            request.assertMethod("getId" + suffix)
+                    .doesNotHaveParameters()
+                    .hasReturnType("Integer")
+                    .bodyContainsLines("return id" + suffix + ";");
+        }
     }
 
     @Test
