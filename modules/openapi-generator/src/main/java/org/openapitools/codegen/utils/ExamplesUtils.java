@@ -1,13 +1,18 @@
 package org.openapitools.codegen.utils;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.apache.commons.text.StringEscapeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,6 +26,10 @@ public class ExamplesUtils {
 
     private static final String APPLICATION_JSON = "application/json";
 
+    // Keep the OpenAPI date/time serializers and retain explicit nulls in example objects.
+    private static final ObjectWriter EXAMPLE_WRITER = Json.mapper().copy()
+            .setDefaultPropertyInclusion(JsonInclude.Include.ALWAYS).writer();
+
     /**
      * Return examples of API response.
      *
@@ -33,7 +42,7 @@ public class ExamplesUtils {
         if (result == null) {
             return Collections.emptyMap();
         } else {
-            return getExamplesFromContent(result.getContent());
+            return getExamplesFromContent(openAPI, result.getContent());
         }
     }
 
@@ -67,28 +76,45 @@ public class ExamplesUtils {
         return Optional.empty();
     }
 
-    private static Map<String, Example> getExamplesFromContent(Content content) {
+    private static Map<String, Example> getExamplesFromContent(OpenAPI openAPI, Content content) {
         if (content == null || content.isEmpty())
             return Collections.emptyMap();
 
-        if (content.containsKey(APPLICATION_JSON)) {
-            Map<String, Example> examples = content.get(APPLICATION_JSON).getExamples();
-            if (content.size() > 1 && examples != null && !examples.isEmpty()) {
+        MediaType json = content.get(APPLICATION_JSON);
+        if (json != null) {
+            Map<String, Example> examples = getResponseExamples(openAPI, json);
+            if (content.size() > 1 && !examples.isEmpty()) {
                 once(LOGGER).info("More than one content media type found in response. Only response examples of the application/json will be taken for codegen.");
             }
 
             return examples;
         }
 
-        if (containsContextMediaTypeWithExamples(content)) {
+        if (content.values().stream().anyMatch(mediaType -> !getResponseExamples(openAPI, mediaType).isEmpty())) {
             once(LOGGER).info("Found one or more content media type(s) with examples in response, but none was application/json. Examples can currently only be generated for application/json media type.");
         }
 
         return Collections.emptyMap();
     }
 
-    private static boolean containsContextMediaTypeWithExamples(Content content) {
-        return content.values().stream().anyMatch(mediaType -> mediaType.getExamples() != null && !mediaType.getExamples().isEmpty());
+    private static Map<String, Example> getResponseExamples(OpenAPI openAPI, MediaType mediaType) {
+        // An example on the media type overrides any example on its schema.
+        if (mediaType.getExamples() != null && !mediaType.getExamples().isEmpty()) {
+            return mediaType.getExamples();
+        }
+        if (mediaType.getExample() != null || mediaType.getExampleSetFlag()) {
+            return Collections.singletonMap("default", new Example().value(mediaType.getExample()));
+        }
+
+        Schema<?> schema = mediaType.getSchema();
+        if (schema != null && schema.get$ref() != null && schema.getExample() == null) {
+            schema = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+        }
+        // ExampleGenerator also caches generated stub values on schemas, with the flag cleared.
+        if (schema != null && schema.getExampleSetFlag() && schema.getExample() != null) {
+            return Collections.singletonMap("default", new Example().value(schema.getExample()));
+        }
+        return Collections.emptyMap();
     }
 
     /**
@@ -99,30 +125,31 @@ public class ExamplesUtils {
      * @return unaliased examples of API response
      */
     public static List<Map<String, Object>> unaliasExamples(OpenAPI openapi, Map<String, Example> apiRespExamples) {
-        Map<String, Example> actualComponentsExamples = getAllExamples(openapi);
-
+        Map<String, Example> definitions = Optional.ofNullable(openapi)
+                .map(OpenAPI::getComponents)
+                .map(Components::getExamples)
+                .orElseGet(Collections::emptyMap);
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Map.Entry<String, Example> example : apiRespExamples.entrySet()) {
+        for (Map.Entry<String, Example> entry : apiRespExamples.entrySet()) {
+            String name = entry.getKey();
+            Example example = entry.getValue();
+            if (example.get$ref() != null) {
+                String ref = example.get$ref();
+                name = ModelUtils.getSimpleRef(ref);
+                example = name == null ? null : definitions.get(name);
+                if (example == null) {
+                    LOGGER.warn("Could not resolve response example {}", ref);
+                    continue;
+                }
+            }
+
             try {
                 Map<String, Object> exampleRepr = new LinkedHashMap<>();
-                String exampleName = ModelUtils.getSimpleRef(example.getValue().get$ref());
-
-                // api response example can both be a reference and specified directly in the code
-                // if the reference is null, we get the value directly from the example -- no unaliasing is needed
-                // if it isn't, we get the value from the components examples
-                Object exampleValue;
-                if(example.getValue().get$ref() != null) {
-                    exampleValue = actualComponentsExamples.get(exampleName).getValue();
-                    LOGGER.debug("Unaliased example value from components examples: {}", exampleValue);
-                } else {
-                    exampleValue = example.getValue().getValue();
-                    LOGGER.debug("Retrieved example value directly from the api response example definition: {}", exampleValue);
-                }
-
-                exampleRepr.put("exampleName", exampleName);
-                exampleRepr.put("exampleValue", new ObjectMapper().writeValueAsString(exampleValue)
-                        .replace("\"", "\\\""));
-
+                exampleRepr.put("exampleName", StringEscapeUtils.escapeJava(name));
+                exampleRepr.put("exampleSummary", StringEscapeUtils.escapeJava(example.getSummary()));
+                exampleRepr.put("exampleDescription", StringEscapeUtils.escapeJava(example.getDescription()));
+                // Escape the serialized JSON, including its own backslashes, for the annotation string.
+                exampleRepr.put("exampleValue", StringEscapeUtils.escapeJava(EXAMPLE_WRITER.writeValueAsString(example.getValue())));
                 result.add(exampleRepr);
             } catch (JsonProcessingException e) {
                 LOGGER.error("Failed to serialize example value", e);
@@ -131,9 +158,5 @@ public class ExamplesUtils {
         }
 
         return result;
-    }
-
-    private static Map<String, Example> getAllExamples(OpenAPI openapi) {
-        return openapi.getComponents().getExamples();
     }
 }

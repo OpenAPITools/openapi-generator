@@ -360,13 +360,11 @@ public class ExampleGenerator {
         } else if (schema.getProperties() != null) {
             LOGGER.debug("Creating example from model values");
             traverseSchemaProperties(mediaType, schema, processedModels, values);
-            schema.setExample(values);
-            return schema.getExample();
+            return cacheGeneratedExample(schema, values);
         } else if (ModelUtils.isAllOf(schema) || ModelUtils.isAllOfWithProperties(schema)) {
             LOGGER.debug("Resolving allOf model '{}' to example", name);
             resolveAllOfSchemaProperties(mediaType, schema, processedModels, values);
-            schema.setExample(values);
-            return schema.getExample();
+            return cacheGeneratedExample(schema, values);
         } else if (ModelUtils.isAnyOf(schema) || ModelUtils.isOneOf(schema)) {
             LOGGER.debug("Resolving anyOf/oneOf model '{}' using the first schema to example", name);
             Optional<Schema> found = ModelUtils.getInterfaces(schema)
@@ -381,15 +379,20 @@ public class ExampleGenerator {
         } else if (ModelUtils.isArraySchema(schema) || ModelUtils.isEnumSchema(schema)) {
             return resolvePropertyToExample(schema.getName(), mediaType, schema, processedModels);
         } else if (ModelUtils.isMapSchema(schema)) {
-            schema.setExample(resolvePropertyToExample(name, mediaType, schema, processedModels));
-            return schema.getExample();
+            return cacheGeneratedExample(schema, resolvePropertyToExample(name, mediaType, schema, processedModels));
         } else if (ModelUtils.isObjectSchema(schema)) {
-            schema.setExample(values);
-            return schema.getExample();
+            return cacheGeneratedExample(schema, values);
         } else {
             // TODO log an error message as the model does not have any properties
             return null;
         }
+    }
+
+    private Object cacheGeneratedExample(Schema<?> schema, Object example) {
+        schema.setExample(example);
+        // Keep generated stub examples distinguishable from examples set in the spec.
+        schema.setExampleSetFlag(false);
+        return schema.getExample();
     }
 
     private void traverseSchemaProperties(String mediaType, Schema schema, Set<String> processedModels, Map<String, Object> values) {

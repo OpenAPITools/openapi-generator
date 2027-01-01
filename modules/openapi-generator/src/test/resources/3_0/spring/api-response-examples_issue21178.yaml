@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info:
+  title: JSON response examples
+  version: 1.0.0
+paths:
+  /quoted:
+    get:
+      operationId: quoted
+      responses:
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid path:
+                  $ref: '#/components/examples/InvalidPath'
+  /single:
+    get:
+      operationId: single
+      responses:
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: From the media type
+  /fallback:
+    get:
+      operationId: fallback
+      responses:
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /inline:
+    get:
+      operationId: inline
+      responses:
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                'bad "age"':
+                  summary: Invalid age
+                  description: |-
+                    Check "age".
+                    Use a non-negative number.
+                  value:
+                    message: Negative age
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: From the schema
+  examples:
+    InvalidPath:
+      description: 'Check the path C:\dogs'
+      value:
+        message: 'Invalid path "C:\dogs"'

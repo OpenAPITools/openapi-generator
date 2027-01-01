@@ -191,6 +191,12 @@ public interface {{classname}} {
                 {{#examples}}
                     @ExampleObject(
                         name = "{{{exampleName}}}",
+                        {{#exampleSummary}}
+                        summary = "{{{exampleSummary}}}",
+                        {{/exampleSummary}}
+                        {{#exampleDescription}}
+                        description = "{{{exampleDescription}}}",
+                        {{/exampleDescription}}
                         value = "{{{exampleValue}}}"
                     ){{^-last}},{{/-last}}
                 {{/examples}}

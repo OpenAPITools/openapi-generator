@@ -57,6 +57,7 @@ import org.testng.annotations.Test;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
@@ -2365,6 +2366,40 @@ public class DefaultCodegenTest {
         CodegenOperation co = codegen.fromOperation("/here", "get", myOperation, null);
         assertEquals("Error", co.responses.get(0).message);
         assertEquals("Default", co.responses.get(1).message);
+    }
+
+    @Test
+    public void testResponseSchemaExamplePreservesDatesAndNulls() {
+        Map<String, Object> example = new LinkedHashMap<>();
+        example.put("shipDate", OffsetDateTime.parse("2020-02-02T20:20:20Z"));
+        example.put("status", null);
+        ObjectSchema schema = new ObjectSchema();
+        schema.setExample(example);
+        MediaType json = new MediaType().schema(schema);
+        ApiResponse response = new ApiResponse().content(new Content().addMediaType(APP_JSON, json));
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(TestUtils.createOpenAPI());
+
+        CodegenResponse result = codegen.fromResponse("200", response);
+
+        assertThat(result.examples).hasSize(1);
+        assertThat(result.examples.get(0)).containsEntry("exampleValue",
+                "{\\\"shipDate\\\":\\\"2020-02-02T20:20:20Z\\\",\\\"status\\\":null}");
+    }
+
+    @Test
+    public void testGeneratedStubExampleIsNotADeclaredResponseExample() {
+        OpenAPI openAPI = TestUtils.createOpenAPI();
+        openAPI.getComponents().addSchemas("Pet", new ObjectSchema().addProperty("name", new StringSchema()));
+        MediaType json = new MediaType().schema(new Schema<>().$ref("#/components/schemas/Pet"));
+        ApiResponse response = new ApiResponse().description("OK").content(new Content().addMediaType(APP_JSON, json));
+        Operation operation = new Operation().operationId("getPet").responses(new ApiResponses().addApiResponse("200", response));
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(openAPI);
+
+        CodegenOperation first = codegen.fromOperation("/pet", "get", operation, null);
+        assertThat(first.examples).isNotEmpty();
+        assertThat(codegen.fromResponse("200", response).examples).isNullOrEmpty();
     }
 
     @Test
