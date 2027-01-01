@@ -940,6 +940,46 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testInheritedInlineEnumLeavesNoDeclaredProperties() {
+        DefaultGenerator generator = new DefaultGenerator(true);
+        generator.opts(new CodegenConfigurator()
+                .setGeneratorName("java")
+                .setLibrary("restclient")
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .setInputSpec("src/test/resources/3_0/java/inherited-inline-enum.yaml")
+                .toClientOptInput());
+        generator.configureGeneratorProperties();
+        List<ModelMap> models = new ArrayList<>();
+        generator.generateModels(new ArrayList<>(), models, new ArrayList<>(), new ArrayList<>());
+
+        CodegenModel west = getModel(models, "West");
+        assertEquals("Base", west.parent);
+        assertThat(west.vars).isEmpty();
+        assertThat(getNames(west.allVars)).containsOnlyOnce("region");
+        assertThat(getNames(west.parentVars)).containsOnlyOnce("region");
+        assertThat(getNames(west.optionalVars)).containsOnlyOnce("region");
+        assertThat(getNames(west.requiredVars)).contains("kind");
+        assertFalse(west.hasVars);
+        assertTrue(west.emptyVars);
+    }
+
+    @Test
+    public void testReconcileMultipleInlineEnumsRemovesLastDeclaredProperty() {
+        CodegenProperty status = inlineEnumProperty("status", "StatusEnum", "ACTIVE", "INACTIVE");
+        CodegenProperty type = inlineEnumProperty("type", "TypeEnum", "cat", "dog");
+        CodegenModel animal = modelWithVars("Animal", status, type);
+        CodegenModel cat = modelWithVars("Cat", status.clone(), type.clone());
+        assertTrue(cat.hasVars);
+
+        new DefaultCodegen().reconcileInlineEnums(cat, animal);
+
+        assertThat(cat.vars).isEmpty();
+        assertFalse(cat.hasVars);
+        assertTrue(cat.emptyVars);
+        assertThat(getNames(animal.vars)).containsExactly("status", "type");
+    }
+
+    @Test
     public void testInheritedInlineEnumIsDroppedFromChildModel() {
         final DefaultCodegen codegen = new DefaultCodegen();
         CodegenProperty animalStatus = inlineEnumProperty("status", "StatusEnum", "ACTIVE", "INACTIVE");
@@ -960,6 +1000,8 @@ public class DefaultCodegenTest {
 
         cat = codegen.reconcileInlineEnums(cat, animal);
 
+        assertTrue(cat.hasVars);
+        assertFalse(cat.emptyVars);
         // After reconciliation, the mirrored child property is dropped from vars.
         assertThat(getNames(cat.vars)).containsExactly("mood");
         assertThat(cat.vars.stream().filter(property -> "status".equals(property.name)).count()).isEqualTo(0);
@@ -985,6 +1027,8 @@ public class DefaultCodegenTest {
 
         dog = codegen.reconcileInlineEnums(dog, animal);
 
+        assertTrue(dog.hasVars);
+        assertFalse(dog.emptyVars);
         // Narrowed enum is not identical to parent enum, so child property must be retained.
         CodegenProperty dogTypeAfterReconcile = varNamed(dog, "type");
         assertTrue(dogTypeAfterReconcile.isEnum);
@@ -5873,6 +5917,8 @@ public class DefaultCodegenTest {
         CodegenModel model = new CodegenModel();
         model.name = modelName;
         model.vars.addAll(Arrays.asList(vars));
+        model.hasVars = !model.vars.isEmpty();
+        model.emptyVars = model.vars.isEmpty();
         model.hasEnums = model.vars.stream().filter(Objects::nonNull).anyMatch(v -> v.isEnum);
         return model;
     }

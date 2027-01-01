@@ -3509,6 +3509,9 @@ public class DefaultCodegen implements CodegenConfig {
                 reconcileInlineEnum(parentModelCodegenProperty, codegenModel.vars);
             }
         }
+        // An inherited enum may have been the last property declared by the child.
+        codegenModel.emptyVars = codegenModel.vars.isEmpty();
+        codegenModel.hasVars = !codegenModel.emptyVars;
         return codegenModel;
     }
 
