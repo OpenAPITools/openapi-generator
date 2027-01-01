@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info:
+  title: Declared and additional properties
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Account:
+      type: object
+      required: [displayName]
+      properties:
+        displayName:
+          type: string
+      additionalProperties: true
