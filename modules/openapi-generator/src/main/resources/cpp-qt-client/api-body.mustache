@@ -697,125 +697,133 @@ void {{classname}}::{{nickname}}({{#allParams}}{{#required}}const {{{dataType}}}
             Q_EMIT allPendingRequestsCompleted();
         }
     });{{#authMethods}}{{#isOAuth}}{{#isCode}}
-    _OauthMethod = OauthMethod::AuthorizationFlow;
-    _implicitFlow.unlink();
-    _credentialFlow.unlink();
-    _passwordFlow.unlink();
-    _authFlow.link();
-    QStringList scopeAuthorizationFlow;
-    {{#scopes}}
-    scopeAuthorizationFlow.append("{{scope}}");
-    {{/scopes}}
-    auto tokenAuthorizationFlow = _authFlow.getToken(scopeAuthorizationFlow.join(" "));
-    if(tokenAuthorizationFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenAuthorizationFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::AuthorizationFlow;
+        _implicitFlow.unlink();
+        _credentialFlow.unlink();
+        _passwordFlow.unlink();
+        _authFlow.link();
+        QStringList scopeAuthorizationFlow;
+        {{#scopes}}
+        scopeAuthorizationFlow.append("{{scope}}");
+        {{/scopes}}
+        auto tokenAuthorizationFlow = _authFlow.getToken(scopeAuthorizationFlow.join(" "));
+        if(tokenAuthorizationFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenAuthorizationFlow.getToken());
 
-    _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
-    _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
-    _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
+        _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
+        _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
+        _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
 
-    connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
-    connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
+        connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeAuthorizationFlow;{{/isCode}}
+        _latestInput = input;
+        _latestScope = scopeAuthorizationFlow;
+    }{{/isCode}}
     {{#isImplicit}}
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    {{#scopes}}
-    scopeImplicitFlow.append("{{scope}}");
-    {{/scopes}}
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        {{#scopes}}
+        scopeImplicitFlow.append("{{scope}}");
+        {{/scopes}}
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
-    _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
-    _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
+        _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
+        _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
+        _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
 
-    connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
-    connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
+        connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;{{/isImplicit}}
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }{{/isImplicit}}
     {{#isApplication}}
-    _OauthMethod = OauthMethod::ClientCredentialsFlow;
-    _authFlow.unlink();
-    _implicitFlow.unlink();
-    _passwordFlow.unlink();
-    _credentialFlow.link();
-    QStringList scopeClientCredentialsFlow;
-    {{#scopes}}
-    scopeClientCredentialsFlow.append("{{scope}}");
-    {{/scopes}}
-    auto tokenClientCredentialsFlow = _credentialFlow.getToken(scopeClientCredentialsFlow.join(" "));
-    if(tokenClientCredentialsFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenClientCredentialsFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ClientCredentialsFlow;
+        _authFlow.unlink();
+        _implicitFlow.unlink();
+        _passwordFlow.unlink();
+        _credentialFlow.link();
+        QStringList scopeClientCredentialsFlow;
+        {{#scopes}}
+        scopeClientCredentialsFlow.append("{{scope}}");
+        {{/scopes}}
+        auto tokenClientCredentialsFlow = _credentialFlow.getToken(scopeClientCredentialsFlow.join(" "));
+        if(tokenClientCredentialsFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenClientCredentialsFlow.getToken());
 
-    _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
-    _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
-    _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
+        _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
+        _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
+        _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
 
-    connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
-    connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
+        connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeClientCredentialsFlow;{{/isApplication}}
+        _latestInput = input;
+        _latestScope = scopeClientCredentialsFlow;
+    }{{/isApplication}}
     {{#isPassword}}
-    _OauthMethod = OauthMethod::ResourceOwnerPasswordFlow;
-    _passwordFlow.link();
-    _authFlow.unlink();
-    _implicitFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeResourceOwnerPasswordFlow;
-    {{#scopes}}
-    scopeResourceOwnerPasswordFlow.append("{{scope}}");
-    {{/scopes}}
-    auto tokenResourceOwnerPasswordFlow = _passwordFlow.getToken(scopeResourceOwnerPasswordFlow.join(" "));
-    if(tokenResourceOwnerPasswordFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenResourceOwnerPasswordFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ResourceOwnerPasswordFlow;
+        _passwordFlow.link();
+        _authFlow.unlink();
+        _implicitFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeResourceOwnerPasswordFlow;
+        {{#scopes}}
+        scopeResourceOwnerPasswordFlow.append("{{scope}}");
+        {{/scopes}}
+        auto tokenResourceOwnerPasswordFlow = _passwordFlow.getToken(scopeResourceOwnerPasswordFlow.join(" "));
+        if(tokenResourceOwnerPasswordFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenResourceOwnerPasswordFlow.getToken());
 
-    _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
-    _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
-    _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
+        _latestWorker = new {{prefix}}HttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);{{#contentCompression}}
+        _latestWorker->setResponseCompressionEnabled(isResponseCompressionEnabled);
+        _latestWorker->setRequestCompressionEnabled(isRequestCompressionEnabled);{{/contentCompression}}
 
-    connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
-    connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &{{prefix}}HttpRequestWorker::on_execution_finished, this, &{{classname}}::{{nickname}}Callback);
+        connect(this, &{{classname}}::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<{{prefix}}HttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeResourceOwnerPasswordFlow;
+        _latestInput = input;
+        _latestScope = scopeResourceOwnerPasswordFlow;
+    }
     {{/isPassword}}{{/isOAuth}}{{/authMethods}}
 
     worker->execute(&input);
@@ -889,7 +897,7 @@ void {{classname}}::{{nickname}}Callback({{prefix}}HttpRequestWorker *worker) {
         //TODO get clientID and Secret and state in the config? https://swagger.io/docs/specification/authentication/oauth2/ states that you should do as you like
         _authFlow.setVariables(authorizationUrl, tokenUrl, scopeStr, "state" , "http://127.0.0.1:9999", "clientId", "clientSecret");
         Q_EMIT _authFlow.authenticationNeeded();{{/isCode}}
-        {{#isImplicit}}
+    {{#isImplicit}}
     } else if(worker->error_type == QNetworkReply::AuthenticationRequiredError){
         connect(&_implicitFlow, SIGNAL(tokenReceived()), this, SLOT(tokenAvailable()));
         QStringList scope;
@@ -901,7 +909,7 @@ void {{classname}}::{{nickname}}Callback({{prefix}}HttpRequestWorker *worker) {
         //TODO get clientID and Secret and state in the config? https://swagger.io/docs/specification/authentication/oauth2/ states that you should do as you like
         _implicitFlow.setVariables(authorizationUrl, scopeStr, "state" , "http://127.0.0.1:9999", "clientId");
         Q_EMIT _implicitFlow.authenticationNeeded();{{/isImplicit}}
-        {{#isApplication}}
+    {{#isApplication}}
     } else if(worker->error_type == QNetworkReply::AuthenticationRequiredError){
         connect(&_credentialFlow, SIGNAL(tokenReceived()), this, SLOT(tokenAvailable()));
         QStringList scope;
@@ -913,7 +921,7 @@ void {{classname}}::{{nickname}}Callback({{prefix}}HttpRequestWorker *worker) {
         //TODO get clientID and Secret and state in the config? https://swagger.io/docs/specification/authentication/oauth2/ states that you should do as you like
         _credentialFlow.setVariables(tokenUrl , scopeStr, "clientId", "clientSecret");
         Q_EMIT _credentialFlow.authenticationNeeded();{{/isApplication}}
-        {{#isPassword}}
+    {{#isPassword}}
     } else if(worker->error_type == QNetworkReply::AuthenticationRequiredError){
         connect(&_passwordFlow, SIGNAL(tokenReceived()), this, SLOT(tokenAvailable()));
         QStringList scope;

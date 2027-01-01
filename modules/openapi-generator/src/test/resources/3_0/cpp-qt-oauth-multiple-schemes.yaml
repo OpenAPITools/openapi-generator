@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info:
+  title: Multiple OAuth2 schemes
+  version: 1.0.0
+security:
+  - authorizationCodePrimary: []
+  - authorizationCodeSecondary: []
+  - implicitPrimary: []
+  - implicitSecondary: []
+  - clientCredentialsPrimary: []
+  - clientCredentialsSecondary: []
+  - passwordPrimary: []
+  - passwordSecondary: []
+paths:
+  /test:
+    get:
+      operationId: testEndpoint
+      responses:
+        '200':
+          description: OK
+components:
+  securitySchemes:
+    authorizationCodePrimary:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/primary/authorize
+          tokenUrl: http://localhost/primary/token
+          scopes: {}
+    authorizationCodeSecondary:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/secondary/authorize
+          tokenUrl: http://localhost/secondary/token
+          scopes: {}
+    implicitPrimary:
+      type: oauth2
+      flows:
+        implicit:
+          authorizationUrl: http://localhost/primary/authorize
+          scopes: {}
+    implicitSecondary:
+      type: oauth2
+      flows:
+        implicit:
+          authorizationUrl: http://localhost/secondary/authorize
+          scopes: {}
+    clientCredentialsPrimary:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost/primary/token
+          scopes: {}
+    clientCredentialsSecondary:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost/secondary/token
+          scopes: {}
+    passwordPrimary:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: http://localhost/primary/token
+          scopes: {}
+    passwordSecondary:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: http://localhost/secondary/token
+          scopes: {}

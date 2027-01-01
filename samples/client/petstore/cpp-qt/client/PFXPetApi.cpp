@@ -264,32 +264,34 @@ void PFXPetApi::addPet(const PFXPet &pfx_pet) {
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::addPetCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::addPetCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -420,32 +422,34 @@ void PFXPetApi::deletePet(const qint64 &pet_id, const ::test_namespace::Optional
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::deletePetCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::deletePetCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -589,32 +593,34 @@ void PFXPetApi::findPetsByStatus(const QList<QString> &status) {
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::findPetsByStatusCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::findPetsByStatusCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -768,32 +774,34 @@ void PFXPetApi::findPetsByTags(const QList<QString> &tags) {
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::findPetsByTagsCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::findPetsByTagsCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -928,32 +936,34 @@ void PFXPetApi::updatePet(const PFXPet &pfx_pet) {
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::updatePetCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::updatePetCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -1033,32 +1043,34 @@ void PFXPetApi::updatePetWithForm(const qint64 &pet_id, const ::test_namespace::
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::updatePetWithFormCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::updatePetWithFormCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
@@ -1138,32 +1150,34 @@ void PFXPetApi::uploadFile(const qint64 &pet_id, const ::test_namespace::Optiona
             Q_EMIT allPendingRequestsCompleted();
         }
     });
-    _OauthMethod = OauthMethod::ImplicitFlow;
-    _implicitFlow.link();
-    _passwordFlow.unlink();
-    _authFlow.unlink();
-    _credentialFlow.unlink();
-    QStringList scopeImplicitFlow;
-    scopeImplicitFlow.append("write:pets");
-    scopeImplicitFlow.append("read:pets");
-    auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
-    if(tokenImplicitFlow.isValid())
-        input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
+    {
+        _OauthMethod = OauthMethod::ImplicitFlow;
+        _implicitFlow.link();
+        _passwordFlow.unlink();
+        _authFlow.unlink();
+        _credentialFlow.unlink();
+        QStringList scopeImplicitFlow;
+        scopeImplicitFlow.append("write:pets");
+        scopeImplicitFlow.append("read:pets");
+        auto tokenImplicitFlow = _implicitFlow.getToken(scopeImplicitFlow.join(" "));
+        if(tokenImplicitFlow.isValid())
+            input.headers.insert("Authorization", "Bearer " + tokenImplicitFlow.getToken());
 
-    _latestWorker = new PFXHttpRequestWorker(this, _manager);
-    _latestWorker->setTimeOut(_timeOut);
-    _latestWorker->setWorkingDirectory(_workingDirectory);
+        _latestWorker = new PFXHttpRequestWorker(this, _manager);
+        _latestWorker->setTimeOut(_timeOut);
+        _latestWorker->setWorkingDirectory(_workingDirectory);
 
-    connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::uploadFileCallback);
-    connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
-    connect(_latestWorker, &QObject::destroyed, this, [this] {
-        if(findChildren<PFXHttpRequestWorker*>().count() == 0){
-            Q_EMIT allPendingRequestsCompleted();
-        }
-    });
+        connect(_latestWorker, &PFXHttpRequestWorker::on_execution_finished, this, &PFXPetApi::uploadFileCallback);
+        connect(this, &PFXPetApi::abortRequestsSignal, _latestWorker, &QObject::deleteLater);
+        connect(_latestWorker, &QObject::destroyed, this, [this] {
+            if(findChildren<PFXHttpRequestWorker*>().count() == 0){
+                Q_EMIT allPendingRequestsCompleted();
+            }
+        });
 
-    _latestInput = input;
-    _latestScope = scopeImplicitFlow;
+        _latestInput = input;
+        _latestScope = scopeImplicitFlow;
+    }
 
 
 
