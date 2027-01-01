@@ -31,17 +31,9 @@
         throw new Error(`Response header ${name} must be null`);
 {{/isNull}}
 {{^isNull}}
-{{#vendorExtensions.x-typescript-header-dates}}
+{{#vendorExtensions}}
         return {{>apisDateConversion}};
-{{/vendorExtensions.x-typescript-header-dates}}
-{{#vendorExtensions.x-typescript-header-model}}
-        return {{#isArray}}{{#vendorExtensions.x-is-set-type}}new Set({{/vendorExtensions.x-is-set-type}}jsonValue.map({{.}}FromJSON){{#vendorExtensions.x-is-set-type}}){{/vendorExtensions.x-is-set-type}}{{/isArray}}{{#isMap}}runtime.mapValues(jsonValue, {{.}}FromJSON){{/isMap}}{{^isContainer}}{{.}}FromJSON(jsonValue){{/isContainer}};
-{{/vendorExtensions.x-typescript-header-model}}
-{{^vendorExtensions.x-typescript-header-dates}}
-{{^vendorExtensions.x-typescript-header-model}}
-        return {{#vendorExtensions.x-is-set-type}}new Set({{/vendorExtensions.x-is-set-type}}jsonValue{{#vendorExtensions.x-is-set-type}}){{/vendorExtensions.x-is-set-type}};
-{{/vendorExtensions.x-typescript-header-model}}
-{{/vendorExtensions.x-typescript-header-dates}}
+{{/vendorExtensions}}
 {{/isNull}}
     }
 

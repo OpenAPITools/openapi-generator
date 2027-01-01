@@ -24,17 +24,21 @@ assert.strictEqual(jsonStringifyForHeader(undefined), undefined);
         assert.deepStrictEqual(JSON.parse(json), { file_path: value });
     }
     const response = new Response(null, { status: 204, headers: {
+        'X-Groups': '[["a", "b"]]',
+        'X-Batches': '{"first":[{"file_path":"/file"}]}',
         'X-Tags': '["a", "b"]',
         'X-Results': '[{"file_path":"/file"}]',
     } });
     const tags = api.parseGetJsonXTagsHeader(response);
     assert.ok(tags instanceof Set);
-    assert.ok(tags.has('a'));
+    assert.deepStrictEqual(tags, new Set(['a', 'b']));
+    assert.deepStrictEqual(api.parseGetJsonXGroupsHeader(response), [new Set(['a', 'b'])]);
     const results = api.parseGetJsonXResultsHeader(response);
     assert.ok(results instanceof Set);
     const withoutRuntimeChecks = process.argv[3] === 'true';
     const expected = withoutRuntimeChecks ? { file_path: '/file' } : { filePath: '/file' };
     assert.deepStrictEqual([...results], [expected]);
+    assert.deepStrictEqual(api.parseGetJsonXBatchesHeader(response), { first: [expected] });
 
     Object.prototype.toJSON = () => undefined;
     try {

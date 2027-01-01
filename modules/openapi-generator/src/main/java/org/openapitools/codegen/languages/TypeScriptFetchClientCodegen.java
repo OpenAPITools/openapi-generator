@@ -1061,11 +1061,13 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     }
                     header.vendorExtensions.put("x-typescript-parser-name", name);
                     header.vendorExtensions.put("x-typescript-parser-status", responseStatusCondition(response, op.responses));
-                    CodegenProperty value = header.isContainer ? header.items : header;
-                    if (hasDatesToConvert(header)) {
-                        header.vendorExtensions.put("x-typescript-header-dates", true);
-                    } else if (!withoutRuntimeChecks && value != null && models.contains(value.dataType)) {
-                        header.vendorExtensions.put("x-typescript-header-model", value.dataType);
+                    CodegenProperty value = getMostInnerItems(header);
+                    if (!hasDatesToConvert(header)) {
+                        if (!withoutRuntimeChecks && models.contains(value.dataType)) {
+                            header.vendorExtensions.put("x-typescript-header-model", value.dataType);
+                        } else {
+                            header.vendorExtensions.put("x-typescript-header-raw", true);
+                        }
                     }
                 }
             }

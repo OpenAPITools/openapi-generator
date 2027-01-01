@@ -44,6 +44,24 @@ paths:
                     uniqueItems: true
                     items:
                       $ref: '#/components/schemas/HeaderArg'
+            X-Groups:
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type: array
+                      uniqueItems: true
+                      items: { type: string }
+            X-Batches:
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/HeaderArg'
   /vendor:
     get:
       operationId: getVendor
