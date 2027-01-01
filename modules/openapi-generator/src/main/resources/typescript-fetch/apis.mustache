@@ -273,18 +273,21 @@ export class {{classname}} extends runtime.BaseAPI {
         {{/bodyParam}}
         {{/hasContentTypeRequestVariants}}
         {{#headerParams}}
-        {{#headerIsJsonMimeType}}
-        {{#jsonHeaderUsesModelSerializer}}
+        {{#usesJsonHeaderSerializer}}
         if (requestParameters['{{paramName}}'] !== undefined) {
+            {{#jsonHeaderUsesModelSerializer}}
             const jsonHeaderValue = runtime.jsonStringifyForHeader({{dataType}}ToJSON(requestParameters['{{paramName}}']));
+            {{/jsonHeaderUsesModelSerializer}}
+            {{^jsonHeaderUsesModelSerializer}}
+            const jsonHeaderValue = runtime.jsonStringifyForHeader(requestParameters['{{paramName}}']);
+            {{/jsonHeaderUsesModelSerializer}}
             if (jsonHeaderValue !== undefined) {
                 headerParameters['{{baseName}}'] = jsonHeaderValue;
             }
         }
 
-        {{/jsonHeaderUsesModelSerializer}}
-        {{/headerIsJsonMimeType}}
-        {{^jsonHeaderUsesModelSerializer}}
+        {{/usesJsonHeaderSerializer}}
+        {{^usesJsonHeaderSerializer}}
         {{#isArray}}
         if (requestParameters['{{paramName}}'] != null) {
             headerParameters['{{baseName}}'] = {{#uniqueItems}}Array.from({{/uniqueItems}}requestParameters['{{paramName}}']{{#uniqueItems}}){{/uniqueItems}}!.join(runtime.COLLECTION_FORMATS["{{collectionFormat}}"]);
@@ -297,7 +300,7 @@ export class {{classname}} extends runtime.BaseAPI {
         }
 
         {{/isArray}}
-        {{/jsonHeaderUsesModelSerializer}}
+        {{/usesJsonHeaderSerializer}}
         {{/headerParams}}
         {{#authMethods}}
         {{#isBasic}}

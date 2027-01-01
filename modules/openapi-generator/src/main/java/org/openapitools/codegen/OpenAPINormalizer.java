@@ -664,6 +664,9 @@ public class OpenAPINormalizer {
                     DefaultCodegen.getJsonResponseHeaderSchema(headerKey, source));
             if (getRule(NORMALIZE_31SPEC) && getRule(SIMPLIFY_ONEOF_ANYOF)
                     && DefaultCodegen.isNullOnlyHeaderUnion(openAPI, json)) {
+                if (DefaultCodegen.excludesHeaderNull(json)) {
+                    continue;
+                }
                 Schema<?> copy = cloneSchema(json, true);
                 setType(copy, "null");
                 source.getContent().values().iterator().next().setSchema(copy);

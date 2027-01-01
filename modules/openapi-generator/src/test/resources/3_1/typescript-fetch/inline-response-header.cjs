@@ -1,7 +1,12 @@
 const assert = require('node:assert/strict');
 const { DefaultApi } = require(process.argv[2]);
 const api = new DefaultApi();
+api.readRequestOpts({xArg: {test: 1}, xProblemArg: {test: 2}}).then(({headers}) => {
+    assert.equal(headers['X-Arg'], '{"test":1}');
+    assert.equal(headers['X-Problem-Arg'], '{"test":2}');
+});
 const response = new Response(null, { headers: {
+    'X-Blocked': 'null',
     'X-Choice': '"example"',
     'X-Only': 'null',
     'X-Only-Ref': 'null',
@@ -15,6 +20,7 @@ const response = new Response(null, { headers: {
 
 assert.equal(api.parseReadXChoiceHeader(response), 'example');
 assert.equal(api.parseReadXOnlyHeader(response), null);
+assert.throws(() => api.parseReadXBlockedHeader(response));
 assert.equal(api.parseReadXOnlyRefHeader(response), null);
 assert.equal(api.parseReadXAnythingHeader(response), null);
 assert.deepEqual(api.parseReadXFreeHeader(response), {ok: true});

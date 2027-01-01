@@ -55,12 +55,13 @@ public class ResponseHeaderContentTest {
 
     @DataProvider
     public Object[][] nullableHeaders() {
-        return new Object[][] {{"X-Anything", false}, {"X-Free", false}, {"X-Repeat", true},
-                {"X-Only-Ref", true}, {"X-Any", false}, {"X-One", false}};
+        return new Object[][] {{"X-Anything", true, false}, {"X-Free", true, false}, {"X-Repeat", true, true},
+                {"X-Only-Ref", true, true}, {"X-Any", true, false}, {"X-One", true, false},
+                {"X-Blocked", false, false}, {"X-Blocked-One", false, false}};
     }
 
     @Test(dataProvider = "nullableHeaders")
-    public void testJsonResponseHeaderNullability(String name, boolean nullOnly) {
+    public void testJsonResponseHeaderNullability(String name, boolean nullable, boolean nullOnly) {
         for (boolean normalize : new boolean[] {false, true}) {
             OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
             if (normalize) {
@@ -73,7 +74,7 @@ public class ResponseHeaderContentTest {
             var header = codegen.fromResponse("200", response).headers.stream()
                     .filter(h -> name.equals(h.baseName)).findFirst().orElseThrow();
             codegen.prepareJsonResponseHeader(response, header);
-            assertTrue(header.isNullable, name + " normalize=" + normalize);
+            assertEquals(header.isNullable, nullable, name + " normalize=" + normalize);
             assertEquals(header.isNull, nullOnly, name + " normalize=" + normalize);
         }
     }
@@ -91,7 +92,30 @@ public class ResponseHeaderContentTest {
             }
         }
         assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only",
-                "X-Anything", "X-Free", "X-Repeat", "X-Map", "X-Only-Ref", "X-Any", "X-One"));
+                "X-Anything", "X-Free", "X-Repeat", "X-Map", "X-Only-Ref", "X-Any", "X-One", "X-Blocked", "X-Blocked-One"));
+    }
+
+    @Test
+    public void testSchemalessHeaderContent() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
+        var operation = api.getPaths().get("/read").getGet();
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        var op = codegen.fromOperation("/read", "GET", operation, null);
+        var headers = op.responses.get(0).getResponseHeaders();
+        var json = headers.stream().filter(h -> "X-Free".equals(h.baseName)).findFirst().orElseThrow();
+        assertTrue(json.isAnyType);
+        assertEquals(json.contentType, "application/json");
+        for (String name : new String[]{"X-Plain", "Content-Type"}) {
+            var header = headers.stream().filter(h -> name.equals(h.baseName)).findFirst().orElseThrow();
+            assertTrue(header.isString, name);
+            assertFalse(header.headerIsJsonMimeType);
+        }
+        assertEquals(op.headerParams.size(), 2);
+        for (CodegenParameter arg : op.headerParams) {
+            assertTrue(arg.isAnyType, arg.baseName);
+            assertTrue(arg.headerIsJsonMimeType, arg.baseName);
+        }
     }
 
     @DataProvider

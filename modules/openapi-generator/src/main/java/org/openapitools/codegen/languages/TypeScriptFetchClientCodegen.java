@@ -1128,13 +1128,22 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         // updateOperationParameterForEnum, for one, is what prefixes an enum parameter's type name with the
         // operation's, and a variant it never visited would be left referencing a type nobody declares.
         this.mergeContentTypeVariants(operations);
+        enableJsonHeaderHelper(operations.getOperations().getOperation());
         addJsonResponseHeaders(operations);
 
         return operations;
     }
 
+    private void enableJsonHeaderHelper(List<CodegenOperation> operations) {
+        if (operations.stream().anyMatch(op -> op.headerParams != null && op.headerParams.stream()
+                .anyMatch(p -> p.headerIsJsonMimeType && p.isAnyType))) {
+            additionalProperties.put("hasJsonContentModelHeader", true);
+        }
+    }
+
     @Override
     public WebhooksMap postProcessWebhooksWithModels(WebhooksMap webhooks, List<ModelMap> allModels) {
+        enableJsonHeaderHelper(webhooks.getWebhooks().getOperation());
         if (webhooks.getWebhooks().getOperation().stream()
                 .anyMatch(operation -> operation.headerParams != null && operation.headerParams.stream()
                         .anyMatch(parameter -> ((ExtendedCodegenParameter) parameter).jsonHeaderUsesModelSerializer))) {
@@ -1882,6 +1891,10 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         public boolean isUniqueId; // this parameter represents a unique id (x-isUniqueId: true)
         public List<CodegenProperty> readOnlyVars; // a list of read-only properties
         public boolean hasReadOnly = false; // indicates the type has at least one read-only property
+
+        public boolean usesJsonHeaderSerializer() {
+            return jsonHeaderUsesModelSerializer || (headerIsJsonMimeType && isAnyType);
+        }
 
         public boolean itemsAreUniqueId() {
             return TypeScriptFetchClientCodegen.itemsAreUniqueId(this.items);
