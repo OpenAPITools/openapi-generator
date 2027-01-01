@@ -173,6 +173,9 @@ public class JavaCXFClientCodegen extends AbstractJavaCodegen
     @Override
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
+        if (property.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            model.imports.add("JsonInclude");
+        }
         model.imports.remove("ApiModelProperty");
         model.imports.remove("ApiModel");
         model.imports.remove("JsonTypeName");

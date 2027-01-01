@@ -64,7 +64,9 @@ public class JavaModelDefaultsTest {
     @DataProvider
     public Object[][] servers() {
         return new Object[][]{{"java-dubbo"}, {"java-inflector"}, {"java-pkmst"}, {"java-play-framework"},
-                {"java-undertow-server"}, {"java-vertx"}, {"java-vertx-web"}, {"java-microprofile"}};
+                {"java-undertow-server"}, {"java-vertx"}, {"java-vertx-web"}, {"java-microprofile"},
+                {"jaxrs-cxf"}, {"jaxrs-cxf-extended"}, {"jaxrs-cxf-cdi"}, {"jaxrs-jersey"}, {"jaxrs-resteasy"},
+                {"jaxrs-resteasy-eap"}, {"jaxrs-spec"}, {"java-msf4j"}};
     }
 
     @Test(dataProvider = "servers")
@@ -189,6 +191,30 @@ public class JavaModelDefaultsTest {
                 .setOutputDir(output.toString()).toClientOptInput()).generate();
         assertThat(output.resolve("pom.xml")).content()
                 .contains("<applySchemaDefaultsToModelFields>false</applySchemaDefaultsToModelFields>");
+    }
+
+    @Test
+    public void cxfOnlyOmitsUnsetClientDefaults() throws IOException {
+        String client = order(config("jaxrs-cxf-client", false));
+        assertThat(client).contains("import com.fasterxml.jackson.annotation.JsonInclude;",
+                "@JsonInclude(JsonInclude.Include.NON_NULL)", "if (this.tags == null)", "if (this.attributes == null)")
+                .doesNotContain("complete = false;", "priority = 7;");
+        assertThat(order(config("jaxrs-cxf-client", true))).contains("complete = false;").doesNotContain("@JsonInclude(");
+        assertThat(order(config("jaxrs-cxf-client", null))).contains("complete = false;");
+        assertThat(order(config("jaxrs-cxf", false))).doesNotContain("@JsonInclude(");
+    }
+
+    @Test
+    public void jaxrsBuildersKeepParameterDefaults() {
+        for (String serializer : List.of("jackson", "jsonb")) {
+            Map<String, Path> files = generate(config("jaxrs-spec", false)
+                    .addAdditionalProperty("serializationLibrary", serializer)
+                    .addAdditionalProperty("generateBuilders", true)
+                    .addAdditionalProperty("generateConstructorWithAllArgs", true));
+            assertThat(files.get("Order.java")).content().contains("class OrderBuilder", "Boolean complete;")
+                    .doesNotContain("complete = false;", "priority = 7;");
+            assertThat(files.get("OrdersApi.java")).content().contains("@DefaultValue(\"42\")");
+        }
     }
 
     @Test

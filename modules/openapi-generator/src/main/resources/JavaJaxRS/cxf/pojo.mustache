@@ -58,6 +58,9 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
 {{#vendorExtensions.x-field-extra-annotation}}
 {{{.}}}
 {{/vendorExtensions.x-field-extra-annotation}}
+{{#vendorExtensions.x-java-omit-if-unset}}
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+{{/vendorExtensions.x-java-omit-if-unset}}
 {{#vendorExtensions.x-is-jackson-optional-nullable}}
   {{#isContainer}}
   private JsonNullable<{{{datatypeWithEnum}}}> {{name}} = JsonNullable.<{{{datatypeWithEnum}}}>undefined();
@@ -177,6 +180,11 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
     return this;
   {{/vendorExtensions.x-is-jackson-optional-nullable}}
   {{^vendorExtensions.x-is-jackson-optional-nullable}}
+    {{#vendorExtensions.x-java-suppressed-default}}
+    if (this.{{name}} == null) {
+      this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
+    }
+    {{/vendorExtensions.x-java-suppressed-default}}
     this.{{name}}.add({{name}}Item);
     return this;
   {{/vendorExtensions.x-is-jackson-optional-nullable}}
@@ -193,6 +201,11 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
     return this;
   {{/vendorExtensions.x-is-jackson-optional-nullable}}
   {{^vendorExtensions.x-is-jackson-optional-nullable}}
+    {{#vendorExtensions.x-java-suppressed-default}}
+    if (this.{{name}} == null) {
+      this.{{name}} = new {{{vendorExtensions.x-java-container-instantiation-type}}}<>();
+    }
+    {{/vendorExtensions.x-java-suppressed-default}}
     this.{{name}}.put(key, {{name}}Item);
     return this;
   {{/vendorExtensions.x-is-jackson-optional-nullable}}
