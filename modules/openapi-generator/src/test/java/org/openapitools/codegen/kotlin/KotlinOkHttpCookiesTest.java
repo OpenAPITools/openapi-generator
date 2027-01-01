@@ -28,7 +28,7 @@ public class KotlinOkHttpCookiesTest {
         Path client = generate(Map.of()).resolve("infrastructure/ApiClient.kt");
 
         assertFileContains(client,
-                "apiKey[\"SESSION\"]?.let { key ->",
+                "apiKeyProvider(\"SESSION\")?.let { key ->",
                 "if (requestConfig.usesScheme(\"session\") && cookies.none { it.startsWith(\"SESSION=\") }) {",
                 "requestConfig.headers[\"Cookie\"] = (cookies + \"SESSION=$value\").joinToString(\"; \")");
     }
