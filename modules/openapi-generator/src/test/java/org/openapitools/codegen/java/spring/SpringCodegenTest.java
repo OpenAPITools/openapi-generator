@@ -1935,6 +1935,27 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void testFeignClientContextIdFallsBackToDefaultName() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/petstore-auth.yaml", SPRING_CLOUD_LIBRARY);
+
+        JavaFileAssert.assertThat(files.get("SomeApiClient.java"))
+                .assertTypeAnnotations()
+                .containsWithNameAndAttributes("FeignClient", Map.of(
+                        "name", "\"${some.name:some}\"",
+                        "contextId", "\"${some.contextId:${some.name:some}}\""));
+    }
+
+    @Test
+    public void testFeignClientContextIdDisabled() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/petstore-auth.yaml",
+                SPRING_CLOUD_LIBRARY, Map.of(USE_FEIGN_CLIENT_CONTEXT_ID, false));
+
+        JavaFileAssert.assertThat(files.get("SomeApiClient.java"))
+                .assertTypeAnnotations()
+                .containsWithNameAndDoesNotContainAttributes("FeignClient", List.of("contextId"));
+    }
+
+    @Test
     public void testGenerationOfClientPropertiesConfigurationForOAuth() throws Exception {
         File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
         output.deleteOnExit();
