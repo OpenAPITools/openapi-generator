@@ -938,6 +938,33 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void testNestedCollectionDefaultCompilesAndIsIndependentPerInstance() throws Exception {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/java/nested-collection-default.yaml",
+                RESTCLIENT, Map.of(SERIALIZATION_LIBRARY, SERIALIZATION_LIBRARY_JACKSON));
+        Path classes = newTempFolder();
+        // The generator's test classpath has Jackson but lacks the RestClient's Jakarta annotations.
+        Path generated = Files.writeString(classes.resolve("Generated.java"),
+                "package jakarta.annotation; public @interface Generated { String[] value(); String date(); String comments(); }");
+        Path nullable = Files.writeString(classes.resolve("Nullable.java"), "package jakarta.annotation; public @interface Nullable {}");
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
+                "-classpath", System.getProperty("java.class.path"), "-d", classes.toString(),
+                generated.toString(), nullable.toString(),
+                files.get("OrderRequest.java").getPath(), files.get("Cart.java").getPath());
+        Assert.assertEquals(result, 0, diagnostics.toString(StandardCharsets.UTF_8));
+
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{classes.toUri().toURL()}, getClass().getClassLoader())) {
+            Class<?> request = loader.loadClass("org.openapitools.client.model.OrderRequest");
+            Object first = request.getMethod("getCart").invoke(request.getConstructor().newInstance());
+            Object second = request.getMethod("getCart").invoke(request.getConstructor().newInstance());
+            List<?> items = (List<?>) first.getClass().getMethod("getItems").invoke(first);
+            assertThat(items).isEqualTo(List.of("first", "second"));
+            items.clear();
+            assertThat(second.getClass().getMethod("getItems").invoke(second)).isEqualTo(List.of("first", "second"));
+        }
+    }
+
+    @Test
     public void testNestedArrayDefaultDoesNotSeedAddItemWithDefault() {
         final Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/java/petstore-with-fake-endpoints-models-for-testing-okhttp-gson.yaml",
