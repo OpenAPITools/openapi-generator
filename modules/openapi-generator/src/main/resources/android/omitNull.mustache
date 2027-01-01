@@ -1,0 +1,29 @@
+
+  /** Omit a null field without changing the null policy of other fields or nested values. */
+  public static final class OmitNull implements com.google.gson.TypeAdapterFactory {
+    @Override
+    public <T> com.google.gson.TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+      final com.google.gson.TypeAdapter<T> delegate = gson.getAdapter(type);
+      return new com.google.gson.TypeAdapter<T>() {
+        @Override
+        public void write(com.google.gson.stream.JsonWriter out, T value) throws java.io.IOException {
+          if (value != null) {
+            delegate.write(out, value);
+            return;
+          }
+          boolean serializeNulls = out.getSerializeNulls();
+          try {
+            out.setSerializeNulls(false);
+            out.nullValue();
+          } finally {
+            out.setSerializeNulls(serializeNulls);
+          }
+        }
+
+        @Override
+        public T read(com.google.gson.stream.JsonReader in) throws java.io.IOException {
+          return delegate.read(in);
+        }
+      };
+    }
+  }

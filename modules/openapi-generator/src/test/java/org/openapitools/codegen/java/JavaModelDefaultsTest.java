@@ -267,6 +267,38 @@ public class JavaModelDefaultsTest {
     }
 
     @Test
+    public void androidPreservesUnrelatedNullsInNestedModels() throws Exception {
+        for (String library : List.of("volley", "httpclient")) {
+            Map<String, Path> files = generate(config("android", false).setLibrary(library));
+            Path source = files.get("JsonUtil.java");
+            assertThat(files.get("Order.java")).content().contains("Boolean complete;", "Integer priority;")
+                    .doesNotContain(" = ;", " = [];", " = initial;");
+            try (URLClassLoader loader = compile(source.getParent().getParent().getParent().getParent(), source)) {
+                Class<?> json = loader.loadClass("org.openapitools.client.JsonUtil");
+                Class<?> orderType = loader.loadClass("org.openapitools.client.model.Order");
+                Class<?> selectionType = loader.loadClass("org.openapitools.client.model.Selection");
+                Object order = orderType.getConstructor().newInstance();
+                Object selection = selectionType.getConstructor().newInstance();
+                selectionType.getMethod("setOrder", orderType).invoke(selection, order);
+                ObjectMapper mapper = new ObjectMapper();
+                var serialize = json.getMethod("serialize", Object.class);
+                JsonNode request = mapper.readTree((String) serialize.invoke(null, selection));
+                assertThat(request.has("state")).isFalse();
+                assertThat(request.at("/order/complete").isMissingNode()).isTrue();
+                assertThat(request.at("/order/note").isNull()).isTrue();
+                assertThat(request.at("/order/priority").isNull()).isTrue();
+                orderType.getMethod("setComplete", Boolean.class).invoke(order, false);
+                JsonNode explicit = mapper.readTree((String) serialize.invoke(null, selection));
+                assertThat(explicit.at("/order/complete").isBoolean()).isTrue();
+                assertThat(explicit.at("/order/complete").booleanValue()).isFalse();
+            }
+            String enabled = order(config("android", true).setLibrary(library));
+            assertThat(enabled).contains("complete = false;").doesNotContain("OmitNull");
+            assertThat(order(config("android", null).setLibrary(library))).isEqualTo(enabled);
+        }
+    }
+
+    @Test
     public void syntheticContainersAreNotDeclaredDefaults() {
         for (boolean declaredFirst : List.of(true, false)) {
             JavaPlayFrameworkCodegen generator = new JavaPlayFrameworkCodegen();

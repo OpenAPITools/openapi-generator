@@ -63,6 +63,7 @@ public class AndroidClientCodegen extends DefaultCodegen implements CodegenConfi
     @Getter @Setter
     protected String androidBuildToolsVersion;
     @Setter protected Boolean serializableModel = false;
+    @Getter @Setter private boolean applySchemaDefaultsToModelFields = true;
 
     // requestPackage and authPackage are used by the "volley" template/library
     @Setter protected String requestPackage = "org.openapitools.client.request";
@@ -155,6 +156,7 @@ public class AndroidClientCodegen extends DefaultCodegen implements CodegenConfi
         importMapping.put("List", "java.util.*");
         importMapping.put("Set", "java.util.*");
 
+        cliOptions.add(JavaModelDefaults.option(applySchemaDefaultsToModelFields));
         cliOptions.add(new CliOption(CodegenConstants.MODEL_PACKAGE, CodegenConstants.MODEL_PACKAGE_DESC));
         cliOptions.add(new CliOption(CodegenConstants.API_PACKAGE, CodegenConstants.API_PACKAGE_DESC));
         cliOptions.add(new CliOption(CodegenConstants.INVOKER_PACKAGE, CodegenConstants.INVOKER_PACKAGE_DESC));
@@ -410,8 +412,17 @@ public class AndroidClientCodegen extends DefaultCodegen implements CodegenConfi
     }
 
     @Override
+    protected CodegenProperty fromModelProperty(String name, Schema schema, boolean required) {
+        boolean suppress = !applySchemaDefaultsToModelFields && hasSchemaDefault(schema);
+        CodegenProperty property = super.fromModelProperty(name, schema, required);
+        return suppress ? JavaModelDefaults.suppress(property, true) : property;
+    }
+
+    @Override
     public void processOpts() {
         super.processOpts();
+        convertPropertyToBooleanAndWriteBack(JavaModelDefaults.OPTION, this::setApplySchemaDefaultsToModelFields);
+        writePropertyBack(JavaModelDefaults.OPTION, applySchemaDefaultsToModelFields);
 
         if (additionalProperties.containsKey(CodegenConstants.INVOKER_PACKAGE)) {
             this.setInvokerPackage((String) additionalProperties.get(CodegenConstants.INVOKER_PACKAGE));
