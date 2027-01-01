@@ -853,4 +853,32 @@ public class PhpNextgenClientCodegenTest {
                     requestMethod + " must use the query separator to build the URI");
         }
     }
+
+    @Test
+    public void testSingleQuotesInPathAreEscaped() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/quoted-path.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        String apiContent = Files.readString(files.get("DefaultApi.php").toPath());
+
+        Assert.assertListContains(extractMethodLines(apiContent, "getAccountRequest"),
+                a -> a.equals("$resourcePath = '/Accounts(\\'{AccountID}\\')';"),
+                "getAccountRequest must escape the single quotes in the resource path");
+        Assert.assertListContains(extractMethodLines(apiContent, "getContactRequest"),
+                a -> a.equals("$resourcePath = '/Contacts/{ContactID}';"),
+                "getContactRequest must keep the resource path /Contacts/{ContactID}");
+    }
 }
