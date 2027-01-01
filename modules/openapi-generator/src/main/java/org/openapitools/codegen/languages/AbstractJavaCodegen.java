@@ -2258,6 +2258,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         if (hasOptionalNullableExplicitNullDefault(cp, originalSchema, resolvedSchema)) {
             return null;
         }
+        if (deferDefaultValue(cp, resolvedSchema)) {
+            return null;
+        }
         String complexDefault = renderComplexDefaultValue(cp, originalSchema, resolvedSchema);
         if (complexDefault != null) {
             return complexDefault;
@@ -2414,7 +2417,16 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return super.toDefaultValue(schema);
     }
 
+    /** Some defaults depend on the representation selected during model post-processing. */
+    boolean deferDefaultValue(CodegenProperty property, Schema<?> resolvedSchema) {
+        return false;
+    }
+
     private String renderComplexDefaultValue(CodegenProperty property, Schema schema, Schema resolvedSchema) {
+        return defaultValueRenderer().render(property, schema, resolvedSchema);
+    }
+
+    JavaDefaultValueRenderer defaultValueRenderer() {
         JavaDefaultValueRenderer.Context context = new JavaDefaultValueRenderer.Context(
                 openAPI,
                 dateLibrary,
@@ -2425,7 +2437,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 this::fromProperty,
                 this::getDefaultCollectionType,
                 this::getComposedSchemaProperties);
-        return new JavaDefaultValueRenderer(context).render(property, schema, resolvedSchema);
+        return new JavaDefaultValueRenderer(context);
     }
 
     private boolean hasOptionalNullableExplicitNullDefault(CodegenProperty property, Schema originalSchema,
