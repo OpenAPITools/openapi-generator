@@ -55,7 +55,8 @@ public class ResponseHeaderContentTest {
 
     @DataProvider
     public Object[][] nullableHeaders() {
-        return new Object[][] {{"X-Anything", false}, {"X-Only-Ref", true}, {"X-Any", false}, {"X-One", false}};
+        return new Object[][] {{"X-Anything", false}, {"X-Free", false}, {"X-Repeat", true},
+                {"X-Only-Ref", true}, {"X-Any", false}, {"X-One", false}};
     }
 
     @Test(dataProvider = "nullableHeaders")
@@ -90,7 +91,7 @@ public class ResponseHeaderContentTest {
             }
         }
         assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only",
-                "X-Anything", "X-Only-Ref", "X-Any", "X-One"));
+                "X-Anything", "X-Free", "X-Repeat", "X-Map", "X-Only-Ref", "X-Any", "X-One"));
     }
 
     @DataProvider

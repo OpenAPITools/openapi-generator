@@ -675,7 +675,11 @@ public class InlineModelResolver {
             String name = namePrefix + entry.getKey() + "_header";
             Schema headerSchema = header.getSchema();
             if (headerSchema == null) {
-                flattenContent(header.getContent(), name);
+                // A null-only header needs no model and must not be reused as a nullable value union.
+                Schema<?> json = DefaultCodegen.getJsonResponseHeaderSchema(entry.getKey(), header);
+                if (!DefaultCodegen.isNullOnlyHeaderUnion(openAPI, json)) {
+                    flattenContent(header.getContent(), name);
+                }
                 continue;
             }
             Schema refSchema = extractInlineModel(headerSchema, headerSchema.getTitle(), name);
