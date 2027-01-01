@@ -31,6 +31,9 @@ for headers in ({"X-Json-Result": "null"}, {"X-Json-Result": "{"},
         api.parse_download_file_x_json_result_header(response)
 
 response.status_code = 200
+response.headers = {"X-Byte": '"SGk="', "X-Bytes": '["SGk=", "QQ=="]'}
+check.assertEqual(api.parse_download_file_x_byte_header(response), "SGk=")
+check.assertEqual(api.parse_download_file_x_bytes_header(response), ["SGk=", "QQ=="])
 response.headers = {"x-value": '"ok"'}
 check.assertEqual(api.parse_read_x_value_200_header(response), "ok")
 response.headers = {}

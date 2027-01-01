@@ -74,6 +74,24 @@ public class PythonClientCodegenTest {
     }
 
     @Test
+    public void testNullableResponseHeaderWithoutNormalizer() throws IOException {
+        Path output = Files.createTempDirectory("python-nullable-header");
+        output.toFile().deleteOnExit();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("python")
+                .setInputSpec("src/test/resources/3_1/response-headers/inline-content.yaml")
+                .addOpenapiNormalizer("DISABLE_ALL", "true")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(config.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        Path api = output.resolve("openapi_client/api/default_api.py");
+        assertFileContains(api, "def parse_read_x_any_header(", "def parse_read_x_one_header(");
+        for (String variant : List.of("any", "one")) {
+            Path model = output.resolve("openapi_client/models/read200_response_x_" + variant + "_header.py");
+            TestUtils.assertFileNotContains(model, "none_type");
+        }
+    }
+
+    @Test
     public void testJsonResponseHeaderRuntime() throws IOException, InterruptedException {
         try {
             if (new ProcessBuilder("python3", "-c", "import urllib3, dateutil; from pydantic import validate_call")
