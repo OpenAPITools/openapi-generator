@@ -7,7 +7,7 @@
 
 module ObjectQuery
   module Models
-    class Shape < Hash
+    class Shape
       include ObjectQuery::Serializable
       include ObjectQuery::Validations
 
@@ -22,7 +22,8 @@ module ObjectQuery
 
       def initialize(**attrs)
         attrs.each do |k, v|
-          if respond_to?("#{k}=")
+          # A method like == or != is not an attribute writer.
+          if k.to_s == 'additional_properties' || self.class.openapi_attributes.key?(k.to_s.to_sym)
             public_send("#{k}=", v)
           else
             # additionalProperties is permitted: stash unknown keys rather than raise.
