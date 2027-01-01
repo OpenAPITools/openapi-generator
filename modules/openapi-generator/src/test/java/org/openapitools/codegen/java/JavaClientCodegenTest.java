@@ -165,6 +165,27 @@ public class JavaClientCodegenTest {
     }
 
     @Test(dataProvider = "nativeContentOptions")
+    public void testNativeResponseInterceptorDocumentation(boolean async, boolean unary) throws IOException {
+        Path output = newTempFolder();
+        new DefaultGenerator().opts(new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR).setLibrary(NATIVE)
+                .addAdditionalProperty(ASYNC_NATIVE, async)
+                .addAdditionalProperty(USE_UNARY_INTERCEPTOR, unary)
+                .setInputSpec("src/test/resources/3_1/java/native/documentation-currency.yaml")
+                .setOutputDir(output.toString()).toClientOptInput()).generate();
+
+        String setter = async ? "setAsyncResponseInterceptor" : "setResponseInterceptor";
+        String readme = Files.readString(output.resolve("README.md"));
+        assertThat(readme).contains("useUnaryInterceptor=true", "java.util.logging");
+        if (unary) {
+            assertThat(readme).contains(setter + "(LoggingResponse::intercept)", "new TeeInputStream(");
+        } else {
+            assertThat(readme).contains(setter + "(response ->", "response.statusCode()")
+                    .doesNotContain("LoggingResponse::intercept", "TeeInputStream");
+        }
+    }
+
+    @Test(dataProvider = "nativeContentOptions")
     public void testNativeContentHeadersAndBinaryBody(boolean jackson3, boolean gzip) {
         Path output = newTempFolder();
         List<File> files = new DefaultGenerator().opts(new CodegenConfigurator()

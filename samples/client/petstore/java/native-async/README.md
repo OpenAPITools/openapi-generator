@@ -117,6 +117,24 @@ public class PetApiExample {
 
 ```
 
+## Response interception and logging
+
+In [Getting Started](#getting-started), register the interceptor on `defaultClient` **before** constructing the API instance.
+The interceptor runs for both successful and error responses before the client checks the status code or reads the body.
+To see the log records, set `example.client.responses.level=FINE` in your `java.util.logging` configuration and make sure your handler accepts `FINE` records.
+
+This client accepts a `Consumer`. You can log the status code or inspect headers without reading the body.
+
+```java
+java.util.logging.Logger log = java.util.logging.Logger.getLogger("example.client.responses");
+defaultClient.setAsyncResponseInterceptor(response ->
+    log.fine(() -> "HTTP " + response.statusCode()));
+```
+
+The body is a single-use `InputStream`. Reading or closing it here can leave the client with an empty result or an incomplete error message.
+A method reference that returns a replacement response can compile as a `Consumer`, but Java discards the return value.
+To log the body as the client reads it, regenerate with `useUnaryInterceptor=true` and return a response that wraps the stream.
+
 ## Documentation for API Endpoints
 
 All URIs are relative to *http://petstore.swagger.io/v2*

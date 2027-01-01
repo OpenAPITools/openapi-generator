@@ -360,12 +360,12 @@ public class ApiClient {
   }
 
   /**
-   * Set a custom response interceptor.
+   * Set the response interceptor for synchronous calls before constructing the API instance.
    *
-   * <p>This is useful for logging, monitoring or extraction of header variables</p>
+   * <p>The interceptor runs before the client checks the status code or reads the body.
+   * Inspect the status and headers without consuming or closing the body stream.</p>
    *
-   * @param interceptor A function invoked before creating each request. A value
-   *                    of null resets the interceptor to a no-op.
+   * @param interceptor The response interceptor, or {@code null} to disable it.
    * @return This object.
    */
   public ApiClient setResponseInterceptor(Consumer<HttpResponse<InputStream>> interceptor) {
@@ -383,12 +383,13 @@ public class ApiClient {
   }
 
   /**
-   * Set a custom async response interceptor. Use this interceptor when asyncNative is set to 'true'.
+   * Set the response interceptor for asynchronous calls ({@code asyncNative=true})
+   * before constructing the API instance.
    *
-   * <p>This is useful for logging, monitoring or extraction of header variables</p>
+   * <p>The interceptor runs before the client checks the status code or reads the body.
+   * Inspect the status and headers without consuming or closing the body stream.</p>
    *
-   * @param interceptor A function invoked before creating each request. A value
-   *                    of null resets the interceptor to a no-op.
+   * @param interceptor The response interceptor, or {@code null} to disable it.
    * @return This object.
    */
   public ApiClient setAsyncResponseInterceptor(Consumer<HttpResponse<InputStream>> interceptor) {
