@@ -208,6 +208,7 @@ import java.util.concurrent.atomic.AtomicLong
             contextual(LocalDateTime::class, LocalDateTimeAdapter)
             contextual(OffsetDateTime::class, OffsetDateTimeAdapter)
             {{/kotlinx-datetime}}
+            contextual(ByteArray::class, ByteArrayAdapter)
             contextual(UUID::class, UUIDAdapter)
             contextual(AtomicInteger::class, AtomicIntegerAdapter)
             contextual(AtomicLong::class, AtomicLongAdapter)

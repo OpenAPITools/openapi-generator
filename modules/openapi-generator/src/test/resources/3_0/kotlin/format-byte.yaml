@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: Properties with the format byte
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths: {}
+components:
+  schemas:
+    Document:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, format: byte}
+        thumbnail: {type: string, format: byte}
+        pages: {type: array, items: {type: string, format: byte}}
+        chapters: {type: array, items: {type: array, items: {type: string, format: byte}}}
+        attachments: {type: object, additionalProperties: {type: string, format: byte}}

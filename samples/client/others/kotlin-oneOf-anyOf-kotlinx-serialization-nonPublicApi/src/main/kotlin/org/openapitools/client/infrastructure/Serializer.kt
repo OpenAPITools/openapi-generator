@@ -28,6 +28,7 @@ internal object Serializer {
             contextual(LocalDate::class, LocalDateAdapter)
             contextual(LocalDateTime::class, LocalDateTimeAdapter)
             contextual(OffsetDateTime::class, OffsetDateTimeAdapter)
+            contextual(ByteArray::class, ByteArrayAdapter)
             contextual(UUID::class, UUIDAdapter)
             contextual(AtomicInteger::class, AtomicIntegerAdapter)
             contextual(AtomicLong::class, AtomicLongAdapter)

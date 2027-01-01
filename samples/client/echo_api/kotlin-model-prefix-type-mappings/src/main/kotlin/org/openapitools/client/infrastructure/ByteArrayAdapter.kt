@@ -4,7 +4,9 @@ import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
 import com.google.gson.stream.JsonToken.NULL
+import com.google.gson.JsonSyntaxException
 import java.io.IOException
+import java.util.Base64
 
 class ByteArrayAdapter : TypeAdapter<ByteArray>() {
     @Throws(IOException::class)
@@ -12,7 +14,7 @@ class ByteArrayAdapter : TypeAdapter<ByteArray>() {
         if (value == null) {
             out?.nullValue()
         } else {
-            out?.value(String(value))
+            out?.value(Base64.getEncoder().encodeToString(value))
         }
     }
 
@@ -26,7 +28,12 @@ class ByteArrayAdapter : TypeAdapter<ByteArray>() {
                 return null
             }
             else -> {
-                return out.nextString().toByteArray()
+                val text = out.nextString()
+                return try {
+                    Base64.getDecoder().decode(text)
+                } catch (e: IllegalArgumentException) {
+                    throw JsonSyntaxException("Expected Base64 but was '$text' at path ${out.path}", e)
+                }
             }
         }
     }

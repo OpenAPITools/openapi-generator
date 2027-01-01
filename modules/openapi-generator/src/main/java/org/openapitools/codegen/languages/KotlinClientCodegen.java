@@ -900,6 +900,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 break;
 
             case kotlinx_serialization:
+                supportingFiles.add(new SupportingFile("jvm-common/infrastructure/ByteArrayAdapter.kt.mustache", infrastructureFolder, "ByteArrayAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AtomicBooleanAdapter.kt.mustache", infrastructureFolder, "AtomicBooleanAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AtomicIntegerAdapter.kt.mustache", infrastructureFolder, "AtomicIntegerAdapter.kt"));
                 supportingFiles.add(new SupportingFile("jvm-common/infrastructure/AtomicLongAdapter.kt.mustache", infrastructureFolder, "AtomicLongAdapter.kt"));
@@ -1199,7 +1200,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
                 var.vendorExtensions.put(VENDOR_EXTENSION_BASE_NAME_LITERAL, var.baseName.replace("$", "\\$"));
             }
             if (getSerializationLibrary() == SERIALIZATION_LIBRARY_TYPE.kotlinx_serialization) {
-                vars.forEach(KotlinClientCodegen::defineContextualTypeArguments);
+                vars.forEach(this::defineContextualTypeArguments);
             }
         }
 
@@ -1210,7 +1211,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
      * kotlinx.serialization uses a contextual serializer only where {@code @Contextual} marks the type itself, so a mark at
      * the property does not reach the values of a map or the items of a nested array.
      */
-    private static void defineContextualTypeArguments(CodegenProperty property) {
+    private void defineContextualTypeArguments(CodegenProperty property) {
         if (property.isMap) {
             property.vendorExtensions.put("x-kotlinx-map-type", withContextualTypeArguments(property));
         } else if (property.isArray && property.items != null && property.items.isContainer) {
@@ -1218,15 +1219,20 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
         }
     }
 
-    private static String withContextualTypeArguments(CodegenProperty property) {
+    private String withContextualTypeArguments(CodegenProperty property) {
         CodegenProperty content = property.items;
         if (content == null) {
-            boolean hasOwnSerializer = property.isPrimitiveType || property.isModel || property.isEnum || property.isEnumRef;
+            boolean hasOwnSerializer = property.isPrimitiveType && !isWrittenByByteArrayAdapter(property)
+                    || property.isModel || property.isEnum || property.isEnumRef;
             return hasOwnSerializer ? property.dataType : "@Contextual " + property.dataType;
         }
         int contentStart = property.dataType.lastIndexOf(content.dataType);
         return property.dataType.substring(0, contentStart) + withContextualTypeArguments(content)
                 + property.dataType.substring(contentStart + content.dataType.length());
+    }
+
+    private boolean isWrittenByByteArrayAdapter(CodegenProperty property) {
+        return property.isByteArray && !JVM_KTOR.equals(getLibrary()) && !MULTIPLATFORM.equals(getLibrary());
     }
 
     @Override

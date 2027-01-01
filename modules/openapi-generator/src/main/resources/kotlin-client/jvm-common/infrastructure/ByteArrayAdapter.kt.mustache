@@ -1,5 +1,13 @@
 package {{packageName}}.infrastructure
 
+{{#kotlinx_serialization}}
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.SerialDescriptor
+{{/kotlinx_serialization}}
 {{#moshi}}
 import com.squareup.moshi.FromJson
 import com.squareup.moshi.ToJson
@@ -9,16 +17,34 @@ import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
 import com.google.gson.stream.JsonToken.NULL
+import com.google.gson.JsonSyntaxException
 import java.io.IOException
 {{/gson}}
+{{^supportAndroidApiLevel25AndBelow}}
+import java.util.Base64
+{{/supportAndroidApiLevel25AndBelow}}
+{{#supportAndroidApiLevel25AndBelow}}
+import android.util.Base64
+{{/supportAndroidApiLevel25AndBelow}}
 
+{{#kotlinx_serialization}}
+{{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}object ByteArrayAdapter : KSerializer<ByteArray> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ByteArray", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: ByteArray) {
+        encoder.encodeString({{^supportAndroidApiLevel25AndBelow}}Base64.getEncoder().encodeToString(value){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.encodeToString(value, Base64.NO_WRAP){{/supportAndroidApiLevel25AndBelow}})
+    }
+
+    override fun deserialize(decoder: Decoder): ByteArray = {{^supportAndroidApiLevel25AndBelow}}Base64.getDecoder().decode(decoder.decodeString()){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.decode(decoder.decodeString(), Base64.DEFAULT){{/supportAndroidApiLevel25AndBelow}}
+}
+{{/kotlinx_serialization}}
 {{#moshi}}
 {{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}class ByteArrayAdapter {
     @ToJson
-    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun toJson(data: ByteArray): String = String(data)
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun toJson(data: ByteArray): String = {{^supportAndroidApiLevel25AndBelow}}Base64.getEncoder().encodeToString(data){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.encodeToString(data, Base64.NO_WRAP){{/supportAndroidApiLevel25AndBelow}}
 
     @FromJson
-    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun fromJson(data: String): ByteArray = data.toByteArray()
+    {{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}fun fromJson(data: String): ByteArray = {{^supportAndroidApiLevel25AndBelow}}Base64.getDecoder().decode(data){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.decode(data, Base64.DEFAULT){{/supportAndroidApiLevel25AndBelow}}
 }
 {{/moshi}}
 {{#gson}}
@@ -28,7 +54,7 @@ import java.io.IOException
         if (value == null) {
             out?.nullValue()
         } else {
-            out?.value(String(value))
+            out?.value({{^supportAndroidApiLevel25AndBelow}}Base64.getEncoder().encodeToString(value){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.encodeToString(value, Base64.NO_WRAP){{/supportAndroidApiLevel25AndBelow}})
         }
     }
 
@@ -42,7 +68,12 @@ import java.io.IOException
                 return null
             }
             else -> {
-                return out.nextString().toByteArray()
+                val text = out.nextString()
+                return try {
+                    {{^supportAndroidApiLevel25AndBelow}}Base64.getDecoder().decode(text){{/supportAndroidApiLevel25AndBelow}}{{#supportAndroidApiLevel25AndBelow}}Base64.decode(text, Base64.DEFAULT){{/supportAndroidApiLevel25AndBelow}}
+                } catch (e: IllegalArgumentException) {
+                    throw JsonSyntaxException("Expected Base64 but was '$text' at path ${out.path}", e)
+                }
             }
         }
     }
