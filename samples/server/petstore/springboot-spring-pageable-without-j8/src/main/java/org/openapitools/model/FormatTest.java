@@ -97,7 +97,7 @@ public class FormatTest {
    * @return integer
    */
   @Min(value = 10) @Max(value = 100) 
-  @Schema(name = "integer", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "integer", requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "10", maximum = "100")
   @JsonProperty("integer")
   public @Nullable Integer getInteger() {
     return integer;
@@ -120,7 +120,7 @@ public class FormatTest {
    * @return int32
    */
   @Min(value = 20) @Max(value = 200) 
-  @Schema(name = "int32", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "int32", requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "20", maximum = "200")
   @JsonProperty("int32")
   public @Nullable Integer getInt32() {
     return int32;
@@ -164,7 +164,7 @@ public class FormatTest {
    * @return number
    */
   @NotNull @Valid @DecimalMin(value = "32.1") @DecimalMax(value = "543.2") 
-  @Schema(name = "number", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "number", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "32.1", maximum = "543.2")
   @JsonProperty("number")
   public BigDecimal getNumber() {
     return number;
@@ -187,7 +187,7 @@ public class FormatTest {
    * @return _float
    */
   @DecimalMin(value = "54.3") @DecimalMax(value = "987.6") 
-  @Schema(name = "float", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "float", requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "54.3", maximum = "987.6")
   @JsonProperty("float")
   public @Nullable Float getFloat() {
     return _float;
@@ -210,7 +210,7 @@ public class FormatTest {
    * @return _double
    */
   @DecimalMin(value = "67.8") @DecimalMax(value = "123.4") 
-  @Schema(name = "double", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "double", requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "67.8", maximum = "123.4")
   @JsonProperty("double")
   public @Nullable Double getDouble() {
     return _double;
@@ -231,7 +231,7 @@ public class FormatTest {
    * @return string
    */
   @Pattern(regexp = "/[a-z]/i") 
-  @Schema(name = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "string", requiredMode = Schema.RequiredMode.NOT_REQUIRED, pattern = "/[a-z]/i")
   @JsonProperty("string")
   public @Nullable String getString() {
     return string;
@@ -252,7 +252,7 @@ public class FormatTest {
    * @return _byte
    */
   @NotNull 
-  @Schema(name = "byte", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "byte", requiredMode = Schema.RequiredMode.REQUIRED, pattern = "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$")
   @JsonProperty("byte")
   public byte[] getByte() {
     return _byte;
@@ -357,7 +357,7 @@ public class FormatTest {
    * @return password
    */
   @NotNull @Size(min = 10, max = 64) 
-  @Schema(name = "password", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(name = "password", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 64, minLength = 10)
   @JsonProperty("password")
   public String getPassword() {
     return password;

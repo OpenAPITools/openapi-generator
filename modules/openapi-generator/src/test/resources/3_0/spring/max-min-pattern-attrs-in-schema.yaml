@@ -1,0 +1,41 @@
+openapi: 3.0.1
+info:
+  title: Test Service
+  version: 1.0.0
+tags:
+  - name: Test Operations
+paths:
+  /test/endpoint:
+    post:
+      operationId: testEndpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaxMinPatternRequestBody'
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    MaxMinPatternRequestBody:
+      type: object
+      properties:
+        stringField:
+          type: string
+          maxLength: 10
+          minLength: 5
+          pattern: '[a-zA-Z0-9]'
+        intField:
+          minimum: 1
+          maximum: 6
+          exclusiveMinimum: true
+          exclusiveMaximum: true
+        referencedEnumField:
+          $ref: '#/components/schemas/MaxMinPatternRequestBodyReferencedEnum'
+    MaxMinPatternRequestBodyReferencedEnum:
+      type: string
+      enum:
+        - FIRST_CASE
+        - SECOND_CASE

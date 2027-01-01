@@ -36,7 +36,7 @@ public class Dog {
    * @return name
    */
   @Pattern(regexp = "^[a-zA-Z]+$", message = "Name must contain only letters") @Size(max = 50) 
-  @Schema(name = "name", example = "Rex", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "name", example = "Rex", requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 50, pattern = "^[a-zA-Z]+$")
   @JsonProperty("name")
   public @Nullable String getName() {
     return name;
@@ -58,7 +58,7 @@ public class Dog {
    * @return age
    */
   @Min(value = 0) 
-  @Schema(name = "age", example = "5", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "age", example = "5", requiredMode = Schema.RequiredMode.NOT_REQUIRED, minimum = "0")
   @JsonProperty("age")
   public @Nullable Integer getAge() {
     return age;

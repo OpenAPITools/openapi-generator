@@ -288,7 +288,7 @@ public class EnumTestDto {
    * @return outerEnum
    */
   @Valid 
-  @Schema(name = "outerEnum", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "outerEnum", requiredMode = Schema.RequiredMode.NOT_REQUIRED, enumAsRef = true)
   @JsonProperty("outerEnum")
   public @Nullable OuterEnumDto getOuterEnum() {
     return outerEnum;

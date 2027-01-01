@@ -302,7 +302,7 @@ public class EnumTestDto {
    * @return outerEnum
    */
   @Valid 
-  @Schema(name = "outerEnum", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
+  @Schema(name = "outerEnum", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true, enumAsRef = true)
   @JsonProperty("outerEnum")
   public JsonNullable<OuterEnumDto> getOuterEnum() {
     return outerEnum;
@@ -322,7 +322,7 @@ public class EnumTestDto {
    * @return outerEnumInteger
    */
   @Valid 
-  @Schema(name = "outerEnumInteger", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "outerEnumInteger", requiredMode = Schema.RequiredMode.NOT_REQUIRED, enumAsRef = true)
   @JsonProperty("outerEnumInteger")
   public @Nullable OuterEnumIntegerDto getOuterEnumInteger() {
     return outerEnumInteger;
@@ -343,7 +343,7 @@ public class EnumTestDto {
    * @return outerEnumDefaultValue
    */
   @Valid 
-  @Schema(name = "outerEnumDefaultValue", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "outerEnumDefaultValue", requiredMode = Schema.RequiredMode.NOT_REQUIRED, enumAsRef = true)
   @JsonProperty("outerEnumDefaultValue")
   public OuterEnumDefaultValueDto getOuterEnumDefaultValue() {
     return outerEnumDefaultValue;
@@ -364,7 +364,7 @@ public class EnumTestDto {
    * @return outerEnumIntegerDefaultValue
    */
   @Valid 
-  @Schema(name = "outerEnumIntegerDefaultValue", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "outerEnumIntegerDefaultValue", requiredMode = Schema.RequiredMode.NOT_REQUIRED, enumAsRef = true)
   @JsonProperty("outerEnumIntegerDefaultValue")
   public OuterEnumIntegerDefaultValueDto getOuterEnumIntegerDefaultValue() {
     return outerEnumIntegerDefaultValue;
