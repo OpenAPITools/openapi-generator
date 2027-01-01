@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+{{#supportAsync}}
+import java.util.concurrent.CompletableFuture;
+{{/supportAsync}}
 
 {{#useBeanValidation}}
 import {{javaxPackage}}.validation.constraints.*;
@@ -48,7 +51,7 @@ public class {{classname}}Test {
         {{#allParams}}
         {{{dataType}}} {{paramName}} = null;
         {{/allParams}}
-        {{#returnType}}{{{returnType}}} response = {{/returnType}}api.{{operationId}}({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}});
+        {{#supportAsync}}CompletableFuture<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}> response = {{/supportAsync}}{{^supportAsync}}{{#returnType}}{{{returnType}}} response = {{/returnType}}{{/supportAsync}}api.{{operationId}}({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}});
 
         // TODO: test validations
     }

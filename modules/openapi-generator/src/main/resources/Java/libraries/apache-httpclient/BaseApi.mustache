@@ -5,6 +5,9 @@ import {{jacksonPackage}}.core.type.TypeReference;
 
 import java.util.Collections;
 import java.util.Map;
+{{#supportAsync}}
+import java.util.concurrent.CompletableFuture;
+{{/supportAsync}}
 
 {{>generatedAnnotation}}
 
@@ -28,14 +31,34 @@ public abstract class BaseApi {
     this.apiClient = apiClient;
   }
 
+{{#supportAsync}}
+  /** Forward failures and cancellation in both directions when exposing only the body. */
+  protected static <T> CompletableFuture<T> responseBody(CompletableFuture<ApiResponse<T>> response) {
+    CompletableFuture<T> body = new CompletableFuture<>();
+    response.whenComplete((result, error) -> {
+      if (error == null) {
+        body.complete(result.getData());
+      } else {
+        body.completeExceptionally(error);
+      }
+    });
+    body.whenComplete((result, error) -> {
+      if (body.isCancelled()) {
+        response.cancel(true);
+      }
+    });
+    return body;
+  }
+
+{{/supportAsync}}
   /**
    * Directly invoke the API for the given URL. Useful if the API returns direct links/URLs for subsequent requests.
    * @param url The URL for the request, either full URL or only the path.
    * @param method The HTTP method for the request.
    * @throws ApiException if fails to make API call.
    */
-  public void invokeAPI(String url, String method) throws ApiException {
-    invokeAPI(url, method, null, null, Collections.emptyMap());
+  public {{#supportAsync}}CompletableFuture<Void>{{/supportAsync}}{{^supportAsync}}void{{/supportAsync}} invokeAPI(String url, String method) throws ApiException {
+    {{#supportAsync}}return {{/supportAsync}}invokeAPI(url, method, null, null, Collections.emptyMap());
   }
 
   /**
@@ -45,8 +68,8 @@ public abstract class BaseApi {
    * @param additionalHeaders Additional headers for the request.
    * @throws ApiException if fails to make API call.
    */
-  public void invokeAPI(String url, String method, Map<String, String> additionalHeaders) throws ApiException {
-    invokeAPI(url, method, null, null, additionalHeaders);
+  public {{#supportAsync}}CompletableFuture<Void>{{/supportAsync}}{{^supportAsync}}void{{/supportAsync}} invokeAPI(String url, String method, Map<String, String> additionalHeaders) throws ApiException {
+    {{#supportAsync}}return {{/supportAsync}}invokeAPI(url, method, null, null, additionalHeaders);
   }
 
   /**
@@ -56,8 +79,8 @@ public abstract class BaseApi {
    * @param request The request object.
    * @throws ApiException if fails to make API call.
    */
-  public void invokeAPI(String url, String method, Object request) throws ApiException {
-    invokeAPI(url, method, request, null, Collections.emptyMap());
+  public {{#supportAsync}}CompletableFuture<Void>{{/supportAsync}}{{^supportAsync}}void{{/supportAsync}} invokeAPI(String url, String method, Object request) throws ApiException {
+    {{#supportAsync}}return {{/supportAsync}}invokeAPI(url, method, request, null, Collections.emptyMap());
   }
 
   /**
@@ -68,8 +91,8 @@ public abstract class BaseApi {
    * @param additionalHeaders Additional headers for the request.
    * @throws ApiException if fails to make API call.
    */
-  public void invokeAPI(String url, String method, Object request, Map<String, String> additionalHeaders) throws ApiException {
-    invokeAPI(url, method, request, null, additionalHeaders);
+  public {{#supportAsync}}CompletableFuture<Void>{{/supportAsync}}{{^supportAsync}}void{{/supportAsync}} invokeAPI(String url, String method, Object request, Map<String, String> additionalHeaders) throws ApiException {
+    {{#supportAsync}}return {{/supportAsync}}invokeAPI(url, method, request, null, additionalHeaders);
   }
 
   /**
@@ -80,7 +103,7 @@ public abstract class BaseApi {
    * @return The API response in the specified type.
    * @throws ApiException if fails to make API call.
    */
-  public <T> T invokeAPI(String url, String method, TypeReference<T> returnType) throws ApiException {
+  public <T> {{#supportAsync}}CompletableFuture<T>{{/supportAsync}}{{^supportAsync}}T{{/supportAsync}} invokeAPI(String url, String method, TypeReference<T> returnType) throws ApiException {
     return invokeAPI(url, method, null, returnType, Collections.emptyMap());
   }
 
@@ -93,7 +116,7 @@ public abstract class BaseApi {
    * @return The API response in the specified type.
    * @throws ApiException if fails to make API call.
    */
-  public <T> T invokeAPI(String url, String method, Object request, TypeReference<T> returnType) throws ApiException {
+  public <T> {{#supportAsync}}CompletableFuture<T>{{/supportAsync}}{{^supportAsync}}T{{/supportAsync}} invokeAPI(String url, String method, Object request, TypeReference<T> returnType) throws ApiException {
     return invokeAPI(url, method, request, returnType, Collections.emptyMap());
   }
 
@@ -107,5 +130,5 @@ public abstract class BaseApi {
    * @return The API response in the specified type.
    * @throws ApiException if fails to make API call.
    */
-  public abstract <T> T invokeAPI(String url, String method, Object request, TypeReference<T> returnType, Map<String, String> additionalHeaders) throws ApiException;
+  public abstract <T> {{#supportAsync}}CompletableFuture<T>{{/supportAsync}}{{^supportAsync}}T{{/supportAsync}} invokeAPI(String url, String method, Object request, TypeReference<T> returnType, Map<String, String> additionalHeaders) throws ApiException;
 }

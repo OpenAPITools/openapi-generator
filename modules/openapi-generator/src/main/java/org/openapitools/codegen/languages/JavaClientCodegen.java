@@ -286,6 +286,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(PERFORM_BEANVALIDATION, "Perform BeanValidation"));
         cliOptions.add(CliOption.newBoolean(USE_GZIP_FEATURE, "Send gzip-encoded requests"));
         cliOptions.add(CliOption.newBoolean(USE_RUNTIME_EXCEPTION, "Use RuntimeException instead of Exception. Only jersey2, jersey3, okhttp-gson, vertx, microprofile support this option."));
+        cliOptions.add(CliOption.newBoolean(SUPPORT_ASYNC, "Generate asynchronous operations returning CompletableFuture instead of synchronous operations. Only supported by the apache-httpclient library.", supportAsync));
         cliOptions.add(CliOption.newBoolean(ASYNC_NATIVE, "If true, async handlers will be used, instead of the sync version"));
         cliOptions.add(CliOption.newBoolean(USE_REFLECTION_EQUALS_HASHCODE, "Use org.apache.commons.lang3.builder for equals and hashCode in the models. WARNING: This will fail under a security manager, unless the appropriate permissions are set up correctly and also there's potential performance impact."));
         cliOptions.add(CliOption.newBoolean(CASE_INSENSITIVE_RESPONSE_HEADERS, "Make API response's headers case-insensitive. Available on " + OKHTTP_GSON + ", " + JERSEY2 + " libraries"));
@@ -875,6 +876,12 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 supportsAdditionalPropertiesWithComposedSchema = true;
             }
         } else if (libApache) {
+            writePropertyBack(SUPPORT_ASYNC, supportAsync);
+            additionalProperties.put("apacheAsync", supportAsync);
+            if (supportAsync) {
+                supportingFiles.add(new SupportingFile("MultipartEntityProducer.mustache", invokerFolder, "MultipartEntityProducer.java"));
+                supportingFiles.add(new SupportingFile("ApiResponse.mustache", invokerFolder, "ApiResponse.java"));
+            }
             forceSerializationLibrary(SERIALIZATION_LIBRARY_JACKSON);
         } else {
             LOGGER.error("Unknown library option (-l/--library): {}", getLibrary());

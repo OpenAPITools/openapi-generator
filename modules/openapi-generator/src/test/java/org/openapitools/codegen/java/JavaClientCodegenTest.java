@@ -8032,4 +8032,34 @@ public class JavaClientCodegenTest {
         }
         softly.assertAll();
     }
+
+    @Test
+    public void testApacheAsyncHasCompletableFuture() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/echo_api.yaml",
+                JavaClientCodegen.APACHE, Map.of("supportAsync", "true"));
+        assertThat(readGenerated(files, "QueryApi.java"))
+                .contains("import java.util.concurrent.CompletableFuture;")
+                .contains("CompletableFuture<T> invokeAPI")
+                .contains("CompletableFuture<String> testQueryStyleFormExplodeTrueObjectAllOf(")
+                .contains("CompletableFuture<ApiResponse<String>> testQueryStyleFormExplodeTrueObjectAllOfWithHttpInfo(");
+        assertThat(readGenerated(files, "ApiResponse.java")).contains("getStatusCode()", "getHeaders()", "getData()");
+        assertThat(readGenerated(files, "BaseApi.java")).contains("CompletableFuture<Void> invokeAPI");
+        assertThat(readGenerated(files, "ApiClient.java"))
+                .contains("CloseableHttpAsyncClient", "HttpAsyncClients.custom()")
+                .doesNotContain("ThreadLocal<", "CloseableHttpClient", "supplyAsync(");
+    }
+
+    @Test
+    public void testApacheAsyncIsOptIn() throws IOException {
+        String spec = "src/test/resources/3_0/petstore-addpet-only.yaml";
+        Map<String, File> defaults = generateFromContract(spec, JavaClientCodegen.APACHE, Map.of("hideGenerationTimestamp", true));
+        Map<String, File> sync = generateFromContract(spec, JavaClientCodegen.APACHE, Map.of("supportAsync", false, "hideGenerationTimestamp", true));
+        for (String file : List.of("ApiClient.java", "BaseApi.java", "PetApi.java", "PetApiTest.java")) {
+            assertThat(readGenerated(sync, file)).as(file)
+                    .isEqualTo(readGenerated(defaults, file)).doesNotContain("CompletableFuture");
+        }
+        assertThat(sync).doesNotContainKey("ApiResponse.java");
+        assertThat(readGenerated(sync, "PetApi.java")).contains("public Pet addPet(");
+        assertThat(readGenerated(sync, "ApiClient.java")).contains("CloseableHttpClient");
+    }
 }

@@ -4,6 +4,9 @@ package {{package}};
 import {{jacksonPackage}}.core.type.TypeReference;
 
 import {{invokerPackage}}.ApiException;
+{{#supportAsync}}
+import {{invokerPackage}}.ApiResponse;
+{{/supportAsync}}
 import {{invokerPackage}}.ApiClient;
 import {{invokerPackage}}.BaseApi;
 import {{invokerPackage}}.Configuration;
@@ -22,6 +25,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+{{#supportAsync}}
+import java.util.concurrent.CompletableFuture;
+{{/supportAsync}}
 
 {{#useBeanValidation}}
 import {{javaxPackage}}.validation.constraints.*;
@@ -42,6 +48,10 @@ public class {{classname}} extends BaseApi {
   }
 
   {{#operation}}
+  {{#supportAsync}}
+{{>asyncOperation}}
+  {{/supportAsync}}
+  {{^supportAsync}}
   /**
    * {{summary}}
    * {{notes}}
@@ -91,6 +101,7 @@ public class {{classname}} extends BaseApi {
   @Deprecated
   {{/isDeprecated}}
   public {{#returnType}}{{{returnType}}} {{/returnType}}{{^returnType}}void {{/returnType}}{{operationId}}({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}, {{/allParams}}Map<String, String> additionalHeaders) throws ApiException {
+  {{/supportAsync}}
     Object localVarPostBody = {{#bodyParam}}{{paramName}}{{/bodyParam}}{{^bodyParam}}null{{/bodyParam}};
     {{#allParams}}{{#required}}
     // verify the required parameter '{{paramName}}' is set
@@ -182,10 +193,10 @@ public class {{classname}} extends BaseApi {
 
     {{#returnType}}
     TypeReference<{{{returnType}}}> localVarReturnType = new TypeReference<{{{returnType}}}>() {};
-    return apiClient.invokeAPI(
+    return apiClient.invokeAPI{{#supportAsync}}WithHttpInfo{{/supportAsync}}(
     {{/returnType}}
     {{^returnType}}
-    apiClient.invokeAPI(
+    {{#supportAsync}}return {{/supportAsync}}apiClient.invokeAPI{{#supportAsync}}WithHttpInfo{{/supportAsync}}(
     {{/returnType}}
         localVarPath,
         "{{httpMethod}}",
@@ -205,7 +216,20 @@ public class {{classname}} extends BaseApi {
 
   {{#-last}}
   @Override
+  {{#supportAsync}}
+  public <T> CompletableFuture<T> invokeAPI(String url, String method, Object request, TypeReference<T> returnType, Map<String, String> additionalHeaders) throws ApiException {
+    try {
+      return invokeRequest(url, method, request, returnType, additionalHeaders);
+    } catch (Exception e) {
+      return ApiClient.failedFuture(e);
+    }
+  }
+
+  private <T> CompletableFuture<T> invokeRequest(String url, String method, Object request, TypeReference<T> returnType, Map<String, String> additionalHeaders) throws ApiException {
+  {{/supportAsync}}
+  {{^supportAsync}}
   public <T> T invokeAPI(String url, String method, Object request, TypeReference<T> returnType, Map<String, String> additionalHeaders) throws ApiException {
+  {{/supportAsync}}
     String localVarPath = url.replace(apiClient.getBaseURL(), "");
     StringJoiner localVarQueryStringJoiner = new StringJoiner("&");
     List<Pair> localVarQueryParams = new ArrayList<Pair>();

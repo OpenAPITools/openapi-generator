@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - samples/client/petstore/java/apache-httpclient/**
+      - samples/client/petstore/java/apache-httpclient-async/**
       - samples/client/petstore/jaxrs-cxf-client-swagger2/**
       - samples/client/petstore/jaxrs-cxf-client/**
       - samples/client/petstore/java/retrofit2/**
@@ -33,6 +34,7 @@ on:
   pull_request:
     paths:
       - samples/client/petstore/java/apache-httpclient/**
+      - samples/client/petstore/java/apache-httpclient-async/**
       - samples/client/petstore/jaxrs-cxf-client-swagger2/**
       - samples/client/petstore/jaxrs-cxf-client/**
       - samples/client/petstore/java/retrofit2/**
@@ -69,6 +71,7 @@ jobs:
         sample:
           # clients
           - samples/client/petstore/java/apache-httpclient/
+          - samples/client/petstore/java/apache-httpclient-async/
           - samples/client/petstore/jaxrs-cxf-client-swagger2
           - samples/client/petstore/jaxrs-cxf-client
           - samples/client/petstore/java/retrofit2

@@ -14,7 +14,7 @@ All URIs are relative to *{{basePath}}*
 
 ## {{operationId}}
 
-> {{#returnType}}{{.}} {{/returnType}}{{operationId}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})
+> {{#apacheAsync}}`CompletableFuture<{{#returnType}}{{{.}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>` {{/apacheAsync}}{{^apacheAsync}}{{#returnType}}{{.}} {{/returnType}}{{/apacheAsync}}{{operationId}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})
 
 {{summary}}{{#notes}}
 
@@ -28,12 +28,16 @@ import {{{invokerPackage}}}.ApiClient;
 import {{{invokerPackage}}}.ApiException;
 import {{{invokerPackage}}}.Configuration;{{#hasAuthMethods}}
 import {{{invokerPackage}}}.auth.*;{{/hasAuthMethods}}
-import {{{invokerPackage}}}.models.*;
+{{#apacheAsync}}import {{{modelPackage}}}.*;{{/apacheAsync}}{{^apacheAsync}}import {{{invokerPackage}}}.models.*;{{/apacheAsync}}
 import {{{package}}}.{{{classname}}};
+{{#apacheAsync}}
+import java.io.File;
+import java.util.*;
+{{/apacheAsync}}
 
 public class Example {
-    public static void main(String[] args) {
-        ApiClient defaultClient = Configuration.getDefaultApiClient();
+    public static void main(String[] args){{#apacheAsync}} throws Exception{{/apacheAsync}} {
+        ApiClient defaultClient = {{#apacheAsync}}new ApiClient(){{/apacheAsync}}{{^apacheAsync}}Configuration.getDefaultApiClient(){{/apacheAsync}};
         defaultClient.setBasePath("{{{basePath}}}");
         {{#hasAuthMethods}}
         {{#authMethods}}{{#isBasic}}{{#isBasicBasic}}
@@ -59,6 +63,19 @@ public class Example {
         {{#allParams}}
         {{{dataType}}} {{{paramName}}} = {{{example}}}; // {{{dataType}}} | {{{description}}}
         {{/allParams}}
+        {{#apacheAsync}}
+        try (ApiClient client = defaultClient) {
+            apiInstance.{{{operationId}}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        error.printStackTrace();
+                    } else {
+                        System.out.println(result);
+                    }
+                }).join();
+        }
+        {{/apacheAsync}}
+        {{^apacheAsync}}
         try {
             {{#returnType}}{{{.}}} result = {{/returnType}}apiInstance.{{{operationId}}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}});{{#returnType}}
             System.out.println(result);{{/returnType}}
@@ -69,6 +86,7 @@ public class Example {
             System.err.println("Response headers: " + e.getResponseHeaders());
             e.printStackTrace();
         }
+        {{/apacheAsync}}
     }
 }
 ```
@@ -82,6 +100,10 @@ public class Example {
 {{/allParams}}
 
 ### Return type
+{{#apacheAsync}}
+The operation returns a `CompletableFuture` for the following response body.
+Use `{{operationId}}WithHttpInfo` to include the status and headers in a `CompletableFuture<ApiResponse<{{#returnType}}{{{.}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>>`.
+{{/apacheAsync}}
 
 {{#returnType}}{{#returnTypeIsPrimitive}}**{{returnType}}**{{/returnTypeIsPrimitive}}{{^returnTypeIsPrimitive}}[**{{returnType}}**]({{returnBaseType}}.md){{/returnTypeIsPrimitive}}{{/returnType}}{{^returnType}}null (empty response body){{/returnType}}
 

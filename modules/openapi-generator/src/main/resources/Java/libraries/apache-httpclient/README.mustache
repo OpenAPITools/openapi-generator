@@ -76,6 +76,22 @@ Then manually install the following JARs:
 - `target/lib/*.jar`
 
 ## Getting Started
+{{#apacheAsync}}
+This client uses Apache HttpClient 5's asynchronous transport. Each operation returns a
+`CompletableFuture`. Validation, request preparation and HTTP failures complete the
+future exceptionally with an `ApiException`. Cancelling the returned future cancels the request.
+
+Use the corresponding `WithHttpInfo` method to receive an `ApiResponse<T>` containing
+the HTTP status, response headers and body for that call.
+
+File uploads and downloads stream directly, including multipart uploads. Keep
+the source file available until the request completes. The caller owns a completed
+download. Cancelling a download removes the incomplete file.
+
+The default transport starts on first use. Close the `ApiClient` after outstanding
+requests finish. If you supply a `CloseableHttpAsyncClient`, start it before use
+and close it yourself. The example waits for completion before exiting.
+{{/apacheAsync}}
 
 Please follow the [installation](#installation) instruction and execute the following Java code:
 
@@ -85,11 +101,15 @@ import {{{invokerPackage}}}.*;
 import {{{invokerPackage}}}.auth.*;
 import {{{modelPackage}}}.*;
 import {{{package}}}.{{{classname}}};
+{{#apacheAsync}}
+import java.io.File;
+import java.util.*;
+{{/apacheAsync}}
 
 public class {{{classname}}}Example {
 
-    public static void main(String[] args) {
-        ApiClient defaultClient = Configuration.getDefaultApiClient();
+    public static void main(String[] args){{#apacheAsync}} throws Exception{{/apacheAsync}} {
+        ApiClient defaultClient = {{#apacheAsync}}new ApiClient(){{/apacheAsync}}{{^apacheAsync}}Configuration.getDefaultApiClient(){{/apacheAsync}};
         defaultClient.setBasePath("{{{basePath}}}");
         {{#hasAuthMethods}}{{#authMethods}}{{#isBasic}}{{#isBasicBasic}}
         // Configure HTTP basic authorization: {{{name}}}
@@ -131,6 +151,19 @@ public class {{{classname}}}Example {
         {{#allParams}}
         {{{dataType}}} {{{paramName}}} = {{{example}}}; // {{{dataType}}} | {{{description}}}
         {{/allParams}}
+        {{#apacheAsync}}
+        try (ApiClient client = defaultClient) {
+            apiInstance.{{{operationId}}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}})
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        error.printStackTrace();
+                    } else {
+                        System.out.println(result);
+                    }
+                }).join();
+        }
+        {{/apacheAsync}}
+        {{^apacheAsync}}
         try {
             {{#returnType}}{{{returnType}}} result = {{/returnType}}apiInstance.{{{operationId}}}({{#allParams}}{{{paramName}}}{{^-last}}, {{/-last}}{{/allParams}});{{#returnType}}
             System.out.println(result);{{/returnType}}
@@ -141,6 +174,7 @@ public class {{{classname}}}Example {
             System.err.println("Response headers: " + e.getResponseHeaders());
             e.printStackTrace();
         }
+        {{/apacheAsync}}
     }
 }
 {{/-first}}{{/operation}}{{/operations}}{{/-first}}{{/apis}}{{/apiInfo}}

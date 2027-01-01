@@ -37,9 +37,23 @@ import org.apache.hc.client5.http.cookie.BasicCookieStore;
 import org.apache.hc.client5.http.cookie.Cookie;
 import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
+{{#supportAsync}}
+import org.apache.hc.client5.http.async.methods.AbstractBinResponseConsumer;
+import org.apache.hc.client5.http.async.methods.SimpleHttpResponse;
+import org.apache.hc.client5.http.async.methods.SimpleResponseConsumer;
+import org.apache.hc.client5.http.impl.async.CloseableHttpAsyncClient;
+import org.apache.hc.client5.http.impl.async.HttpAsyncClients;
+import org.apache.hc.core5.concurrent.FutureCallback;
+import org.apache.hc.core5.http.nio.entity.AsyncEntityProducers;
+import org.apache.hc.core5.http.nio.support.AsyncRequestBuilder;
+import org.apache.hc.core5.io.CloseMode;
+import org.apache.hc.core5.reactor.IOReactorStatus;
+{{/supportAsync}}
+{{^supportAsync}}
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
+{{/supportAsync}}
 import org.apache.hc.client5.http.impl.cookie.BasicClientCookie;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.ContentType;
@@ -48,15 +62,30 @@ import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpResponse;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.NameValuePair;
+{{^supportAsync}}
 import org.apache.hc.core5.http.ParseException;
+{{/supportAsync}}
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+{{^supportAsync}}
 import org.apache.hc.core5.http.io.entity.EntityUtils;
+{{/supportAsync}}
 import org.apache.hc.core5.http.io.entity.FileEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
+{{^supportAsync}}
 import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
+{{/supportAsync}}
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.apache.hc.core5.util.Timeout;
 
+{{#supportAsync}}
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.WritableByteChannel;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+{{/supportAsync}}
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -75,14 +104,21 @@ import java.util.regex.Pattern;
 import java.net.URLEncoder;
 
 import java.io.File;
+{{^supportAsync}}
 import java.io.InputStream;
+{{/supportAsync}}
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.nio.file.Files;
+{{#supportAsync}}
+import java.nio.file.StandardOpenOption;
+{{/supportAsync}}
+{{^supportAsync}}
 import java.nio.file.StandardCopyOption;
+{{/supportAsync}}
 import java.nio.file.Paths;
 import java.lang.reflect.Type;
 import java.net.URI;
@@ -105,7 +141,7 @@ import {{invokerPackage}}.auth.OAuth;
 
 {{>generatedAnnotation}}
 
-public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
+public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}}{{#supportAsync}} implements AutoCloseable{{/supportAsync}} {
   protected Map<String, String> defaultHeaderMap = new HashMap<String, String>();
   protected Map<String, String> defaultCookieMap = new HashMap<String, String>();
   protected String basePath = "{{{basePath}}}";
@@ -140,21 +176,36 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
   protected int connectionTimeout = 0;
   protected int readTimeout = 0;
 
+{{#supportAsync}}
+  private CloseableHttpAsyncClient httpClient;
+  private boolean ownsHttpClient;
+{{/supportAsync}}
+{{^supportAsync}}
   protected CloseableHttpClient httpClient;
+{{/supportAsync}}
   protected ObjectMapper objectMapper;
   protected String tempFolderPath = null;
 
   protected Map<String, Authentication> authentications;
 
+{{^supportAsync}}
   protected ThreadLocal<Integer> lastStatusCode = new ThreadLocal<>();
   protected ThreadLocal<Map<String, List<String>>> lastResponseHeaders = new ThreadLocal<>();
 
+{{/supportAsync}}
   protected DateFormat dateFormat;
 
   // Methods that can have a request body
   protected static List<String> bodyMethods = Arrays.asList("POST", "PUT", "DELETE", "PATCH");
 
+{{#supportAsync}}
+  /** The caller starts and closes an injected client. */
+  public ApiClient(CloseableHttpAsyncClient httpClient) {
+    Objects.requireNonNull(httpClient, "httpClient");
+{{/supportAsync}}
+{{^supportAsync}}
   public ApiClient(CloseableHttpClient httpClient) {
+{{/supportAsync}}
     {{^useJackson3}}
     objectMapper = new ObjectMapper();
     objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
@@ -215,7 +266,13 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
   }
 
   public ApiClient() {
+{{#supportAsync}}
+    this(HttpAsyncClients.custom().build());
+    ownsHttpClient = true;
+{{/supportAsync}}
+{{^supportAsync}}
     this(HttpClients.createDefault());
+{{/supportAsync}}
   }
 
   public static DateFormat buildDefaultDateFormat() {
@@ -245,6 +302,46 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return this;
   }
 
+{{#supportAsync}}
+  /** Start the default client only when it is first needed. */
+  public synchronized CloseableHttpAsyncClient getHttpClient() {
+    if (ownsHttpClient && httpClient.getStatus() == IOReactorStatus.INACTIVE) {
+      httpClient.start();
+    }
+    return httpClient;
+  }
+
+  /** Replace the transport with a running client owned by the caller. */
+  public ApiClient setHttpClient(CloseableHttpAsyncClient client) {
+    Objects.requireNonNull(client, "client");
+    CloseableHttpAsyncClient previous;
+    synchronized (this) {
+      if (client == httpClient) {
+        return this;
+      }
+      previous = ownsHttpClient ? httpClient : null;
+      httpClient = client;
+      ownsHttpClient = false;
+    }
+    if (previous != null) {
+      previous.close(CloseMode.IMMEDIATE);
+    }
+    return this;
+  }
+
+  @Override
+  public void close() throws IOException {
+    CloseableHttpAsyncClient owned;
+    synchronized (this) {
+      owned = ownsHttpClient ? httpClient : null;
+    }
+    if (owned != null) {
+      owned.close();
+    }
+  }
+
+{{/supportAsync}}
+{{^supportAsync}}
   public CloseableHttpClient getHttpClient() {
     return httpClient;
   }
@@ -260,6 +357,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return this;
   }
 
+{{/supportAsync}}
   public String getBasePath() {
     return basePath;
   }
@@ -321,6 +419,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return this;
   }
 
+{{^supportAsync}}
   /**
    * Gets the status code of the previous request
    *
@@ -340,6 +439,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return lastResponseHeaders.get();
   }
 
+{{/supportAsync}}
   /**
    * Get authentications (key: authentication name, value: authentication).
    * @return Map of authentication
@@ -866,8 +966,13 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
   }
 
   /**
+{{#supportAsync}}
+   * Serialize the body or form fields using the request content type.
+{{/supportAsync}}
+{{^supportAsync}}
    * Serialize the given Java object into string according the given
    * Content-Type (only JSON is supported for now).
+{{/supportAsync}}
    * @param obj Object
    * @param contentType Content type
    * @param formParams Form parameters
@@ -887,7 +992,12 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
       for (Entry<String, Object> paramEntry : formParams.entrySet()) {
         Object value = paramEntry.getValue();
         if (value instanceof File) {
+{{#supportAsync}}
+          multiPartBuilder.addPart(paramEntry.getKey(), MultipartEntityProducer.fileBody((File) value));
+{{/supportAsync}}
+{{^supportAsync}}
           multiPartBuilder.addBinaryBody(paramEntry.getKey(), (File) value);
+{{/supportAsync}}
         } else if (value instanceof byte[]) {
           multiPartBuilder.addBinaryBody(paramEntry.getKey(), (byte[]) value);
         } else {
@@ -919,6 +1029,29 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     }
   }
 
+{{#supportAsync}}
+  @SuppressWarnings("unchecked")
+  protected <T> T deserialize(SimpleHttpResponse response, TypeReference<T> returnType) throws ApiException, IOException {
+    if (returnType == null || response.getBody() == null) {
+      return null;
+    }
+    if (returnType.getType().equals(byte[].class)) {
+      return (T) response.getBodyBytes();
+    }
+    String content = response.getBodyText();
+    String mimeType = getResponseMimeType(response);
+    if (mimeType == null || isJsonMime(mimeType)) {
+      return content.isEmpty() ? null : objectMapper.readValue(content, returnType);
+    }
+    if (mimeType.startsWith("text/")) {
+      return (T) content;
+    }
+    throw new ApiException("Deserialization for content type '" + mimeType + "' not supported for type '" + returnType + "'",
+        response.getCode(), transformResponseHeaders(response.getHeaders()), content);
+  }
+
+{{/supportAsync}}
+{{^supportAsync}}
   /**
    * Deserialize response body to Java object according to the Content-Type.
    *
@@ -974,6 +1107,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return file;
   }
 
+{{/supportAsync}}
   protected File prepareDownloadFile(String contentDisposition) throws IOException {
     String filename = null;
     if (contentDisposition != null && !"".equals(contentDisposition)) {
@@ -1102,6 +1236,10 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     return cookie;
   }
 
+{{#supportAsync}}
+{{>asyncResponse}}
+{{/supportAsync}}
+{{^supportAsync}}
   protected <T> T processResponse(CloseableHttpResponse response, TypeReference<T> returnType) throws ApiException, IOException, ParseException {
     int statusCode = response.getCode();
     lastStatusCode.set(statusCode);
@@ -1120,6 +1258,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     }
   }
 
+{{/supportAsync}}
   /**
    * Invoke API by sending HTTP request with the given options.
    *
@@ -1140,7 +1279,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
    * @return The response body in type of string
    * @throws ApiException API exception
    */
-   public <T> T invokeAPI(
+   public <T> {{#supportAsync}}CompletableFuture<T>{{/supportAsync}}{{^supportAsync}}T{{/supportAsync}} invokeAPI(
        String path,
        String method,
        List<Pair> queryParams,
@@ -1154,6 +1293,30 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
        String contentType,
        String[] authNames,
        TypeReference<T> returnType) throws ApiException {
+{{#supportAsync}}
+    return BaseApi.responseBody(invokeAPIWithHttpInfo(path, method, queryParams, collectionQueryParams,
+        urlQueryDeepObject, body, headerParams, cookieParams, formParams, accept, contentType, authNames, returnType));
+  }
+
+  /** Invoke the API and retain the HTTP status and headers alongside its body. */
+  public <T> CompletableFuture<ApiResponse<T>> invokeAPIWithHttpInfo(String path, String method, List<Pair> queryParams,
+      List<Pair> collectionQueryParams, String urlQueryDeepObject, Object body, Map<String, String> headerParams,
+      Map<String, String> cookieParams, Map<String, Object> formParams, String accept, String contentType,
+      String[] authNames, TypeReference<T> returnType) throws ApiException {
+    try {
+      return execute(path, method, queryParams, collectionQueryParams, urlQueryDeepObject, body, headerParams,
+          cookieParams, formParams, accept, contentType, authNames, returnType);
+    } catch (Exception e) {
+      return failedFuture(e);
+    }
+  }
+
+  private <T> CompletableFuture<ApiResponse<T>> execute(String path, String method, List<Pair> queryParams,
+      List<Pair> collectionQueryParams, String urlQueryDeepObject, Object body, Map<String, String> headerParams,
+      Map<String, String> cookieParams, Map<String, Object> formParams, String accept, String contentType,
+      String[] authNames, TypeReference<T> returnType) throws ApiException, IOException {
+    CloseableHttpAsyncClient httpClient = getHttpClient();
+{{/supportAsync}}
     if (body != null && !formParams.isEmpty()) {
       throw new ApiException("Cannot have body and form params");
     }
@@ -1161,7 +1324,12 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     updateParamsForAuth(authNames, queryParams, headerParams, cookieParams);
     final String url = buildUrl(path, queryParams, collectionQueryParams, urlQueryDeepObject);
 
+{{#supportAsync}}
+    AsyncRequestBuilder builder = AsyncRequestBuilder.create(method);
+{{/supportAsync}}
+{{^supportAsync}}
     ClassicRequestBuilder builder = ClassicRequestBuilder.create(method);
+{{/supportAsync}}
     builder.setUri(url);
 
     if (accept != null) {
@@ -1203,6 +1371,30 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
       context.setRequestConfig(requestConfigBuilder.build());
     }
 
+{{#supportAsync}}
+    if (body != null || !formParams.isEmpty()) {
+      if (!isBodyAllowed(method)) {
+        throw new ApiException("method " + method + " does not support a request body");
+      }
+      ContentType type = getContentType(contentType);
+      if (body instanceof File && !isJsonMime(type.getMimeType())) {
+        builder.setEntity(AsyncEntityProducers.create((File) body, type));
+      } else if (body instanceof byte[] && !isJsonMime(type.getMimeType())) {
+        builder.setEntity(AsyncEntityProducers.create((byte[]) body, type));
+      } else {
+        HttpEntity entity = serialize(body, formParams, type);
+        if (ContentType.MULTIPART_FORM_DATA.getMimeType().equals(type.getMimeType())) {
+          builder.setEntity(new MultipartEntityProducer(entity));
+        } else {
+          ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+          entity.writeTo(buffer);
+          builder.setEntity(AsyncEntityProducers.create(buffer.toByteArray(), getContentType(entity.getContentType())));
+        }
+      }
+    }
+    return sendAsync(httpClient, builder, context, returnType);
+{{/supportAsync}}
+{{^supportAsync}}
     ContentType contentTypeObj = getContentType(contentType);
     if (body != null || !formParams.isEmpty()) {
       if (isBodyAllowed(method)) {
@@ -1221,6 +1413,7 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
     } catch (IOException | ParseException e) {
       throw new ApiException(e);
     }
+{{/supportAsync}}
   }
 
   /**

@@ -1,0 +1,44 @@
+  /**
+   * {{summary}}
+   * {{notes}}
+   {{#allParams}}
+   * @param {{paramName}} {{description}}{{#required}} (required){{/required}}{{^required}} (optional){{/required}}
+   {{/allParams}}
+   * @return a future for the response body, completed exceptionally if the call fails
+   */
+  {{#isDeprecated}}
+  @Deprecated
+  {{/isDeprecated}}
+  public CompletableFuture<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}> {{operationId}}({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws ApiException {
+    return {{operationId}}({{#allParams}}{{paramName}}, {{/allParams}}Collections.emptyMap());
+  }
+
+  /** Send this request with additional HTTP headers. */
+  {{#isDeprecated}}
+  @Deprecated
+  {{/isDeprecated}}
+  public CompletableFuture<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}> {{operationId}}({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}, {{/allParams}}Map<String, String> additionalHeaders) throws ApiException {
+    return responseBody({{operationId}}WithHttpInfo({{#allParams}}{{paramName}}, {{/allParams}}additionalHeaders));
+  }
+
+  /** Return the HTTP status, headers and body for this request. */
+  {{#isDeprecated}}
+  @Deprecated
+  {{/isDeprecated}}
+  public CompletableFuture<ApiResponse<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>> {{operationId}}WithHttpInfo({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}{{^-last}}, {{/-last}}{{/allParams}}) throws ApiException {
+    return {{operationId}}WithHttpInfo({{#allParams}}{{paramName}}, {{/allParams}}Collections.emptyMap());
+  }
+
+  /** Return the full response, sending additional request headers. */
+  {{#isDeprecated}}
+  @Deprecated
+  {{/isDeprecated}}
+  public CompletableFuture<ApiResponse<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>> {{operationId}}WithHttpInfo({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}, {{/allParams}}Map<String, String> additionalHeaders) throws ApiException {
+    try {
+      return {{operationId}}Request({{#allParams}}{{paramName}}, {{/allParams}}additionalHeaders);
+    } catch (Exception e) {
+      return ApiClient.failedFuture(e);
+    }
+  }
+
+  private CompletableFuture<ApiResponse<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}Void{{/returnType}}>> {{operationId}}Request({{#allParams}}{{>nullable_var_annotations}} {{{dataType}}} {{paramName}}, {{/allParams}}Map<String, String> additionalHeaders) throws ApiException {

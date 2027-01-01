@@ -1,0 +1,131 @@
+  // CompletableFuture.failedFuture is not available on Java 8.
+  public static <T> CompletableFuture<T> failedFuture(Exception error) {
+    CompletableFuture<T> future = new CompletableFuture<>();
+    future.completeExceptionally(error instanceof ApiException ? error : new ApiException(error));
+    return future;
+  }
+
+  private <T> CompletableFuture<ApiResponse<T>> sendAsync(CloseableHttpAsyncClient client, AsyncRequestBuilder builder,
+      HttpClientContext context, TypeReference<T> returnType) {
+    CompletableFuture<ApiResponse<T>> future = new CompletableFuture<>();
+    FileResponseConsumer download = returnType != null && File.class.equals(returnType.getType())
+        ? new FileResponseConsumer() : null;
+    Future<?> request = client.execute(builder.build(),
+        download != null ? download : SimpleResponseConsumer.create(), context,
+        new FutureCallback<SimpleHttpResponse>() {
+          @Override
+          public void completed(SimpleHttpResponse response) {
+            try {
+              int status = response.getCode();
+              Map<String, List<String>> headers = transformResponseHeaders(response.getHeaders());
+              if (!isSuccessfulStatus(status)) {
+                String message = response.getBody() == null ? null : response.getBodyText();
+                throw new ApiException(message, status, headers, message);
+              }
+              @SuppressWarnings("unchecked")
+              T data = download != null ? (T) download.file : deserialize(response, returnType);
+              future.complete(new ApiResponse<>(status, headers, data));
+            } catch (Exception e) {
+              failed(e);
+            }
+          }
+
+          @Override
+          public void failed(Exception error) {
+            future.completeExceptionally(error instanceof ApiException ? error : new ApiException(error));
+          }
+
+          @Override
+          public void cancelled() {
+            future.cancel(false);
+          }
+        });
+    future.whenComplete((data, error) -> {
+      if (future.isCancelled()) {
+        request.cancel(true);
+      }
+      if (download != null && error != null) {
+        download.discard(error);
+      }
+    });
+    return future;
+  }
+
+  /** Stream successful downloads to their final file, retaining error bodies for ApiException. */
+  private final class FileResponseConsumer extends AbstractBinResponseConsumer<SimpleHttpResponse> {
+    private SimpleHttpResponse response;
+    private ContentType contentType;
+    private ByteArrayOutputStream error;
+    private WritableByteChannel output;
+    private File file;
+    private boolean discarded;
+
+    @Override
+    protected synchronized void start(HttpResponse head, ContentType type) throws IOException {
+      if (discarded) {
+        throw new IOException("Download cancelled");
+      }
+      response = SimpleHttpResponse.copy(head);
+      contentType = type;
+      if (!isSuccessfulStatus(head.getCode())) {
+        error = new ByteArrayOutputStream();
+        output = Channels.newChannel(error);
+      } else if (head.getCode() != HttpStatus.SC_NO_CONTENT) {
+        Header header = head.getFirstHeader("Content-Disposition");
+        file = prepareDownloadFile(header == null ? null : header.getValue());
+        if (type != null) {
+          output = Files.newByteChannel(file.toPath(), StandardOpenOption.WRITE);
+        }
+      }
+    }
+
+    @Override
+    protected int capacityIncrement() {
+      return 8192;
+    }
+
+    @Override
+    protected void data(ByteBuffer src, boolean endOfStream) throws IOException {
+      if (output == null) {
+        src.position(src.limit());
+        return;
+      }
+      while (src.hasRemaining()) {
+        output.write(src);
+      }
+      if (endOfStream) {
+        output.close();
+      }
+    }
+
+    @Override
+    protected SimpleHttpResponse buildResult() {
+      if (error != null && error.size() > 0) {
+        response.setBody(error.toByteArray(), contentType);
+      }
+      return response;
+    }
+
+    @Override
+    public synchronized void releaseResources() {
+      if (output != null) {
+        try {
+          output.close();
+        } catch (IOException ignored) {
+          // The exchange has already ended.
+        }
+      }
+    }
+
+    synchronized void discard(Throwable cause) {
+      discarded = true;
+      releaseResources();
+      if (file != null) {
+        try {
+          Files.deleteIfExists(file.toPath());
+        } catch (IOException cleanupError) {
+          cause.addSuppressed(cleanupError);
+        }
+      }
+    }
+  }

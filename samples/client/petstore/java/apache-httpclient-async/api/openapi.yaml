@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  description: Test Apache HttpClient 5 operations against a local HTTP server.
+  title: Async Petstore
+  version: 1.0.0
+servers:
+- url: http://localhost
+paths:
+  /pets/{id}:
+    delete:
+      operationId: deletePet
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: int64
+          type: integer
+        style: simple
+      responses:
+        "204":
+          description: Deleted
+      tags:
+      - pet
+      x-accepts:
+      - application/json
+    get:
+      operationId: getPetById
+      parameters:
+      - explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: int64
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+          description: The requested pet
+      tags:
+      - pet
+      x-accepts:
+      - application/json
+  /pets:
+    post:
+      operationId: addPet
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pet"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+          description: Created
+      tags:
+      - pet
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+  /name:
+    post:
+      operationId: updateName
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/updateName_request"
+        required: true
+      responses:
+        "204":
+          description: Updated
+      tags:
+      - pet
+      x-content-type: application/x-www-form-urlencoded
+      x-accepts:
+      - application/json
+  /photo:
+    get:
+      operationId: downloadPhoto
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
+          description: Image file
+      tags:
+      - pet
+      x-accepts:
+      - application/octet-stream
+    post:
+      operationId: uploadNamedPhoto
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/uploadNamedPhoto_request"
+        required: true
+      responses:
+        "204":
+          description: Uploaded
+      tags:
+      - pet
+      x-content-type: multipart/form-data
+      x-accepts:
+      - application/json
+    put:
+      operationId: uploadPhoto
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+        required: true
+      responses:
+        "204":
+          description: Uploaded
+      tags:
+      - pet
+      x-content-type: application/octet-stream
+      x-accepts:
+      - application/json
+components:
+  schemas:
+    Pet:
+      example:
+        name: name
+      properties:
+        name:
+          type: string
+      type: object
+    updateName_request:
+      properties:
+        name:
+          type: string
+      required:
+      - name
+      type: object
+    uploadNamedPhoto_request:
+      properties:
+        name:
+          type: string
+        photo:
+          format: binary
+          type: string
+      required:
+      - name
+      - photo
+      type: object
+
