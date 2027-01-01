@@ -31,6 +31,7 @@ public class JavaMicroprofileServerCodegen extends JavaClientCodegen {
         modelPackage = "org.openapitools.server.model";
         setLibrary("microprofile");
         removeUseRecordsOption();
+        removeOption(USE_JACKSON_DESCRIPTIONS);
 
         // The microprofile library renders oneOf interfaces through its own model.mustache, but does
         // not support Jackson's @JsonTypeInfo(defaultImpl = ...) on them, so typeInfoDefaultImpls and

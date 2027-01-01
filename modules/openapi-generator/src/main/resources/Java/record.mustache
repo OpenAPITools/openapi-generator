@@ -44,6 +44,9 @@ public record {{classname}}(
     {{/vendorExtensions.x-field-extra-annotation}}
     @JsonInclude({{#isMap}}{{#items.isNullable}}content = JsonInclude.Include.ALWAYS, {{/items.isNullable}}{{/isMap}}value = JsonInclude.Include.{{#required}}ALWAYS{{/required}}{{^required}}USE_DEFAULTS{{/required}})
     @JsonProperty("{{baseName}}")
+    {{#vendorExtensions.jacksonPropertyDescription}}
+    @JsonPropertyDescription("{{{.}}}")
+    {{/vendorExtensions.jacksonPropertyDescription}}
     {{#deprecated}}
     @Deprecated
     {{/deprecated}}

@@ -25,6 +25,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.GzipFeatures;
@@ -128,6 +129,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public static final String USE_SEALED_ONE_OF_INTERFACES = "useSealedOneOfInterfaces";
     public static final String USE_UNARY_INTERCEPTOR = "useUnaryInterceptor";
     public static final String USE_JACKSON_3 = "useJackson3";
+    public static final String USE_JACKSON_DESCRIPTIONS = "useJacksonDescriptions";
 
     // Internal configurations
     public static final String SINGLE_REQUEST_PARAMETER = "singleRequestParameter";
@@ -179,6 +181,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Setter protected boolean useSealedOneOfInterfaces = false;
     @Setter protected boolean useUnaryInterceptor = false;
     @Getter @Setter protected boolean useJackson3 = false;
+    @Getter @Setter protected boolean useJacksonDescriptions = false;
 
     protected String authFolder;
     /**
@@ -313,6 +316,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_ENUM_CASE_INSENSITIVE, "Use `equalsIgnoreCase` when String for enum comparison", useEnumCaseInsensitive));
         cliOptions.add(CliOption.newBoolean(FAIL_ON_UNKNOWN_PROPERTIES, "Fail Jackson de-serialization on unknown properties", this.failOnUnknownProperties));
         cliOptions.add(CliOption.newBoolean(USE_JACKSON_3, "Use Jackson 3 instead of Jackson 2. Supported for 'native', 'apache-httpclient', 'jersey3', 'okhttp', and 'rest-assured' libraries (requires Java 17+), for the 'microprofile' library (requires microprofileRestClientVersion=3.0) and for Spring 'resttemplate', 'webclient', and 'restclient' libraries (require useSpringBoot4=true).", this.useJackson3));
+        cliOptions.add(CliOption.newBoolean(USE_JACKSON_DESCRIPTIONS, "Generate `@JsonClassDescription` and `@JsonPropertyDescription` from model and property descriptions when using Jackson.", useJacksonDescriptions));
         cliOptions.add(CliOption.newBoolean(SUPPORT_VERTX_FUTURE, "Also generate api methods that return a vertx Future instead of taking a callback. Only `vertx` supports this option. Requires vertx 4 or greater.", this.supportVertxFuture));
         cliOptions.add(CliOption.newBoolean(USE_SEALED_ONE_OF_INTERFACES, "Generate the oneOf interfaces as sealed interfaces. Only supported for WebClient, RestClient and Microprofile (with Jackson).", this.useSealedOneOfInterfaces));
         cliOptions.add(CliOption.newBoolean(USE_UNARY_INTERCEPTOR, "If true it will generate ResponseInterceptors using a UnaryOperator. This can be usefull for manipulating the request before it gets passed, for example doing your own decryption", this.useUnaryInterceptor));
@@ -438,6 +442,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
                 SERIALIZATION_LIBRARY_JACKSON.equals(additionalProperties.get(CodegenConstants.SERIALIZATION_LIBRARY));
         convertPropertyToBooleanAndWriteBack(CodegenConstants.USE_ONEOF_DISCRIMINATOR_LOOKUP, this::setUseOneOfDiscriminatorLookup);
         convertPropertyToBooleanAndWriteBack(USE_JACKSON_3, this::setUseJackson3);
+        if (getTag() == CodegenType.CLIENT) {
+            convertPropertyToBooleanAndWriteBack(USE_JACKSON_DESCRIPTIONS, this::setUseJacksonDescriptions);
+        }
         convertPropertyToBooleanAndWriteBack(USE_SPRING_BOOT4, this::setUseSpringBoot4);
         if (useJackson3 && (libRestClient || libRestTemplate || libWebClient) && !useSpringBoot4) {
             throw new IllegalArgumentException("useJackson3 for the restclient, resttemplate, and webclient libraries requires useSpringBoot4=true");
@@ -1095,6 +1102,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     protected Set<String> annotationsWrittenOnComponent(CodegenModel cm, CodegenProperty cp) {
         Set<String> written = super.annotationsWrittenOnComponent(cm, cp);
         written.add("JsonInclude");
+        if (cp.vendorExtensions.containsKey("jacksonPropertyDescription")) {
+            written.add("JsonPropertyDescription");
+        }
         if (!cp.required || cp.isNullable) {
             written.add("Nullable");
         } else if (!useJspecify) {
@@ -1683,6 +1693,14 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         if (isLibrary(OKHTTP)) {
             pruneUnusedOkHttpModelImports(objs);
         }
+        if (useJacksonDescriptions && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
+            // Resolve oneOf interfaces and their implementors before adding model-specific imports.
+            for (ModelsMap models : objs.values()) {
+                for (ModelMap model : models.getModels()) {
+                    addJacksonDescriptions(model.getModel(), models.getImports());
+                }
+            }
+        }
         if (useRecords) {
             Map<String, CodegenModel> allModels = getAllModels(objs);
             nullRejectingWrapperNames.clear();
@@ -1694,6 +1712,29 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             markRecordModels(allModels);
         }
         return objs;
+    }
+
+    private void addJacksonDescriptions(CodegenModel model, List<Map<String, String>> imports) {
+        // Escape the original text as a Java literal. Javadoc escaping changes line breaks and comment delimiters.
+        if (StringUtils.isNotBlank(model.unescapedDescription)) {
+            model.vendorExtensions.put("jacksonClassDescription", StringEscapeUtils.escapeJava(model.unescapedDescription));
+            addImports(imports, model, Map.of("JsonClassDescription", "com.fasterxml.jackson.annotation.JsonClassDescription"));
+        }
+        // Interfaces and oneOf/anyOf wrappers do not render property accessors.
+        boolean usesWrappers = isLibrary(NATIVE) || isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(OKHTTP);
+        if (Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE)) || (usesWrappers && !rendersAsPojo(model))) {
+            return;
+        }
+        boolean hasPropertyDescriptions = false;
+        for (CodegenProperty property : model.vars) {
+            if (StringUtils.isNotBlank(property.unescapedDescription)) {
+                property.vendorExtensions.put("jacksonPropertyDescription", StringEscapeUtils.escapeJava(property.unescapedDescription));
+                hasPropertyDescriptions = true;
+            }
+        }
+        if (hasPropertyDescriptions) {
+            addImports(imports, model, Map.of("JsonPropertyDescription", "com.fasterxml.jackson.annotation.JsonPropertyDescription"));
+        }
     }
 
     /**
