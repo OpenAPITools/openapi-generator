@@ -24,19 +24,19 @@ import org.springframework.lang.Nullable;
 public class TypeHolderDefault {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String stringItem = "what";
+  private String stringItem;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private BigDecimal numberItem = new BigDecimal("1.234");
+  private BigDecimal numberItem;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Integer integerItem = -2;
+  private Integer integerItem;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private Boolean boolItem = true;
+  private Boolean boolItem;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private List<Integer> arrayItem = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
+  private List<Integer> arrayItem;
 
   public TypeHolderDefault() {
     super();

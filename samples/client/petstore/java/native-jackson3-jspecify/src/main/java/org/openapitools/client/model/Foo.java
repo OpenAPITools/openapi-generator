@@ -98,15 +98,15 @@ public class Foo {
 
   public static final String JSON_PROPERTY_COLOR = "color";
   
-  private @Nullable String color = "red";
+  private @Nullable String color;
 
   public static final String JSON_PROPERTY_REQUIRED_COLOR = "requiredColor";
   
-  private String requiredColor = "red";
+  private String requiredColor;
 
   public static final String JSON_PROPERTY_NULLABLE_COLOR = "nullableColor";
   
-  private @Nullable String nullableColor = "red";
+  private @Nullable String nullableColor;
 
   public Foo() { 
   }
@@ -386,14 +386,14 @@ public class Foo {
    */
   
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public @Nullable String getColor() {
     return color;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setColor(@Nullable String color) {
     this.color = color;
   }
@@ -434,14 +434,14 @@ public class Foo {
    */
   
   @JsonProperty(value = JSON_PROPERTY_NULLABLE_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public @Nullable String getNullableColor() {
     return nullableColor;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_NULLABLE_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setNullableColor(@Nullable String nullableColor) {
     this.nullableColor = nullableColor;
   }

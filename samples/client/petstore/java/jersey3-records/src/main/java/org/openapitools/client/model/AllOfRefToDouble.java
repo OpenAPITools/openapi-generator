@@ -36,18 +36,12 @@ import org.openapitools.client.JSON;
 
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record AllOfRefToDouble(
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("height")
     
     @jakarta.annotation.Nullable
     Double height
 ) {
   public static final String JSON_PROPERTY_HEIGHT = "height";
-
-  public AllOfRefToDouble {
-    if (height == null) {
-      height = 32.1d;
-    }
-  }
 }
 

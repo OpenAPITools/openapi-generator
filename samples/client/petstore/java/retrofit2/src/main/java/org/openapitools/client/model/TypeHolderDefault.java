@@ -34,7 +34,7 @@ public class TypeHolderDefault {
   public static final String SERIALIZED_NAME_STRING_ITEM = "string_item";
   @SerializedName(SERIALIZED_NAME_STRING_ITEM)
   @javax.annotation.Nonnull
-  private String stringItem = "what";
+  private String stringItem;
 
   public static final String SERIALIZED_NAME_NUMBER_ITEM = "number_item";
   @SerializedName(SERIALIZED_NAME_NUMBER_ITEM)
@@ -49,7 +49,7 @@ public class TypeHolderDefault {
   public static final String SERIALIZED_NAME_BOOL_ITEM = "bool_item";
   @SerializedName(SERIALIZED_NAME_BOOL_ITEM)
   @javax.annotation.Nonnull
-  private Boolean boolItem = true;
+  private Boolean boolItem;
 
   public static final String SERIALIZED_NAME_ARRAY_ITEM = "array_item";
   @SerializedName(SERIALIZED_NAME_ARRAY_ITEM)

@@ -24,7 +24,7 @@ public class Category {
   private @Nullable Long id;
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String name = "default-name";
+  private String name;
 
   public Category() {
     super();

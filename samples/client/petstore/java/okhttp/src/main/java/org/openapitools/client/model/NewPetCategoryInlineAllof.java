@@ -47,7 +47,7 @@ public class NewPetCategoryInlineAllof {
   public static final String SERIALIZED_NAME_NAME = "name";
   @SerializedName(SERIALIZED_NAME_NAME)
   @javax.annotation.Nonnull
-  private String name = "default-name";
+  private String name;
 
   public static final String SERIALIZED_NAME_CATEGORY_TAG = "category_tag";
   @SerializedName(SERIALIZED_NAME_CATEGORY_TAG)

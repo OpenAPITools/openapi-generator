@@ -33,7 +33,8 @@ public class ContainerDefaultValueDto {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<String> requiredArray = new ArrayList<>();
 
-  private @Nullable List<String> nullableArrayWithDefault = new ArrayList<>(Arrays.asList("foo", "bar"));
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private @Nullable List<String> nullableArrayWithDefault;
 
   public ContainerDefaultValueDto() {
     super();

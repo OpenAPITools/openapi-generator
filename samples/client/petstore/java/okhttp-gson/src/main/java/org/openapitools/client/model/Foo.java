@@ -54,7 +54,7 @@ public class Foo {
   public static final String SERIALIZED_NAME_BAR = "bar";
   @SerializedName(SERIALIZED_NAME_BAR)
   @javax.annotation.Nullable
-  private String bar = "bar";
+  private String bar;
 
   public Foo() {
   }

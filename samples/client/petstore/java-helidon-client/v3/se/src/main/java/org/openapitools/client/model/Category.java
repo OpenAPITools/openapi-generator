@@ -25,7 +25,7 @@ public class Category  {
   
   private Long id;
 
-  private String name = "default-name";
+  private String name;
 
  /**
    * Get id

@@ -134,7 +134,7 @@ public class Order {
   public static final String SERIALIZED_NAME_COMPLETE = "complete";
   @SerializedName(SERIALIZED_NAME_COMPLETE)
   @javax.annotation.Nullable
-  private Boolean complete = false;
+  private Boolean complete;
 
   public Order() {
   }

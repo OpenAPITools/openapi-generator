@@ -46,7 +46,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 public class TypeHolderDefault {
   public static final String JSON_PROPERTY_STRING_ITEM = "string_item";
   @javax.annotation.Nonnull
-  private String stringItem = "what";
+  private String stringItem;
 
   public static final String JSON_PROPERTY_NUMBER_ITEM = "number_item";
   @javax.annotation.Nonnull
@@ -58,7 +58,7 @@ public class TypeHolderDefault {
 
   public static final String JSON_PROPERTY_BOOL_ITEM = "bool_item";
   @javax.annotation.Nonnull
-  private Boolean boolItem = true;
+  private Boolean boolItem;
 
   public static final String JSON_PROPERTY_ARRAY_ITEM = "array_item";
   @javax.annotation.Nonnull

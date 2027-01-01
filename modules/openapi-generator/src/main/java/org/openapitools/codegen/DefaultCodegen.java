@@ -3348,9 +3348,14 @@ public class DefaultCodegen implements CodegenConfig {
         if (existingProperties != null && newProperties != null) {
             Schema existingType = existingProperties.get("type");
             Schema newType = newProperties.get("type");
-            newProperties.forEach((key, value) ->
-                    existingProperties.put(key, ModelUtils.cloneSchema(value, specVersionGreaterThanOrEqualTo310(openAPI)))
-            );
+            newProperties.forEach((key, value) -> {
+                Schema copy = ModelUtils.cloneSchema(value, specVersionGreaterThanOrEqualTo310(openAPI));
+                // The JSON round trip in cloneSchema loses the identity of a synthetic empty container.
+                if (value.getDefault() == EMPTY_LIST) {
+                    copy.setDefault(EMPTY_LIST);
+                }
+                existingProperties.put(key, copy);
+            });
             if (existingType != null && newType != null && isEnumSchema(newType)) {
                 mergeEnum(existingType, newType, EnumMergeOperation.UNION);
                 existingProperties.put("type", existingType);
@@ -6600,7 +6605,7 @@ public class DefaultCodegen implements CodegenConfig {
         if (schema.getDefault() != null && schema.getDefault() != EMPTY_LIST) {
             return true;
         }
-        Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+        Schema<?> resolved = schema.get$ref() == null ? schema : ModelUtils.getReferencedSchemaChain(openAPI, schema);
         if (resolved.getAllOf() != null && resolved.getAllOf().size() == 1 && resolved.getDefault() == null) {
             resolved = ModelUtils.getReferencedSchemaChain(openAPI, resolved.getAllOf().get(0));
         }

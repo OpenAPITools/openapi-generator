@@ -63,7 +63,7 @@ public class AndroidClientCodegen extends DefaultCodegen implements CodegenConfi
     @Getter @Setter
     protected String androidBuildToolsVersion;
     @Setter protected Boolean serializableModel = false;
-    @Getter @Setter private boolean applySchemaDefaultsToModelFields = true;
+    @Getter @Setter private boolean applySchemaDefaultsToModelFields;
 
     // requestPackage and authPackage are used by the "volley" template/library
     @Setter protected String requestPackage = "org.openapitools.client.request";

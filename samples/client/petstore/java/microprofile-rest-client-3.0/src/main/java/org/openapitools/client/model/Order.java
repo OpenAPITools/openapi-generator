@@ -96,7 +96,7 @@ public class Order  {
   protected StatusEnum status;
 
   @JsonbProperty("complete")
-  protected Boolean complete = false;
+  protected Boolean complete;
 
 
   /**

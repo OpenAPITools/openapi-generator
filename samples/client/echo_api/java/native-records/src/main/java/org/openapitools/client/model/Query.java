@@ -83,7 +83,7 @@ public class Query {
 
   public static final String JSON_PROPERTY_OUTCOMES = "outcomes";
   @javax.annotation.Nullable
-  private List<OutcomesEnum> outcomes = new ArrayList<>(Arrays.asList(OutcomesEnum.SUCCESS, OutcomesEnum.FAILURE));
+  private List<OutcomesEnum> outcomes;
 
   public Query() { 
   }
@@ -131,14 +131,14 @@ public class Query {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_OUTCOMES, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public List<OutcomesEnum> getOutcomes() {
     return outcomes;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_OUTCOMES, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setOutcomes(@javax.annotation.Nullable List<OutcomesEnum> outcomes) {
     this.outcomes = outcomes;
   }

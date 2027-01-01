@@ -28,7 +28,8 @@ public class Animal  {
   
   private String className;
 
-  private String color = "red";
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String color;
 
  /**
    * Get className

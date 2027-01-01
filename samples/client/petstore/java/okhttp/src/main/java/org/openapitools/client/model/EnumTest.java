@@ -343,12 +343,12 @@ public class EnumTest {
   public static final String SERIALIZED_NAME_OUTER_ENUM_DEFAULT_VALUE = "outerEnumDefaultValue";
   @SerializedName(SERIALIZED_NAME_OUTER_ENUM_DEFAULT_VALUE)
   @javax.annotation.Nullable
-  private OuterEnumDefaultValue outerEnumDefaultValue = OuterEnumDefaultValue.PLACED;
+  private OuterEnumDefaultValue outerEnumDefaultValue;
 
   public static final String SERIALIZED_NAME_OUTER_ENUM_INTEGER_DEFAULT_VALUE = "outerEnumIntegerDefaultValue";
   @SerializedName(SERIALIZED_NAME_OUTER_ENUM_INTEGER_DEFAULT_VALUE)
   @javax.annotation.Nullable
-  private OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue = OuterEnumIntegerDefaultValue.NUMBER_0;
+  private OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue;
 
   public EnumTest() {
   }

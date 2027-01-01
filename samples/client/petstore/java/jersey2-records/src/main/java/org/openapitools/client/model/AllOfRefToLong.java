@@ -36,18 +36,12 @@ import org.openapitools.client.JSON;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record AllOfRefToLong(
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("id")
     
     @javax.annotation.Nullable
     Long id
 ) {
   public static final String JSON_PROPERTY_ID = "id";
-
-  public AllOfRefToLong {
-    if (id == null) {
-      id = 10l;
-    }
-  }
 }
 

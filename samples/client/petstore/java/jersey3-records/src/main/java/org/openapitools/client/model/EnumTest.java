@@ -98,14 +98,14 @@ public record EnumTest(
     @jakarta.annotation.Nullable
     OuterEnumInteger outerEnumInteger,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("outerEnumDefaultValue")
       @Valid
 
     @jakarta.annotation.Nullable
     OuterEnumDefaultValue outerEnumDefaultValue,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("outerEnumIntegerDefaultValue")
       @Valid
 
@@ -304,12 +304,6 @@ public record EnumTest(
   public EnumTest {
     if (outerEnum == null || !outerEnum.isPresent()) {
       outerEnum = JsonNullable.<OuterEnum>undefined();
-    }
-    if (outerEnumDefaultValue == null) {
-      outerEnumDefaultValue = OuterEnumDefaultValue.PLACED;
-    }
-    if (outerEnumIntegerDefaultValue == null) {
-      outerEnumIntegerDefaultValue = OuterEnumIntegerDefaultValue.NUMBER_0;
     }
   }
 }

@@ -61,7 +61,7 @@ public class Animal implements Parcelable {
   public static final String SERIALIZED_NAME_COLOR = "color";
   @SerializedName(SERIALIZED_NAME_COLOR)
   @javax.annotation.Nullable
-  private String color = "red";
+  private String color;
 
   public Animal() {
     this.className = this.getClass().getSimpleName();

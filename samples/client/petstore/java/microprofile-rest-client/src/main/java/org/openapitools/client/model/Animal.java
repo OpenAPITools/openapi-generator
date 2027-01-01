@@ -35,7 +35,7 @@ public class Animal  {
   protected String className;
 
   @JsonbProperty("color")
-  protected String color = "red";
+  protected String color;
 
 
   /**

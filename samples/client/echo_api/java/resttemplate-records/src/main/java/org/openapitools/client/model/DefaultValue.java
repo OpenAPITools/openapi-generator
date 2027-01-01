@@ -47,22 +47,22 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public record DefaultValue(
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("array_string_enum_ref_default")
     @javax.annotation.Nullable
     List<StringEnumRef> arrayStringEnumRefDefault,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("array_string_enum_default")
     @javax.annotation.Nullable
     List<ArrayStringEnumDefaultEnum> arrayStringEnumDefault,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("array_string_default")
     @javax.annotation.Nullable
     List<String> arrayStringDefault,
 
-    @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+    @JsonInclude(value = JsonInclude.Include.NON_NULL)
     @JsonProperty("array_integer_default")
     @javax.annotation.Nullable
     List<Integer> arrayIntegerDefault,
@@ -134,18 +134,6 @@ public record DefaultValue(
   public static final String JSON_PROPERTY_STRING_NULLABLE = "string_nullable";
 
   public DefaultValue {
-    if (arrayStringEnumRefDefault == null) {
-      arrayStringEnumRefDefault = new ArrayList<>(Arrays.asList(StringEnumRef.SUCCESS, StringEnumRef.FAILURE));
-    }
-    if (arrayStringEnumDefault == null) {
-      arrayStringEnumDefault = new ArrayList<>(Arrays.asList(ArrayStringEnumDefaultEnum.SUCCESS, ArrayStringEnumDefaultEnum.FAILURE));
-    }
-    if (arrayStringDefault == null) {
-      arrayStringDefault = new ArrayList<>(Arrays.asList("failure", "skipped"));
-    }
-    if (arrayIntegerDefault == null) {
-      arrayIntegerDefault = new ArrayList<>(Arrays.asList(1, 3));
-    }
     if (arrayString == null) {
       arrayString = new ArrayList<>();
     }

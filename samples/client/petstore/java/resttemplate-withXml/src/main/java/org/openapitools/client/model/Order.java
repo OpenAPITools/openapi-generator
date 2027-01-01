@@ -116,7 +116,7 @@ public class Order {
   public static final String JSON_PROPERTY_COMPLETE = "complete";
   @XmlElement(name = "complete")
   @javax.annotation.Nullable
-  private Boolean complete = false;
+  private Boolean complete;
 
   public Order() {
   }
@@ -268,7 +268,7 @@ public class Order {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_COMPLETE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   @JacksonXmlProperty(localName = "complete")
 
   public Boolean getComplete() {
@@ -277,7 +277,7 @@ public class Order {
 
 
   @JsonProperty(value = JSON_PROPERTY_COMPLETE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   @JacksonXmlProperty(localName = "complete")
   public void setComplete(@javax.annotation.Nullable Boolean complete) {
     this.complete = complete;

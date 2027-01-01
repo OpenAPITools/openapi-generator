@@ -42,7 +42,7 @@ public class AllOfRefToFloat {
   public static final String SERIALIZED_NAME_WEIGHT = "weight";
   @SerializedName(SERIALIZED_NAME_WEIGHT)
   @javax.annotation.Nullable
-  private Float weight = 7.89f;
+  private Float weight;
 
   public AllOfRefToFloat() {
   }

@@ -86,7 +86,7 @@ public class OrderDto {
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
   @JsonSetter(nulls = Nulls.SKIP)
-  private Boolean complete = false;
+  private @Nullable Boolean complete;
 
   public OrderDto id(@Nullable Long id) {
     this.id = id;
@@ -188,7 +188,7 @@ public class OrderDto {
     this.status = status;
   }
 
-  public OrderDto complete(Boolean complete) {
+  public OrderDto complete(@Nullable Boolean complete) {
     this.complete = complete;
     return this;
   }
@@ -199,12 +199,12 @@ public class OrderDto {
    */
   
   @JsonProperty("complete")
-  public Boolean getComplete() {
+  public @Nullable Boolean getComplete() {
     return complete;
   }
 
   @JsonProperty("complete")
-  public void setComplete(Boolean complete) {
+  public void setComplete(@Nullable Boolean complete) {
     this.complete = complete;
   }
 

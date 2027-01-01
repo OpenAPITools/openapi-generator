@@ -41,7 +41,7 @@ import org.openapitools.client.ApiClient;
 public class AllOfRefToDouble {
   public static final String JSON_PROPERTY_HEIGHT = "height";
   @javax.annotation.Nullable
-  private Double height = 32.1d;
+  private Double height;
 
   public AllOfRefToDouble() { 
   }
@@ -57,14 +57,14 @@ public class AllOfRefToDouble {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_HEIGHT, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public Double getHeight() {
     return height;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_HEIGHT, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setHeight(@javax.annotation.Nullable Double height) {
     this.height = height;
   }

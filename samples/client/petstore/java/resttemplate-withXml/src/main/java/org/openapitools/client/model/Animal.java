@@ -61,7 +61,7 @@ public class Animal {
   public static final String JSON_PROPERTY_COLOR = "color";
   @XmlElement(name = "color")
   @javax.annotation.Nullable
-  protected String color = "red";
+  protected String color;
 
   public Animal() {
   }
@@ -105,7 +105,7 @@ public class Animal {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   @JacksonXmlProperty(localName = "color")
 
   public String getColor() {
@@ -114,7 +114,7 @@ public class Animal {
 
 
   @JsonProperty(value = JSON_PROPERTY_COLOR, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   @JacksonXmlProperty(localName = "color")
   public void setColor(@javax.annotation.Nullable String color) {
     this.color = color;

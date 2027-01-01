@@ -115,7 +115,7 @@ public class Query {
   public static final String SERIALIZED_NAME_OUTCOMES = "outcomes";
   @SerializedName(SERIALIZED_NAME_OUTCOMES)
   @javax.annotation.Nullable
-  private List<OutcomesEnum> outcomes = new ArrayList<>(Arrays.asList(OutcomesEnum.SUCCESS, OutcomesEnum.FAILURE));
+  private List<OutcomesEnum> outcomes;
 
   public Query() {
   }

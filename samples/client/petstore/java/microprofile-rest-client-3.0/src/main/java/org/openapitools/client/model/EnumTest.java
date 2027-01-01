@@ -225,10 +225,10 @@ public class EnumTest  {
   protected OuterEnumInteger outerEnumInteger;
 
   @JsonbProperty("outerEnumDefaultValue")
-  protected OuterEnumDefaultValue outerEnumDefaultValue = OuterEnumDefaultValue.PLACED;
+  protected OuterEnumDefaultValue outerEnumDefaultValue;
 
   @JsonbProperty("outerEnumIntegerDefaultValue")
-  protected OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue = OuterEnumIntegerDefaultValue.NUMBER_0;
+  protected OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue;
 
 
   /**

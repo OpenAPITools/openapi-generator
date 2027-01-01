@@ -6,10 +6,12 @@
  */
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -94,13 +96,26 @@ public class JavaModelDefaultsTest {
     public void javaLibraryDefaults(String library) throws IOException {
         String enabled = order(config("java", true).setLibrary(library));
         String disabled = order(config("java", false).setLibrary(library));
-        assertThat(order(config("java", null).setLibrary(library))).isEqualTo(enabled);
+        assertThat(order(config("java", null).setLibrary(library))).isEqualTo(disabled);
         assertThat(enabled).contains("complete = false;", "priority = 7;");
         assertThat(disabled).doesNotContain("complete = false;", "priority = 7;", "limit = 42;",
                 "detail = \"initial\"", "List<String> tags = new ArrayList", "Arrays.asList(12)");
         if (enabled.contains("JsonInclude.Include.USE_DEFAULTS")) {
             assertThat(disabled).contains("JsonInclude.Include.NON_NULL", "JsonInclude.Include.ALWAYS",
                     "JsonInclude.Include.USE_DEFAULTS");
+        }
+    }
+
+    @Test
+    public void okHttpHonorsExplicitNullInclusion() throws Exception {
+        Path source = generate(config("java", null).setLibrary("okhttp")
+                .addAdditionalProperty("serializationLibrary", "jackson")
+                .addAdditionalProperty("includeIfNull", true)).get("Order.java");
+        try (URLClassLoader loader = compile(source.getParent(), source)) {
+            Class<?> type = loader.loadClass("org.openapitools.client.model.Order");
+            ObjectMapper mapper = new ObjectMapper().setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL);
+            JsonNode request = mapper.valueToTree(type.getConstructor().newInstance());
+            assertThat(request.path("complete").isNull()).isTrue();
         }
     }
 
@@ -148,7 +163,8 @@ public class JavaModelDefaultsTest {
         for (String library : List.of("spring-boot", "spring-cloud", "spring-http-interface")) {
             String enabled = order(config("spring", true).setLibrary(library));
             String disabled = order(config("spring", false).setLibrary(library));
-            assertThat(order(config("spring", null).setLibrary(library))).isEqualTo(enabled);
+            assertThat(order(config("spring", null).setLibrary(library)))
+                    .isEqualTo("spring-boot".equals(library) ? enabled : disabled);
             assertThat(enabled).contains("complete = false;");
             assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
             if ("spring-boot".equals(library)) {
@@ -172,6 +188,12 @@ public class JavaModelDefaultsTest {
         String library = "spring-cloud";
         assertThat(order(config("spring", false).setLibrary(library)
                 .addAdditionalProperty("generateJsonIncludeAnnotations", false))).doesNotContain("@JsonInclude(");
+        assertThat(order(config("spring", false).setLibrary(library).addAdditionalProperty("useOptional", true)
+                .addAdditionalProperty("generateJsonIncludeAnnotations", true))).contains("Include.NON_ABSENT");
+        assertThat(order(config("spring", false).setLibrary(library).addAdditionalProperty("useOptional", true)
+                .addAdditionalProperty("generateJsonIncludeAnnotations", true)
+                .addAdditionalProperty("optionalNonNullPropertyJsonInclude", "NON_EMPTY")))
+                .contains("Include.NON_EMPTY").doesNotContain("Include.NON_ABSENT");
         Path spec = newTempFolder().resolve("overrides.yaml");
         Files.writeString(spec, Files.readString(Path.of("src/test/resources/3_0/java/model-schema-defaults.yaml"))
                 .replace("default: false", "default: false, x-jackson-json-include-policy: ALWAYS")
@@ -200,7 +222,7 @@ public class JavaModelDefaultsTest {
                 "@JsonInclude(JsonInclude.Include.NON_NULL)", "if (this.tags == null)", "if (this.attributes == null)")
                 .doesNotContain("complete = false;", "priority = 7;");
         assertThat(order(config("jaxrs-cxf-client", true))).contains("complete = false;").doesNotContain("@JsonInclude(");
-        assertThat(order(config("jaxrs-cxf-client", null))).contains("complete = false;");
+        assertThat(order(config("jaxrs-cxf-client", null))).isEqualTo(client);
         assertThat(order(config("jaxrs-cxf", false))).doesNotContain("@JsonInclude(");
     }
 
@@ -228,7 +250,7 @@ public class JavaModelDefaultsTest {
                     String disabled = order(config(generator, false).setLibrary(library)
                             .addAdditionalProperty("serializationLibrary", serializer));
                     assertThat(order(config(generator, null).setLibrary(library)
-                            .addAdditionalProperty("serializationLibrary", serializer))).isEqualTo(enabled);
+                            .addAdditionalProperty("serializationLibrary", serializer))).isEqualTo("client".equals(role) ? disabled : enabled);
                     assertThat(enabled).contains("complete = false;");
                     assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
                     if ("client".equals(role)) {
@@ -252,7 +274,7 @@ public class JavaModelDefaultsTest {
                 String enabled = order(config(generator, true).addAdditionalProperty("serializationLibrary", serializer));
                 String disabled = order(config(generator, false).addAdditionalProperty("serializationLibrary", serializer));
                 assertThat(order(config(generator, null).addAdditionalProperty("serializationLibrary", serializer)))
-                        .isEqualTo(enabled);
+                        .isEqualTo("client".equals(role) ? disabled : enabled);
                 assertThat(enabled).contains("complete = false;");
                 assertThat(disabled).doesNotContain("complete = false;", "priority = 7;");
                 if ("client".equals(role)) {
@@ -273,7 +295,8 @@ public class JavaModelDefaultsTest {
             Path source = files.get("JsonUtil.java");
             assertThat(files.get("Order.java")).content().contains("Boolean complete;", "Integer priority;")
                     .doesNotContain(" = ;", " = [];", " = initial;");
-            try (URLClassLoader loader = compile(source.getParent().getParent().getParent().getParent(), source)) {
+            Path sourceRoot = source.getParent().resolve("../../..").normalize();
+            try (URLClassLoader loader = compile(sourceRoot, source)) {
                 Class<?> json = loader.loadClass("org.openapitools.client.JsonUtil");
                 Class<?> orderType = loader.loadClass("org.openapitools.client.model.Order");
                 Class<?> selectionType = loader.loadClass("org.openapitools.client.model.Selection");
@@ -294,7 +317,18 @@ public class JavaModelDefaultsTest {
             }
             String enabled = order(config("android", true).setLibrary(library));
             assertThat(enabled).contains("complete = false;").doesNotContain("OmitNull");
-            assertThat(order(config("android", null).setLibrary(library))).isEqualTo(enabled);
+            assertThat(order(config("android", null).setLibrary(library))).isEqualTo(Files.readString(files.get("Order.java")));
+        }
+    }
+
+    @Test
+    public void clientDefaultsCoverEnumsObjectsAndRecords() {
+        for (boolean records : List.of(false, true)) {
+            Map<String, Path> files = generate(config("java", null).setLibrary("restclient")
+                    .addAdditionalProperty("useRecords", records).addAdditionalProperty("generateBuilders", !records));
+            assertThat(files.get("Selection.java")).content().doesNotContain("state = StateEnum.OPEN", "order = new Order(");
+            assertThat(files.get("Order.java")).content().doesNotContain("priority = 7;", "complete = false;",
+                    "of(\"initial\")", "Arrays.asList(12)");
         }
     }
 
@@ -324,6 +358,26 @@ public class JavaModelDefaultsTest {
             }
             assertThat(generator.fromProperty(declaredFirst ? "first" : "second", declared).defaultValue).isNotNull();
         }
+    }
+
+    @Test
+    public void allOfPreservesSyntheticContainerDefaults() {
+        JavaClientCodegen generator = new JavaClientCodegen();
+        generator.additionalProperties().put("defaultToEmptyContainer", "array?|array|map?");
+        generator.processOpts();
+        Schema<?> parent = new ObjectSchema()
+                .addProperty("ordinary", new ArraySchema().items(new StringSchema()))
+                .addProperty("declared", new ArraySchema().items(new StringSchema())._default(List.of()));
+        Schema<?> child = new ComposedSchema()
+                .addAllOfItem(new Schema<>().$ref("#/components/schemas/Parent"))
+                .addAllOfItem(new ObjectSchema().addRequiredItem("ordinary").addRequiredItem("declared"));
+        generator.setOpenAPI(new OpenAPI().schema("Parent", parent).schema("Child", child));
+        generator.fromModel("Parent", parent);
+        CodegenModel generated = generator.fromModel("Child", child);
+        assertThat(generated.allVars).filteredOn(p -> p.baseName.equals("ordinary")).singleElement()
+                .satisfies(p -> assertThat(p.defaultValue).contains("new ArrayList"));
+        assertThat(generated.allVars).filteredOn(p -> p.baseName.equals("declared")).singleElement()
+                .satisfies(p -> assertThat(p.defaultValue).isNull());
     }
 
     @Test

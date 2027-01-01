@@ -403,6 +403,22 @@ or
 
 ## Default Values
 
+### Schema defaults in Java models
+
+Java clients now leave model properties with a schema `default` unset until the caller supplies a value. Java server generators keep their existing initializers. The `spring` generator uses client behavior for `spring-cloud` and `spring-http-interface` and server behavior for `spring-boot`, including `interfaceOnly`. The `java-camel` and `java-microprofile` generators use server behavior.
+
+For example, consider an optional Boolean property named `complete` with `default: false`. An untouched client order omits the `complete` key, letting the server apply its default. Calling `order.setComplete(false)` sends `"complete": false`. Explicit zeroes, empty strings and empty collections are also retained. Required properties stay required, so callers must supply them.
+
+To restore the previous client behavior, set `applySchemaDefaultsToModelFields=true` in the generator configuration or pass `--additional-properties=applySchemaDefaultsToModelFields=true`. Each generator renders the defaults it already supports. Setting the option to `false` on a server suppresses schema initializers and keeps its response serialization policy.
+
+The setting affects shared request and response models. If a response omits a property, a client with initializers disabled no longer supplies the schema default when reading it. For PATCH requests, libraries using `JsonNullable` can distinguish an absent property from an explicit null. A plain Java reference cannot distinguish those states, so a null reference is omitted for an optional property with a schema default.
+
+Explicit serialization settings take precedence. For example, Spring's `x-jackson-json-include-policy: ALWAYS` can send an unset reference as null. Explicitly setting `generateJsonIncludeAnnotations=false` leaves inclusion to the mapper unless the property has an override.
+
+Parameter defaults and fields without schema defaults are unchanged. If the OpenAPI parser discards a literal `default: null`, the generator sees a field without a schema default. Container options such as `defaultToEmptyContainer` and `containerDefaultToNull` continue to control collections without schema defaults.
+
+### Container defaults
+
 To customize the default values for containers, one can leverage the option `defaultToEmptyContainer` to customize what to initalize for array/set/map by respecting the default values in the spec
 
 Set optional array and map default value to an empty container

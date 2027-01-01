@@ -1,5 +1,6 @@
 package org.openapitools.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Date;
 
 import io.swagger.annotations.ApiModel;
@@ -69,7 +70,8 @@ PLACED(String.valueOf("placed")), APPROVED(String.valueOf("approved")), DELIVERE
 
   @ApiModelProperty(value = "")
 
-  private Boolean complete = false;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private Boolean complete;
  /**
    * Get id
    * @return id

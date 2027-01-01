@@ -1401,8 +1401,11 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         if (property.isMap && (!property.required || property.vendorExtensions.containsKey(JavaModelDefaults.SUPPRESSED_DEFAULT))) {
             property.vendorExtensions.put("x-java-check-map-null", true);
         }
-        if (isLibrary(OKHTTP) && Boolean.parseBoolean(String.valueOf(additionalProperties.get("includeIfNull")))) {
-            property.vendorExtensions.remove(JavaModelDefaults.OMIT_IF_UNSET);
+        if (property.vendorExtensions.containsKey(JavaModelDefaults.OMIT_IF_UNSET)) {
+            // Jackson favors the getter over OkHttp's field annotation, so keep both policies in sync.
+            boolean includeNull = isLibrary(OKHTTP) && additionalProperties.containsKey("includeIfNull")
+                    && convertPropertyToBoolean("includeIfNull");
+            property.vendorExtensions.put("x-java-json-include", includeNull ? "ALWAYS" : "NON_NULL");
         }
 
         if ((OKHTTP_GSON.equals(getLibrary()) || OKHTTP.equals(getLibrary()))

@@ -107,14 +107,14 @@ public class ChildCat extends ParentPet {
    */
   @javax.annotation.Nullable
   @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public String getPetType() {
     return petType;
   }
 
 
   @JsonProperty(value = JSON_PROPERTY_PET_TYPE, required = false)
-  @JsonInclude(value = JsonInclude.Include.USE_DEFAULTS)
+  @JsonInclude(value = JsonInclude.Include.NON_NULL)
   public void setPetType(@javax.annotation.Nullable String petType) {
     if (!PET_TYPE_VALUES.contains(petType)) {
       throw new IllegalArgumentException(petType + " is invalid. Possible values for petType: " + String.join(", ", PET_TYPE_VALUES));

@@ -126,9 +126,11 @@ public enum EnumNumberEnum {
 
   private OuterEnumInteger outerEnumInteger;
 
-  private OuterEnumDefaultValue outerEnumDefaultValue = OuterEnumDefaultValue.PLACED;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private OuterEnumDefaultValue outerEnumDefaultValue;
 
-  private OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue = OuterEnumIntegerDefaultValue.NUMBER_0;
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private OuterEnumIntegerDefaultValue outerEnumIntegerDefaultValue;
 
  /**
    * Get enumString

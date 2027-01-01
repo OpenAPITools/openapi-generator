@@ -405,7 +405,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         cliOptions.add(CliOption.newBoolean(CAMEL_CASE_DOLLAR_SIGN, "Fix camelCase when starting with $ sign. when true : $Value when false : $value"));
         cliOptions.add(CliOption.newBoolean(USE_JAKARTA_EE, "whether to use Jakarta EE namespace instead of javax"));
         if (supportsModelFieldDefaults()) {
-            cliOptions.add(JavaModelDefaults.option(true));
+            cliOptions.add(JavaModelDefaults.option(getTag() != CodegenType.CLIENT));
         }
         cliOptions.add(CliOption.newBoolean(CONTAINER_DEFAULT_TO_NULL, "Set containers (array, set, map) default to null"));
         cliOptions.add(CliOption.newBoolean(GENERATE_CONSTRUCTOR_WITH_ALL_ARGS, "whether to generate a constructor for all arguments").defaultValue(Boolean.FALSE.toString()));
@@ -2217,7 +2217,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     public boolean isApplySchemaDefaultsToModelFields() {
-        return applySchemaDefaultsToModelFields != null ? applySchemaDefaultsToModelFields : true;
+        // The Spring library can still change after construction.
+        return applySchemaDefaultsToModelFields != null ? applySchemaDefaultsToModelFields
+                : !supportsModelFieldDefaults() || !generatesClientModels();
     }
 
     @Override
