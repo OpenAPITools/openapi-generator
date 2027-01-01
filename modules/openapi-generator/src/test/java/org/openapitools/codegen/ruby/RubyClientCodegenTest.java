@@ -861,6 +861,42 @@ public class RubyClientCodegenTest {
         TestUtils.assertFileNotContains(arrayAlias, "superclass.", "super(attributes)");
     }
 
+    @Test(description = "enum values starting with $ become constants, not local variables")
+    public void testEnumValueStartingWithDollar() throws Exception {
+        final File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final String spec = "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: Enum values starting with a dollar sign\n" +
+                "  version: 1.0.0\n" +
+                "paths: {}\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    HypervisorType:\n" +
+                "      type: string\n" +
+                "      enum:\n" +
+                "        - AHV\n" +
+                "        - UNKNOWN\n" +
+                "        - $UNKNOWN\n" +
+                "        - $REDACTED\n";
+
+        final OpenAPI openAPI = TestUtils.parseContent(spec);
+        RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput clientOptInput = new ClientOptInput().openAPI(openAPI).config(codegen);
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path model = new File(output, "lib/openapi_client/models/hypervisor_type.rb").toPath();
+        TestUtils.assertFileContains(model,
+                "    UNKNOWN = \"UNKNOWN\".freeze\n" +
+                "    UNKNOWN2 = \"$UNKNOWN\".freeze\n" +
+                "    REDACTED = \"$REDACTED\".freeze\n",
+                "@all_vars ||= [AHV, UNKNOWN, UNKNOWN2, REDACTED].freeze");
+    }
+
     @Test(description = "enumUnknownDefaultCase=true makes build_from_hash fall back to the unknown default member")
     public void testEnumUnknownDefaultCaseBuildFromHashFallback() throws Exception {
         final File output = Files.createTempDirectory("test").toFile();

@@ -526,7 +526,8 @@ public class RubyClientCodegen extends AbstractRubyCodegen {
 
         // string
         String enumName = sanitizeName(underscore(name).toUpperCase(Locale.ROOT));
-        enumName = enumName.replaceFirst("^_", "");
+        // a Ruby constant must start with a letter; the lookahead keeps names of only underscores from becoming empty
+        enumName = enumName.replaceFirst("^_+(?=[^_])", "");
         enumName = enumName.replaceFirst("_$", "");
 
         if (enumName.matches("\\d.*")) { // starts with number
