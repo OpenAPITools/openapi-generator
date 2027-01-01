@@ -1410,6 +1410,14 @@ public class SpringCodegen extends AbstractJavaCodegen
     @Override
     public Map<String, Object> postProcessSupportingFileData(Map<String, Object> objs) {
         generateYAMLSpecFile(objs);
+        if (SPRING_BOOT.equals(library)) {
+            @SuppressWarnings("unchecked")
+            List<ModelMap> models = (List<ModelMap>) objs.get("models");
+            if (models != null) {
+                objs.put("hasBigIntegerEnum", models.stream().map(ModelMap::getModel)
+                        .anyMatch(model -> model.isEnum && "BigInteger".equals(model.dataType)));
+            }
+        }
         if (SPRING_CLOUD_LIBRARY.equals(library)) {
             final List<CodegenSecurity> authMethods = (List<CodegenSecurity>) objs.get("authMethods");
             if (authMethods != null) {

@@ -1,6 +1,9 @@
 package {{configPackage}};
 
 import java.math.BigDecimal;
+{{#hasBigIntegerEnum}}
+import java.math.BigInteger;
+{{/hasBigIntegerEnum}}
 import java.net.URI;
 import java.util.UUID;
 

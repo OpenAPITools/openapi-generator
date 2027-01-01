@@ -551,6 +551,18 @@ If you're not using your own templates with star/glob package imports, you will 
 * `--type-mappings` Defines the user's target type
 * `--import-mappings` Informs the template of the type to be imported
 
+The Java client, Spring, and other generators that share the Java type mappings support the custom
+`bigint` format for integers in Swagger 2.0 and OpenAPI 3.x. They map this schema to
+`java.math.BigInteger` and keep the value as a JSON number.
+
+```yaml
+type: integer
+format: bigint
+```
+
+An explicit `--type-mappings integer+bigint=MyInteger` overrides this mapping. Other tools may
+ignore the format and use their usual integer type.
+
 Here's how one might change the `kotlin-spring` server generator's default of `OffsetDateTime` to `LocalDateTime`:
 
 ```bash

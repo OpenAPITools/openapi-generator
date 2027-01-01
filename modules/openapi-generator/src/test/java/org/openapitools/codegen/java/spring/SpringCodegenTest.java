@@ -3928,8 +3928,32 @@ public class SpringCodegenTest {
 
         JavaFileAssert.assertThat(output.get("EnumConverterConfiguration.java"))
                 .hasImports("java.math.BigDecimal")
+                .hasNoImports("java.math.BigInteger")
                 .fileContains("Converter<BigDecimal, ExampleNumberEnum>")
                 .assertMethod("exampleNumberEnumConverter");
+    }
+
+    @Test
+    public void testBigintFormat() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/java/bigint.yaml", SPRING_BOOT);
+
+        JavaFileAssert.assertThat(files.get("Counter.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("private BigInteger count = new BigInteger(\"9223372036854775808\");",
+                        "NUMBER_1(new BigInteger(\"1\"))")
+                .isNormalClass()
+                .assertProperty("history")
+                .withType("List<@DecimalMin(value = \"-9223372036854775809\", inclusive = true) "
+                        + "@DecimalMax(value = \"9223372036854775808\", inclusive = true) BigInteger>");
+        JavaFileAssert.assertThat(files.get("CountersApi.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("ResponseEntity<BigInteger> getCounter(", "BigInteger id");
+        JavaFileAssert.assertThat(files.get("CounterLimit.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("new BigInteger(\"-9223372036854775809\")", "fromValue(BigInteger value)");
+        JavaFileAssert.assertThat(files.get("EnumConverterConfiguration.java"))
+                .hasImports("java.math.BigInteger")
+                .fileContains("Converter<BigInteger, CounterLimit>");
     }
 
     @Test

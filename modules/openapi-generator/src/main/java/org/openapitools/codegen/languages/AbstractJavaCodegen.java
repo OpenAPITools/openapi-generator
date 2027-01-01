@@ -332,6 +332,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         typeMapping.put("file", "File");
         typeMapping.put("AnyType", "Object");
         typeMapping.put("BigInteger", "BigInteger");
+        typeMapping.put("integer+bigint", "BigInteger");
         typeMapping.put("null", "Object");
         typeMapping.put("enum", "Enum");
 
@@ -1989,7 +1990,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             return getStringBeanValidation(items);
         }
 
-        if (ModelUtils.isNumberSchema(items)) {
+        // @Min and @Max take long literals. Use string bounds for BigInteger elements.
+        if (ModelUtils.isNumberSchema(items) || "BigInteger".equals(getWidenedIntegerType(items))) {
             return getNumberBeanValidation(items);
         }
 
@@ -2678,6 +2680,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             } else {
                 example = "OffsetDateTime.parse(\"" + example + "\")";
             }
+        } else if ("BigInteger".equals(type)) {
+            example = example == null ? "BigInteger.ONE" : "new BigInteger(\"" + escapeStringLiteral(example) + "\")";
         } else if ("BigDecimal".equals(type)) {
             if (example == null) {
                 example = "new BigDecimal(78)";
@@ -2785,8 +2789,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     /**
-     * Widen integer schemas Java's int cannot hold: legacy, non-standard `uint32` (long) and `uint64` (BigInteger)
-     * formats, or a format-less minimum/maximum range outside int.
+     * Widen integer schemas for the custom formats `uint32` (long), `uint64` and `bigint` (BigInteger),
+     * or a format-less minimum/maximum range outside int.
      *
      * @return the typeMapping key (long or BigInteger), or null when the default handling applies
      */
@@ -2799,6 +2803,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         }
         if ("uint64".equals(p.getFormat())) {
             return "BigInteger";
+        }
+        if ("bigint".equals(p.getFormat())) {
+            // Keep the numeric flags in sync with explicit mappings. Leave custom types to DefaultCodegen.
+            String mappedType = typeMapping.get("integer+bigint");
+            if ("Long".equals(mappedType) || "long".equals(mappedType)) {
+                return "long";
+            }
+            return "BigInteger".equals(mappedType) ? mappedType : null;
         }
         if (p.getFormat() != null || (p.getMinimum() == null && p.getMaximum() == null)) {
             return null;
@@ -2872,8 +2884,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
-        // keep isLong/isInteger in sync with the widened dataType from uint32/uint64 formats and
-        // range-inferred Long/BigInteger types (see getSchemaType/updatePropertyForInteger above)
+        // Keep isLong/isInteger in sync with the widened type (see getWidenedIntegerType).
         if (typeMapping.get("long").equals(parameter.dataType)) {
             parameter.isInteger = false;
             parameter.isLong = true;
