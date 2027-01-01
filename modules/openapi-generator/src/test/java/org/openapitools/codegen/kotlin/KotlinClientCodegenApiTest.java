@@ -63,6 +63,20 @@ public class KotlinClientCodegenApiTest {
         assertFileContains(Paths.get(outputPath + "/src/" + library.getSourceRoot() + "/org/openapitools/client/apis/ArticleApi.kt"), "article('{Id}')");
     }
 
+    @Test
+    void okhttpImportsTheDelimiterOfHeaderArrays_20428() throws IOException {
+        OpenAPI openAPI = readOpenAPI("src/test/resources/3_0/kotlin/header-array-parameters.yaml");
+        KotlinClientCodegen codegen = createCodegen(ClientLibrary.JVM_OKHTTP4);
+        DefaultGenerator generator = new DefaultGenerator();
+        enableOnlyApiGeneration(generator);
+
+        generator.opts(createClientOptInput(openAPI, codegen)).generate();
+
+        assertFileContains(Paths.get(codegen.getOutputDir() + "/src/main/kotlin/org/openapitools/client/apis/DefaultApi.kt"),
+                "import org.openapitools.client.infrastructure.collectionDelimiter",
+                "localVariableHeaders[\"X-Ids\"] = this.joinToString(separator = collectionDelimiter(\"csv\"))");
+    }
+
     @DataProvider(name = "useResponseAsReturnType")
     public static Object[][] useResponseAsReturnTypeTestData() {
         return new Object[][]{
