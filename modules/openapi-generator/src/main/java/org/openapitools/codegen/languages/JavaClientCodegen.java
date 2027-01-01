@@ -25,6 +25,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.GzipFeatures;
@@ -765,6 +766,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             setUseJakartaEe(true);
             applyJakartaPackage();
         } else if (libNative) {
+            supportingFiles.add(new SupportingFile("MultipartBody.mustache", invokerFolder, "MultipartBody.java"));
             supportingFiles.add(new SupportingFile("ApiResponse.mustache", invokerFolder, "ApiResponse.java"));
             supportingFiles.add(new SupportingFile("JSON.mustache", invokerFolder, "JSON.java"));
             supportingFiles.add(new SupportingFile("AbstractOpenApiSchema.mustache", modelsFolder, "AbstractOpenApiSchema.java"));
@@ -1158,9 +1160,44 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         return StringUtils.defaultIfEmpty(cp.defaultValue, null);
     }
 
+    private static String nativeFormValueName(CodegenOperation operation) {
+        Set<String> names = new HashSet<>();
+        for (CodegenParameter param : operation.allParams) {
+            names.add(param.paramName);
+        }
+        String baseName = "localVarFormValue";
+        String name = baseName;
+        for (int suffix = 2; names.contains(name); suffix++) {
+            name = baseName + suffix;
+        }
+        return name;
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         super.postProcessOperationsWithModels(objs, allModels);
+
+        if (isLibrary(NATIVE)) {
+            for (CodegenOperation op : objs.getOperations().getOperation()) {
+                if (!op.getHasFormParams()) {
+                    continue;
+                }
+                if (op.isMultipart) {
+                    additionalProperties.put("hasMultipartFormParamsInSpec", true);
+                } else {
+                    objs.put("hasUrlEncodedFormParams", true);
+                }
+                String formValueName = nativeFormValueName(op);
+                for (CodegenParameter param : op.formParams) {
+                    if (op.isMultipart) {
+                        param.vendorExtensions.put("x-java-multipart-name", StringEscapeUtils.escapeJava(param.baseName));
+                    }
+                    if (param.isArray) {
+                        param.vendorExtensions.put("x-java-form-value", formValueName);
+                    }
+                }
+            }
+        }
 
         if (isLibrary(FEIGN) && jackson && objs.getOperations() != null) {
             for (CodegenOperation operation : objs.getOperations().getOperation()) {
@@ -1390,6 +1427,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public void processOpenAPI(OpenAPI openAPI) {
         super.processOpenAPI(openAPI);
+        additionalProperties.remove("hasMultipartFormParamsInSpec");
         additionalProperties.remove("hasFeignJsonHeader");
         additionalProperties.remove("hasFeignJsonHeaderArrays");
     }
@@ -2041,6 +2079,10 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     @Override
     public Map<String, Object> postProcessSupportingFileData(Map<String, Object> objs) {
         generateYAMLSpecFile(objs);
+        // Only the APIs selected for generation contribute multipart operations.
+        if (isLibrary(NATIVE) && !Boolean.TRUE.equals(objs.get("hasMultipartFormParamsInSpec"))) {
+            supportingFiles.removeIf(file -> "MultipartBody.mustache".equals(file.getTemplateFile()));
+        }
         if (isLibrary(OKHTTP_GSON)) {
             // Match the models registered by JSON.mustache, preserving their generation order.
             @SuppressWarnings("unchecked")

@@ -23,22 +23,13 @@ import org.openapitools.client.model.TestFormObjectMultipartRequestMarker;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.NameValuePair;
-import org.apache.http.entity.mime.MultipartEntityBuilder;
-import org.apache.http.message.BasicNameValuePair;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
-
 import java.io.InputStream;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.http.HttpRequest;
-import java.nio.channels.Channels;
-import java.nio.channels.Pipe;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -53,6 +44,11 @@ import java.util.function.Consumer;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class FormApi {
+  private static String encodeFormField(String name, Object value) {
+    return URLEncoder.encode(name, StandardCharsets.UTF_8) + "="
+        + URLEncoder.encode(value.toString(), StandardCharsets.UTF_8);
+  }
+
   /**
    * Utility class for extending HttpRequest.Builder functionality.
    */
@@ -276,28 +272,19 @@ public class FormApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     if (integerForm != null) {
-        formValues.add(new BasicNameValuePair("integer_form", integerForm.toString()));
+      formValues.add(encodeFormField("integer_form", integerForm));
     }
     if (booleanForm != null) {
-        formValues.add(new BasicNameValuePair("boolean_form", booleanForm.toString()));
+      formValues.add(encodeFormField("boolean_form", booleanForm));
     }
     if (stringForm != null) {
-        formValues.add(new BasicNameValuePair("string_form", stringForm.toString()));
+      formValues.add(encodeFormField("string_form", stringForm));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("POST", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
@@ -408,42 +395,13 @@ public class FormApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    MultipartEntityBuilder multiPartBuilder = MultipartEntityBuilder.create();
-    boolean hasFiles = false;
+    var multiPartBuilder = ApiClient.newMultipartBody();
     if (marker != null) {
-        multiPartBuilder.addTextBody("marker", marker.toString());
-    }
-    HttpEntity entity = multiPartBuilder.build();
-    HttpRequest.BodyPublisher formDataPublisher;
-    if (hasFiles) {
-        Pipe pipe;
-        try {
-            pipe = Pipe.open();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        new Thread(() -> {
-            try (OutputStream outputStream = Channels.newOutputStream(pipe.sink())) {
-                entity.writeTo(outputStream);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }).start();
-        formDataPublisher = HttpRequest.BodyPublishers.ofInputStream(() -> Channels.newInputStream(pipe.source()));
-    } else {
-        ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-        try {
-            entity.writeTo(formOutputStream);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        byte[] formBytes = formOutputStream.toByteArray();
-        formDataPublisher = HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes));
+      multiPartBuilder.addText("marker", marker.toString());
     }
     localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("POST", formDataPublisher);
+        .header("Content-Type", multiPartBuilder.contentType())
+        .method("POST", multiPartBuilder.build());
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
@@ -570,37 +528,28 @@ public class FormApi {
 
     localVarRequestBuilder.header("Accept", "text/plain");
 
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     if (form1 != null) {
-        formValues.add(new BasicNameValuePair("form1", form1.toString()));
+      formValues.add(encodeFormField("form1", form1));
     }
     if (form2 != null) {
-        formValues.add(new BasicNameValuePair("form2", form2.toString()));
+      formValues.add(encodeFormField("form2", form2));
     }
     if (form3 != null) {
-        formValues.add(new BasicNameValuePair("form3", form3.toString()));
+      formValues.add(encodeFormField("form3", form3));
     }
     if (form4 != null) {
-        formValues.add(new BasicNameValuePair("form4", form4.toString()));
+      formValues.add(encodeFormField("form4", form4));
     }
     if (id != null) {
-        formValues.add(new BasicNameValuePair("id", id.toString()));
+      formValues.add(encodeFormField("id", id));
     }
     if (name != null) {
-        formValues.add(new BasicNameValuePair("name", name.toString()));
+      formValues.add(encodeFormField("name", name));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("POST", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }

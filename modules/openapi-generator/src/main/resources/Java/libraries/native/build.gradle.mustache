@@ -103,9 +103,6 @@ ext {
     beanvalidation_version = "2.0.2"
     {{/useJakartaEe}}
     junit_version = "5.10.2"
-    {{#hasFormParamsInSpec}}
-    httpmime_version = "4.5.13"
-    {{/hasFormParamsInSpec}}
     {{#useReflectionEqualsHashCode}}
     commons_lang3_version = "3.18.0"
     {{/useReflectionEqualsHashCode}}
@@ -143,9 +140,6 @@ dependencies {
     {{#useBeanValidation}}
     implementation "jakarta.validation:jakarta.validation-api:$beanvalidation_version"
     {{/useBeanValidation}}
-    {{#hasFormParamsInSpec}}
-    implementation "org.apache.httpcomponents:httpmime:$httpmime_version"
-    {{/hasFormParamsInSpec}}
     {{#useReflectionEqualsHashCode}}
     implementation "org.apache.commons:commons-lang3:$commons_lang3_version"
     {{/useReflectionEqualsHashCode}}

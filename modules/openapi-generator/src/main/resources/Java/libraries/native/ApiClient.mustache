@@ -256,6 +256,13 @@ public class ApiClient {
     return HttpClient.newBuilder();
   }
 
+{{#hasMultipartFormParamsInSpec}}
+  /** Creates a multipart body with a fresh boundary for this request. */
+  public static MultipartBody newMultipartBody() {
+    return new MultipartBody();
+  }
+
+{{/hasMultipartFormParamsInSpec}}
   public final void updateBaseUri(String baseUri) {
     URI uri = URI.create(baseUri);
     scheme = uri.getScheme();
@@ -541,6 +548,12 @@ public class ApiClient {
     return HttpRequest.BodyPublishers.ofInputStream(() -> new GzipCompressingInputStream(bodySupplier));
   }
 
+{{#hasMultipartFormParamsInSpec}}
+  static InputStream gzipStream(Supplier<InputStream> bodySupplier) {
+    return new GzipCompressingInputStream(bodySupplier);
+  }
+
+{{/hasMultipartFormParamsInSpec}}
   private static final class GzipCompressingInputStream extends InputStream {
     private final Supplier<InputStream> supplier;
     private final byte[] readBuffer = new byte[8192];
