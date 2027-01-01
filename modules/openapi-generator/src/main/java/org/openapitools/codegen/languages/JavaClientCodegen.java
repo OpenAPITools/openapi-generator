@@ -1398,6 +1398,13 @@ public class JavaClientCodegen extends AbstractJavaCodegen
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
 
+        if (property.isMap && (!property.required || property.vendorExtensions.containsKey(JavaModelDefaults.SUPPRESSED_DEFAULT))) {
+            property.vendorExtensions.put("x-java-check-map-null", true);
+        }
+        if (isLibrary(OKHTTP) && Boolean.parseBoolean(String.valueOf(additionalProperties.get("includeIfNull")))) {
+            property.vendorExtensions.remove(JavaModelDefaults.OMIT_IF_UNSET);
+        }
+
         if ((OKHTTP_GSON.equals(getLibrary()) || OKHTTP.equals(getLibrary()))
                 && property.getComposedSchemas() != null
                 && property.getComposedSchemas().getNot() != null) {
@@ -1698,7 +1705,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
         }
         // Resolve union initializers after interface selection and before records copy the expressions.
-        if (getTag() == CodegenType.CLIENT) {
+        if (generatesClientModels() && isApplySchemaDefaultsToModelFields()) {
             new JavaUnionDefaultValueRenderer(this, openAPI).apply(allModels);
         }
         if (isLibrary(OKHTTP)) {

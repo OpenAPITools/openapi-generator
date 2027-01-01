@@ -12,6 +12,7 @@ import org.openapitools.codegen.CodegenProperty;
 /** Model field policy shared by the Java generators and the standalone Android generator. */
 final class JavaModelDefaults {
     static final String OPTION = "applySchemaDefaultsToModelFields";
+    static final String SUPPRESSED_DEFAULT = "x-java-suppressed-default";
     static final String OMIT_IF_UNSET = "x-java-omit-if-unset";
 
     private JavaModelDefaults() {
@@ -27,6 +28,7 @@ final class JavaModelDefaults {
         // fromProperty caches the same object for parameters, nested schemas and other models.
         CodegenProperty field = property.clone();
         field.defaultValue = null;
+        field.vendorExtensions.put(SUPPRESSED_DEFAULT, true);
         if (client && !field.required) {
             field.vendorExtensions.put(OMIT_IF_UNSET, true);
         }

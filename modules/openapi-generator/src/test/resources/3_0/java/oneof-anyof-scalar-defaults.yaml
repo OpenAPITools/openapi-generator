@@ -9,6 +9,8 @@ components:
       properties:
         total:
           $ref: '#/components/schemas/LogsGroupByTotal'
+        optionalTotal:
+          $ref: '#/components/schemas/LogsGroupByTotal'
         idValue:
           oneOf:
             - type: string

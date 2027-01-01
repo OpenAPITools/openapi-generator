@@ -13,15 +13,13 @@ import org.openapitools.codegen.config.CodegenConfigurator;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import javax.tools.ToolProvider;
-import java.io.ByteArrayOutputStream;
-import java.net.URL;
 import java.net.URLClassLoader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openapitools.codegen.TestUtils.newTempFolder;
+import static org.openapitools.codegen.java.JavaModelDefaultsTest.compile;
+import static org.openapitools.codegen.languages.AbstractJavaCodegen.APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS;
 
 public class JavaClientUnionDefaultsTest {
     private static final String MODEL = "org/openapitools/client/model/LogsGroupBy.java";
@@ -29,7 +27,8 @@ public class JavaClientUnionDefaultsTest {
     private static CodegenConfigurator config(String library) {
         return new CodegenConfigurator().setGeneratorName("java").setLibrary(library)
                 .setInputSpec("src/test/resources/3_0/java/oneof-anyof-scalar-defaults.yaml")
-                .addAdditionalProperty("supportUrlQuery", false);
+                .addAdditionalProperty("supportUrlQuery", false)
+                .addAdditionalProperty(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, true);
     }
 
     private static Path generate(CodegenConfigurator config) {
@@ -80,18 +79,46 @@ public class JavaClientUnionDefaultsTest {
     }
 
     @Test
+    public void omitsDisabledUnionDefaultsBeforeRecordGeneration() {
+        assertThat(generate(config("restclient").addAdditionalProperty(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, false)
+                .addAdditionalProperty("useRecords", true)).resolve(MODEL)).content()
+                .contains("record LogsGroupBy(", "Include.ALWAYS)", "Include.NON_NULL)")
+                .doesNotContain("new LogsGroupByTotal(false)", "enabled = false;", "of(7");
+    }
+
+    @DataProvider
+    public Object[][] disabledLibraries() {
+        return new Object[][]{{"native"}, {"restclient"}};
+    }
+
+    @Test(dataProvider = "disabledLibraries")
+    public void requiredAndOptionalUnionsWithoutDefaults(String library) throws Exception {
+        Path root = generate(config(library).addAdditionalProperty(APPLY_SCHEMA_DEFAULTS_TO_MODEL_FIELDS, false)
+                .addAdditionalProperty("openApiNullable", false));
+        try (URLClassLoader loader = compile(root, root.resolve(MODEL))) {
+            Class<?> type = loader.loadClass("org.openapitools.client.model.LogsGroupBy");
+            ObjectMapper mapper = new ObjectMapper();
+            Object value = type.getConstructor().newInstance();
+            JsonNode unset = mapper.valueToTree(value);
+            assertThat(unset.has("total")).isTrue();
+            assertThat(unset.has("optionalTotal")).isFalse();
+            if ("native".equals(library)) {
+                Class<?> json = loader.loadClass("org.openapitools.client.JSON");
+                mapper = (ObjectMapper) json.getMethod("getMapper").invoke(json.getMethod("getDefault").invoke(null));
+                Object explicit = mapper.readValue("{\"total\":true,\"optionalTotal\":false}", type);
+                JsonNode request = mapper.valueToTree(explicit);
+                assertThat(request.get("optionalTotal").booleanValue()).isFalse();
+            }
+        }
+    }
+
+    @Test
     public void compilesAndSerializesNativeDefaults() throws Exception {
         Path root = generate(config("native").addAdditionalProperty("openApiNullable", false));
         Path source = root.resolve(MODEL);
         assertThat(source).content().contains("LogsGroupByAmbiguous ambiguous;", "LogsGroupByInvalid invalid;",
                 "LogsGroupByTooLarge tooLarge;");
-        Path classes = newTempFolder();
-        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
-        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
-                "-proc:none", "--release", "8", "-classpath", System.getProperty("java.class.path"),
-                "-sourcepath", root.toString(), "-d", classes.toString(), source.toString());
-        assertThat(result).as("%s", diagnostics.toString(StandardCharsets.UTF_8)).isZero();
-        try (URLClassLoader loader = new URLClassLoader(new URL[]{classes.toUri().toURL()}, getClass().getClassLoader())) {
+        try (URLClassLoader loader = compile(root, source)) {
             Class<?> type = loader.loadClass("org.openapitools.client.model.LogsGroupBy");
             Class<?> json = loader.loadClass("org.openapitools.client.JSON");
             ObjectMapper mapper = (ObjectMapper) json.getMethod("getMapper").invoke(json.getMethod("getDefault").invoke(null));

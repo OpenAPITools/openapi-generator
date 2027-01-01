@@ -6,6 +6,8 @@
  */
 package org.openapitools.codegen.java;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
@@ -16,10 +18,17 @@ import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.JavaPlayFrameworkCodegen;
+import org.openapitools.codegen.languages.JavaClientCodegen;
+import org.openapitools.jackson.nullable.JsonNullableModule;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import javax.tools.ToolProvider;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -55,7 +64,7 @@ public class JavaModelDefaultsTest {
     @DataProvider
     public Object[][] servers() {
         return new Object[][]{{"java-dubbo"}, {"java-inflector"}, {"java-pkmst"}, {"java-play-framework"},
-                {"java-undertow-server"}, {"java-vertx"}, {"java-vertx-web"}};
+                {"java-undertow-server"}, {"java-vertx"}, {"java-vertx-web"}, {"java-microprofile"}};
     }
 
     @Test(dataProvider = "servers")
@@ -71,6 +80,65 @@ public class JavaModelDefaultsTest {
 
     private List<String> inclusionAnnotations(String model) {
         return model.lines().filter(line -> line.contains("@JsonInclude")).collect(Collectors.toList());
+    }
+
+    @DataProvider
+    public Object[][] libraries() {
+        return new JavaClientCodegen().supportedLibraries().keySet().stream()
+                .map(library -> new Object[]{library}).toArray(Object[][]::new);
+    }
+
+    @Test(dataProvider = "libraries")
+    public void javaLibraryDefaults(String library) throws IOException {
+        String enabled = order(config("java", true).setLibrary(library));
+        String disabled = order(config("java", false).setLibrary(library));
+        assertThat(order(config("java", null).setLibrary(library))).isEqualTo(enabled);
+        assertThat(enabled).contains("complete = false;", "priority = 7;");
+        assertThat(disabled).doesNotContain("complete = false;", "priority = 7;", "limit = 42;",
+                "detail = \"initial\"", "List<String> tags = new ArrayList", "Arrays.asList(12)");
+        if (enabled.contains("JsonInclude.Include.USE_DEFAULTS")) {
+            assertThat(disabled).contains("JsonInclude.Include.NON_NULL", "JsonInclude.Include.ALWAYS",
+                    "JsonInclude.Include.USE_DEFAULTS");
+        }
+    }
+
+    @Test
+    public void jacksonRequestBodies() throws Exception {
+        for (String library : List.of("restclient", "resttemplate", "native")) {
+            Path source = generate(config("java", false).setLibrary(library)
+                    .addAdditionalProperty("supportUrlQuery", false)).get("Order.java");
+            try (URLClassLoader loader = compile(source.getParent(), source)) {
+                Class<?> type = loader.loadClass("org.openapitools.client.model.Order");
+                ObjectMapper mapper = new ObjectMapper().registerModule(new JsonNullableModule());
+                Object order = type.getConstructor().newInstance();
+                JsonNode unset = mapper.valueToTree(order);
+                assertThat(unset.has("priority")).isTrue();
+                assertThat(unset.has("note")).isTrue();
+                assertThat(unset.has("ordinary")).isTrue();
+                for (String field : List.of("complete", "label", "limit", "detail", "tags", "codes", "attributes")) {
+                    assertThat(unset.has(field)).as("%s: %s", library, field).isFalse();
+                }
+                JsonNode values = mapper.readTree("{\"complete\":false,\"label\":\"\",\"limit\":0,\"detail\":null,"
+                        + "\"tags\":[],\"codes\":[],\"attributes\":{}}");
+                JsonNode request = mapper.valueToTree(mapper.treeToValue(values, type));
+                values.fields().forEachRemaining(e -> assertThat(request.get(e.getKey())).isEqualTo(e.getValue()));
+                type.getMethod("addTagsItem", String.class).invoke(order, "added");
+                type.getMethod("putAttributesItem", String.class, String.class).invoke(order, "name", "value");
+                JsonNode items = mapper.valueToTree(order);
+                assertThat(items.at("/tags/0").asText()).isEqualTo("added");
+                assertThat(items.at("/attributes/name").asText()).isEqualTo("value");
+            }
+        }
+    }
+
+    static URLClassLoader compile(Path root, Path source) throws Exception {
+        Path classes = newTempFolder();
+        ByteArrayOutputStream diagnostics = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, diagnostics, diagnostics,
+                "-proc:none", "--release", "8", "-classpath", System.getProperty("java.class.path"),
+                "-sourcepath", root.toString(), "-d", classes.toString(), source.toString());
+        assertThat(result).as("%s", diagnostics.toString(StandardCharsets.UTF_8)).isZero();
+        return new URLClassLoader(new URL[]{classes.toUri().toURL()}, JavaModelDefaultsTest.class.getClassLoader());
     }
 
     @Test
