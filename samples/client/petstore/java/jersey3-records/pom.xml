@@ -214,7 +214,7 @@
 
                   <!-- apply a specific flavor of google-java-format and reflow long strings -->
                   <googleJavaFormat>
-                    <version>1.8</version>
+                    <version>1.28.0</version>
                     <style>AOSP</style>
                     <reflowLongStrings>true</reflowLongStrings>
                   </googleJavaFormat>
@@ -357,6 +357,6 @@
         <junit-version>5.10.0</junit-version>
         <http-signature-version>1.8</http-signature-version>
         <scribejava-apis-version>8.3.3</scribejava-apis-version>
-        <spotless.version>2.21.0</spotless.version>
+        <spotless.version>2.46.1</spotless.version>
     </properties>
 </project>
