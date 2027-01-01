@@ -5760,10 +5760,9 @@ public class DefaultCodegen implements CodegenConfig {
             Map.Entry<String, MediaType> entry = content.entrySet().iterator().next();
             codegenParameter.contentType = entry.getKey();
             parameterSchema = entry.getValue().getSchema();
-            if (parameterSchema == null && "header".equals(parameter.getIn())) {
-                parameterSchema = new JsonSchema();
+            if (parameterSchema != null) {
+                parameterModelName = getParameterDataType(parameter, parameterSchema);
             }
-            parameterModelName = getParameterDataType(parameter, parameterSchema);
         } else {
             parameterSchema = null;
         }
@@ -5781,8 +5780,13 @@ public class DefaultCodegen implements CodegenConfig {
             codegenParameter.isPathParam = true;
         } else if (parameter instanceof HeaderParameter || "header".equalsIgnoreCase(parameter.getIn())) {
             codegenParameter.isHeaderParam = true;
-            codegenParameter.headerIsJsonMimeType = isJsonMimeType(codegenParameter.contentType)
-                    || isJsonVendorMimeType(codegenParameter.contentType);
+            if (parameterSchema == null && parameter.getContent() != null) {
+                codegenParameter.headerIsJsonMimeType = isJsonHeaderContent(parameter.getName(), parameter.getContent());
+                parameterSchema = codegenParameter.headerIsJsonMimeType ? new JsonSchema() : new StringSchema();
+            } else {
+                codegenParameter.headerIsJsonMimeType = isJsonMimeType(codegenParameter.contentType)
+                        || isJsonVendorMimeType(codegenParameter.contentType);
+            }
         } else if (parameter instanceof CookieParameter || "cookie".equalsIgnoreCase(parameter.getIn())) {
             codegenParameter.isCookieParam = true;
         } else {
@@ -6266,13 +6270,25 @@ public class DefaultCodegen implements CodegenConfig {
      * OpenAPI ignores Content-Type in response headers and permits a single content entry.
      */
     protected static Schema<?> getJsonResponseHeaderSchema(String name, Header header) {
-        if ("Content-Type".equalsIgnoreCase(name) || header.getContent() == null || header.getContent().size() != 1) {
-            return null;
+        Content content = header.getContent();
+        return isJsonHeaderContent(name, content)
+                ? Objects.requireNonNullElseGet(content.values().iterator().next().getSchema(), JsonSchema::new) : null;
+    }
+
+    private static boolean isJsonHeaderContent(String name, Content content) {
+        if ("Content-Type".equalsIgnoreCase(name) || content == null || content.size() != 1) {
+            return false;
         }
-        var entry = header.getContent().entrySet().iterator().next();
-        String mime = StringUtils.substringBefore(entry.getKey(), ";").trim();
-        return isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json")
-                ? Objects.requireNonNullElseGet(entry.getValue().getSchema(), JsonSchema::new) : null;
+        String mime = StringUtils.substringBefore(content.keySet().iterator().next(), ";").trim();
+        return isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json");
+    }
+
+    // A null alternative cannot override constraints on the union itself.
+    static boolean excludesHeaderNull(Schema<?> schema) {
+        Set<String> types = ModelUtils.getTypes(schema);
+        return (!types.isEmpty() && !types.contains("null"))
+                || (schema.getEnum() != null && schema.getEnum().stream().noneMatch(Objects::isNull))
+                || schema.getConst() != null || (schema.getNot() != null && ModelUtils.isNullType(schema.getNot()));
     }
 
     // Repeated null alternatives are equivalent to null in anyOf, but not in oneOf.
@@ -6296,10 +6312,21 @@ public class DefaultCodegen implements CodegenConfig {
             Set<String> types = ModelUtils.getTypes(resolved);
             List<Schema> choices = ModelUtils.hasOneOf(resolved) || ModelUtils.hasAnyOf(resolved)
                     ? ModelUtils.getInterfaces(resolved) : Collections.emptyList();
+            boolean nullOnlyUnion = isNullOnlyHeaderUnion(openAPI, resolved);
+            if (nullOnlyUnion && excludesHeaderNull(resolved)) {
+                // Keep the declared parent type instead of generating a nonexistent AnyOfNull model.
+                Schema<?> parent = ModelUtils.cloneSchema(resolved, true);
+                parent.setAnyOf(null);
+                parent.setOneOf(null);
+                header.dataType = getTypeDeclaration(parent);
+                header.isNull = false;
+                header.isNullable = false;
+                return parent;
+            }
             // With normalization disabled a null branch can still be a reference.
             boolean hasNull = choices.stream().map(s -> ModelUtils.getReferencedSchemaChain(openAPI, s))
                     .anyMatch(s -> ModelUtils.getTypes(s).equals(Set.of("null")));
-            header.isNull = types.equals(Set.of("null")) || isNullOnlyHeaderUnion(openAPI, resolved);
+            header.isNull = types.equals(Set.of("null")) || nullOnlyUnion;
             header.isNullable = types.contains("null") || hasNull || resolved.equals(new JsonSchema())
                     || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved);
         }
