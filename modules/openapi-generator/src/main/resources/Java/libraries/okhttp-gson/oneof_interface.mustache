@@ -1,0 +1,80 @@
+import java.io.IOException;
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.TypeAdapter;
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
+
+{{>additionalOneOfTypeAnnotations}}{{>generatedAnnotation}}{{>xmlAnnotation}}
+{{#vendorExtensions.x-class-extra-annotation}}
+{{{.}}}
+{{/vendorExtensions.x-class-extra-annotation}}
+public interface {{classname}} {{#vendorExtensions.x-implements}}{{#-first}}extends {{{.}}}{{/-first}}{{^-first}}, {{{.}}}{{/-first}}{{#-last}} {{/-last}}{{/vendorExtensions.x-implements}}{
+    {{#discriminator}}
+    {{propertyType}} {{propertyGetter}}();
+
+    {{/discriminator}}
+    static void validateJsonElement(JsonElement jsonElement) throws IOException {
+        CustomTypeAdapterFactory.match(jsonElement);
+    }
+
+    class CustomTypeAdapterFactory implements TypeAdapterFactory {
+        private static Class<? extends {{classname}}> match(JsonElement jsonElement) throws IOException {
+            {{#useOneOfDiscriminatorLookup}}
+            {{#discriminator}}
+            if (jsonElement.isJsonObject()) {
+                JsonElement tag = jsonElement.getAsJsonObject().get("{{{propertyBaseName}}}");
+                if (tag != null && tag.isJsonPrimitive()) {
+                    switch (tag.getAsString()) {
+                    {{#mappedModels}}
+                        case "{{{mappingName}}}":
+                            {{modelName}}.validateJsonElement(jsonElement);
+                            return {{modelName}}.class;
+                    {{/mappedModels}}
+                    }
+                }
+            }
+            {{/discriminator}}
+            {{/useOneOfDiscriminatorLookup}}
+            Class<? extends {{classname}}> match = null;
+            int matches = 0;
+            {{#oneOf}}
+            try {
+                {{{.}}}.validateJsonElement(jsonElement);
+                match = {{{.}}}.class;
+                matches++;
+            } catch (IOException | RuntimeException ignored) {
+                // This alternative did not match.
+            }
+            {{/oneOf}}
+            if (matches != 1) {
+                throw new IOException("Expected exactly one matching schema for {{classname}}, found " + matches);
+            }
+            return match;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            // Concrete implementations have their own adapters.
+            if (type.getRawType() != {{classname}}.class) {
+                return null;
+            }
+            TypeAdapter<JsonElement> elements = gson.getAdapter(JsonElement.class);
+            return (TypeAdapter<T>) new TypeAdapter<{{classname}}>() {
+                @Override
+                public {{classname}} read(JsonReader in) throws IOException {
+                    JsonElement json = elements.read(in);
+                    return gson.fromJson(json, match(json));
+                }
+
+                @Override
+                public void write(JsonWriter out, {{classname}} value) throws IOException {
+                    gson.toJson(value, value.getClass(), out);
+                }
+            }.nullSafe();
+        }
+    }
+}

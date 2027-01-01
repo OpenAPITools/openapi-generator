@@ -617,7 +617,7 @@ public class DefaultCodegen implements CodegenConfig {
                 List<Map<String, String>> modelsImports = modelsAttrs.getImportsOrEmpty();
                 for (ModelMap mo : modelsAttrs.getModels()) {
                     CodegenModel cm = mo.getModel();
-                    if (!cm.oneOf.isEmpty()) {
+                    if (!cm.oneOf.isEmpty() && canGenerateOneOfInterface(cm)) {
                         cm.vendorExtensions.put(X_IS_ONE_OF_INTERFACE, true);
                         for (String one : cm.oneOf) {
                             if (!additionalDataMap.containsKey(one)) {
@@ -9088,6 +9088,14 @@ public class DefaultCodegen implements CodegenConfig {
     }
 
     //// Following methods are related to the "useOneOfInterfaces" feature
+
+    /**
+     * Whether this oneOf can be represented by an interface. Generators with a wrapper
+     * fallback must decide before adding the interface to any of its implementors.
+     */
+    protected boolean canGenerateOneOfInterface(CodegenModel model) {
+        return true;
+    }
 
     /**
      * Add "x-one-of-name" extension to a given oneOf schema (assuming it has at least 1 oneOf elements)

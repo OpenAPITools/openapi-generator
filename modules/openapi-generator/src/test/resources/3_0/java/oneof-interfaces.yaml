@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: Java oneOf interfaces (issue 21501)
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    FullParty:
+      type: object
+      properties:
+        partyContacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+    Contact:
+      oneOf:
+        - $ref: '#/components/schemas/Email'
+        - $ref: '#/components/schemas/Phone'
+        - $ref: '#/components/schemas/PostalAddress'
+      discriminator:
+        propertyName: kind
+        mapping:
+          Email: '#/components/schemas/Email'
+          Phone: '#/components/schemas/Phone'
+          PostalAddress: '#/components/schemas/PostalAddress'
+    Email:
+      type: object
+      required: [kind, emailAddress]
+      properties:
+        kind: {type: string, enum: [Email]}
+        emailAddress: {type: string}
+    Phone:
+      type: object
+      required: [kind, phoneNumber]
+      properties:
+        kind: {type: string, enum: [Phone]}
+        phoneNumber: {type: string}
+    PostalAddress:
+      type: object
+      required: [kind, street]
+      properties:
+        kind: {type: string, enum: [PostalAddress]}
+        street: {type: string}
+    Location:
+      oneOf:
+        - $ref: '#/components/schemas/City'
+        - $ref: '#/components/schemas/Country'
+    City:
+      type: object
+      additionalProperties: true
+      properties:
+        cityName: {type: string}
+    Country:
+      type: object
+      properties:
+        countryName: {type: string}
+    CityOrCode:
+      oneOf:
+        - $ref: '#/components/schemas/City'
+        - type: string
+    CountryOrList:
+      oneOf:
+        - $ref: '#/components/schemas/Country'
+        - type: array
+          items: {type: string}
