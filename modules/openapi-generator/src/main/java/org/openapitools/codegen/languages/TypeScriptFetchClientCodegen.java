@@ -773,6 +773,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     public void processOpenAPI(OpenAPI openAPI) {
         super.processOpenAPI(openAPI);
         additionalProperties.remove("hasJsonContentModelHeader");
+        additionalProperties.put("mapValuesEnabled", !withoutRuntimeChecks);
         boolean hadJsonHeaderSerializers = Boolean.TRUE.equals(additionalProperties.remove("jsonHeaderModelSerializers"));
         if (withoutRuntimeChecks && hadJsonHeaderSerializers) {
             modelTemplateFiles.remove("models.mustache");
@@ -846,6 +847,7 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
         modelTemplateFiles.put("models.mustache", ".ts");
         additionalProperties.put("jsonHeaderModelSerializers", true);
         additionalProperties.put("modelSerializersEnabled", true);
+        additionalProperties.put("mapValuesEnabled", true);
     }
 
     @Override
@@ -1061,6 +1063,13 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
                     }
                     header.vendorExtensions.put("x-typescript-parser-name", name);
                     header.vendorExtensions.put("x-typescript-parser-status", responseStatusCondition(response, op.responses));
+                    // Header maps use runtime.mapValues even when model serializers are disabled.
+                    for (CodegenProperty item = header; item != null; item = item.items) {
+                        if (item.isMap) {
+                            additionalProperties.put("mapValuesEnabled", true);
+                            break;
+                        }
+                    }
                     CodegenProperty value = getMostInnerItems(header);
                     if (!hasDatesToConvert(header)) {
                         if (!withoutRuntimeChecks && models.contains(value.dataType)) {

@@ -6,6 +6,9 @@ const response = new Response(null, { headers: {
     'X-Only': 'null',
     'X-Only-Ref': 'null',
     'X-Anything': 'null',
+    'X-Free': '{"ok":true}',
+    'X-Repeat': 'null',
+    'X-Map': '{"items":["a","b"]}',
     'X-Shared': 'false',
     'X-Problem': '"detail"',
 } });
@@ -14,6 +17,11 @@ assert.equal(api.parseReadXChoiceHeader(response), 'example');
 assert.equal(api.parseReadXOnlyHeader(response), null);
 assert.equal(api.parseReadXOnlyRefHeader(response), null);
 assert.equal(api.parseReadXAnythingHeader(response), null);
+assert.deepEqual(api.parseReadXFreeHeader(response), {ok: true});
+assert.equal(api.parseReadXRepeatHeader(response), null);
+response.headers.set('X-Repeat', '42');
+assert.throws(() => api.parseReadXRepeatHeader(response));
+assert.deepEqual(api.parseReadXMapHeader(response), {items: new Set(['a', 'b'])});
 response.headers.set('X-Only-Ref', '1');
 assert.throws(() => api.parseReadXOnlyRefHeader(response));
 assert.equal(api.parseReadXSharedHeader(response), false);

@@ -186,7 +186,7 @@ public class TypeScriptFetchClientCodegenTest {
                     Files.exists(fresh.toPath().resolve("models/Report.ts")));
             TestUtils.assertFileNotContains(fresh.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
             TestUtils.assertFileNotContains(second.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
-            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader");
+            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader", "function mapValues(");
         } finally {
             org.apache.commons.io.FileUtils.deleteDirectory(first);
             org.apache.commons.io.FileUtils.deleteDirectory(second);

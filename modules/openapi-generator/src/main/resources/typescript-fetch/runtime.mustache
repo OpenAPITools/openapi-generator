@@ -494,7 +494,7 @@ export function parseDateTime(value: any): Date {
 {{/isDateLibraryDate}}
 {{/isDateLibraryTemporal}}
 
-{{#modelSerializersEnabled}}
+{{#mapValuesEnabled}}
 export function mapValues(data: any, fn: (item: any) => any): { [key: string]: any } {
     const result: { [key: string]: any } = {};
     for (const key of Object.keys(data)) {
@@ -503,6 +503,8 @@ export function mapValues(data: any, fn: (item: any) => any): { [key: string]: a
     return result;
 }
 
+{{/mapValuesEnabled}}
+{{#modelSerializersEnabled}}
 // Pass-through serializer for `any`-typed properties in form data. See #1877.
 export function anyToJSON(value: any): any {
     return value;
