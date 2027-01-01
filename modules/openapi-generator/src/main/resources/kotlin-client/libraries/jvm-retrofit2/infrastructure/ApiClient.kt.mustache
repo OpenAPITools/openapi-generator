@@ -26,11 +26,19 @@ import {{packageName}}.auth.ApiKeyAuth
 import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+{{#mapFileBinaryToByteArray}}
+import okhttp3.RequestBody.Companion.toRequestBody
+{{/mapFileBinaryToByteArray}}
 import retrofit2.Retrofit
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Converter
 import retrofit2.CallAdapter
 import retrofit2.converter.scalars.ScalarsConverterFactory
+import retrofit2.http.Body
+import java.io.File
+import java.lang.reflect.Type
 {{#useRxJava}}
 import retrofit2.adapter.rxjava.RxJavaCallAdapterFactory
 {{/useRxJava}}
@@ -60,6 +68,33 @@ import {{packageName}}.infrastructure.Serializer.kotlinxSerializationJson
 import okhttp3.MediaType.Companion.toMediaType
 {{/kotlinx_serialization}}
 
+{{#mapFileBinaryToByteArray}}
+// Only binary bodies should bypass the JSON converter for ByteArray.
+@Target(AnnotationTarget.VALUE_PARAMETER)
+@Retention(AnnotationRetention.RUNTIME)
+internal annotation class BinaryBody
+
+{{/mapFileBinaryToByteArray}}
+private object BinaryRequestBodyConverterFactory : Converter.Factory() {
+    override fun requestBodyConverter(
+        type: Type,
+        parameterAnnotations: Array<out Annotation>,
+        methodAnnotations: Array<out Annotation>,
+        retrofit: Retrofit
+    ): Converter<*, RequestBody>? {
+        if (parameterAnnotations.none { it is Body }) return null
+        // Retrofit applies the operation's Content-Type from @Headers.
+        return when {
+            type == File::class.java -> Converter<File, RequestBody> { it.asRequestBody() }
+            {{#mapFileBinaryToByteArray}}
+            type == ByteArray::class.java && parameterAnnotations.any { it is BinaryBody } ->
+                Converter<ByteArray, RequestBody> { it.toRequestBody() }
+            {{/mapFileBinaryToByteArray}}
+            else -> null
+        }
+    }
+}
+
 {{#nonPublicApi}}internal {{/nonPublicApi}}{{^nonPublicApi}}{{#explicitApi}}public {{/explicitApi}}{{/nonPublicApi}}class ApiClient(
     private var baseUrl: String = defaultBasePath,
     private val okHttpClientBuilder: OkHttpClient.Builder? = null,
@@ -80,6 +115,7 @@ import okhttp3.MediaType.Companion.toMediaType
     ),
     private val converterFactories: List<Converter.Factory> = listOf(
         ScalarsConverterFactory.create(),
+        BinaryRequestBodyConverterFactory,
         {{#gson}}
         GsonConverterFactory.create(serializerBuilder.create()),
         {{/gson}}
@@ -117,11 +153,14 @@ import okhttp3.MediaType.Companion.toMediaType
     }
 
     private val defaultClientBuilder: OkHttpClient.Builder by lazy {
+        val logging = HttpLoggingInterceptor { message -> logger?.invoke(message) }
+            .apply { level = HttpLoggingInterceptor.Level.BODY }
         OkHttpClient()
             .newBuilder()
-            .addInterceptor(HttpLoggingInterceptor { message -> logger?.invoke(message) }
-                .apply { level = HttpLoggingInterceptor.Level.BODY }
-            )
+            .addInterceptor { chain ->
+                // BODY logging buffers the entire upload even if the logger discards it.
+                if (logger == null) chain.proceed(chain.request()) else logging.intercept(chain)
+            }
     }
 
     init {
