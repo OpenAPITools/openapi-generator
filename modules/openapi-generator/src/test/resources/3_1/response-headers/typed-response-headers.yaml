@@ -23,6 +23,16 @@ paths:
                   schema:
                     type: string
                     format: uuid
+            X-Byte:
+              content:
+                application/json:
+                  schema: {type: string, format: byte}
+            X-Bytes:
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items: {type: string, format: byte}
             X-Ratio:
               content:
                 application/json:

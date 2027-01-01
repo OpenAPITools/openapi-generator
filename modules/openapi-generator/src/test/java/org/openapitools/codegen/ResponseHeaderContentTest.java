@@ -53,6 +53,30 @@ public class ResponseHeaderContentTest {
         assertEquals(only.getTypes(), Set.of("null"));
     }
 
+    @DataProvider
+    public Object[][] nullableHeaders() {
+        return new Object[][] {{"X-Anything", false}, {"X-Only-Ref", true}, {"X-Any", false}, {"X-One", false}};
+    }
+
+    @Test(dataProvider = "nullableHeaders")
+    public void testJsonResponseHeaderNullability(String name, boolean nullOnly) {
+        for (boolean normalize : new boolean[] {false, true}) {
+            OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
+            if (normalize) {
+                new OpenAPINormalizer(api, Map.of("NORMALIZE_31SPEC", "true")).normalize();
+            }
+            new InlineModelResolver().flatten(api);
+            var response = api.getPaths().get("/read").getGet().getResponses().get("200");
+            DefaultCodegen codegen = new DefaultCodegen();
+            codegen.setOpenAPI(api);
+            var header = codegen.fromResponse("200", response).headers.stream()
+                    .filter(h -> name.equals(h.baseName)).findFirst().orElseThrow();
+            codegen.prepareJsonResponseHeader(response, header);
+            assertTrue(header.isNullable, name + " normalize=" + normalize);
+            assertEquals(header.isNull, nullOnly, name + " normalize=" + normalize);
+        }
+    }
+
     @Test
     public void testJsonResponseHeaderMediaTypes() {
         OpenAPI api = TestUtils.parseSpec("src/test/resources/3_1/response-headers/inline-content.yaml");
@@ -65,7 +89,8 @@ public class ResponseHeaderContentTest {
                 jsonHeaders.add(header.baseName);
             }
         }
-        assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only"));
+        assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only",
+                "X-Anything", "X-Only-Ref", "X-Any", "X-One"));
     }
 
     @DataProvider
