@@ -241,7 +241,7 @@ void {{classname}}::{{nickname}}({{#allParams}}{{#required}}const {{{dataType}}}
     QString fullPath = QString(_serverConfigs["{{nickname}}"][_serverIndices.value("{{nickname}}")].URL()+"{{{path}}}");
     {{#authMethods}}{{#isApiKey}}{{#isKeyInHeader}}
     if (_apiKeys.contains("{{name}}")) {
-        addHeaders("{{name}}",_apiKeys.find("{{name}}").value());
+        addHeaders("{{#lambda.escapeCppString}}{{{keyParamName}}}{{/lambda.escapeCppString}}",_apiKeys.find("{{name}}").value());
     }
     {{/isKeyInHeader}}{{#isKeyInQuery}}
     if (_apiKeys.contains("{{name}}")) {
@@ -249,7 +249,7 @@ void {{classname}}::{{nickname}}({{#allParams}}{{#required}}const {{{dataType}}}
             fullPath.append("&");
         else
             fullPath.append("?");
-        fullPath.append("{{{name}}}=").append(_apiKeys.find("{{name}}").value());
+        fullPath.append(QUrl::toPercentEncoding("{{#lambda.escapeCppString}}{{{keyParamName}}}{{/lambda.escapeCppString}}")).append("=").append(_apiKeys.find("{{name}}").value());
     }
     {{/isKeyInQuery}}{{/isApiKey}}{{#isBasicBearer}}
     if (!_bearerToken.isEmpty())

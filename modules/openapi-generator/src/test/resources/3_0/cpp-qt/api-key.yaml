@@ -1,0 +1,31 @@
+openapi: 3.0.3
+info:
+  title: API key security schemes named differently from the key they send
+  version: 1.0.0
+paths:
+  /header:
+    get:
+      operationId: getWithHeaderKey
+      security:
+        - HeaderAuth: []
+      responses:
+        '200':
+          description: OK
+  /query:
+    get:
+      operationId: getWithQueryKey
+      security:
+        - QueryAuth: []
+      responses:
+        '200':
+          description: OK
+components:
+  securitySchemes:
+    HeaderAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    QueryAuth:
+      type: apiKey
+      in: query
+      name: api-token
