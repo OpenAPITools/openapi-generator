@@ -110,9 +110,9 @@ public class SpecValidationException extends RuntimeException {
             }
         });
 
-        Optional.ofNullable(warnings).filter(warnings -> !warnings.isEmpty()).ifPresent(_errors -> {
+        Optional.ofNullable(warnings).filter(warnings -> !warnings.isEmpty()).ifPresent(messages -> {
             sb.append("Warnings: ").append(System.lineSeparator());
-            for (String msg : errors) {
+            for (String msg : messages) {
                 sb.append("\t-").append(msg).append(System.lineSeparator());
             }
         });

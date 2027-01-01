@@ -41,6 +41,7 @@ components:
           format: uuid
       required:
         - id
+        - type
       discriminator:
         propertyName: type
         mapping:

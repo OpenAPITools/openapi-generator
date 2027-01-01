@@ -81,6 +81,7 @@ components:
             type: string
       required:
         - id
+        - "$type"
         - string_set
         - string_array
       discriminator:
