@@ -1,0 +1,31 @@
+openapi: 3.0.3
+info:
+  title: Bytes in forms
+  version: 1.0.0
+paths:
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: string
+                  format: byte
+                optionalData:
+                  type: string
+                  format: byte
+                anything:
+                  type: object
+            encoding:
+              optionalData:
+                contentType: text/plain
+      responses:
+        '204':
+          description: ok

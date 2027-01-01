@@ -255,6 +255,19 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
         return "--$boundary--\r\n".toRequestBody("$FORM_DATA_MEDIA_TYPE; boundary=$boundary".toMediaTypeOrNull())
     }
 
+    /**
+     * Adds bytes to a MultipartBody.Builder as they are.
+     *
+     * @param name The field name to add in the request
+     * @param headers The headers that are in the PartConfig
+     * @param bytes The content of the part
+     * @see requestBody
+     */
+    protected fun MultipartBody.Builder.addPartToMultiPart(name: String, headers: Map<String, String>, bytes: ByteArray) {
+        val partMediaType = (headers["Content-Type"] ?: OCTET_MEDIA_TYPE).toMediaTypeOrNull()
+        addPart(buildPartHeaders(name, headers), bytes.toRequestBody(partMediaType))
+    }
+
     protected inline fun <reified T> requestBody(content: T, mediaType: String?): RequestBody =
         when {
             content is ByteArray -> content.toRequestBody((mediaType ?: guessContentTypeFromByteArray(content)).toMediaTypeOrNull())
@@ -270,6 +283,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                             when (part.body) {
                                 null -> Unit // the caller did not pass this field
                                 is File -> addPartToMultiPart(name, part.headers, part.body)
+                                is ByteArray -> addPartToMultiPart(name, part.headers, part.body)
                                 is List<*> -> {
                                     part.body.forEach {
                                         if (it is File) {
@@ -523,6 +537,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
 
     protected fun parameterToString(value: Any?): String = when (value) {
         null -> ""
+        is ByteArray -> java.util.Base64.getEncoder().encodeToString(value)
         is Array<*> -> value.joinToString(",") { parameterToString(it) }
         is Iterable<*> -> value.joinToString(",") { parameterToString(it) }
         is OffsetDateTime -> parseDateToQueryString<OffsetDateTime>(value)
