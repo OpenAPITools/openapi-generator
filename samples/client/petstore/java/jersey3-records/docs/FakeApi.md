@@ -174,7 +174,7 @@ public class Example {
         defaultClient.setBasePath("http://petstore.swagger.io:80/v2");
 
         FakeApi apiInstance = new FakeApi(defaultClient);
-        OuterComposite outerComposite = new OuterComposite(null, null, null); // OuterComposite | Input composite as post body
+        OuterComposite outerComposite = new OuterComposite(null, null, null, null); // OuterComposite | Input composite as post body
         try {
             OuterComposite result = apiInstance.fakeOuterCompositeSerialize(outerComposite);
             System.out.println(result);
@@ -555,7 +555,7 @@ public class Example {
         defaultClient.setBasePath("http://petstore.swagger.io:80/v2");
 
         FakeApi apiInstance = new FakeApi(defaultClient);
-        FileSchemaTestClass fileSchemaTestClass = new FileSchemaTestClass(null, null); // FileSchemaTestClass | 
+        FileSchemaTestClass fileSchemaTestClass = new FileSchemaTestClass(null, null, null); // FileSchemaTestClass | 
         try {
             apiInstance.testBodyWithFileSchema(fileSchemaTestClass);
         } catch (ApiException e) {
@@ -618,7 +618,7 @@ public class Example {
 
         FakeApi apiInstance = new FakeApi(defaultClient);
         String query = "query_example"; // String | 
-        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null); // User | 
+        User user = new User(null, null, null, null, null, null, null, null, null, null, null, null, null); // User | 
         try {
             apiInstance.testBodyWithQueryParams(query, user);
         } catch (ApiException e) {
@@ -683,7 +683,7 @@ public class Example {
         defaultClient.setBasePath("http://petstore.swagger.io:80/v2");
 
         FakeApi apiInstance = new FakeApi(defaultClient);
-        Client client = new Client(null); // Client | client model
+        Client client = new Client(null, null); // Client | client model
         try {
             Client result = apiInstance.testClientModel(client);
             System.out.println(result);

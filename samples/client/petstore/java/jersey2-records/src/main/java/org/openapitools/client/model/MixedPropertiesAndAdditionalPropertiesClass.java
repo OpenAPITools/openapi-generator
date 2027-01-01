@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -39,6 +43,7 @@ import org.openapitools.client.JSON;
  * @param uuid Get uuid
  * @param dateTime Get dateTime
  * @param map Get map
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -61,7 +66,11 @@ public record MixedPropertiesAndAdditionalPropertiesClass(
     @JsonProperty("map")
     
     @javax.annotation.Nullable
-    Map<String, @Valid Animal> map
+    Map<String, @Valid Animal> map,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_UUID = "uuid";
   public static final String JSON_PROPERTY_DATE_TIME = "dateTime";
@@ -71,6 +80,18 @@ public record MixedPropertiesAndAdditionalPropertiesClass(
     if (map == null) {
       map = new HashMap<>();
     }
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
   }
 }
 

@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Inherited models
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Parent:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+      discriminator:
+        propertyName: kind
+    Child:
+      allOf:
+        - $ref: '#/components/schemas/Parent'
+        - type: object
+          properties:
+            name:
+              type: string
+      additionalProperties:
+        type: string

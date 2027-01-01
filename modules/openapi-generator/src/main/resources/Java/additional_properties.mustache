@@ -1,4 +1,8 @@
 {{#jackson}}
+{{#vendorExtensions.x-implicit-additional-properties}}
+{{>additional_properties_field}}
+{{/vendorExtensions.x-implicit-additional-properties}}
+{{^vendorExtensions.x-implicit-additional-properties}}
 {{#additionalPropertiesType}}
   /**
    * Set the additional (undeclared) property with the specified name and value.
@@ -31,4 +35,5 @@
     return this.get(key);
   }
 {{/additionalPropertiesType}}
+{{/vendorExtensions.x-implicit-additional-properties}}
 {{/jackson}}

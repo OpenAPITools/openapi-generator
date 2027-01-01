@@ -82,11 +82,11 @@ components:
       - kind
       type: object
     Child:
+      additionalProperties:
+        type: string
       allOf:
       - $ref: "#/components/schemas/Base"
-      - additionalProperties:
-          type: string
-        properties:
+      - properties:
           x:
             type: string
         type: object

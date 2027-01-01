@@ -11,7 +11,7 @@
   {{#isJsonb}}
   @JsonbTransient
   {{/isJsonb}}
-  private Map<String, Object> additionalProperties;
+  private Map<String, Object> additionalProperties{{additionalPropertiesSuffix}};
 
   /**
    * Set the additional (undeclared) property with the specified name and value.
@@ -24,11 +24,11 @@
   {{#isJackson}}
   @JsonAnySetter
   {{/isJackson}}
-  public {{classname}} putAdditionalProperty(String key, Object value) {
-    if (this.additionalProperties == null) {
-        this.additionalProperties = new HashMap<String, Object>();
+  public {{classname}} putAdditionalProperty{{additionalPropertiesSuffix}}(String key, Object value) {
+    if (this.additionalProperties{{additionalPropertiesSuffix}} == null) {
+        this.additionalProperties{{additionalPropertiesSuffix}} = new HashMap<String, Object>();
     }
-    this.additionalProperties.put(key, value);
+    this.additionalProperties{{additionalPropertiesSuffix}}.put(key, value);
     return this;
   }
 
@@ -40,8 +40,8 @@
   {{#isJackson}}
   @JsonAnyGetter
   {{/isJackson}}
-  public Map<String, Object> getAdditionalProperties() {
-    return additionalProperties;
+  public Map<String, Object> getAdditionalProperties{{additionalPropertiesSuffix}}() {
+    return additionalProperties{{additionalPropertiesSuffix}};
   }
 
   /**
@@ -50,11 +50,11 @@
    * @param key name of the property
    * @return an object
    */
-  public Object getAdditionalProperty(String key) {
-    if (this.additionalProperties == null) {
+  public Object getAdditionalProperty{{additionalPropertiesSuffix}}(String key) {
+    if (this.additionalProperties{{additionalPropertiesSuffix}} == null) {
         return null;
     }
-    return this.additionalProperties.get(key);
+    return this.additionalProperties{{additionalPropertiesSuffix}}.get(key);
   }
 {{/vendorExtensions.x-inherits-additional-properties}}
 {{#vendorExtensions.x-inherits-additional-properties}}

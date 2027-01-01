@@ -1959,6 +1959,7 @@ components:
       # Below additionalProperties is set to false to validate the use
       # case when a composed schema has additionalProperties set to false.
       additionalProperties: false
+    # Reject fields of the other fruit so schema matching distinguishes Apple and Banana.
     apple:
       type: object
       properties:
@@ -1969,11 +1970,13 @@ components:
           type: string
           pattern: /^[A-Z\s]*$/i
       nullable: true
+      additionalProperties: false
     banana:
       type: object
       properties:
         lengthCm:
           type: number
+      additionalProperties: false
     mammal:
       oneOf:
         - $ref: '#/components/schemas/whale'
@@ -1990,6 +1993,8 @@ components:
         propertyName: className
     whale:
       type: object
+      # Without a discriminator, a payload containing only Zebra's type must not also match Whale.
+      additionalProperties: false
       properties:
         hasBaleen:
           type: boolean

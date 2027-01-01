@@ -12,4 +12,5 @@ additionalProperties:
   useJackson3: true
   openApiNullable: false
   useRecords: true
+  disallowAdditionalPropertiesIfNotPresent: false
   generateBuilders: true

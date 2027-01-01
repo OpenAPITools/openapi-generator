@@ -11,7 +11,7 @@ import {{invokerPackage}}.ApiClient;
  * @param {{name}} {{#description}}{{{.}}}{{/description}}{{^description}}Get {{name}}{{/description}}
 {{/vars}}
 {{#additionalPropertiesType}}
- * @param additionalProperties the additional (undeclared) properties, by name
+ * @param additionalProperties{{additionalPropertiesSuffix}} the additional (undeclared) properties, by name
 {{/additionalPropertiesType}}
 {{#isDeprecated}}
  * @deprecated
@@ -71,7 +71,7 @@ public record {{classname}}(
 {{/hasVars}}
     @JsonAnySetter
     @JsonAnyGetter
-    {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> additionalProperties
+    {{#useJspecify}}@Nullable {{/useJspecify}}Map<String, {{{.}}}> additionalProperties{{additionalPropertiesSuffix}}
 {{/additionalPropertiesType}}
 ){{#vendorExtensions.x-implements}}{{#-first}} implements {{{.}}}{{/-first}}{{^-first}}, {{{.}}}{{/-first}}{{/vendorExtensions.x-implements}} {
 {{#serializableModel}}
@@ -105,8 +105,8 @@ public record {{classname}}(
     {{/vendorExtensions.x-record-initial-value}}
     {{/vars}}
     {{#additionalPropertiesType}}
-    if (additionalProperties == null) {
-      additionalProperties = new java.util.LinkedHashMap<>();
+    if (additionalProperties{{additionalPropertiesSuffix}} == null) {
+      additionalProperties{{additionalPropertiesSuffix}} = new java.util.LinkedHashMap<>();
     }
     {{/additionalPropertiesType}}
   }
@@ -118,8 +118,8 @@ public record {{classname}}(
    * @param key the name of the property
    * @return the additional (undeclared) property with the specified name
    */
-  public {{#useJspecify}}{{#lambda.jSpecifyNullable}}@{{javaxPackage}}.annotation.Nullable {{/lambda.jSpecifyNullable}}{{/useJspecify}}{{#lambda.jSpecifyDatatype}}{{{.}}}{{/lambda.jSpecifyDatatype}} getAdditionalProperty(String key) {
-    return additionalProperties.get(key);
+  public {{#useJspecify}}{{#lambda.jSpecifyNullable}}@{{javaxPackage}}.annotation.Nullable {{/lambda.jSpecifyNullable}}{{/useJspecify}}{{#lambda.jSpecifyDatatype}}{{{.}}}{{/lambda.jSpecifyDatatype}} getAdditionalProperty{{additionalPropertiesSuffix}}(String key) {
+    return additionalProperties{{additionalPropertiesSuffix}}.get(key);
   }
   {{/additionalPropertiesType}}
   {{#vendorExtensions.x-record-discriminator-accessors}}
@@ -138,7 +138,7 @@ public record {{classname}}(
         + "{{^-first}}, {{/-first}}{{name}}=" + {{#isPassword}}"*"{{/isPassword}}{{^isPassword}}{{name}}{{/isPassword}}
         {{/vars}}
         {{#additionalPropertiesType}}
-        + ", additionalProperties=" + additionalProperties
+        + ", additionalProperties{{additionalPropertiesSuffix}}=" + additionalProperties{{additionalPropertiesSuffix}}
         {{/additionalPropertiesType}}
         + "]";
   }

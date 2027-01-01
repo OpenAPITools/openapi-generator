@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -34,6 +38,7 @@ import org.openapitools.client.JSON;
  * @param code Get code
  * @param type Get type
  * @param message Get message
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @JsonTypeName("ApiResponse")
@@ -55,10 +60,29 @@ public record ModelApiResponse(
     @JsonProperty("message")
     
     @jakarta.annotation.Nullable
-    String message
+    String message,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_CODE = "code";
   public static final String JSON_PROPERTY_TYPE = "type";
   public static final String JSON_PROPERTY_MESSAGE = "message";
+
+  public ModelApiResponse {
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 }
 

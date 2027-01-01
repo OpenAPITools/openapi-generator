@@ -3089,6 +3089,28 @@ public class JavaClientCodegenTest {
                 .doesNotContain("Map<String, Object> additionalProperties;");
     }
 
+    @Test
+    public void implicitAdditionalPropertiesUseAFieldInJersey_issue20139() {
+        Path models = generateWithAdditionalProperties(Library.JERSEY_2, "src/test/resources/2_0/issue_20139.yaml")
+                .resolve("src/main/java/xyz/abcdef/model");
+        assertThat(models.resolve("JsonWebKey.java")).content()
+                .contains("private Map<String, Object> additionalProperties;", "@JsonAnyGetter", "@JsonAnySetter");
+        assertThat(models.resolve("ClosedModel.java")).content().doesNotContain("getAdditionalProperties()");
+        assertThat(models.resolve("StringModel.java")).content().contains("private Map<String, String> additionalProperties;");
+    }
+
+    @Test
+    public void implicitAdditionalPropertiesUseAFieldWithoutChangingMapInheritance_issue20139() {
+        for (Library library : List.of(Library.APACHE_HTTPCLIENT, Library.RESTEASY)) {
+            Path models = generateWithAdditionalProperties(library, "src/test/resources/2_0/issue_20139.yaml")
+                    .resolve("src/main/java/xyz/abcdef/model");
+            assertThat(models.resolve("JsonWebKey.java")).content()
+                    .contains("private Map<String, Object> additionalProperties;", "@JsonAnyGetter", "@JsonAnySetter")
+                    .doesNotContain("extends HashMap", "this.put(key, value)", "this.get(key)", "@JsonFormat");
+            assertThat(models.resolve("OpenModel.java")).content().contains("extends HashMap<String, Object>");
+        }
+    }
+
     private Path generateWithAdditionalProperties(Library library, String inputSpec) {
         final Path output = newTempFolder();
         final CodegenConfigurator configurator = new CodegenConfigurator()

@@ -21,6 +21,16 @@ public class JSONComposedSchemaTest {
     }
 
     @Test
+    public void testOmittedAdditionalPropertiesRoundTrip() throws Exception {
+        String payload = "{\"client\":\"sample\",\"extra\":7}";
+        Client client = json.getContext(null).readValue(payload, Client.class);
+
+        assertEquals("sample", client.getClient());
+        assertEquals(7, client.getAdditionalProperty("extra"));
+        assertEquals(json.getContext(null).readTree(payload), json.getContext(null).valueToTree(client));
+    }
+
+    @Test
     public void testOneOfSchemaAdditionalProperties() throws Exception {
         {
             // The discriminator value is zebra but the properties belong to Whale.

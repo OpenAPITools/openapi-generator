@@ -13,6 +13,10 @@
 
 package org.openapitools.client.model;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.Objects;
 import java.util.Map;
 import java.util.HashMap;
@@ -41,6 +45,7 @@ import org.openapitools.client.JSON;
  * @param photoUrls Get photoUrls
  * @param tags Get tags
  * @param status pet status in the store
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @jakarta.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -82,7 +87,11 @@ public record Pet(
     @JsonProperty("status")
     
     @jakarta.annotation.Nullable
-    StatusEnum status
+    StatusEnum status,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
   public static final String JSON_PROPERTY_ID = "id";
   public static final String JSON_PROPERTY_CATEGORY = "category";
@@ -135,6 +144,18 @@ public record Pet(
     if (tags == null) {
       tags = new ArrayList<>();
     }
+    if (additionalProperties == null) {
+      additionalProperties = new java.util.LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   * @param key the name of the property
+   * @return the additional (undeclared) property with the specified name
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
   }
 }
 

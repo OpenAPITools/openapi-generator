@@ -1114,6 +1114,50 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void implicitAdditionalPropertiesRespectTheOption_issue20139() throws IOException {
+        String spec = "src/test/resources/2_0/issue_20139.yaml";
+        Map<String, File> defaults = generateFiles(new SpringCodegen(), spec);
+        assertThat(defaults.get("JsonWebKey.java")).content().doesNotContain("getAdditionalProperties()");
+
+        SpringCodegen strict = new SpringCodegen();
+        strict.additionalProperties().put(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, true);
+        assertThat(generateFiles(strict, spec).get("JsonWebKey.java")).content().doesNotContain("getAdditionalProperties()");
+
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false);
+        Map<String, File> files = generateFiles(codegen, spec);
+        assertThat(files.get("JsonWebKey.java")).content()
+                .contains("private Map<String, Object> additionalProperties;", "@JsonAnyGetter", "@JsonAnySetter");
+        assertThat(files.get("ClosedModel.java")).content().doesNotContain("getAdditionalProperties()");
+        assertThat(files.get("OpenModel.java")).content().contains("private Map<String, Object> additionalProperties;");
+        assertThat(files.get("StringModel.java")).content().contains("private Map<String, String> additionalProperties;");
+    }
+
+    @Test
+    public void implicitAdditionalPropertiesRespectBooleanSchemasAndDeclaredFields_issue20139() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false);
+        Map<String, File> files = generateFiles(codegen, "src/test/resources/3_1/java/issue_20139.yaml");
+        assertThat(files.get("JsonWebKey.java")).content().contains("private Map<String, Object> additionalProperties;");
+        assertThat(files.get("ClosedModel.java")).content().doesNotContain("getAdditionalProperties()");
+        assertThat(files.get("OpenModel.java")).content().contains("private Map<String, Object> additionalProperties;");
+        assertThat(files.get("StringModel.java")).content().contains("private Map<String, String> additionalProperties;");
+        assertThat(files.get("FieldConflict.java")).content()
+                .contains("String getAdditionalProperties()", "Map<String, Object> getAdditionalProperties2()");
+        assertThat(files.get("MultipleConflicts.java")).content().contains("Map<String, Object> getAdditionalProperties3()");
+        assertThat(files.get("MethodConflict.java")).content().contains("Object getAdditionalProperty2(String key)");
+    }
+
+    @Test
+    public void implicitParentMapDoesNotConflictWithTypedChildGetter_issue20139() throws IOException {
+        SpringCodegen codegen = new SpringCodegen();
+        codegen.additionalProperties().put(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false);
+        Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/java/issue_20139_inheritance.yaml");
+        assertThat(files.get("Parent.java")).content().doesNotContain("Map<String, Object> getAdditionalProperties()");
+        assertThat(files.get("Child.java")).content().contains("extends Parent", "Map<String, String> getAdditionalProperties()");
+    }
+
+    @Test
     public void testAdditionalProperties_issue1466() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
 
@@ -12963,6 +13007,19 @@ public class SpringCodegenTest {
     }
 
     private static final String RECORDS_ADDITIONAL_PROPERTIES_SPEC = "src/test/resources/3_0/spring/records-additional-properties.yaml";
+
+    @Test
+    public void useRecordsHandlesOmittedAdditionalProperties_issue20139() throws IOException {
+        String spec = "src/test/resources/3_1/java/issue_20139.yaml";
+        Map<String, File> boot3 = generateRecords(spec, Map.of(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false));
+        assertSource(boot3, "JsonWebKey.java").contains("public class JsonWebKey {", "@JsonAnySetter");
+        assertSource(boot3, "ClosedModel.java").contains("public record ClosedModel(").doesNotContain("@JsonAnySetter");
+
+        Map<String, File> boot4 = generateRecords(spec, Map.of(DISALLOW_ADDITIONAL_PROPERTIES_IF_NOT_PRESENT, false,
+                USE_SPRING_BOOT4, true, "generateBuilders", true));
+        assertSource(boot4, "FieldConflict.java").contains("public record FieldConflict(", "String additionalProperties,",
+                "Map<String, Object> additionalProperties2", "new LinkedHashMap<>(value.additionalProperties2())");
+    }
 
     @Test
     public void useRecordsKeepsModelsWithAdditionalPropertiesAsClassesOnSpringBoot3() throws IOException {

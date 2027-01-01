@@ -1,5 +1,7 @@
 package org.openapitools.model;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,6 +11,8 @@ import jakarta.validation.constraints.*;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.lang.Nullable;
 
@@ -16,6 +20,7 @@ import org.springframework.lang.Nullable;
  * Item
  *
  * @param value Get value
+ * @param additionalProperties the additional (undeclared) properties, by name
  */
 
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
@@ -23,8 +28,25 @@ public record Item(
     
     @Schema(name = "value", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     @JsonProperty("value")
-    @Nullable String value
+    @Nullable String value,
+
+    @JsonAnySetter
+    @JsonAnyGetter
+    Map<String, Object> additionalProperties
 ) {
+
+  public Item {
+    if (additionalProperties == null) {
+      additionalProperties = new LinkedHashMap<>();
+    }
+  }
+
+  /**
+   * Return the additional (undeclared) property with the specified name.
+   */
+  public Object getAdditionalProperty(String key) {
+    return additionalProperties.get(key);
+  }
 
   /**
    * Builder of Item. Components that are not set get their initial value from the constructor.
@@ -34,11 +56,14 @@ public record Item(
 
     private String value;
 
+    private Map<String, Object> additionalProperties;
+
     public Builder() {
     }
 
     protected Builder copyOf(Item value) {
       this.value = value.value();
+      this.additionalProperties = value.additionalProperties() == null ? null : new LinkedHashMap<>(value.additionalProperties());
       return this;
     }
 
@@ -47,11 +72,16 @@ public record Item(
       return this;
     }
 
+    public Item.Builder additionalProperties(Map<String, Object> additionalProperties) {
+      this.additionalProperties = additionalProperties;
+      return this;
+    }
+
     /**
      * Returns a new Item from the values set so far; the builder stays usable.
      */
     public Item build() {
-      return new Item(this.value);
+      return new Item(this.value, this.additionalProperties);
     }
   }
 

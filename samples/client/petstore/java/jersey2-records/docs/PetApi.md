@@ -46,7 +46,7 @@ public class Example {
 
 
         PetApi apiInstance = new PetApi(defaultClient);
-        Pet pet = new Pet(null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
+        Pet pet = new Pet(null, null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
         try {
             apiInstance.addPet(pet);
         } catch (ApiException e) {
@@ -405,7 +405,7 @@ public class Example {
 
 
         PetApi apiInstance = new PetApi(defaultClient);
-        Pet pet = new Pet(null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
+        Pet pet = new Pet(null, null, null, null, null, null, null); // Pet | Pet object that needs to be added to the store
         try {
             apiInstance.updatePet(pet);
         } catch (ApiException e) {

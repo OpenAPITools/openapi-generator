@@ -779,6 +779,43 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return Arrays.asList(value.trim().split("\\s*(;|\\r?\\n)\\s*"));
     }
 
+    private void configureImplicitAdditionalProperties(ModelMap modelMap) {
+        CodegenModel model = modelMap.getModel();
+        // Wait for updateAllModels: an inherited Object map getter would conflict with a typed one on a child.
+        if (!model.hasVars || model.hasChildren || model.parent != null || model.getComposedSchemas() != null
+                || model.additionalPropertiesType != null || model.getAdditionalProperties() == null) {
+            return;
+        }
+        // In OpenAPI 3.1 even an explicit false can be a Schema. Only infer the type for an omitted keyword.
+        Schema<?> schema = ModelUtils.getSchema(openAPI, model.schemaName);
+        if (schema == null || schema.getAdditionalProperties() != null) {
+            return;
+        }
+
+        // OkHttp already generates a field from isAdditionalPropertiesTrue, independently of the value type.
+        if (!isLibrary(JavaClientCodegen.OKHTTP)) {
+            model.additionalPropertiesType = model.getAdditionalProperties().dataType;
+            model.vendorExtensions.put("x-implicit-additional-properties", true);
+        }
+
+        // Reserve the entire family together, including fluent setters and builder methods. Use the final
+        // Java names after sanitization and name mappings, leaving the declared JSON properties untouched.
+        Set<String> names = new HashSet<>();
+        for (CodegenProperty property : model.vars) {
+            names.add(property.name);
+            names.add(property.getter);
+            names.add(property.setter);
+        }
+        String suffix = "";
+        int next = 2;
+        while (names.contains("additionalProperties" + suffix) || names.contains("getAdditionalProperties" + suffix)
+                || names.contains("getAdditionalProperty" + suffix) || names.contains("putAdditionalProperty" + suffix)
+                || names.contains("putAdditionalProperties" + suffix)) {
+            suffix = Integer.toString(next++);
+        }
+        modelMap.put("additionalPropertiesSuffix", suffix);
+    }
+
     /**
      * Analyse and post process all Models.
      *
@@ -833,6 +870,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             }
         }
 
+        boolean jacksonClient = jackson && "java".equals(getName());
+        boolean inferAdditionalProperties = !disallowAdditionalPropertiesIfNotPresent
+                && (jacksonClient || (jackson && "spring".equals(getName())));
         /*
          Add parentVars and parentRequiredVars to every Model which has a parent.
          Add isInherited to every model which has children.
@@ -844,6 +884,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         for (ModelsMap modelsAttrs : objs.values()) {
             for (ModelMap mo : modelsAttrs.getModels()) {
                 CodegenModel codegenModel = mo.getModel();
+                if (inferAdditionalProperties) {
+                    configureImplicitAdditionalProperties(mo);
+                }
+                if (jacksonClient && generateBuilders && !supportsAdditionalPropertiesWithComposedSchema
+                        && codegenModel.additionalPropertiesType != null && codegenModel.parent != null
+                        && codegenModel.parentModel == null) {
+                    mo.put("additionalPropertiesMapParent", true);
+                }
                 Set<String> inheritedImports = new HashSet<>();
                 Map<String, CodegenProperty> propertyHash = new HashMap<>(codegenModel.vars.size());
                 for (final CodegenProperty property : codegenModel.vars) {
@@ -1446,7 +1494,7 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
                 return reason;
             }
             for (CodegenProperty cp : cm.vars) {
-                if ("additionalProperties".equals(cp.name)) {
+                if ("additionalProperties".equals(cp.name) && !cm.vendorExtensions.containsKey("x-implicit-additional-properties")) {
                     return "property '" + cp.name + "' clashes with the additionalProperties component";
                 }
             }

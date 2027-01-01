@@ -9,7 +9,7 @@
 {{/vars}}
 {{#additionalPropertiesType}}
 
-    private Map<String, {{{.}}}> additionalProperties;
+    private Map<String, {{{.}}}> additionalProperties{{additionalPropertiesSuffix}};
 {{/additionalPropertiesType}}
 
     public Builder() {
@@ -20,7 +20,7 @@
       this.{{name}} = value.{{name}}();
 {{/vars}}
 {{#additionalPropertiesType}}
-      this.additionalProperties = value.additionalProperties() == null ? null : new LinkedHashMap<>(value.additionalProperties());
+      this.additionalProperties{{additionalPropertiesSuffix}} = value.additionalProperties{{additionalPropertiesSuffix}}() == null ? null : new LinkedHashMap<>(value.additionalProperties{{additionalPropertiesSuffix}}());
 {{/additionalPropertiesType}}
       return this;
     }
@@ -45,8 +45,8 @@
 {{/vars}}
 {{#additionalPropertiesType}}
 
-    public {{classname}}.Builder additionalProperties(Map<String, {{{.}}}> additionalProperties) {
-      this.additionalProperties = additionalProperties;
+    public {{classname}}.Builder additionalProperties{{additionalPropertiesSuffix}}(Map<String, {{{.}}}> additionalProperties{{additionalPropertiesSuffix}}) {
+      this.additionalProperties{{additionalPropertiesSuffix}} = additionalProperties{{additionalPropertiesSuffix}};
       return this;
     }
 {{/additionalPropertiesType}}
@@ -55,7 +55,7 @@
      * Returns a new {{classname}} from the values set so far; the builder stays usable.
      */
     public {{classname}} build() {
-      return new {{classname}}({{#vars}}this.{{name}}{{^-last}}, {{/-last}}{{/vars}}{{#additionalPropertiesType}}{{#hasVars}}, {{/hasVars}}this.additionalProperties{{/additionalPropertiesType}});
+      return new {{classname}}({{#vars}}this.{{name}}{{^-last}}, {{/-last}}{{/vars}}{{#additionalPropertiesType}}{{#hasVars}}, {{/hasVars}}this.additionalProperties{{additionalPropertiesSuffix}}{{/additionalPropertiesType}});
     }
   }
 
