@@ -17,6 +17,7 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
@@ -321,11 +322,11 @@ public class CustomTest {
    public void testFormIntegerBooleanStringTest() throws ApiException {
       final Integer integerForm = 1337;
       final Boolean booleanForm = true;
-      final String stringForm = "Hello World";
+      final String stringForm = "Hello World + café&x=1";
       final String response = formApi.testFormIntegerBooleanString( integerForm, booleanForm, stringForm );
       final org.openapitools.client.EchoServerResponseParser p = new org.openapitools.client.EchoServerResponseParser( response );
       Assertions.assertEquals( "/form/integer/boolean/string", p.path );
-      Assertions.assertEquals( "3b\ninteger_form=1337&boolean_form=true&string_form=Hello+World\n0\n\n", p.body );
+      assertUrlEncodedForm( "integer_form=1337&boolean_form=true&string_form=Hello+World+%2B+caf%C3%A9%26x%3D1", p );
    }
 
    @Test
@@ -337,7 +338,16 @@ public class CustomTest {
       final String response = formApi.testFormOneof( form1, form2, form3, form4, null, null );
       final org.openapitools.client.EchoServerResponseParser p = new org.openapitools.client.EchoServerResponseParser( response );
       Assertions.assertEquals( "/form/oneof", p.path );
-      Assertions.assertEquals( "3c\nform1=form1_example&form2=56&form3=form3++example&form4=true\n0\n\n", p.body );
+      assertUrlEncodedForm( "form1=form1_example&form2=56&form3=form3++example&form4=true", p );
+   }
+
+   private static void assertUrlEncodedForm( final String expectedBody, final EchoServerResponseParser request ) {
+      final int contentLength = expectedBody.getBytes( StandardCharsets.UTF_8 ).length;
+      Assertions.assertEquals( "application/x-www-form-urlencoded; charset=UTF-8", request.headers.get( "Content-Type" ) );
+      Assertions.assertEquals( String.valueOf( contentLength ), request.headers.get( "Content-Length" ) );
+      Assertions.assertFalse( request.headers.containsKey( "Transfer-Encoding" ) );
+      // EchoServerResponseParser appends a newline to each body line.
+      Assertions.assertEquals( expectedBody + "\n", request.body );
    }
 
    @Test

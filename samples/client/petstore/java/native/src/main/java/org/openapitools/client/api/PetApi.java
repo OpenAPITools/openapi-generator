@@ -26,10 +26,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.apache.http.HttpEntity;
-import org.apache.http.NameValuePair;
 import org.apache.http.entity.mime.MultipartEntityBuilder;
-import org.apache.http.message.BasicNameValuePair;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
 
 import java.io.InputStream;
 import java.io.ByteArrayInputStream;
@@ -41,6 +38,8 @@ import java.net.http.HttpRequest;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -55,6 +54,11 @@ import java.util.function.Consumer;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class PetApi {
+  private static String encodeFormField(String name, Object value) {
+    return URLEncoder.encode(name, StandardCharsets.UTF_8) + "="
+        + URLEncoder.encode(value.toString(), StandardCharsets.UTF_8);
+  }
+
   /**
    * Utility class for extending HttpRequest.Builder functionality.
    */
@@ -994,25 +998,16 @@ public class PetApi {
 
     localVarRequestBuilder.header("Accept", "application/json");
 
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     if (name != null) {
-        formValues.add(new BasicNameValuePair("name", name.toString()));
+      formValues.add(encodeFormField("name", name));
     }
     if (status != null) {
-        formValues.add(new BasicNameValuePair("status", status.toString()));
+      formValues.add(encodeFormField("status", status));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("POST", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }

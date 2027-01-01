@@ -22,14 +22,11 @@ import {{javaxPackage}}.validation.constraints.*;
 import {{javaxPackage}}.validation.Valid;
 
 {{/useBeanValidation}}
-{{#hasFormParamsInSpec}}
+{{#hasMultipartFormParams}}
 import org.apache.http.HttpEntity;
-import org.apache.http.NameValuePair;
 import org.apache.http.entity.mime.MultipartEntityBuilder;
-import org.apache.http.message.BasicNameValuePair;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
 
-{{/hasFormParamsInSpec}}
+{{/hasMultipartFormParams}}
 import java.io.InputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -40,6 +37,10 @@ import java.net.http.HttpRequest;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
 import java.net.URI;
+{{#hasUrlEncodedFormParams}}
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+{{/hasUrlEncodedFormParams}}
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -66,6 +67,13 @@ import java.util.concurrent.CompletableFuture;
 
 {{#operations}}
 public class {{classname}} {
+  {{#hasUrlEncodedFormParams}}
+  private static String encodeFormField(String name, Object value) {
+    return URLEncoder.encode(name, StandardCharsets.UTF_8) + "="
+        + URLEncoder.encode(value.toString(), StandardCharsets.UTF_8);
+  }
+
+  {{/hasUrlEncodedFormParams}}
   /**
    * Utility class for extending HttpRequest.Builder functionality.
    */
@@ -899,41 +907,31 @@ public class {{classname}} {
     {{/useGzipFeature}}
     {{/isMultipart}}
     {{^isMultipart}}
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     {{#formParams}}
+    if ({{paramName}} != null) {
     {{#isArray}}
-    for (int i=0; i < {{paramName}}.size(); i++) {
-        if ({{paramName}}.get(i) != null) {
-            formValues.add(new BasicNameValuePair("{{{baseName}}}", {{paramName}}.get(i).toString()));
+      for (Object localVarFormValue : {{paramName}}) {
+        if (localVarFormValue != null) {
+          formValues.add(encodeFormField("{{{baseName}}}", localVarFormValue));
         }
-    }
+      }
     {{/isArray}}
     {{^isArray}}
-    if ({{paramName}} != null) {
-        formValues.add(new BasicNameValuePair("{{{baseName}}}", {{paramName}}.toString()));
-    }
+      formValues.add(encodeFormField("{{{baseName}}}", {{paramName}}));
     {{/isArray}}
-    {{/formParams}}
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
     }
-    byte[] formBytes = formOutputStream.toByteArray();
+    {{/formParams}}
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
     {{#useGzipFeature}}
     Supplier<InputStream> formDataSupplier = () -> new ByteArrayInputStream(formBytes);
     localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
         .header("Content-Encoding", "gzip")
         .method("{{httpMethod}}", ApiClient.gzipRequestBody(formDataSupplier));
     {{/useGzipFeature}}
     {{^useGzipFeature}}
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("{{httpMethod}}", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    localVarRequestBuilder.method("{{httpMethod}}", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     {{/useGzipFeature}}
     {{/isMultipart}}
     {{/hasFormParams}}

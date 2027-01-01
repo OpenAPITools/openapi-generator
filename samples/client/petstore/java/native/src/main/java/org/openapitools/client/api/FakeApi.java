@@ -34,12 +34,6 @@ import org.openapitools.client.model.User;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.NameValuePair;
-import org.apache.http.entity.mime.MultipartEntityBuilder;
-import org.apache.http.message.BasicNameValuePair;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
-
 import java.io.InputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -50,6 +44,8 @@ import java.net.http.HttpRequest;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -64,6 +60,11 @@ import java.util.function.Consumer;
 
 @javax.annotation.Generated(value = "org.openapitools.codegen.languages.JavaClientCodegen", comments = "Generator version: 7.30.0-SNAPSHOT")
 public class FakeApi {
+  private static String encodeFormField(String name, Object value) {
+    return URLEncoder.encode(name, StandardCharsets.UTF_8) + "="
+        + URLEncoder.encode(value.toString(), StandardCharsets.UTF_8);
+  }
+
   /**
    * Utility class for extending HttpRequest.Builder functionality.
    */
@@ -1719,61 +1720,52 @@ public class FakeApi {
 
     localVarRequestBuilder.header("Accept", "application/json");
 
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     if (integer != null) {
-        formValues.add(new BasicNameValuePair("integer", integer.toString()));
+      formValues.add(encodeFormField("integer", integer));
     }
     if (int32 != null) {
-        formValues.add(new BasicNameValuePair("int32", int32.toString()));
+      formValues.add(encodeFormField("int32", int32));
     }
     if (int64 != null) {
-        formValues.add(new BasicNameValuePair("int64", int64.toString()));
+      formValues.add(encodeFormField("int64", int64));
     }
     if (number != null) {
-        formValues.add(new BasicNameValuePair("number", number.toString()));
+      formValues.add(encodeFormField("number", number));
     }
     if (_float != null) {
-        formValues.add(new BasicNameValuePair("float", _float.toString()));
+      formValues.add(encodeFormField("float", _float));
     }
     if (_double != null) {
-        formValues.add(new BasicNameValuePair("double", _double.toString()));
+      formValues.add(encodeFormField("double", _double));
     }
     if (string != null) {
-        formValues.add(new BasicNameValuePair("string", string.toString()));
+      formValues.add(encodeFormField("string", string));
     }
     if (patternWithoutDelimiter != null) {
-        formValues.add(new BasicNameValuePair("pattern_without_delimiter", patternWithoutDelimiter.toString()));
+      formValues.add(encodeFormField("pattern_without_delimiter", patternWithoutDelimiter));
     }
     if (_byte != null) {
-        formValues.add(new BasicNameValuePair("byte", _byte.toString()));
+      formValues.add(encodeFormField("byte", _byte));
     }
     if (binary != null) {
-        formValues.add(new BasicNameValuePair("binary", binary.toString()));
+      formValues.add(encodeFormField("binary", binary));
     }
     if (date != null) {
-        formValues.add(new BasicNameValuePair("date", date.toString()));
+      formValues.add(encodeFormField("date", date));
     }
     if (dateTime != null) {
-        formValues.add(new BasicNameValuePair("dateTime", dateTime.toString()));
+      formValues.add(encodeFormField("dateTime", dateTime));
     }
     if (password != null) {
-        formValues.add(new BasicNameValuePair("password", password.toString()));
+      formValues.add(encodeFormField("password", password));
     }
     if (paramCallback != null) {
-        formValues.add(new BasicNameValuePair("callback", paramCallback.toString()));
+      formValues.add(encodeFormField("callback", paramCallback));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("POST", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("POST", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
@@ -1927,27 +1919,20 @@ public class FakeApi {
     }
     localVarRequestBuilder.header("Accept", "application/json");
 
-    List<NameValuePair> formValues = new ArrayList<>();
-    for (int i=0; i < enumFormStringArray.size(); i++) {
-        if (enumFormStringArray.get(i) != null) {
-            formValues.add(new BasicNameValuePair("enum_form_string_array", enumFormStringArray.get(i).toString()));
+    StringJoiner formValues = new StringJoiner("&");
+    if (enumFormStringArray != null) {
+      for (Object localVarFormValue : enumFormStringArray) {
+        if (localVarFormValue != null) {
+          formValues.add(encodeFormField("enum_form_string_array", localVarFormValue));
         }
+      }
     }
     if (enumFormString != null) {
-        formValues.add(new BasicNameValuePair("enum_form_string", enumFormString.toString()));
+      formValues.add(encodeFormField("enum_form_string", enumFormString));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("GET", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
@@ -2585,25 +2570,16 @@ public class FakeApi {
 
     localVarRequestBuilder.header("Accept", "application/json");
 
-    List<NameValuePair> formValues = new ArrayList<>();
+    StringJoiner formValues = new StringJoiner("&");
     if (param != null) {
-        formValues.add(new BasicNameValuePair("param", param.toString()));
+      formValues.add(encodeFormField("param", param));
     }
     if (param2 != null) {
-        formValues.add(new BasicNameValuePair("param2", param2.toString()));
+      formValues.add(encodeFormField("param2", param2));
     }
-    HttpEntity entity = new UrlEncodedFormEntity(formValues, java.nio.charset.StandardCharsets.UTF_8);
-    ByteArrayOutputStream formOutputStream = new ByteArrayOutputStream();
-    try {
-        entity.writeTo(formOutputStream);
-    } catch (IOException e) {
-        throw new RuntimeException(e);
-    }
-    byte[] formBytes = formOutputStream.toByteArray();
-    localVarRequestBuilder
-        .header("Content-Type", entity.getContentType().getValue())
-        .method("GET", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+    byte[] formBytes = formValues.toString().getBytes(StandardCharsets.UTF_8);
+    localVarRequestBuilder.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    localVarRequestBuilder.method("GET", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     if (memberVarReadTimeout != null) {
       localVarRequestBuilder.timeout(memberVarReadTimeout);
     }
