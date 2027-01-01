@@ -902,6 +902,45 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void testMultipartModelsWithAdditionalProperties() throws IOException {
+        final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_21457.yaml", SPRING_BOOT,
+                Map.of(INTERFACE_ONLY, "true", USE_SPRING_BOOT3, "true"));
+        final JavaFileAssert api = JavaFileAssert.assertThat(files.get("IndexApi.java"));
+        api.assertMethod("indexFile")
+                .assertParameter("file").hasType("MultipartFile").assertParameterAnnotations()
+                .containsWithName("RequestPart")
+                .toParameter().toMethod()
+                .assertParameter("additionalMetadata").hasType("AdditionalMetadata").assertParameterAnnotations()
+                .containsWithName("Valid")
+                .containsWithNameAndAttributes("RequestPart", Map.of("value", "\"additionalMetadata\"", "required", "true"))
+                .doesNotContainWithName("RequestParam")
+                .toParameter().toMethod()
+                .assertParameter("details").assertParameterAnnotations()
+                .containsWithNameAndAttributes("RequestPart", Map.of("value", "\"details\"", "required", "false"))
+                .toParameter().toMethod()
+                .assertParameter("labels").hasType("Map<String,String>").assertParameterAnnotations()
+                .containsWithName("RequestParam")
+                .toParameter().toMethod()
+                .assertParameter("count").hasType("Integer").assertParameterAnnotations()
+                .containsWithName("RequestParam");
+        api.assertMethod("indexForm")
+                .assertParameter("additionalMetadata").hasType("AdditionalMetadata").assertParameterAnnotations()
+                .containsWithName("RequestParam");
+    }
+
+    @Test
+    public void testMultipartModelsWithAdditionalPropertiesKeepSpringClientBinding() throws IOException {
+        for (String library : List.of(SPRING_CLOUD_LIBRARY, SPRING_HTTP_INTERFACE)) {
+            final Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/issue_21457.yaml", library,
+                    Map.of(INTERFACE_ONLY, "true", USE_SPRING_BOOT3, "true"));
+            JavaFileAssert.assertThat(files.get("IndexApi.java"))
+                    .assertMethod("indexFile")
+                    .assertParameter("additionalMetadata").assertParameterAnnotations()
+                    .containsWithName("RequestParam");
+        }
+    }
+
+    @Test
     public void testSpringBoot3ReactiveDefaultsToIncludeHttpRequestContextTrue() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         codegen.setReactive(true);

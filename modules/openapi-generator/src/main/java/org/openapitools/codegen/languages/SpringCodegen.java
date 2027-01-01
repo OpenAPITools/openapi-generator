@@ -1544,6 +1544,23 @@ public class SpringCodegen extends AbstractJavaCodegen
         return false;
     }
 
+    @Override
+    public CodegenParameter fromFormProperty(String name, Schema propertySchema, Set<String> imports) {
+        CodegenParameter parameter = super.fromFormProperty(name, propertySchema, imports);
+        // Extensible models can have isModel=false. Like arrays, they need @RequestPart
+        // for multipart binding in Spring MVC, but keep @RequestParam for URL-encoded forms.
+        if (parameter.isArray || (isLibrary(SPRING_BOOT) && !reactive && hasDeclaredAndAdditionalProperties(propertySchema))) {
+            parameter.vendorExtensions = new HashMap<>(parameter.vendorExtensions);
+            parameter.vendorExtensions.put("x-spring-request-part-if-multipart", true);
+        }
+        return parameter;
+    }
+
+    private boolean hasDeclaredAndAdditionalProperties(Schema<?> propertySchema) {
+        Schema<?> schema = ModelUtils.getReferencedSchemaChain(openAPI, propertySchema);
+        return ModelUtils.isMapSchema(schema) && ModelUtils.hasProperties(schema);
+    }
+
     /*
      * Add dynamic imports based on the parameters and vendor extensions of an operation.
      * The imports are expanded by the mustache {{import}} tag available to model and api
