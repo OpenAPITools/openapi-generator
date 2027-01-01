@@ -311,11 +311,14 @@ func (a *BodyAPIService) TestBodyMultipartFormdataArrayOfBinaryExecute(r ApiTest
 	if filesLocalVarFile != nil {
 		// loop through the array to prepare multiple files upload
 		for _, filesLocalVarFileValue := range filesLocalVarFile {
-			fbs, _ := io.ReadAll(filesLocalVarFileValue)
+			fbs, err := io.ReadAll(filesLocalVarFileValue)
+			filesLocalVarFileValue.Close()
+			if err != nil {
+				return localVarReturnValue, nil, err
+			}
 
 			filesLocalVarFileBytes = fbs
 			filesLocalVarFileName = filesLocalVarFileValue.Name()
-			filesLocalVarFileValue.Close()
 			formFiles = append(formFiles, formFile{fileBytes: filesLocalVarFileBytes, fileName: filesLocalVarFileName, formFileName: filesLocalVarFormFileName})
 		}
 	}
@@ -432,11 +435,14 @@ func (a *BodyAPIService) TestBodyMultipartFormdataSingleBinaryExecute(r ApiTestB
 	myFileLocalVarFile := r.myFile
 
 	if myFileLocalVarFile != nil {
-		fbs, _ := io.ReadAll(myFileLocalVarFile)
+		fbs, err := io.ReadAll(myFileLocalVarFile)
+		myFileLocalVarFile.Close()
+		if err != nil {
+			return localVarReturnValue, nil, err
+		}
 
 		myFileLocalVarFileBytes = fbs
 		myFileLocalVarFileName = myFileLocalVarFile.Name()
-		myFileLocalVarFile.Close()
 		formFiles = append(formFiles, formFile{fileBytes: myFileLocalVarFileBytes, fileName: myFileLocalVarFileName, formFileName: myFileLocalVarFormFileName})
 	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
