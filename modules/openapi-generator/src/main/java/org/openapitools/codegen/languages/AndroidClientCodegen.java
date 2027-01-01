@@ -21,6 +21,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.features.*;
 import org.openapitools.codegen.utils.ModelUtils;
@@ -223,6 +224,14 @@ public class AndroidClientCodegen extends DefaultCodegen implements CodegenConfi
     @Override
     public String toModelDocFilename(String name) {
         return toModelName(name);
+    }
+
+    @Override
+    public String toDefaultValue(CodegenProperty property, Schema schema) {
+        if (schema.getDefault() != null && "String".equals(property.dataType) && !property.getIsEnumOrRef()) {
+            return "\"" + StringEscapeUtils.escapeJava(schema.getDefault().toString()) + "\"";
+        }
+        return super.toDefaultValue(property, schema);
     }
 
     @Override
