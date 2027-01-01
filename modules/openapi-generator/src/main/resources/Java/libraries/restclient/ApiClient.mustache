@@ -12,6 +12,7 @@ import {{jacksonPackage}}.dataformat.xml.XmlWriteFeature;
 {{/useJackson3}}
 {{/withXml}}
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import {{jacksonPackage}}.databind.DeserializationFeature;
 
 {{#useJackson3}}
@@ -46,6 +47,7 @@ import org.openapitools.jackson.nullable.JsonNullableJackson3Module;
 import org.springframework.beans.factory.annotation.Autowired;
 {{/generateClientAsBean}}
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.InvalidMediaTypeException;
@@ -837,6 +839,8 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
         return isForm ? formParams : obj;
     }
 
+{{>collectionBodyType}}
+
     /**
      * Invoke API by sending HTTP request with the given options.
      *
@@ -951,7 +955,12 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
 
         var selectedBody = selectBody(body, formParams, contentType);
         if (selectedBody != null) {
-          requestBuilder.body(selectedBody);
+          ParameterizedTypeReference<Object> bodyType = collectionBodyType(selectedBody);
+          if (bodyType != null) {
+            requestBuilder.body(selectedBody, bodyType);
+          } else {
+            requestBuilder.body(selectedBody);
+          }
         }
 
         return requestBuilder;

@@ -2,6 +2,7 @@
 
 package {{invokerPackage}};
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import {{jacksonPackage}}.databind.DeserializationFeature;
 
 {{#useJackson3}}
@@ -29,6 +30,7 @@ import org.openapitools.jackson.nullable.JsonNullableJackson3Module;
 import org.springframework.beans.factory.annotation.Autowired;
 {{/generateClientAsBean}}
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
@@ -719,9 +721,15 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
         } else if(MediaType.MULTIPART_FORM_DATA.equals(contentType)) {
             return BodyInserters.fromMultipartData(formParams);
         } else {
+            ParameterizedTypeReference<Object> bodyType = collectionBodyType(obj);
+            if (bodyType != null) {
+                return BodyInserters.fromPublisher(Mono.just(obj), bodyType);
+            }
             return obj != null ? BodyInserters.fromValue(obj) : null;
         }
     }
+
+{{>collectionBodyType}}
 
     /**
      * Invoke API by sending HTTP request with the given options.

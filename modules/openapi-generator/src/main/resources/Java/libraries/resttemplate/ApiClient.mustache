@@ -6,12 +6,14 @@ package {{invokerPackage}};
 import {{jacksonPackage}}.dataformat.xml.XmlMapper;
 import {{jacksonPackage}}.dataformat.xml.ser.ToXmlGenerator;
 {{/withXml}}
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 {{#generateClientAsBean}}
 import org.springframework.beans.factory.annotation.Autowired;
 {{/generateClientAsBean}}
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
@@ -688,6 +690,8 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
         return isForm ? formParams : obj;
     }
 
+{{>collectionBodyType}}
+
     /**
      * Expand path template with variables
      *
@@ -793,7 +797,9 @@ public class ApiClient{{#jsr310}} extends JavaTimeFormatter{{/jsr310}} {
         addCookiesToRequest(cookieParams, requestBuilder);
         addCookiesToRequest(defaultCookies, requestBuilder);
 
-        RequestEntity<Object> requestEntity = requestBuilder.body(selectBody(body, formParams, contentType));
+        Object selectedBody = selectBody(body, formParams, contentType);
+        ParameterizedTypeReference<Object> bodyType = collectionBodyType(selectedBody);
+        RequestEntity<Object> requestEntity = bodyType != null ? requestBuilder.body(selectedBody, bodyType.getType()) : requestBuilder.body(selectedBody);
 
         ResponseEntity<T> responseEntity = null;
         int attempts = 0;
