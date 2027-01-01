@@ -1,0 +1,23 @@
+openapi: 3.0.0
+info:
+  title: Fluent setter names
+  version: "1"
+paths: {}
+components:
+  schemas:
+    LookupEntry:
+      type: object
+      properties:
+        equals: {example: desktop}
+    ObjectEntry:
+      type: object
+      properties:
+        comparison: {type: object}
+    TextEntry:
+      type: object
+      properties:
+        equals: {type: string}
+    ReadOnlyEntry:
+      type: object
+      properties:
+        equals: {readOnly: true}

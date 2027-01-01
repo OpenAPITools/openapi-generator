@@ -1558,19 +1558,23 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         return codegenModel;
     }
 
+    private boolean usesOneOfAnyOfWrappers() {
+        return isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP);
+    }
+
     /**
      * Whether {@code model.mustache} renders this model through {@code pojo.mustache} rather than through
-     * {@code modelEnum.mustache}, {@code oneof_interface.mustache}, {@code oneof_model.mustache} or
+     * {@code record.mustache}, {@code modelEnum.mustache}, {@code oneof_interface.mustache}, {@code oneof_model.mustache} or
      * {@code anyof_model.mustache}. Mirrors the dispatch expression in model.mustache.
      *
      * @param model the model about to be rendered
      * @return true when pojo.mustache is the partial that will render it
      */
-    private static boolean rendersAsPojo(CodegenModel model) {
+    private boolean rendersAsPojo(CodegenModel model) {
         return !model.isEnum
-                && !Boolean.TRUE.equals(model.vendorExtensions.get("x-is-one-of-interface"))
-                && (model.oneOf == null || model.oneOf.isEmpty())
-                && (model.anyOf == null || model.anyOf.isEmpty());
+                && !Boolean.TRUE.equals(model.vendorExtensions.get(X_IS_ONE_OF_INTERFACE))
+                && !Boolean.TRUE.equals(model.vendorExtensions.get("x-is-record"))
+                && (!usesOneOfAnyOfWrappers() || (!hasOneOf(model) && !hasAnyOf(model)));
     }
 
     // Match the resolved Java type. A string schema mapped to UUID or a date must
@@ -1625,8 +1629,9 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         if ((isLibrary(FEIGN) || isLibrary(RESTTEMPLATE)) && jackson && !useOneOfInterfaces) {
             configureJacksonTaggedOneOf(objs);
         }
+        Map<String, CodegenModel> allModels = getAllModels(objs);
         if ((isLibrary(NATIVE) || isLibrary(OKHTTP)) && SERIALIZATION_LIBRARY_JACKSON.equals(getSerializationLibrary())) {
-            for (CodegenModel model : getAllModels(objs).values()) {
+            for (CodegenModel model : allModels.values()) {
                 if (model.getComposedSchemas() == null || model.getComposedSchemas().getOneOf() == null) {
                     continue;
                 }
@@ -1656,7 +1661,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             // bag (it records the properties the matched schema did not consume), so there the walk
             // continues through it like through any other ancestor
             final boolean composedParentHasNoBag = isLibrary(OKHTTP_GSON);
-            for (CodegenModel cm : getAllModels(objs).values()) {
+            for (CodegenModel cm : allModels.values()) {
                 if (cm.getComposedSchemas() != null && cm.getComposedSchemas().getOneOf() != null
                         && cm.getComposedSchemas().getOneOf().size() > GSON_ONEOF_FIELD_THRESHOLD) {
                     cm.vendorExtensions.put("x-gson-large-oneof", true);
@@ -1684,7 +1689,6 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             pruneUnusedOkHttpModelImports(objs);
         }
         if (useRecords) {
-            Map<String, CodegenModel> allModels = getAllModels(objs);
             nullRejectingWrapperNames.clear();
             for (CodegenModel model : allModels.values()) {
                 if (!model.isNullable && ((model.oneOf != null && !model.oneOf.isEmpty()) || (model.anyOf != null && !model.anyOf.isEmpty()))) {
@@ -1693,7 +1697,41 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             }
             markRecordModels(allModels);
         }
+        allModels.values().forEach(this::warnAboutFluentSetterCollisions);
         return objs;
+    }
+
+    private void warnAboutFluentSetterCollisions(CodegenModel model) {
+        String mappedType = typeMapping.get(model.schemaName);
+        if (model.isAlias || (mappedType != null && importMapping.containsKey(mappedType)) || !rendersAsPojo(model)) {
+            return;
+        }
+        // Check the declaring model once, even when children override the fluent setter.
+        for (CodegenProperty property : model.vars) {
+            String objectMethod;
+            if ("equals".equals(property.name)
+                    && ("Object".equals(property.datatypeWithEnum) || "java.lang.Object".equals(property.datatypeWithEnum))) {
+                objectMethod = "equals(Object)";
+            } else if ("wait".equals(property.name) && "long".equals(property.datatypeWithEnum)) {
+                // Object.wait(long) is final. A setter taking boxed Long is a legal overload.
+                objectMethod = "wait(long)";
+            } else {
+                continue;
+            }
+            if (property.isReadOnly && !rendersBuilder()) {
+                continue;
+            }
+            LOGGER.warn("The fluent setter for property '{}' in '{}' conflicts with java.lang.Object.{} "
+                            + "and will not compile. Use nameMappings to rename the Java property (e.g. --name-mappings {}={}_).",
+                    property.baseName, property.isReadOnly ? model.classname + ".Builder" : model.classname,
+                    objectMethod, property.baseName, property.name);
+        }
+    }
+
+    // javaBuilder.mustache also emits fluent setters for read-only properties.
+    private boolean rendersBuilder() {
+        return generateBuilders && !isLibrary(FEIGN) && !isLibrary(JERSEY2) && !isLibrary(JERSEY3)
+                && !isLibrary(MICROPROFILE) && !isLibrary(OKHTTP_GSON);
     }
 
     /**
@@ -1942,7 +1980,7 @@ public class JavaClientCodegen extends AbstractJavaCodegen
             CodegenModel cm = mo.getModel();
 
             cm.getVendorExtensions().putIfAbsent(X_IMPLEMENTS, new ArrayList<String>());
-            if (isLibrary(JERSEY2) || isLibrary(JERSEY3) || isLibrary(NATIVE) || isLibrary(OKHTTP_GSON) || isLibrary(OKHTTP)) {
+            if (usesOneOfAnyOfWrappers()) {
                 if (hasOneOf(cm) && cm.oneOf.contains("ModelNull")) {
                     // if oneOf contains "null" type
                     cm.isNullable = true;
