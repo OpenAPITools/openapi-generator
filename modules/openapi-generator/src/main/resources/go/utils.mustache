@@ -5,6 +5,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+{{#hasNullableFile}}
+	"os"
+{{/hasNullableFile}}
 	"reflect"
 	"time"
 )
@@ -321,6 +324,44 @@ func (v *NullableTime) UnmarshalJSON(src []byte) error {
 	return json.Unmarshal(src, &v.value)
 }
 
+{{#hasNullableFile}}
+type NullableOsFile struct {
+	value **os.File
+	isSet bool
+}
+
+func (v NullableOsFile) Get() **os.File {
+	return v.value
+}
+
+func (v *NullableOsFile) Set(val **os.File) {
+	v.value = val
+	v.isSet = true
+}
+
+func (v NullableOsFile) IsSet() bool {
+	return v.isSet
+}
+
+func (v *NullableOsFile) Unset() {
+	v.value = nil
+	v.isSet = false
+}
+
+func NewNullableOsFile(val **os.File) *NullableOsFile {
+	return &NullableOsFile{value: val, isSet: true}
+}
+
+func (v NullableOsFile) MarshalJSON() ([]byte, error) {
+	return json.Marshal(v.value)
+}
+
+func (v *NullableOsFile) UnmarshalJSON(src []byte) error {
+	v.isSet = true
+	return json.Unmarshal(src, &v.value)
+}
+
+{{/hasNullableFile}}
 // IsNil checks if an input is nil
 func IsNil(i interface{}) bool {
 	if i == nil {

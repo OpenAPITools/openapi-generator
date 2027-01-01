@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Nullable binary
+  version: 1.0.0
+paths:
+  /documents:
+    post:
+      operationId: uploadDocuments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                attachments:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                    nullable: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+components:
+  schemas:
+    Document:
+      type: object
+      required:
+        - signature
+      properties:
+        content:
+          type: string
+          format: binary
+          nullable: true
+        signature:
+          type: string
+          format: binary
+          nullable: true
+        preview:
+          type: string
+          format: binary
+        pages:
+          type: object
+          additionalProperties:
+            type: string
+            format: binary
+            nullable: true
+        file:
+          $ref: '#/components/schemas/File'
+    File:
+      type: object
+      properties:
+        sourceURI:
+          type: string

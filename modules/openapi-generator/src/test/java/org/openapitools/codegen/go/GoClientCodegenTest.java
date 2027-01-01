@@ -906,4 +906,56 @@ public class GoClientCodegenTest {
                 "validator.Validate",
                 "gopkg.in/validator.v2");
     }
+
+    @Test(description = "nullable binary properties get a valid type name (#18006)")
+    public void testNullableBinary() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/go/nullable-binary.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path model = Paths.get(output + "/model_document.go");
+        TestUtils.assertFileNotContains(model, "Nullable*");
+        TestUtils.assertFileContains(model,
+                "\t\"os\"\n",
+                "Content NullableOsFile `json:\"content,omitempty\"`",
+                "Signature NullableOsFile `json:\"signature\"`",
+                "Preview **os.File `json:\"preview,omitempty\"`",
+                "Pages *map[string]*os.File `json:\"pages,omitempty\"`",
+                "func (o *Document) GetContent() *os.File {",
+                "func (o *Document) SetContent(v *os.File) {");
+        TestUtils.assertFileContains(Paths.get(output + "/api_default.go"),
+                "Attachments(attachments []*os.File)",
+                "\t\t\tif attachmentsLocalVarFileValue == nil {\n\t\t\t\tcontinue\n\t\t\t}\n");
+
+        // The model named File has its own NullableFile
+        TestUtils.assertFileContains(Paths.get(output + "/model_file.go"), "type NullableFile struct {");
+        TestUtils.assertFileContains(Paths.get(output + "/utils.go"),
+                "\t\"os\"\n",
+                "type NullableOsFile struct {");
+    }
+
+    @Test(description = "NullableOsFile and its import are only generated when a property needs them")
+    public void testNoNullableOsFileWithoutNullableBinary() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/go/petstore-with-fake-endpoints-models-for-testing-with-http-signature.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        TestUtils.assertFileNotContains(Paths.get(output + "/utils.go"), "\"os\"", "NullableOsFile");
+    }
 }

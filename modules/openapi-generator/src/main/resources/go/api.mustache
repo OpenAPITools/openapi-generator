@@ -292,6 +292,11 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 	if {{paramName}}LocalVarFile != nil {
 		// loop through the array to prepare multiple files upload
 		for _, {{paramName}}LocalVarFileValue := range {{paramName}}LocalVarFile {
+			{{#items.isNullable}}
+			if {{paramName}}LocalVarFileValue == nil {
+				continue
+			}
+			{{/items.isNullable}}
 			fbs, _ := io.ReadAll({{paramName}}LocalVarFileValue)
 
 			{{paramName}}LocalVarFileBytes = fbs
