@@ -28,6 +28,22 @@ paths:
       responses:
         '204':
           description: No content
+          headers:
+            X-Tags:
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    uniqueItems: true
+                    items: { type: string }
+            X-Results:
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    uniqueItems: true
+                    items:
+                      $ref: '#/components/schemas/HeaderArg'
   /vendor:
     get:
       operationId: getVendor

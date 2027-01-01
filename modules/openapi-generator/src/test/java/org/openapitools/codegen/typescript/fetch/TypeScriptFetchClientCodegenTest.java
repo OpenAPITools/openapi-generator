@@ -237,7 +237,8 @@ public class TypeScriptFetchClientCodegenTest {
             String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(compile.waitFor(), 0, compileOutput);
             Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch", script)
-                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString(),
+                    Boolean.toString(withoutRuntimeChecks))
                     .redirectErrorStream(true).start();
             String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(test.waitFor(), 0, testOutput);

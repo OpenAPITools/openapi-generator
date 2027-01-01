@@ -35,11 +35,11 @@
         return {{>apisDateConversion}};
 {{/vendorExtensions.x-typescript-header-dates}}
 {{#vendorExtensions.x-typescript-header-model}}
-        return {{#isArray}}jsonValue.map({{.}}FromJSON){{/isArray}}{{#isMap}}runtime.mapValues(jsonValue, {{.}}FromJSON){{/isMap}}{{^isContainer}}{{.}}FromJSON(jsonValue){{/isContainer}};
+        return {{#isArray}}{{#vendorExtensions.x-is-set-type}}new Set({{/vendorExtensions.x-is-set-type}}jsonValue.map({{.}}FromJSON){{#vendorExtensions.x-is-set-type}}){{/vendorExtensions.x-is-set-type}}{{/isArray}}{{#isMap}}runtime.mapValues(jsonValue, {{.}}FromJSON){{/isMap}}{{^isContainer}}{{.}}FromJSON(jsonValue){{/isContainer}};
 {{/vendorExtensions.x-typescript-header-model}}
 {{^vendorExtensions.x-typescript-header-dates}}
 {{^vendorExtensions.x-typescript-header-model}}
-        return jsonValue;
+        return {{#vendorExtensions.x-is-set-type}}new Set({{/vendorExtensions.x-is-set-type}}jsonValue{{#vendorExtensions.x-is-set-type}}){{/vendorExtensions.x-is-set-type}};
 {{/vendorExtensions.x-typescript-header-model}}
 {{/vendorExtensions.x-typescript-header-dates}}
 {{/isNull}}

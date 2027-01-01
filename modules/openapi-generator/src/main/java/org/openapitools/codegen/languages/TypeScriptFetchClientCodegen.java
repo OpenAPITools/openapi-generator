@@ -2541,12 +2541,16 @@ public class TypeScriptFetchClientCodegen extends AbstractTypeScriptClientCodege
     // strings as they are. Says whether apisDateConversion.mustache has dates to convert, and marks the Sets it
     // has to wrap, which it cannot read from the data type.
     private boolean hasDatesToConvert(CodegenProperty p) {
-        if (p == null || DATE_LIBRARY_STRING.equals(dateLibrary)) {
+        if (p == null) {
             return false;
         }
         if (p.isArray || p.isMap) {
+            // Response headers also need the container type when dates stay strings.
             p.vendorExtensions.put("x-is-set-type", isSetReturnType(p.dataType));
             return hasDatesToConvert(p.items);
+        }
+        if (DATE_LIBRARY_STRING.equals(dateLibrary)) {
+            return false;
         }
         return p.isDate && isDateType(p.dataType) || p.isDateTime && isDateTimeType(p.dataType);
     }

@@ -23,6 +23,19 @@ assert.strictEqual(jsonStringifyForHeader(undefined), undefined);
         assert.match(json, /^[\x20-\x7e]*$/);
         assert.deepStrictEqual(JSON.parse(json), { file_path: value });
     }
+    const response = new Response(null, { status: 204, headers: {
+        'X-Tags': '["a", "b"]',
+        'X-Results': '[{"file_path":"/file"}]',
+    } });
+    const tags = api.parseGetJsonXTagsHeader(response);
+    assert.ok(tags instanceof Set);
+    assert.ok(tags.has('a'));
+    const results = api.parseGetJsonXResultsHeader(response);
+    assert.ok(results instanceof Set);
+    const withoutRuntimeChecks = process.argv[3] === 'true';
+    const expected = withoutRuntimeChecks ? { file_path: '/file' } : { filePath: '/file' };
+    assert.deepStrictEqual([...results], [expected]);
+
     Object.prototype.toJSON = () => undefined;
     try {
         const undefinedHeader = await api.getJsonRequestOpts({ xJsonArg: {filePath: '/ascii'}, xPlainArg: 'plain' });
