@@ -10,18 +10,13 @@ import okhttp3.ResponseBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import okhttp3.Headers
-import okhttp3.Headers.Builder
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MultipartBody
 import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.Response
-import java.io.BufferedWriter
 import java.io.File
-import java.io.FileWriter
 import java.io.IOException
 import java.net.URLConnection
-import java.util.regex.Pattern
 import org.threeten.bp.LocalDate
 import org.threeten.bp.LocalDateTime
 import org.threeten.bp.LocalTime
@@ -461,10 +456,6 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
             requestConfig.headers[ACCEPT] = JSON_MEDIA_TYPE
         }
         val headers = requestConfig.headers
-
-        if (headers[ACCEPT].isNullOrEmpty()) {
-            throw kotlin.IllegalStateException("Missing ACCEPT header. This is required.")
-        }
 
         val contentType = headers[CONTENT_TYPE]?.substringBefore(";")?.lowercase()
 
