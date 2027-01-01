@@ -20,7 +20,7 @@ public class EchoServerResponseParser {
     public String method; // e.g. GET
     public String path; // e.g. /query/style_form/explode_true/object?id=12345
     public String protocol; // e.g. HTTP/1.1
-    public java.util.HashMap<String, String> headers = new java.util.HashMap<>();
+    public java.util.Map<String, String> headers = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     public String body; // e.g. <html><head></head><body>Hello World!</body></html>
 
     public EchoServerResponseParser(String response) {

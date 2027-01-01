@@ -932,8 +932,7 @@ public class {{classname}} {
     {{^useGzipFeature}}
     localVarRequestBuilder
         .header("Content-Type", entity.getContentType().getValue())
-        .method("{{httpMethod}}", HttpRequest.BodyPublishers
-            .ofInputStream(() -> new ByteArrayInputStream(formBytes)));
+        .method("{{httpMethod}}", HttpRequest.BodyPublishers.ofByteArray(formBytes));
     {{/useGzipFeature}}
     {{/isMultipart}}
     {{/hasFormParams}}
