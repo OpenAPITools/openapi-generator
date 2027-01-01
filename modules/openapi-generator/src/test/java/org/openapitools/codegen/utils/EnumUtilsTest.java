@@ -16,6 +16,10 @@
 
 package org.openapitools.codegen.utils;
 
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.SpecVersion;
+import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
@@ -29,9 +33,33 @@ import java.util.List;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertSame;
 import static org.testng.Assert.assertTrue;
 
 public class EnumUtilsTest {
+
+    @Test
+    public void testNarrowStringEnumAllOfDoesNotChangeSourceSchemas() {
+        StringSchema component = stringEnum("dog", "cat");
+        OpenAPI openAPI = new OpenAPI().components(new Components().addSchemas("Animal", component));
+        openAPI.setSpecVersion(SpecVersion.V30);
+        ComposedSchema property = new ComposedSchema();
+        property.setDescription("Animal for this property");
+        Schema<?> reference = new Schema<>().$ref("#/components/schemas/Animal");
+        property.addAllOfItem(reference);
+        property.addAllOfItem(stringEnum("dog"));
+
+        Schema<?> narrowed = EnumUtils.narrowStringEnumAllOf(openAPI, property);
+
+        assertEquals(narrowed.getEnum(), List.of("dog"));
+        assertEquals(narrowed.getDescription(), property.getDescription());
+        assertEquals(property.getAllOf().size(), 2);
+        assertSame(property.getAllOf().get(0), reference);
+        assertEquals(component.getEnum(), List.of("dog", "cat"));
+
+        property.setNullable(true);
+        assertSame(EnumUtils.narrowStringEnumAllOf(openAPI, property), property);
+    }
 
     @Test
     public void testMergeEnum() {
