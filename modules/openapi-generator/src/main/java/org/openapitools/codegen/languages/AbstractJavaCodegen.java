@@ -64,6 +64,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -2753,15 +2754,22 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public String toExampleValue(Schema p) {
-        if (p.getExample() != null) {
-            if (p.getExample() instanceof Date) {
-                Date date = (Date) p.getExample();
-                return DateTimeFormatter.ISO_LOCAL_DATE.format(ZonedDateTime.ofInstant(date.toInstant(), UTC));
-            }
-            return escapeText(p.getExample().toString());
-        } else {
+        Object example = p.getExample();
+        if (example == null) {
             return null;
         }
+        if (example instanceof Date) {
+            Date date = (Date) example;
+            return DateTimeFormatter.ISO_LOCAL_DATE.format(ZonedDateTime.ofInstant(date.toInstant(), UTC));
+        }
+        if (example instanceof OffsetDateTime) {
+            OffsetDateTime dateTime = (OffsetDateTime) example;
+            // At whole minutes, OffsetDateTime.toString() omits the seconds required by RFC 3339.
+            if (dateTime.getSecond() == 0 && dateTime.getNano() == 0) {
+                return dateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+            }
+        }
+        return escapeText(example.toString());
     }
 
     @Override
